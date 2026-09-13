@@ -5,7 +5,7 @@ struct PhoneSkillGridScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     var xpFinalizationRevision = 0
-    var openWornEquipment: (() -> Void)? = nil
+    var showFitnessGuide: () -> Void = {}
     var refreshAction: (@MainActor () async -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var dynamicType
 
@@ -14,9 +14,16 @@ struct PhoneSkillGridScreen: View {
             let columnCount = dynamicType.isAccessibilitySize ? 2 : 3
             let rowCount = max(1, (viewModel.snapshots.count + columnCount - 1) / columnCount)
             let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 64,
-                (proxy.size.height - 52 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+                (proxy.size.height - 72 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
+                    Button(action: showFitnessGuide) {
+                        Text("Fitness level \(viewModel.fitnessLevel)")
+                            .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
+                            .frame(maxWidth: .infinity, minHeight: 32)
+                    }.buttonStyle(.plain).fitnessAnchor("skills")
+                        .accessibilityHint("Shows the levels needed for your next Fitness level")
+                        .accessibilityIdentifier("phone.skills.fitness")
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
                         ForEach(viewModel.snapshots) { snapshot in
                             NavigationLink {
@@ -36,23 +43,13 @@ struct PhoneSkillGridScreen: View {
                     }
                     .accessibilityIdentifier("phone.skills.grid")
 
-                    HStack {
-                        Text("TOTAL LEVEL \(viewModel.totalLevel)")
-                            .font(IronroadStyle.gameFont(size: 18))
-                            .foregroundStyle(IronroadStyle.figure)
-                        Spacer(minLength: 4)
-                        if let openWornEquipment {
-                            Button(action: openWornEquipment) {
-                                Image("NavEquipment").resizable().scaledToFit().frame(width: 30, height: 30)
-                                    .frame(width: 44, height: 44)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Open worn equipment")
-                            .accessibilityIdentifier("phone.skills.open-worn-equipment")
-                        }
-                    }
-                    .frame(height: 44)
-                    .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
+                    Text("Total level: \(viewModel.totalLevel)")
+                        .font(IronroadStyle.gameFont(size: 16))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                        .background(Color.black.opacity(0.24))
+                        .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
+                        .accessibilityIdentifier("phone.skills.total-level")
 
                 }
             }

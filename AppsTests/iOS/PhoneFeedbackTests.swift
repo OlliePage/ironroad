@@ -7,26 +7,6 @@ import Testing
 @Suite("Phone feedback behaviour", .serialized)
 @MainActor
 struct PhoneFeedbackTests {
-    @Test("Temporary coin samples never enter the saved inventory or displace owned items during refresh")
-    func coinSampleProjectionPreservesCanonicalInventory() {
-        var canonical = InventoryArrangement()
-        canonical.reconcile(availableIDs: ["kinetics", "weapon"])
-        canonical.move("kinetics", to: 15)
-        var display = PhoneInventoryReviewSamples.project(canonical, preserving: nil, enabled: true)
-        #expect(display.slots.compactMap { $0 }.count == 8)
-        #expect(display.slots[15] == "kinetics")
-        #expect(PhoneInventoryReviewSamples.removingSamples(from: display) == canonical)
-        display.move(PhoneInventoryReviewSamples.ids[0], to: 25)
-        let refreshed = PhoneInventoryReviewSamples.project(canonical, preserving: display, enabled: true)
-        #expect(refreshed.slots[25] == PhoneInventoryReviewSamples.ids[0])
-        #expect(PhoneInventoryReviewSamples.removingSamples(from: refreshed) == canonical)
-        display.move("kinetics", to: 25)
-        let saved = PhoneInventoryReviewSamples.removingSamples(from: display)
-        #expect(saved.slots[25] == "kinetics")
-        #expect(Set(saved.slots.compactMap { $0 }) == ["kinetics", "weapon"])
-        #expect(PhoneInventoryReviewSamples.project(saved, preserving: display, enabled: false) == saved)
-    }
-
     @Test("Elapsed time never advances the forge; every phase needs a tap")
     func forgeWaitsForPlayer() {
         for elapsed in [0.0, 8, 60, 3600] {

@@ -37,6 +37,13 @@ struct PhoneRootScreen: View {
         #endif
         return 0
     }()
+    @State private var fitnessGuideSource: String?
+    @State private var fitnessAnchors: [String: CGRect] = [:]
+    @State private var wikiTopic: PhoneWikiTopic?
+    private var showsResourceIsland: Bool { !fight.isInFight && shell.openDestination != .skills }
+    private var fitnessGuide: FitnessLevelGuide {
+        FitnessLevelGuide(levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }))
+    }
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
     @State private var settingsPresentationID = UUID()
     @State private var skillsPresentationID = UUID()
@@ -183,7 +190,7 @@ struct PhoneRootScreen: View {
                         destination: shell.openDestination,
                         tabFrames: tabFrames,
                         wellFrame: CGRect(x: well.minX, y: well.minY, width: well.width,
-                            height: max(0, well.height - (fight.isInFight ? 0 : 52))),
+                            height: max(0, well.height - (showsResourceIsland ? 52 : 0))),
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             focusedTab = $0
@@ -211,9 +218,11 @@ struct PhoneRootScreen: View {
                             )
                         }
                         Spacer(minLength: 0)
-                        if !fight.isInFight {
+                        if showsResourceIsland {
                             PhoneResourceIsland(settings: settings, skills: viewModel,
                                 character: workoutCoordinator.character,
+                                showsFitness: shell.openDestination != .wornEquipment,
+                                showFitnessGuide: { fitnessGuideSource = "island" },
                                 openHome: { openDestination(.home) },
                                 openInventory: { openDestination(.inventory) })
                                 .padding(.horizontal, 26).frame(height: 52)
@@ -230,6 +239,25 @@ struct PhoneRootScreen: View {
                         )
                     }
                 }
+                .overlay(alignment: .topLeading) {
+                    if let source = fitnessGuideSource {
+                        Button { fitnessGuideSource = nil } label: { Color.clear.contentShape(Rectangle()) }
+                            .buttonStyle(.plain).frame(width: well.width, height: well.height)
+                            .position(x: well.midX, y: well.midY)
+                            .accessibilityLabel("Dismiss Fitness guide")
+                            .accessibilityIdentifier("phone.fitness.dismiss")
+                        let anchor = fitnessAnchors[source] ?? CGRect(x: 0, y: well.minY + 60, width: 0, height: 0)
+                        PhoneFitnessGuide(guide: fitnessGuide) {
+                            fitnessGuideSource = nil
+                            wikiTopic = .fitness
+                            openDestination(.wiki)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .position(x: proxy.size.width / 2,
+                            y: source == "island" ? well.maxY - 52 - 145 : min(well.maxY - 145, anchor.maxY + 140))
+                    }
+                }
+                .onPreferenceChange(PhoneFitnessAnchors.self) { fitnessAnchors = $0 }
                 .overlay(alignment: .topTrailing) {
                     PhoneNotificationOverlay(inbox: outcomeInbox,
                         showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
@@ -382,6 +410,7 @@ struct PhoneRootScreen: View {
     }
 
     private func selectTab(_ destination: ShellDestination) {
+        fitnessGuideSource = nil
         if destination == .map, !Self.previewsWorld {
             return
         } else {
@@ -394,6 +423,7 @@ struct PhoneRootScreen: View {
     }
 
     private func openDestination(_ destination: ShellDestination) {
+        fitnessGuideSource = nil
         if shell.openDestination != destination { shell.select(destination) }
     }
 
@@ -468,7 +498,8 @@ struct PhoneRootScreen: View {
                     refreshWorkoutProgress: { await workoutCoordinator.refresh() },
                     xpFinalizationRevision: workoutProgressRevision,
                     outcomeSyncMessage: outcomeSyncMessage,
-                    outcomeInbox: outcomeInbox
+                    outcomeInbox: outcomeInbox,
+                    openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) }
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
@@ -479,9 +510,7 @@ struct PhoneRootScreen: View {
                     viewModel: viewModel,
                     settings: settings,
                     xpFinalizationRevision: workoutProgressRevision,
-                    openWornEquipment: {
-                        openDestination(.wornEquipment)
-                    },
+                    showFitnessGuide: { fitnessGuideSource = "skills" },
                     refreshAction: { await workoutCoordinator.refresh() }
                 )
                     .toolbar(.hidden, for: .navigationBar)
@@ -512,6 +541,8 @@ struct PhoneRootScreen: View {
                     isActive: shell.openDestination == .inventory)
                     .toolbar(.hidden, for: .navigationBar)
             }
+        case .wiki:
+            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic)
         case .wornEquipment:
             PhoneEquipmentScreen(viewModel: equipmentModel)
         case .bag:
@@ -744,14 +775,11 @@ private struct PhoneFrameNavigationBar: View {
             ForEach(items) { item in
                 Button { select(item) } label: {
                     VStack(spacing: 0) {
-                        PhoneNavigationIcon(assetName: item.navigationAssetName, size: edge == .top ? 46 : 50)
+                        PhoneNavigationIcon(assetName: item.navigationAssetName, size: edge == .top ? 38 : 50)
                             .overlay(alignment: .topTrailing) {
                                 if unseenOutcomeCount > 0, item == .home || item == .adventureLog {
                                     PhoneOutcomeCountBadge(count: unseenOutcomeCount).offset(x: 7, y: -2)
-                                } else if item == .settings, let connectionState {
-                                    Circle().fill(connectionState.colour)
-                                        .frame(width: 8, height: 8)
-                                        .overlay(Circle().stroke(.black.opacity(0.85)))
+
                                 }
                             }
                         Text(item.compactTitle)
@@ -786,8 +814,7 @@ private struct PhoneFrameNavigationBar: View {
                             value: [item: proxy.frame(in: .named("phone.shell"))])
                     }
                 }
-                .accessibilityLabel(item == .settings
-                    ? "Settings. Connection \(connectionState?.label.lowercased() ?? "offline")" : item.title)
+                .accessibilityLabel(item.title)
                 .accessibilityValue(selected == item ? "Selected" : "")
                 .accessibilityAddTraits(selected == item ? .isSelected : [])
                 .accessibilityHint(selected == item ? "Closes this panel" : "Opens \(item.title)")
@@ -914,12 +941,18 @@ private struct PhoneNavigationIcon: View {
     let size: CGFloat
 
     var body: some View {
-        Image(assetName)
+        Group {
+        if assetName == "NavWiki" {
+            PhoneWikiIcon()
+        } else {
+            Image(assetName)
             .resizable()
             .renderingMode(.original)
             .interpolation(.none)
             .antialiased(false)
             .scaledToFit()
+        }
+        }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
@@ -987,12 +1020,17 @@ private struct PhoneResourceIsland: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var skills: SkillGridViewModel
     let character: WatchCharacterPayload?
+    var showsFitness = true
+    let showFitnessGuide: () -> Void
     let openHome: () -> Void
     let openInventory: () -> Void
     var body: some View {
         HStack(spacing: 0) {
             fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(String.init) ?? "—", action: openHome)
-            fact("Combat level", icon: "EquipmentWeapon", value: character.map { String($0.combatLevel) } ?? "—", action: openHome)
+            if showsFitness {
+                fact("Fitness level", icon: "EquipmentWeapon", value: String(skills.fitnessLevel), action: showFitnessGuide)
+                    .fitnessAnchor("island")
+            }
             fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : String(settings.recoveryEnergySnapshot.balance), action: openHome)
             fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { InventoryQuantity.text($0.balance) } ?? "—", action: openInventory)
         }

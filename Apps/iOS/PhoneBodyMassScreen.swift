@@ -10,7 +10,7 @@ struct PhoneBodyMassScreen: View {
     @State private var measuredAt = Date()
 
     var body: some View {
-        Form {
+        PhoneSettingsPage(title: "Body weight", identifier: "phone.body-mass.screen") {
             if store.pending != nil || store.storageErrorMessage != nil
                 || store.lastConfirmedReading != nil || store.writeError != nil {
                 resultSection
@@ -23,8 +23,6 @@ struct PhoneBodyMassScreen: View {
         .scrollContentBackground(.hidden)
         .background { PhoneDestinationBackground() }
         .tint(IronroadStyle.figure)
-        .navigationTitle("Body weight")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -39,8 +37,6 @@ struct PhoneBodyMassScreen: View {
             measuredAt = Date()
             weightFocused = false
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("phone.body-mass.screen")
     }
 
     private var currentStateSection: some View {
@@ -61,7 +57,7 @@ struct PhoneBodyMassScreen: View {
                         .foregroundStyle(IronroadStyle.muted)
                 }
             }
-            .listRowBackground(IronroadStyle.well)
+            .listRowBackground(IronroadStyle.inset)
         }
     }
 
@@ -80,7 +76,7 @@ struct PhoneBodyMassScreen: View {
                         .foregroundStyle(IronroadStyle.muted)
                 }
             }
-            .listRowBackground(IronroadStyle.well)
+            .listRowBackground(IronroadStyle.inset)
         }
     }
 
@@ -115,7 +111,7 @@ struct PhoneBodyMassScreen: View {
         } footer: {
             Text("Enter 40–250 kg. Recorded measurements help calculate workout XP.")
         }
-        .listRowBackground(IronroadStyle.well)
+        .listRowBackground(IronroadStyle.inset)
     }
 
     private var resultSection: some View {
@@ -162,7 +158,7 @@ struct PhoneBodyMassScreen: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("phone.body-mass.pending")
-            .listRowBackground(IronroadStyle.well)
+            .listRowBackground(IronroadStyle.inset)
         }
     }
 
@@ -187,7 +183,7 @@ struct PhoneBodyMassScreen: View {
             .font(.footnote)
             .foregroundStyle(IronroadStyle.muted)
             .accessibilityIdentifier("phone.body-mass.read-status")
-            .listRowBackground(IronroadStyle.well)
+            .listRowBackground(IronroadStyle.inset)
         }
     }
 

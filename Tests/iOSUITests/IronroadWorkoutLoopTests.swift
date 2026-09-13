@@ -22,13 +22,13 @@ final class IronroadWorkoutLoopTests: XCTestCase {
         app = nil
     }
 
-    func testEmptyWorkoutLoopUsesTheSameEightTabShell() {
+    func testEmptyWorkoutLoopUsesTheSameNineTabShell() {
         XCTAssertTrue(element("phone.root").waitForExistence(timeout: 5))
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))
         XCTAssertTrue(element("phone.skills.screen").isHittable)
-        XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].exists)
+        XCTAssertTrue(app.staticTexts["Total level: 15"].exists)
         let tabs = ["skills", "quests", "inventory", "worn-equipment",
-                    "map", "home", "adventure-log", "settings"]
+                    "map", "home", "adventure-log", "settings", "wiki"]
         XCTAssertEqual(app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH %@", "phone.navigation.")).count, tabs.count)
         for tab in tabs {
@@ -39,7 +39,7 @@ final class IronroadWorkoutLoopTests: XCTestCase {
         XCTAssertFalse(element("phone.outcome.banner").exists)
         XCTAssertFalse(element("phone.outcome.level-up.dialog").exists)
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Empty workout loop in the shared eight-tab shell"
+        shot.name = "Empty workout loop in the shared nine-tab shell"
         shot.lifetime = .keepAlways
         add(shot)
     }
@@ -66,7 +66,7 @@ final class IronroadWorkoutLoopTests: XCTestCase {
         reveal(save, in: form)
         XCTAssertFalse(save.isEnabled, "A weight cannot be submitted before there is a connection.")
         XCTAssertFalse(element("phone.body-mass.save-status").exists)
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["phone.panel.back"].tap()
         XCTAssertTrue(element("phone.settings.screen").isHittable)
     }
 
@@ -76,7 +76,7 @@ final class IronroadWorkoutLoopTests: XCTestCase {
         XCTAssertFalse(element("phone.workout.read-status").exists)
         XCTAssertFalse(element("phone.workout.source-status").exists)
         app.buttons["phone.navigation.skills"].tap()
-        XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].exists)
+        XCTAssertTrue(app.staticTexts["Total level: 15"].exists)
         XCTAssertFalse(element("phone.workout.last-updated").exists)
         XCTAssertFalse(element("phone.workout.unconnected-sources").exists)
         app.buttons["phone.navigation.settings"].tap()
@@ -86,35 +86,20 @@ final class IronroadWorkoutLoopTests: XCTestCase {
         XCTAssertTrue(element("phone.workout.source-status").waitForExistence(timeout: 5))
     }
 
-    func testOutcomeInboxIsReachableFromHomeAndLogAtZero() {
-        app.buttons["phone.navigation.adventure-log"].tap()
-        let log = element("phone.adventure-log.screen")
-        XCTAssertTrue(log.waitForExistence(timeout: 5))
-        let logInbox = app.buttons["phone.adventure-log.outcomes"]
-        reveal(logInbox, in: log)
-        XCTAssertEqual(logInbox.value as? String, "0 unseen results")
-        app.buttons["phone.navigation.home"].tap()
-        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 5))
-        let homeInbox = app.buttons["phone.home.outcomes"]
-        XCTAssertTrue(homeInbox.waitForExistence(timeout: 5))
-        XCTAssertEqual(homeInbox.value as? String, "0 unseen results")
-        homeInbox.tap()
-        XCTAssertTrue(element("phone.outcome.inbox").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Add an HTTPS server address and read key in Settings."]
-            .waitForExistence(timeout: 5))
-        XCTAssertFalse(element("phone.outcome.detail").exists)
-        // The empty inbox remains a useful path to the existing log, even
-        // before connection setup can read any server results.
-        app.navigationBars["Workout Updates"].buttons["Adventure Log"].tap()
-        XCTAssertTrue(element("phone.outcome.inbox").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(log.waitForExistence(timeout: 5))
-        reveal(logInbox, in: log)
-        logInbox.tap()
-        XCTAssertTrue(element("phone.outcome.inbox").waitForExistence(timeout: 5))
-        XCTAssertFalse(element("phone.outcome.detail").exists)
-        app.navigationBars["Workout Updates"].buttons["Close"].tap()
-        XCTAssertTrue(element("phone.outcome.inbox").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(log.isHittable)
+    func testNotificationTrayIsReachableFromHomeAndLogAtZero() {
+        for tab in ["home", "adventure-log"] {
+            app.buttons["phone.navigation." + tab].tap()
+            let bell = app.buttons["phone.notifications.bell"]
+            XCTAssertTrue(bell.waitForExistence(timeout: 5))
+            bell.tap()
+            let mark = app.buttons["phone.notifications.mark-all-read"]
+            XCTAssertTrue(mark.waitForExistence(timeout: 5))
+            XCTAssertFalse(mark.isEnabled)
+            XCTAssertFalse(app.buttons["phone.notifications.clear-all"].isEnabled)
+            XCTAssertTrue(app.staticTexts["All clear"].exists)
+            bell.tap()
+            XCTAssertTrue(mark.waitForNonExistence(timeout: 5))
+        }
     }
 
     private func reveal(_ control: XCUIElement, in screen: XCUIElement) {

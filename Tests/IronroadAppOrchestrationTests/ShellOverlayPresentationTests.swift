@@ -3,10 +3,10 @@ import Testing
 
 @Suite("Shell destinations")
 struct ShellDestinationTests {
-    @Test("The eight tabs each occupy one seat; Bag replaces Map only in fights")
+    @Test("The nine tabs each occupy one seat; Bag replaces Map only in fights")
     func rowsPartitionTheDestinations() {
         let rows = ShellDestination.topRow + ShellDestination.bottomRow
-        #expect(rows.count == 8)
+        #expect(rows.count == 9)
         for destination in ShellDestination.allCases where destination != .bag {
             #expect(rows.filter { $0 == destination }.count == 1)
         }
