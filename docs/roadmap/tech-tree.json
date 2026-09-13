@@ -5368,15 +5368,19 @@
       "id": "sh-coin-pouch-review",
       "area": "shell",
       "title": "Inventory coin pouch design review",
-      "status": "active",
+      "status": "paused",
       "size": "S",
-      "summary": "Review a leather coin pouch that occupies one of 28 inventory slots and changes from empty to filling to overflowing. Artwork and mockup only; thresholds and interactions await design approval.",
-      "session": "codex/coin-pouch-review — Prepare inventory-sized leather pouch state artwork for Ollie to review; no runtime changes",
+      "summary": "Review six currency sprites in one of 28 inventory slots: single coin, three coins, coin pile through 15, first light pouch at 16, full and larger overflowing pouch. Compact k/m labels. Full/overflow thresholds and final design approval remain open; no runtime changes.",
       "depends": [
         "sh-phone-feedback"
       ],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "design/concepts/coin-pouch/README.md",
+        "design/concepts/coin-pouch/review.html"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/coin-pouch-review",
+      "pauseReason": "Six-stage artwork and interactive inventory mockup checked; awaiting Ollie’s design review and later pouch thresholds. First pouch at 16 is settled. No app implementation."
     }
   ],
   "branches": [
