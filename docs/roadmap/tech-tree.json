@@ -5385,7 +5385,7 @@
       "id": "sh-inventory-notifications-review",
       "area": "shell",
       "title": "Inventory and notification tray design review",
-      "status": "paused",
+      "status": "merged",
       "size": "S",
       "summary": "Interactive review for a 28-slot Inventory with persistent drag-and-drop arrangement, equipped gear outside the bag, and six currency stages. Top-right notification bell appears only on Home and Adventure Log; entries remain until cleared, with separate read/clear actions and Undo. No runtime changes; final styling and detailed drop rules await Ollie’s review.",
       "depends": [
@@ -5393,11 +5393,10 @@
       ],
       "evidence": [
         "design/concepts/inventory-notifications/README.md",
-        "design/concepts/inventory-notifications/review.html"
+        "design/concepts/inventory-notifications/review.html",
+        "docs/product/2026-09-13-inventory-notifications.md"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/coin-pouch-review",
-      "pauseReason": "Bell now appears only on Home and Adventure Log; verified absent from Inventory, Equipment, Skills, Quests and Settings. Combined review remains ready for Ollie; no native implementation."
+      "updated": "2026-09-13"
     },
     {
       "id": "sh-inventory-notifications-release",
