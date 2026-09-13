@@ -16,7 +16,7 @@ final class IronroadInventoryNotificationTests: XCTestCase {
     }
 
     private func coins(in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Kinetics'" )).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Kinetics' AND NOT label CONTAINS 'artwork sample'" )).firstMatch
     }
 
     func testDragPersistsThroughRelaunchAndPouchStageChange() {
@@ -26,7 +26,7 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         let destination = slot(15, in: app)
         XCTAssertTrue(destination.exists)
         if !destination.label.contains("Kinetics") {
-            coins(in: app).press(forDuration: 0.7, thenDragTo: destination)
+            coins(in: app).press(forDuration: 0.01, thenDragTo: destination)
         }
         XCTAssertTrue(destination.label.contains("8 Kinetics"), destination.label)
         app.terminate()
@@ -36,6 +36,67 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         XCTAssertFalse(app.buttons["phone.notifications.bell"].exists)
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "Inventory — full pouch in player slot"; capture.lifetime = .keepAlways; add(capture)
+    }
+
+    func testImmediateFingerDragMovesVerticallySwapsAndCancelsOutsideGrid() {
+        let app = app()
+        defer { app.terminate() }
+        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
+        let frame = slot(0, in: app).frame.union(slot(27, in: app).frame)
+        if !slot(0, in: app).label.contains("8 Kinetics") || slot(0, in: app).label.contains("artwork sample") {
+            coins(in: app).press(forDuration: 0.01, thenDragTo: slot(0, in: app))
+        }
+        slot(0, in: app).press(forDuration: 0.01, thenDragTo: slot(4, in: app))
+        XCTAssertTrue(slot(4, in: app).label.contains("8 Kinetics"), app.debugDescription)
+        XCTAssertFalse(slot(4, in: app).label.contains("artwork sample"))
+        XCTAssertEqual(slot(0, in: app).frame.union(slot(27, in: app).frame), frame,
+                       "A vertical item drag must not scroll or pull the panel down")
+
+        let samples = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'artwork sample'"))
+        XCTAssertEqual(samples.count, 6)
+        for balance in [1, 3, 8, 16, 60, 250] {
+            XCTAssertTrue(samples.matching(NSPredicate(format: "label ENDSWITH %@", "\(balance) Kinetics, artwork sample")).firstMatch.exists)
+        }
+        let one = samples.matching(NSPredicate(format: "label ENDSWITH '1 Kinetics, artwork sample'")).firstMatch
+        let sampleSlot = one.identifier
+        one.press(forDuration: 0.01, thenDragTo: slot(4, in: app))
+        XCTAssertTrue(slot(4, in: app).label.contains("1 Kinetics, artwork sample"))
+        let movedCoins = app.descendants(matching: .any).matching(identifier: sampleSlot).firstMatch
+        XCTAssertTrue(movedCoins.label.contains("8 Kinetics"))
+        XCTAssertFalse(movedCoins.label.contains("artwork sample"))
+
+        movedCoins.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.01, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)))
+        XCTAssertTrue(movedCoins.label.contains("8 Kinetics"))
+        XCTAssertFalse(movedCoins.label.contains("artwork sample"))
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "Inventory — all six coin stages and direct finger drag"; capture.lifetime = .keepAlways; add(capture)
+    }
+
+    func testReturningToSkillsTabOpensOverviewAfterVisitingAnotherTab() {
+        let app = app()
+        defer { app.terminate() }
+        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
+        app.buttons["phone.navigation.skills"].tap()
+        let chest = app.buttons["phone.skills.chest"]
+        XCTAssertTrue(chest.waitForExistence(timeout: 5))
+        chest.tap()
+        let detail = app.descendants(matching: .any).matching(identifier: "phone.skill.chest.detail").firstMatch
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        app.buttons["phone.navigation.inventory"].tap()
+        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 5))
+        app.buttons["phone.navigation.skills"].tap()
+        XCTAssertTrue(chest.waitForExistence(timeout: 5))
+        XCTAssertTrue(chest.isHittable)
+        XCTAssertFalse(detail.exists)
+        // Repeatedly closing and reopening Skills also starts at the overview.
+        chest.tap()
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        app.buttons["phone.navigation.skills"].tap()
+        app.buttons["phone.navigation.skills"].tap()
+        XCTAssertTrue(chest.waitForExistence(timeout: 5))
+        XCTAssertTrue(chest.isHittable)
+        XCTAssertFalse(detail.exists)
     }
 
     func testEquippedWeaponIsAbsentAndBellOnlyLivesOnHomeAndLog() {
