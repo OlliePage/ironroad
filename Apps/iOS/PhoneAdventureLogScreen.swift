@@ -76,6 +76,7 @@ struct PhoneAdventureLogScreen: View {
                 .refreshable { await beginRefresh()?.value }
             }
             .tint(IronroadStyle.figure)
+            .containerBackground(.clear, for: .navigation)
         }
         .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
@@ -164,6 +165,7 @@ struct PhoneAdventureLogScreen: View {
                     PhoneWorkoutRow(workout: workout)
                 }
                 .buttonStyle(.plain)
+                .navigationLinkIndicatorVisibility(.hidden)
                 .disabled(viewModel.removingIDs.contains(workout.id))
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button(role: .destructive) {
@@ -171,6 +173,7 @@ struct PhoneAdventureLogScreen: View {
                             if await viewModel.removeWorkout(id: workout.id) { await removalDidComplete() }
                         }
                     } label: { Label("Delete", systemImage: "trash") }
+                    .tint(.red)
                     .accessibilityIdentifier("phone.workout.delete.\(workout.id)")
                 }
             }

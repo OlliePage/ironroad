@@ -221,6 +221,15 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(history.waitForExistence(timeout: 10))
         let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15))
+        dismissForegroundBanners()
+        button("phone.navigation.skills").tap()
+        button("phone.skills.chest").tap()
+        XCTAssertTrue(app.staticTexts["TRAINING HISTORY"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["LEVELS REMAINING"].exists)
+        capture("Real training history directly below the compact skill level")
+        button("phone.panel.back").tap()
+        button("phone.navigation.adventure-log").tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
         for _ in 0..<4 where !row.isHittable { history.swipeUp() }
         row.swipeLeft()
         let remove = button("phone.workout.delete." + configuration.workoutID)
@@ -231,13 +240,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["NO WORKOUTS YET"].waitForExistence(timeout: 10))
         capture("Removed workout leaves the Adventure Log")
-        // Each raised stat has its own notification over the upper rail.
-        // Dismiss these before touching the Skills tab underneath that rail.
-        for _ in 0..<20 {
-            let dismiss = button("phone.outcome.banner.dismiss")
-            guard dismiss.waitForExistence(timeout: 1) else { break }
-            dismiss.tap()
-        }
+        dismissForegroundBanners()
         button("phone.navigation.skills").tap()
         XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].waitForExistence(timeout: 15))
         capture("Removal corrects the live Skills total")
@@ -264,6 +267,15 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     private struct RemovalHistory: Decodable {
         struct Row: Decodable { let id: String }
         let workouts: [Row]
+    }
+
+    private func dismissForegroundBanners() {
+        // Notifications sit over the upper rail; dismiss them before using it.
+        for _ in 0..<20 {
+            let dismiss = button("phone.outcome.banner.dismiss")
+            guard dismiss.waitForExistence(timeout: 1) else { break }
+            dismiss.tap()
+        }
     }
 
     private func requireAppWideTopBanner(_ banner: XCUIElement, above content: XCUIElement) throws {
