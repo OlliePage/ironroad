@@ -4804,13 +4804,32 @@
       "id": "qa-ironroad-brand-scrub",
       "area": "quality",
       "title": "Complete Ironroad repository naming",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Remove obsolete brand assets and references from the maintained tree, refresh the migration checklist and add a regression scan.",
-      "session": "codex/ironroad-migration — Complete the remaining repository rename and verify the maintained tree",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "docs/operations/2026-09-13-brand-scrub-verification.md",
+        "docs/operations/2026-09-13-ironroad-migration.md"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/ironroad-migration"
+    },
+    {
+      "id": "qa-ironroad-editor-reopen",
+      "area": "quality",
+      "title": "Reopen the relocated Ironroad project",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Reopen Codex at the relocated project root through its supported UI; trust configuration and Claude history paths are preserved separately.",
+      "depends": [
+        "pl-ironroad-workspace-move"
+      ],
+      "evidence": [
+        "docs/operations/ironroad-rename-completion.md"
+      ],
+      "updated": "2026-09-13",
+      "blocker": "Ollie: reopen the project at ~/Developer/ironroad; Codex exposes no saved-project path setter and Computer Use access is denied."
     },
     {
       "id": "ch-body-uv-seams",
@@ -5603,13 +5622,16 @@
       "id": "pl-ironroad-workspace-move",
       "area": "platform",
       "title": "Move the local workspace to Ironroad",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Relocate the project and legacy worktree container, repair Git links and verify preserved edits, updater paths and saved project locations.",
-      "session": "codex/ironroad-migration — Relocate the main checkout and linked worktrees with preservation receipts",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "docs/operations/2026-09-13-ironroad-migration.md",
+        "scripts/tests/test_relocate_workspace.py"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/ironroad-migration"
     },
     {
       "id": "pl-legacy-deployment-retirement",
