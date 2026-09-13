@@ -84,4 +84,4 @@ Repeat for other slots. The same short guide is in Ironroad's Watch Settings.
 - [Apple: sharing Keychain items between apps](https://developer.apple.com/documentation/security/sharing-access-to-keychain-items-among-a-collection-of-apps)
 
 Build, regression and rendering evidence is recorded in the
-[verification gallery](../../design/reviews/2026-09-13-watch-complications/README.md).
+[token-art verification gallery](../../design/reviews/2026-09-13-watch-complication-art/README.md).
