@@ -5230,7 +5230,7 @@
       "id": "pl-device-updater-terminal",
       "area": "platform",
       "title": "Live terminal progress for device updates",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Stream make update output through verified iPhone and Watch results, with explicit background mode.",
       "depends": [
@@ -5240,8 +5240,23 @@
         "docs/operations/2026-09-13-updater-terminal-progress.md",
         "scripts/tests/test_update_apps.py"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/updater-terminal-progress"
+      "updated": "2026-09-13"
+    },
+    {
+      "id": "pl-device-updater-readable",
+      "area": "platform",
+      "title": "Readable app update progress",
+      "status": "live",
+      "size": "S",
+      "summary": "Plain INFO progress, periodic activity updates and bounded failure diagnostics, with complete raw logs saved.",
+      "depends": [
+        "pl-device-updater-terminal"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-13-updater-readable-logs.md",
+        "scripts/tests/test_update_apps.py"
+      ],
+      "updated": "2026-09-13"
     },
     {
       "id": "sh-phone-progression-items",
@@ -5445,6 +5460,22 @@
         "sh-watch-visual-contract"
       ],
       "evidence": [],
+      "updated": "2026-09-13"
+    },
+    {
+      "id": "sh-inventory-touch-review",
+      "area": "shell",
+      "title": "Inventory touch and coin-stage review",
+      "status": "live",
+      "size": "M",
+      "summary": "Direct finger drag without pull-to-refresh, larger phone coin art, temporary six-stage samples and root Skills navigation on tab return.",
+      "depends": [
+        "sh-inventory-notifications-release"
+      ],
+      "evidence": [
+        ".git/ironroad-updates/runs/20260913T170240Z-cca06633/receipt.json",
+        "design/reviews/2026-09-13-inventory-touch/README.md"
+      ],
       "updated": "2026-09-13"
     }
   ],

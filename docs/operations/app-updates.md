@@ -3,16 +3,20 @@
 Run these from the project root (`~/Developer/fitscape` on Ollie's Mac):
 
 ```sh
-make update             # Show live build/install logs until both device results.
+make update             # Show simple live progress until both device results.
 make update-background  # Start a detached update; the terminal can close.
 make update-status      # Read its progress, device results and log location.
 make update-check       # Fetch master and query both installed app versions now.
 ```
 
-`make update` stays attached to the terminal. Build output and device connection,
-transfer and installation logs appear as they arrive and are also saved to the
-run log. Each device reports its installed-version check, installation,
-independent verification and update-notification result. The command ends with
+`make update` stays attached to the terminal and shows plain `[INFO]` messages
+for fetching, building, installing and verifying each device. Long commands show
+an activity message every 20 seconds. Raw compiler and device output streams to
+the saved log. When a command fails or times out, an `[ERROR]` message shows the
+failed command and up to the last 40 lines of its output (bounded to 12,000
+characters), with the full log available for deeper investigation. Private push
+credentials and provider output remain protected by the existing transport.
+The command ends with
 a summary for both devices; a failed install or notification exits nonzero and
 preserves any successful installation. `make update-foreground` remains an alias.
 

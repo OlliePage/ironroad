@@ -4,7 +4,8 @@ Ollie's September 13 review supersedes the horizontal coin wallet and the
 Workout Outcomes/Open Inbox cards in the first phone-feedback release.
 
 The Inventory contains 28 slots. Kinetics occupy one slot while the balance is
-positive. Hold and drag to move an item; dropping on an occupied slot swaps the
+positive. Drag directly with a finger to move an item; no long hold is required.
+There is no pull-to-refresh gesture in Inventory. Dropping on an occupied slot swaps the
 two items. Dropping outside the grid changes nothing. The arrangement persists
 per saved server/account. Coin quantities and art change without moving the
 item. Spending the last coin frees its slot; earning again uses its previous
@@ -53,3 +54,24 @@ WatchConnectivity. Its balance and equipped state remain server-authoritative.
 Layout delivery is optional for compatibility with older companion builds,
 validated, account-scoped, and guarded by connection generation and layout
 revision. There is no Watch drag interaction in this release.
+
+## September 13 touch and artwork review
+
+Returning to Skills using its tab opens the overview of all skills, including
+after visiting another tab or collapsing Skills from a detail. Refreshes keep
+the current detail open; only a new tab opening resets the Skills stack.
+
+Phone coin artwork is up to 30% larger inside the existing slots, with the larger
+pouches capped to fit without cropping. Watch artwork keeps its current sizing.
+At Ollie's request, the development build temporarily adds
+six movable artwork samples to empty phone inventory slots: 1, 3, 8, 16, 60 and
+250. The real balance remains a separate item. Samples never enter the saved
+inventory, WatchConnectivity payload, server balance or rewards. They preserve
+their review positions during refreshes while that account is open. Disable
+`PhoneInventoryReviewSamples.isEnabled` after the visual review; Release builds
+already exclude samples, and `--ironroad-hide-coin-samples` hides them in Debug.
+
+The sword in the resource island currently reads the server's `combatLevel`
+field, which is the product's weighted **Fitness level**. Its existing tap action
+opens Home; there is no separate detail destination. The follow-up explains
+that behavior without introducing another screen or changing its action.

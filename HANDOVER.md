@@ -15,8 +15,9 @@ sharing, not shipping to the App Store.
 
 **APP UPDATES — 2026-09-13.** Run `make update` from the project root
 (`~/Developer/fitscape`); the build checkout is managed internally. It installs
-merged master on the physical iPhone and Watch while streaming build and device
-logs to the terminal through both verified results. `make update-background`
+merged master on the physical iPhone and Watch with simple `[INFO]` progress
+through both verified results. Raw logs are saved and recent command output is
+shown on errors; long commands report activity every 20 seconds. `make update-background`
 explicitly detaches; `make update-status` shows its receipt and `make update-check`
 compares installed builds with current master.
 Both Settings screens now include version/source identity. Read the
@@ -72,6 +73,15 @@ Both iPhone and Watch are installed and independently verified at **0.1.0 (1268)
 source `4c8169ea4f43`, after Ollie's own `make update` completed. Apple accepted
 both update notices. This resolves the earlier Watch connection blocker. No backend
 deployment or progress mutation was needed. See the [release record](docs/operations/2026-09-13-inventory-notifications-release.md).
+
+**INVENTORY TOUCH FOLLOW-UP — 2026-09-13.**
+`codex/inventory-touch-review` implements direct finger dragging without
+pull-to-refresh, Skills reset on tab re-entry, enlarged phone coin art and six
+temporary review stacks. The overflowing pouch fits without cropping. All 2,099
+portable tests, 373 native unit/presentation tests and four UI scenarios pass.
+Physical thumb/finger and artwork acceptance remains Ollie's review after install.
+See the [verification and final capture](design/reviews/2026-09-13-inventory-touch/README.md).
+Ollie coordinates Colima cleanup; this session only inspected it and deleted nothing.
 
 **KINETICS RATE LOCKED — 2026-09-10.** The accepted design is **4,000 eligible
 workout XP per Kinetic**, pooled across skills, with skill XP retained and
