@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ironroad — Fitness & Wiki design options</title>
+<link rel="stylesheet" href="../inventory-notifications/shell.css">
+<link rel="stylesheet" href="review.css">
+</head>
+<body>
+<main>
+  <header class="review-heading">
+    <div><p class="eyebrow">Ironroad · design review</p><h1>Fitness & the Wiki</h1>
+    <p>Three ways to make the rules easy to find.</p></div>
+    <p class="sample-note">Interactive mockups · sample character<br>Total level 191 · Fitness level 5</p>
+  </header>
+  <div class="shared-controls" aria-label="Compare a screen across all options">
+    <span>Compare</span><button data-scene="entry" aria-pressed="true">Wiki entrances</button>
+    <button data-scene="skills" aria-pressed="false">Skills & total level</button>
+    <button data-scene="fitness" aria-pressed="false">Next Fitness level</button>
+    <button data-scene="article" aria-pressed="false">Wiki explanation</button>
+  </div>
+  <nav class="option-selector" aria-label="Choose a design option"><button data-option="a" aria-pressed="true">A · Home</button><button data-option="b" aria-pressed="false">B · Inside Log</button><button data-option="c" aria-pressed="false">C · Wiki tab</button></nav>
+  <div class="options">
+    <section class="option focused-option" id="option-a" aria-labelledby="heading-a">
+      <div class="option-heading"><span class="option-letter">A</span><div><h2 id="heading-a">A book on Home</h2><p>A visible Wiki entry beside your progress.</p></div></div>
+      <div id="phone-a" class="phone" aria-label="Option A prototype"></div>
+      <div class="tradeoff"><strong>All eight tabs stay as they are.</strong><p>One tap from Home. Explanations also open directly from a level.</p></div>
+    </section>
+    <section class="option" id="option-b" aria-labelledby="heading-b">
+      <div class="option-heading"><span class="option-letter">B</span><div><h2 id="heading-b">A reference section in Log</h2><p>Your workout history and game knowledge together.</p></div></div>
+      <div id="phone-b" class="phone" aria-label="Option B prototype"></div>
+      <div class="tradeoff"><strong>All eight tabs stay as they are.</strong><p>Log gains Workouts / Wiki sections. Quieter on Home, but a little less obvious.</p></div>
+    </section>
+    <section class="option" id="option-c" aria-labelledby="heading-c">
+      <div class="option-heading"><span class="option-letter">C</span><div><h2 id="heading-c">A dedicated Wiki tab</h2><p>A permanent place in the navigation.</p></div></div>
+      <div id="phone-c" class="phone" aria-label="Option C prototype"></div>
+      <div class="tradeoff"><strong>Proposed change: Quests → Wiki.</strong><p>Uses the currently locked Quests slot. Quests would need a new home when it becomes playable.</p></div>
+    </section>
+  </div>
+  <footer class="review-footer"><div><h2>The same level design in every option</h2><p>Fitness leads Home. Tap its number, or the sword, for the next-level requirements. Total level is centred beneath the Skills grid. Try the tabs and Wiki chapters.</p></div><div><h2>The formula is still open for review</h2><p>These examples use the existing calculation. The sample’s low Forearms and non-lifting levels explain why 191 total levels produce Fitness 5. No game data or installed app is changed.</p></div></footer>
+</main>
+<script src="review.js"></script>
+</body>
+</html>
