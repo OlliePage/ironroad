@@ -175,7 +175,8 @@ for final platform builds, merge, exact source and physical-device verification.
 
 ## Release boundary
 
-Review branch: `codex/fitness-wiki-native`. Device deployment is tracked separately
+PR #88 is merged. Both physical devices are installed and verified on
+0.1.0 (1382), source `d7c41eb664a74`. Device deployment is tracked separately
 in the release record. Roadmap state is published through
 the repository's supported page mirror; a separate Claude Artifact publisher
 is not available in this session.
