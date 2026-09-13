@@ -11,9 +11,12 @@ The run did not update the phone. Receipt:
 The [committed installation evidence](evidence/2026-09-13-watch-complication-install.json)
 records the version and result without device identifiers or credentials.
 
-The updated face's icons and values await Ollie's acceptance. Both the rendering
-fix and updater changes are merged; neither roadmap node claims live face behavior
-from installation alone.
+Ollie subsequently confirmed that the icons and values render. His physical
+screenshots show the Energy/Fitness selector previews and a Kinetics balance of
+8 on the face. This proves the blank-placeholder fix. He rejected the visual
+design: the coin becomes a white silhouette and repeated names waste the small
+slots. That design revision is tracked separately by `sh-complication-art`;
+functional acceptance does not claim acceptance of that appearance.
 
 ## Installed build and provisioning repair
 
@@ -69,5 +72,5 @@ The corrected candidate at `31edc93` also passed the normal signed Watch build,
 signature and packaged metadata checks, plus explicit eligibility checks for the
 physical Watch in both embedded profiles. Build receipt:
 `.git/ironroad-updates/runs/20260913T195441Z-50ca86f6/receipt.json`.
-Updated physical face acceptance remains pending. The roadmap must not mark the
-complications live until values render on the physical face.
+The later physical screenshots above complete functional face acceptance for
+this repair. They are also the starting evidence for the requested art redesign.

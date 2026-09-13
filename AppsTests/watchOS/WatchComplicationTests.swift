@@ -163,11 +163,59 @@ struct WatchComplicationTests {
     @Test("Complication artwork passes only small, nonempty bitmaps to WidgetKit")
     func boundedArtwork() throws {
         for metric in WatchComplicationMetric.allCases {
-            let image = try #require(WatchComplicationArtwork.image(for: metric))
-            #expect(image.width <= 56 && image.height <= 56)
+            for monochrome in [false, true] {
+                let image = try #require(WatchComplicationArtwork.image(for: metric, monochrome: monochrome))
+                #expect(image.width <= 56 && image.height <= 56)
+                let data = try #require(image.dataProvider?.data)
+                let bytes = Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
+                #expect(Set(bytes).count > 20)
+            }
+        }
+    }
+
+    @Test("Tinted coins carry their denomination in alpha rather than an opaque disc")
+    func tintedCoinEngraving() throws {
+        func alpha(_ value: String) throws -> [UInt8] {
+            let image = try #require(WatchComplicationCoin.image(value: value, tinted: true))
+            #expect(image.width == 88 && image.height == 88)
             let data = try #require(image.dataProvider?.data)
-            let bytes = Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
-            #expect(Set(bytes).count > 20)
+            let bytes = try #require(CFDataGetBytePtr(data))
+            return stride(from: 3, to: CFDataGetLength(data), by: 4).map { bytes[$0] }
+        }
+        let eight = try alpha("8"), nine = try alpha("9")
+        #expect(eight != nine)
+        #expect(Set(eight).count > 20)
+        // More than half the token stays transparent or faint, including
+        // the negative space that separates the minting from the value.
+        #expect(eight.filter { $0 < 64 }.count > eight.count / 2)
+    }
+
+    @Test("A changed reading changes visible pixels in colour, tinted and Always On faces")
+    func valuesRemainVisible() throws {
+        for mode in [WidgetRenderingMode.fullColor, .accented] {
+            for dimmed in [false, true] {
+                for metric in WatchComplicationMetric.allCases {
+                    func pixels(_ value: Int64?) throws -> Data {
+                        let reading = value.map { WatchComplicationReading(value: $0, progress: 0.5, updatedAt: date) }
+                        let content = WatchComplicationView(metric: metric, reading: reading, date: date, family: .accessoryCircular)
+                            .frame(width: 40, height: 40).background(.black).foregroundStyle(.white)
+                            .environment(\.colorScheme, .dark).environment(\.widgetRenderingMode, mode)
+                            .environment(\.isLuminanceReduced, dimmed)
+                        let renderer = ImageRenderer(content: content)
+                        renderer.scale = 2
+                        let image = try #require(renderer.cgImage)
+                        let data = try #require(image.dataProvider?.data)
+                        let bytes = Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
+                        // Compare visible light on the face, not alpha changes
+                        // in dark glyphs that disappear against its background.
+                        return Data(bytes.enumerated().compactMap { index, channel in
+                            index % 4 == 3 ? nil : UInt8(channel > 64 ? 255 : 0)
+                        })
+                    }
+                    #expect(try pixels(8) != pixels(9), "\(metric), \(mode), Always On \(dimmed)")
+                    #expect(try pixels(0) != pixels(nil), "A real zero must not disappear into unavailable")
+                }
+            }
         }
     }
 
@@ -204,6 +252,35 @@ struct WatchComplicationTests {
                 let destination = try #require(CGImageDestinationCreateWithURL(output as CFURL, "public.png" as CFString, 1, nil))
                 CGImageDestinationAddImage(destination, image, nil)
                 #expect(CGImageDestinationFinalize(destination))
+            }
+        }
+    }
+
+    @Test("Export individual tokens at small face sizes with honest unavailable and large balances")
+    func renderFaceTokens() throws {
+        let root = try #require(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first)
+        for (name, mode, dimmed) in [("colour", WidgetRenderingMode.fullColor, false),
+                                    ("tinted", .accented, false), ("always-on", .accented, true)] {
+            for size in [34, 40, 44] {
+                for metric in WatchComplicationMetric.allCases {
+                    let examples: [(String, Int64?)] = metric == .kinetics
+                        ? [("current", 8), ("zero", 0), ("large", 1_234_567), ("unavailable", nil)]
+                        : [("current", metric == .fitness ? 24 : 83)]
+                    for (state, value) in examples {
+                        let reading = value.map { WatchComplicationReading(value: $0, progress: 0.65, updatedAt: date) }
+                        let content = WatchComplicationView(metric: metric, reading: reading, date: date, family: .accessoryCircular)
+                            .frame(width: CGFloat(size), height: CGFloat(size)).background(.black).foregroundStyle(.white)
+                            .environment(\.colorScheme, .dark).environment(\.widgetRenderingMode, mode)
+                            .environment(\.isLuminanceReduced, dimmed)
+                        let renderer = ImageRenderer(content: content)
+                        renderer.scale = 2
+                        let image = try #require(renderer.cgImage)
+                        let output = root.appendingPathComponent("token-\(name)-\(metric.rawValue)-\(state)-\(size).png")
+                        let destination = try #require(CGImageDestinationCreateWithURL(output as CFURL, "public.png" as CFString, 1, nil))
+                        CGImageDestinationAddImage(destination, image, nil)
+                        #expect(CGImageDestinationFinalize(destination))
+                    }
+                }
             }
         }
     }
