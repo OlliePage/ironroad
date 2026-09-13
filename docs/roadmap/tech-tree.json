@@ -5439,7 +5439,7 @@
       "status": "active",
       "size": "S",
       "summary": "Bound launcher typography to its accepted xLarge layout while retaining normal detail-screen scaling; verify the accepted Watch worktree content and device release.",
-      "session": "codex/watch-design-restoration — sh-watch-honeycomb-text-fit",
+      "session": "codex/watch-design-restoration — Restore the honeycomb at larger system text sizes and verify the integrated Watch design on both sizes",
       "depends": [
         "sh-watch-phone-parity",
         "sh-watch-visual-contract"
