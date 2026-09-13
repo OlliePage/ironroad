@@ -5553,7 +5553,7 @@
       "id": "pl-watch-complication-release",
       "area": "platform",
       "title": "Watch complication device release",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Qualify the Fitness, Energy and Kinetics complication extension on the physical Watch, including profile eligibility, installation and manual face use.",
       "depends": [
@@ -5562,10 +5562,10 @@
       ],
       "evidence": [
         "AppsTests/watchOS/WatchComplicationTests.swift",
-        "docs/operations/2026-09-13-watch-complication-release.md"
+        "docs/operations/2026-09-13-watch-complication-release.md",
+        "https://github.com/OlliePage/ironroad/pull/84"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/watch-complication-release"
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
