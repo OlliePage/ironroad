@@ -1,0 +1,130 @@
+import Foundation
+import IronroadCore
+
+enum WatchComplicationMetric: String, CaseIterable, Codable, Sendable {
+    case fitness, energy, kinetics
+
+    var kind: String { "uk.co.ollie.ironroad.complication.\(rawValue)" }
+    var title: String {
+        switch self {
+        case .fitness: "Fitness"
+        case .energy: "Energy"
+        case .kinetics: "Kinetics"
+        }
+    }
+    var description: String {
+        switch self {
+        case .fitness: "Your Fitness level, derived from your trained skills."
+        case .energy: "Your latest Energy balance from iPhone, out of 100."
+        case .kinetics: "Your banked Kinetics and progress towards the next coin."
+        }
+    }
+    var asset: String {
+        switch self {
+        case .fitness: "EquipmentWeapon"
+        case .energy: "RecoveryEnergyBoot"
+        case .kinetics: "KineticCoin"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .fitness: "figure.strengthtraining.traditional"
+        case .energy: "shoeprints.fill"
+        case .kinetics: "circle.hexagongrid.fill"
+        }
+    }
+    var url: URL { URL(string: "ironroad://complication/\(rawValue)")! }
+    var staleInterval: TimeInterval { self == .energy ? 6 * 3_600 : 3_600 }
+
+    static func from(url: URL) -> Self? {
+        guard url.scheme == "ironroad", url.host == "complication",
+              url.query == nil, url.fragment == nil,
+              url.pathComponents.count == 2 else { return nil }
+        return Self(rawValue: url.lastPathComponent)
+    }
+}
+
+struct WatchComplicationReading: Codable, Equatable, Sendable {
+    let value: Int64
+    let progress: Double?
+    let updatedAt: Date
+
+    func isValid(for metric: WatchComplicationMetric) -> Bool {
+        guard value >= 0, updatedAt.timeIntervalSince1970.isFinite,
+              progress.map({ $0.isFinite && (0...1).contains($0) }) ?? true else { return false }
+        switch metric {
+        case .fitness: return (1...99).contains(value)
+        case .energy: return value <= 100
+        case .kinetics: return true
+        }
+    }
+
+    func isStale(for metric: WatchComplicationMetric, at date: Date) -> Bool {
+        date.timeIntervalSince(updatedAt) >= metric.staleInterval
+    }
+
+    static func stats(_ payload: SkillsPayload, at date: Date) throws -> [WatchComplicationMetric: Self] {
+        try ReadPayloadValidation.skills(payload)
+        let levels = Dictionary(uniqueKeysWithValues:
+            HeadlineNumbers.displayStates(from: payload).map { ($0.skill, $0.level) })
+        let fitness = HeadlineNumbers.fitnessLevel(levelsBySkill: levels)
+        var readings: [WatchComplicationMetric: Self] = [
+            .fitness: .init(value: Int64(fitness), progress: Double(fitness) / 99, updatedAt: date)
+        ]
+        if let wallet = payload.kinetics {
+            readings[.kinetics] = .init(value: wallet.balance, progress: wallet.progress, updatedAt: date)
+        }
+        return readings
+    }
+}
+
+/// One atomic Keychain item. The extension receives only a read credential and
+/// three small display facts; no app-write key, notification key or sleep data.
+struct WatchComplicationContext: Codable, Equatable, Sendable {
+    var schemaVersion = 1
+    let generation: UUID
+    let scope: String
+    let serverURL: URL
+    let readKey: String
+    var readings: [WatchComplicationMetric: WatchComplicationReading]
+
+    var isValid: Bool {
+        schemaVersion == 1 && !scope.isEmpty && scope != "unconfigured"
+            && serverURL.scheme == "https" && serverURL.host != nil
+            && serverURL.user == nil && serverURL.password == nil && !readKey.isEmpty
+            && readings.allSatisfy { $0.value.isValid(for: $0.key) }
+    }
+}
+
+/// The widget has a separate, scoped last-successful-read cache. Requests never
+/// write the Watch's context, and a held response cannot cross a world change.
+struct WatchComplicationReader: Sendable {
+    var load: @Sendable () -> WatchComplicationContext?
+    var request: @Sendable (URL, String) async throws -> SkillsPayload = {
+        try await SkillsAPIClient(baseURL: $0, readKey: $1).skills()
+    }
+    var cache: ReadSnapshotCache<SkillsPayload> = .skills()
+
+    func reading(for metric: WatchComplicationMetric, at date: Date) async -> WatchComplicationReading? {
+        guard let context = load(), context.isValid else { return nil }
+        // Energy is owned by iPhone's ledger. Never estimate restoration here.
+        if metric == .energy { return context.readings[.energy] }
+        var fallback = context.readings[metric]
+        if let record = try? cache.load(scope: context.scope),
+           record.savedAt > (fallback?.updatedAt ?? .distantPast),
+           let cached = try? WatchComplicationReading.stats(record.value, at: record.savedAt) {
+            // Absence in a newer successful response is authoritative too.
+            fallback = cached[metric]
+        }
+        do {
+            let payload = try await request(context.serverURL, context.readKey)
+            let readings = try WatchComplicationReading.stats(payload, at: date)
+            guard !Task.isCancelled, load()?.generation == context.generation else { return nil }
+            try? cache.save(payload, at: date, scope: context.scope)
+            return readings[metric]
+        } catch {
+            guard !Task.isCancelled, load()?.generation == context.generation else { return nil }
+            return fallback
+        }
+    }
+}

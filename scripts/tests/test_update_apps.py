@@ -55,7 +55,8 @@ class UpdateTests(unittest.TestCase):
         bundles = {
             phone: up.BUNDLES["iOS"], phone / "Watch/Ironroad.app": up.BUNDLES["watchOS"],
             phone / "PlugIns/IronroadNotificationService.appex": "uk.co.ollie.ironroad.notification-service",
-            phone / "PlugIns/IronroadNotificationContent.appex": "uk.co.ollie.ironroad.notification-content"}
+            phone / "PlugIns/IronroadNotificationContent.appex": "uk.co.ollie.ironroad.notification-content",
+            phone / "Watch/Ironroad.app/PlugIns/IronroadComplications.appex": "uk.co.ollie.ironroad.watch.complications"}
         for path, identifier in bundles.items():
             path.mkdir(parents=True)
             (path / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": identifier,
@@ -95,7 +96,8 @@ class UpdateTests(unittest.TestCase):
         phone = self.products()
         for relative, key, value in (("Watch/Ironroad.app", "IronroadSourceRevision", "local"),
                                      ("PlugIns/IronroadNotificationService.appex", "CFBundleVersion", "1"),
-                                     ("PlugIns/IronroadNotificationContent.appex", "CFBundleShortVersionString", "0.0.1")):
+                                     ("PlugIns/IronroadNotificationContent.appex", "CFBundleShortVersionString", "0.0.1"),
+                                     ("Watch/Ironroad.app/PlugIns/IronroadComplications.appex", "CFBundleVersion", "1")):
             with self.subTest(relative=relative):
                 path = phone / relative / "Info.plist"
                 original = path.read_bytes()
@@ -105,6 +107,12 @@ class UpdateTests(unittest.TestCase):
                 with self.assertRaises(up.UpdateError):
                     up.audit_products(phone, REVISION, "100")
                 path.write_bytes(original)
+
+    def test_audit_requires_the_embedded_watch_complications(self):
+        phone = self.products()
+        (phone / "Watch/Ironroad.app/PlugIns/IronroadComplications.appex/Info.plist").unlink()
+        with self.assertRaisesRegex(up.UpdateError, "Missing bundled app or extension"):
+            up.audit_products(phone, REVISION, "100")
 
     def test_audit_rejects_test_hosts_and_bundled_credentials(self):
         phone = self.products()

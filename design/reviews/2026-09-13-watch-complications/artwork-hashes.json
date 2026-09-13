@@ -1,0 +1,30 @@
+{
+  "Apps/WatchComplications/ComplicationAssets.xcassets/EquipmentWeapon.imageset/EquipmentWeapon.png": {
+    "source": "Apps/Shared/SkillAssets.xcassets/Equipment/EquipmentWeapon.imageset/EquipmentWeapon.png",
+    "sha256": "75242853282fc8156f7d90bf616b6166b4eae4938b2ef9a2ca7873e6a7853510"
+  },
+  "Apps/WatchComplications/ComplicationAssets.xcassets/EquipmentWeapon.imageset/EquipmentWeapon@2x.png": {
+    "source": "Apps/Shared/SkillAssets.xcassets/Equipment/EquipmentWeapon.imageset/EquipmentWeapon@2x.png",
+    "sha256": "bc49eca04caa7af77fe5e9994313206e850e6cdf06ae4607ceeefb1f58175b72"
+  },
+  "Apps/WatchComplications/ComplicationAssets.xcassets/EquipmentWeapon.imageset/EquipmentWeapon@3x.png": {
+    "source": "Apps/Shared/SkillAssets.xcassets/Equipment/EquipmentWeapon.imageset/EquipmentWeapon@3x.png",
+    "sha256": "059e34b2900ec14a9169ced0fc48815e36de39a9043034aaa13492169af294b1"
+  },
+  "Apps/WatchComplications/ComplicationAssets.xcassets/RecoveryEnergyBoot.imageset/RecoveryEnergyBoot.png": {
+    "source": "Apps/Shared/SkillAssets.xcassets/Energy/RecoveryEnergyBoot.imageset/RecoveryEnergyBoot.png",
+    "sha256": "07d853ee8e7b64e5746c22bc91c848b5192570c5d15c8e42825cad0ddaee0b93"
+  },
+  "Apps/WatchComplications/ComplicationAssets.xcassets/RecoveryEnergyBoot.imageset/RecoveryEnergyBoot@2x.png": {
+    "source": "Apps/Shared/SkillAssets.xcassets/Energy/RecoveryEnergyBoot.imageset/RecoveryEnergyBoot@2x.png",
+    "sha256": "56d5f518fa0abafaba314e3a4c489c5f444aa18e75c5734f8da9ca088588cfc2"
+  },
+  "Apps/WatchComplications/ComplicationAssets.xcassets/RecoveryEnergyBoot.imageset/RecoveryEnergyBoot@3x.png": {
+    "source": "Apps/Shared/SkillAssets.xcassets/Energy/RecoveryEnergyBoot.imageset/RecoveryEnergyBoot@3x.png",
+    "sha256": "5276c8bffeb2e2e578298761f550e585609a4ad9ba0087d4b897f6e35ed1cc45"
+  },
+  "Apps/WatchComplications/ComplicationAssets.xcassets/KineticCoin.imageset/KineticCoin.png": {
+    "source": "Apps/Shared/KineticsAssets.xcassets/KineticCoin.imageset/KineticCoin.png",
+    "sha256": "57ad631d559608a8ee8fc4f4b59d24373cd8c1b97278215f839bfef90aab01f3"
+  }
+}
