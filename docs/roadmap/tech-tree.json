@@ -5637,13 +5637,15 @@
       "id": "pl-legacy-deployment-retirement",
       "area": "platform",
       "title": "Retire the obsolete deployment",
-      "status": "active",
+      "status": "blocked",
       "size": "S",
       "summary": "Audit the pre-Ironroad deployment, preserve any required evidence and retire it only after its dependency and data conditions are resolved.",
-      "session": "codex/ironroad-migration — Prove the legacy deployment dependencies and prepare its retirement",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "docs/operations/2026-09-13-legacy-deployment-retirement.md"
+      ],
+      "updated": "2026-09-13",
+      "blocker": "Ollie: approve permanent removal of the backed-up, stopped pre-cutover cloud resources; saved callback and next-natural-workout observation remain unproved."
     }
   ],
   "branches": [
