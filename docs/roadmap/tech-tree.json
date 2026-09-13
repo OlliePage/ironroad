@@ -5466,7 +5466,7 @@
       "id": "sh-inventory-touch-review",
       "area": "shell",
       "title": "Inventory touch and coin-stage review",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Direct finger drag without pull-to-refresh, larger phone coin art, temporary six-stage samples and root Skills navigation on tab return.",
       "depends": [
@@ -5475,8 +5475,7 @@
       "evidence": [
         "design/reviews/2026-09-13-inventory-touch/README.md"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/inventory-touch-review"
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
