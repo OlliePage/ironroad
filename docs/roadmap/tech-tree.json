@@ -5545,6 +5545,7 @@
         "pl-watch-complication-release"
       ],
       "evidence": [
+        "design/reviews/2026-09-13-watch-complication-art/README.md",
         "design/reviews/2026-09-13-watch-complication-art/verification.json"
       ],
       "updated": "2026-09-13",
