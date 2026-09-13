@@ -31,7 +31,7 @@ struct WatchResourceIsland: View {
                   value: energy.storeInstanceID == "uninitialised" ? "—" : String(energy.balance),
                   detail: "Latest Energy from iPhone"),
             .init(id: "moves", title: "Kinetics", icon: "KineticCoin",
-                  value: skills.kinetics.map { String($0.balance) } ?? "—",
+                  value: skills.kinetics.map { InventoryQuantity.text($0.balance) } ?? "—",
                   detail: "Energy forged from workout XP")
         ]
     }

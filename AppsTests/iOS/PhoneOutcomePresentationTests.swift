@@ -104,7 +104,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertNotNil(text.range(of: "your chest le[vy]el is now 4", options: .regularExpression), text)
     }
 
-    func testReceiptFailureRemainsVisibleBesideCanonicalRows() async throws {
+    func testDeliveryFailureDoesNotRemoveCanonicalTrayRows() async throws {
         let first = try phoneOutcomeFixture()
         let second = try phoneOutcomeFixture(id: phoneEventID(2))
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([first, second], unseenCount: 2))
@@ -114,14 +114,15 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         inbox.open(first)
         await inbox.renderCanonicalForTest(first)
         inbox.presentedDetail = nil
-        let host = try PhoneOutcomeTestHost(PhoneOutcomeInboxScreen(inbox: inbox, openAdventureLog: {}))
+        let host = try PhoneOutcomeTestHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true, topInset: 0, availableHeight: 700)
+            .onAppear { inbox.openInbox() })
         defer { host.close() }
         try await settle()
         XCTAssertEqual(inbox.outcomes.map(\.id), [second.id])
         let text = try host.renderedText(test: self, name: "receipt-error-with-canonical-row")
-        XCTAssertTrue(text.contains("workout receipts need sync"), text)
-        XCTAssertTrue(text.contains("your chest level is now 4"), text)
-        XCTAssertTrue(text.contains("your triceps level is now 2"), text)
+        XCTAssertFalse(text.contains("workout receipts need sync"), text)
+        XCTAssertTrue(text.contains("chest"), text)
+        XCTAssertTrue(text.contains("triceps"), text)
     }
 
     func testConstructedBannerCannotAcknowledgeAnotherScope() async throws {
@@ -211,7 +212,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertEqual(marked, [outcome.id])
     }
 
-    func testReceiptFailureAndRemainingBacklogAreVisibleWithNoRows() async throws {
+    func testAcknowledgedBacklogRemainsInTrayDuringReceiptFailure() async throws {
         let outcomes = try (1...20).map { try phoneOutcomeFixture(id: phoneEventID($0)) }
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList(outcomes, unseenCount: 21))
         await api.setSeenError(.transport)
@@ -222,13 +223,15 @@ final class PhoneOutcomePresentationTests: XCTestCase {
             await inbox.renderCanonicalForTest(outcome)
             inbox.presentedDetail = nil
         }
-        let host = try PhoneOutcomeTestHost(PhoneOutcomeInboxScreen(inbox: inbox, openAdventureLog: {}))
+        let host = try PhoneOutcomeTestHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true, topInset: 0, availableHeight: 700)
+            .onAppear { inbox.openInbox() })
         defer { host.close() }
         try await settle()
         XCTAssertTrue(inbox.outcomes.isEmpty)
         let text = try host.renderedText(test: self, name: "receipt-retry-backlog")
-        XCTAssertTrue(text.contains("workout receipts need sync"), text)
-        XCTAssertTrue(text.contains("more unseen outcomes are waiting on the server"), text)
+        XCTAssertFalse(text.contains("workout receipts need sync"), text)
+        XCTAssertTrue(text.contains("notifications"), text)
+        XCTAssertEqual(inbox.notifications.count, 20)
         XCTAssertFalse(text.contains("no unseen workout outcomes"), text)
     }
 

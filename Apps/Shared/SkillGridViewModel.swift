@@ -54,12 +54,14 @@ final class SkillGridViewModel: ObservableObject {
 
     /// A deterministic fixture that never reads defaults, Keychain, disk or
     /// WatchConnectivity while Xcode renders a preview.
-    static func preview() -> SkillGridViewModel {
-        SkillGridViewModel(
+    static func preview(kineticsBalance: Int64? = nil) -> SkillGridViewModel {
+        let model = SkillGridViewModel(
             previewing: PreviewSkillState.skills,
             totalLevel: PreviewSkillState.totalLevel,
             fitnessLevel: PreviewSkillState.fitnessLevel
         )
+        model.kinetics = kineticsBalance.map { .init(balance: $0, remainderUnits: 0) }
+        return model
     }
 
     /// Fetches without clearing the current grid. A cache or the level-1 seed

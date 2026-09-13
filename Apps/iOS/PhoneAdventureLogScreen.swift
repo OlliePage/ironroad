@@ -61,10 +61,6 @@ struct PhoneAdventureLogScreen: View {
                 PhoneDestinationBackground()
 
                 List {
-                    PhoneAdventureOutcomeCallout(count: unseenOutcomeCount,
-                        syncMessage: nil, open: openOutcomeInbox)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
                     content
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
@@ -201,53 +197,6 @@ struct PhoneAdventureLogScreen: View {
     }
 }
 
-private struct PhoneAdventureOutcomeCallout: View {
-    let count: Int
-    let syncMessage: String?
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            HStack(spacing: 10) {
-                if count > 0 { PhoneOutcomeCountBadge(count: count) }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(count > 0
-                         ? "\(count) UNSEEN WORKOUT \(count == 1 ? "OUTCOME" : "OUTCOMES")"
-                         : "WORKOUT OUTCOMES")
-                        .font(IronroadStyle.gameFont(size: 18))
-                        .foregroundStyle(IronroadStyle.figure)
-                        .minimumScaleFactor(0.72)
-                    if let syncMessage {
-                        Text(syncMessage)
-                            .font(.system(size: 12))
-                            .foregroundStyle(IronroadStyle.cream)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer()
-                Text("OPEN INBOX")
-                    .font(.system(size: 9, weight: .heavy))
-                    .tracking(0.6)
-                    .foregroundStyle(IronroadStyle.header)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .black))
-                    .foregroundStyle(IronroadStyle.header)
-            }
-            .padding(11)
-            .phoneLogSurface(
-                colour: IronroadStyle.phoneSelectedTile,
-                border: IronroadStyle.levelUp.opacity(0.72),
-                seed: 2_999,
-                shadow: true
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Workout outcomes")
-        .accessibilityValue(syncMessage ?? "\(count) unseen results")
-        .accessibilityHint("Opens workout outcome inbox")
-        .accessibilityIdentifier("phone.adventure-log.outcomes")
-    }
-}
 
 private struct PhoneAdventureLogHero: View {
     let workoutCount: Int

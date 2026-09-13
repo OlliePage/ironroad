@@ -1,54 +1,6 @@
 import IronroadCore
 import SwiftUI
 
-private struct PhoneHomeOutcomeCallout: View {
-    let count: Int
-    let syncMessage: String?
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            HStack(spacing: 11) {
-                Image("NavLog")
-                    .resizable()
-                    .interpolation(.none)
-                    .scaledToFit()
-                    .frame(width: 40, height: 40)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("WORKOUT OUTCOMES")
-                        .font(IronroadStyle.gameFont(size: 19))
-                        .foregroundStyle(IronroadStyle.figure)
-                    Text(syncMessage ?? (count > 0
-                        ? "\(count) unseen \(count == 1 ? "result" : "results")"
-                        : "Open your workout results"))
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(IronroadStyle.cream)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                if count > 0 { PhoneOutcomeCountBadge(count: count) }
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .black))
-                    .foregroundStyle(IronroadStyle.header)
-            }
-            .padding(11)
-            .stoneSurface(
-                IronroadStyle.phoneRail,
-                border: IronroadStyle.phoneBronze,
-                cornerRadius: 5,
-                seed: 4_050,
-                shadow: true
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Workout outcomes")
-        .accessibilityValue(syncMessage ?? "\(count) unseen results")
-        .accessibilityHint("Opens workout outcome inbox")
-        .accessibilityIdentifier("phone.home.outcomes")
-    }
-}
-
 /// The phone's read-only landing page.
 ///
 /// It deliberately presents only facts the server already knows: current
@@ -96,11 +48,6 @@ struct PhoneHomeScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    PhoneHomeOutcomeCallout(
-                        count: unseenOutcomeCount,
-                        syncMessage: outcomeSyncMessage,
-                        open: openOutcomeInbox
-                    )
                     headlinePanel
                     PhoneEnergyCard(store: energyStore)
                     progressPanel
