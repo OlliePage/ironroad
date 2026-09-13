@@ -118,8 +118,8 @@ the painted maul, the gold companion emblem and downloadable PNGs. The two
 companion mauls are for other brand placements; both app targets use the rich
 icon. Notification mockups already reference the iPhone catalogue image.
 Run `bash scripts/export-brand-assets.sh` from any directory to reproduce the
-exports from the saved sources. The former FS source is preserved as
-`design/research/app-icon-fitscape-2026-09-02.png` for historical reference.
+exports from the saved sources. The retired icon source was removed from the
+current tree on 2026-09-13; its original artwork remains in Git history.
 
 ## Equipment artwork
 
@@ -130,7 +130,7 @@ sprite for the first weapon drop. Its preserved high-resolution source is
 The source was prepared from the supplied 2 September 2026 icon with the
 built-in image editing workflow in precise-object-edit mode. The requested
 weapon geometry, plates, blue-steel bar, leather grip and loop were preserved;
-only the gold `FS`, metal app frame and stone background were removed. Because
+only the old gold monogram, metal app frame and stone background were removed. Because
 the edit result encoded a checkerboard rather than real alpha,
 `scripts/extract-checkerboard-alpha.swift` performs the final deterministic
 edge-connected background extraction. The checked-in source and renditions are

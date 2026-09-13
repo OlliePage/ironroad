@@ -134,7 +134,7 @@ new changes or unresolved failures. Hosted Actions remains disabled.
 
 ## HANDOFF NOTES
 
-- Root owns `/Users/ollie/Developer/fitscape-workout-slice-integration`, branch
+- Root owns the workout-slice-integration checkout, branch
   `codex/workout-slice-integration`; claim `f003c8c` published as `858ac04`.
 - Initial base includes W6 backend `004fd60`; its draft PR is #57. S1 stable
   causal API checkpoint is `02f0bd7`; schema 2/corrections remain in progress.

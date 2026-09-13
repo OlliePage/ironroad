@@ -189,6 +189,24 @@ def read_status(directory):
     return json.loads(path.read_text())
 
 
+def status_log_path(directory, status):
+    """Resolve a moved run only when its retained receipt identifies that log."""
+    recorded = Path(status["log"])
+    if recorded.is_file() or not recorded.is_absolute():
+        return recorded
+    if (recorded.name != "update.log" or recorded.parent.parent.name != "runs" or
+            recorded.parent.parent.parent.name != directory.name or recorded.parent.name in {".", ".."}):
+        return recorded
+    candidate = directory / "runs" / recorded.parent.name / recorded.name
+    try:
+        receipt = json.loads(candidate.with_name("receipt.json").read_text())
+    except (OSError, ValueError):
+        return recorded
+    if candidate.is_file() and isinstance(receipt, dict) and receipt.get("log") == str(recorded):
+        return candidate
+    return recorded
+
+
 def show_status(directory):
     status = read_status(directory)
     if status is None:
@@ -207,7 +225,8 @@ def show_status(directory):
     show_device_results(status)
     if status.get("error"):
         print(status["error"])
-    print(f"Log: {status['log']}")
+    log = status_log_path(directory, status)
+    print(f"Log: {log}" + (" (not found)" if not log.is_file() else ""))
     print("Run make update-check for a fresh comparison with merged master and both devices.")
 
 

@@ -52,6 +52,10 @@ app. Notification acceptance does not claim the user has seen the notification.
 [Sanitized installation evidence](evidence/2026-09-13-fitness-wiki-install.json)
 records the exact source, version, results and original local receipt hash. The
 full local run is under
-`/Users/ollie/Developer/fitscape/.git/ironroad-updates/runs/20260913T210050Z-7a7f475f/`.
+`.git/ironroad-updates/runs/20260913T210050Z-7a7f475f/`.
+Here `.git/ironroad-updates/` denotes the shared Git directory returned by
+`git rev-parse --path-format=absolute --git-common-dir`, not a linked worktree
+administration directory. This portable locator replaces the original absolute
+prefix; the receipt hash and historical installation evidence are unchanged.
 Subsequent release-documentation and roadmap commits do not change this recorded
 installed source or require another installation.

@@ -20,6 +20,7 @@
       "notice": "update notice accepted by Apple"
     }
   },
-  "receiptPath": "/Users/ollie/Developer/fitscape/.git/ironroad-updates/runs/20260913T210050Z-7a7f475f/receipt.json",
-  "receiptSHA256": "a845ef11b31229102b9af9856dca3302c61bed1b88430692d4b036e64db9fb6e"
+  "receiptPath": ".git/ironroad-updates/runs/20260913T210050Z-7a7f475f/receipt.json",
+  "receiptSHA256": "a845ef11b31229102b9af9856dca3302c61bed1b88430692d4b036e64db9fb6e",
+  "localEvidencePathNote": "The .git/ prefix denotes the shared Git directory returned by git rev-parse --path-format=absolute --git-common-dir, not a linked worktree administration directory. The original absolute prefix was replaced on 2026-09-13; the original receipt hash and historical evidence are unchanged."
 }

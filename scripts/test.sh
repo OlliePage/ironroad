@@ -45,6 +45,9 @@
 
 set -euo pipefail
 
+# Every invocation rejects retired branding before the compiler starts.
+python3 "$(dirname "${BASH_SOURCE[0]}")/check_brand.py"
+
 run_python=0
 run_full=0
 swift_args=()

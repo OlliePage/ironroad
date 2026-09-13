@@ -136,8 +136,10 @@ a branch that rewrites a file the base has also rewritten.
 
 **What to do.** Reconcile a structurally diverged branch at its next clean
 commit boundary, not at the end. If a mechanical transformation caused the
-divergence, keep it replayable as a script — see `scripts/rename-to-ironroad.sh`,
-which turned a 119-file rename into three commands.
+divergence, keep it replayable as a script. The original rename helper
+(preserved at commit `d590171`) turned a 119-file rename into three commands.
+It was retired from the current tree on 2026-09-13 after the rename was
+complete; recover that historical version only for an explicitly scoped replay.
 
 ### Never `git stash` in this repository
 *2026-09-02*

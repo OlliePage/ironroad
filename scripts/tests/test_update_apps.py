@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -50,6 +51,53 @@ class UpdateTests(unittest.TestCase):
         if not real_notices:
             updater.send_notice = Mock(return_value="update notice accepted by Apple")
         return updater
+
+    def test_status_finds_relocated_run_without_changing_historical_bytes(self):
+        original = self.root / "original checkout" / self.directory.name
+        run = original / "runs" / "retained-run"
+        run.mkdir(parents=True)
+        recorded = run / "update.log"
+        recorded.write_text("retained log\n")
+        status = {"phase": "complete", "log": str(recorded), "devices": {}}
+        up.atomic_json(original / "status.json", status)
+        up.atomic_json(run / "receipt.json", status)
+        preserved = {str(path.relative_to(original)): path.read_bytes()
+                     for path in [original / "status.json", run / "receipt.json", recorded]}
+        relocated = self.root / "relocated checkout" / self.directory.name
+        relocated.parent.mkdir()
+        shutil.move(original, relocated)
+        up.show_status(relocated)
+        self.assertIn(f"Log: {relocated / 'runs/retained-run/update.log'}\n", self.output.getvalue())
+        self.assertNotIn(str(recorded), self.output.getvalue())
+        self.assertEqual(up.read_status(relocated), status)
+        self.assertEqual({name: (relocated / name).read_bytes() for name in preserved}, preserved)
+
+    def test_status_does_not_substitute_unrelated_or_missing_run_logs(self):
+        candidate = self.run_directory / "update.log"
+        recorded = self.root / "unavailable checkout" / self.directory.name / "runs/test/update.log"
+        status = {"phase": "complete", "log": str(recorded)}
+        candidate.write_text("a different run\n")
+        receipt = self.run_directory / "receipt.json"
+        for name, content in [("unrelated", json.dumps({"log": str(candidate)})),
+                              ("corrupt", "not JSON"), ("wrong shape", "[]")]:
+            with self.subTest(name=name):
+                receipt.write_text(content)
+                self.assertEqual(up.status_log_path(self.directory, status), recorded)
+        receipt.unlink()
+        self.assertEqual(up.status_log_path(self.directory, status), recorded)
+        up.atomic_json(receipt, status)
+        candidate.unlink()
+        self.assertEqual(up.status_log_path(self.directory, status), recorded)
+        up.atomic_json(self.directory / "status.json", status)
+        up.show_status(self.directory)
+        self.assertIn(f"Log: {recorded} (not found)", self.output.getvalue())
+
+    def test_status_keeps_an_existing_recorded_log_or_nonstandard_path(self):
+        existing = self.root / "custom.log"
+        existing.write_text("existing log\n")
+        self.assertEqual(up.status_log_path(self.directory, {"log": str(existing)}), existing)
+        unrelated = self.root / "unavailable" / "test" / "update.log"
+        self.assertEqual(up.status_log_path(self.directory, {"log": str(unrelated)}), unrelated)
 
     def products(self):
         phone = self.root / "Ironroad.app"
