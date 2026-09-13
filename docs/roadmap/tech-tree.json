@@ -5451,14 +5451,15 @@
       "id": "sh-watch-honeycomb-text-fit",
       "area": "shell",
       "title": "Keep the accepted Watch honeycomb at larger text sizes",
-      "status": "merged",
+      "status": "live",
       "size": "S",
-      "summary": "Bound launcher typography to its accepted xLarge layout while retaining normal detail-screen scaling; verify the accepted Watch worktree content and device release.",
+      "summary": "PR #81 merged. Launcher text is capped at xLarge to retain the honeycomb and compact resource island; Skills keeps the full total readable at larger sizes. 2099 Swift and 77 Watch tests, both Release builds and native captures pass. iPhone and Watch build 1304 (de7a0d71d837) installed and verified on 2026-09-13; update notices accepted by Apple. Physical gesture and VoiceOver checks remain separate.",
       "depends": [
         "sh-watch-phone-parity",
         "sh-watch-visual-contract"
       ],
       "evidence": [
+        "/Users/ollie/Developer/fitscape/.git/ironroad-updates/runs/20260913T172315Z-a8754935/receipt.json",
         "design/reviews/2026-09-13-watch-design-restoration/index.html",
         "design/reviews/2026-09-13-watch-design-restoration/verification.json",
         "docs/operations/2026-09-13-watch-design-restoration.md",
