@@ -66,7 +66,6 @@ struct WatchProgressHomeScreen: View {
 
             ScrollView {
                 VStack(spacing: 7) {
-                    if let wallet = viewModel.kinetics { KineticsWalletView(wallet: wallet) }
                     progressContent
 
                     WatchHomeSectionHeading(
@@ -1661,7 +1660,7 @@ enum WatchOSRSStyle {
 
     #Preview("Inventory") {
         NavigationStack {
-            WatchInventoryScreen(model: .init(settings: .preview()), refresh: {})
+            WatchInventoryScreen(model: .init(settings: .preview()), skills: .preview(), settings: .preview(), refresh: {})
         }
         .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))
     }

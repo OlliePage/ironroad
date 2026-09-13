@@ -86,9 +86,16 @@ struct PhoneRootScreen: View {
                 settings: settings, inbox: notifications.inbox, skills: viewModel))
         }
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
-        _equipmentModel = StateObject(
-            wrappedValue: PhoneEquipmentViewModel(settings: settings)
-        )
+        #if DEBUG
+        if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
+            _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel.preview(
+                equipped: CommandLine.arguments.contains("--ironroad-review-equipped")))
+        } else {
+            _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+        }
+        #else
+        _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+        #endif
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
         #else
@@ -197,7 +204,7 @@ struct PhoneRootScreen: View {
                                 select: { selectTab($0) },
                                 edge: .top,
                                 connectionState: nil,
-                                unseenOutcomeCount: outcomeInbox.unseenCount,
+                                unseenOutcomeCount: 0,
                                 focusedTab: $focusedTab,
                                 mapLocked: !Self.previewsWorld
                             )
@@ -216,11 +223,16 @@ struct PhoneRootScreen: View {
                             select: { selectTab($0) },
                             edge: .bottom,
                             connectionState: connectionState,
-                            unseenOutcomeCount: outcomeInbox.unseenCount,
+                            unseenOutcomeCount: 0,
                             focusedTab: $focusedTab,
                                 mapLocked: !Self.previewsWorld
                         )
                     }
+                }
+                .overlay(alignment: .topTrailing) {
+                    PhoneNotificationOverlay(inbox: outcomeInbox,
+                        showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
+                        topInset: well.minY + 16, availableHeight: max(240, well.height - 76))
                 }
                 .overlay {
                     PhoneShellBoundary()
@@ -267,6 +279,7 @@ struct PhoneRootScreen: View {
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
                    value: outcomeInbox.banner?.id)
         .onChange(of: shell.openDestination) { old, _ in
+            outcomeInbox.isShowingInbox = false
             if old == .settings, runsLiveRefreshes {
                 Task { await workoutCoordinator.refresh() }
             }
@@ -277,12 +290,6 @@ struct PhoneRootScreen: View {
                 || (!inFight && destination == .bag) {
                 shell.dismiss()
             }
-        }
-        .sheet(isPresented: $outcomeInbox.isShowingInbox) {
-            PhoneOutcomeInboxScreen(
-                inbox: outcomeInbox,
-                openAdventureLog: { openDestination(.adventureLog) }
-            )
         }
         .fullScreenCover(item: $outcomeInbox.presentedDetail) { detail in
             PhoneWorkoutOutcomeScreen(
@@ -451,7 +458,7 @@ struct PhoneRootScreen: View {
                     settings: settings,
                     energyStore: energyStore,
                     history: workoutHistory,
-                    unseenOutcomeCount: outcomeInbox.unseenCount,
+                    unseenOutcomeCount: 0,
                     openOutcomeInbox: { outcomeInbox.openInbox() },
                     refreshWorkoutProgress: { await workoutCoordinator.refresh() },
                     xpFinalizationRevision: workoutProgressRevision,
@@ -482,7 +489,7 @@ struct PhoneRootScreen: View {
             PhoneAdventureLogScreen(
                 settings: settings,
                 xpFinalizationRevision: workoutProgressRevision,
-                unseenOutcomeCount: outcomeInbox.unseenCount,
+                unseenOutcomeCount: 0,
                 openOutcomeInbox: { outcomeInbox.openInbox() },
                 viewModel: workoutHistory,
                 refresh: { await workoutCoordinator.refresh() },
@@ -496,7 +503,7 @@ struct PhoneRootScreen: View {
             PhoneLockedDestinationScreen(destination: .quests)
         case .inventory:
             NavigationStack {
-                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel)
+                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings)
                     .toolbar(.hidden, for: .navigationBar)
             }
         case .wornEquipment:
@@ -806,7 +813,7 @@ struct PhoneOutcomeCountBadge: View {
             .background(IronroadStyle.decay)
             .clipShape(Capsule())
             .overlay(Capsule().stroke(.black.opacity(0.9), lineWidth: 1))
-            .accessibilityLabel("\(count) unseen workout outcomes")
+            .accessibilityLabel("\(count) unread notifications")
     }
 }
 
@@ -825,10 +832,10 @@ struct PhoneOutcomeWaitingBanner: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(count) OUTCOMES WAITING")
+                Text("\(count) WORKOUT UPDATES")
                     .font(IronroadStyle.gameFont(size: 21))
                     .foregroundStyle(IronroadStyle.figure)
-                Text("Review the oldest result or open the full inbox.")
+                Text("Your workout results are ready.")
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.cream)
             }
@@ -837,9 +844,9 @@ struct PhoneOutcomeWaitingBanner: View {
                 .buttonStyle(.borderedProminent)
                 .tint(IronroadStyle.phoneBronze)
             Button(action: openInbox) {
-                Image(systemName: "tray.full")
+                Image(systemName: "bell")
             }
-            .accessibilityLabel("Open outcome inbox")
+            .accessibilityLabel("Open notifications")
         }
         .padding(12)
         .stoneSurface(
@@ -981,7 +988,7 @@ private struct PhoneResourceIsland: View {
             fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(String.init) ?? "—", action: openHome)
             fact("Combat level", icon: "EquipmentWeapon", value: character.map { String($0.combatLevel) } ?? "—", action: openHome)
             fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : String(settings.recoveryEnergySnapshot.balance), action: openHome)
-            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { $0.balance.formatted() } ?? "—", action: openInventory)
+            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { InventoryQuantity.text($0.balance) } ?? "—", action: openInventory)
         }
         .padding(.horizontal, 8)
         .background {

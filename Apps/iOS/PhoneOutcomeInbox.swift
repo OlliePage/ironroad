@@ -176,6 +176,17 @@ final class PhoneOutcomeInbox: ObservableObject {
     typealias ClientProvider = @MainActor () -> (any PhoneWorkoutOutcomeAPI)?
     typealias IdentityProvider = @MainActor () -> PhoneOutcomeConnectionIdentity
 
+    @Published private(set) var notificationHistory = PhoneNotificationArchive.Document()
+    @Published private(set) var notificationHistoryError: String?
+    @Published private(set) var canUndoClear = false
+    private var notificationHistoryLoaded = false
+    private let notificationArchive: PhoneNotificationArchive
+    private var clearedSnapshot: PhoneNotificationArchive.Document?
+    var notifications: [ProgressionInboxItem] { notificationHistory.entries }
+    var unreadNotificationCount: Int {
+        notifications.filter { !notificationHistory.readIDs.contains($0.id) }.count
+    }
+
     @Published private(set) var items: [ProgressionInboxItem] = []
     var outcomes: [WorkoutOutcomePayload] { items.compactMap(\.workoutOutcome) }
     @Published private(set) var unseenCount = 0
@@ -243,13 +254,16 @@ final class PhoneOutcomeInbox: ObservableObject {
         clientProvider: @escaping ClientProvider = { nil },
         identityProvider: @escaping IdentityProvider = { .isolated },
         envelopeStore: CachedNotificationEnvelopeStore = .init(),
-        receiptPersistence: any PhoneOutcomeReceiptPersisting = MemoryPhoneOutcomeReceiptPersistence()
+        receiptPersistence: any PhoneOutcomeReceiptPersisting = MemoryPhoneOutcomeReceiptPersistence(),
+        notificationArchive: PhoneNotificationArchive = .init()
     ) {
         self.clientProvider = clientProvider
         self.identityProvider = identityProvider
         activeIdentity = identityProvider()
         self.envelopeStore = envelopeStore
         self.receiptPersistence = receiptPersistence
+        self.notificationArchive = notificationArchive
+        loadNotificationHistory()
         _ = loadReceipts()
     }
 
@@ -274,6 +288,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         let scopeChanged = connection.readScope != activeIdentity.readScope
         operationGeneration &+= 1
         activeIdentity = connection
+        loadNotificationHistory()
         pendingReceiptIDs = pendingByScope[connection.readScope] ?? []
         if scopeChanged {
             renderedEventIDs = pendingReceiptIDs
@@ -332,6 +347,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     func refresh(evaluateLaunchRule: Bool = false) async {
         guard !Task.isCancelled else { return }
         let identity = operationIdentity()
+        if !notificationHistoryLoaded { loadNotificationHistory() }
         launchEvaluationRequested = launchEvaluationRequested || evaluateLaunchRule
         if let activeRefresh, activeRefresh.cancellation.join(to: activeRefresh.task) {
             refreshQueued = true
@@ -364,6 +380,9 @@ final class PhoneOutcomeInbox: ObservableObject {
         for _ in 0..<2 {
             guard isCurrent(identity), activeRefresh?.token == request else { return }
             refreshQueued = false
+            pendingReceiptIDs.formUnion(notificationHistory.pendingAcknowledgementIDs)
+            renderedEventIDs.formUnion(notificationHistory.readIDs)
+            renderedEventIDs.formUnion(notificationHistory.clearedIDs)
             await retryReceipts(identity: identity)
             guard isCurrent(identity), activeRefresh?.token == request else { return }
             guard let client = clientProvider() else {
@@ -433,6 +452,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         let isNew = previous == nil
         let updatesProgression = previous.map { Self.changedFacts($0, outcome) } ?? false
         canonicalByID[outcome.id] = outcome
+        retainNotification(outcome)
         if isNew || updatesProgression { canonicalRevision &+= 1 }
         if isNew, outcome.seenAt == nil, (outcome.workoutOutcome?.kinetics?.eligibleUnits ?? 0) > 0 {
             pendingForgeIDs.insert(outcome.id)
@@ -456,7 +476,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         } else if updatesProgression, presentedDetail?.id == outcome.id {
             presentedDetail = .init(item: outcome)
         }
-        if isNew && automaticallyPresent {
+        if isNew && automaticallyPresent && !notificationHistory.readIDs.contains(outcome.id)
+            && !notificationHistory.clearedIDs.contains(outcome.id) {
             enqueue(.init(item: outcome))
         }
     }
@@ -516,6 +537,99 @@ final class PhoneOutcomeInbox: ObservableObject {
         launchRule = .none
         queuedBanners.removeAll { $0.id == outcome.id }
         presentedDetail = .init(item: outcome)
+    }
+
+    private func loadNotificationHistory() {
+        notificationHistory = .init()
+        clearedSnapshot = nil
+        canUndoClear = false
+        notificationHistoryLoaded = false
+        notificationHistoryError = nil
+        do {
+            notificationHistory = try notificationArchive.load(scope: activeIdentity.readScope)
+            notificationHistoryLoaded = true
+        }
+        catch { notificationHistoryError = "Notifications couldn't be loaded. Try again shortly." }
+    }
+
+    @discardableResult
+    private func saveNotificationHistory(_ next: PhoneNotificationArchive.Document) -> Bool {
+        guard notificationHistoryLoaded, activeIdentity == identityProvider() else { return false }
+        do {
+            try notificationArchive.save(next, scope: activeIdentity.readScope)
+            notificationHistory = next
+            notificationHistoryError = nil
+            return true
+        } catch {
+            notificationHistoryError = "Notifications couldn't be saved. Try again shortly."
+            return false
+        }
+    }
+
+    private func retainNotification(_ item: ProgressionInboxItem) {
+        guard !notificationHistory.clearedIDs.contains(item.id) else { return }
+        var next = notificationHistory
+        if let index = next.entries.firstIndex(where: { $0.id == item.id }) {
+            next.entries[index] = item
+        } else { next.entries.append(item) }
+        next.entries.sort {
+            $0.finalizedAt == $1.finalizedAt ? $0.id < $1.id : $0.finalizedAt > $1.finalizedAt
+        }
+        if next != notificationHistory { saveNotificationHistory(next) }
+    }
+
+    func markAllNotificationsRead() {
+        var next = notificationHistory
+        next.readIDs.formUnion(next.entries.map(\.id))
+        next.pendingAcknowledgementIDs.formUnion(next.entries.filter { $0.seenAt == nil }.map(\.id))
+        if saveNotificationHistory(next) { acknowledgeTrayActions() }
+    }
+
+    func clearNotifications() {
+        let previous = notificationHistory
+        var next = previous
+        next.clearedIDs.formUnion(next.entries.map(\.id))
+        next.pendingAcknowledgementIDs.formUnion(next.entries.filter { $0.seenAt == nil }.map(\.id))
+        next.entries = []
+        if saveNotificationHistory(next) {
+            clearedSnapshot = previous
+            canUndoClear = !previous.entries.isEmpty
+            acknowledgeTrayActions()
+        }
+    }
+
+    private func acknowledgeTrayActions() {
+        let ids = notificationHistory.readIDs.union(notificationHistory.clearedIDs)
+        queuedBanners.removeAll { ids.contains($0.id) }
+        if let banner, ids.contains(banner.id) { self.banner = nil }
+        renderedEventIDs.formUnion(ids)
+        launchRule = .none
+        publishPage()
+        // Explicit tray actions acknowledge delivery; the durable archive remains separate.
+        Task { await refresh() }
+    }
+
+    func undoClearNotifications() {
+        guard let previous = clearedSnapshot else { return }
+        var next = notificationHistory
+        let restoredIDs = Set(previous.entries.map(\.id))
+        next.clearedIDs.subtract(restoredIDs)
+        next.readIDs.formUnion(previous.readIDs)
+        next.entries.append(contentsOf: previous.entries.filter { old in
+            !next.entries.contains(where: { $0.id == old.id })
+        })
+        next.entries.sort { $0.finalizedAt > $1.finalizedAt }
+        if saveNotificationHistory(next) { clearedSnapshot = nil; canUndoClear = false }
+    }
+
+    func openNotification(_ item: ProgressionInboxItem) {
+        guard activeIdentity == identityProvider(), notifications.contains(where: { $0.id == item.id }) else { return }
+        var next = notificationHistory
+        next.readIDs.insert(item.id)
+        guard saveNotificationHistory(next) else { return }
+        // The tray retains a canonical receipt even after the delivery queue has drained.
+        canonicalByID[item.id] = canonicalByID[item.id] ?? item
+        open(canonicalByID[item.id] ?? item)
     }
 
     func openInbox() {
@@ -593,6 +707,12 @@ final class PhoneOutcomeInbox: ObservableObject {
               canonicalByID[outcome.id] == outcome,
               (banner?.item == outcome || presentedDetail?.item == outcome),
               !renderedEventIDs.contains(outcome.id) else { return }
+        retainNotification(outcome)
+        guard notificationHistory.clearedIDs.contains(outcome.id)
+                || notificationHistory.entries.contains(where: { $0.id == outcome.id }) else {
+            receiptSyncMessage = "Notifications need sync. Their history couldn't be saved yet."
+            return
+        }
         renderedEventIDs.insert(outcome.id)
         pendingReceiptIDs.insert(outcome.id)
         pendingByScope[activeIdentity.readScope] = pendingReceiptIDs
@@ -678,6 +798,11 @@ final class PhoneOutcomeInbox: ObservableObject {
             try receiptPersistence.save(remaining, scope: activeIdentity.readScope)
             pendingReceiptIDs = remaining
             pendingByScope[activeIdentity.readScope] = remaining
+            if notificationHistory.pendingAcknowledgementIDs.contains(eventID) {
+                var next = notificationHistory
+                next.pendingAcknowledgementIDs.remove(eventID)
+                saveNotificationHistory(next)
+            }
             if remaining.isEmpty { receiptSyncMessage = nil }
             return true
         } catch {

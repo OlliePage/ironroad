@@ -193,7 +193,8 @@ final class PhoneNotificationCoordinator: ObservableObject {
         appVersion: Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
         ) as? String ?? "0",
-        inbox: PhoneOutcomeInbox(receiptPersistence: PhoneOutcomeReceiptPersistence())
+        inbox: PhoneOutcomeInbox(receiptPersistence: PhoneOutcomeReceiptPersistence(),
+            notificationArchive: .persistent())
     )
 
     @Published private(set) var authorizationState:

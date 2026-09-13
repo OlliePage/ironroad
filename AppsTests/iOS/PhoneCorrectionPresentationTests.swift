@@ -69,7 +69,8 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
         let client = server.client()
         let inbox = PhoneOutcomeInbox(clientProvider: { client })
         await inbox.refresh()
-        let host = try WorkoutViewHost(PhoneOutcomeInboxScreen(inbox: inbox, openAdventureLog: {}))
+        let host = try WorkoutViewHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true, topInset: 0, availableHeight: 700)
+            .onAppear { inbox.openInbox() })
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(200))
         let text = try host.renderedText(test: self, name: "correction-only-inbox")

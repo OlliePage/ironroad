@@ -3,8 +3,19 @@ import SwiftUI
 
 struct WatchInventoryScreen: View {
     @ObservedObject var model: WatchEquipmentReadModel
+    @ObservedObject var skills: SkillGridViewModel
+    @ObservedObject var settings: ConnectionSettings
     let refresh: () async -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var balance: Int64 { skills.kinetics?.balance ?? 0 }
+    private var bagItems: [OwnedEquipmentItemPayload] { model.items.filter { !$0.isEquipped } }
+    private var arrangement: InventoryArrangement {
+        var result = settings.inventoryArrangement
+        result.reconcile(availableIDs: (balance > 0 ? [InventoryArrangement.currencyID] : [])
+            + bagItems.map { $0.id.rawValue })
+        return result
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -13,44 +24,37 @@ struct WatchInventoryScreen: View {
                     Text("Inventory").font(IronroadStyle.gameFont(size: 19))
                         .foregroundStyle(WatchMasterStyle.gold)
                     Spacer()
-                    Text("\(model.items.count) / 28").foregroundStyle(WatchMasterStyle.muted)
+                    Text("\(arrangement.slots.compactMap { $0 }.count) / 28")
+                        .foregroundStyle(WatchMasterStyle.muted)
                 }
-                if model.hasLoadedOnce {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4),
-                                              count: columnCount(width: proxy.size.width)), spacing: 4) {
-                        ForEach(0..<max(28, model.items.count), id: \.self) { index in
-                            if index < model.items.count {
-                                let item = model.items[index]
-                                NavigationLink {
-                                    WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
-                                } label: {
-                                    WatchInventoryCell(item: item, index: index, large: dynamicTypeSize > .xLarge)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Slot \(index + 1), \(item.item.name), \(item.isEquipped ? "equipped" : "owned")")
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4),
+                                          count: columnCount(width: proxy.size.width)), spacing: 4) {
+                    ForEach(0..<28, id: \.self) { index in
+                        let id = arrangement.slots[index]
+                        if id == InventoryArrangement.currencyID {
+                            KineticsInventoryIcon(balance: balance).frame(height: 48)
+                                .background(WatchMasterStyle.panel, in: RoundedRectangle(cornerRadius: 5))
                                 .accessibilityIdentifier("watch.inventory.slot.\(index)")
-                            } else {
-                                WatchInventoryCell(item: nil, index: index, large: dynamicTypeSize > .xLarge)
-                                    .accessibilityElement(children: .ignore)
-                                    .accessibilityLabel("Slot \(index + 1), empty")
-                                    .accessibilityIdentifier("watch.inventory.slot.\(index)")
+                        } else if let item = bagItems.first(where: { $0.id.rawValue == id }) {
+                            NavigationLink {
+                                WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
+                            } label: {
+                                WatchInventoryCell(item: item, index: index, large: dynamicTypeSize > .xLarge)
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Slot \(index + 1), \(item.item.name)")
+                            .accessibilityIdentifier("watch.inventory.slot.\(index)")
+                        } else {
+                            WatchInventoryCell(item: nil, index: index, large: dynamicTypeSize > .xLarge)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("Slot \(index + 1), empty")
+                                .accessibilityIdentifier("watch.inventory.slot.\(index)")
                         }
                     }
-                    if model.items.count > 28 {
-                        Text("All \(model.items.count) items are shown, including inventory overflow.")
-                            .foregroundStyle(WatchMasterStyle.muted)
-                    }
-                    Text(model.items.isEmpty ? "Your inventory is empty." : "Gold marker · equipped")
-                        .font(.caption2).foregroundStyle(WatchMasterStyle.muted)
-                    NavigationLink(value: WatchOutcomeDestination.tab(.wornEquipment)) {
-                        WatchMasterRow(icon: "NavEquipment", title: "Equipment")
-                    }.buttonStyle(.plain)
                 }
-                WatchEquipmentReadStatus(model: model)
-                Button("Refresh") { Task { await refresh() } }
-                    .buttonStyle(WatchWorkoutButtonStyle())
-                    .accessibilityIdentifier("watch.inventory.refresh")
+                NavigationLink(value: WatchOutcomeDestination.tab(.wornEquipment)) {
+                    WatchMasterRow(icon: "NavEquipment", title: "Equipment")
+                }.buttonStyle(.plain)
             }
             .refreshable { await refresh() }
             .task(id: model.requestIdentity) { await refresh() }
@@ -82,19 +86,14 @@ private struct WatchInventoryCell: View {
             colors: [WatchMasterStyle.raised.opacity(item == nil ? 0.5 : 1), WatchMasterStyle.panel],
             startPoint: .topLeading, endPoint: .bottomTrailing)))
         .overlay(RoundedRectangle(cornerRadius: 5).stroke(
-            item?.isEquipped == true ? WatchMasterStyle.gold.opacity(0.8)
-                : WatchMasterStyle.bronze.opacity(item == nil ? 0.45 : 0.8), lineWidth: 0.8))
+            WatchMasterStyle.bronze.opacity(item == nil ? 0.45 : 0.8), lineWidth: 0.8))
         .overlay(alignment: .topLeading) {
             if item == nil {
                 Text("\(index + 1)").font(.system(size: 9))
                     .foregroundStyle(WatchMasterStyle.muted.opacity(0.6)).padding(4)
             }
         }
-        .overlay(alignment: .bottomTrailing) {
-            if item?.isEquipped == true {
-                Circle().fill(WatchMasterStyle.gold).frame(width: 4, height: 4).padding(5)
-            }
-        }
+
     }
 }
 
@@ -145,7 +144,7 @@ struct WatchEquipmentScreen: View {
             }
             NavigationLink(value: WatchOutcomeDestination.tab(.inventory)) {
                 WatchMasterRow(icon: "NavInventory", title: "Inventory",
-                               value: model.hasLoadedOnce ? "\(model.items.count) / 28" : "—")
+                               value: "")
             }.buttonStyle(.plain)
             WatchEquipmentReadStatus(model: model)
             Button("Refresh") { Task { await refresh() } }

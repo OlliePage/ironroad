@@ -28,19 +28,20 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertEqual(marked, [outcome.id])
     }
 
-    func testCanonicalGainedLevelInboxHasOneFinalLevelRowPerSkill() async throws {
+    func testCanonicalGainedLevelTrayRetainsItsWorkoutSummary() async throws {
         let outcome = try phoneLevelUpFixture(multiple: true)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.refresh()
-        let host = try WorkoutViewHost(PhoneOutcomeInboxScreen(inbox: inbox, openAdventureLog: {}))
+        let host = try WorkoutViewHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true, topInset: 0, availableHeight: 700)
+            .onAppear { inbox.openInbox() })
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(250))
-        XCTAssertGreaterThan(try notificationPaperFraction(in: host.window), 0.035)
+        XCTAssertLessThan(try notificationPaperFraction(in: host.window), 0.015)
         let text = try host.renderedText(test: self, name: "phone-parchment-level-up-inbox")
-        XCTAssertTrue(text.contains("your chest level is now 4"), text)
-        XCTAssertTrue(text.contains("your triceps level is now 2"), text)
-        XCTAssertFalse(text.contains("359") || text.contains("levels gained"), text)
+        XCTAssertTrue(text.contains("levels gained"), text)
+        XCTAssertTrue(text.contains("stored workout result"), text)
+        XCTAssertTrue(text.contains("notifications"), text)
         let marked = await api.markedEventIDs()
         XCTAssertTrue(marked.isEmpty, "A list row must not acknowledge a receipt.")
     }
@@ -71,7 +72,8 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
             let client = server.client()
             let inbox = PhoneOutcomeInbox(clientProvider: { client })
             await inbox.refresh()
-            let host = try WorkoutViewHost(PhoneOutcomeInboxScreen(inbox: inbox, openAdventureLog: {}))
+            let host = try WorkoutViewHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true, topInset: 0, availableHeight: 700)
+            .onAppear { inbox.openInbox() })
             try await Task.sleep(for: .milliseconds(200))
             XCTAssertLessThan(try notificationPaperFraction(in: host.window), 0.015)
             let marked = await server.acknowledgedIDs()
