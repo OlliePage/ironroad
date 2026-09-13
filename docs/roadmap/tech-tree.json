@@ -5,7 +5,7 @@
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
-    "note": "Edit this graph and rebuild both pages. Status is evidence-led. Roadmap-only changes merge into fetched origin/master without discarding concurrent nodes; the public page carries the master update log. Active counts deliverables, not agents. Paused work retains its branch and next step. Finish the existing queue before starting new game work. See docs/roadmap/2026-09-09-active-work-audit.md; the remaining full-game tooling and art work is still on PR #48.",
+    "note": "Edit this graph and rebuild both pages. Status is evidence-led. Roadmap-only changes merge into fetched origin/master without discarding concurrent nodes; the public page carries the master update log. Active counts deliverables, not agents. Paused work retains its branch and next step. Finish the existing queue before starting new game work. See docs/roadmap/2026-09-09-active-work-audit.md; the remaining full-game tooling and art work is still on PR #48. Historical worktree labels are normalized task names, not claims that their original absolute paths still exist; see docs/operations/ironroad-rename-completion.md. Receipt locators beginning .git/ironroad-updates refer to the shared Git directory, including when read from a linked worktree.",
     "pagesUrl": "https://olliepage.github.io/p-b34bad6f3a43/",
     "pagesRepo": "OlliePage/p-b34bad6f3a43",
     "releaseCoverageRequired": true,
@@ -4034,7 +4034,7 @@
       "title": "Approved Iron Road icon and brand assets",
       "status": "merged",
       "size": "M",
-      "summary": "The owner-approved rich Iron Road icon replaces FS in both Xcode app catalogues and the current design source, with matching companion artwork and previews for different sizes and uses.",
+      "summary": "The owner-approved rich Iron Road icon replaces the former icon in both Xcode app catalogues and the current design source, with matching companion artwork and previews for different sizes and uses.",
       "depends": [
         "sh-style",
         "ch-brand-exploration"
@@ -5179,7 +5179,7 @@
       "title": "Keep updater tooling inside the project",
       "status": "live",
       "size": "S",
-      "summary": "Move the daily shortcut and agent checkout under Fitscape and preserve the project-root-only Developer directory rule.",
+      "summary": "Move the daily shortcut and agent checkout under Ironroad and preserve the project-root-only Developer directory rule.",
       "depends": [
         "pl-device-updater"
       ],
@@ -5195,7 +5195,7 @@
       "title": "Run app updates from the project root",
       "status": "live",
       "size": "S",
-      "summary": "Use make update and make update-status directly in Fitscape, with the build checkout kept internal.",
+      "summary": "Use make update and make update-status directly in Ironroad, with the build checkout kept internal.",
       "depends": [
         "pl-device-updater-layout"
       ],
@@ -5473,7 +5473,7 @@
         "sh-watch-visual-contract"
       ],
       "evidence": [
-        "/Users/ollie/Developer/fitscape/.git/ironroad-updates/runs/20260913T172315Z-a8754935/receipt.json",
+        ".git/ironroad-updates/runs/20260913T172315Z-a8754935/receipt.json",
         "design/reviews/2026-09-13-watch-design-restoration/index.html",
         "design/reviews/2026-09-13-watch-design-restoration/verification.json",
         "docs/operations/2026-09-13-watch-design-restoration.md",
@@ -5635,7 +5635,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "793ba2e002e1a40e8b2d42cae6d6b68ad01b2577",
-      "worktree": "fitscape-native-tab-panels"
+      "worktree": "native-tab-panels"
     },
     {
       "name": "codex/replay-unopened-drops",
@@ -5649,7 +5649,7 @@
       ],
       "checkedAt": "2026-09-09T08:54:43+00:00",
       "head": "1c3b514fb098c411a474b46a0153a7cd63163ad3",
-      "worktree": "fitscape-replay-unopened-drops"
+      "worktree": "replay-unopened-drops"
     },
     {
       "name": "codex/avatar-body-source",
@@ -5666,7 +5666,7 @@
       ],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "ccfd98755eea4a211495464e15c1f857dc77f983",
-      "worktree": "fitscape-avatar-body-source"
+      "worktree": "avatar-body-source"
     },
     {
       "name": "codex/avatar-runtime-proof",
@@ -5680,7 +5680,7 @@
       ],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "e59f53ba213f198dfb7225c695888cd7c9d5176d",
-      "worktree": "fitscape-avatar-runtime-proof"
+      "worktree": "avatar-runtime-proof"
     },
     {
       "name": "codex/device-refresh-2026-09-08",
@@ -5705,7 +5705,7 @@
       ],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "1f1c5746af9305d0ad3bbc6a7012f92cdbf2a2ee",
-      "worktree": "fitscape-iron-road-brand"
+      "worktree": "iron-road-brand"
     },
     {
       "name": "codex/scoring-replay-repairs",
@@ -5722,7 +5722,7 @@
       ],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "f6e8f47e1189e63e351373514350b27c426ebff4",
-      "worktree": "fitscape-scoring-replay-repairs"
+      "worktree": "scoring-replay-repairs"
     },
     {
       "name": "codex/tech-tree-queue-cleanup",
@@ -5736,7 +5736,7 @@
       ],
       "checkedAt": "2026-09-09T08:48:59+00:00",
       "head": "c0b68e260803ac27113f2ffa7d65c67bc763062e",
-      "worktree": "fitscape-queue-cleanup"
+      "worktree": "queue-cleanup"
     },
     {
       "name": "codex/v-rising-art-concepts",
@@ -5754,7 +5754,7 @@
       ],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "1c31a092095410cc0d3e556fae81444e02a80356",
-      "worktree": "fitscape-v-rising-art"
+      "worktree": "v-rising-art"
     },
     {
       "name": "codex/workout-body-mass",
@@ -5769,7 +5769,7 @@
       ],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "cfd23ade4ed2f34bc55850f005f934210aa96728",
-      "worktree": "fitscape-workout-body-mass"
+      "worktree": "workout-body-mass"
     },
     {
       "name": "codex/workout-import-recovery",
@@ -5784,7 +5784,7 @@
       ],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "3bcc7b74dcbaca703c3be629e68793162e02c32a",
-      "worktree": "fitscape-workout-import-recovery"
+      "worktree": "workout-import-recovery"
     },
     {
       "name": "codex/workout-mini-app",
@@ -5798,7 +5798,7 @@
       ],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "a2c23a0f1293c8cfd37224b027de40af6efa17ae",
-      "worktree": "fitscape-workout-mini-app"
+      "worktree": "workout-mini-app"
     },
     {
       "name": "codex/workout-slice-integration",
@@ -5812,7 +5812,7 @@
       ],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "69a87a5ab4385ed9533e58402814f2b0dfad103f",
-      "worktree": "fitscape-workout-slice-integration"
+      "worktree": "workout-slice-integration"
     },
     {
       "name": "n1-digest",
@@ -5826,7 +5826,7 @@
       ],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "98bfcf1bbaeddd75c398681e2080d60240d09844",
-      "worktree": "fitscape-n1-digest"
+      "worktree": "n1-digest"
     },
     {
       "name": "codex/hevy-loop-plan",
@@ -5838,7 +5838,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "5a04c7a4496bdc4d6008a0ba40aa4328e8b438f6",
-      "worktree": "fitscape-hevy-loop-plan"
+      "worktree": "hevy-loop-plan"
     },
     {
       "name": "codex/iron-road-icon-rollout",
@@ -5850,7 +5850,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "c647c7c5438a214b47250af4392e3cb4ee7770fd",
-      "worktree": "fitscape"
+      "worktree": "main checkout"
     },
     {
       "name": "codex/tab-panel-concept",
@@ -5862,7 +5862,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "da296c4583f0db09ac7f6d22493fd1f926494589",
-      "worktree": "fitscape-tab-panel-concept"
+      "worktree": "tab-panel-concept"
     },
     {
       "name": "codex/workout-immediate-xp",
@@ -5874,7 +5874,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "60d8d1d19275e56db3133caf437c15fc25a54ab4",
-      "worktree": "fitscape-workout-immediate-xp"
+      "worktree": "workout-immediate-xp"
     },
     {
       "name": "codex/workout-inbox-recovery",
@@ -5886,7 +5886,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "b2b39a0ec4ccc7cdf94ec7e4e89e35590e68a169",
-      "worktree": "fitscape-workout-inbox-recovery"
+      "worktree": "workout-inbox-recovery"
     },
     {
       "name": "fix-settings-placeholder",
@@ -5898,7 +5898,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "3aa201f8b1a838456a3c3d8902d9d633d4acf704",
-      "worktree": "fitscape-settings"
+      "worktree": "settings"
     },
     {
       "name": "g6-collections",
@@ -5910,7 +5910,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "f1b4cbf2f2ae2e5e34813884495d7e03d9d5453d",
-      "worktree": "fitscape-g6-collections"
+      "worktree": "g6-collections"
     },
     {
       "name": "mesh-inputs",
@@ -5922,7 +5922,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "f7989d3e8570d0f9858d8491a1ca492e9e9de8c6",
-      "worktree": "fitscape-mesh-inputs"
+      "worktree": "mesh-inputs"
     },
     {
       "name": "practice-deploy",
@@ -5934,7 +5934,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "283bffdc307f653f0f902073f8d52968f710ae68",
-      "worktree": "fitscape-practice"
+      "worktree": "practice"
     },
     {
       "name": "s1-projection",
@@ -5946,7 +5946,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "e7d325453331d044c5f8734fb268bebc65687f8f",
-      "worktree": "fitscape-s1-projection"
+      "worktree": "s1-projection"
     },
     {
       "name": "settings-worlds",
@@ -5958,7 +5958,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "64a36ab796b9ca9ec5b5113bead81836ffb25bf6",
-      "worktree": "fitscape-worlds"
+      "worktree": "worlds"
     },
     {
       "name": "setup-code",
@@ -5970,7 +5970,7 @@
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "a996d818c88bc1e33af14bf863173c13f0781f3c",
-      "worktree": "fitscape-setupcode"
+      "worktree": "setupcode"
     }
   ]
 }
