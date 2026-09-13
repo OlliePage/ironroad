@@ -197,18 +197,7 @@ struct PhoneShellOverlay<Content: View>: View {
                             .lineLimit(1)
                             .accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 8)
-                        Button(action: onDismiss) {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 19, weight: .medium))
-                                .frame(width: 44, height: 44)
-                                .background(IronroadStyle.frame, in: RoundedRectangle(cornerRadius: 8))
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(IronroadStyle.muted.opacity(0.6)))
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(IronroadStyle.cream)
-                        .accessibilityLabel("Close \(displayed?.title ?? "panel")")
-                        .accessibilityIdentifier("phone.shell.close")
-                        .keyboardShortcut(.cancelAction)
+
                     }
                     .frame(height: 44)
                     content(displayed)

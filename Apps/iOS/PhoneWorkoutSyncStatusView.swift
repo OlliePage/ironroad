@@ -30,7 +30,7 @@ struct PhoneWorkoutSyncStatusView: View {
                 Text("Status last read \(formatted(date))")
                     .foregroundStyle(IronroadStyle.muted)
             }
-            if viewModel.isLoading { Text("Reading source status…") }
+            Text(viewModel.isLoading ? "Reading source status…" : viewModel.snapshot == nil ? "No source status loaded" : "Source status loaded")
             if let message = viewModel.cacheErrorMessage {
                 Text(message).foregroundStyle(IronroadStyle.cream)
             }

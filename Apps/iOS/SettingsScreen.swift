@@ -6,6 +6,8 @@ struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     private let energyStore: RecoveryEnergyStore?
     private let bodyMassStore: PhoneBodyMassStore?
+    private let skillModel: SkillGridViewModel?
+    private let syncStatus: PhoneWorkoutSyncStatusViewModel?
     private let refreshWorkoutProgress: () async -> Void
     @ObservedObject var notifications: PhoneNotificationCoordinator
     private let onClose: (() -> Void)?
@@ -42,12 +44,16 @@ struct SettingsScreen: View {
         energyStore: RecoveryEnergyStore? = nil,
         notifications: PhoneNotificationCoordinator,
         bodyMassStore: PhoneBodyMassStore? = nil,
+        skillModel: SkillGridViewModel? = nil,
+        syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
         refreshWorkoutProgress: @escaping () async -> Void = {},
         onClose: (() -> Void)? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
         self.bodyMassStore = bodyMassStore
+        self.skillModel = skillModel
+        self.syncStatus = syncStatus
         self.refreshWorkoutProgress = refreshWorkoutProgress
         self.notifications = notifications
         self.onClose = onClose
@@ -126,6 +132,7 @@ struct SettingsScreen: View {
                     Section {
                         NavigationLink("Body weight") {
                             PhoneBodyMassScreen(store: bodyMassStore, refresh: refreshWorkoutProgress)
+                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                         }
                         .accessibilityIdentifier("phone.settings.body-mass")
                     }
@@ -320,6 +327,7 @@ struct SettingsScreen: View {
 
                     LabeledContent("This iPhone") {
                         Text(notifications.registrationState.displayName)
+                            .lineLimit(2, reservesSpace: true)
                             .foregroundStyle(IronroadStyle.cream)
                     }
 
@@ -412,6 +420,18 @@ struct SettingsScreen: View {
                 }
                 .listRowBackground(IronroadStyle.well)
 
+                if let skillModel, let syncStatus {
+                    Section {
+                        NavigationLink("Workout diagnostics") {
+                            ScrollView {
+                                PhoneWorkoutDiagnostics(skills: skillModel, syncStatus: syncStatus).padding(12)
+                            }
+                            .navigationTitle("Workout diagnostics")
+                            .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                        }
+                        .accessibilityIdentifier("phone.settings.workout-diagnostics")
+                    }.listRowBackground(IronroadStyle.well)
+                }
                 if let energyStore { SettingsEnergySection(energyStore: energyStore) }
                 Section {
                     LabeledContent("Version", value: AppBuildInfo.current.versionLabel)
@@ -422,13 +442,13 @@ struct SettingsScreen: View {
                 .listRowBackground(IronroadStyle.well)
                 .accessibilityIdentifier("phone.settings.app-version")
             }
+            .transaction { $0.animation = nil }
             .scrollContentBackground(.hidden)
             .background { PhoneDestinationBackground() }
             .containerBackground(.clear, for: .navigation)
             .tint(IronroadStyle.figure)
             .navigationTitle(onClose == nil ? "Settings" : "")
-            .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
@@ -522,6 +542,7 @@ private struct SettingsEnergySection: View {
                                     .foregroundStyle(IronroadStyle.cream)
                                 Text(energyStore.sleepState.title)
                                     .font(.system(size: 11))
+                                    .lineLimit(2, reservesSpace: true)
                                     .foregroundStyle(IronroadStyle.muted)
                             }
                         }
@@ -540,7 +561,7 @@ private struct SettingsEnergySection: View {
                     Text("Energy")
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(energyStore.sleepState.detail)
+                        Text(energyStore.sleepState.detail).lineLimit(3, reservesSpace: true)
                         Text(
                             "Sleep is restorative, not a skill: it awards no XP or streak. A fully synchronized pre-workout Energy balance can adjust workout XP."
                         )
@@ -551,5 +572,18 @@ private struct SettingsEnergySection: View {
                     }
                 }
                 .listRowBackground(IronroadStyle.well)
+    }
+}
+
+private struct PhoneWorkoutDiagnostics: View {
+    @ObservedObject var skills: SkillGridViewModel
+    @ObservedObject var syncStatus: PhoneWorkoutSyncStatusViewModel
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PhoneReadStatusView(lastSuccessfulUpdate: skills.lastSuccessfulUpdate,
+                isLoading: skills.isLoading, errorMessage: skills.errorMessage,
+                cacheErrorMessage: skills.cacheErrorMessage)
+            PhoneWorkoutSyncStatusView(viewModel: syncStatus)
+        }
     }
 }

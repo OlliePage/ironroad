@@ -12,11 +12,9 @@ struct PhoneAdventureLogScreen: View {
     let openOutcomeInbox: () -> Void
     @StateObject private var viewModel: PhoneAdventureLogViewModel
     private let managesLifecycle: Bool
-    private let showsReadStatus: Bool
-    private let outcomeSyncMessage: String?
     private let outcomeInbox: PhoneOutcomeInbox?
-    private let syncStatus: PhoneWorkoutSyncStatusViewModel?
     private let refreshAction: @MainActor () async -> Void
+    private let removalDidComplete: @MainActor () async -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var isMounted = false
     @State private var managedRefreshTask: Task<Void, Never>?
@@ -42,10 +40,8 @@ struct PhoneAdventureLogScreen: View {
         openOutcomeInbox: @escaping () -> Void,
         viewModel: PhoneAdventureLogViewModel,
         managesLifecycle: Bool = false,
-        showsReadStatus: Bool = true,
-        syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
-        outcomeSyncMessage: String? = nil,
         refresh: (@MainActor () async -> Void)? = nil,
+        removed: (@MainActor () async -> Void)? = nil,
         outcomeInbox: PhoneOutcomeInbox? = nil
     ) {
         self.settings = settings
@@ -53,11 +49,9 @@ struct PhoneAdventureLogScreen: View {
         self.unseenOutcomeCount = unseenOutcomeCount
         self.openOutcomeInbox = openOutcomeInbox
         self.managesLifecycle = managesLifecycle
-        self.showsReadStatus = showsReadStatus
-        self.syncStatus = syncStatus
-        self.outcomeSyncMessage = outcomeSyncMessage
         self.outcomeInbox = outcomeInbox
         self.refreshAction = refresh ?? { await viewModel.refresh() }
+        self.removalDidComplete = removed ?? refresh ?? { await viewModel.refresh() }
         _viewModel = StateObject(wrappedValue: viewModel)
     }
 
@@ -66,30 +60,18 @@ struct PhoneAdventureLogScreen: View {
             ZStack {
                 PhoneDestinationBackground()
 
-                ScrollView {
-                    LazyVStack(spacing: 10) {
-                        PhoneAdventureLogHero(workoutCount: viewModel.workouts.count,
-                            title: "ADVENTURE LOG", subtitle: "SERVER-SCORED WORKOUT HISTORY")
-                        if showsReadStatus {
-                            PhoneReadStatusView(lastSuccessfulUpdate: viewModel.lastSuccessfulUpdate,
-                                isLoading: viewModel.isLoading, errorMessage: nil,
-                                cacheErrorMessage: viewModel.cacheErrorMessage)
-                        }
-                        if let syncStatus {
-                            PhoneWorkoutSyncStatusView(viewModel: syncStatus)
-                        }
-                        PhoneAdventureOutcomeCallout(
-                            count: unseenOutcomeCount,
-                            syncMessage: outcomeSyncMessage,
-                            open: openOutcomeInbox
-                        )
-                        content
-                    }
-                    .frame(maxWidth: 700)
-                    .padding(.horizontal, 12)
-                    .padding(.top, 8)
-                    .padding(.bottom, 28)
+                List {
+                    PhoneAdventureOutcomeCallout(count: unseenOutcomeCount,
+                        syncMessage: nil, open: openOutcomeInbox)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    content
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .refreshable { await beginRefresh()?.value }
             }
@@ -125,6 +107,11 @@ struct PhoneAdventureLogScreen: View {
             guard managesLifecycle else { return }
             _ = beginRefresh()
         }
+        .alert("Workout not removed", isPresented: Binding(
+            get: { viewModel.removalErrorMessage != nil },
+            set: { if !$0 { viewModel.removalErrorMessage = nil } })) {
+                Button("OK", role: .cancel) { viewModel.removalErrorMessage = nil }
+            } message: { Text(viewModel.removalErrorMessage ?? "") }
         .accessibilityIdentifier("phone.adventure-log.screen")
     }
 
@@ -148,7 +135,7 @@ struct PhoneAdventureLogScreen: View {
         } else if viewModel.workouts.isEmpty {
             PhoneLogMessagePanel(
                 title: "NO WORKOUTS YET",
-                message: "Finish a workout in Hevy and it will appear here automatically.",
+                message: "Complete a workout and it will appear here.",
                 icon: .journal,
                 seed: 3_002
             )
@@ -177,6 +164,15 @@ struct PhoneAdventureLogScreen: View {
                     PhoneWorkoutRow(workout: workout)
                 }
                 .buttonStyle(.plain)
+                .disabled(viewModel.removingIDs.contains(workout.id))
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button(role: .destructive) {
+                        Task {
+                            if await viewModel.removeWorkout(id: workout.id) { await removalDidComplete() }
+                        }
+                    } label: { Label("Delete", systemImage: "trash") }
+                    .accessibilityIdentifier("phone.workout.delete.\(workout.id)")
+                }
             }
         }
     }
