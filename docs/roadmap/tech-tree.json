@@ -5451,7 +5451,7 @@
       "id": "sh-watch-honeycomb-text-fit",
       "area": "shell",
       "title": "Keep the accepted Watch honeycomb at larger text sizes",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Bound launcher typography to its accepted xLarge layout while retaining normal detail-screen scaling; verify the accepted Watch worktree content and device release.",
       "depends": [
@@ -5461,10 +5461,10 @@
       "evidence": [
         "design/reviews/2026-09-13-watch-design-restoration/index.html",
         "design/reviews/2026-09-13-watch-design-restoration/verification.json",
-        "docs/operations/2026-09-13-watch-design-restoration.md"
+        "docs/operations/2026-09-13-watch-design-restoration.md",
+        "https://github.com/OlliePage/ironroad/pull/81"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/watch-design-restoration"
+      "updated": "2026-09-13"
     },
     {
       "id": "sh-inventory-touch-review",
