@@ -5561,6 +5561,7 @@
         "pl-device-update-selection"
       ],
       "evidence": [
+        "AppsTests/watchOS/WatchComplicationTests.swift",
         "docs/operations/2026-09-13-watch-complication-release.md"
       ],
       "updated": "2026-09-13",
