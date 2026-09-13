@@ -22,7 +22,9 @@ change the wearer's chosen face or its slots.
 - Kinetics shows the banked wallet balance. Rectangular slots also show the existing
   remainder towards the next 4,000-XP Kinetic. Tapping opens Kinetics.
 
-The existing weapon, golden boot and coin art is reused unchanged. Face tinting
+The existing weapon, golden boot and coin designs are retained. Complications
+rasterize these icons to at most 56 pixels before WidgetKit archives the view;
+shrinking a SwiftUI frame alone does not shrink the underlying image. Face tinting
 uses template artwork; full-colour contexts retain the original art. Values have
 compact formatting in small slots and full spoken values. Unknown data is `—`,
 not a seed level or a fabricated zero. A real zero balance remains visible.
