@@ -13,13 +13,13 @@ are the execution contract. Claims and prepared helpers do not prove a move.
 | Original source and shell integration | Complete | Current modules, apps and project configuration use Ironroad; the original shell worktree is gone. Current build gates remain R4. |
 | GitHub repository and remote | Complete | Authenticated lookup returns private `OlliePage/ironroad`; origin uses its SSH URL. |
 | Production cutover | Complete | Canonical service is `ironroad.fly.dev`; see the production runbook and September release records. |
-| R1 — Maintained repository scrub | In progress | Remove obsolete brand assets/helpers, normalize portable evidence paths and pass the brand guard. |
-| R2 — Local workspace relocation | In progress | Preserve refs, indexes, dirty edits and untracked files; relocate and repair all registered worktrees. |
+| R1 — Maintained repository scrub | Implemented and verified | Brand guard and image/link audit pass; integration release is recorded below. |
+| R2 — Local workspace relocation | Completed 21:49 UTC | 35 worktrees verified; refs, raw indexes and working edits preserved. See the [execution record](2026-09-13-ironroad-migration.md). |
 | R3 — Legacy deployment retirement | Audit in progress | See [retirement evidence](2026-09-13-legacy-deployment-retirement.md); destructive cloud-data removal needs concrete approval. |
-| R4 — Integration and verification | Pending R1/R2 | Package suite, both Apple compile gates, generated project, updater tests and post-move checks. |
+| R4 — Integration and verification | Final checks in progress | Final-path builds, clean-cache package suite and 70 script tests; installed-version query awaits unlocked devices. |
 | Saved application locations | Requires supported app action | Codex has no exposed path setter and Computer Use denied access. Reopen at the final path; retain historical conversations. |
 
-The final project root is intended to be `~/Developer/ironroad`. Agent worktrees
+The final project root is `~/Developer/ironroad`. Agent worktrees
 belong under `.claude/worktrees/`; the updater source stays at
 `ironroad-updates/source` under the shared Git directory. Maintained commands
 use the final root or portable relative paths.

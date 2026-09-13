@@ -40,7 +40,8 @@ Automatic volume backup is enabled with five-day retention. Five snapshots were
 listed for September 9–13. The newest observed snapshot is
 `vs_2M4q5RGeKk0FxwlpZkJx`, created at 2026-09-13 19:49:16 UTC. Existence is
 not restore verification; incremental snapshot sizes do not prove inactivity.
-No off-platform backup of this environment was created or verified in this audit.
+The initial audit created no backup. The later independent backup below now
+preserves its database; images and secrets are not archived.
 
 Ironroad's image is
 `registry.fly.io/ironroad@sha256:5fd07d3967299b56a560d07ab65805ce2a775f31db9ae50e6bd06d5308a03948`.
@@ -185,3 +186,27 @@ the application, and current Ironroad remains on the same Machine/volume with
 unchanged authenticated progress and working discovery. Record the time and
 redacted result here. The present migration instruction has not been treated as
 approval to discard cloud data, and no deletion has run.
+
+## Independent backup — completed later on September 13
+
+A stable SFTP export of the three regular volume files matched each source
+SHA-256 before and after transfer and the corresponding local file. No remote
+backup file or database mutation was needed. The local SQLite backup API folded
+committed WAL state into a standalone DELETE-journal database. It is 163,840 bytes,
+SHA-256 `2e3e86bfeaa4eba58def056126aabcda082660f414cf0f0b5d316b7df97dff6e`.
+
+Integrity returns OK and foreign-key violations are zero. The original three
+migrations remain; the backup has one ingest, one award, nine XP events, five
+rolling-best rows and 464 templates. A fresh independent read copy agrees with
+the running original API for all fifteen skill XP totals (total level 96), and
+its one returned workout agrees with the backed-up award. Detailed history tables
+are empty in this old schema/data. No archive directory was present.
+
+Private FileVault-protected evidence is at
+`~/Library/Application Support/Ironroad/migrations/2026-09-13/legacy-backup/20260913T215205Z/`:
+`legacy.sqlite`, its `backup-receipt.json` and retained raw database triplet.
+Files are mode 0600 and the directory is 0700. The parent README explains restore
+limits. Image and secrets have not been archived, and a full original-container
+restore has not run: the local Docker credential helper is unavailable. This is
+verified SQLite recovery and compatible live-read comparison, not full service
+restoration proof. Current production was untouched.

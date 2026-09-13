@@ -53,20 +53,23 @@ is inapplicable. Do not bypass app UI denial by editing its internal database.
 
 - [x] Prove clean/dirty/staged/deleted/untracked preservation, collision refusal,
   stale plans, nested/external links and partial/repeated operation behavior.
-- [ ] Capture private manifest including the main checkout's existing image
+- [x] Capture private manifest including the main checkout's existing image
   deletion and branding checkout's image modification without staging either.
-- [ ] Stop migration workers writing; verify updater idle and no project build.
-- [ ] Review mapping, relocate, explicitly repair and compare all preserved state.
-- [ ] Verify `make update-status` and read-only `make update-check`; no install.
-- [ ] Record supported saved-project actions and any operator reopen step.
-- [ ] RUNBOOK DELTA: exact final root, recovery location and execution receipt.
+- [x] Stop migration workers writing; verify updater idle and no project build.
+- [x] Review mapping, relocate, explicitly repair and compare all preserved state.
+- [x] Verify relocated status/retained log resolution and run read-only
+  `make update-check`; record its device-lock failure without an install.
+- [ ] Operator: unlock devices for a successful fresh installed-version check.
+- [x] Record supported saved-project actions and any operator reopen step.
+- [x] RUNBOOK DELTA: exact final root, recovery location and execution receipt.
 
 ## R3 — Legacy deployment
 
-- [ ] Inventory exact Machine/volume IDs, health, traffic/subscription evidence;
+- [x] Inventory exact Machine/volume IDs, health, traffic/subscription evidence;
   expose no credentials and distinguish unknown dependencies from proof.
-- [ ] Separate historical fallback wording from a current valid rollback.
-- [ ] Record exact proposed action and backup/data consequences for approval.
+- [x] Separate historical fallback wording from a current valid rollback.
+- [x] Record exact proposed action and independent verified database backup.
+  Image/secrets are not archived; full original-container restore remains unrun.
 - [ ] Execute only approved actions and verify legacy/canonical states.
 - [ ] RUNBOOK DELTA: record retirement or the exact pending action honestly.
 
@@ -88,7 +91,7 @@ git diff --check
 ```
 
 - [x] Independent review checks the full matrix and actual diff.
-- [ ] Record gate outputs and read-only runtime checks; zero tests is not proof.
+- [x] Record gate outputs and read-only runtime checks; zero tests is not proof.
 - [ ] Commit/open one implementation PR; merge after gates/review. Update roadmap
   only when evidence moves; local relocation is live only after its receipt.
 - [ ] Publish roadmap claims/releases to Pages; record unavailable Artifact tool.
