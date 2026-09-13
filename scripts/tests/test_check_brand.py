@@ -78,12 +78,10 @@ class BrandGateTests(unittest.TestCase):
         self.write("Sources/app.swift", brand.FORBIDDEN_NAMES[1])
         self.assertEqual(1, len(brand.scan(self.root)[0]))
 
-    def test_retirement_inventory_exception_is_one_exact_row_in_one_record(self):
-        record = self.write(brand.RETIREMENT_RECORD, brand.RETIREMENT_INVENTORY_LINE + b"\n")
-        self.assertEqual([], brand.scan(self.root)[0])
-        with record.open("ab") as stream:
-            stream.write(brand.RETIREMENT_INVENTORY_LINE + b"\n")
-        self.write("other.md", brand.RETIREMENT_INVENTORY_LINE)
+    def test_retired_deployment_inventory_has_no_exception(self):
+        row = b"| Fly app | `" + brand.FORBIDDEN_NAMES[2] + b"` | `ironroad` |"
+        self.write("docs/operations/2026-09-13-legacy-deployment-retirement.md", row)
+        self.write("other.md", row)
         self.assertEqual(2, len(brand.scan(self.root)[0]))
 
     def test_all_spellings_fail_without_exposing_surrounding_content(self):

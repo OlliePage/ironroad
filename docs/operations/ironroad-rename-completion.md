@@ -13,10 +13,10 @@ are the execution contract. Claims and prepared helpers do not prove a move.
 | Original source and shell integration | Complete | Current modules, apps and project configuration use Ironroad; the original shell worktree is gone. Current build gates remain R4. |
 | GitHub repository and remote | Complete | Authenticated lookup returns private `OlliePage/ironroad`; origin uses its SSH URL. |
 | Production cutover | Complete | Canonical service is `ironroad.fly.dev`; see the production runbook and September release records. |
-| R1 — Maintained repository scrub | Implemented and verified | Brand guard and image/link audit pass; integration release is recorded below. |
+| R1 — Maintained repository scrub | Merged and verified | [PR #90](https://github.com/OlliePage/ironroad/pull/90); brand guard and image/link audit pass. |
 | R2 — Local workspace relocation | Completed 21:49 UTC | 35 worktrees verified; refs, raw indexes and working edits preserved. See the [execution record](2026-09-13-ironroad-migration.md). |
-| R3 — Legacy deployment retirement | Backed up and stopped | Automatic restart disabled; current production unchanged. [Permanent removal](2026-09-13-legacy-deployment-retirement.md) awaits approval/observation. |
-| R4 — Integration and verification | Local gates complete | 2,103 package tests, 70 script tests and final-path Apple builds pass; fresh device query awaits unlock. [PR #90](https://github.com/OlliePage/ironroad/pull/90) carries integration. |
+| R3 — Legacy deployment retirement | Permanently removed 22:18 UTC | Explicit owner approval; verified independent backup retained. [Retirement receipt](2026-09-13-legacy-deployment-retirement.md) records resource removal and current-production checks. |
+| R4 — Integration and verification | Merged; local gates complete | 2,103 package tests, 70 script tests and final-path Apple builds pass; fresh device query awaits unlock. [PR #90](https://github.com/OlliePage/ironroad/pull/90) carries integration. |
 | Saved application locations | Requires supported app action | Codex has no exposed path setter and Computer Use denied access. Reopen at the final path; retain historical conversations. |
 
 The final project root is `~/Developer/ironroad`. Agent worktrees
@@ -33,8 +33,9 @@ use the final root or portable relative paths.
 - A normalized historical locator refers to the same file within its checkout;
   it does not claim the original command ran at a different absolute path.
   Original command transcripts remain available in Git history.
-- Exact retired identifiers belong only in the guard's narrow enforcement and
-  retirement-evidence exceptions, never product copy or operational defaults.
+- Exact retired-name literals remain only in the guard's five readable detection
+  definitions. The temporary retirement-inventory exception is removed; exact
+  historical cloud targets remain in private evidence and Git history.
 - This session cannot publish the Claude Artifact preview because the tool is
   unavailable. The supported roadmap script publishes the Pages mirror.
 

@@ -16,8 +16,8 @@ Git history and conversations remain intact unless the owner extends scope.
 |---|---|---|---|
 | R1 / `qa-ironroad-brand-scrub` | Brand worker: docs/assets, brand guard, test gate. Coordinator: checklist, punch cards, HANDOVER, AGENTS/CLAUDE, roadmap. | Claimed | Maintained tracked text/paths pass the narrow-exception scan; old lettered art is removed. |
 | R2 / `pl-ironroad-workspace-move` | Workspace worker: relocation helper/tests. Coordinator: actual move. | Helper now; actual move after integration and workers stop writing | Every checkout resolves; pre/post preservation matches; final root/updater resolve. |
-| R3 / `pl-legacy-deployment-retirement` | Operations worker: runbook and retirement evidence | Read-only audit now; destructive action after concrete approval | Exact resources/dependencies recorded; approved retirement verified. |
-| R4 / R1 and R2 acceptance | Coordinator; independent worker reviews | Implementations ready | Gates pass; unsupported app-location actions and unapproved retirement stay explicit. |
+| R3 / `pl-legacy-deployment-retirement` | Operations worker: runbook and retirement evidence | Owner approved exact permanent-removal scope after verified backup and reversible stop | Exact resources/dependencies recorded; approved retirement verified. |
+| R4 / R1 and R2 acceptance | Coordinator; independent worker reviews | Implementations ready | Gates pass; unsupported app-location actions and accepted external limitations stay explicit. |
 
 ## Safety and write contract
 
@@ -72,10 +72,13 @@ is inapplicable. Do not bypass app UI denial by editing its internal database.
   Image/secrets are not archived; full original-container restore remains unrun.
 - [x] Execute the authorised reversible stop and verify legacy/canonical states
   through a full subsequent source-discovery cycle.
-- [ ] Obtain explicit permanent-removal approval and complete remaining
-  callback/natural-workout observation, or record an accepted scope change.
-- [x] RUNBOOK DELTA: record reversible stop, verified backup and pending deletion
-  separately from unproved callback and next-natural-workout observation.
+- [x] Obtain explicit permanent-removal approval and record accepted scope:
+  Ollie approved after disclosure of unverified saved callback/client dependencies
+  and full-service restoration. The completed discovery observation is retained;
+  no new natural workout or provider-origin delivery is claimed.
+- [x] RUNBOOK DELTA: record approved permanent deletion and retained backup,
+  close the temporary brand exception, and keep unproved callback and natural-
+  workout observation distinct from verified production checks.
 
 ## R4 — Integration gates
 

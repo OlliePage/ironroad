@@ -13,6 +13,15 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**IRONROAD MIGRATION — 2026-09-13.** The project now lives at
+`~/Developer/ironroad`; all 35 checkouts and existing working edits were preserved.
+The repository scrub merged in PR #90. After explicit approval, the isolated
+pre-cutover cloud app was permanently removed at 22:18 UTC; its independently
+verified local database backup remains. Current production data and identities
+are unchanged. Read the [migration checklist](docs/operations/ironroad-rename-completion.md)
+and [retirement receipt](docs/operations/2026-09-13-legacy-deployment-retirement.md).
+Codex project reopening and a fresh unlocked-device version check remain separate.
+
 **SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
 `make update-phone` update one device; `make update` still selects both. The flag
 form requires Make's separator: `make update -- --watch`. The updater validates
