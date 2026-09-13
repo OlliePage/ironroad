@@ -1,0 +1,107 @@
+{
+  "runtimeSource": "2b1dac4",
+  "portableTests": 2102,
+  "portableSuites": 242,
+  "nativeUnitPresentationTests": 373,
+  "uiLatestResults": {
+    "passed": 30,
+    "failed": 0,
+    "skipped": 5
+  },
+  "uiScenarios": {
+    "IronroadClosedGateTests testGateReplacesPlayableWorldAndMapIsLocked": "passed",
+    "IronroadClosedGateTests testReleasePanelsRemainReachableAndSkillsResets": "passed",
+    "IronroadFightAcceptanceTests testFightToTheEndingThisLedgerEarns": "skipped",
+    "IronroadFightAcceptanceTests testFleeingReturnsToTheMapWithTheDenStillThere": "skipped",
+    "IronroadInventoryNotificationTests testDragPersistsThroughRelaunchAndPouchStageChange": "passed",
+    "IronroadInventoryNotificationTests testEquippedWeaponIsAbsentAndBellOnlyLivesOnHomeAndLog": "passed",
+    "IronroadInventoryNotificationTests testImmediateFingerDragMovesVerticallySwapsAndCancelsOutsideGrid": "passed",
+    "IronroadInventoryNotificationTests testReturningToSkillsTabOpensOverviewAfterVisitingAnotherTab": "passed",
+    "IronroadNativeReviewTests testCompactPhoneLayout": "passed",
+    "IronroadNativeReviewTests testFullAppScreenTour": "passed",
+    "IronroadNotificationSurfaceAcceptanceTests testSeparateSkillBannersExpandParchmentAndOpenApp": "skipped",
+    "IronroadPhoneFeedbackTests testForgeRemainsInteractiveAfterTheOldAutomaticDeadline": "passed",
+    "IronroadUISmokeTests testABadSetupCodeSaysWhatIsWrong": "passed",
+    "IronroadUISmokeTests testAvatarIsPresentOnTheMap": "passed",
+    "IronroadUISmokeTests testDemoFightShowsTheHandAndSwapsMapForBag": "passed",
+    "IronroadUISmokeTests testGridsUseThePanelHeightAndAllSkillsRemainReachable": "passed",
+    "IronroadUISmokeTests testMapOpensAChartFromBothAnotherPanelAndTheWorldMap": "passed",
+    "IronroadUISmokeTests testNavigationButtonTogglesBackToTheMap": "passed",
+    "IronroadUISmokeTests testOneSetupCodeFillsInEverything": "passed",
+    "IronroadUISmokeTests testParchmentZoomLandmarksAndRetainedView": "passed",
+    "IronroadUISmokeTests testPrimaryShellNavigation": "passed",
+    "IronroadUISmokeTests testRapidToggleDoesNotLetAnOldCloseHideTheReopenedPanel": "passed",
+    "IronroadUISmokeTests testSettingsNeverPassesItsPlaceholderOffAsAValue": "passed",
+    "IronroadUISmokeTests testSettingsPicksAServerByNameInsteadOfTyping": "passed",
+    "IronroadUISmokeTests testSkillsReturnsToOverviewWhenReopened": "passed",
+    "IronroadUISmokeTests testSkillTilesDoNotDenominateInTheLevelCap": "passed",
+    "IronroadUISmokeTests testSwitchingBetweenOverlaysKeepsOneOpen": "passed",
+    "IronroadUISmokeTests testTappingTheDenUnderTheAvatarReachesTheFight": "passed",
+    "IronroadUISmokeTests testWorldMapStaysAvailableAfterClosingThePanel": "passed",
+    "IronroadWorkoutLoopTests testBodyWeightRemainsReachableWithoutAConnection": "passed",
+    "IronroadWorkoutLoopTests testDiagnosticsBelongInSettingsAndSkillsStayImmersive": "passed",
+    "IronroadWorkoutLoopTests testEmptyWorkoutLoopUsesTheSameNineTabShell": "passed",
+    "IronroadWorkoutLoopTests testNotificationTrayIsReachableFromHomeAndLogAtZero": "passed",
+    "IronroadWorkoutOutcomeAcceptanceTests testNativeSwipeRemovesRealWorkoutAndCorrectsProgress": "skipped",
+    "IronroadWorkoutOutcomeAcceptanceTests testRealWorkoutSkipAndStoredLevelActionReachStats": "skipped"
+  },
+  "runs": {
+    "full": {
+      "result": "Failed",
+      "passedTests": 400,
+      "failedTests": 3,
+      "skippedTests": 5,
+      "totalTestCount": 408
+    },
+    "ui-followup": {
+      "result": "Failed",
+      "passedTests": 6,
+      "failedTests": 3,
+      "skippedTests": 0,
+      "totalTestCount": 9
+    },
+    "final": {
+      "result": "Passed",
+      "passedTests": 4,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "totalTestCount": 4
+    }
+  },
+  "compactRun": {
+    "devicesAndConfigurations": [
+      {
+        "device": {
+          "architecture": "arm64",
+          "deviceId": "061487DD-5B51-4669-87D9-E06C62A0605C",
+          "deviceName": "iPhone 17e",
+          "modelName": "iPhone 17e",
+          "osBuildNumber": "23F77",
+          "osVersion": "26.5",
+          "platform": "iOS Simulator"
+        },
+        "expectedFailures": 0,
+        "failedTests": 0,
+        "passedTests": 1,
+        "skippedTests": 0,
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ],
+    "environmentDescription": "Ironroad \u00b7 Built with macOS 26.6.2",
+    "expectedFailures": 0,
+    "failedTests": 0,
+    "finishTime": 1789327963.053,
+    "passedTests": 1,
+    "result": "Passed",
+    "skippedTests": 0,
+    "startTime": 1789327721.728,
+    "statistics": [],
+    "testFailures": [],
+    "title": "Test - Ironroad",
+    "topInsights": [],
+    "totalTestCount": 1
+  }
+}

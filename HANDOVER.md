@@ -34,6 +34,15 @@ For the **avatar** (the character contract, its pipeline and the road to the
 production character) read `docs/character/avatar-handover.md` instead; it has
 its own reading order, dragons and next items.
 
+**NATIVE WIKI REVIEW — 2026-09-13.** The approved ninth Wiki tab, compact
+A — Dark Panel Fitness guide and small centred Skills Total level footer are
+implemented on `codex/fitness-wiki-native`. Equipment's native screen is
+unchanged and has no Fitness entry; Watch navigation is unchanged. Ollie asked
+to review actual app renders before proceeding: use the [native XCTest screenshot
+gallery and qualification record](design/reviews/2026-09-13-fitness-wiki-native/README.md),
+not the earlier HTML mockups. The captures use an isolated sample character.
+This is branch review only; no merge or physical installation has happened.
+
 **WATCH COMPLICATIONS — 2026-09-13.** The first WidgetKit extension offers Fitness,
 Energy and Kinetics in circular, rectangular, inline and corner slots. Read
 [the complication amendment](docs/product/2026-09-13-watch-complications.md) for
