@@ -2,6 +2,7 @@
 
 from argparse import Namespace
 from contextlib import redirect_stdout
+from datetime import datetime, timedelta
 import importlib.util
 import io
 import json
@@ -91,6 +92,144 @@ class UpdateTests(unittest.TestCase):
         products, version = up.audit_products(phone, REVISION, "100")
         self.assertEqual(products["watchOS"], phone / "Watch/Ironroad.app")
         self.assertEqual(version, "0.1.0")
+
+    def test_watch_only_audit_requires_its_extension_but_no_phone(self):
+        watch = self.products() / "Watch/Ironroad.app"
+        products, version = up.audit_products(watch, REVISION, "100", watch_only=True)
+        self.assertEqual(products, {"watchOS": watch})
+        self.assertEqual(version, "0.1.0")
+        (watch / "PlugIns/IronroadComplications.appex/Info.plist").unlink()
+        with self.assertRaisesRegex(up.UpdateError, "Missing bundled app or extension"):
+            up.audit_products(watch, REVISION, "100", watch_only=True)
+
+    def profile(self, bundle):
+        platform = "watchOS" if "/Watch/" in str(bundle) else "iOS"
+        return {"ProvisionedDevices": [platform + "-udid"], "UUID": "profile-id", "Name": "Test profile",
+                "ExpirationDate": datetime.now() + timedelta(days=30)}
+
+    def test_profile_checks_map_extensions_to_their_own_device(self):
+        phone = self.products()
+        products, _ = up.audit_products(phone, REVISION, "100")
+        evidence = up.audit_device_profiles(products, {platform: platform + "-udid" for platform in up.BUNDLES}, self.profile)
+        self.assertEqual(len(evidence), 5)
+        self.assertTrue(all(row["deviceIncluded"] for row in evidence))
+        self.assertNotIn("udid", json.dumps(evidence))
+        reader = Mock(side_effect=self.profile)
+        self.assertEqual(len(up.audit_device_profiles(products, {"iOS": "iOS-udid"}, reader)), 3)
+        self.assertFalse(any("/Watch/" in str(call.args[0]) for call in reader.call_args_list))
+
+    def test_missing_or_expired_profile_fails_closed(self):
+        watch = self.products() / "Watch/Ironroad.app"
+        for profile in ({}, {"ExpirationDate": datetime.now() - timedelta(days=1)},
+                        {"ExpirationDate": datetime.now() + timedelta(days=1), "ProvisionedDevices": []}):
+            with self.subTest(profile=profile), self.assertRaises(up.UpdateError):
+                up.audit_device_profiles({"watchOS": watch}, {"watchOS": "watchOS-udid"}, lambda _: profile)
+
+    def exercise_run(self, only, bad_complication=False):
+        calls = []
+        def execute(arguments, **kwargs):
+            words = [str(argument) for argument in arguments]
+            calls.append(words)
+            if "--is-shallow-repository" in words:
+                return "false"
+            if "rev-parse" in words:
+                return REVISION
+            if "rev-list" in words:
+                return "100"
+            return ""
+        phone = self.products()
+        products, version = up.audit_products(phone, REVISION, "100")
+        updater = self.updater(execute=execute)
+        platforms = {"phone": ["iOS"], "watch": ["watchOS"], None: list(up.BUNDLES)}[only]
+        actions = []
+        def result(arguments, name):
+            actions.append((arguments, name))
+            if name == "devices":
+                # No other device exists: selecting it would fail.
+                return {"devices": [device(platform, platform) for platform in platforms]}
+            return {}
+        def profile(bundle):
+            result = self.profile(bundle)
+            if bad_complication and bundle.name == "IronroadComplications.appex":
+                result["ProvisionedDevices"] = ["iOS-udid"]
+            return result
+        reads = []
+        def installed(platform, identifier, name):
+            reads.append((platform, identifier, name))
+            return {"version": "0.1.0", "build": "1" if name.endswith("-before") else "100"}
+        args = Namespace(revision=None, phone=None, watch=None, only=only, check=False, build_only=False)
+        with patch.object(up, "Updater", return_value=updater), \
+                patch.object(updater, "prepare_checkout", return_value=self.root), \
+                patch.object(updater, "device_result", side_effect=result), \
+                patch.object(updater, "installed", side_effect=installed), \
+                patch.object(up, "audit_products", return_value=(products, version)), \
+                patch.object(up, "read_profile", side_effect=profile):
+            outcome = up.foreground(self.directory, self.run_directory, updater.status, args)
+        return updater, calls, actions, reads, outcome
+
+    def test_each_selected_device_builds_queries_installs_and_notifies_without_the_other(self):
+        for only, platform, scheme in (("phone", "iOS", "Ironroad"), ("watch", "watchOS", "IronroadWatch")):
+            with self.subTest(only=only):
+                # Each run gets fresh product fixtures.
+                if only == "watch":
+                    import shutil
+                    shutil.rmtree(self.root / "Ironroad.app")
+                updater, calls, actions, reads, outcome = self.exercise_run(only)
+                self.assertEqual(outcome, 0)
+                self.assertEqual(set(updater.status["devices"]), {platform})
+                builds = [call for call in calls if call[0] == "xcodebuild"]
+                self.assertEqual(len(builds), 1)
+                self.assertEqual(builds[0][builds[0].index("-scheme") + 1], scheme)
+                self.assertIn(f"platform={platform},id={platform}-udid", builds[0])
+                self.assertEqual([name for _, name in actions], ["devices", platform + "-install"])
+                self.assertEqual([read[0] for read in reads], [platform, platform])
+                updater.send_notice.assert_called_once_with(platform, platform, "0.1.0", "100")
+
+    def test_bad_complication_profile_prevents_both_installs_and_notices(self):
+        updater, calls, actions, reads, outcome = self.exercise_run(None, bad_complication=True)
+        self.assertEqual(outcome, 1)
+        self.assertIn("uk.co.ollie.ironroad.watch.complications does not include", updater.status["error"])
+        self.assertEqual([name for _, name in actions], ["devices"])
+        self.assertEqual(reads, [])
+        updater.send_notice.assert_not_called()
+        builds = [call for call in calls if call[0] == "xcodebuild"]
+        self.assertIn("IronroadWatch", builds[0])
+        self.assertIn("Ironroad", builds[1])
+
+    def test_check_only_queries_selected_device_without_build_or_install(self):
+        updater = self.updater(execute=Mock(side_effect=["", REVISION, "false", "100"]))
+        args = Namespace(revision=None, phone=None, watch=None, only="watch", check=True, build_only=False)
+        with patch.object(updater, "device_result", return_value={"devices": [device("watchOS", "watchOS")]}) as action, \
+                patch.object(updater, "installed", return_value={"version": "0.1.0", "build": "100"}) as installed:
+            updater.run(args)
+        self.assertEqual(action.call_count, 1)
+        installed.assert_called_once_with("watchOS", "watchOS", "watchOS-check")
+        self.assertEqual(updater.status["phase"], "checked")
+        self.assertEqual(set(updater.status["devices"]), {"watchOS"})
+        updater.send_notice.assert_not_called()
+
+    def test_background_worker_preserves_device_selection_and_existing_name_selector(self):
+        with patch.object(up, "state_directory", return_value=self.directory), patch.object(up.subprocess, "Popen") as child:
+            self.assertEqual(up.main(["--background", "--only", "watch", "--watch", "My Watch"]), 0)
+        arguments = child.call_args.args[0]
+        self.assertEqual(arguments[arguments.index("--only") + 1], "watch")
+        self.assertEqual(arguments[arguments.index("--watch") + 1], "My Watch")
+
+    def test_make_selection_aliases_and_flags(self):
+        makefile = Path(__file__).resolve().parents[2] / "Makefile"
+        for goals, flags in ((["update"], []), (["update-watch"], ["--only", "watch"]),
+                             (["update-phone"], ["--only", "phone"]),
+                             (["update", "--", "--watch"], ["--only", "watch"]),
+                             (["update-check", "--", "--phone"], ["--check", "--only", "phone"]),
+                             (["update-background", "--", "--watch"], ["--background", "--only", "watch"])):
+            with self.subTest(goals=goals):
+                output = subprocess.check_output(["make", "-n", "-f", str(makefile), *goals], cwd=self.root, text=True)
+                commands = [line.split() for line in output.splitlines() if "scripts/update_apps.py" in line]
+                self.assertEqual(commands, [["python3", "scripts/update_apps.py", *flags]])
+        rejected = subprocess.run(["make", "-n", "-f", str(makefile), "update", "--", "--phone", "--watch"],
+                                  cwd=self.root, capture_output=True, text=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("Select either phone or watch", rejected.stderr)
 
     def test_audit_rejects_stale_watch_and_extension_versions(self):
         phone = self.products()
@@ -203,7 +342,7 @@ class UpdateTests(unittest.TestCase):
             return ""
 
         updater = self.updater(execute=execute)
-        args = Namespace(revision=None, phone=None, watch=None, check=False, build_only=True)
+        args = Namespace(revision=None, phone=None, watch=None, only=None, check=False, build_only=True)
         with patch.object(up, "Updater", return_value=updater), \
                 patch.object(updater, "prepare_checkout", return_value=self.root), \
                 patch.object(updater, "device_result") as device_call, patch.object(up, "audit_products") as audit:
@@ -231,7 +370,7 @@ class UpdateTests(unittest.TestCase):
 
         for revision in (None, REVISION):
             updater = self.updater(execute=execute)
-            args = Namespace(revision=revision, phone=None, watch=None, check=False, build_only=True)
+            args = Namespace(revision=revision, phone=None, watch=None, only=None, check=False, build_only=True)
             with patch.object(updater, "prepare_checkout", return_value=self.root), self.assertRaises(up.UpdateError):
                 updater.run(args)
         self.assertEqual(builds, ["CURRENT_PROJECT_VERSION=100", "CURRENT_PROJECT_VERSION=100.1"])
