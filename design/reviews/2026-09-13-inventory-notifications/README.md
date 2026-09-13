@@ -39,4 +39,6 @@ The live roadmap artifact tool is unavailable in this session. Roadmap writes
 are published through the standard master/page-mirror script; the separate
 Claude artifact cannot be refreshed here.
 
-Device installation is recorded separately after merged-source verification.
+The full native regression suite also passes after merging current master:
+75 XCTest cases and 297 Swift Testing cases in 40 suites, recorded in `/tmp/ironroad-inventory-all-native.xcresult`. Device installation is recorded
+separately after merged-source verification.

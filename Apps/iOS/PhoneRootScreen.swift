@@ -988,7 +988,7 @@ private struct PhoneResourceIsland: View {
             fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(String.init) ?? "—", action: openHome)
             fact("Combat level", icon: "EquipmentWeapon", value: character.map { String($0.combatLevel) } ?? "—", action: openHome)
             fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : String(settings.recoveryEnergySnapshot.balance), action: openHome)
-            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { $0.balance.formatted() } ?? "—", action: openInventory)
+            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { InventoryQuantity.text($0.balance) } ?? "—", action: openInventory)
         }
         .padding(.horizontal, 8)
         .background {
