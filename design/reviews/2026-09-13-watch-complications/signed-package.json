@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "build": "Debug physical iOS with embedded Watch and complication extension",
+  "bundles": [
+    {
+      "bundleIdentifier": "uk.co.ollie.ironroad",
+      "checks": {
+        "signatureValid": true,
+        "versionMatchesPhone": true
+      }
+    },
+    {
+      "bundleIdentifier": "uk.co.ollie.ironroad.watch",
+      "checks": {
+        "signatureValid": true,
+        "versionMatchesPhone": true,
+        "sharedKeychainGroup": true,
+        "expandedKeychainMetadata": true,
+        "privateGroupPreserved": true
+      }
+    },
+    {
+      "bundleIdentifier": "uk.co.ollie.ironroad.watch.complications",
+      "checks": {
+        "signatureValid": true,
+        "versionMatchesPhone": true,
+        "sharedKeychainGroup": true,
+        "expandedKeychainMetadata": true,
+        "widgetExtensionPoint": true,
+        "noWriteOrPushEntitlement": true,
+        "watchFamily": true
+      }
+    }
+  ]
+}

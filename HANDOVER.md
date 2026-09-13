@@ -34,6 +34,16 @@ For the **avatar** (the character contract, its pipeline and the road to the
 production character) read `docs/character/avatar-handover.md` instead; it has
 its own reading order, dragons and next items.
 
+**WATCH COMPLICATIONS — 2026-09-13.** The first WidgetKit extension offers Fitness,
+Energy and Kinetics in circular, rectangular, inline and corner slots. Read
+[the complication amendment](docs/product/2026-09-13-watch-complications.md) for
+data ownership and setup. Open Ironroad once after installing, then add a
+complication through the watch face's Edit screen. The Watch retains its original
+private Keychain group and shares only a read configuration and small display
+snapshot with the extension. The separate skill/total/lowest picker remains future
+work. [Verification](design/reviews/2026-09-13-watch-complications/README.md) distinguishes
+native builds and renders from manual watch-face acceptance.
+
 `ironroad-app-spec.md` in the repo root is the authority on mechanics, formulas
 and constants. `design/` holds the Claude Design bundle and is the authority on
 appearance. Where they disagree, the spec wins on behaviour and the design wins

@@ -37,7 +37,7 @@ struct IronroadWatchApp: App {
         _viewModel = StateObject(wrappedValue: viewModel)
         _notifications = StateObject(wrappedValue: notifications)
         _workouts = StateObject(wrappedValue: WatchWorkoutHub(settings: settings,
-            notifications: notifications, skills: viewModel))
+            notifications: notifications, skills: viewModel, publishesComplications: true))
     }
 
     var body: some Scene {
@@ -162,6 +162,16 @@ struct IronroadWatchApp: App {
             .modifier(WatchProofDisplayOptions())
             #endif
             .preferredColorScheme(.dark)
+            .onOpenURL { url in
+                guard let metric = WatchComplicationMetric.from(url: url) else { return }
+                notifications.presentedOutcome = nil
+                connectionRecovery = nil
+                switch metric {
+                case .fitness: outcomePath = [.tab(.skills)]
+                case .energy: outcomePath = [.energy]
+                case .kinetics: outcomePath = [.journey]
+                }
+            }
             .task {
                 #if DEBUG
                 if WatchMasterProof.screen != nil {

@@ -212,6 +212,7 @@ final class WatchWorkoutHub: ObservableObject {
     private var generation = 0
     private var needsFollowUp = false
     private var equipmentRequested = false
+    private var complicationPublisher: WatchComplicationPublisher?
 
     init(settings: ConnectionSettings, notifications: WatchNotificationCoordinator,
          skills: SkillGridViewModel? = nil, history: WatchWorkoutListViewModel? = nil,
@@ -220,6 +221,7 @@ final class WatchWorkoutHub: ObservableObject {
          character: WatchScopedRead<WatchCharacterPayload>? = nil,
          journey: WatchScopedRead<JourneyStatePayload>? = nil,
          quests: WatchScopedRead<QuestsPayload>? = nil,
+         publishesComplications: Bool = false,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
         self.notifications = notifications
@@ -249,6 +251,9 @@ final class WatchWorkoutHub: ObservableObject {
         notifications.$acceptedResult.compactMap { $0 }.sink { [weak self] accepted in
             self?.canonicalDidChange(accepted)
         }.store(in: &observations)
+        if publishesComplications {
+            complicationPublisher = WatchComplicationPublisher(settings: settings, skills: self.skills)
+        }
     }
 
     func setActive(_ active: Bool) {

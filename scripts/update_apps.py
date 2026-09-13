@@ -252,12 +252,16 @@ def installed_version(result, bundle_id):
 def audit_products(phone, revision, build_number):
     watch = phone / "Watch" / "Ironroad.app"
     extensions = [phone / "PlugIns" / "IronroadNotificationService.appex",
-                  phone / "PlugIns" / "IronroadNotificationContent.appex"]
+                  phone / "PlugIns" / "IronroadNotificationContent.appex",
+                  watch / "PlugIns" / "IronroadComplications.appex"]
     bundles = [(phone, BUNDLES["iOS"]), (watch, BUNDLES["watchOS"]),
                (extensions[0], "uk.co.ollie.ironroad.notification-service"),
-               (extensions[1], "uk.co.ollie.ironroad.notification-content")]
+               (extensions[1], "uk.co.ollie.ironroad.notification-content"),
+               (extensions[2], "uk.co.ollie.ironroad.watch.complications")]
     version = None
     for bundle, identifier in bundles:
+        if not (bundle / "Info.plist").is_file():
+            raise UpdateError(f"Missing bundled app or extension: {bundle.name}; nothing will be installed.")
         with (bundle / "Info.plist").open("rb") as stream:
             info = plistlib.load(stream)
         if info.get("CFBundleIdentifier") != identifier or info.get("CFBundleVersion") != build_number:
@@ -265,7 +269,7 @@ def audit_products(phone, revision, build_number):
         if version is None:
             version = info.get("CFBundleShortVersionString")
         if not isinstance(version, str) or not version or info.get("CFBundleShortVersionString") != version:
-            raise UpdateError("Phone, Watch and notification extension versions must agree.")
+            raise UpdateError("Phone, Watch and extension versions must agree.")
         if bundle in (phone, watch) and info.get("IronroadSourceRevision") != revision:
             raise UpdateError("App source stamp is missing or stale; nothing will be installed.")
     if any(phone.rglob("*.xctest")):

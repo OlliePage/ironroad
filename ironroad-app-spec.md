@@ -790,6 +790,11 @@ Tabbed alongside the bag: pets, collection log, quests.
 
 **Watch complication.** Customisable — pick which skill it shows, or total level, or lowest skill. Not fixed to lowest, which would flicker between skills week to week as you train them. During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, provisional, silent (decision 25).
 
+**September 13 first release:** Ollie requested independently selectable **Fitness**,
+**Energy** and **Kinetics** complications. Their current facts, supported slots,
+refresh and setup contract is in [the complication amendment](docs/product/2026-09-13-watch-complications.md).
+The selected-skill/total-level/lowest-skill picker above remains a later extension.
+
 ## Build order
 
 1. Hevy API client, reading muscle group attribution from Hevy's standard exercise templates.
