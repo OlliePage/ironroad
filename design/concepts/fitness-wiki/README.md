@@ -1,11 +1,11 @@
 # Fitness and Wiki design review
 
-Revised interactive design proposals for Ollie's review. These files do not change the native app, progression formula, or player data. The requirement is a permanent additional Wiki tab; the new mockup's placement and guide finishes await review.
+Revised interactive design proposals for Ollie's review. These files do not change the native app, progression formula, or player data. The requirement is a permanent additional Wiki tab. Ollie selected **A — Dark Panel** for the level-up guide on 13 September 2026; this is the guide finish to carry into implementation.
 
 ## Compare the options
 
-- **A — An inset game panel:** compact dark stone and bronze level guide, using existing skill icons.
-- **B — A note from the guidebook:** the same compact content on warm parchment.
+- **A — An inset game panel (selected):** compact dark stone and bronze level guide, using existing skill icons.
+- **B — A note from the guidebook (reference only):** the same compact content on warm parchment; not selected for implementation.
 
 Both have nine permanent tabs. The top row is Skills, Quests, Inventory, Equipment, Wiki; the bottom row stays Map, Home, Log, Settings. Wiki is appended to the top row, preserving the order and availability of all existing destinations. Locked Map remains bottom left. Quests is retained.
 
