@@ -149,6 +149,13 @@ public protocol WorkoutHistoryStore: Sendable {
         for user: UserID
     ) async throws -> [WorkoutSummaryPayload]
     func workout(id: String, for user: UserID) async throws -> WorkoutDetailPayload?
+    /// Excludes training and replays its progression atomically; source data is retained.
+    func removeWorkout(id: String, for user: UserID) async throws -> Bool
+}
+
+public enum WorkoutRemovalError: Error { case unavailable }
+public extension WorkoutHistoryStore {
+    func removeWorkout(id: String, for user: UserID) async throws -> Bool { throw WorkoutRemovalError.unavailable }
 }
 
 /// Read-only insertion-ordered workout Energy debits. The sequence cursor is

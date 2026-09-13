@@ -40,7 +40,7 @@ struct WorkoutHistoryRouteTests {
     }
 
     private func makeApplication(
-        history: (any WorkoutHistoryStore)?
+        history: (any WorkoutHistoryStore)?, appWriteKey: String? = nil
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -54,8 +54,41 @@ struct WorkoutHistoryRouteTests {
             webhookPath: "/webhooks/hevy",
             xpStore: InMemorySkillXPStore(),
             readAPIKey: Self.readKey,
+            appWriteAPIKey: appWriteKey,
             workoutHistory: history
         ))
+    }
+
+    private actor RemovalHistory: WorkoutHistoryStore {
+        var users: [UserID] = []
+        func recentWorkouts(limit: Int, for user: UserID) async throws -> [WorkoutSummaryPayload] { [] }
+        func workout(id: String, for user: UserID) async throws -> WorkoutDetailPayload? { nil }
+        func removeWorkout(id: String, for user: UserID) async throws -> Bool {
+            users.append(user)
+            return id == "w1"
+        }
+    }
+
+    @Test("Removal requires the app write key and returns a retry-safe response")
+    func removalAuthorization() async throws {
+        let history = RemovalHistory()
+        try await makeApplication(history: history, appWriteKey: "write-key").test(.router) { client in
+            for key in ["", Self.readKey, Self.webhookSecret] {
+                try await client.execute(uri: "/workouts/w1", method: .delete, headers: [.authorization: key]) {
+                    #expect($0.status == .unauthorized)
+                }
+            }
+            #expect(await history.users.isEmpty)
+            for _ in 0..<2 {
+                try await client.execute(uri: "/workouts/w1", method: .delete, headers: [.authorization: "write-key"]) {
+                    #expect($0.status == .noContent)
+                }
+            }
+            try await client.execute(uri: "/workouts/missing", method: .delete, headers: [.authorization: "write-key"]) {
+                #expect($0.status == .notFound)
+            }
+            #expect(await history.users == [.owner, .owner, .owner])
+        }
     }
 
     private static func fixture() -> WorkoutDetailPayload {

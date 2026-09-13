@@ -319,7 +319,7 @@ func readProjectionStream(from db: Database, for user: UserID,
     for id in grantAmounts.keys.sorted() {
         entries.append(.grant(.init(id: id, occurredAt: grantDates[id]!, xpBySkill: grantAmounts[id]!)))
     }
-    let derived = try Row.fetchAll(db, sql: "SELECT award_id, source, skill, xp, occurred_at, scoring_version FROM derived_award WHERE user_id = ?", arguments: [user.rawValue])
+    let derived = try Row.fetchAll(db, sql: "SELECT award_id, source, skill, xp, occurred_at, scoring_version FROM derived_award WHERE user_id = ? AND NOT EXISTS (SELECT 1 FROM workout_log log WHERE log.user_id = derived_award.user_id AND log.workout_id = derived_award.award_id AND log.deleted_at IS NOT NULL)", arguments: [user.rawValue])
     var derivedIDs: Set<String> = []
     for row in derived {
         let id: String = row["award_id"]

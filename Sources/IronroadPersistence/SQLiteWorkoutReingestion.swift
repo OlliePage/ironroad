@@ -91,16 +91,27 @@ extension SQLiteWorkoutScoreStore {
                 try recordAppliedProjectionCause(causeKey, workoutID: workoutID, at: now, runID: nil, in: db, for: user)
                 return nil
             }
-            let beforeTotals = try readTotals(in: db, for: user)
-            try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE user_id = ? AND workout_id = ?", arguments: [now.timeIntervalSince1970, user.rawValue, workoutID])
-            let receipt = try performReplay(anchor: Date(timeIntervalSince1970: old["ended_at"]), reason: .hevyDelete,
-                                            now: now, in: db, for: user, bodyMassResolver: bodyMassResolver,
-                                            beforeTotals: beforeTotals, causeKey: causeKey, sourceWorkoutID: workoutID,
-                                            deliveryCreationEnabled: deliveryCreationEnabled)
-            try recordAppliedProjectionCause(causeKey, workoutID: workoutID, at: now, runID: receipt.runID, in: db, for: user)
+            let receipt = try excludeWorkout(workoutID: workoutID, endedAt: old["ended_at"],
+                causeKey: causeKey, at: now, in: db, for: user,
+                bodyMassResolver: bodyMassResolver, deliveryCreationEnabled: deliveryCreationEnabled)
             return receipt
         }
     }
+}
+
+/// Source deletion and in-app exclusion share the established correction fold.
+/// The audit cause key distinguishes a user removal without changing the wire contract.
+func excludeWorkout(workoutID: String, endedAt: Double, causeKey: String, at now: Date,
+                    in db: Database, for user: UserID, bodyMassResolver: ProjectionBodyMassResolver,
+                    deliveryCreationEnabled: Bool) throws -> ProjectionRunReceipt {
+    let beforeTotals = try readTotals(in: db, for: user)
+    try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE user_id = ? AND workout_id = ?", arguments: [now.timeIntervalSince1970, user.rawValue, workoutID])
+    let receipt = try performReplay(anchor: Date(timeIntervalSince1970: endedAt), reason: .hevyDelete,
+                    now: now, in: db, for: user, bodyMassResolver: bodyMassResolver,
+                    beforeTotals: beforeTotals, causeKey: causeKey, sourceWorkoutID: workoutID,
+                    deliveryCreationEnabled: deliveryCreationEnabled)
+    try recordAppliedProjectionCause(causeKey, workoutID: workoutID, at: now, runID: receipt.runID, in: db, for: user)
+    return receipt
 }
 
 func validateProjectionCause(_ causeKey: String) throws {

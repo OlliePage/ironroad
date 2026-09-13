@@ -145,8 +145,8 @@ public enum CorrectionContentV1 {
         guard !skills.isEmpty else { throw WorkoutOutcomeContentError.invalidFacts }
         let explanation: String
         switch cause {
-        case .hevyEdit: explanation = "A Hevy entry was edited."
-        case .hevyDelete: explanation = "A Hevy entry was removed."
+        case .hevyEdit: explanation = "A log entry was edited."
+        case .hevyDelete: explanation = "A log entry was removed."
         case .weighIn: explanation = "Your recorded weight changed."
         case .rescore: explanation = "Scoring was re-run."
         }
