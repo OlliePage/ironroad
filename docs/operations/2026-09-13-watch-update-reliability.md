@@ -108,6 +108,8 @@ performed as part of this updater fix.
 
 ## Qualification of the updater change
 
+- All 2,099 portable Swift tests in 241 suites pass after integration.
+
 - All 41 updater/push tests pass. They cover independent device selection,
   background worker arguments, Make parsing, profile expiration and membership,
   refusal to install either device when a selected extension profile is wrong,
