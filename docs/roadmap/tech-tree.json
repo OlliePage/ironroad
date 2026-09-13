@@ -5482,7 +5482,7 @@
       "id": "sh-fitness-wiki-review",
       "area": "shell",
       "title": "Fitness headlines and Wiki design review",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Review a permanent ninth Wiki tab alongside all existing tabs, compact tap-to-open Fitness guides, and a small centred Skills total with no Skills resource island. Two guide finishes await design review; current progression math is unchanged.",
       "depends": [
@@ -5492,7 +5492,8 @@
         "design/concepts/fitness-wiki/README.md"
       ],
       "updated": "2026-09-13",
-      "branch": "codex/fitness-wiki-review"
+      "branch": "codex/fitness-wiki-review",
+      "session": "codex/fitness-wiki-review — Record Ollie's selection of A Dark Panel as the approved level-up guide"
     }
   ],
   "branches": [
