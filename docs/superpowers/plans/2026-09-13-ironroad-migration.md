@@ -70,8 +70,12 @@ is inapplicable. Do not bypass app UI denial by editing its internal database.
 - [x] Separate historical fallback wording from a current valid rollback.
 - [x] Record exact proposed action and independent verified database backup.
   Image/secrets are not archived; full original-container restore remains unrun.
-- [ ] Execute only approved actions and verify legacy/canonical states.
-- [ ] RUNBOOK DELTA: record retirement or the exact pending action honestly.
+- [x] Execute the authorised reversible stop and verify legacy/canonical states
+  through a full subsequent source-discovery cycle.
+- [ ] Obtain explicit permanent-removal approval and complete remaining
+  callback/natural-workout observation, or record an accepted scope change.
+- [x] RUNBOOK DELTA: record reversible stop, verified backup and pending deletion
+  separately from unproved callback and next-natural-workout observation.
 
 ## R4 — Integration gates
 
@@ -92,9 +96,11 @@ git diff --check
 
 - [x] Independent review checks the full matrix and actual diff.
 - [x] Record gate outputs and read-only runtime checks; zero tests is not proof.
-- [ ] Commit/open one implementation PR; merge after gates/review. Update roadmap
-  only when evidence moves; local relocation is live only after its receipt.
-- [ ] Publish roadmap claims/releases to Pages; record unavailable Artifact tool.
+- [x] Commit/open one implementation PR: [#90](https://github.com/OlliePage/ironroad/pull/90).
+  Its merge status and the roadmap are authoritative; update release status only
+  after merge and local relocation evidence, not pre-emptively.
+- [x] Publish current roadmap claims/statuses to Pages; record unavailable
+  Artifact tool. Subsequent releases follow the same publication contract.
 
 ## HANDOFF NOTES
 

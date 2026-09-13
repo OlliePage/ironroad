@@ -54,7 +54,9 @@ records the exact check and its limits.
 The September 3 cutover deliberately began with an empty database. The current
 service has since recorded real workouts and progress: that old R&D decision is
 not permission to reset today's canonical data. The separate pre-cutover
-deployment remains started with its own volume and credentials. It is an old
+deployment was stopped with proxy autostart disabled at 21:59 UTC on September
+13, after an independently verified database backup. Its volume and credentials
+remain retained pending permanent-removal approval. It is an old
 historical environment, not a compatible rollback of current Ironroad data.
 Do not attach its image to the canonical volume. Its inventory, unresolved
 routing checks and proposed reversible stop/destructive removal are tracked in

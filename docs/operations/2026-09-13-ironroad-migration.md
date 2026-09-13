@@ -91,8 +91,11 @@ collisions, stale plans, interruptions and complete worktree repair.
 
 The [legacy deployment audit](2026-09-13-legacy-deployment-retirement.md) records
 separate old storage, live dependencies, the pre-existing historical monitoring
-alert and a proposed retirement. A verified independent backup of the old database is complete; reversible
-deactivation is being recorded separately. No cloud resource has been deleted.
+alert and a proposed retirement. A verified independent backup of the old database is complete. The obsolete
+Machine was stopped at 21:59 UTC with proxy autostart disabled; current production
+readback remains unchanged. One full subsequent source-discovery cycle passed
+with no pending/failed imports at 22:04 UTC. Deactivation is recorded in the
+retirement audit. No cloud resource has been deleted.
 Current Ironroad data and scoring remain untouched.
 
 Reopen the saved Codex project through its supported UI. Unlock devices to
@@ -101,3 +104,6 @@ separate approval, including its volume, snapshots, credentials, image and IPs.
 
 Roadmap claims and releases are published to the Pages mirror. This session
 cannot publish the Claude Artifact preview because that tool is unavailable.
+
+The implementation is carried by [PR #90](https://github.com/OlliePage/ironroad/pull/90).
+That PR and the roadmap are the authoritative merge/release status.

@@ -2,16 +2,17 @@
 
 **Checked:** 2026-09-13, approximately 21:30–21:42 UTC.
 **Roadmap:** `pl-legacy-deployment-retirement`.
-**Status:** inventory and proposal complete; cloud retirement has not run.
+**Status:** reversibly deactivated; permanent resource removal remains pending.
 
 The current production service uses Ironroad throughout. The separate
 pre-cutover Fly app still exposes an obsolete deployment name. Its Machine,
 storage, credentials and images can be retired independently of current
-production. This audit changed no Fly, Hevy, device or database state. All
+production. The initial audit changed no Fly, Hevy, device or database state; subsequent
+reversible deactivation is recorded below. All
 authenticated responses were reduced to counts/statuses in memory; no keys,
 workout bodies or raw Machine configuration were retained.
 
-## Observed inventory
+## Observed inventory before deactivation
 
 The exact obsolete identifiers below are retained only to identify the resources
 an operator would retire. Remove these executable targets from the active
@@ -110,9 +111,9 @@ saved profiles were not independently re-read here.
 - [ ] R3 — Re-read the provider callback and identify any remaining external
   monitors/client profiles using the old origin. Explain or explicitly accept
   the bounded-history monitoring condition before declaring retirement ready.
-- [ ] R4 — Preserve a verified independent backup if old R&D data is to survive
+- [x] R4 — Preserve a verified independent backup if old R&D data is to survive
   app removal, or record explicit acceptance that this old data will be discarded.
-- [ ] R5 — Disable proxy autostart and stop the exact pre-cutover Machine;
+- [x] R5 — Disable proxy autostart and stop the exact pre-cutover Machine;
   verify current Ironroad reads and normal workout discovery remain intact.
 - [ ] R6 — After an agreed observation interval and explicit approval of the
   deletion scope below, destroy the pre-cutover app and verify its removal.
@@ -124,7 +125,8 @@ saved profiles were not independently re-read here.
 First resolve R3. A stop is reversible, but **stop alone is insufficient** because
 the observed proxy autostart setting would restart the Machine on a later request.
 Fly documents this [proxy behaviour](https://fly.io/docs/launch/autostop-autostart/).
-The following proposal changes only the named old Machine. It has **not run**.
+The following proposal changes only the named old Machine. It was executed
+later in this migration; see the deactivation receipt below.
 Use an agreed no-workout window, fresh inventory, and record the original image,
 mount and service settings before executing it. Replace the app placeholder with
 the literal inventory value after revalidation; do not use the current checkout's
@@ -210,3 +212,36 @@ limits. Image and secrets have not been archived, and a full original-container
 restore has not run: the local Docker credential helper is unavailable. This is
 verified SQLite recovery and compatible live-read comparison, not full service
 restoration proof. Current production was untouched.
+
+## Reversible deactivation — 21:59 UTC
+
+At 21:59:37–38 UTC, after a fresh exact-resource inventory and the independent
+backup, proxy autostart was disabled and the pre-cutover Machine was stopped
+with SIGTERM. The controlled stop is reversible and leaves its app, volume,
+snapshots, images, secrets and IP allocations intact. The saved callback/client
+inventory is still unproved; current Ironroad's working periodic discovery is
+the available source-recovery path. No naturally logged post-stop workout is
+claimed by this operation.
+
+At 22:01:36 UTC, the Machine remained stopped after a 20-second request to its
+old origin timed out. Every proxy service had autostart disabled. Its image,
+mount and other service settings were unchanged. Current Ironroad's liveness
+and authenticated skills both returned 200; its complete skill payload matched
+the immediately pre-stop SHA-256
+`3213b720ff5de7c5a193fd0eb3c4f3c0bfec28795a237cdae11bf950b139d224`
+(fifteen skills, total level 196). Its canonical Machine, image and volume were
+unchanged. The earlier historical monitoring caveat remains separate.
+
+The private `legacy-backup/legacy-deactivation-receipt.json` records this action
+and checks, alongside the preserved original service configuration. The restore
+commands above re-enable autostart and start only this obsolete environment.
+Permanent deletion remains pending approval and the recorded observation checks.
+
+At 22:04:41 UTC, after more than one configured 300-second interval, the old
+Machine was still stopped with the same image/volume and autostart disabled.
+Current source contact and completed scan advanced to 22:04:12 UTC; queued,
+processing and failed imports were zero, `scanPending=false` and
+`failureCode=null`. Both current health/authenticated reads still returned 200
+and the complete skill payload still matched the pre-stop hash. The private
+receipt records this verified observation. A new natural workout and inspection
+of the saved callback/client settings remain distinct, unclaimed evidence.
