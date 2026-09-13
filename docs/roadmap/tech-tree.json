@@ -4801,6 +4801,18 @@
       "updated": "2026-09-09"
     },
     {
+      "id": "qa-ironroad-brand-scrub",
+      "area": "quality",
+      "title": "Complete Ironroad repository naming",
+      "status": "active",
+      "size": "M",
+      "summary": "Remove obsolete brand assets and references from the maintained tree, refresh the migration checklist and add a regression scan.",
+      "session": "codex/ironroad-migration — Complete the remaining repository rename and verify the maintained tree",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-09-13"
+    },
+    {
       "id": "ch-body-uv-seams",
       "area": "character",
       "title": "Body UV seams without topology cracks",
@@ -5585,6 +5597,30 @@
         "docs/operations/evidence/2026-09-13-watch-complication-install.json",
         "https://github.com/OlliePage/ironroad/pull/84"
       ],
+      "updated": "2026-09-13"
+    },
+    {
+      "id": "pl-ironroad-workspace-move",
+      "area": "platform",
+      "title": "Move the local workspace to Ironroad",
+      "status": "active",
+      "size": "M",
+      "summary": "Relocate the project and legacy worktree container, repair Git links and verify preserved edits, updater paths and saved project locations.",
+      "session": "codex/ironroad-migration — Relocate the main checkout and linked worktrees with preservation receipts",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-09-13"
+    },
+    {
+      "id": "pl-legacy-deployment-retirement",
+      "area": "platform",
+      "title": "Retire the obsolete deployment",
+      "status": "active",
+      "size": "S",
+      "summary": "Audit the pre-Ironroad deployment, preserve any required evidence and retire it only after its dependency and data conditions are resolved.",
+      "session": "codex/ironroad-migration — Prove the legacy deployment dependencies and prepare its retirement",
+      "depends": [],
+      "evidence": [],
       "updated": "2026-09-13"
     }
   ],
