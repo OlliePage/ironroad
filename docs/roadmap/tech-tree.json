@@ -5381,6 +5381,20 @@
       "updated": "2026-09-13",
       "branch": "codex/coin-pouch-review",
       "pauseReason": "Inventory mockup now shows equipped items only in Equipment and one occupied currency slot. Six-stage artwork awaits Ollie’s final review and later pouch thresholds; first pouch at 16 is settled. No runtime changes."
+    },
+    {
+      "id": "sh-inventory-notifications-review",
+      "area": "shell",
+      "title": "Inventory and notification tray design review",
+      "status": "active",
+      "size": "S",
+      "summary": "Show approved inventory rules alongside an app-wide notification tray proposal: persistent entries, separate read and clear actions, contextual workout destinations, and populated/read/empty states. Access point and appearance await Ollie’s review.",
+      "session": "codex/coin-pouch-review — Create a combined interactive Inventory and app-wide notification tray proposal for Ollie to review, without runtime changes",
+      "depends": [
+        "sh-phone-feedback"
+      ],
+      "evidence": [],
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
