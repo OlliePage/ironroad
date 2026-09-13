@@ -1,0 +1,189 @@
+{
+  "codeMerge": "5e46013ca719c35a1564fe38fd0f0dbd6c2f25d9",
+  "codePR": "https://github.com/OlliePage/ironroad/pull/74",
+  "database": {
+    "foreignKeys": true,
+    "integrity": true,
+    "migrationCount": 31,
+    "migrationsUnchanged": true,
+    "protectedRowCounts": {
+      "kinetics_forge": 1,
+      "kinetics_policy": 1,
+      "workout_base_award": 2,
+      "workout_exercise": 12,
+      "workout_log": 3,
+      "workout_scoring_input": 3,
+      "workout_set": 36,
+      "workout_set_xp": 89,
+      "xp_award": 3,
+      "xp_event": 19
+    },
+    "protectedRowCountsUnchanged": true,
+    "protectedRowValuesUnchanged": true
+  },
+  "deployment": {
+    "app": "ironroad",
+    "configuration": {
+      "IRONROAD_IMPORT_INTERVAL_SECONDS": "300",
+      "PUSH_ENABLED": "true",
+      "WORKOUT_XP_FINALIZATION_POLICY": "immediateNeutral"
+    },
+    "createdAt": "2026-09-13T09:54:51Z",
+    "healthPassing": true,
+    "image": "registry.fly.io/ironroad@sha256:5fd07d3967299b56a560d07ab65805ce2a775f31db9ae50e6bd06d5308a03948",
+    "machine": "7811d23eb2e278",
+    "version": 10,
+    "volume": "vol_re1edo289g9k26l4"
+  },
+  "liveReadback": {
+    "at": "2026-09-13T09:55:20.881000+00:00",
+    "deleteAuthAndParseHTTP": {
+      "notificationKey": 401,
+      "readKey": 401,
+      "unauthenticated": 401,
+      "writeKeyInvalidID": 400
+    },
+    "healthHTTP": 200,
+    "historyCount": 2,
+    "imports": {
+      "failedCount": 0,
+      "processingCount": 0,
+      "queuedCount": 0
+    },
+    "liveWorkoutMutations": 0,
+    "nondeletedWorkoutIDsPreserved": true,
+    "previouslyDeletedRowsHidden": 1,
+    "scopedReads": true,
+    "totalLevel": 196,
+    "unchangedEquipment": true,
+    "unchangedSkillsAndWallet": true,
+    "wallet": {
+      "balance": 8,
+      "remainderUnits": 3343612
+    }
+  },
+  "physical": {
+    "autoLaunch": false,
+    "buildNumber": "1232",
+    "containersAndSetupPreserved": true,
+    "receipts": {
+      "20260913T095550Z-26e15b89": {
+        "devices": {
+          "iOS": {
+            "build": "1232",
+            "identifier": "1262483F-19AC-560C-A7C1-D3E2AEEB2E1C",
+            "notice": "update notice accepted by Apple",
+            "state": "installed and verified",
+            "version": "0.1.0"
+          },
+          "watchOS": {
+            "error": "xcrun failed with exit 1; see the run log.",
+            "identifier": "1F222BBA-F590-564B-87D4-2E0E46592966",
+            "state": "not verified"
+          }
+        },
+        "phase": "failed",
+        "updatedAt": "2026-09-13T09:57:03.488256+00:00"
+      },
+      "20260913T095746Z-5e3a6fb7": {
+        "devices": {
+          "iOS": {
+            "build": "1232",
+            "identifier": "1262483F-19AC-560C-A7C1-D3E2AEEB2E1C",
+            "notice": "already acknowledged",
+            "state": "installed and verified",
+            "version": "0.1.0"
+          },
+          "watchOS": {
+            "error": "xcrun failed with exit 1; see the run log.",
+            "identifier": "1F222BBA-F590-564B-87D4-2E0E46592966",
+            "state": "not verified"
+          }
+        },
+        "phase": "failed",
+        "updatedAt": "2026-09-13T09:58:44.504639+00:00"
+      },
+      "20260913T095945Z-382e0419": {
+        "devices": {
+          "iOS": {
+            "build": "1232",
+            "identifier": "1262483F-19AC-560C-A7C1-D3E2AEEB2E1C",
+            "state": "matches target build",
+            "version": "0.1.0"
+          },
+          "watchOS": {
+            "identifier": "1F222BBA-F590-564B-87D4-2E0E46592966",
+            "state": "pending"
+          }
+        },
+        "phase": "failed",
+        "updatedAt": "2026-09-13T09:59:48.526516+00:00"
+      }
+    },
+    "revision": "e9662b225e328764c2b6cb4a905ccde2d9706cf1",
+    "version": "0.1.0",
+    "watchUpdateComplete": false
+  },
+  "runtimeSmoke": {
+    "architecture": "amd64",
+    "bodyMassRoundTrip": true,
+    "duplicateSameAudit": true,
+    "foreignKeys": true,
+    "gracefulServerShutdown": true,
+    "healthHTTP": 200,
+    "image": "sha256:5fd07d3967299b56a560d07ab65805ce2a775f31db9ae50e6bd06d5308a03948",
+    "integrity": true,
+    "kineticsWallet": {
+      "balance": 0,
+      "remainderUnits": 0
+    },
+    "migrationCount": 31,
+    "migrations": [
+      "v1",
+      "v2-workout-history",
+      "v3-skill-ledger-index",
+      "v4-recovery-energy-workout-debits",
+      "v5-recovery-energy-xp",
+      "v6-recovery-energy-xp-deadline",
+      "v7-recovery-energy-xp-evidence-version",
+      "v8-equipment-drops",
+      "v9-user-scoping",
+      "v10-workout-outcomes-and-push",
+      "v11-fights",
+      "v12-skill-decay",
+      "v13-journey-spend-log",
+      "v14-muscle-memory",
+      "v15-derived-awards",
+      "v16-skill-pets",
+      "v17-session-drop",
+      "v18-shop-transaction",
+      "v19-workout-reconciliation",
+      "v20-journey-node-event",
+      "v21-clue-scroll",
+      "v22-journey-gather",
+      "v23-scoring-version",
+      "v33-workout-xp-policy",
+      "v29-scroll-rules",
+      "v34-scoring-replay-inputs",
+      "v24-correction-event",
+      "v25-body-mass",
+      "v35-workout-import-recovery",
+      "v36-per-skill-level-up-notifications",
+      "v37-kinetics-forge"
+    ],
+    "network": "none",
+    "scope": "disposable local production image; dummy credentials; no Hevy, Fly or APNs",
+    "scopedReads": true,
+    "serverSHA256": "a8ee00a5e3ae1c8015a545970dad96142cb187f414f979a0824f39bf0fec2517",
+    "tag": "registry.fly.io/ironroad@sha256:5fd07d3967299b56a560d07ab65805ce2a775f31db9ae50e6bd06d5308a03948",
+    "totalLevel": 15,
+    "user": 10001
+  },
+  "snapshot": {
+    "createdAt": "2026-09-13T09:40:50Z",
+    "id": "vs_91PmAJ0Vz771fDqkQVLJ",
+    "productionMigrationRehearsalPassed": true,
+    "retentionDays": 14,
+    "stablePrivateBackup": true
+  }
+}
