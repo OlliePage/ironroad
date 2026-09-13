@@ -997,6 +997,7 @@ private struct PhoneResourceIsland: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(icon).resizable().interpolation(.none).scaledToFit().frame(width: 21, height: 21)
+                    .blendMode(icon == "WatchHitPoints" ? .screen : .normal)
                 Text(value).font(IronroadStyle.gameFont(size: 18)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.65)
             }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
