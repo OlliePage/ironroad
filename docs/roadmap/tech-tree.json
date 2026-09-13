@@ -5316,7 +5316,7 @@
       "id": "sh-phone-feedback",
       "area": "shell",
       "title": "Immersive stable iPhone panels",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Apply September 13 feedback to Skills, navigation, diagnostics, locked Map and resource island.",
       "depends": [
@@ -5326,7 +5326,8 @@
         "design/reviews/2026-09-13-phone-feedback/README.md"
       ],
       "updated": "2026-09-13",
-      "branch": "codex/phone-feedback"
+      "branch": "codex/phone-feedback",
+      "session": "codex/phone-feedback — Remove the health icon background before the approved deployment"
     },
     {
       "id": "sh-workout-exclusion",
