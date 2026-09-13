@@ -36,12 +36,21 @@ continues to select both. Selected runs discover, query, directly install, verif
 and notify only that device. Watch-only builds use the Watch scheme, avoiding the
 phone build. Phone builds still package their companion Watch app.
 
-Signing uses the selected device's hardware UDID as the Xcode destination, with
-`-allowProvisioningUpdates -allowProvisioningDeviceRegistration`. For both devices,
-the Watch build prepares its signing first, then the phone build embeds it. Local
-Xcode 26.6 help states that these flags permit automatic profile updates and
-registration of the destination device. A generic build has no physical destination
-to register. No profiles or certificates are deleted by the updater.
+PR #83 initially used the physical device as the Xcode build destination. The
+follow-up reproduced a preparation timeout even while CoreDevice reported the
+Watch unlocked and its developer disk image usable. The current updater uses a
+generic platform destination, then validates each selected physical UDID against
+the actual embedded profiles before installing. A paired update builds the phone
+package once, including its Watch app. Automatic signing remains enabled; a
+generic destination does not register new physical devices.
+
+On this Mac, the single known stale wildcard profile was preserved under
+`ironroad-updates/profile-backups/` and removed from Xcode's active profile cache.
+Xcode then generated wildcard profile `f4d0f281-4eed-4afe-b379-6793151e93a2` on
+September 13 at 19:30:49 UTC, containing the Watch. Both embedded Watch profiles
+now pass the eligibility gate. The updater does not delete profiles or certificates;
+this was a targeted operator repair with a backup. See the
+[physical release record](2026-09-13-watch-complication-release.md).
 
 Before installing anything, check the selected app and each of its extensions for
 an unexpired embedded profile containing that device. Keep the existing signature,
@@ -106,7 +115,7 @@ Keep the existing bundle identifiers and verify connection setup after the switc
 No TestFlight upload, external tester invitation or distribution conversion is
 performed as part of this updater fix.
 
-## Qualification of the updater change
+## Initial qualification of PR #83
 
 - All 2,099 portable Swift tests in 241 suites pass after integration.
 

@@ -181,7 +181,8 @@ class UpdateTests(unittest.TestCase):
                 builds = [call for call in calls if call[0] == "xcodebuild"]
                 self.assertEqual(len(builds), 1)
                 self.assertEqual(builds[0][builds[0].index("-scheme") + 1], scheme)
-                self.assertIn(f"platform={platform},id={platform}-udid", builds[0])
+                self.assertIn(f"generic/platform={platform}", builds[0])
+                self.assertFalse(any("id=" in word for word in builds[0]))
                 self.assertEqual([name for _, name in actions], ["devices", platform + "-install"])
                 self.assertEqual([read[0] for read in reads], [platform, platform])
                 updater.send_notice.assert_called_once_with(platform, platform, "0.1.0", "100")
@@ -194,8 +195,9 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(reads, [])
         updater.send_notice.assert_not_called()
         builds = [call for call in calls if call[0] == "xcodebuild"]
-        self.assertIn("IronroadWatch", builds[0])
-        self.assertIn("Ironroad", builds[1])
+        self.assertEqual(len(builds), 1)
+        self.assertIn("Ironroad", builds[0])
+        self.assertIn("generic/platform=iOS", builds[0])
 
     def test_check_only_queries_selected_device_without_build_or_install(self):
         updater = self.updater(execute=Mock(side_effect=["", REVISION, "false", "100"]))
@@ -316,6 +318,34 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(updater.status["devices"]["iOS"]["state"], "not verified")
         self.assertEqual(action.call_count, 1)
         updater.send_notice.assert_not_called()  # No acknowledgement of a stale product.
+
+    def test_failed_before_query_does_not_prevent_install_and_post_read_is_required(self):
+        for verification in ({"version": "0.1.0", "build": "100"}, up.UpdateError("offline")):
+            with self.subTest(verification=verification):
+                updater = self.updater()
+                with patch.object(updater, "installed", side_effect=[up.UpdateError("offline"), verification, verification]), \
+                        patch.object(updater, "device_result", return_value={}) as action:
+                    if isinstance(verification, Exception):
+                        with self.assertRaises(up.UpdateError):
+                            updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
+                        self.assertEqual(updater.status["devices"]["watchOS"]["state"], "not verified")
+                        updater.send_notice.assert_not_called()
+                    else:
+                        updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
+                        self.assertEqual(updater.status["devices"]["watchOS"]["state"], "installed and verified")
+                        updater.send_notice.assert_called_once()
+                action.assert_called_once_with(["device", "install", "app", "--device", "watch", "Watch.app"], "watchOS-install")
+
+    def test_interrupted_post_read_retries_verification_without_reinstalling(self):
+        updater = self.updater()
+        with patch.object(updater, "installed", side_effect=[None, up.UpdateError("stream interrupted"),
+                          {"version": "0.1.0", "build": "100"}]) as read, \
+                patch.object(updater, "device_result", return_value={}) as action:
+            updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
+        self.assertEqual(action.call_count, 1)
+        self.assertEqual(read.call_count, 3)
+        self.assertEqual(read.call_args.args[-1], "watchOS-after-retry")
+        updater.send_notice.assert_called_once()
 
     def test_successful_notice_is_deduplicated_and_failed_notice_retries_same_identity(self):
         updater = self.updater(real_notices=True)
@@ -514,11 +544,12 @@ class UpdateTests(unittest.TestCase):
                     return {"version": "0.1.0", "build": "100"}
 
                 def run(_):
-                    updater.install_pair(devices, {}, "0.1.0", "100")
+                    updater.install_pair(devices, {"watchOS": "Watch.app"}, "0.1.0", "100")
                     updater.phase("complete")
 
                 with patch.object(up, "Updater", return_value=updater), \
                         patch.object(updater, "installed", side_effect=installed), \
+                        patch.object(updater, "device_result", return_value={}), \
                         patch.object(updater, "run", side_effect=run):
                     result = up.foreground(self.directory, self.run_directory, updater.status, Namespace())
                 self.assertEqual(result, 1 if fail_watch else 0)

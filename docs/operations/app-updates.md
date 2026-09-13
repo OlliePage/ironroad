@@ -62,9 +62,15 @@ dedicated detached worktree. It builds the existing Ironroad iPhone app, embedde
 Watch app and both notification extensions with normal developer signing. It
 checks their identities, matching versions and signatures before installing.
 For each selected device, it also checks the app and embedded extensions have
-unexpired provisioning profiles containing that hardware UDID. Watch signing is
-prepared with the actual Watch destination before a paired phone build; a generic
-phone destination can otherwise reuse an old wildcard complication profile.
+unexpired provisioning profiles containing that hardware UDID. Builds use a
+generic platform destination so Xcode does not require a
+debugger-ready physical Watch. The explicit profile check catches an old wildcard
+profile even when code-signature verification passes. Paired updates build the
+phone package once, including its embedded Watch app.
+The preliminary installed-version query only avoids redundant installs: if the
+connection interrupts that query, the updater still attempts the audited build.
+After installation, a matching independent version read remains mandatory. One
+interrupted verification read is retried once; installation itself is not retried.
 It queries each physical device afterwards to confirm the installed build, then
 sends that device an ordinary push: “Ironroad updated — Version … is installed
 on your iPhone/Apple Watch.” It never launches or activates either app. Tapping

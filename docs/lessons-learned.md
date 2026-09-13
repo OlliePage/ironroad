@@ -172,6 +172,14 @@ expiration and that device's hardware UDID. The phone and Watch need their own
 allowlists. Keep complete profiles out of logs. Build-only without devices cannot
 prove eligibility and must say so. Connection resets cannot repair a missing UDID.
 
+**Amended later on September 13.** Requiring the physical Watch as an Xcode
+build destination introduced another failure: it timed out waiting for debugger
+preparation even while `devicectl` reported the Watch unlocked and its developer
+disk image usable. Keep generic build destinations and enforce hardware membership
+in all selected embedded profiles immediately before installation. For this Mac,
+backing up just the identified stale wildcard profile let automatic signing create
+a fresh profile containing the Watch. No certificate, pairing or app data was reset.
+
 ### Watch test frameworks need a device-relative runpath
 *2026-09-09*
 
@@ -415,6 +423,14 @@ screen.
 with interpolation disabled so the pixel grid survives, and put it in the scale
 slot matching its render size — for a 44×52pt marker, 3x. The result here was
 67×156 and 20 KB: a sixtyfold reduction with no visual change.
+
+**Watch complication amendment, September 13.** A 17-point SwiftUI image frame
+did not make its source bitmap small. Physical selector previews showed Fitness
+(88-pixel source) while Energy (128 pixels) and Kinetics (1,254 pixels) remained
+system placeholders. Rasterize the retained artwork to the actual maximum icon
+size before passing it to WidgetKit, and test the resulting bitmap dimensions.
+ImageRenderer component exports alone do not exercise watchOS's widget image
+limits; require physical face acceptance as well.
 
 ---
 

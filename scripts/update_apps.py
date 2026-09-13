@@ -315,8 +315,8 @@ def audit_device_profiles(products, udids, reader=None):
             allowed_devices = profile.get("ProvisionedDevices")
             if not isinstance(allowed_devices, list) or udid not in allowed_devices:
                 raise UpdateError(f"Provisioning profile for {identifier} does not include the selected {DEVICE_NAMES[platform]}; "
-                                  "nothing will be installed. Refresh this target's signing in Xcode with that device "
-                                  "selected, then retry. Reconnecting cannot fix this profile mismatch.")
+                                  "nothing will be installed. Refresh Xcode's provisioning profile for this target "
+                                  "and device, then retry. Reconnecting cannot fix this profile mismatch.")
             evidence.append({"platform": platform, "bundleIdentifier": identifier, "profileUUID": profile.get("UUID"),
                              "profileName": profile.get("Name"), "expiresAt": expiry.isoformat(), "deviceIncluded": True})
     return evidence
@@ -400,7 +400,13 @@ class Updater:
             label = DEVICE_NAMES[platform]
             try:
                 logger.info("%s: checking installed version…", label)
-                before = self.installed(platform, identifier, f"{platform}-before")
+                try:
+                    before = self.installed(platform, identifier, f"{platform}-before")
+                except UpdateError:
+                    # This read only avoids redundant installs. A failed query
+                    # must not prevent an already audited app from installing.
+                    before = None
+                    logger.warning("%s: version check unavailable; attempting the verified build installation…", label)
                 if force or before != {"version": version, "build": build_number}:
                     state["state"] = "installing"
                     self.phase("installing")
@@ -411,7 +417,13 @@ class Updater:
                     logger.info("%s: already up to date; confirming the version…", label)
                 if force or before != {"version": version, "build": build_number}:
                     logger.info("%s: verifying installed version…", label)
-                after = self.installed(platform, identifier, f"{platform}-after")
+                try:
+                    after = self.installed(platform, identifier, f"{platform}-after")
+                except UpdateError:
+                    # Retry the idempotent read once, never the installation.
+                    # No notice or success is recorded without a matching read.
+                    logger.warning("%s: connection interrupted; retrying installed-version verification once…", label)
+                    after = self.installed(platform, identifier, f"{platform}-after-retry")
                 if after != {"version": version, "build": build_number}:
                     raise UpdateError("Installed version did not match the built product.")
                 state.update(after, state="installed and verified")
@@ -476,22 +488,21 @@ class Updater:
         self.execute([source / "scripts/regenerate-project.sh", "--check"], cwd=source)
         self.phase("building")
         derived = self.directory / "build"
-        # Prepare Watch signing against its hardware destination first. A generic
-        # iOS build can reuse a wildcard profile predating Watch registration.
-        for platform in ("watchOS", "iOS"):
-            if platform not in platforms:
-                continue
-            destination = f"platform={platform},id={udids[platform]}" if platform in udids else f"generic/platform={platform}"
-            self.execute(["xcodebuild", "-project", "Ironroad.xcodeproj", "-scheme",
-                          "IronroadWatch" if platform == "watchOS" else "Ironroad",
-                          "-configuration", "Debug", "-destination", destination, "-destination-timeout", "60",
-                          "-derivedDataPath", derived, "-clonedSourcePackagesDirPath", self.directory / "packages",
-                          "-allowProvisioningUpdates", "-allowProvisioningDeviceRegistration",
-                          "-disableAutomaticPackageResolution", "-onlyUsePackageVersionsFromResolvedFile",
-                          f"CURRENT_PROJECT_VERSION={build_number}", f"IRONROAD_SOURCE_REVISION={revision}",
-                          "build"], cwd=source, timeout=3600, build=True)
-        self.phase("verifying")
+        # Building does not need a debugger-ready device. Xcode's physical Watch
+        # destination can stay unavailable even when devicectl can install and
+        # its developer disk image is usable. Verify actual device membership
+        # in every selected app/extension profile below, before any install.
         watch_only = args.only == "watch"
+        platform = "watchOS" if watch_only else "iOS"
+        self.execute(["xcodebuild", "-project", "Ironroad.xcodeproj", "-scheme",
+                      "IronroadWatch" if watch_only else "Ironroad",
+                      "-configuration", "Debug", "-destination", f"generic/platform={platform}",
+                      "-derivedDataPath", derived, "-clonedSourcePackagesDirPath", self.directory / "packages",
+                      "-allowProvisioningUpdates", "-allowProvisioningDeviceRegistration",
+                      "-disableAutomaticPackageResolution", "-onlyUsePackageVersionsFromResolvedFile",
+                      f"CURRENT_PROJECT_VERSION={build_number}", f"IRONROAD_SOURCE_REVISION={revision}",
+                      "build"], cwd=source, timeout=3600, build=True)
+        self.phase("verifying")
         app = derived / ("Build/Products/Debug-watchos/Ironroad.app" if watch_only else
                          "Build/Products/Debug-iphoneos/Ironroad.app")
         products, version = audit_products(app, revision, build_number, watch_only=watch_only)
