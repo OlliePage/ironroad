@@ -5466,7 +5466,7 @@
       "id": "sh-inventory-touch-review",
       "area": "shell",
       "title": "Inventory touch and coin-stage review",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Direct finger drag without pull-to-refresh, larger phone coin art, temporary six-stage samples and root Skills navigation on tab return.",
       "depends": [
@@ -5477,7 +5477,7 @@
       ],
       "updated": "2026-09-13",
       "branch": "codex/inventory-touch-review",
-      "pauseReason": "Ollie paused the session. Direct drag and Skills reset tests pass; finish overflowing-pouch fit and integration checks before merge/device review."
+      "session": "codex/inventory-touch-review — Resume pouch fitting, regression verification and phone release"
     }
   ],
   "branches": [
