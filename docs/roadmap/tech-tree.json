@@ -5520,15 +5520,17 @@
       "id": "sh-fitness-wiki-native",
       "area": "shell",
       "title": "Native Wiki, Fitness guide and screenshot review",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Approved ninth Wiki tab, dark Fitness guide using real skill requirements, compact Skills total and no Skills island; preserve native Equipment. Run suites and export full-screen XCTest captures.",
-      "session": "codex/fitness-wiki-native — Build approved SwiftUI design and qualify with real app screenshots",
       "depends": [
         "sh-fitness-wiki-review"
       ],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "design/reviews/2026-09-13-fitness-wiki-native/README.md"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/fitness-wiki-native"
     },
     {
       "id": "pl-device-update-selection",
