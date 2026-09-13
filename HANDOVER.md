@@ -36,7 +36,10 @@ its own reading order, dragons and next items.
 
 **NATIVE WIKI REVIEW — 2026-09-13.** The approved ninth Wiki tab, compact
 A — Dark Panel Fitness guide and small centred Skills Total level footer are
-implemented on `codex/fitness-wiki-native`. Equipment's native screen is
+implemented on `codex/fitness-wiki-native`. Native review feedback adds inline
+next-level routes beside Home Fitness, clearer links to all skill routes, and
+a grouped Settings overview with consistent detail navigation and no cog dot.
+Equipment's native screen is
 unchanged and has no Fitness entry; Watch navigation is unchanged. Ollie asked
 to review actual app renders before proceeding: use the [native XCTest screenshot
 gallery and qualification record](design/reviews/2026-09-13-fitness-wiki-native/README.md),

@@ -114,7 +114,7 @@ struct SettingsScreen: View {
                 selectedWorldID = world.id
             }
             setupCodeFailed = false
-            setupCodeMessage = "Filled in \(ServerWorld.world(matching: credentials.urlString)?.name ?? "your server"). Tap Done to connect."
+            setupCodeMessage = "Filled in \(ServerWorld.world(matching: credentials.urlString)?.name ?? "your server"). Save to connect."
             setupCode = ""
         } catch let error as SetupCode.DecodingError {
             setupCodeFailed = true
@@ -127,39 +127,109 @@ struct SettingsScreen: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                if let bodyMassStore {
-                    Section {
-                        NavigationLink("Body weight") {
-                            PhoneBodyMassScreen(store: bodyMassStore, refresh: refreshWorkoutProgress)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    settingsHeading("YOUR PREFERENCES")
+                    VStack(spacing: 0) {
+                        if let bodyMassStore {
+                            settingsLink("Body weight", detail: "Measurements used for your training", icon: "scalemass", id: "body-mass") {
+                                PhoneBodyMassScreen(store: bodyMassStore, refresh: refreshWorkoutProgress)
+                            }
+                            settingsDivider
+                        }
+                        if let energyStore {
+                            settingsLink("Sleep recovery", detail: "Apple Health & Energy", icon: "moon", id: "sleep") {
+                                PhoneSettingsPage(title: "Sleep recovery", identifier: "phone.settings.sleep.screen") {
+                                    SettingsEnergySection(energyStore: energyStore)
+                                }
+                            }
+                            settingsDivider
+                        }
+                        settingsLink("Notifications", detail: "Choose your workout alerts", icon: "bell", id: "notifications") {
+                            notificationPage
+                        }
+                    }
+                    .settingsSurface()
+
+                    settingsHeading("CONNECTION & SUPPORT")
+                    VStack(spacing: 0) {
+                        settingsLink("Connection", detail: connectionTitle, icon: "link", id: "connection") {
+                            connectionPage
+                        }
+                        if let skillModel, let syncStatus {
+                            settingsDivider
+                            settingsLink("Workout diagnostics", detail: "Sync status & last update", icon: "waveform.path", id: "workout-diagnostics") {
+                                ScrollView {
+                                    VStack(alignment: .leading, spacing: 14) {
+                                        Text("WORKOUT DIAGNOSTICS").font(IronroadStyle.gameFont(size: 22))
+                                            .foregroundStyle(IronroadStyle.figure)
+                                        PhoneWorkoutDiagnostics(skills: skillModel, syncStatus: syncStatus)
+                                    }.padding(14)
+                                }
+                                .background { PhoneDestinationBackground() }
                                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-                        }
-                        .accessibilityIdentifier("phone.settings.body-mass")
-                    }
-                    .listRowBackground(IronroadStyle.well)
-                }
-                Section {
-                    HStack(spacing: 12) {
-                        PixelIcon(rows: InterfacePixelArt.gear)
-                            .frame(width: 34, height: 34)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(connectionTitle)
-                                .font(IronroadStyle.gameFont(size: 18))
-                                .foregroundStyle(
-                                    settings.configuration == nil
-                                        ? IronroadStyle.levelUp
-                                        : IronroadStyle.progress
-                                )
-                            Text("Your workouts appear here after you finish them in Hevy.")
-                                .font(.system(size: 12))
-                                .foregroundStyle(IronroadStyle.muted)
+                                .accessibilityIdentifier("phone.settings.diagnostics.screen")
+                            }
                         }
                     }
-                    .padding(.vertical, 4)
-                }
-                .listRowBackground(IronroadStyle.frame)
+                    .settingsSurface()
 
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("IRONROAD").font(IronroadStyle.gameFont(size: 17))
+                        Text(AppBuildInfo.current.versionLabel).font(.system(size: 12))
+                        Text("Build \(AppBuildInfo.current.sourceLabel)").font(.system(size: 10, design: .monospaced))
+                    }
+                    .foregroundStyle(IronroadStyle.muted)
+                    .padding(.horizontal, 4)
+                    .accessibilityIdentifier("phone.settings.app-version")
+                }
+                .padding(14)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+            .background { PhoneDestinationBackground() }
+            .toolbar(.hidden, for: .navigationBar)
+            .accessibilityIdentifier("phone.settings.screen")
+            .task {
+                await notifications.refreshAuthorizationAndRegistration()
+                await notifications.loadPreferences()
+            }
+        }
+        .tint(IronroadStyle.figure)
+        .transaction { $0.animation = nil }
+    }
+
+    private func settingsHeading(_ title: String) -> some View {
+        Text(title).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.header)
+            .padding(.horizontal, 4)
+    }
+
+    private var settingsDivider: some View {
+        Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.25)).frame(height: 1).padding(.horizontal, 12)
+    }
+
+    private func settingsLink<Destination: View>(_ title: String, detail: String,
+        icon: String, id: String, @ViewBuilder destination: () -> Destination) -> some View {
+        NavigationLink(destination: destination) {
+            HStack(spacing: 13) {
+                Image(systemName: icon).font(.system(size: 21, weight: .regular))
+                    .foregroundStyle(IronroadStyle.header).frame(width: 29).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
+                    Text(detail).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 15)
+            .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.settings.\(id)")
+    }
+
+    private var connectionPage: some View {
+        PhoneSettingsPage(title: "Connection", identifier: "phone.settings.connection.screen") {
                 Section {
                     Picker("World", selection: $selectedWorldID) {
                         ForEach(ServerWorld.all) { world in
@@ -188,7 +258,7 @@ struct SettingsScreen: View {
                     // that fill themselves are otherwise unnerving.
                     if BundledWorlds.isAvailable {
                         Label(
-                            "This build carries your keys. Pick a server and tap Done.",
+                            "Access is included in this build.",
                             systemImage: "checkmark.circle.fill"
                         )
                         .font(.footnote)
@@ -228,7 +298,7 @@ struct SettingsScreen: View {
                         showsIndividualKeys.toggle()
                     } label: {
                         HStack {
-                            Text(showsIndividualKeys ? "Hide the keys" : "Enter the keys myself")
+                            Text(showsIndividualKeys ? "Hide access details" : "Access details")
                             Spacer()
                             Image(
                                 systemName: showsIndividualKeys
@@ -300,25 +370,23 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("phone.settings.notification-write-key")
                     }
                 } header: {
-                    Text("Server")
+                    Text("World & access").font(IronroadStyle.gameFont(size: 17))
                 } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(
-                            "Choosing a server fills in its address and keys from the ones stored in this build, so there is nothing to type."
-                        )
-                        Text(
-                            bodyMassStore == nil
-                                ? "The keys stay separate underneath: the watch receives the read and notification keys and never the app write key, which finalizes Energy-adjusted XP from this iPhone alone."
-                                : "The app write key lets this iPhone record weight. It is not sent to your watch."
-                        )
-                        Text(
-                            "Everything is stored in this device's Keychain. A setup code is worth exactly as much as the keys inside it, so treat it the same way."
-                        )
-                        Text("The phone never contacts Hevy or downloads workouts from Hevy.")
-                    }
+                    Text("Choose a world, then save to connect. Keys are stored securely on this device.")
                 }
-                .listRowBackground(IronroadStyle.well)
+                .listRowBackground(IronroadStyle.inset)
+            Section {
+                Button("Save connection") { saveConnection() }
+                    .font(IronroadStyle.gameFont(size: 20))
+                    .frame(maxWidth: .infinity, minHeight: 32)
+                    .accessibilityLabel("Save Settings")
+                    .accessibilityIdentifier("phone.settings.save")
+            }.listRowBackground(IronroadStyle.inset)
+        }
+    }
 
+    private var notificationPage: some View {
+        PhoneSettingsPage(title: "Notifications", identifier: "phone.settings.notifications.screen") {
                 Section {
                     LabeledContent("Apple permission") {
                         Text(notifications.authorizationState.displayName)
@@ -334,7 +402,7 @@ struct SettingsScreen: View {
                     if notifications.authorizationState == .notDetermined {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(
-                                "Enable alerts to see a stored workout summary or level-up after the server finishes scoring a workout. Ironroad will ask Apple only when you tap below."
+                                "Get an alert when your workout rewards are ready."
                             )
                             .font(.system(size: 12))
                             .foregroundStyle(IronroadStyle.muted)
@@ -385,11 +453,11 @@ struct SettingsScreen: View {
                     )
                     .accessibilityIdentifier("phone.settings.notifications.save")
                 } header: {
-                    Text("Workout notifications")
+                    Text("Workout alerts").font(IronroadStyle.gameFont(size: 17))
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(
-                            "These six switches filter what the server sends. They do not override Apple's notification permission or Focus settings."
+                            "Choose which alerts you receive. Apple permissions and Focus still apply."
                         )
                         if notifications.authorizationState == .provisional {
                             Text(
@@ -418,81 +486,17 @@ struct SettingsScreen: View {
                         }
                     }
                 }
-                .listRowBackground(IronroadStyle.well)
+                .listRowBackground(IronroadStyle.inset)
+        }
+    }
 
-                if let skillModel, let syncStatus {
-                    Section {
-                        NavigationLink("Workout diagnostics") {
-                            ScrollView {
-                                PhoneWorkoutDiagnostics(skills: skillModel, syncStatus: syncStatus).padding(12)
-                            }
-                            .navigationTitle("Workout diagnostics")
-                            .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-                        }
-                        .accessibilityIdentifier("phone.settings.workout-diagnostics")
-                    }.listRowBackground(IronroadStyle.well)
-                }
-                if let energyStore { SettingsEnergySection(energyStore: energyStore) }
-                Section {
-                    LabeledContent("Version", value: AppBuildInfo.current.versionLabel)
-                    LabeledContent("Build source", value: AppBuildInfo.current.sourceLabel)
-                } header: {
-                    Text("Ironroad")
-                }
-                .listRowBackground(IronroadStyle.well)
-                .accessibilityIdentifier("phone.settings.app-version")
-            }
-            .transaction { $0.animation = nil }
-            .scrollContentBackground(.hidden)
-            .background { PhoneDestinationBackground() }
-            .containerBackground(.clear, for: .navigation)
-            .tint(IronroadStyle.figure)
-            .navigationTitle(onClose == nil ? "Settings" : "")
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        closeScreen()
-                    }
-                    .accessibilityLabel("Close Settings")
-                    .accessibilityIdentifier("phone.settings.close")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        if settings.save(
-                            serverURLString: serverURLString,
-                            readKey: readKey,
-                            appWriteKey: appWriteKey,
-                            notificationWriteKey: notificationWriteKey
-                        ) {
-                            // Remember only what was accepted, and only after
-                            // it was: a refused save must not leave a bad
-                            // address remembered against a world. Failing to
-                            // remember is an inconvenience and never a reason
-                            // to hold the sheet open, so the result is
-                            // deliberately ignored.
-                            settings.remember(
-                                ServerWorldCredentials(
-                                    urlString: serverURLString,
-                                    readKey: readKey,
-                                    appWriteKey: appWriteKey,
-                                    notificationWriteKey: notificationWriteKey
-                                ),
-                                for: selectedWorld
-                            )
-                            closeScreen()
-                        }
-                    }
-                    .fontWeight(.bold)
-                    .accessibilityLabel("Save Settings")
-                    .accessibilityIdentifier("phone.settings.save")
-                }
-            }
-            .accessibilityIdentifier("phone.settings.screen")
-            .task {
-                await notifications.refreshAuthorizationAndRegistration()
-                await notifications.loadPreferences()
-            }
+    private func saveConnection() {
+        if settings.save(serverURLString: serverURLString, readKey: readKey,
+                         appWriteKey: appWriteKey, notificationWriteKey: notificationWriteKey) {
+            settings.remember(ServerWorldCredentials(urlString: serverURLString,
+                readKey: readKey, appWriteKey: appWriteKey,
+                notificationWriteKey: notificationWriteKey), for: selectedWorld)
+            closeScreen()
         }
     }
 
@@ -510,11 +514,11 @@ struct SettingsScreen: View {
     }
 
     private var connectionTitle: String {
-        guard settings.configuration != nil else { return "NOT CONFIGURED" }
+        guard settings.configuration != nil else { return "Not connected" }
         return settings.writeConfiguration == nil
             || settings.notificationWriteConfiguration == nil
-            ? "READY TO READ"
-            : "FULLY CONNECTED"
+            ? "Read access ready"
+            : "Connected"
     }
 }
 
@@ -558,12 +562,12 @@ private struct SettingsEnergySection: View {
                         }
                     }
                 } header: {
-                    Text("Energy")
+                    Text("Energy").font(IronroadStyle.gameFont(size: 17))
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(energyStore.sleepState.detail).lineLimit(3, reservesSpace: true)
                         Text(
-                            "Sleep is restorative, not a skill: it awards no XP or streak. A fully synchronized pre-workout Energy balance can adjust workout XP."
+                            "Sleep restores Energy. It does not award skill XP."
                         )
                         if let error = energyStore.errorMessage {
                             Text(error)
@@ -585,5 +589,49 @@ private struct PhoneWorkoutDiagnostics: View {
                 cacheErrorMessage: skills.cacheErrorMessage)
             PhoneWorkoutSyncStatusView(viewModel: syncStatus)
         }
+    }
+}
+
+struct PhoneSettingsPage<Content: View>: View {
+    let title: String
+    let identifier: String
+    @ViewBuilder let content: () -> Content
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Button { dismiss() } label: {
+                    Label("Back", systemImage: "chevron.left")
+                        .font(IronroadStyle.gameFont(size: 18))
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("phone.panel.back")
+                Text(title.uppercased()).font(IronroadStyle.gameFont(size: 21))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(IronroadStyle.figure)
+            .padding(.horizontal, 14)
+            Form { content() }
+                .font(.system(size: 14))
+                .foregroundStyle(IronroadStyle.cream)
+                .listSectionSpacing(14)
+                .scrollContentBackground(.hidden)
+        }
+        .background { PhoneDestinationBackground() }
+        .tint(IronroadStyle.figure)
+        .toolbar(.hidden, for: .navigationBar)
+        .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: PhoneShellNavigationDepth.firstPush)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+private extension View {
+    func settingsSurface() -> some View {
+        background(IronroadStyle.inset.opacity(0.88))
+            .overlay { RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze.opacity(0.5), lineWidth: 1) }
+            .clipShape(RoundedRectangle(cornerRadius: 3))
     }
 }

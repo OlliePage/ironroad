@@ -32,6 +32,19 @@ struct FitnessLevelGuideTests {
         }
     }
 
+    @Test func everySkillCountsAndCappedSkillsAreAlreadyIncluded() {
+        let starting = FitnessLevelGuide(levelsBySkill: [:])
+        #expect(Set(starting.routes.map(\.skill)) == Set(Skill.allCases))
+        for skill in Skill.allCases {
+            let capped = FitnessLevelGuide(levelsBySkill: [skill: 99])
+            #expect(capped.currentLevel > starting.currentLevel)
+            #expect(!capped.routes.contains { $0.skill == skill })
+        }
+        let chestAndPrayer = FitnessLevelGuide(levelsBySkill: [.chest: 99, .prayer: 99])
+        #expect(chestAndPrayer.currentLevel == 8)
+        #expect(!chestAndPrayer.routes.contains { $0.skill == .chest || $0.skill == .prayer })
+    }
+
     @Test func maximumAndMissingLevels() {
         let maximum = FitnessLevelGuide(levelsBySkill: Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 99) }))
         #expect(maximum.currentLevel == 99)

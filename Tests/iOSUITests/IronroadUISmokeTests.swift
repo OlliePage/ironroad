@@ -221,6 +221,8 @@ final class IronroadUISmokeTests: XCTestCase {
         // is the fix, so it has to be present and it has to fill the box.
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
 
         let picker = app.segmentedControls
             .matching(identifier: "phone.settings.world")
@@ -263,6 +265,8 @@ final class IronroadUISmokeTests: XCTestCase {
         // keys are all there. Four separate pastes is what this replaced.
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
 
         // Nothing to type is the point: the keys and the paste field are
         // folded away until someone asks for them.
@@ -305,6 +309,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // The keys landed too, proved by what they are for rather than by
         // reading a secure field: Done refuses a form with no access key, so
         // a panel that closes is a panel whose keys were filled in.
+        reveal("phone.settings.save")
         button("phone.settings.save").tap()
         XCTAssertTrue(
             element("phone.shell.overlay").waitForNonExistence(timeout: 5),
@@ -318,6 +323,8 @@ final class IronroadUISmokeTests: XCTestCase {
         // next, and it must not touch the fields it could not fill.
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
 
         openTheManualRoute()
         let field = app.textFields["phone.settings.setup-code"].firstMatch
@@ -329,7 +336,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // A refused code must leave the sheet open, or the message it wrote
         // could never be read.
         XCTAssertTrue(
-            element("phone.settings.screen").exists,
+            element("phone.settings.connection.screen").exists,
             "a refused code must not close Settings"
         )
 
@@ -353,6 +360,8 @@ final class IronroadUISmokeTests: XCTestCase {
         // profile has no keys; the world picker now supplies an actual URL.
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
+        button("phone.settings.connection").tap()
+        assertVisible("phone.settings.connection.screen")
 
         let field = app.textFields["phone.settings.server-url"].firstMatch
         reveal("phone.settings.server-url")
@@ -369,11 +378,12 @@ final class IronroadUISmokeTests: XCTestCase {
 
         // And the refusal must be visible beside the fields, not buried in
         // the footer's small print.
+        reveal("phone.settings.save")
         button("phone.settings.save").tap()
         reveal("phone.settings.error")
         assertVisible("phone.settings.error")
         XCTAssertTrue(
-            element("phone.settings.screen").exists,
+            element("phone.settings.connection.screen").exists,
             "a refused save keeps Settings open, so the message can be read"
         )
     }
@@ -482,7 +492,7 @@ final class IronroadUISmokeTests: XCTestCase {
     }
 
     private func scrollSettingsStep(up: Bool) {
-        let form = element("phone.settings.screen")
+        let form = element("phone.settings.connection.screen")
         let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.80 : 0.45))
         let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: up ? 0.45 : 0.80))
         // A full-speed swipe skips past the short Server section in the

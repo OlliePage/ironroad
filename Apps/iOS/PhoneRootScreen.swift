@@ -499,7 +499,7 @@ struct PhoneRootScreen: View {
                     xpFinalizationRevision: workoutProgressRevision,
                     outcomeSyncMessage: outcomeSyncMessage,
                     outcomeInbox: outcomeInbox,
-                    showFitnessGuide: { fitnessGuideSource = "home" }
+                    openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) }
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
@@ -779,10 +779,7 @@ private struct PhoneFrameNavigationBar: View {
                             .overlay(alignment: .topTrailing) {
                                 if unseenOutcomeCount > 0, item == .home || item == .adventureLog {
                                     PhoneOutcomeCountBadge(count: unseenOutcomeCount).offset(x: 7, y: -2)
-                                } else if item == .settings, let connectionState {
-                                    Circle().fill(connectionState.colour)
-                                        .frame(width: 8, height: 8)
-                                        .overlay(Circle().stroke(.black.opacity(0.85)))
+
                                 }
                             }
                         Text(item.compactTitle)
@@ -817,8 +814,7 @@ private struct PhoneFrameNavigationBar: View {
                             value: [item: proxy.frame(in: .named("phone.shell"))])
                     }
                 }
-                .accessibilityLabel(item == .settings
-                    ? "Settings. Connection \(connectionState?.label.lowercased() ?? "offline")" : item.title)
+                .accessibilityLabel(item.title)
                 .accessibilityValue(selected == item ? "Selected" : "")
                 .accessibilityAddTraits(selected == item ? .isSelected : [])
                 .accessibilityHint(selected == item ? "Closes this panel" : "Opens \(item.title)")

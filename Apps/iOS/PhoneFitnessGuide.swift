@@ -50,7 +50,7 @@ struct PhoneFitnessGuide: View {
                 Text("Train several skills together to reach your next Fitness level.")
                     .font(IronroadStyle.gameFont(size: 15))
             } else {
-                Text("Gain levels in any one skill")
+                Text("Suggested routes · choose any one")
                     .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.muted)
                 ForEach(guide.routes.prefix(3)) { route in
                     HStack(spacing: 8) {
@@ -70,7 +70,7 @@ struct PhoneFitnessGuide: View {
             Button(action: openWiki) {
                 HStack(spacing: 7) {
                     PhoneWikiIcon().frame(width: 22, height: 20)
-                    Text("Read the Fitness guide").font(IronroadStyle.gameFont(size: 14))
+                    Text("All routes & how it works").font(IronroadStyle.gameFont(size: 14))
                 }.frame(maxWidth: .infinity, minHeight: 34)
             }
             .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)

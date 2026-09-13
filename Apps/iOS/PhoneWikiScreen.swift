@@ -80,7 +80,7 @@ struct PhoneWikiScreen: View {
 
     private var fitnessArticle: some View {
         VStack(alignment: .leading, spacing: 14) {
-            paragraph("Total level adds all fifteen skills. Fitness describes how evenly those skills have grown, with extra weight on your lowest lifting skill.")
+            paragraph("All fifteen skills contribute to Fitness, including Chest and Prayer. Total level simply adds them; Fitness weights them, with extra emphasis on your lowest lifting skill.")
             HStack {
                 number("Total level", skills.totalLevel)
                 Divider()
@@ -99,7 +99,7 @@ struct PhoneWikiScreen: View {
                 heading("Reach Fitness level \(next)")
                 paragraph(guide.routes.isEmpty
                     ? "No single skill can reach the next Fitness level alone. Keep building several skills together."
-                    : "Any one of these gains is enough. Smaller gains across several skills can also combine.")
+                    : "These are all the single-skill routes to your next level. Home and the compact guide suggest the three needing the fewest levels. Smaller gains across several skills also combine; a skill already at 99 still contributes, but cannot gain more levels.")
                 ForEach(guide.routes) { route in
                     HStack {
                         SkillIcon(skill: route.skill).frame(width: 25, height: 25)
