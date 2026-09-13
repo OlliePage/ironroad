@@ -61,8 +61,9 @@ Returning to Skills using its tab opens the overview of all skills, including
 after visiting another tab or collapsing Skills from a detail. Refreshes keep
 the current detail open; only a new tab opening resets the Skills stack.
 
-Phone coin artwork is 30% larger inside the existing slots. Watch artwork keeps
-its current sizing. At Ollie's request, the development build temporarily adds
+Phone coin artwork is up to 30% larger inside the existing slots, with the larger
+pouches capped to fit without cropping. Watch artwork keeps its current sizing.
+At Ollie's request, the development build temporarily adds
 six movable artwork samples to empty phone inventory slots: 1, 3, 8, 16, 60 and
 250. The real balance remains a separate item. Samples never enter the saved
 inventory, WatchConnectivity payload, server balance or rewards. They preserve

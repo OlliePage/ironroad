@@ -1,8 +1,8 @@
-# Inventory touch follow-up — paused checkpoint
+# Inventory touch follow-up — native qualification
 
 2026-09-13. Branch: `codex/inventory-touch-review`, worktree
-`.claude/worktrees/inventory-touch-review`. Ollie asked to pause before leaving.
-This checkpoint is not merged or deployed.
+`.claude/worktrees/inventory-touch-review`. Resumed from Ollie's saved checkpoint.
+The final implementation passes the native and portable gates below.
 
 ## Implemented
 
@@ -14,12 +14,20 @@ This checkpoint is not merged or deployed.
 - Phone coin artwork is enlarged; Watch keeps its existing scale. Six temporary
   Debug-only samples show 1, 3, 8, 16, 60 and 250 alongside the real balance.
   Sample IDs are stripped before persistence and WatchConnectivity transfer.
+  Artwork is capped inside each slot so the overflowing pouch stays fully visible;
+  the final capture retains the increasing visual size of the pouch stages.
 - The sword was investigated, not changed: the server's `combatLevel` is the
   weighted Fitness level. Its existing action opens Home, so tapping it while
   already on Home has no visible effect.
 
 ## Evidence
 
+- Final portable suite: **2,099 tests in 241 suites**, zero failures, in
+  `/tmp/ironroad-inventory-touch-portable.log`.
+- Final native suite: **75 XCTest presentation/service tests, 298 Swift Testing
+  tests in 40 suites, and all four interaction UI tests**, zero failures, in
+  `/tmp/ironroad-inventory-touch-resumed.xcresult` with matching `.log`.
+  Includes existing refresh/jitter, notification and workout-history regressions.
 - iOS and embedded Watch compiled through the native iOS test scheme.
 - Five `PhoneFeedbackTests` pass, including sample/persisted-inventory isolation.
 - Four inventory/navigation UI scenarios now pass: immediate drag persistence
@@ -35,17 +43,12 @@ This checkpoint is not merged or deployed.
 
 ![Enlarged artwork and six review stages](inventory.png)
 
-## Resume here
+## Physical review
 
-1. Fix the overflowing pouch fit: the screenshot catches the bottom of that
-   enlarged asset clipping at the slot edge. Keep the increasing-size sequence
-   and the enlarged smaller coin stages, without cropping the overflowing art.
-2. Finish visual inspection and relevant regression checks. Gesture behavior
-   has simulator evidence; physical thumb/finger acceptance is still pending.
-3. Reconcile with current master, complete integration gates, create/merge the
-   PR and use the standard updater when Ollie resumes release work. Do not
-   describe this checkpoint as installed on either device.
-4. Remove the six temporary samples only after Ollie's artwork review.
+Gesture behavior and final artwork have simulator evidence. Physical thumb/finger
+acceptance remains Ollie's review after installation. Remove the six temporary
+samples only after that artwork review. Device installation is recorded separately;
+the simulator capture is not evidence of an installed physical build.
 
 The separate Claude roadmap Artifact tool was unavailable. Roadmap status is
 published with the standard master/page-mirror script.
