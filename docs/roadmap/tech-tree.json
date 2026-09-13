@@ -5246,15 +5246,18 @@
       "id": "pl-device-updater-readable",
       "area": "platform",
       "title": "Readable app update progress",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Plain INFO progress, periodic activity updates and bounded failure diagnostics, with complete raw logs saved.",
-      "session": "codex/updater-readable-logs — Show simple progress in the terminal and raw command output only on errors.",
       "depends": [
         "pl-device-updater-terminal"
       ],
-      "evidence": [],
-      "updated": "2026-09-13"
+      "evidence": [
+        "docs/operations/2026-09-13-updater-readable-logs.md",
+        "scripts/tests/test_update_apps.py"
+      ],
+      "updated": "2026-09-13",
+      "branch": "codex/updater-readable-logs"
     },
     {
       "id": "sh-phone-progression-items",
