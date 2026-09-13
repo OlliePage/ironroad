@@ -14,6 +14,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     case wornEquipment
     case bag
     case settings
+    case wiki
 
     public var id: Self { self }
 
@@ -28,6 +29,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .wornEquipment: "Worn Equipment"
         case .bag: "Bag"
         case .settings: "Settings"
+        case .wiki: "Wiki"
         }
     }
 
@@ -52,6 +54,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         // shows, so the icon never appears twice.
         case .bag: "NavInventory"
         case .settings: "NavSettings"
+        case .wiki: "NavWiki"
         }
     }
 
@@ -66,6 +69,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .wornEquipment: "worn-equipment"
         case .bag: "bag"
         case .settings: "settings"
+        case .wiki: "wiki"
         }
     }
 
@@ -77,17 +81,17 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     public var opensFromTop: Bool { Self.topRow.contains(self) }
 
     public static let topRow: [ShellDestination] = [
-        .skills, .quests, .inventory, .wornEquipment
+        .skills, .quests, .inventory, .wornEquipment, .wiki
     ]
 
     public static let bottomRow: [ShellDestination] = [
         .map, .home, .adventureLog, .settings
     ]
 
-    /// The Watch shares the phone's destinations. Map movement and the
-    /// fight-only bag belong to the phone's gameplay surface.
+    /// Wiki is currently phone-only. Keep the Watch's established destinations
+    /// unchanged; map movement and the fight-only bag also belong to iPhone.
     public static var watchDestinations: [ShellDestination] {
-        allCases.filter { $0 != .map && $0 != .bag }
+        allCases.filter { $0 != .map && $0 != .bag && $0 != .wiki }
     }
 
     /// During a fight there is nowhere to go, and the bag is the one thing

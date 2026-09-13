@@ -467,12 +467,16 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             environmentProvider: { nil }, appVersion: "W3-test", inbox: inbox)
     }
 
-    private func settle() async throws { try await Task.sleep(for: .milliseconds(350)) }
+    private func settle() async throws {
+        // The native panel reveal takes 450 ms. Capture its settled footer,
+        // not the still-masked frame partway through that animation.
+        try await Task.sleep(for: .seconds(PhoneShellOverlayLayout.presentationAnimationDuration + 0.15))
+    }
 
     private func assertRenderedTotal(_ expected: Int, in text: String) {
         // Vision reads this font's V as Y. Keep the numeric assertion exact;
         // the real UI acceptance also checks the exact accessibility label.
-        XCTAssertNotNil(text.range(of: "\\btotal le[vy]el \(expected)\\b", options: .regularExpression), text)
+        XCTAssertNotNil(text.range(of: "\\btotal\\s*le[vy]el:\\s*\(expected)\\b", options: .regularExpression), text)
     }
 }
 

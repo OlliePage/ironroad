@@ -17,6 +17,7 @@ struct PhoneHomeScreen: View {
     private let xpFinalizationRevision: Int
     private let outcomeSyncMessage: String?
     private let outcomeInbox: PhoneOutcomeInbox?
+    private let showFitnessGuide: () -> Void
 
     init(
         viewModel: SkillGridViewModel,
@@ -28,7 +29,8 @@ struct PhoneHomeScreen: View {
         refreshWorkoutProgress: @escaping @MainActor () async -> Void,
         xpFinalizationRevision: Int = 0,
         outcomeSyncMessage: String? = nil,
-        outcomeInbox: PhoneOutcomeInbox? = nil
+        outcomeInbox: PhoneOutcomeInbox? = nil,
+        showFitnessGuide: @escaping () -> Void = {}
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -40,6 +42,7 @@ struct PhoneHomeScreen: View {
         self.xpFinalizationRevision = xpFinalizationRevision
         self.outcomeSyncMessage = outcomeSyncMessage
         self.outcomeInbox = outcomeInbox
+        self.showFitnessGuide = showFitnessGuide
     }
 
     var body: some View {
@@ -82,29 +85,18 @@ struct PhoneHomeScreen: View {
             }
             .padding(.horizontal, 12)
 
-            HStack(spacing: 0) {
-                PhoneHomeHeadlineNumber(
-                    label: "TOTAL LEVEL",
-                    value: viewModel.totalLevel,
-                    accessibilityLabel: "Total level"
-                )
-
-                Rectangle()
-                    .fill(IronroadStyle.phoneBevelDark)
-                    .frame(width: 1, height: 54)
-                    .overlay {
-                        Rectangle()
-                            .fill(IronroadStyle.phoneBevelLight.opacity(0.28))
-                            .frame(width: 1)
-                            .offset(x: 1)
+            Button(action: showFitnessGuide) {
+                VStack(spacing: 3) {
+                    Text("FITNESS LEVEL").font(IronroadStyle.gameFont(size: 20))
+                    HStack(spacing: 10) {
+                        Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 30, height: 36)
+                        Text("\(viewModel.fitnessLevel)").font(IronroadStyle.gameFont(size: 44))
                     }
-
-                PhoneHomeHeadlineNumber(
-                    label: "FITNESS",
-                    value: viewModel.fitnessLevel,
-                    accessibilityLabel: "Fitness level"
-                )
-            }
+                }.foregroundStyle(IronroadStyle.figure).frame(maxWidth: .infinity)
+            }.buttonStyle(.plain).fitnessAnchor("home")
+                .accessibilityLabel("Fitness level \(viewModel.fitnessLevel)")
+                .accessibilityHint("Shows the levels needed for your next Fitness level")
+                .accessibilityIdentifier("phone.home.fitness")
         }
         .padding(.top, 9)
         .padding(.bottom, 12)

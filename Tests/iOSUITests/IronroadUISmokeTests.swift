@@ -50,11 +50,11 @@ final class IronroadUISmokeTests: XCTestCase {
 
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
-        button("phone.settings.close").tap()
+        button("phone.navigation.settings").tap()
 
         XCTAssertTrue(
             element("phone.shell.overlay").waitForNonExistence(timeout: 5),
-            "Settings should dismiss through its explicit close control"
+            "Settings should dismiss when its selected tab is tapped again"
         )
         XCTAssertFalse(element("phone.settings.screen").isHittable)
         assertVisible("phone.map.screen")
@@ -123,30 +123,30 @@ final class IronroadUISmokeTests: XCTestCase {
         skills.name = "Full skills"; skills.lifetime = .keepAlways; add(skills)
         button("phone.navigation.inventory").tap()
         assertVisible("phone.inventory.screen")
-        let pouch = button("phone.inventory.coin-pouch")
-        XCTAssertTrue(pouch.isHittable)
-        XCTAssertGreaterThan(element("phone.inventory.grid").frame.height + pouch.frame.height,
+        let first = element("phone.inventory.slot.0")
+        let last = element("phone.inventory.slot.27")
+        XCTAssertTrue(first.isHittable)
+        XCTAssertTrue(last.isHittable)
+        XCTAssertGreaterThan(first.frame.union(last.frame).height,
                              element("phone.shell.overlay").frame.height * 0.65)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "Full inventory"; shot.lifetime = .keepAlways; add(shot)
     }
 
-    func testSkillDetailSurvivesSwitchingTabsAndRetractingThePanel() {
+    func testSkillsReturnsToOverviewWhenReopened() {
         button("phone.skills.chest").tap()
         assertVisible("phone.skill.chest.detail")
         button("phone.navigation.map").tap()
         assertVisible("phone.route-map.screen")
         button("phone.navigation.skills").tap()
-        assertVisible("phone.skill.chest.detail")
+        XCTAssertTrue(button("phone.skills.chest").isHittable)
+        XCTAssertFalse(element("phone.skill.chest.detail").exists)
+        button("phone.skills.chest").tap()
         button("phone.navigation.skills").tap()
         XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
         button("phone.navigation.skills").tap()
-        assertVisible("phone.skill.chest.detail")
-        XCTAssertTrue(element("phone.skill.chest.detail").isHittable)
-        let back = app.buttons["phone.panel.back"]
-        XCTAssertTrue(back.isHittable, "The retained detail must still provide a Back control")
-        back.tap()
-        XCTAssertTrue(button("phone.skills.chest").isHittable)
+        XCTAssertTrue(button("phone.skills.chest").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("phone.skill.chest.detail").exists)
     }
 
     func testRapidToggleDoesNotLetAnOldCloseHideTheReopenedPanel() {
@@ -584,17 +584,17 @@ final class IronroadClosedGateTests: XCTestCase {
         XCTAssertTrue(element("phone.resources.island").exists)
     }
 
-    func testReleasePanelsRemainReachableAndRetainSkillDetail() {
+    func testReleasePanelsRemainReachableAndSkillsResets() {
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))
         app.buttons["phone.skills.chest"].tap()
         XCTAssertTrue(element("phone.skill.chest.detail").waitForExistence(timeout: 5))
         capture("Compact skill detail")
-        XCTAssertTrue(app.buttons["phone.panel.back"].isHittable)
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
         app.buttons["phone.navigation.skills"].tap()
-        XCTAssertTrue(element("phone.skill.chest.detail").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["phone.skills.chest"].waitForExistence(timeout: 5))
+        XCTAssertFalse(element("phone.skill.chest.detail").exists)
         for (tab, screen) in [
             ("home", "phone.home.screen"),
             ("inventory", "phone.inventory.screen"),
@@ -606,7 +606,7 @@ final class IronroadClosedGateTests: XCTestCase {
             XCTAssertTrue(element(screen).waitForExistence(timeout: 5))
             capture(tab)
         }
-        app.buttons["phone.settings.close"].tap()
+        app.buttons["phone.navigation.settings"].tap()
         XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
         XCTAssertTrue(element("phone.world.closed-gate").isHittable)
     }
