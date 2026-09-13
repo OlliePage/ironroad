@@ -5363,6 +5363,20 @@
         "https://github.com/OlliePage/ironroad/pull/74"
       ],
       "updated": "2026-09-13"
+    },
+    {
+      "id": "sh-coin-pouch-review",
+      "area": "shell",
+      "title": "Inventory coin pouch design review",
+      "status": "active",
+      "size": "S",
+      "summary": "Review a leather coin pouch that occupies one of 28 inventory slots and changes from empty to filling to overflowing. Artwork and mockup only; thresholds and interactions await design approval.",
+      "session": "codex/coin-pouch-review — Prepare inventory-sized leather pouch state artwork for Ollie to review; no runtime changes",
+      "depends": [
+        "sh-phone-feedback"
+      ],
+      "evidence": [],
+      "updated": "2026-09-13"
     }
   ],
   "branches": [
