@@ -24,6 +24,9 @@ to move, and five decisions are listed for him at the end of the amendment
 (departure after fourteen days or never, cadence, the ladders, the stretch
 pitch, the visitor names). Three follow-up nodes are filed as designed:
 `it-random-events-server`, `it-random-events-health` and `it-random-events-ui`.
+Ollie's presentation steer is recorded in the amendment: an arrival plays like
+a short *Dave the Diver* cutscene, then the visit sits as a static notice board
+on a backdrop themed to the skill.
 
 **IRONROAD MIGRATION — 2026-09-13.** The project now lives at
 `~/Developer/ironroad`; all 35 checkouts and existing working edits were preserved.

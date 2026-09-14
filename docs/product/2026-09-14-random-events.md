@@ -153,6 +153,32 @@ cosmetics node (`it-cosmetics`), as every catalogue item's is.
 No visit pays XP directly, no visit pays Kinetics, and no multiplier is
 involved. The session that completes a visit earns its ordinary XP.
 
+## Presentation (Ollie, 2026-09-14)
+
+Ollie's steer, recorded for the UI node: an arrival should play like one of
+*Dave the Diver*'s short cutscenes, and the live visit should then sit as a
+static notice board.
+
+- **The arrival.** A few seconds, skippable, comic rather than grand: the
+  visitor's art against a backdrop themed to its skill family, the arrival
+  line, the visitor's name. It plays once, when the app is next opened after
+  the arrival push, and never again for that visit.
+- **The notice board.** After the cutscene the visit lives as a pinned board
+  on the same themed backdrop: the challenge sentence, its target and
+  countable progress, the lamp grade and cosmetic on offer, and the days before
+  the visitor leaves. A board is a list by nature, so if a visitor ever sets
+  more than one task the shape already holds it; today a visit is one task.
+- **Backdrops, one per visitor.** A mountain shrine for the Floating Llama, an
+  open road for the Roadwarden, a furnace room for the Stoker, a quarry face
+  for the Quarryman, a training yard for the Ironbelly, a riverbank for the
+  Willow. Six paintings in the game's painterly treatment, owed to the art
+  pipeline with the six cosmetics.
+- **Completion.** The board stamps itself done and the casket opens from it,
+  the same reveal a clue scroll gets; the cosmetic, when it comes, is shown
+  worn on the character.
+
+This is `it-random-events-ui`'s brief; nothing here changes the rules.
+
 ## The speech rule
 
 Visitor copy is a generated quest and registers under the `randomEvents`
@@ -219,4 +245,5 @@ wiring, not design.
   arrival push through the outbox; `GET /events`.
 - `it-random-events-health`: on-device judging of the four Health visitors and
   an attested completion route, after `pr-cardio` and `pr-flex-prayer`.
-- `it-random-events-ui`: the visitor card on the phone and a Watch glance.
+- `it-random-events-ui`: the arrival cutscene, the themed notice board and the
+  casket on the phone, and a Watch glance of the live board.
