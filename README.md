@@ -728,6 +728,32 @@ and resets Atrophy's grace, with no separate code path. It carries no set
 trace, so it does not move Move Points, and it writes no Energy debit or
 outcome, so no push follows it.
 
+**Cardio from Apple Health (`pr-cardio`).** The phone is the first client of
+this route. `HealthKitWorkoutClient` reads workouts recorded in Health
+through an anchored query from the moment the connection is enabled (a
+fortnight back, mirroring decision 7's window — assumption A5), and for each
+one fetches its heart-rate samples with a predicate bounded strictly by that
+workout's start and end; the only other heart-rate read is a single-number
+statistics query for the trailing-year maximum. `CardioWorkoutScoring` in
+`IronroadCore` turns the samples into time-in-band (each reading stands for
+the time until the next, capped at two minutes so a hole in the record is
+never paid), scores MyZone points at the scoring version's rate (50 a point
+under v2, decision 28, flat — cardio never takes `P`), splits endurance from
+conditioning on the duration-weighted median (walks and hikes are always
+endurance), and only when a workout has no heart-rate reading at all falls
+back to kilocalories against the server's seven-day body mass (decision 16:
+a fallback, never a second method, and such a session lands in endurance).
+The award id is `derived-<the workout's own Health UUID>`, so a re-read or a
+retry is a `duplicate`, never a second session; `occurredAt` is the
+workout's end. `CardioAwardStore` keeps one protected document per server
+scope with the exact request bytes in an outbox, submits them with the
+app-write key, and treats a `409` as history winning. Raw samples are held
+in memory only while a workout is scored. Strength workouts recorded on the
+Watch are deliberately not scored here — Hevy already scores that session —
+and yoga, mobility and cool-downs wait for `pr-flex-prayer`. The modality
+map that also feeds muscle groups is `pr-cardio-attribution`, not yet
+built.
+
 ### Completed workout outcomes and notifications
 
 Completed Hevy workouts now produce a server-authoritative outcome only after
