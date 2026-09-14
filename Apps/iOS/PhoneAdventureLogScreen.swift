@@ -320,6 +320,13 @@ private struct PhoneWorkoutRow: View {
     }
 
     private var metadata: String {
+        // A derived award — a workout recorded in Apple Health and scored on
+        // this phone — carries no exercise rows and no duration on the
+        // server, so "0 exercises · 0 min" would read as a defect rather
+        // than what it is.
+        if DerivedAwards.isDerivedAwardID(workout.id) {
+            return "Recorded in Apple Health"
+        }
         let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
         var parts = ["\(workout.exerciseCount) \(exerciseNoun)"]
         if let duration = PhoneLogFormat.workoutDuration(
@@ -439,6 +446,14 @@ struct PhoneWorkoutDetailScreen: View {
 
             if !detail.detailsAvailable {
                 legacySummaryPanel(message: detail.detailMessage)
+            } else if DerivedAwards.isDerivedAwardID(detail.id) {
+                PhoneLogMessagePanel(
+                    title: "RECORDED IN APPLE HEALTH",
+                    message: detail.detailMessage
+                        ?? "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone.",
+                    icon: .pixels(PhoneLogPixelArt.scroll),
+                    seed: 3_403
+                )
             } else if detail.exercises.isEmpty {
                 PhoneLogMessagePanel(
                     title: detail.totalXP > 0 ? "NO EXERCISE DETAIL" : "NO XP AWARDED",

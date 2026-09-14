@@ -79,116 +79,162 @@ struct MyZoneBandTests {
 @Suite("Cardio session XP")
 struct CardioSessionXPTests {
 
-    // The spec's worked example, an 80 kg person. These four rows are the
-    // calibration: they fix the relationship between the two paths, and
-    // between cardio and lifting.
+    // The spec's worked example, an 80 kg person. Decision 16 retired the
+    // `max` between the two paths, and decision 28 moved the rate from 60 to
+    // 50 a point under v2; the rows are re-pinned under both versions so
+    // neither move can drift again unnoticed.
     private static let bodyMass = 80.0
 
-    @Test("Row 1 — 30 min gentle amble, 100 kcal, below 50% max HR")
-    func gentleAmble() throws {
-        let mep = try CardioXP.mepTotal(
-            segments: [segment(BandHeartRate.belowBands, minutes: 30)],
-            maximumHeartRate: maxHR
-        )
-        #expect(mep == 0)
-
+    @Test("With any heart-rate segment present, kilocalories are not consulted")
+    func heartRatePathWhenAnySegmentPresent() throws {
+        // Thirty gentle minutes in band 1: 30 points. Two thousand
+        // kilocalories at 80 kg would pay 12,000 on the MET path, and under
+        // the old `max` would have won. Decision 16: it is never consulted.
         let award = try CardioXP.sessionXP(
-            mepTotal: mep,
+            heartRate: [segment(BandHeartRate.band1, minutes: 30)],
+            maximumHeartRate: maxHR,
+            activeEnergyKilocalories: 2_000,
+            bodyMassKilograms: Self.bodyMass
+        )
+        #expect(award.path == .myZoneEffortPoints)
+        #expect(award.mepTotal == 30)
+        #expect(award.xp == 1_800)
+        #expect(award.metMinutes == 0)
+    }
+
+    @Test("Row 1 — a gentle amble below 50% with heart rate present earns nothing")
+    func gentleAmbleWithHeartRateEarnsNothing() throws {
+        // The spec's row 1 used the kilocalorie path to rescue this session.
+        // Decision 16 makes the kilocalorie path a fallback for a session
+        // *without* heart-rate data, so with a heart-rate record below every
+        // band the session scores zero. Zero is still an award: it resets
+        // the endurance grace clock ("low-intensity sessions also reset the
+        // endurance grace clock in full").
+        let award = try CardioXP.sessionXP(
+            heartRate: [segment(BandHeartRate.belowBands, minutes: 30)],
+            maximumHeartRate: maxHR,
             activeEnergyKilocalories: 100,
             bodyMassKilograms: Self.bodyMass
         )
-
-        #expect(award.mepPathXP == 0)
-        #expect(award.metMinutePathXP == 600)
-        #expect(award.xp == 600)
-        #expect(award.path == .metMinutes)
-        // The whole point of the second path: a gentle walk must not be worth
-        // nothing.
-        #expect(award.xp > 0)
-    }
-
-    @Test("Row 2 — 60 min flat walk, 280 kcal, HR around 51%")
-    func flatWalk() throws {
-        let mep = try CardioXP.mepTotal(
-            segments: [segment(BandHeartRate.band1, minutes: 60)],
-            maximumHeartRate: maxHR
-        )
-        #expect(mep == 60)
-
-        let award = try CardioXP.sessionXP(
-            mepTotal: mep,
-            activeEnergyKilocalories: 280,
-            bodyMassKilograms: Self.bodyMass
-        )
-
-        #expect(award.mepPathXP == 3_600)
-        #expect(award.metMinutePathXP == 1_680)
-        #expect(award.xp == 3_600)
         #expect(award.path == .myZoneEffortPoints)
+        #expect(award.xp == 0)
     }
 
-    @Test("Row 3 — hard 45 min intervals, 600 kcal")
+    @Test("The kilocalorie path pays only when there is no heart rate at all")
+    func kilocaloriePathOnlyWithoutHeartRate() throws {
+        // Row 1's figures on the fallback: 100 kcal at 80 kg is 75 MET-minutes,
+        // 600 XP.
+        let award = try CardioXP.sessionXP(
+            heartRate: [],
+            maximumHeartRate: maxHR,
+            activeEnergyKilocalories: 100,
+            bodyMassKilograms: Self.bodyMass
+        )
+        #expect(award.path == .metMinutes)
+        #expect(award.metMinutes == 75)
+        #expect(award.xp == 600)
+        #expect(award.mepTotal == 0)
+    }
+
+    @Test("A session with neither heart rate nor kilocalories is refused, not guessed")
+    func noEvidenceThrows() {
+        #expect(throws: CardioXP.Error.noEvidence) {
+            try CardioXP.sessionXP(
+                heartRate: [],
+                maximumHeartRate: maxHR,
+                activeEnergyKilocalories: nil,
+                bodyMassKilograms: Self.bodyMass
+            )
+        }
+    }
+
+    @Test("The fallback needs body mass")
+    func fallbackNeedsBodyMass() {
+        #expect(throws: CardioXP.Error.invalidBodyMass) {
+            try CardioXP.sessionXP(
+                heartRate: [],
+                maximumHeartRate: maxHR,
+                activeEnergyKilocalories: 300,
+                bodyMassKilograms: nil
+            )
+        }
+    }
+
+    @Test("The rate is 60 a point under v1 and 50 under v2")
+    func rateIsSixtyUnderV1AndFiftyUnderV2() throws {
+        // Row 2: 60 minutes in band 1 is 60 points.
+        let segments = [segment(BandHeartRate.band1, minutes: 60)]
+        let v1 = try CardioXP.sessionXP(
+            heartRate: segments, maximumHeartRate: maxHR,
+            activeEnergyKilocalories: 280, bodyMassKilograms: Self.bodyMass,
+            constants: ScoringVersion.v1.cardio
+        )
+        let v2 = try CardioXP.sessionXP(
+            heartRate: segments, maximumHeartRate: maxHR,
+            activeEnergyKilocalories: 280, bodyMassKilograms: Self.bodyMass,
+            constants: ScoringVersion.v2.cardio
+        )
+        #expect(v1.mepTotal == 60)
+        #expect(v1.xp == 3_600)
+        #expect(v2.mepTotal == 60)
+        #expect(v2.xp == 3_000)
+    }
+
+    @Test("Row 3 — hard 45 min intervals: 155 points, 9,300 under v1, 7,750 under v2")
     func hardIntervals() throws {
-        let mep = try CardioXP.mepTotal(
-            segments: [
-                segment(BandHeartRate.band4, minutes: 35),  // 4 × 35 = 140
-                segment(BandHeartRate.band2, minutes: 5),   // 2 ×  5 =  10
-                segment(BandHeartRate.band1, minutes: 5)    // 1 ×  5 =   5
-            ],
-            maximumHeartRate: maxHR
+        let segments = [
+            segment(BandHeartRate.band4, minutes: 35),  // 4 × 35 = 140
+            segment(BandHeartRate.band2, minutes: 5),   // 2 ×  5 =  10
+            segment(BandHeartRate.band1, minutes: 5)    // 1 ×  5 =   5
+        ]
+        let v1 = try CardioXP.sessionXP(
+            heartRate: segments, maximumHeartRate: maxHR,
+            activeEnergyKilocalories: 600, bodyMassKilograms: Self.bodyMass,
+            constants: ScoringVersion.v1.cardio
         )
-        #expect(mep == 155)
-
-        let award = try CardioXP.sessionXP(
-            mepTotal: mep,
-            activeEnergyKilocalories: 600,
-            bodyMassKilograms: Self.bodyMass
+        let v2 = try CardioXP.sessionXP(
+            heartRate: segments, maximumHeartRate: maxHR,
+            activeEnergyKilocalories: 600, bodyMassKilograms: Self.bodyMass,
+            constants: ScoringVersion.v2.cardio
         )
-
-        #expect(award.mepPathXP == 9_300)
-        #expect(award.metMinutePathXP == 3_600)
-        #expect(award.xp == 9_300)
-        // The spec's stated target for a hard 45-minute session.
-        #expect((8_000...10_000).contains(award.xp))
+        #expect(v1.mepTotal == 155)
+        #expect(v1.xp == 9_300)
+        // The spec's "8–10k for a hard 45-minute session" was written at 60 a
+        // point; decision 28's 50 lands it just under. Recorded, not hidden.
+        #expect(v2.xp == 7_750)
     }
 
-    @Test("Row 4 — 4 hr hike, 1,400 kcal, mostly bands 1–2")
+    @Test("Row 4 — 4 hr hike, mostly bands 1–2: 300 points")
     func longHike() throws {
-        let mep = try CardioXP.mepTotal(
-            segments: [
-                segment(BandHeartRate.band1, minutes: 180),  // 1 × 180 = 180
-                segment(BandHeartRate.band2, minutes: 60)    // 2 ×  60 = 120
-            ],
-            maximumHeartRate: maxHR
+        let segments = [
+            segment(BandHeartRate.band1, minutes: 180),  // 1 × 180 = 180
+            segment(BandHeartRate.band2, minutes: 60)    // 2 ×  60 = 120
+        ]
+        let v1 = try CardioXP.sessionXP(
+            heartRate: segments, maximumHeartRate: maxHR,
+            activeEnergyKilocalories: 1_400, bodyMassKilograms: Self.bodyMass,
+            constants: ScoringVersion.v1.cardio
         )
-        #expect(mep == 300)
-
-        let award = try CardioXP.sessionXP(
-            mepTotal: mep,
-            activeEnergyKilocalories: 1_400,
-            bodyMassKilograms: Self.bodyMass
+        let v2 = try CardioXP.sessionXP(
+            heartRate: segments, maximumHeartRate: maxHR,
+            activeEnergyKilocalories: 1_400, bodyMassKilograms: Self.bodyMass,
+            constants: ScoringVersion.v2.cardio
         )
-
-        #expect(award.mepPathXP == 18_000)
-        #expect(award.metMinutePathXP == 8_400)
-        #expect(award.xp == 18_000)
+        #expect(v1.mepTotal == 300)
+        #expect(v1.xp == 18_000)
+        #expect(v2.xp == 15_000)
+        // Four hours of work against forty-five minutes: being paid more in
+        // total for it is the intended behaviour, not a leak.
+        #expect(v2.xp > 7_750)
     }
 
-    @Test("Intensity is the efficient route, but walking is not pointless")
-    func intensityIsEfficientButWalkingCounts() throws {
-        // The spec's stated ratio: per hour, the hard session pays about 3.4×
-        // the walk. Enough to make intensity worth choosing, not so much that
-        // low-intensity volume is a waste of time.
-        let hardPerHour = 9_300.0 / 0.75
-        let walkPerHour = 3_600.0 / 1.0
-        #expect(abs(hardPerHour / walkPerHour - 3.4) < 0.05)
-    }
-
-    @Test("The four-hour hike out-earning the interval session is correct")
-    func hikeOutEarnsIntervals() {
-        // It is four hours of work against forty-five minutes. Being paid more
-        // in total for it is the intended behaviour, not a leak.
-        #expect(18_000 > 9_300)
+    @Test("Intensity is still the efficient route per hour")
+    func intensityIsEfficientPerHour() {
+        // The spec's stated ratio, about 3.4× per hour, survives the rate
+        // change because both sessions scale together.
+        let hardPerHour = 7_750.0 / 0.75
+        let walkPerHour = 3_000.0 / 1.0
+        #expect(abs(hardPerHour / walkPerHour - 3.44) < 0.01)
     }
 
     @Test("A heavier person earns less on the MET-minute path for the same kcal")
@@ -196,10 +242,12 @@ struct CardioSessionXPTests {
         // MET-minutes are kcal per kg, so this is the formula working: the
         // same energy cost represents less relative effort for a larger body.
         let light = try CardioXP.sessionXP(
-            mepTotal: 0, activeEnergyKilocalories: 500, bodyMassKilograms: 60
+            heartRate: [], maximumHeartRate: maxHR,
+            activeEnergyKilocalories: 500, bodyMassKilograms: 60
         )
         let heavy = try CardioXP.sessionXP(
-            mepTotal: 0, activeEnergyKilocalories: 500, bodyMassKilograms: 100
+            heartRate: [], maximumHeartRate: maxHR,
+            activeEnergyKilocalories: 500, bodyMassKilograms: 100
         )
         #expect(light.xp > heavy.xp)
     }
@@ -208,13 +256,32 @@ struct CardioSessionXPTests {
     func invalidInputs() {
         #expect(throws: CardioXP.Error.invalidBodyMass) {
             try CardioXP.sessionXP(
-                mepTotal: 10, activeEnergyKilocalories: 100, bodyMassKilograms: 0
+                heartRate: [], maximumHeartRate: maxHR,
+                activeEnergyKilocalories: 100, bodyMassKilograms: 0
             )
         }
         #expect(throws: CardioXP.Error.invalidEnergy) {
             try CardioXP.sessionXP(
-                mepTotal: 10, activeEnergyKilocalories: -1, bodyMassKilograms: 80
+                heartRate: [], maximumHeartRate: maxHR,
+                activeEnergyKilocalories: -1, bodyMassKilograms: 80
             )
+        }
+        #expect(throws: CardioXP.Error.invalidHeartRate) {
+            try CardioXP.sessionXP(
+                heartRate: [segment(BandHeartRate.band2, minutes: 10)],
+                maximumHeartRate: 0,
+                activeEnergyKilocalories: 100, bodyMassKilograms: 80
+            )
+        }
+    }
+
+    @Test("Cardio never takes the level multiplier, under either version")
+    func cardioNeverTakesTheLevelMultiplier() {
+        // Decision 28: cardio is flat. `P` reaching a cardio skill would
+        // silently multiply every award above.
+        for version in [ScoringVersion.v1, ScoringVersion.v2] {
+            #expect(!version.skillsTakingLevelMultiplier.contains(.endurance))
+            #expect(!version.skillsTakingLevelMultiplier.contains(.conditioning))
         }
     }
 }

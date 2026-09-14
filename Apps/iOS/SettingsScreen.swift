@@ -5,6 +5,7 @@ import UIKit
 struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     private let energyStore: RecoveryEnergyStore?
+    private let cardioStore: CardioAwardStore?
     private let bodyMassStore: PhoneBodyMassStore?
     private let skillModel: SkillGridViewModel?
     private let syncStatus: PhoneWorkoutSyncStatusViewModel?
@@ -47,10 +48,12 @@ struct SettingsScreen: View {
         skillModel: SkillGridViewModel? = nil,
         syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
         refreshWorkoutProgress: @escaping () async -> Void = {},
-        onClose: (() -> Void)? = nil
+        onClose: (() -> Void)? = nil,
+        cardioStore: CardioAwardStore? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
+        self.cardioStore = cardioStore
         self.bodyMassStore = bodyMassStore
         self.skillModel = skillModel
         self.syncStatus = syncStatus
@@ -141,6 +144,14 @@ struct SettingsScreen: View {
                             settingsLink("Sleep recovery", detail: "Apple Health & Energy", icon: "moon", id: "sleep") {
                                 PhoneSettingsPage(title: "Sleep recovery", identifier: "phone.settings.sleep.screen") {
                                     SettingsEnergySection(energyStore: energyStore)
+                                }
+                            }
+                            settingsDivider
+                        }
+                        if let cardioStore {
+                            settingsLink("Workouts from Health", detail: "Apple Health & cardio XP", icon: "heart", id: "cardio") {
+                                PhoneSettingsPage(title: "Workouts from Health", identifier: "phone.settings.cardio.screen") {
+                                    SettingsCardioSection(store: cardioStore)
                                 }
                             }
                             settingsDivider
@@ -576,6 +587,83 @@ private struct SettingsEnergySection: View {
                     }
                 }
                 .listRowBackground(IronroadStyle.well)
+    }
+}
+
+private struct SettingsCardioSection: View {
+    @ObservedObject var store: CardioAwardStore
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Section {
+            Toggle(
+                isOn: Binding(
+                    get: { store.enabled },
+                    set: { enabled in
+                        Task { await store.setEnabled(enabled) }
+                    }
+                )
+            ) {
+                HStack(spacing: 10) {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 22))
+                        .foregroundStyle(IronroadStyle.decayText)
+                        .frame(width: 30, height: 30)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Recorded workouts")
+                            .foregroundStyle(IronroadStyle.cream)
+                        Text(store.state.title)
+                            .font(.system(size: 11))
+                            .lineLimit(2, reservesSpace: true)
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
+                }
+            }
+            .tint(IronroadStyle.progress)
+            .accessibilityIdentifier("phone.settings.cardio.toggle")
+
+            if store.enabled {
+                if let last = store.lastRecordedAward {
+                    LabeledContent("Last recorded") {
+                        Text("\(last.skill.displayName) +\(Self.xp(last.xp)) XP")
+                            .foregroundStyle(IronroadStyle.cream)
+                    }
+                    .accessibilityIdentifier("phone.settings.cardio.last")
+                }
+                if store.pendingWorkoutCount > 0 {
+                    LabeledContent("Waiting") {
+                        Text("\(store.pendingWorkoutCount)")
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
+                }
+                Button("Review Apple Health access") {
+                    guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                    openURL(url)
+                }
+            }
+        } header: {
+            Text("Cardio").font(IronroadStyle.gameFont(size: 17))
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(store.state.detail).lineLimit(3, reservesSpace: true)
+                Text(
+                    "A workout recorded in Apple Health earns Endurance or Conditioning XP, scored on this iPhone from its heart rate."
+                )
+                if let error = store.errorMessage {
+                    Text(error)
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+        .listRowBackground(IronroadStyle.well)
+    }
+
+    private static func xp(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.maximumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: value.rounded())) ?? "\(Int(value.rounded()))"
     }
 }
 

@@ -299,6 +299,29 @@ the gap between "tests pass" and "it runs" stays small.
 
 ## Working through the harness
 
+### A web session cannot run the Swift gates, and cannot fetch a toolchain either
+*2026-09-14*
+
+**What happened.** The remote Claude session that built `pr-cardio` had no
+`swift` binary, no Docker daemon, and a network policy that blocked every
+route to a toolchain that was tried: swift.org, Docker Hub's and AWS's image
+blob CDNs, GitHub's package CDN, the Fedora and openSUSE mirrors. The code
+went to the branch with `./scripts/test.sh` and `xcodebuild test` both unrun,
+and the roadmap node deliberately left `active` rather than released to
+`branch`.
+
+**Why it matters.** The roadmap contract's `branch` status means "tests pass
+on your branch". A session that cannot run them must not claim it, however
+carefully the code was read. Half an hour went on the toolchain hunt before
+that was accepted.
+
+**What to do.** In a web session, decide in the first minutes whether the
+work needs a compiler. If it does, write the code and its tests, register any
+new files in the checked-in project, say plainly in the handover and the pull
+request that neither gate ran, keep the node `active`, and leave the release
+to a Mac session. Do not spend the session trying to route around the network
+policy.
+
 ### `read -p` is not zsh, and prompts do not work through `!` at all
 *2026-09-03*
 

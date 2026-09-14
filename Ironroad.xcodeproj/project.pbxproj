@@ -304,6 +304,10 @@
 		FB5B1DD850F889A57BDA3439 /* PhoneWorkoutPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53017C3546CE1246F09C3CDE /* PhoneWorkoutPresentationTests.swift */; };
 		FD4518C58324A61EE8BFAB6A /* SkillPanelLevelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DDEBFCA3CAE2BEEB65F1E78 /* SkillPanelLevelTests.swift */; };
 		FE7E8C696D9BBF90521665EC /* IronroadWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B24BFFC48D36A9AA16F6A7 /* IronroadWatchApp.swift */; };
+		844AE4FAC8B2AA3D8EA354E5 /* HealthKitWorkoutClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17D420E417A056AD24879F75 /* HealthKitWorkoutClient.swift */; };
+		0680BA09B4C29FC59720A894 /* CardioAwardPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 529D410FDD5228D9412FE7CD /* CardioAwardPersistence.swift */; };
+		EDC7D9482F2CE6362C88077B /* CardioAwardStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 410FFBCD6E45826442EE8455 /* CardioAwardStore.swift */; };
+		8901202DFA583CCE41DF6EFB /* CardioAwardStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96653EA2BD6B5139465E5445 /* CardioAwardStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -622,6 +626,10 @@
 		FCB67062E79C27D346928607 /* NotificationInstallation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationInstallation.swift; sourceTree = "<group>"; };
 		FDBAF7FD8720A4DEA6E020A4 /* RecoveryEnergyPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyPersistence.swift; sourceTree = "<group>"; };
 		FE90D9C78C09F4EBCBD8353E /* PhoneOutcomeReceiptPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneOutcomeReceiptPersistenceTests.swift; sourceTree = "<group>"; };
+		17D420E417A056AD24879F75 /* HealthKitWorkoutClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitWorkoutClient.swift; sourceTree = "<group>"; };
+		529D410FDD5228D9412FE7CD /* CardioAwardPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardioAwardPersistence.swift; sourceTree = "<group>"; };
+		410FFBCD6E45826442EE8455 /* CardioAwardStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardioAwardStore.swift; sourceTree = "<group>"; };
+		96653EA2BD6B5139465E5445 /* CardioAwardStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardioAwardStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -733,6 +741,7 @@
 				2D35CB0C79EEB0F67B61C3C9 /* PhoneWorkoutSyncPresentationTests.swift */,
 				741E0B58F9C0C6AD72C91AAD /* PhoneWorkoutSyncStatusTests.swift */,
 				634289FA319BE69B4AE297EF /* WorkoutReadModelTests.swift */,
+				96653EA2BD6B5139465E5445 /* CardioAwardStoreTests.swift */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -1016,6 +1025,9 @@
 				5190D6F931F46297581631AC /* Fight */,
 				DF202999EA9A0E53635923AF /* Resources */,
 				F9B38518C4C4B26F8A16E832 /* WorldMap */,
+				17D420E417A056AD24879F75 /* HealthKitWorkoutClient.swift */,
+				529D410FDD5228D9412FE7CD /* CardioAwardPersistence.swift */,
+				410FFBCD6E45826442EE8455 /* CardioAwardStore.swift */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -1531,6 +1543,7 @@
 				43F2E24CA25FC77689457B80 /* WorkoutOutcomeProgressionClientTests.swift in Sources */,
 				CC5BE917E3B07D406950ACF7 /* WorkoutReadModelTests.swift in Sources */,
 				202073B38BE5D6DABB46205F /* WorkoutSyncClientTests.swift in Sources */,
+				8901202DFA583CCE41DF6EFB /* CardioAwardStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1734,6 +1747,9 @@
 				5A130BA71AF3480C0FA1E5FB /* WorldMapRegion.swift in Sources */,
 				797903FF6863619F22459054 /* WorldMapReveal.swift in Sources */,
 				B3FF735DF78737A8261EFC5C /* WorldMapView.swift in Sources */,
+				844AE4FAC8B2AA3D8EA354E5 /* HealthKitWorkoutClient.swift in Sources */,
+				0680BA09B4C29FC59720A894 /* CardioAwardPersistence.swift in Sources */,
+				EDC7D9482F2CE6362C88077B /* CardioAwardStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2095,7 +2111,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your sleep duration from Apple Health to restore the optional Energy game resource. Sleep never earns XP and raw sleep data stays on this iPhone.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your sleep duration from Apple Health to restore the optional Energy game resource, and reads the workouts you record there, with their heart rate and active energy, to score Endurance and Conditioning XP on this iPhone. Sleep never earns XP. Raw Health data stays on this iPhone; only the finished XP is sent to your own server.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -2140,7 +2156,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your sleep duration from Apple Health to restore the optional Energy game resource. Sleep never earns XP and raw sleep data stays on this iPhone.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your sleep duration from Apple Health to restore the optional Energy game resource, and reads the workouts you record there, with their heart rate and active energy, to score Endurance and Conditioning XP on this iPhone. Sleep never earns XP. Raw Health data stays on this iPhone; only the finished XP is sent to your own server.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;

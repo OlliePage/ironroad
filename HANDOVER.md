@@ -22,6 +22,34 @@ are unchanged. Read the [migration checklist](docs/operations/ironroad-rename-co
 and [retirement receipt](docs/operations/2026-09-13-legacy-deployment-retirement.md).
 Codex project reopening and a fresh unlocked-device version check remain separate.
 
+**CARDIO FROM APPLE HEALTH — 2026-09-14.** Ollie's Watch-recorded indoor cycle
+on 14 September earned nothing because no code read recorded workouts from
+Health: `pr-cardio` was still at the designed stage. `claude/vibrant-wright-vjn826`
+builds it. `CardioXP.sessionXP` now follows decision 16 (heart-rate minutes
+inside a recorded workout are the method; kilocalories are the fallback only
+when a workout has no heart-rate reading, never a `max`), and the new
+`CardioWorkoutScoring` in `IronroadCore` turns bounded samples into one
+`DerivedAwardRequest` per workout (id `derived-<Health UUID>`, `occurredAt` the
+workout's end, 50 a point under v2, median split, walks and hikes always
+endurance). On the phone `HealthKitWorkoutClient` (anchored workout query since
+activation, heart-rate query bounded strictly by each workout, trailing-year
+maximum as a statistics query, age formula as fallback, background delivery)
+feeds `CardioAwardStore` (protected per-scope document, byte-stable outbox,
+`POST /awards/derived` with the app-write key), with a "Workouts from Health"
+toggle under Settings › Your preferences and the Adventure Log naming a derived
+award as recorded in Health. Read the [S5 plan](docs/superpowers/plans/2026-09-07-cardio-on-device.md)
+for the design; Tasks 1 and 6 of it are what this branch delivers, without the
+ascent deletion (Task 1's) or the modality map, migration and widened route
+(Tasks 2 to 4, `pr-cardio-attribution`). **Unverified as written:** the web
+session that wrote it has no Swift toolchain and every download route for one
+is blocked by its network policy, so neither `./scripts/test.sh` nor
+`xcodebuild test` has run on this code. The node stays `active` until a Mac
+session runs both gates, regenerates the project if XcodeGen disagrees with the
+hand-registered files, installs the build, enables the toggle, and sees the
+14 September ride appear in the log as "Interval effort" or "Steady-state
+effort"; only then release it to `branch`, then `merged`. The Watch's own live
+figure (`sh-watch-live-cardio`) is untouched.
+
 **SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
 `make update-phone` update one device; `make update` still selects both. The flag
 form requires Make's separator: `make update -- --watch`. The updater validates
@@ -1395,8 +1423,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 3. **Comeback/neglect bonuses, bonus weekends** — the last needs the
    multiplier-stacking answer; the first two are not built for the reasons
    given under muscle memory above.
-4. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
-   unimplemented. Sleep read/reconciliation now exists locally only for Energy;
+4. **HealthKit reads for XP** — cardio is built on
+   `claude/vibrant-wright-vjn826` (see *Cardio from Apple Health* at the top)
+   but unverified by either gate; mindfulness and flexibility remain
+   unimplemented. Sleep read/reconciliation exists locally only for Energy;
    it never feeds XP and still needs signed physical-device validation.
 5. Quests, diaries → widgets and complication last. The bag has its
    fight-time slice, the collection log its server read
