@@ -39,9 +39,9 @@ struct PhoneOutcomeBanner: View {
     var body: some View {
         Group {
             if let page = levelUpPage, let notice = try? LevelUpNotificationContent.make(
-                eventID: content.id, skill: page.gain.skill, finalLevel: page.gain.after) {
+                eventID: content.id, subject: page.gain.subject, finalLevel: page.gain.after) {
                 Button(action: open) {
-                    LevelUpNotice(skill: notice.skill, title: notice.title, bodyText: notice.body)
+                    LevelUpNotice(subject: notice.subject, title: notice.title, bodyText: notice.body)
                 }
                 .accessibilityIdentifier("phone.outcome.banner.open")
             } else {
@@ -100,7 +100,7 @@ struct PhoneOutcomeBanner: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .black))
-                    .foregroundStyle(levelUpSkill == nil ? IronroadStyle.muted : LevelUpNotice.ink)
+                    .foregroundStyle(levelUpSubject == nil ? IronroadStyle.muted : LevelUpNotice.ink)
                     .frame(width: 30, height: 30)
             }
             .accessibilityLabel("Dismiss notification")
@@ -124,8 +124,8 @@ struct PhoneOutcomeBanner: View {
                      canonicalContent: canonical)
     }
 
-    private var levelUpSkill: Skill? {
-        content.item.flatMap { PhoneLevelUpSequence.gains(in: $0).first?.skill }
+    private var levelUpSubject: LevelUpSubject? {
+        content.item.flatMap { PhoneLevelUpSequence.gains(in: $0).first?.subject }
     }
 
     private var levelUpPage: PhoneLevelUpSequence.Page? {
@@ -204,9 +204,9 @@ struct PhoneOutcomeFallbackIcon: View {
 
     var body: some View {
         Group {
-            if let skill = envelope?.levelUpPreview?.skill {
-                SkillIcon(skill: skill)
-                    .accessibilityIdentifier("phone.outcome.fallback.icon.\(skill.rawValue)")
+            if let subject = envelope?.levelUpPreview?.subject {
+                LevelUpSubjectIcon(subject: subject)
+                    .accessibilityIdentifier("phone.outcome.fallback.icon.\(subject.rawValue)")
             } else {
                 Image("NavLog")
                     .resizable()
@@ -232,6 +232,8 @@ struct PhoneOutcomeIcon: View {
                 .accessibilityHidden(true)
         case .skill(let skill):
             SkillIcon(skill: skill)
+        case .fitness:
+            LevelUpSubjectIcon(subject: .fitness)
         }
     }
 }

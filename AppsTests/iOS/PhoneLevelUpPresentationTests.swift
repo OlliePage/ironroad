@@ -5,7 +5,10 @@ import XCTest
 
 @MainActor
 final class PhoneLevelUpPresentationTests: XCTestCase {
-    func testSingleSkillStartsWithParchmentCongratulations() async throws {
+    /// Since 14 September a raised-level receipt opens complete: no paged
+    /// parchment dialog, no level-count headline, and a Fitness tile. The
+    /// congratulations are the separate banners and notification rows.
+    func testSingleSkillReceiptOpensCompleteWithoutParchmentOrSummary() async throws {
         let outcome = try phoneLevelUpFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
@@ -15,76 +18,61 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
             performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(350))
-        let text = try renderedText(host, name: "osrs-single-skill-intro")
-        // Vision reads this bundled pixel font's v as y on some simulator
-        // scales. The pure model test pins the exact production copy.
-        XCTAssertNotNil(text.range(of: "congratulations, you just ad[vy]anced a chest level\\.", options: .regularExpression), text)
-        XCTAssertTrue(text.contains("your chest level is now 2."), text)
-        XCTAssertTrue(text.contains("tap here to continue"), text)
-        XCTAssertFalse(text.contains("workout xp by skill"), text)
+        let text = try renderedText(host, name: "level-up-single-skill-receipt")
+        XCTAssertFalse(text.contains("tap here to continue") || text.contains("congratulations"), text)
+        XCTAssertFalse(text.contains("level up!") || text.contains("stored workout result"),
+                       "A raised-level receipt has no summary card: \(text)")
+        XCTAssertTrue(text.contains("workout xp by skill"), text)
+        XCTAssertTrue(text.contains("fitness level"), text)
+        XCTAssertTrue(text.contains("stats at this update"), text)
+        XCTAssertNotNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
         let marked = await api.markedEventIDs()
         XCTAssertEqual(marked, [outcome.id])
     }
 
-    func testMultipleSkillsContinueToRecordedFactsWithReceiptHeld() async throws {
+    func testMultipleSkillsReceiptShowsEveryFactImmediatelyWithoutPaging() async throws {
         let outcome = try phoneLevelUpFixture(multiple: true)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         await api.holdNextSeen()
-        let sequence = PhoneLevelUpSequence()
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false,
-            levelUpSequence: sequence))
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
         defer { host.close(); Task { await api.releaseSeen() } }
         await api.waitForSeenRequest()
         try await Task.sleep(for: .milliseconds(200))
-        let first = try renderedText(host, name: "osrs-multi-skill-first-page")
-        XCTAssertNotNil(first.range(of: "ad[vy]anced a chest level\\.", options: .regularExpression), first)
-        XCTAssertTrue(first.contains("your chest level is now 4."), first)
-        XCTAssertTrue(first.contains("1 of 2"), first)
-        XCTAssertFalse(first.contains("workout xp by skill"), first)
-
-        sequence.advance(try XCTUnwrap(sequence.currentPage))
-        try await Task.sleep(for: .milliseconds(150))
-        let second = try renderedText(host, name: "osrs-multi-skill-second-page")
-        XCTAssertNotNil(second.range(of: "ad[vy]anced a triceps level\\.", options: .regularExpression), second)
-        XCTAssertTrue(second.contains("your triceps level is now 2."), second)
-        XCTAssertTrue(second.contains("2 of 2"), second)
-        sequence.advance(try XCTUnwrap(sequence.currentPage))
-        try await Task.sleep(for: .milliseconds(150))
-        let facts = try renderedText(host, name: "osrs-multi-skill-recorded-details")
+        let facts = try renderedText(host, name: "level-up-multi-skill-receipt")
+        XCTAssertFalse(facts.contains("1 of 2") || facts.contains("tap here to continue"), facts)
+        XCTAssertFalse(facts.contains("levels gained") || facts.contains("skip"), facts)
         XCTAssertTrue(facts.contains("workout xp by skill"), facts)
         XCTAssertTrue(facts.contains("+276 xp") && facts.contains("+83 xp"), facts)
         XCTAssertTrue(facts.contains("stats at this update"), facts)
+        XCTAssertTrue(facts.contains("fitness level"), facts)
         XCTAssertNotNil(facts.range(of: "[vy]iew levels", options: .regularExpression), facts)
-        XCTAssertFalse(facts.contains("tap here to continue"), facts)
         await api.releaseSeen()
     }
 
-    func testReduceMotionSkipOpensAllFactsImmediately() async throws {
-        let outcome = try phoneLevelUpFixture(multiple: true)
+    func testFitnessTileReportsTheRecordedChange() async throws {
+        // Chest alone to level 60 lifts the derived Fitness level from 1 to 2.
+        let outcome = try phoneLevelUpFixture(chestLevel: 60)
+        XCTAssertEqual(outcome.progression?.fitnessLevelChange, WorkoutOutcomeFitnessLevelChange(before: 1, after: 2))
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-        let sequence = PhoneLevelUpSequence()
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true,
-            levelUpSequence: sequence))
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
         defer { host.close() }
-        try await Task.sleep(for: .milliseconds(200))
-        let intro = try renderedText(host, name: "osrs-reduce-motion-intro")
-        XCTAssertTrue(intro.contains("skip") && intro.contains("tap here to continue"), intro)
-        sequence.skip(try XCTUnwrap(sequence.currentPage))
-        try await Task.sleep(for: .milliseconds(150))
-        let facts = try renderedText(host, name: "osrs-reduce-motion-after-skip")
-        XCTAssertTrue(facts.contains("workout xp by skill"), facts)
-        XCTAssertFalse(facts.contains("skip") || facts.contains("tap here to continue"), facts)
+        try await Task.sleep(for: .milliseconds(350))
+        let text = try renderedText(host, name: "level-up-fitness-tile")
+            .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
+        XCTAssertTrue(text.contains("fitness level"), text)
+        XCTAssertTrue(text.contains("1 → 2"), text)
+        XCTAssertFalse(text.contains("congratulations"), text)
     }
 
-    func testSignedCurrentStatsCelebrateOnlyTheIncreasingSkill() async throws {
+    func testSignedCurrentStatsShowTheIncreasingSkillWithoutACelebrationPage() async throws {
         let outcome = try phoneProgressionOutcomeFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
@@ -94,10 +82,11 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
             performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(200))
-        let text = try renderedText(host, name: "osrs-signed-current-level-increase-only")
-        XCTAssertNotNil(text.range(of: "ad[vy]anced a triceps level\\.", options: .regularExpression), text)
-        XCTAssertTrue(text.contains("your triceps level is now 3."), text)
-        XCTAssertFalse(text.contains("chest") || text.contains("+25"), text)
+        let text = try renderedText(host, name: "signed-current-stats-receipt")
+            .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
+        XCTAssertFalse(text.contains("congratulations") || text.contains("tap here to continue"), text)
+        XCTAssertTrue(text.contains("stats at this update"), text)
+        XCTAssertTrue(text.contains("level 1 → 3"), text)
     }
 
     func testNonLevelWorkoutKeepsItsTimedFactsWithoutParchment() async throws {
@@ -156,11 +145,4 @@ func phoneLevelUpFixture(multiple: Bool = false, noLevel: Bool = false,
             iconToken: .skill(.chest), actionIdentifier: noLevel ? .viewWorkout : .viewLevels,
             actionTitle: noLevel ? "View workout" : "View levels", route: .workoutOutcome),
         seenAt: nil, progression: .init(asOf: date, skills: rows)).validated()
-}
-
-/// Drives the same guarded state transition as the visible Continue action,
-/// after mounting. The configured UI test separately presses the real button.
-@MainActor
-func finishPhoneLevelUpIntro(_ sequence: PhoneLevelUpSequence) {
-    while let page = sequence.currentPage { sequence.advance(page) }
 }

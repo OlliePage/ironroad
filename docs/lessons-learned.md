@@ -32,6 +32,36 @@ toolchain, and the way several agents work in it at the same time.
 
 ---
 
+## Remote sessions without a toolchain
+
+### A Claude Code web container can edit Swift but cannot compile it
+*2026-09-14*
+
+**What happened.** The level-up feedback change (`nt-level-up-feedback`) was
+written in a claude.ai/code remote container that had neither a Swift
+toolchain nor a running Docker daemon. Every Swift change across Core,
+Persistence, APNs, the phone, the Watch and both extensions, including a
+notice-table rebuild migration, left that session uncompiled and untested.
+
+**Why it matters.** The roadmap contract releases a node to `branch` only when
+the tests pass on the branch. A session that cannot run them must leave the
+node `active`, say so in the PR and the handover, and never describe the work
+as verified. A migration in that state is the exact shape that once
+crash-looped production.
+
+**What to do.** Check `swift --version` and `docker info` at the start of a
+remote session. If both are missing, keep changes mechanical, grep every call
+site of a renamed member by hand, write the tests anyway, and hand the branch
+to a session with Xcode or the Linux image for the gates before merge.
+
+**Amended 2026-09-14, by the session that ran the gates.** The hand grep
+missed one caller inside a `#if DEBUG` proof screen, one test still read the
+old member, one ledger expectation lacked the new migration, three receipt
+tests still expected the removed dialog and card, and one fixture now raised
+Fitness and crashed the whole package run. Each is written up below; the
+useful summary is that "grep by hand" needs to include DEBUG-only code and the
+arithmetic of every fixture the change touches.
+
 ## Watch complication art
 
 ### Design the alpha channel and inspect the actual slot
@@ -40,6 +70,107 @@ toolchain, and the way several agents work in it at the same time.
 **What happened.** Build 1341 rendered all three complication values, but the physical tinted face turned the Kinetics icon into a white disc. Three stacked rows also wasted the tiny circular slot. A successful install and a colourful contact sheet had not established good face artwork.
 
 **What to do.** Treat the complete circular slot as the design surface. The revised coin carries its number inside the token; weapon and boot use only a symbol and value. Preserve tinted detail in alpha, bound the actual source pixels, and check zero, unavailable and large balances at 34–44 points. Export against the intended dark background: a transparent white image viewed against white hides the very engraving being checked. Keep simulator exports distinct from physical face acceptance, and retain picker/accessibility names when visual labels are removed.
+
+## Verifying a branch that was written without a compiler
+
+### A stale call in a big SwiftUI body reads as a type-checker timeout, not a missing argument
+*2026-09-14*
+
+**What happened.** The level-up feedback branch renamed `WatchLevelUpGain.skill`
+to `subject`. One caller survived inside a `#if DEBUG` proof screen in
+`IronroadWatchApp.swift`, and the compiler reported it as "unable to type-check
+this expression in reasonable time" at a *different* line of the same `body`,
+first line 191 and, after an unrelated extraction, line 61. A refactor of the
+reported expression moved the error; fixing the stale `.init(skill:)` removed it.
+
+**Why it matters.** The solver gives up on the whole body when one implicit
+member expression cannot resolve, so the location it names is noise. Splitting
+the named expression looks like progress and is not.
+
+**What to do.** When a body that compiled on master times out on a branch, grep
+the branch for the members it renamed, including `#if DEBUG` and proof code,
+before touching the reported line. Compile gates catch it; a grep is faster.
+
+### `#expect(try …)` inside a database closure does not compile
+*2026-09-14*
+
+**What happened.** A rebuild test asserted three `#expect(try Row.fetchAll(...))`
+lines inside `database.writer.read { db in … }`. Swift infers whether that
+closure throws from the `try` keywords it can see, and the macro's `try` is not
+among them, so the build failed with "errors thrown from here are not handled".
+
+**What to do.** Fetch inside the closure into a Sendable snapshot, return it,
+and assert outside, as `SQLiteTestRowSnapshot` was made for. The same shape
+also survives the pinned Linux compiler (see the 2026-09-09 entry above).
+
+### A derived notice changes the arithmetic of every fixture
+*2026-09-14*
+
+**What happened.** Fitness became a notice subject computed from the fifteen
+skill levels. An outbox-ordering test chosen for two skills (chest 30, back 17)
+now produced a third notice, its two-item delivery ID generator called
+`removeFirst()` on an empty array, and the whole parallel test process died
+with `Fatal error: Can't remove first element from an empty collection`: no
+summary line, 1,656 tests reported, the rest never ran.
+
+**Why it matters.** A crash in one test hides every other result, and a run
+without the `Test run with N tests` line is not a run. Any fixture that raises
+skills can now raise Fitness too; the expected notice count is a formula, not
+a count of the skills you typed.
+
+**What to do.** When a run ends without a summary, search the log for `Fatal
+error` before reading anything else. When adding a derived subject, compute
+`HeadlineNumbers.fitnessLevel` for every fixture that raises levels and extend
+the expectation rather than dodging it: the ordering test now pins Fitness
+last with its own reversed delivery ID.
+
+### The migration rehearsal copy may already be on the Mac
+*2026-09-14*
+
+**What happened.** The runbook's snapshot drill creates billable Fly resources,
+and downloading the live `/data` triplet was refused by the session's tool
+policy. A checksum-verified stable copy of the serving Machine's database from
+the previous release session was already at
+`/private/tmp/ironroad-production-readiness-*/database-*/verified.sqlite`,
+mode 0600, with a `receipt.json` naming the Machine, the time and every hash.
+
+**What to do.** Look there first, check the receipt, and say in the record
+which day's copy was used; the v38 rehearsal ran on the 13 September copy. For
+a container run, seed a Docker volume (`docker cp` into a created container,
+then `chown 10001`) rather than bind-mounting the scratch folder, which the
+image's unprivileged user cannot open. After a clean shutdown the copy is a
+WAL database with no `-shm`, and `sqlite3 -readonly` refuses it with "unable
+to open database file"; open it read-write once, then verify.
+
+### The phone acceptance runner rots whenever Settings moves
+*2026-09-14*
+
+**What happened.** `tools/qa/check_workout_phone.py` had not been run since
+PR #88 regrouped Settings on 13 September. Its test still looked for the keys
+disclosure on the overview, a `phone.settings.close` button and a
+`TOTAL LEVEL 15` label; three runs in a row failed before any workout was
+sent, each one screen further along. The loop UI test on master already used
+the new identifiers, so the drift was visible in the repository all along.
+
+**What to do.** Treat the acceptance runner as part of any Settings or Skills
+screen change: run it, or at least grep its identifiers against the app, in
+the same PR. When it fails at setup, read which control it could not find
+and compare with `IronroadNativeReviewTests`, which walks every Settings page.
+Do not run `scripts/qa-teardown.sh` while the runner is up: it killed the
+runner's own server and the run with it.
+
+### A Simulator push shows nothing until the app has asked for permission
+*2026-09-14*
+
+**What happened.** `xcrun simctl push` of a Fitness level-up to a fresh QA
+simulator drew the in-app fallback banner while the app was in front and
+nothing at all once it was closed: the app had never requested notification
+authorisation, so the system dropped the alert silently.
+
+**What to do.** Run the XCUITest acceptance flow first, which connects the app
+and answers the permission prompt, then push. And keep exactly one simulator
+booted around `ironroad-qa reset`: run during the native UI tests, it removed
+the test simulator's Ironroad Energy documents, exactly as `qa-rig.md` warns.
 
 ## Merging and concurrent agents
 

@@ -3,21 +3,33 @@ import SwiftUI
 
 /// Local presentation progress only. It neither computes XP nor acknowledges
 /// receipts; the mounted canonical outcome view owns that existing boundary.
+/// Since 14 September the phone shows raised levels only as banners and
+/// notification rows, one subject at a time; there is no paged dialog.
 @MainActor
 final class PhoneLevelUpSequence: ObservableObject {
     struct Gain: Equatable {
-        let skill: Skill
+        let subject: LevelUpSubject
         let before: Int
         let after: Int
 
-        var congratulations: String {
-            // The current skill names have regular initial vowel sounds
-            // (notably Endurance); no user-supplied noun enters this copy.
-            let article = "aeiou".contains(skill.displayName.prefix(1).lowercased()) ? "an" : "a"
-            return "Congratulations, you just advanced \(article) \(skill.displayName) level."
+        init(subject: LevelUpSubject, before: Int, after: Int) {
+            self.subject = subject
+            self.before = before
+            self.after = after
         }
 
-        var newLevel: String { "Your \(skill.displayName) level is now \(after)." }
+        init(skill: Skill, before: Int, after: Int) {
+            self.init(subject: .skill(skill), before: before, after: after)
+        }
+
+        var congratulations: String {
+            // The current subject names have regular initial vowel sounds
+            // (notably Endurance); no user-supplied noun enters this copy.
+            let article = "aeiou".contains(subject.displayName.prefix(1).lowercased()) ? "an" : "a"
+            return "Congratulations, you just advanced \(article) \(subject.displayName) level."
+        }
+
+        var newLevel: String { "Your \(subject.displayName) level is now \(after)." }
     }
 
     struct Page: Equatable {
@@ -30,12 +42,15 @@ final class PhoneLevelUpSequence: ObservableObject {
     private struct Progress {
         let outcome: WorkoutOutcomePayload
         let identity: PhoneOutcomePresentationIdentity
-        var consumed: Set<Skill> = []
+        var consumed: Set<LevelUpSubject> = []
         var completed = false
     }
 
     @Published private var progress: Progress?
 
+    /// Raised skills in Stats order, then Fitness when the recorded current
+    /// Stats raised it. Fitness needs the complete snapshot, so a schema-1
+    /// receipt lists skills only.
     static func gains(in item: ProgressionInboxItem) -> [Gain] {
         guard case .outcome(let outcome) = item else { return [] }
         let gains: [Gain]
@@ -44,7 +59,24 @@ final class PhoneLevelUpSequence: ObservableObject {
         } else {
             gains = outcome.skillAwards.map { .init(skill: $0.skill, before: $0.levelBefore, after: $0.levelAfter) }
         }
-        return Skill.allCases.compactMap { skill in gains.first { $0.skill == skill && $0.after > $0.before } }
+        var ordered = Skill.allCases.compactMap { skill in
+            gains.first { $0.subject == .skill(skill) && $0.after > $0.before }
+        }
+        if let fitness = outcome.progression?.fitnessLevelIncrease {
+            ordered.append(.init(subject: .fitness, before: fitness.before, after: fitness.after))
+        }
+        return ordered
+    }
+
+    /// Copy for a retained notification row: the same congratulations as the
+    /// banners and pushes, naming every raised subject's recorded final level.
+    /// It never counts levels; the stored aggregate title did, and Ollie
+    /// rejected that as noise.
+    static func historyCopy(for gains: [Gain]) -> (title: String, body: String)? {
+        guard let first = gains.first else { return nil }
+        if gains.count == 1 { return ("Congratulations!", first.newLevel) }
+        let levels = gains.map { "\($0.subject.displayName) \($0.after)" }.joined(separator: " · ")
+        return ("Congratulations!", "New levels: " + levels + ".")
     }
 
     /// Called when this canonical content is mounted, before the render task
@@ -67,7 +99,7 @@ final class PhoneLevelUpSequence: ObservableObject {
         let previous = matchingProgress(outcome, identity: identity)
         guard previous?.completed != true else { return nil }
         let gains = Self.gains(in: .outcome(outcome))
-        let remaining = gains.filter { previous?.consumed.contains($0.skill) != true }
+        let remaining = gains.filter { previous?.consumed.contains($0.subject) != true }
         guard let gain = remaining.first else { return nil }
         return .init(gain: gain, number: gains.count - remaining.count + 1, count: gains.count,
             render: .init(eventID: outcome.id, presentation: identity, isCanonical: true,
@@ -76,7 +108,7 @@ final class PhoneLevelUpSequence: ObservableObject {
 
     func advance(_ page: Page) {
         guard page == currentPage, var next = progress else { return }
-        next.consumed.insert(page.gain.skill)
+        next.consumed.insert(page.gain.subject)
         next.completed = page.number == page.count
         progress = next
     }

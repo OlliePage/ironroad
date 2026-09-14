@@ -512,7 +512,7 @@ struct MultiUserScopingTests {
         let claim = try #require(claims.first)
         #expect(claim.installationID == "dddddddd-dddd-dddd-dddd-dddddddddddd")
         #expect(claim.eventID == "evt_e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0")
-        #expect(claim.levelUpNotification?.skill == .chest)
+        #expect(claim.levelUpNotification?.subject == .skill(.chest))
         #expect(claim.levelUpNotification?.finalLevel == 2)
     }
 

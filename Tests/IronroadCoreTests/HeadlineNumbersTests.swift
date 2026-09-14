@@ -36,6 +36,25 @@ struct HeadlineNumbersTests {
         #expect(HeadlineNumbers.fitnessLevel(levelsBySkill: levelsBySkill) == 48)
     }
 
+    @Test("A progression snapshot reports the Fitness change with the same formula")
+    func snapshotFitnessChange() {
+        let unchanged = WorkoutOutcomeProgressionSnapshot(asOf: .init(timeIntervalSince1970: 0), skills: Skill.allCases.map {
+            .init(skill: $0, totalXPBefore: 0, totalXPAfter: 10, levelBefore: 1, levelAfter: 1)
+        })
+        #expect(unchanged.fitnessLevelChange == .init(before: 1, after: 1))
+        #expect(unchanged.fitnessLevelIncrease == nil)
+        // Chest alone from 1 to 60 lifts the derived Fitness level from 1 to 2.
+        let raised = WorkoutOutcomeProgressionSnapshot(asOf: .init(timeIntervalSince1970: 0), skills: Skill.allCases.map {
+            .init(skill: $0, totalXPBefore: 0, totalXPAfter: $0 == .chest ? Double(LevelCurve.xp(forLevel: 60)) : 0,
+                  levelBefore: 1, levelAfter: $0 == .chest ? 60 : 1)
+        })
+        var after = levels(1)
+        after[.chest] = 60
+        #expect(raised.fitnessLevelChange == .init(before: 1, after: HeadlineNumbers.fitnessLevel(levelsBySkill: after)))
+        #expect(raised.fitnessLevelIncrease == WorkoutOutcomeFitnessLevelChange(before: 1, after: 2))
+        #expect(raised.fitnessLevelIncrease?.change == 1)
+    }
+
     @Test("The worst lifting skill drags fitness level down")
     func worstSkillDrags() {
         var balanced = levels(50)
