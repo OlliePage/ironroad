@@ -60,7 +60,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let gains = (outcome.progression?.skills ?? outcome.skillAwards)
             .filter { $0.levelAfter > $0.levelBefore }
         let raised = gains.count
-        XCTAssertGreaterThan(raised, 1, "This captured workout must exercise several level-up pages.")
+        XCTAssertGreaterThan(raised, 1, "This captured workout must exercise several level-up banners.")
         let finalLevelMessages = gains.map { "Your \($0.skill.capitalized) level is now \($0.levelAfter)." }
 
         // The shared shell discovers the workout on scene activation and its
@@ -111,27 +111,18 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         }
 
         // These are the actual stored increases, not a client-generated XP
-        // fixture. Continue must advance one stat before Skip reveals all facts.
+        // fixture. Since 14 September the complete receipt follows the forge
+        // directly: no paged dialog, no level-count headline, a Fitness tile.
         let dialog = element("phone.outcome.level-up.dialog")
-        XCTAssertTrue(dialog.waitForExistence(timeout: 5))
-        let page = element("phone.outcome.level-up.page")
-        XCTAssertEqual(page.label, "Level-up 1 of \(raised)")
-        let next = button("phone.outcome.level-up.continue")
-        XCTAssertTrue(next.isHittable)
         let action = button("phone.outcome.action")
-        XCTAssertFalse(action.exists, "The detailed receipt follows the celebration.")
-        capture("Canonical parchment level-up before Continue")
-        next.tap()
-        XCTAssertTrue(dialog.exists)
-        XCTAssertEqual(page.label, "Level-up 2 of \(raised)")
-        XCTAssertTrue(next.isHittable)
-        capture("Continue advanced to the next raised stat")
-
-        let skip = button("phone.outcome.skip")
-        guard skip.isHittable else { throw AcceptanceFailure.skipWasNotReachable }
-        skip.tap()
-        guard action.exists else { throw AcceptanceFailure.skipDidNotRevealFacts }
-        XCTAssertFalse(dialog.exists)
+        XCTAssertTrue(action.waitForExistence(timeout: 5), "The detailed receipt must follow the forge directly.")
+        XCTAssertFalse(dialog.exists, "The paged level-up dialog was removed.")
+        XCTAssertFalse(button("phone.outcome.level-up.continue").exists)
+        XCTAssertFalse(button("phone.outcome.skip").exists, "A raised-level receipt opens complete.")
+        XCTAssertFalse(app.staticTexts[outcome.presentation.title].exists,
+                       "The stored level-count headline must not appear on the receipt.")
+        XCTAssertTrue(element("phone.outcome.fitness-level").exists)
+        capture("Complete canonical receipt with the Fitness tile")
 
         let display = app.frame
         func actionIsVisible() -> Bool {
@@ -179,12 +170,10 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         viewResult.tap()
         let reopenedResult = element("phone.outcome.detail")
         XCTAssertTrue(reopenedResult.waitForExistence(timeout: 5))
-        XCTAssertTrue(dialog.waitForExistence(timeout: 5),
+        XCTAssertTrue(element("phone.outcome.fitness-level").waitForExistence(timeout: 5),
                       "Saved workout detail must open its known canonical receipt, including after it was seen.")
-        XCTAssertEqual(page.label, "Level-up 1 of \(raised)")
-        XCTAssertTrue(skip.isHittable)
-        skip.tap()
         XCTAssertFalse(dialog.exists)
+        XCTAssertFalse(app.staticTexts[outcome.presentation.title].exists)
         XCTAssertTrue(reopenedResult.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS %@ AND label CONTAINS %@", "TOTAL LEVEL",
             "\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)")).firstMatch.exists)

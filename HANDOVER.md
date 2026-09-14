@@ -22,6 +22,20 @@ are unchanged. Read the [migration checklist](docs/operations/ironroad-rename-co
 and [retirement receipt](docs/operations/2026-09-13-legacy-deployment-retirement.md).
 Codex project reopening and a fresh unlocked-device version check remain separate.
 
+**LEVEL-UP NOTIFICATION FEEDBACK — 2026-09-14.** Ollie rejected the aggregate
+"46 levels gained!" push and in-app card as noise, rejected the paged black
+level-up dialog, and asked for a Fitness (combat) level congratulations. On
+`claude/beautiful-babbage-uljkgn` (`nt-level-up-feedback`) the server never sends
+the aggregate push beside per-skill notices (a forged Kinetics balance no longer
+reinstates it), Fitness joins the per-subject notice pipeline through
+`LevelUpSubject` and migration **v38-fitness-level-notices** (a notice-table
+rebuild; F1 moves to v39+), the phone receipt opens complete with a FITNESS
+LEVEL tile and no headline card, and tray rows name final levels instead of
+counting them. Read the [amendment](docs/product/2026-09-14-level-up-notification-feedback.md).
+**Nothing was compiled or tested in that session** (no toolchain in the remote
+container): run `./scripts/test.sh`, both native suites and the container gate
+before merging, and rehearse v38 against a production copy before deploying.
+
 **SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
 `make update-phone` update one device; `make update` still selects both. The flag
 form requires Make's separator: `make update -- --watch`. The updater validates
@@ -220,7 +234,7 @@ terminal results never change on a mode switch. The wire status stays
 `neutralUnavailable`. Newly finalised receipts include stored muscle memory
 and use Stats' decayed totals; Energy payloads and set history keep their trace
 XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, per-skill
-notifications take v36, and Kinetics takes v37 and F1 starts at v38. The v23–v32 reservations remain unchanged, including S2 v25. Read
+notifications take v36, Kinetics takes v37, the Fitness notice rebuild takes v38 and F1 starts at v39. The v23–v32 reservations remain unchanged, including S2 v25. Read
 the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
 for its original verification checkpoints. S1/S2 and the remaining first-slice
 implementation merged in PR #60; v7 now selects immediate neutral outcomes.

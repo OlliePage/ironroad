@@ -28,7 +28,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertEqual(marked, [outcome.id])
     }
 
-    func testCanonicalGainedLevelTrayRetainsItsWorkoutSummary() async throws {
+    func testCanonicalGainedLevelTrayNamesFinalLevelsWithoutCountingThem() async throws {
         let outcome = try phoneLevelUpFixture(multiple: true)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
@@ -39,8 +39,10 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(250))
         XCTAssertLessThan(try notificationPaperFraction(in: host.window), 0.015)
         let text = try host.renderedText(test: self, name: "phone-parchment-level-up-inbox")
-        XCTAssertTrue(text.contains("levels gained"), text)
-        XCTAssertTrue(text.contains("stored workout result"), text)
+        XCTAssertFalse(text.contains("levels gained") || text.contains("stored workout result"),
+                       "The stored level-count aggregate is not shown in the tray: \(text)")
+        XCTAssertTrue(text.contains("congratulations!"), text)
+        XCTAssertTrue(text.contains("new levels: chest 4") && text.contains("triceps 2"), text)
         XCTAssertTrue(text.contains("notifications"), text)
         let marked = await api.markedEventIDs()
         XCTAssertTrue(marked.isEmpty, "A list row must not acknowledge a receipt.")
@@ -155,15 +157,15 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         defer { host.close() }
         await api.waitForSeenRequest()
         let first = try XCTUnwrap(sequence.currentPage)
-        XCTAssertEqual(first.gain.skill, .chest)
+        XCTAssertEqual(first.gain.subject, .skill(.chest))
         XCTAssertFalse(sequence.dismissNotice(first))
         await api.releaseSeen()
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(inbox.banner?.id, outcome.id)
-        XCTAssertEqual(sequence.currentPage?.gain.skill, .triceps)
+        XCTAssertEqual(sequence.currentPage?.gain.subject, .skill(.triceps))
         XCTAssertEqual(sequence.currentPage?.number, 2)
         XCTAssertFalse(sequence.dismissNotice(first))
-        XCTAssertEqual(sequence.currentPage?.gain.skill, .triceps, "A stale dismissal cannot consume a later page.")
+        XCTAssertEqual(sequence.currentPage?.gain.subject, .skill(.triceps), "A stale dismissal cannot consume a later page.")
         let text = try host.renderedText(test: self, name: "phone-banner-triceps-after-seen")
         XCTAssertTrue(text.contains("your triceps level is now 2"), text)
         XCTAssertFalse(text.contains("chest") || text.contains("xp"), text)
@@ -187,7 +189,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         if sequence.dismissNotice(oldPage) { inbox.dismissBanner(eventID: first.id) }
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(inbox.banner?.id, first.id)
-        XCTAssertEqual(sequence.currentPage?.gain.skill, .triceps)
+        XCTAssertEqual(sequence.currentPage?.gain.subject, .skill(.triceps))
         let second = try XCTUnwrap(sequence.currentPage)
         if sequence.dismissNotice(second) { inbox.dismissBanner(eventID: first.id) }
         try await Task.sleep(for: .milliseconds(200))

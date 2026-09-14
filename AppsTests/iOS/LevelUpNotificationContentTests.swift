@@ -84,7 +84,7 @@ final class LevelUpNotificationContentTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(controller.preview?.eventID, phoneEventID(301))
         XCTAssertEqual(controller.preview?.notificationID, phoneEventID(301) + ".level.triceps")
-        XCTAssertEqual(controller.preview?.skill, .triceps)
+        XCTAssertEqual(controller.preview?.subject, .skill(.triceps))
         XCTAssertEqual(controller.preview?.finalLevel, 2)
         let text = try host.renderedText(test: self, name: "expanded-notification-triceps-2")
         XCTAssertTrue(text.contains("triceps") && text.contains("2"), text)

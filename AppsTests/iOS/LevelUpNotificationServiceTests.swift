@@ -99,7 +99,7 @@ final class LevelUpNotificationServiceTests: XCTestCase {
         var eventIDs: [String] = [], imageCalls = 0
         delivery = LevelUpNotificationDelivery { preview in
             imageCalls += 1
-            if preview.skill == .chest {
+            if preview.subject == .skill(.chest) {
                 delivery.receive(second) { result in eventIDs.append(result.userInfo["event_id"] as? String ?? "") }
                 return attachment
             }
@@ -124,9 +124,10 @@ final class LevelUpNotificationServiceTests: XCTestCase {
         XCTAssertEqual(completions, 1)
     }
 
-    func testEveryKnownSkillHasBundledThumbnailWithinBounds() throws {
-        for skill in Skill.allCases {
-            let attachment = try XCTUnwrap(LevelUpNotificationThumbnail.make(skill: skill), skill.rawValue)
+    func testEveryKnownSubjectHasBundledThumbnailWithinBounds() throws {
+        // Every skill, and the Fitness headline's own art.
+        for subject in LevelUpSubject.allCases {
+            let attachment = try XCTUnwrap(LevelUpNotificationThumbnail.make(subject: subject), subject.rawValue)
             let data = try Data(contentsOf: attachment.url)
             XCTAssertLessThanOrEqual(data.count, LevelUpNotificationThumbnail.maximumPNGBytes)
             let image = try XCTUnwrap(UIImage(data: data)?.cgImage)
@@ -136,14 +137,14 @@ final class LevelUpNotificationServiceTests: XCTestCase {
     }
 
     func testMissingBundledImageAndUnwritableDirectoryFallBack() throws {
-        XCTAssertNil(try LevelUpNotificationThumbnail.make(skill: .chest, imageProvider: { _ in nil }))
+        XCTAssertNil(try LevelUpNotificationThumbnail.make(subject: .skill(.chest), imageProvider: { _ in nil }))
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try Data("occupied".utf8).write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         let content = notificationPreviewContent()
         var completions = 0
         let delivery = LevelUpNotificationDelivery { preview in
-            try LevelUpNotificationThumbnail.make(skill: preview.skill, directory: file)
+            try LevelUpNotificationThumbnail.make(subject: preview.subject, directory: file)
         }
         delivery.receive(content) { result in completions += 1; XCTAssertEqual(result, content) }
         XCTAssertEqual(completions, 1)

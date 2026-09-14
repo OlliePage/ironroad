@@ -138,3 +138,12 @@ RGBA PNGs with genuine transparent pixels.
 
 > `WorldMapAvatar` is cropped to its alpha bounding box and supplied in the
 > 3x slot at 67x156, matching the 44x52pt marker frame at retina scale.
+
+## Headline artwork in the same catalogue
+
+`HeadlineFitness` is a copy of `EquipmentWeapon` (the art the Fitness guide and
+Watch complication already use for the derived Fitness level). It lives in
+`SkillIcons.xcassets` rather than `SkillAssets.xcassets` because both
+notification extensions bundle only this catalogue, and a Fitness level-up
+notification needs the art available offline in the extension (2026-09-14).
+The extractor does not manage it; it is not one of the fifteen skill logos.

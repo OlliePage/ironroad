@@ -32,6 +32,28 @@ toolchain, and the way several agents work in it at the same time.
 
 ---
 
+## Remote sessions without a toolchain
+
+### A Claude Code web container can edit Swift but cannot compile it
+*2026-09-14*
+
+**What happened.** The level-up feedback change (`nt-level-up-feedback`) was
+written in a claude.ai/code remote container that had neither a Swift
+toolchain nor a running Docker daemon. Every Swift change across Core,
+Persistence, APNs, the phone, the Watch and both extensions, including a
+notice-table rebuild migration, left that session uncompiled and untested.
+
+**Why it matters.** The roadmap contract releases a node to `branch` only when
+the tests pass on the branch. A session that cannot run them must leave the
+node `active`, say so in the PR and the handover, and never describe the work
+as verified. A migration in that state is the exact shape that once
+crash-looped production.
+
+**What to do.** Check `swift --version` and `docker info` at the start of a
+remote session. If both are missing, keep changes mechanical, grep every call
+site of a renamed member by hand, write the tests anyway, and hand the branch
+to a session with Xcode or the Linux image for the gates before merge.
+
 ## Watch complication art
 
 ### Design the alpha channel and inspect the actual slot
