@@ -621,6 +621,24 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         ))
         let templatesByID = try await templates.templates(forIDs: templateIDs)
 
+        // The version this workout is stamped with, resolved once and used
+        // for both the constants XP is actually computed under and the
+        // stamp itself — reading `ScoringVersion.current` twice
+        // independently (once to pick constants, once to stamp) is exactly
+        // how a flip of `.current` could leave a row stamped with a version
+        // whose constants were never actually applied to it (S1-projection
+        // ruling B, 2026-09-06). Read directly, not round-tripped through
+        // `supported(id:)`: `current` already *is* the `ScoringVersion`
+        // value, so a lookup-with-fallback here would only ever matter if
+        // `current` were somehow unregistered — and a silent `.v1` fallback
+        // in that case would itself diverge from `SQLiteStores.swift` and
+        // `SQLiteDerivedAwardStore.swift`, which stamp `current.id` with no
+        // such fallback.
+        let stampedScoringVersion = revision?.context.version ?? scoringVersion
+        guard ScoringVersion.supported(id: stampedScoringVersion.id) == stampedScoringVersion else {
+            throw ScoringWorkoutProcessorError.unregisteredScoringVersion
+        }
+
         let mass: Double
         if let revision, revision.context.version.id == 1 {
             mass = revision.context.originalInput.bodyMassAtIngestKilograms
@@ -631,7 +649,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         let adapted = WorkoutAdapter.adapt(
             workout: workout,
             templates: templatesByID,
-            configuration: BodyweightConfiguration(bodyMassKilograms: mass)
+            configuration: BodyweightConfiguration(bodyMassKilograms: mass),
+            lifting: stampedScoringVersion.lifting
         )
 
         for skipped in adapted.skipped {
@@ -700,23 +719,6 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             )
         }
 
-        // The version this workout is stamped with, resolved once and used
-        // for both the constants XP is actually computed under and the
-        // stamp itself — reading `ScoringVersion.current` twice
-        // independently (once to pick constants, once to stamp) is exactly
-        // how a flip of `.current` could leave a row stamped with a version
-        // whose constants were never actually applied to it (S1-projection
-        // ruling B, 2026-09-06). Read directly, not round-tripped through
-        // `supported(id:)`: `current` already *is* the `ScoringVersion`
-        // value, so a lookup-with-fallback here would only ever matter if
-        // `current` were somehow unregistered — and a silent `.v1` fallback
-        // in that case would itself diverge from `SQLiteStores.swift` and
-        // `SQLiteDerivedAwardStore.swift`, which stamp `current.id` with no
-        // such fallback.
-        let stampedScoringVersion = revision?.context.version ?? scoringVersion
-        guard ScoringVersion.supported(id: stampedScoringVersion.id) == stampedScoringVersion else {
-            throw ScoringWorkoutProcessorError.unregisteredScoringVersion
-        }
         let equipmentState: EquipmentStatePayload
         if revision == nil { equipmentState = try await scoreStore.equipmentState() }
         else { equipmentState = .empty }
@@ -734,7 +736,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         let baseResult = scoring.unmodified
         let result = scoring.progressionBeforeEnergy
         let scoringInput = makeScoringInput(workout: workout, adapted: adapted, templates: templatesByID,
-                                           modifiers: modifiers, bodyMassKilograms: mass, equipmentBoosts: historicalBoosts)
+                                           modifiers: modifiers, bodyMassKilograms: mass, equipmentBoosts: historicalBoosts,
+                                           version: stampedScoringVersion)
         // Preserve eligible template attribution even when today's mass made
         // every assisted set unscorable. A later dated reading can change it.
         for inputExercise in scoringInput.exercises {
@@ -916,7 +919,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
 
     private func makeScoringInput(
         workout: HevyWorkout, adapted: AdaptedWorkout, templates: [String: HevyExerciseTemplate],
-        modifiers: [String: [Skill: Double]], bodyMassKilograms: Double, equipmentBoosts: [EquipmentXPBoost]
+        modifiers: [String: [Skill: Double]], bodyMassKilograms: Double, equipmentBoosts: [EquipmentXPBoost],
+        version: ScoringVersion
     ) -> WorkoutScoringInput {
         var loadsBySource: [WorkoutSetCoordinate: Double] = [:]
         for exercise in adapted.exercises {
@@ -930,6 +934,9 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                       !MuscleGroupAttribution.attribution(for: template).isEmpty else { return nil }
                 switch HevyExerciseType(rawValue: template.type) {
                 case .unrecognised, .timeOrDistance: return nil
+                // A hold is replay input only under a version that scores it,
+                // so a v1 or v2 ingest writes exactly what it wrote before.
+                case .timed where version.lifting.holdSecondsPerRepetition == nil: return nil
                 default: break
                 }
                 return .init(sourceExerciseIndex: index, exerciseType: template.type ?? "",
