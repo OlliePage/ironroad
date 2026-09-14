@@ -32,4 +32,26 @@ struct CalibrationManifestTests {
             try CalibrationManifest.load(from: manifestURL.appendingPathExtension("missing"))
         }
     }
+
+    @Test("Split groups and experiment dates are bounded before Core conversions")
+    func rejectsOverflowingSplitAndEpochDayInputs() throws {
+        let data = try Data(contentsOf: manifestURL)
+        let original = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        var splitOverflow = original
+        var sensitivities = try #require(splitOverflow["sensitivities"] as? [String: Any])
+        sensitivities["splitGroups"] = [[Int.max, 1]]
+        splitOverflow["sensitivities"] = sensitivities
+        let splitOverflowData = try JSONSerialization.data(withJSONObject: splitOverflow)
+        #expect(throws: CalibrationError.self) {
+            try JSONDecoder().decode(CalibrationManifest.self, from: splitOverflowData).validate()
+        }
+
+        var epochOverflow = original
+        epochOverflow["startUnixSeconds"] = Double(Int.max) * 86_400
+        let epochOverflowData = try JSONSerialization.data(withJSONObject: epochOverflow)
+        #expect(throws: CalibrationError.self) {
+            try JSONDecoder().decode(CalibrationManifest.self, from: epochOverflowData).validate()
+        }
+    }
 }

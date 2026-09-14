@@ -88,14 +88,31 @@ public struct CalibrationManifest: Codable, Sendable {
     }
 
     public func validate() throws {
+        let secondsPerDay = 86_400.0
+        // Fold's UTC-day bookkeeping increments a signed Int day index. Keep
+        // the accepted manifest range comfortably inside that conversion,
+        // including the later `day + 1` checkpoint calculation.
+        let maximumSafeEpochDay = Double(Int.max / 2)
         func require(_ condition: Bool, _ reason: String) throws {
             guard condition else { throw CalibrationError.invalid(reason) }
         }
         func positive(_ values: [Double]) -> Bool { values.allSatisfy { $0.isFinite && $0 > 0 } }
+        func hasSafeUTCDay(_ seconds: Double) -> Bool {
+            guard seconds.isFinite else { return false }
+            let day = (seconds / secondsPerDay).rounded(.down)
+            return day.isFinite && abs(day) <= maximumSafeEpochDay
+        }
         try require(schemaVersion == 1 && simulationVersion == "equipment-xp-v1", "Unsupported experiment version")
         try require(seeds.lowerBound >= 0 && seeds.upperBound > seeds.lowerBound && seeds.upperBound <= 10_000,
                     "Seeds must be a nonempty range within 0..<10000")
-        try require(startUnixSeconds.isFinite && positive([horizonDays]) && horizonDays <= 36500, "Invalid experiment dates")
+        let horizonSeconds = horizonDays * secondsPerDay
+        let endUnixSeconds = startUnixSeconds + horizonSeconds
+        try require(
+            positive([horizonDays]) && horizonDays <= 36500
+                && horizonSeconds.isFinite && endUnixSeconds.isFinite
+                && hasSafeUTCDay(startUnixSeconds) && hasSafeUTCDay(endUnixSeconds),
+            "Invalid experiment dates"
+        )
         try require(!checkpointDays.isEmpty && checkpointDays.allSatisfy { $0.isFinite && $0 >= 0 && $0 <= horizonDays }, "Invalid checkpoints")
         try require(!bases.isEmpty && positive(bases), "Base scales must be positive and finite")
         try require(!residualCoefficients.isEmpty && residualCoefficients.allSatisfy { $0.isFinite && $0 >= 0 }, "Invalid residual P")
@@ -120,7 +137,10 @@ public struct CalibrationManifest: Codable, Sendable {
                     && sensitivities.absenceEndDay < horizonDays, "Invalid absence window")
         try require(sensitivities.pbFractions.allSatisfy { $0.isFinite && $0 >= 0 && $0 < 1 }
                     && !sensitivities.pbFractions.isEmpty && positive(sensitivities.fixedGearFactors), "Invalid PB or gear sensitivity")
-        try require(sensitivities.splitGroups.allSatisfy { !$0.isEmpty && $0.allSatisfy { $0 > 0 } && $0.reduce(0, +) == 15 }
+        try require(sensitivities.splitGroups.allSatisfy {
+            !$0.isEmpty && $0.count <= 15 && $0.allSatisfy { (1...15).contains($0) }
+                && $0.reduce(0, +) == 15
+        }
                     && !sensitivities.splitGroups.isEmpty && positive([sensitivities.secondsPerSet, sensitivities.cardioMaximumHeartRate,
                         sensitivities.prayerMinutes, sensitivities.flexibilityMinutes]) && (1...99).contains(sensitivities.startingLevel), "Invalid sensitivity inputs")
         try require(!sensitivities.modalities.isEmpty && sensitivities.modalities.allSatisfy { modality in

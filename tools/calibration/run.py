@@ -14,11 +14,22 @@ def execute(command, **kwargs):
 
 
 def check_build_storage(directory):
-    if shutil.disk_usage("/").free < 20 * 1024**3:
+    internal_free = shutil.disk_usage("/").free
+    if internal_free < 20 * 1024**3:
         raise SystemExit("Internal free space is below 20 GiB; defer this build.")
+    if internal_free < 30 * 1024**3:
+        print("[WARN] Internal free space is below 30 GiB; the target is 40 GiB.", flush=True)
+    elif internal_free < 40 * 1024**3:
+        print("[INFO] Internal free space is below the 40 GiB target.", flush=True)
     volume = Path("/Volumes/2TB SSD_Storage")
     build = directory.resolve()
     if build.is_relative_to(volume):
+        scratch_root = volume / "MacOffload/Development/Scratch/ironroad"
+        if build == scratch_root or not build.is_relative_to(scratch_root):
+            raise SystemExit(
+                "External build directories must be scoped below "
+                "/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad."
+            )
         info = execute(["diskutil", "info", "-plist", str(volume)], capture_output=True, check=True)
         state = plistlib.loads(info.stdout)
         if state.get("VolumeUUID") != "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851" or not state.get("Mounted") or state.get("ReadOnlyVolume"):
