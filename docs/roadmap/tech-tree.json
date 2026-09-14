@@ -5093,7 +5093,7 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "E0 ready: offline shared-scoring, seeded gear/loot economy comparison; preserve v2 and measure early pacing, lucky/dry careers and personal-record bonus sensitivities before selecting runtime numbers.",
       "depends": [
@@ -5108,7 +5108,8 @@
         "docs/superpowers/plans/2026-09-10-progression-calibration.md",
         "https://github.com/OlliePage/ironroad/pull/63"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-14",
+      "session": "Codex/progression-calibration — Implement E0 offline scoring, equipment and loot calibration with reproducible career reports"
     },
     {
       "id": "pr-equipment-xp-plan",
