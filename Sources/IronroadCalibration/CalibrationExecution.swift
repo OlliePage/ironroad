@@ -41,6 +41,7 @@ public enum CalibrationExecution {
             if candidate.control == nil, let generalist = manifest.schedules.first(where: { $0.id == "generalist" }) {
                 scenarios += ["pre-gear-quality", "never-equip", "delayed-equip", "absence-current", "absence-peak"].map { (generalist, $0) }
             }
+            var primaryGeneralist: [CalibrationCareer]?
             for (schedule, variant) in scenarios {
                 var careers: [CalibrationCareer] = []
                 for seed in manifest.seeds.lowerBound..<manifest.seeds.upperBound {
@@ -62,7 +63,10 @@ public enum CalibrationExecution {
                     try csv.write(contentsOf: Data(row.utf8))
                     careers.append(career)
                 }
-                groups.append(try CalibrationGroup.summarize(careers))
+                if schedule.id == "generalist" && variant == "primary" { primaryGeneralist = careers }
+                groups.append(try CalibrationGroup.summarize(careers,
+                    declaredTiers: Set(candidate.items.map { "tier-\($0.tier)" }).sorted(),
+                    pairedWith: variant == "primary" ? nil : primaryGeneralist))
             }
             panels += try CalibrationSensitivities.run(manifest: manifest, candidate: candidate, repositoryRoot: repositoryRoot)
         }
@@ -80,7 +84,7 @@ public enum CalibrationExecution {
                 "Cardio muscle shares are explicitly authored experimental inputs from the app spec, because this pinned master has no runtime modality map. Reconcile against pr-cardio before choosing cross-modality production rates.",
                 "Flexibility uses the registered code's25XP/minute as a baseline; the product rate remains unselected.",
                 "Example trajectories are nearest-rank p10/p50/p90/p99 of Chest99 time with censored careers last and seed as tie break.",
-                "Percentile differences are descriptive paired comparisons, not confidence intervals. A reviewed shortlist may expand the seed range to10000.",
+                "Paired differences are variant minus primary for identical seeds. Signed-difference quantiles use complete pairs only; unpairedFraction records either endpoint censored, not a population median or confidence interval. A reviewed shortlist may expand the seed range to10000.",
                 "This tool does not detect personal records, ingest history, alter runtime rules or deploy anything."
             ])
         try CalibrationEncoding.json(report).write(to: staging.appendingPathComponent("results.json"))

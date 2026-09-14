@@ -18,6 +18,17 @@ public struct CalibrationDistribution: Codable, Sendable {
     public let p90: Double?
     public let p99: Double?
 
+    private enum CodingKeys: String, CodingKey { case population, unreachedFraction, p10, p50, p90, p99 }
+    public func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(population, forKey: .population)
+        try values.encode(unreachedFraction, forKey: .unreachedFraction)
+        try values.encode(p10, forKey: .p10)
+        try values.encode(p50, forKey: .p50)
+        try values.encode(p90, forKey: .p90)
+        try values.encode(p99, forKey: .p99)
+    }
+
     public static func summarize(_ values: [Double?]) throws -> Self {
         guard !values.isEmpty, values.compactMap({ $0 }).allSatisfy({ $0.isFinite && $0 >= 0 }) else {
             throw CalibrationError.invalid("Distribution needs a nonempty population of finite nonnegative values or censored observations")
@@ -54,8 +65,10 @@ public struct CalibrationGroup: Codable, Sendable {
     public let duplicateWins: CalibrationDistribution
     public let tierEligibilityDays: [String: CalibrationDistribution]
     public let exampleQuantiles: [String: CalibrationCareer]
+    public let pairedDifferences: [String: CalibrationPairedDifference]
 
-    public static func summarize(_ careers: [CalibrationCareer]) throws -> Self {
+    public static func summarize(_ careers: [CalibrationCareer], declaredTiers: [String] = [],
+                                 pairedWith baseline: [CalibrationCareer]? = nil) throws -> Self {
         guard let first = careers.first,
               careers.allSatisfy({ $0.candidateID == first.candidateID && $0.scheduleID == first.scheduleID && $0.variant == first.variant }),
               Set(careers.map(\.seed)).count == careers.count else {
@@ -98,7 +111,7 @@ public struct CalibrationGroup: Codable, Sendable {
             }
         }
         var tierDays: [String: CalibrationDistribution] = [:]
-        for key in Set(careers.flatMap { $0.tierEligibilityDays.keys }).sorted() {
+        for key in Set(declaredTiers + careers.flatMap { $0.tierEligibilityDays.keys }).sorted() {
             tierDays[key] = try .summarize(careers.map { $0.tierEligibilityDays[key] })
         }
         let ranked = careers.sorted { lhs, rhs in
@@ -119,7 +132,90 @@ public struct CalibrationGroup: Codable, Sendable {
                     longestDryDays: try .summarize(careers.map { $0.longestDryDays }),
                     finalMultipliers: try .summarize(careers.map { $0.finalGearFactor }),
                     duplicateWins: try .summarize(careers.map { Double($0.duplicateWins) }),
-                    tierEligibilityDays: tierDays, exampleQuantiles: examples)
+                    tierEligibilityDays: tierDays, exampleQuantiles: examples,
+                    pairedDifferences: try paired(careers, baseline: baseline))
+    }
+
+    private static func paired(_ careers: [CalibrationCareer], baseline: [CalibrationCareer]?) throws -> [String: CalibrationPairedDifference] {
+        guard let baseline else { return [:] }
+        guard Set(baseline.map(\.seed)).count == baseline.count,
+              Set(baseline.map(\.seed)) == Set(careers.map(\.seed)),
+              baseline.allSatisfy({ $0.candidateID == careers[0].candidateID && $0.scheduleID == careers[0].scheduleID && $0.variant == "primary" && $0.failure == nil }) else {
+            throw CalibrationError.invalid("Paired comparisons require the same complete primary seed population and scenario")
+        }
+        let bySeed = Dictionary(uniqueKeysWithValues: baseline.map { ($0.seed, $0) })
+        func metrics(_ career: CalibrationCareer) -> [String: Double] {
+            var values: [String: Double] = ["finalGearFactor": career.finalGearFactor,
+                "longestDryDays": career.longestDryDays, "duplicateWins": Double(career.duplicateWins)]
+            values["firstItemDay"] = career.firstItemDay
+            values["firstUsableUpgradeDay"] = career.firstUsableUpgradeDay
+            for milestone in career.milestones {
+                let prefix = "milestone.\(milestone.skill).\(milestone.level)"
+                values[prefix + ".days"] = milestone.day
+                values[prefix + ".workouts"] = milestone.workouts.map(Double.init)
+            }
+            for checkpoint in career.checkpoints {
+                for skill in checkpoint.skills {
+                    values["\(checkpoint.name).\(skill.skill).xp"] = skill.xp
+                    values["\(checkpoint.name).\(skill.skill).level"] = Double(skill.level)
+                }
+                values[checkpoint.name + ".earnedXP"] = checkpoint.earnedXP
+                values[checkpoint.name + ".gearFactor"] = checkpoint.gearFactor
+                values[checkpoint.name + ".kinetics"] = Double(checkpoint.kinetics)
+            }
+            return values
+        }
+        let pairs = careers.map { (metrics($0), metrics(bySeed[$0.seed]!)) }
+        var keys = Set(pairs.flatMap { Array($0.0.keys) + Array($0.1.keys) })
+        // Include milestones with no observed endpoint in either population.
+        for milestone in careers[0].milestones {
+            keys.insert("milestone.\(milestone.skill).\(milestone.level).days")
+            keys.insert("milestone.\(milestone.skill).\(milestone.level).workouts")
+        }
+        keys.formUnion(["firstItemDay", "firstUsableUpgradeDay"])
+        return try Dictionary(uniqueKeysWithValues: keys.sorted().map { key in
+            (key, try CalibrationPairedDifference.summarize(pairs.map { pair in
+                guard let value = pair.0[key], let reference = pair.1[key] else { return nil }
+                return value - reference
+            }))
+        })
+    }
+}
+
+/// Variant minus primary for matched seeds. Censored endpoints have unknown
+/// signed differences, so quantiles describe complete pairs only, explicitly.
+public struct CalibrationPairedDifference: Codable, Sendable {
+    public let population: Int
+    public let completePairs: Int
+    public let unpairedFraction: Double
+    public let p10: Double?
+    public let p50: Double?
+    public let p90: Double?
+    public let p99: Double?
+
+    private enum CodingKeys: String, CodingKey { case population, completePairs, unpairedFraction, p10, p50, p90, p99 }
+    public func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(population, forKey: .population)
+        try values.encode(completePairs, forKey: .completePairs)
+        try values.encode(unpairedFraction, forKey: .unpairedFraction)
+        try values.encode(p10, forKey: .p10)
+        try values.encode(p50, forKey: .p50)
+        try values.encode(p90, forKey: .p90)
+        try values.encode(p99, forKey: .p99)
+    }
+
+    public static func summarize(_ values: [Double?]) throws -> Self {
+        let observed = values.compactMap { $0 }.sorted()
+        guard !values.isEmpty, observed.allSatisfy(\.isFinite) else {
+            throw CalibrationError.invalid("Paired differences require finite values or explicitly missing pairs")
+        }
+        func quantile(_ fraction: Double) -> Double? {
+            observed.isEmpty ? nil : observed[max(0, Int(ceil(fraction * Double(observed.count))) - 1)]
+        }
+        return Self(population: values.count, completePairs: observed.count,
+            unpairedFraction: Double(values.count - observed.count) / Double(values.count),
+            p10: quantile(0.1), p50: quantile(0.5), p90: quantile(0.9), p99: quantile(0.99))
     }
 }
 
@@ -160,13 +256,32 @@ public struct CalibrationReport: Codable, Sendable {
             let coins = group.checkpointMetrics["workout-1.kinetics"]?.p50
             lines.append("| \(group.candidateID) | \(format(xp)) | \(format(coins)) | \(coins.map { (5...10).contains($0) ? "within range" : "conflict" } ?? "unavailable") |")
         }
-        lines += ["", "## Paired controls", "", "| Candidate | Variant | Chest 99 days: p10 / p50 / p90 / p99 |", "|---|---|---|"]
+        lines += ["", "## Five- and ten-year XP decomposition", "",
+                  "Generalist medians: intensity base → after strength → after equipment → earned after level multiplier. These are cumulative awards through the checkpoint; Chest XP is the decayed cumulative balance.", "",
+                  "| Candidate | Day | Intensity base | After strength | After gear | Earned | Chest XP | Chest level |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
+        for group in groups where group.scheduleID == "generalist" && group.variant == "primary" {
+            for day in [1825, 3650] where manifest.checkpointDays.contains(Double(day)) {
+                let prefix = "day-\(day)."
+                let values = ["intensityBaseXP", "unmodifiedBaseXP", "adjustedBaseXP", "earnedXP", "chest.xp", "chest.level"]
+                    .map { format(group.checkpointMetrics[prefix + $0]?.p50) }
+                lines.append("| \(group.candidateID) | \(day) | " + values.joined(separator: " | ") + " |")
+            }
+        }
+        lines += ["", "## Paired controls", "",
+                  "Differences are variant minus primary for the same seed. Day-3650 XP includes every pair. Chest-99 differences use only pairs where both reached 99; the complete-pair count is explicit and these are not uncensored population estimates.", "",
+                  "| Candidate | Variant | Chest 99 days: p10 / p50 / p90 / p99 | Paired median Δ days (complete pairs) | Paired median Δ Chest XP at day 3650 |", "|---|---|---|---|---|"]
         for group in groups where group.variant != "primary" {
-            lines.append("| \(group.candidateID) | \(group.variant) | \(group.milestoneDays["chest.99"]?.markdown ?? "unavailable") |")
+            let delta = group.pairedDifferences["milestone.chest.99.days"]
+            lines.append("| \(group.candidateID) | \(group.variant) | \(group.milestoneDays["chest.99"]?.markdown ?? "unavailable") | \(format(delta?.p50)) (\(delta?.completePairs ?? 0)/\(group.population)) | \(format(group.pairedDifferences["day-3650.chest.xp"]?.p50)) |")
         }
         lines += ["", "## Fixed-input sensitivities", "",
                   "Full-precision panels in results.json cover bundling, work versus idle duration, cardio/recovery inputs and a synthetic personal record bonus. Personal-record detection and historical backfill are not implemented.", "",
-                  "## Interpretation limits", ""]
+                  "| Candidate | Panel | Scenario | Values (rounded for display) |", "|---|---|---|---|"]
+        for panel in sensitivities {
+            let values = panel.values.keys.sorted().map { "\($0)=\(format(panel.values[$0]))" }.joined(separator: "; ")
+            lines.append("| \(panel.candidateID) | \(panel.panel) | \(panel.scenario) | \(values) |")
+        }
+        lines += ["", "## Interpretation limits", ""]
         lines += notes.map { "- " + $0 }
         return lines.joined(separator: "\n") + "\n"
     }

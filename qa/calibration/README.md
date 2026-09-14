@@ -49,11 +49,20 @@ sort after all reached times; a censored median prints `> horizon`. Examples
 are selected at p10/p50/p90/p99 by Chest-99 time, with seed as the tie break.
 The exact observations remain in the CSV, including long dry careers.
 
+Paired differences subtract the primary result from the same seed's variant.
+Checkpoint comparisons retain every seed. Milestone differences cannot be
+known when either endpoint is censored: their signed quantiles use complete
+pairs only, with `completePairs` and `unpairedFraction` shown separately.
+They are not population milestone estimates or confidence intervals.
+
 `intensityBaseXP` excludes S, gear and P; `unmodifiedBaseXP` adds the registered
 strength term; `adjustedBaseXP` adds equipment; `earnedXP` adds P. Muscle memory
 and decay remain separate skill fields. Kinetics uses the current fixed-point
 forge at 4,000 XP per coin, including muscle-memory XP under the current
 finalizer's eligibility rule, with carry rounded once per workout.
+XP decomposition fields are cumulative through each checkpoint. Equipment
+fields show the last-applied loadout filtered for current eligibility;
+newly won equipment first enters the loadout at the next workout.
 
 ## Measurement boundaries
 
