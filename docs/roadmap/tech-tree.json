@@ -516,6 +516,7 @@
       ],
       "evidence": [
         "AppsTests/iOS/CardioAwardStoreTests.swift",
+        "README.md#derived-awards",
         "Tests/IronroadCoreTests/CardioWorkoutScoringTests.swift",
         "ironroad-app-spec.md#cardio-xp-myzone-bands"
       ],

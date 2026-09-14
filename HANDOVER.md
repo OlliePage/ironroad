@@ -40,15 +40,17 @@ toggle under Settings › Your preferences and the Adventure Log naming a derive
 award as recorded in Health. Read the [S5 plan](docs/superpowers/plans/2026-09-07-cardio-on-device.md)
 for the design; Tasks 1 and 6 of it are what this branch delivers, without the
 ascent deletion (Task 1's) or the modality map, migration and widened route
-(Tasks 2 to 4, `pr-cardio-attribution`). **Unverified as written:** the web
-session that wrote it has no Swift toolchain and every download route for one
-is blocked by its network policy, so neither `./scripts/test.sh` nor
-`xcodebuild test` has run on this code. The node stays `active` until a Mac
-session runs both gates, regenerates the project if XcodeGen disagrees with the
-hand-registered files, installs the build, enables the toggle, and sees the
-14 September ride appear in the log as "Interval effort" or "Steady-state
-effort"; only then release it to `branch`, then `merged`. The Watch's own live
-figure (`sh-watch-live-cardio`) is untouched.
+(Tasks 2 to 4, `pr-cardio-attribution`). The web session that wrote it had no
+Swift toolchain, so it left the node `active`; a Mac session then ran
+`./scripts/test.sh` and the iPhone simulator tests on the branch, both passing
+with no code change, regenerated `Ironroad.xcodeproj` with XcodeGen (same file
+membership as the hand registration), and released the node to `branch`. The
+pull request is [#94](https://github.com/OlliePage/ironroad/pull/94). Still to
+do after merging: `make update-phone`, turn on Settings › Workouts from Health,
+grant Health access, and see the 14 September ride appear in the log as
+"Interval effort" or "Steady-state effort" with XP in Conditioning or
+Endurance; that is the `live` evidence. The Watch's own live figure
+(`sh-watch-live-cardio`) is untouched.
 
 **SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
 `make update-phone` update one device; `make update` still selects both. The flag
@@ -1423,11 +1425,11 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 3. **Comeback/neglect bonuses, bonus weekends** — the last needs the
    multiplier-stacking answer; the first two are not built for the reasons
    given under muscle memory above.
-4. **HealthKit reads for XP** — cardio is built on
-   `claude/vibrant-wright-vjn826` (see *Cardio from Apple Health* at the top)
-   but unverified by either gate; mindfulness and flexibility remain
-   unimplemented. Sleep read/reconciliation exists locally only for Energy;
-   it never feeds XP and still needs signed physical-device validation.
+4. **HealthKit reads for XP** — cardio is built and verified on
+   `claude/vibrant-wright-vjn826` (see *Cardio from Apple Health* at the top;
+   PR #94), awaiting merge and a device install; mindfulness and flexibility
+   remain unimplemented. Sleep read/reconciliation exists locally only for
+   Energy; it never feeds XP and still needs signed physical-device validation.
 5. Quests, diaries → widgets and complication last. The bag has its
    fight-time slice, the collection log its server read
    (`GET /collection-log`, under "Collection log on the server" below) and
