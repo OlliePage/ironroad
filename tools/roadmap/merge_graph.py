@@ -32,7 +32,14 @@ concurrent addition. Use the roadmap-only commit's source receipt instead.
         match = re.search(r"^From (.+) at ([0-9a-f]{7,64}); roadmap files only \(contract rule 5\)\.$", body, re.MULTILINE)
         if not match or match[1] != branch:
             continue
-        source = git("rev-parse", "--verify", match[2] + "^{commit}")
+        try:
+            source = git("rev-parse", "--verify", match[2] + "^{commit}")
+        except subprocess.CalledProcessError:
+            # The receipt names a commit this checkout never received: the
+            # branch commit was rewritten, or never pushed, after its
+            # roadmap-only copy reached master. It cannot serve as a base,
+            # so look further back rather than aborting the publication.
+            continue
         ancestor = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", source, ours],
                                   capture_output=True).returncode == 0
         paths = set(git("diff-tree", "--no-commit-id", "--name-only", "-r", receipt).splitlines())
