@@ -51,8 +51,9 @@ def main():
         parser.error("Choose run or test")
     root = Path(__file__).resolve().parents[2]
     scratch = input("Swift build directory [blank for this worktree's .build]: ").strip()
-    check_build_storage(Path(scratch) if scratch else root / ".build")
-    shared = ["--scratch-path", scratch] if scratch else []
+    build_directory = (Path(scratch) if scratch else root / ".build").resolve()
+    check_build_storage(build_directory)
+    shared = ["--scratch-path", str(build_directory)]
     if action == "test":
         command = ["./scripts/test.sh", *shared, "--jobs", "4", "--filter", "Calibration|IncrementalProjection"]
     else:
