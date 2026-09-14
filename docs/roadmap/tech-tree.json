@@ -508,17 +508,19 @@
       "id": "pr-cardio",
       "area": "progression",
       "title": "Cardio XP from HealthKit",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16.",
       "depends": [
         "pr-derived-awards"
       ],
       "evidence": [
+        "AppsTests/iOS/CardioAwardStoreTests.swift",
+        "Tests/IronroadCoreTests/CardioWorkoutScoringTests.swift",
         "ironroad-app-spec.md#cardio-xp-myzone-bands"
       ],
       "updated": "2026-09-14",
-      "session": "claude/vibrant-wright-vjn826 — Score recorded Apple Health cardio workouts on the phone and submit one derived award each, so a Watch-recorded session moves endurance or conditioning"
+      "branch": "claude/vibrant-wright-vjn826"
     },
     {
       "id": "pr-flex-prayer",
