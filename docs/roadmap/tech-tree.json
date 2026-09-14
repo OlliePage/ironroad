@@ -5028,17 +5028,20 @@
       "id": "nt-level-up-feedback",
       "area": "outcomes",
       "title": "Fitness level notices, no level-count summaries",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie's 14 September feedback: no aggregate levels-gained push or in-app summary card, no paged black level-up dialog, and a Fitness (combat) level congratulations delivered through the same per-skill notice pipeline on push, phone and Watch.",
-      "session": "claude/beautiful-babbage-uljkgn — Removing the aggregate levels-gained push and phone dialog; adding Fitness level congratulations on push, phone and Watch",
       "depends": [
         "nt-per-skill-level-up-delivery",
         "nt-phone-level-up-surfaces",
         "nt-watch-level-up-surfaces"
       ],
-      "evidence": [],
-      "updated": "2026-09-14"
+      "evidence": [
+        "design/reviews/2026-09-14-level-up-feedback/README.md",
+        "docs/product/2026-09-14-level-up-notification-feedback.md"
+      ],
+      "updated": "2026-09-14",
+      "branch": "claude/beautiful-babbage-uljkgn"
     },
     {
       "id": "sh-watch-inventory-grid",
