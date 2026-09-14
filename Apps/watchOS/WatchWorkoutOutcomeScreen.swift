@@ -117,7 +117,7 @@ struct WatchWorkoutOutcomeScreen: View {
         ScrollView {
             VStack(spacing: 10) {
                 if let receipt = outcome.kinetics { KineticsRewardView(receipt: receipt, animate: outcome.seenAt == nil) }
-                ForEach(WatchLevelUpGain.gains(in: .outcome(outcome)), id: \.skill) { gain in
+                ForEach(WatchLevelUpGain.gains(in: .outcome(outcome)), id: \.subject) { gain in
                     WatchLevelUpDialog(gain: gain)
                 }
                 finalSummary(outcome)
@@ -336,6 +336,8 @@ private struct WatchOutcomeIcon: View {
                 .accessibilityHidden(true)
         case .skill(let skill):
             WatchOutcomeSkillIcon(skill: skill)
+        case .fitness:
+            LevelUpSubjectIcon(subject: .fitness)
         }
     }
 }

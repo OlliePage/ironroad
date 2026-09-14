@@ -57,7 +57,8 @@ struct MigrationLedgerTests {
         "v25-body-mass",
         "v35-workout-import-recovery",
         "v36-per-skill-level-up-notifications",
-        "v37-kinetics-forge"
+        "v37-kinetics-forge",
+        "v38-fitness-level-notices"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")

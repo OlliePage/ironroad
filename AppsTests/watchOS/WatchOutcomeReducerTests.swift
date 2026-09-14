@@ -799,13 +799,13 @@ struct WatchLevelUpMessageTests {
     @Test("Only canonical actual increases produce ordered Watch congratulations")
     func canonicalGainFacts() throws {
         let legacy = WatchLevelUpGain.gains(in: .outcome(try watchLevelOutcome()))
-        #expect(legacy.map(\.skill) == [.chest, .triceps])
+        #expect(legacy.map(\.subject) == [.skill(.chest), .skill(.triceps)])
         #expect(legacy.map(\.before) == [1, 1])
         #expect(legacy.map(\.after) == [4, 2])
         #expect(legacy[0].congratulations == "Congratulations!")
         #expect(legacy[1].newLevel == "Your Triceps level is now 2.")
         let current = WatchLevelUpGain.gains(in: .outcome(try watchCurrentStatsOutcome()))
-        #expect(current.map(\.skill) == [.endurance])
+        #expect(current.map(\.subject) == [.skill(.endurance)])
         #expect(current[0].congratulations == "Congratulations!")
         #expect(WatchLevelUpGain.gains(in: .outcome(try watchCurrentStatsOutcome(collateralIncrease: false))).isEmpty)
         #expect(WatchLevelUpGain.gains(in: .outcome(try watchOrdinaryOutcome())).isEmpty)
@@ -817,7 +817,7 @@ struct WatchLevelUpMessageTests {
     func largeJumpHasOneMaximumLevelCard() throws {
         let outcome = try watchMaximumLevelOutcome()
         let gains = WatchLevelUpGain.gains(in: .outcome(outcome))
-        #expect(gains.map(\.skill) == [.chest, .triceps])
+        #expect(gains.map(\.subject) == [.skill(.chest), .skill(.triceps)])
         #expect(gains.map(\.newLevel) == ["Your Chest level is now 30.", "Your Triceps level is now 12."])
         #expect(gains.allSatisfy { $0.congratulations == "Congratulations!" })
         let facts = WatchProgressionFacts(item: .outcome(outcome))
@@ -830,7 +830,7 @@ struct WatchLevelUpMessageTests {
         let original = try watchOrdinaryOutcome(id: watchEventID(82))
         #expect(WatchLevelUpGain.gains(in: .outcome(original)).isEmpty)
         let upgraded = try watchCurrentStatsOutcome(id: original.id)
-        #expect(WatchLevelUpGain.gains(in: .outcome(upgraded)).map(\.skill) == [.endurance])
+        #expect(WatchLevelUpGain.gains(in: .outcome(upgraded)).map(\.subject) == [.skill(.endurance)])
         let facts = WatchProgressionFacts(item: .outcome(upgraded))
         #expect(facts.workoutXP == 250)
         #expect(facts.stats.map(\.xpChange) == [5, 100, -100])
@@ -844,7 +844,7 @@ struct WatchLevelUpMessageTests {
         let state = WatchLevelUpNotificationState()
         let content = try watchLevelUpNotificationContent()
         state.receive(content)
-        #expect(state.preview?.skill == .chest)
+        #expect(state.preview?.subject == .skill(.chest))
         #expect(state.preview?.title == content.title)
         #expect(state.preview?.body == content.body)
         #expect(state.preview?.finalLevel == 30)
@@ -901,6 +901,33 @@ struct WatchLevelUpMessageTests {
         try exportWatchCelebration(WatchLevelUpNotificationCard(preview: preview)
             .environment(\.dynamicTypeSize, .accessibility2), width: 162,
             name: "watch-notification-large-text.png")
+    }
+
+    @Test("The Fitness card and notification render the weapon art with the shared copy")
+    func renderFitnessCelebration() throws {
+        let notice = try LevelUpNotificationContent.make(eventID: watchEventID(81), subject: .fitness, finalLevel: 14)
+        let state = WatchLevelUpNotificationState()
+        let content = try watchLevelUpNotificationContent()
+        content.body = notice.body
+        content.userInfo["icon_token"] = "fitness"
+        content.userInfo["notification_id"] = notice.notificationID
+        content.userInfo["final_level"] = 14
+        state.receive(content)
+        let preview = try #require(state.preview)
+        #expect(preview.subject == .fitness)
+        #expect(preview.body == "Your Fitness level is now 14.")
+        var payload = content.userInfo
+        payload["aps"] = ["category": content.categoryIdentifier,
+                          "alert": ["title": content.title, "body": content.body]]
+        #expect(WatchNotificationEnvelope.from(payload)?.fallbackIconToken == .fitness)
+        let gain = WatchLevelUpGain(subject: .fitness, before: 13, after: 14,
+                                    congratulations: notice.title, newLevel: notice.body)
+        for width: CGFloat in [162, 198] {
+            try exportWatchCelebration(WatchLevelUpDialog(gain: gain),
+                width: width, name: "watch-level-up-fitness-\(Int(width)).png")
+            try exportWatchCelebration(WatchLevelUpNotificationCard(preview: preview),
+                width: width, name: "watch-notification-fitness-\(Int(width)).png")
+        }
     }
 
     @Test("Fallback artwork uses only a strictly validated per-skill notice")

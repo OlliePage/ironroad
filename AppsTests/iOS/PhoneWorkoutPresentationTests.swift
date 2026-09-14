@@ -77,7 +77,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertEqual(inbox.presentedDetail?.id, outcome.id)
         XCTAssertEqual(inbox.presentedDetail?.item?.workoutOutcome?.totalXP, outcome.totalXP)
         let text = try host.renderedText(test: self, name: "workout-detail-opens-canonical-result")
-        XCTAssertTrue(text.contains("congratulations"), text)
+        // The paged parchment dialog is gone (14 September): the known
+        // canonical result opens straight onto its complete receipt.
+        XCTAssertFalse(text.contains("congratulations") || text.contains("tap here to continue"), text)
+        XCTAssertTrue(text.contains("skill xp") && text.contains("total level"), text)
+        XCTAssertNotNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
         let firstMarks = await api.markedEventIDs()
         XCTAssertEqual(firstMarks, [outcome.id])
         XCTAssertEqual(inbox.unseenCount, 0)
