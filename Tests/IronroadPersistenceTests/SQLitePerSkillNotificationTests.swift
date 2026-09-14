@@ -152,10 +152,12 @@ struct SQLitePerSkillNotificationTests {
         #expect(expiredStates == ["cancelled", "cancelled"])
     }
 
-    @Test("Equal-time notices drain in canonical skill order despite opposite delivery IDs")
+    @Test("Equal-time notices drain in canonical skill order, Fitness last, despite opposite delivery IDs")
     func deterministicSkillOrder() async throws {
         let database = try IronroadDatabase.inMemory()
         try await register(database, platform: .ios)
+        // Chest 30 and back 17 lift the derived Fitness level from 1 to 2, so
+        // a third notice follows the two skills.
         try await NotificationPersistenceTestSupport.score(database: database, workoutID: "fanout", eventID: eventID,
             xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 30)), .back: Double(LevelCurve.xp(forLevel: 17))])
         let ids = ReverseNoticeDeliveryIDs()
@@ -163,8 +165,9 @@ struct SQLitePerSkillNotificationTests {
             finalizedAt: at, deliveryCreationEnabled: true, deliveryIDGenerator: { ids.next() })
         let claims = try await SQLiteProgressionNotificationOutbox(database: database)
             .claimDue(at: at, limit: 20, leaseTTL: 30)
-        #expect(claims.map(\.levelUpNotification?.subject) == [.skill(.chest), .skill(.back)])
-        #expect(claims.map(\.deliveryID) == ["z-first-chest", "a-second-back"])
+        #expect(claims.map(\.levelUpNotification?.subject) == [.skill(.chest), .skill(.back), .fitness])
+        #expect(claims.map(\.levelUpNotification?.finalLevel) == [30, 17, 2])
+        #expect(claims.map(\.deliveryID) == ["z-first-chest", "m-second-back", "a-third-fitness"])
     }
 
     @Test("Failure after creating notices and deliveries rolls back with the canonical receipt")
@@ -217,14 +220,20 @@ struct SQLitePerSkillNotificationTests {
             }
             #expect(try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
         }
-        try await database.writer.read { db in
-            #expect(try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM workout_level_up_notice ORDER BY notification_id") == before.notices)
-            #expect(try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM level_up_push_delivery ORDER BY delivery_id") == before.deliveries)
-            #expect(try Int.fetchOne(db, sql: """
+        // Snapshots cross the closure boundary as Sendable values; a `#expect`
+        // inside the read closure hides its `try` from the closure's inferred
+        // signature and does not compile.
+        let after = try await database.writer.read { db in
+            (notices: try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM workout_level_up_notice ORDER BY notification_id"),
+             deliveries: try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM level_up_push_delivery ORDER BY delivery_id"),
+             triggers: try Int.fetchOne(db, sql: """
                 SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger'
                 AND name = 'prevent_pending_workout_level_up_notice_insert'
-                """) == 1)
+                """))
         }
+        #expect(after.notices == before.notices)
+        #expect(after.deliveries == before.deliveries)
+        #expect(after.triggers == 1)
         try await database.writer.write { db in
             #expect(throws: DatabaseError.self) {
                 try db.execute(sql: """
@@ -278,6 +287,6 @@ struct SQLitePerSkillNotificationTests {
 
 private final class ReverseNoticeDeliveryIDs: @unchecked Sendable {
     private let lock = NSLock()
-    private var ids = ["z-first-chest", "a-second-back"]
+    private var ids = ["z-first-chest", "m-second-back", "a-third-fitness"]
     func next() -> String { lock.withLock { ids.removeFirst() } }
 }
