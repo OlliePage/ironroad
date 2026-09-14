@@ -508,7 +508,7 @@
       "id": "pr-cardio",
       "area": "progression",
       "title": "Cardio XP from HealthKit",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16. Built: CardioWorkoutScoring in IronroadCore turns a recorded workout's bounded heart-rate samples into one DerivedAwardRequest (id derived-<Health UUID>, occurredAt the workout's end); on the phone HealthKitWorkoutClient and CardioAwardStore read the last fortnight of recorded workouts behind Settings › Your preferences › Workouts from Health and post each award once to /awards/derived, and the Adventure Log names them as recorded in Health. The modality map, ascent deletion and widened route stay with pr-cardio-attribution.",
       "depends": [
@@ -516,10 +516,12 @@
       ],
       "evidence": [
         "AppsTests/iOS/CardioAwardStoreTests.swift",
+        "README.md#derived-awards",
         "Tests/IronroadCoreTests/CardioWorkoutScoringTests.swift",
-        "ironroad-app-spec.md#cardio-xp-myzone-bands"
+        "ironroad-app-spec.md#cardio-xp-myzone-bands",
+        "production award derived-bb0a6491-0246-4b4d-b015-ade0a42362a8 (Interval effort, 14 Sept 2026 indoor cycle, iPhone build 0.1.0 (1426))"
       ],
-      "updated": "2026-09-14"
+      "updated": "2026-09-15"
     },
     {
       "id": "pr-flex-prayer",
@@ -1297,17 +1299,18 @@
     {
       "id": "it-quests-ui",
       "area": "items",
-      "title": "The Quests tab",
+      "title": "The clue scroll in the bag",
       "status": "designed",
       "size": "M",
-      "summary": "Reads GET /quests: each scroll's condition, days remaining and countable progress, perished scrolls shown rather than deleted, and the casket-opening flow for a completed one.",
+      "summary": "Ollie (2026-09-14): a clue scroll is a bag item, as in OSRS: one slot, dragged like any other item, tapped to lay the clue open on screen with its countable progress, a casket in its slot when done. GET /quests stays the read; whether the phone folds it into the grid or the server exposes a bag row is this node's call. Decision 20's no-expiry and one-open rules stand; its container clause is withdrawn. The Quests panel is freed for the random-event visitor.",
       "depends": [
         "it-quests"
       ],
       "evidence": [
+        "docs/product/2026-09-14-clue-scrolls-in-the-bag.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-14"
     },
     {
       "id": "it-drop-reroll",
@@ -5749,6 +5752,20 @@
       "evidence": [
         "docs/product/2026-09-14-random-events.md"
       ],
+      "updated": "2026-09-14"
+    },
+    {
+      "id": "pr-cardio-maximum-heart-rate",
+      "area": "progression",
+      "title": "Maximum heart rate for the cardio bands",
+      "status": "active",
+      "size": "S",
+      "summary": "The bands' denominator is the highest heart rate held for at least thirty seconds inside a recorded workout in the trailing year, never a single spike from anywhere in Health; the age formula is the fallback; a figure set by hand in Settings takes precedence. The figure in use, its source, and the last award's minutes, points and median are shown beside the toggle. Raised by Ollie on 2026-09-14 when the first live award, about 1,000 XP for ten hard minutes, sat a band below what Fitness showed.",
+      "session": "claude/vibrant-wright-vjn826 — Sustained in-workout maximum, manual override, and scoring diagnostics on the Settings page",
+      "depends": [
+        "pr-cardio"
+      ],
+      "evidence": [],
       "updated": "2026-09-14"
     }
   ],
