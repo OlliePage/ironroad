@@ -208,3 +208,34 @@ public struct CalibrationCandidate: Codable, Sendable, Equatable {
                              cardio: ScoringVersion.v2.cardio)
     }
 }
+
+extension CalibrationCandidate {
+    private enum CodingKeys: String, CodingKey {
+        case id, base, residualCoefficient, density, items, control, resolvedRules
+    }
+
+    public var resolvedRules: CalibrationResolvedRules { CalibrationResolvedRules(version: version) }
+
+    public func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(id, forKey: .id)
+        try values.encode(base, forKey: .base)
+        try values.encode(residualCoefficient, forKey: .residualCoefficient)
+        try values.encode(density, forKey: .density)
+        try values.encode(items, forKey: .items)
+        try values.encodeIfPresent(control, forKey: .control)
+        try values.encode(resolvedRules, forKey: .resolvedRules)
+    }
+
+    /// Resolved rules are output provenance, never an alternative input path
+    /// capable of overriding the version selected by the candidate parameters.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try values.decode(String.self, forKey: .id),
+            base: try values.decode(Double.self, forKey: .base),
+            residualCoefficient: try values.decode(Double.self, forKey: .residualCoefficient),
+            density: try values.decode(Double.self, forKey: .density),
+            items: try values.decode([CalibrationItem].self, forKey: .items),
+            control: try values.decodeIfPresent(String.self, forKey: .control))
+    }
+}
