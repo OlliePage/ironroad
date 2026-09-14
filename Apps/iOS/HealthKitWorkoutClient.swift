@@ -221,27 +221,64 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         return workouts
     }
 
+    /// The highest heart rate held for half a minute inside any workout
+    /// recorded in the year ending at `end`, whatever the workout's kind.
+    ///
+    /// Not a statistics maximum over every heart-rate sample in Health:
+    /// that answered with single spikes (a slipped strap, a cadence lock, a
+    /// reading from another app) and put a year of sessions a band low.
+    /// Every sample read here is bounded by one recorded workout's
+    /// interval, and `CardioWorkoutScoring.sustainedMaximumHeartRate` only
+    /// believes a rate that was actually held.
     func maximumHeartRate(inYearEnding end: Date) async throws -> Double? {
         guard isHealthDataAvailable else {
             throw HealthKitWorkoutClientError.healthDataUnavailable
         }
         let start = Calendar(identifier: .gregorian).date(byAdding: .year, value: -1, to: end)
             ?? end.addingTimeInterval(-365 * 86_400)
+        var best: Double?
+        for stub in try await workoutStubs(from: start, to: end) {
+            let samples = try await boundedHeartRateSamples(from: stub.start, to: stub.end)
+            let workout = RecordedCardioWorkout(
+                id: stub.id,
+                activity: stub.activity,
+                start: stub.start,
+                end: stub.end,
+                heartRateSamples: samples,
+                activeEnergyKilocalories: nil
+            )
+            let segments = CardioWorkoutScoring.segments(for: workout)
+            if let held = CardioWorkoutScoring.sustainedMaximumHeartRate(segments: segments),
+               held > (best ?? 0) {
+                best = held
+            }
+        }
+        return best
+    }
+
+    /// Every workout recorded in an interval, most recent first, of any
+    /// kind: a maximum is a maximum whether it was reached on a bike or in
+    /// a strength session. Bounded to the newest four hundred so a decade
+    /// of history cannot turn a daily read into a long one.
+    private func workoutStubs(from start: Date, to end: Date) async throws -> [WorkoutStub] {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
-        let unit = Self.beatsPerMinute
         return try await withCheckedThrowingContinuation { continuation in
-            let query = HKStatisticsQuery(
-                quantityType: HKQuantityType(.heartRate),
-                quantitySamplePredicate: predicate,
-                options: .discreteMax
-            ) { _, statistics, error in
+            let query = HKSampleQuery(
+                sampleType: HKObjectType.workoutType(),
+                predicate: predicate,
+                limit: 400,
+                sortDescriptors: [
+                    NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
+                ]
+            ) { _, samples, error in
                 if let error {
                     continuation.resume(throwing: error)
                     return
                 }
-                continuation.resume(
-                    returning: statistics?.maximumQuantity()?.doubleValue(for: unit)
-                )
+                continuation.resume(returning: (samples ?? []).compactMap { sample in
+                    guard let workout = sample as? HKWorkout else { return nil }
+                    return Self.stub(workout, includingUnscoredActivities: true)
+                })
             }
             healthStore.execute(query)
         }
@@ -284,8 +321,16 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         let anchorData: Data?
     }
 
-    private nonisolated static func stub(_ workout: HKWorkout) -> WorkoutStub? {
-        guard let activity = activity(for: workout.workoutActivityType) else { return nil }
+    /// `includingUnscoredActivities` admits workouts Ironroad never scores
+    /// (strength, yoga and the rest) as `.other`, for the maximum-heart-rate
+    /// read only; the scoring path never asks for them.
+    private nonisolated static func stub(
+        _ workout: HKWorkout,
+        includingUnscoredActivities: Bool = false
+    ) -> WorkoutStub? {
+        guard let activity = activity(for: workout.workoutActivityType)
+            ?? (includingUnscoredActivities ? CardioActivity.other : nil)
+        else { return nil }
         let energy = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
             .sumQuantity()?
             .doubleValue(for: .kilocalorie())

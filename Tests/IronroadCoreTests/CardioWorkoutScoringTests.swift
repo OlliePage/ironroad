@@ -108,6 +108,110 @@ struct CardioWorkoutSegmentTests {
     }
 }
 
+@Suite("Maximum heart rate and the band breakdown")
+struct CardioMaximumHeartRateTests {
+
+    @Test("A lone spike never sets the maximum")
+    func aSpikeDoesNotSetTheMaximum() {
+        // Thirty minutes held at 150 with one five-second reading of 210:
+        // the spike covers five seconds, short of the thirty required, so
+        // the sustained maximum is the rate actually held.
+        let session = workout(minutes: 30, samples:
+            steady(150, minutes: 15)
+                + [HeartRateSample(at: start.addingTimeInterval(15 * 60), beatsPerMinute: 210)]
+                + steady(150, minutes: 15, from: start.addingTimeInterval(15 * 60 + 5)))
+        let segments = CardioWorkoutScoring.segments(for: session)
+        #expect(CardioWorkoutScoring.sustainedMaximumHeartRate(segments: segments) == 150)
+    }
+
+    @Test("A peak held for half a minute is the maximum")
+    func aHeldPeakSetsTheMaximum() {
+        let session = workout(minutes: 30, samples:
+            steady(150, minutes: 29) + steady(185, minutes: 1, from: start.addingTimeInterval(29 * 60)))
+        let segments = CardioWorkoutScoring.segments(for: session)
+        #expect(CardioWorkoutScoring.sustainedMaximumHeartRate(segments: segments) == 185)
+        // Forty seconds clears the threshold; twenty does not.
+        let brief = [CardioXP.HeartRateSegment(beatsPerMinute: 190, duration: 20)]
+            + [CardioXP.HeartRateSegment(beatsPerMinute: 160, duration: 600)]
+        #expect(CardioWorkoutScoring.sustainedMaximumHeartRate(segments: brief) == 160)
+        let held = [CardioXP.HeartRateSegment(beatsPerMinute: 190, duration: 40)]
+            + [CardioXP.HeartRateSegment(beatsPerMinute: 160, duration: 600)]
+        #expect(CardioWorkoutScoring.sustainedMaximumHeartRate(segments: held) == 190)
+    }
+
+    @Test("Nothing held long enough is no maximum at all")
+    func nothingSustainedIsNil() {
+        let segments = [
+            CardioXP.HeartRateSegment(beatsPerMinute: 170, duration: 5),
+            CardioXP.HeartRateSegment(beatsPerMinute: 165, duration: 5)
+        ]
+        #expect(CardioWorkoutScoring.sustainedMaximumHeartRate(segments: segments) == nil)
+        #expect(CardioWorkoutScoring.sustainedMaximumHeartRate(segments: []) == nil)
+    }
+
+    @Test("Minutes are split by band on the same thresholds the points use")
+    func bandMinutesSplitTheSession() throws {
+        // Against a 190 maximum: 100 is band one, 120 band two, 142 band
+        // three, 160 band four, 180 band five, 90 below every band.
+        let segments = [
+            CardioXP.HeartRateSegment(beatsPerMinute: 90, duration: 60),
+            CardioXP.HeartRateSegment(beatsPerMinute: 100, duration: 10 * 60),
+            CardioXP.HeartRateSegment(beatsPerMinute: 120, duration: 10 * 60),
+            CardioXP.HeartRateSegment(beatsPerMinute: 142, duration: 5 * 60),
+            CardioXP.HeartRateSegment(beatsPerMinute: 160, duration: 3 * 60),
+            CardioXP.HeartRateSegment(beatsPerMinute: 180, duration: 2 * 60)
+        ]
+        let bands = try #require(CardioWorkoutScoring.bandMinutes(segments: segments, maximumHeartRate: maxHR))
+        #expect(bands == CardioWorkoutScoring.BandMinutes(
+            belowBands: 1, band1: 10, band2: 10, band3: 5, band4: 3, band5: 2
+        ))
+        #expect(bands.total == 31)
+        // The points these minutes earn agree with the breakdown.
+        let points = try CardioXP.mepTotal(segments: segments, maximumHeartRate: maxHR)
+        #expect(points == 10 + 20 + 15 + 12 + 8)
+    }
+
+    @Test("A score carries its band breakdown on the heart-rate path and none on the fallback")
+    func scoreCarriesBands() throws {
+        let ride = workout(minutes: 30, samples: steady(120, minutes: 30))
+        let score = try CardioWorkoutScoring.score(
+            ride, bodyMassKilograms: 80, maximumHeartRate: maxHR, version: .v2
+        )
+        let bands = try #require(score.bandMinutes)
+        #expect(abs(bands.band2 - 30) < 0.001)
+        #expect(bands.band3 == 0)
+        let fallback = workout(minutes: 30, samples: [], kilocalories: 240)
+        #expect(try CardioWorkoutScoring.score(
+            fallback, bodyMassKilograms: 80, maximumHeartRate: maxHR, version: .v2
+        ).bandMinutes == nil)
+    }
+
+    @Test("The same ride a band apart: why the denominator matters")
+    func theDenominatorMovesABand() throws {
+        // Ten minutes at 136 bpm. Against a sustained maximum of 190 that
+        // is 71.6%, band three, 1,517.50 XP to conditioning. Against a
+        // single spike of 205 it is 66.3%, band two, 1,011.67 XP to
+        // endurance: the first live award read a band low for this reason.
+        let seconds = 607.0
+        let ride = RecordedCardioWorkout(
+            id: workoutID, activity: .cycling,
+            start: start, end: start.addingTimeInterval(seconds),
+            heartRateSamples: steady(136, minutes: seconds / 60),
+            activeEnergyKilocalories: 113
+        )
+        let held = try CardioWorkoutScoring.award(
+            for: ride, bodyMassKilograms: 80, maximumHeartRate: 190, version: .v2
+        )
+        let spiked = try CardioWorkoutScoring.award(
+            for: ride, bodyMassKilograms: 80, maximumHeartRate: 205, version: .v2
+        )
+        #expect(held.skill == .conditioning)
+        #expect(held.xp == 1_517.5)
+        #expect(spiked.skill == .endurance)
+        #expect(spiked.xp == 1_011.67)
+    }
+}
+
 @Suite("Recorded workouts to awards")
 struct CardioWorkoutScoringTests {
 

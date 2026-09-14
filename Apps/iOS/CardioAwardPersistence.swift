@@ -35,6 +35,25 @@ enum CardioAwardConnectionState: String, Codable, Sendable, Equatable {
     }
 }
 
+/// Where the maximum heart rate the bands are measured against came from.
+enum CardioMaximumHeartRateSource: String, Codable, Sendable, Equatable {
+    /// The highest rate held for half a minute inside a workout recorded
+    /// in Health during the last year.
+    case recordedWorkouts
+    /// 220 minus age, because Health had no usable workout heart rate.
+    case ageFormula
+    /// Entered by hand in Settings.
+    case manual
+
+    var title: String {
+        switch self {
+        case .recordedWorkouts: "held in a recorded workout this year"
+        case .ageFormula: "from your age, no workout heart rate in Health"
+        case .manual: "set by you"
+        }
+    }
+}
+
 /// Where one recorded workout is on its way to becoming an award.
 enum CardioAwardWorkoutState: String, Codable, Sendable, Equatable {
     /// Read from Health, but not yet scorable: its heart-rate series or
@@ -63,6 +82,14 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
     var xp: Double?
     var note: String?
     var updatedAt: Date
+    /// How the score was reached, kept so a person can compare the app's
+    /// reading of a session with what Fitness showed them. Optional so
+    /// documents written before these existed still decode.
+    var points: Double? = nil
+    var scoredMinutes: Double? = nil
+    var medianPercentOfMaximum: Double? = nil
+    var maximumHeartRate: Double? = nil
+    var bandMinutes: CardioWorkoutScoring.BandMinutes? = nil
 }
 
 /// A queued `POST /awards/derived`, with the exact bytes that will be sent.
@@ -110,10 +137,20 @@ struct CardioAwardRecordedSummary: Codable, Sendable, Equatable {
     /// True when the server already held this award: a retry after a lost
     /// response, or a re-read of a workout scored before.
     let duplicate: Bool
+    /// The scoring details shown beside the toggle; optional so summaries
+    /// written before they existed still decode.
+    var points: Double? = nil
+    var scoredMinutes: Double? = nil
+    var medianPercentOfMaximum: Double? = nil
+    var maximumHeartRate: Double? = nil
+    var bandMinutes: CardioWorkoutScoring.BandMinutes? = nil
 }
 
 struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
     static let currentSchemaVersion = 1
+    /// What a hand-entered maximum may be. Below 100 no adult's maximum
+    /// lies; above 230 none has been recorded. **Assumption.**
+    static let manualMaximumRange: ClosedRange<Double> = 100...230
 
     var schemaVersion: Int
     var storeInstanceID: String
@@ -129,10 +166,15 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
     /// fallback only, with when it was read.
     var bodyMassKilograms: Double?
     var bodyMassReadAt: Date?
-    /// The resolved maximum heart rate (Health's trailing-year maximum or
-    /// the age formula), with when it was read.
+    /// The resolved maximum heart rate (the sustained maximum from recorded
+    /// workouts, the age formula, or the manual figure), with when it was
+    /// read and where it came from.
     var maximumHeartRate: Double?
     var maximumHeartRateReadAt: Date?
+    var maximumHeartRateSource: CardioMaximumHeartRateSource? = nil
+    /// A figure set by hand in Settings. Takes precedence over Health while
+    /// present; nil returns to Health's figure.
+    var maximumHeartRateOverride: Double? = nil
     var workoutsByID: [String: CardioAwardWorkoutRecord]
     var outboxByAwardID: [String: CardioAwardOutboxRequest]
     var recordedAwardCount: Int
@@ -164,7 +206,10 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
               activationAt.timeIntervalSince1970.isFinite,
               recordedAwardCount >= 0,
               workoutsByID.count <= 10_000,
-              outboxByAwardID.count <= 1_000
+              outboxByAwardID.count <= 1_000,
+              maximumHeartRateOverride.map {
+                  $0.isFinite && CardioAwardLocalDocument.manualMaximumRange.contains($0)
+              } ?? true
         else {
             throw CardioAwardPersistenceError.invalidDocument
         }
