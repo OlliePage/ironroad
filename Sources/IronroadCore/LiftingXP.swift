@@ -21,6 +21,12 @@ public enum LiftingXP {
         public var rollingBestMonthDays: Double
         public var rollingBestFloorFraction: Double
         public var secondsPerDay: Double
+        /// Seconds of a timed hold that count as one repetition, so a set on
+        /// a Hevy `duration` template scores as a bodyweight set. Nil means
+        /// holds are not scored; `ScoringVersion.v1` and `.v2` keep nil so
+        /// their stamped workouts replay unchanged, `.v3` sets 3
+        /// (`docs/superpowers/specs/2026-09-14-timed-holds-design.md`).
+        public var holdSecondsPerRepetition: Double?
 
         public init(
             epleyRepetitionDivisor: Double = 30,
@@ -33,7 +39,8 @@ public enum LiftingXP {
             rollingBestMonthlyRetention: Double = 0.96,
             rollingBestMonthDays: Double = 30,
             rollingBestFloorFraction: Double = 0.85,
-            secondsPerDay: Double = 86_400
+            secondsPerDay: Double = 86_400,
+            holdSecondsPerRepetition: Double? = nil
         ) {
             self.epleyRepetitionDivisor = epleyRepetitionDivisor
             self.workingSetScale = workingSetScale
@@ -46,6 +53,7 @@ public enum LiftingXP {
             self.rollingBestMonthDays = rollingBestMonthDays
             self.rollingBestFloorFraction = rollingBestFloorFraction
             self.secondsPerDay = secondsPerDay
+            self.holdSecondsPerRepetition = holdSecondsPerRepetition
         }
 
         public static let `default` = Constants()
@@ -263,6 +271,21 @@ public enum LiftingXP {
         return weightKilograms * (1 + repetitions / constants.epleyRepetitionDivisor)
     }
 
+    /// The repetition count a timed hold scores as: its seconds divided by
+    /// the version's tempo. Nil for a missing, non-finite or non-positive
+    /// duration, or a tempo that is not finite and positive. `WorkoutAdapter`
+    /// (ingest) and `SQLiteProjectionStore` (replay) both call this, so the
+    /// two cannot disagree about a hold.
+    public static func holdRepetitions(
+        durationSeconds: Double?,
+        secondsPerRepetition: Double
+    ) -> Double? {
+        guard secondsPerRepetition.isFinite, secondsPerRepetition > 0,
+              let seconds = durationSeconds, seconds.isFinite, seconds > 0
+        else { return nil }
+        return seconds / secondsPerRepetition
+    }
+
     /// Calculate one session. No state is read or written outside the values
     /// passed in and returned.
     ///
@@ -439,7 +462,8 @@ public enum LiftingXP {
               constants.failureMultiplier > 0,
               constants.maximumWarmupSetsPerExercise >= 0,
               constants.rollingBestMonthlyRetention <= 1,
-              constants.rollingBestFloorFraction <= 1
+              constants.rollingBestFloorFraction <= 1,
+              constants.holdSecondsPerRepetition.map({ $0.isFinite && $0 > 0 }) ?? true
         else {
             throw Error.invalidConstants
         }
