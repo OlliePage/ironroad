@@ -516,6 +516,7 @@
       ],
       "evidence": [
         "AppsTests/iOS/CardioAwardStoreTests.swift",
+        "README.md#derived-awards",
         "Tests/IronroadCoreTests/CardioWorkoutScoringTests.swift",
         "ironroad-app-spec.md#cardio-xp-myzone-bands"
       ],
@@ -1297,17 +1298,18 @@
     {
       "id": "it-quests-ui",
       "area": "items",
-      "title": "The Quests tab",
+      "title": "The clue scroll in the bag",
       "status": "designed",
       "size": "M",
-      "summary": "Reads GET /quests: each scroll's condition, days remaining and countable progress, perished scrolls shown rather than deleted, and the casket-opening flow for a completed one.",
+      "summary": "Ollie (2026-09-14): a clue scroll is a bag item, as in OSRS: one slot, dragged like any other item, tapped to lay the clue open on screen with its countable progress, a casket in its slot when done. GET /quests stays the read; whether the phone folds it into the grid or the server exposes a bag row is this node's call. Decision 20's no-expiry and one-open rules stand; its container clause is withdrawn. The Quests panel is freed for the random-event visitor.",
       "depends": [
         "it-quests"
       ],
       "evidence": [
+        "docs/product/2026-09-14-clue-scrolls-in-the-bag.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-14"
     },
     {
       "id": "it-drop-reroll",
