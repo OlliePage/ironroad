@@ -510,7 +510,7 @@
       "title": "Cardio XP from HealthKit",
       "status": "branch",
       "size": "L",
-      "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16.",
+      "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16. Built: CardioWorkoutScoring in IronroadCore turns a recorded workout's bounded heart-rate samples into one DerivedAwardRequest (id derived-<Health UUID>, occurredAt the workout's end); on the phone HealthKitWorkoutClient and CardioAwardStore read the last fortnight of recorded workouts behind Settings › Your preferences › Workouts from Health and post each award once to /awards/derived, and the Adventure Log names them as recorded in Health. The modality map, ascent deletion and widened route stay with pr-cardio-attribution.",
       "depends": [
         "pr-derived-awards"
       ],
