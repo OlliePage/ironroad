@@ -256,6 +256,11 @@ public struct CalibrationReport: Codable, Sendable {
             let coins = group.checkpointMetrics["workout-1.kinetics"]?.p50
             lines.append("| \(group.candidateID) | \(format(xp)) | \(format(coins)) | \(coins.map { (5...10).contains($0) ? "within range" : "conflict" } ?? "unavailable") |")
         }
+        lines += ["", "## Generalist equipment timing and dry tails", "",
+                  "| Candidate | First item days p10 / p50 / p90 / p99 | First usable upgrade days p10 / p50 / p90 / p99 | Longest dry days p50 / p99 | Final gear p50 / p99 |", "|---|---|---|---|---|"]
+        for group in groups where group.scheduleID == "generalist" && group.variant == "primary" {
+            lines.append("| \(group.candidateID) | \(group.firstItemDays.markdown) | \(group.firstUsableUpgradeDays.markdown) | \(format(group.longestDryDays.p50)) / \(format(group.longestDryDays.p99)) | \(format(group.finalMultipliers.p50)) / \(format(group.finalMultipliers.p99)) |")
+        }
         lines += ["", "## Five- and ten-year XP decomposition", "",
                   "Generalist medians: intensity base → after strength → after equipment → earned after level multiplier. These are cumulative awards through the checkpoint; Chest XP is the decayed cumulative balance.", "",
                   "| Candidate | Day | Intensity base | After strength | After gear | Earned | Chest XP | Chest level |", "|---|---:|---:|---:|---:|---:|---:|---:|"]

@@ -416,7 +416,7 @@ public enum CalibrationFixtures {
                 }
             }
         }
-        try totals(from: archive.contextBeforeWorkout.skills, source: source)
+        _ = try totals(from: archive.contextBeforeWorkout.skills, source: source)
     }
 
     private static func zeroTotals() -> [Skill: SkillTotals] {
