@@ -13,6 +13,18 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**RANDOM EVENTS — 2026-09-14.** Ollie asked for old-school RuneScape-style
+random events: a visitor themed on a skill sets a fitness challenge scaled to
+the player's real level and pays lamps or cosmetics. The design is
+[the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
+ladders, copy and six catalogue cosmetics are built and tested in
+`IronroadCore` under `it-random-events` on `claude/friendly-cray-l2x0um`.
+Nothing is on the server or a device. Every number is an assumption for Ollie
+to move, and five decisions are listed for him at the end of the amendment
+(departure after fourteen days or never, cadence, the ladders, the stretch
+pitch, the visitor names). Three follow-up nodes are filed as designed:
+`it-random-events-server`, `it-random-events-health` and `it-random-events-ui`.
+
 **IRONROAD MIGRATION — 2026-09-13.** The project now lives at
 `~/Developer/ironroad`; all 35 checkouts and existing working edits were preserved.
 The repository scrub merged in PR #90. After explicit approval, the isolated
@@ -777,6 +789,20 @@ already-merged v33 registration so both v22 and W1 databases upgrade. Canonical
 legacy condition text also loses the expiry promise. Recovered workouts dated
 before issuance cannot complete a newer scroll. See the
 [queue audit](docs/roadmap/2026-09-09-active-work-audit.md) for review and gates.
+
+**Random events (`it-random-events`, rules only).** `RandomEvents.swift` in
+`IronroadCore` holds the six visitors, nine challenge templates, the eleven
+level ladders, deterministic arrival and generation
+(`SeededStream(seed: FNV1a64.hash(user), name: "event:<sourceRef>")`, one
+arrival draw then the theme draws, so a retried ingest reproduces the visit),
+the lamp-grade and cosmetic draws, `RandomEventSession.from(workout:)` (one
+effort per scored set, so a group challenge never double-counts a set that
+feeds two skills) and `RandomEventJudge`. A generator call takes the judging
+paths the caller has, so the server can offer the two lifting visitors before
+the phone can judge the four Health ones. Copy registers under `randomEvents`
+(quest tier) and `randomEventVisitors` (strict tier, since names and arrival
+lines reach notifications). No store, route, arrival draw in the score
+commit, push or screen exists yet; see the amendment's implementation road.
 
 **Assumptions the next session may want to revisit, per the plan.** Every
 number on `ClueScrollRules` (Decision 1–2): the odds shape and cap point

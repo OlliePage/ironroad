@@ -1,0 +1,222 @@
+# Random events — visitors with a level-scaled challenge
+
+**Date:** 2026-09-14. **Status:** proposed design from Ollie's brief, awaiting his
+acceptance; the pure rules are built and tested in `IronroadCore` on
+`claude/friendly-cray-l2x0um`. Nothing is on the server, nothing is on a device,
+and no live number or historical award changes.
+**Roadmap:** `it-random-events` (rules, ladders, copy). Follow-ups:
+`it-random-events-server`, `it-random-events-health`, `it-random-events-ui`.
+**Spec:** amends `ironroad-app-spec.md`, *Drops*, beside *Clue scroll*; every
+number below is an **Assumption** unless it quotes an existing rule.
+
+Old-school RuneScape interrupts a long grind with a random event: a stranger
+appears, sets a small test, and pays you for passing it. Ironroad's version is a
+**visitor**. A visitor is themed on one skill or a small group of skills, sets one
+challenge whose target is read from the player's *real* level in that skill, is
+judged automatically from what the player later actually does, and pays a graded
+lamp with a chance of its own cosmetic. Nothing is ticked by hand.
+
+## What Ollie asked for
+
+| ID | Direction | What the design does with it |
+|---|---|---|
+| RE1 | Events themed on different skills: a prayer one, cardio ones (5 km, 5 km inside a time, 10 km), strength ones, core ones. | Six visitors, one per skill family; each has one to three challenge shapes. |
+| RE2 | Difficulty scales to the player's real skill levels; a level-50 Core challenge suits a level-50 player and a level-20 player will really struggle. | Every target is a **ladder** from level to a physical quantity. The level used is the player's current level in the themed skill (a group uses its mean). |
+| RE3 | Choose the level to theme the event at first, then set the challenge from real levels. | A visitor arrives with a **pitch**: three in four are *at your level*; one in four is a *stretch*, themed ten levels above, and pays one lamp grade higher. |
+| RE4 | Rewards: XP lamps, maybe cosmetic clothing. Fun. | Always a lamp, in one of the four existing grades; a chance of the visitor's signature cosmetic, once. |
+| RE5 | The event is a gatekeeper on the reward. | The lamp is only paid when the trace proves the challenge; a lamp pays a share of the *next level* of whichever skill it is spent on, so a level-50 challenge guards a level-50-sized reward. |
+
+## How an event runs
+
+1. **Arrival.** Every scored session, from Hevy or a Health-derived award, draws
+   once from a seeded stream named after the session. With
+   `arrivalChancePercent` **8**, no other event live, and at least
+   `minimumDaysBetweenArrivals` **5** since the last arrival, a visitor appears.
+   Four sessions a week gives one visitor roughly every three weeks, about
+   seventeen a year. That is the number to tune first if it feels sparse.
+2. **Theme.** The stream picks a visitor, equal odds among those *eligible*: the
+   themed skill was trained inside the last `historyDays` **90** days (the
+   same window clue scrolls read), and the judging path for that visitor exists
+   (see *What can be judged today*). The Quarryman also picks one of three
+   lifting groups, and within it either one skill or the whole group.
+3. **Pitch and target level.** The target level is the player's current level in
+   the skill, or the floor of the mean across a group. One draw in four makes
+   the visit a stretch: `stretchLevels` **10** are added, capped at 99.
+4. **Challenge.** The visitor's template reads its ladder at the target level,
+   rounds to a sensible unit, and renders one sentence of condition text.
+5. **Judging.** Lifting visitors are judged inside each later workout's score
+   commit from the immutable set trace, exactly where clue scrolls are judged.
+   Health-fed visitors (Prayer, Endurance, Conditioning, Flexibility) are judged
+   on the phone from the Health workout or mindful session that the derived
+   award already reads, and the completion is submitted as an attested claim
+   through the same idempotent shape `POST /awards/derived` uses. Raw Health
+   data never leaves the phone.
+6. **Reward.** On completion the lamp (and the cosmetic, if rolled) is granted
+   to the bag through the completing session's drop bundle, the same casket a
+   clue scroll pays into. The lamp's XP is *granted* XP on the earned/granted
+   ledger when spent, so the neglect bonus and pet curve stay honest.
+7. **Departure.** After `windowDays` **14** with no completion the visitor
+   leaves. Departure is silent: no failure notice, no record, no streak.
+   Decision 20 removed clue scrolls' expiry because a calendar deadline
+   manufactured small failures; a visitor is different in kind, an opportunity
+   rather than a resource, but the *silence* is kept. This is the one rule
+   Ollie may want to overturn, and the field accepts `nil` for never.
+
+## The six visitors
+
+| Visitor | Skill(s) | Challenge shapes | Judged from | Signature cosmetic |
+|---|---|---|---|---|
+| **The Floating Llama** | Prayer | Sit with the llama for *n* minutes in one sitting | phone, mindful session | Llama Wool Scarf (neck) |
+| **The Roadwarden** | Endurance | Cover *d* km in one outing; from level 20, cover 5 km inside *m* minutes | phone, Health workout | Roadwarden's Boots (feet) |
+| **The Stoker** | Conditioning | Give the stoker *n* minutes of Conditioning in one outing | phone, Health workout | Stoker's Gauntlets (hands) |
+| **The Quarryman** | Push (chest, shoulders, triceps), Pull (back, biceps, forearms) or Lower (quads, hamstrings, glutes, calves) | Move *v* kg for *skill* in one sitting; log *n* scored efforts for *skill* in one sitting; log *n* scored efforts across the whole group in one sitting | server, set trace | Quarryman's Ring (ring) |
+| **The Ironbelly** | Core | Log *n* scored efforts for Core in one sitting; hold for *s* seconds in total across Core efforts in one sitting | server, set trace | Ironbelly Sash (cape) |
+| **The Willow** | Flexibility | Give the willow *n* minutes of Flexibility in one outing | phone, Health workout | Willow Wreath (head) |
+
+Ollie's "try a new type of meditation" is not here: Health records a mindful
+session's minutes and source app, not its kind, so it cannot be judged without a
+manual tick, which the spec rules out. A 10 km outing is simply the distance
+ladder at level 61 and above.
+
+## The ladders
+
+A ladder is five anchors, at levels 1, 25, 50, 75 and 99, joined by straight
+lines. Level 1 is an untrained adult; level 99 is the spec's own calibration
+target, "someone training hard and consistently is in the top few per cent
+inside five years". The anchors between are eyeballed against ordinary
+recreational figures and are the numbers Ollie will most want to move. Every one
+is a field on `RandomEventRules`, never inlined.
+
+| Ladder | 1 | 20 | 35 | 50 | 65 | 80 | 99 | Unit and rounding |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Prayer, one sitting | 5 | 11 | 15 | 20 | 26 | 33 | 45 | minutes, whole |
+| Endurance, one outing | 3.0 | 4.5 | 6.0 | 8.0 | 10.5 | 13.5 | 18.0 | km, nearest 0.5 |
+| Endurance, 5 km inside | — | 34 | 31 | 28 | 26 | 23 | 20 | minutes, whole; from level 20 |
+| Conditioning, one outing | 6 | 11 | 15 | 20 | 26 | 32 | 40 | minutes, whole |
+| Flexibility, one outing | 10 | 18 | 24 | 30 | 39 | 48 | 60 | minutes, whole |
+| Lifting volume, large skill | 12 | 30 | 45 | 60 | 78 | 97 | 125 | × body mass, then nearest 50 kg |
+| Lifting volume, small skill | 4.8 | 12 | 18 | 24 | 31 | 39 | 50 | 0.4 × the large ladder |
+| Efforts on one skill, large | 6 | 9 | 12 | 14 | 16 | 19 | 22 | scored sets, whole |
+| Efforts on one skill, small | 4 | 6 | 8 | 10 | 12 | 14 | 16 | scored sets, whole |
+| Efforts across a group | 10 | 15 | 18 | 22 | 26 | 29 | 34 | distinct scored sets, whole |
+| Core hold, one sitting | 60 | 135 | 180 | 240 | 315 | 390 | 480 | seconds, nearest 15 |
+
+Halves round up throughout, and no target is ever below one unit. At a body
+mass of 80 kg the large volume ladder reads 950, 2,400, 3,600, 4,800, 6,250,
+7,800 and 10,000 kg at those seven levels.
+
+Large skills are chest, back, shoulders, quads, hamstrings and glutes; small are
+biceps, triceps, forearms, calves and core. Core and forearms never receive a
+volume challenge: their work is often unloaded, so the trace would read zero.
+
+Two worked examples, both at a body mass of 80 kg:
+
+- **Core at 20 against Core at 50.** The Ironbelly asks a level-20 player for
+  six scored Core efforts, or 135 seconds of holds, in one sitting; it asks a
+  level-50 player for ten efforts, or four minutes of holds. The level-50
+  version is an ordinary hard core day for someone who has earned level 50 and
+  a wall for someone who has not, which is RE2's gatekeeper.
+- **A stretch Roadwarden at Endurance 45.** Themed at 55, the ladder says 8.8 km,
+  rounded to 9.0 km, or 5 km inside 27 minutes; the lamp comes one grade higher
+  than the draw gave. The same visit at level 45 would ask 7.5 km or 5 km inside
+  29 minutes.
+
+## Rewards
+
+A completed visit always pays one lamp. The grade is drawn once at arrival and
+shown with the challenge, so the player knows what is on offer before deciding
+whether to chase it. The odds are shaped like the session drop table's own lamp
+rows, only compressed, because a visit is already rare and already earned:
+
+| Grade | Pays, per *Lamp grades* | Draw |
+|---|---|---:|
+| Lesser | 2 % of the next level | 60 % |
+| Standard | 5 % | 27 % |
+| Greater | 10 % | 10 % |
+| Radiant | 25 % | 3 % |
+
+A stretch visit moves the drawn grade up one; Radiant stays Radiant. The
+expected value of a visit at these odds is about **4.3 %** of a level, before
+the stretch bonus; seventeen visits a year is therefore under one free level a
+year in the skill of the player's choosing. That is deliberately small next to
+training and next to the Kinetics economy, because RE5 wants the *challenge* to
+be the event, not the payout.
+
+Each visitor carries one signature cosmetic, drawn at `cosmeticChancePercent`
+**15** on arrival and paid on completion, once: a visitor whose cosmetic the
+player already owns rolls nothing extra. The six items are catalogue cosmetics
+with no requirement, no defence and a nominal sell price, in slots no armour
+uses (neck, feet, hands, ring, cape) except the Willow Wreath, which is a head
+piece and displaces a helm only cosmetically. Their art is owed to the
+cosmetics node (`it-cosmetics`), as every catalogue item's is.
+
+No visit pays XP directly, no visit pays Kinetics, and no multiplier is
+involved. The session that completes a visit earns its ordinary XP.
+
+## The speech rule
+
+Visitor copy is a generated quest and registers under the `randomEvents`
+context at the `quest` tier of `DisplayCopyPolicy`: it may name a skill and a
+numeric target, and it may never name a movement, a schedule or a session. So
+the Ironbelly says *hold*, never the banned word for the exercise; the
+Quarryman says *efforts*, the word clue scrolls already chose; lifting
+challenges happen in a *sitting* and Health challenges in an *outing*, because
+"session" and "workout" are banned even at the quest tier. Visitor names and
+their arrival lines will also appear on notifications, an instruction-tier
+surface, so the test scans them at the strict tier too. Every string passes
+today.
+
+## What can be judged today
+
+| Path | Exists | Visitors |
+|---|---|---|
+| Server, from `workout_set` and `workout_set_xp` inside the score commit | yes, since `it-quests` | Quarryman, Ironbelly |
+| Phone, from a Health workout's distance and duration, and from a mindful session's minutes | not yet: `pr-cardio` and `pr-flex-prayer` are designed, and the derived-award route carries XP only | Floating Llama, Roadwarden, Stoker, Willow |
+
+The generator takes the set of available paths as an input and never picks a
+visitor it cannot judge, so the server node can ship the two lifting visitors
+first and the other four switch on when the phone can judge them. The core
+module already carries the Health templates and their judge, so that switch is
+wiring, not design.
+
+## Relation to existing rules
+
+- **Clue scrolls** stay as they are. A scroll is earned from a session's roll and
+  never expires; a visitor arrives on its own and may leave. Both are quests,
+  both live outside the bag, both pay through the casket. Whether the Quests
+  tab shows a live visitor above the open scroll is the UI node's question.
+- **One open at a time** applies to visitors on their own count, not shared
+  with the scroll, so a live scroll never blocks a visit.
+- **Freedom to combine** holds: a visit lamp is an ordinary lamp in the bag,
+  hoardable and spendable on any skill.
+- **The projection.** A visit's arrival, its target and its reward are world
+  state, decided from a seed and never replayed; if the session that completed
+  a visit is later corrected away in Hevy, the completion stands, as opened
+  drops do (decision 4).
+- **Levels read** are the current level after decay, not the peak. The
+  challenge is set by what the player is now, which is what "real skill
+  levels" means; muscle memory will carry them back quickly if it stings.
+
+## Open for Ollie
+
+1. **Departure.** Fourteen days and silent, or never? The field takes `nil`.
+2. **Cadence.** Eight per cent a session and a five-day gap, about seventeen a
+   year. Higher is more RuneScape; lower keeps each visit an occasion.
+3. **The ladders.** All eleven rows above, especially the 5 km times and the
+   body-mass multiples, which are the least defensible from the app's own data.
+4. **Stretch.** One in four, ten levels, one grade up. Or no stretch at all.
+5. **Names.** The Floating Llama is Ollie's; the other five are placeholders
+   that pass the vocabulary scan.
+
+## Implementation road
+
+- `it-random-events` (this node): `Sources/IronroadCore/RandomEvents.swift`,
+  the six cosmetics in `ItemCatalog`, the `randomEvents` copy context, and
+  `Tests/IronroadCoreTests/RandomEventsTests.swift`.
+- `it-random-events-server`: a `random_event` table and store; the arrival draw
+  in the score commit and the derived-award commit; judging of the two lifting
+  visitors beside the clue-scroll judge; grants through `session_drop`; an
+  arrival push through the outbox; `GET /events`.
+- `it-random-events-health`: on-device judging of the four Health visitors and
+  an attested completion route, after `pr-cardio` and `pr-flex-prayer`.
+- `it-random-events-ui`: the visitor card on the phone and a Watch glance.
