@@ -8,6 +8,7 @@ struct IronroadApp: App {
     @StateObject private var settings: ConnectionSettings
     @StateObject private var viewModel: SkillGridViewModel
     @StateObject private var energyStore: RecoveryEnergyStore
+    @StateObject private var cardioStore: CardioAwardStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     private let runsLiveRefreshes: Bool
 
@@ -76,6 +77,9 @@ struct IronroadApp: App {
         _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
         #endif
         _energyStore = StateObject(wrappedValue: RecoveryEnergyStore(settings: settings))
+        // Created at launch, like the Energy store, so a HealthKit background
+        // delivery that wakes the app finds a store already listening.
+        _cardioStore = StateObject(wrappedValue: CardioAwardStore(settings: settings))
         let notifications = PhoneNotificationCoordinator.shared
         if !isUISmokeTest {
             notifications.configure(settings: settings)
@@ -105,7 +109,8 @@ struct IronroadApp: App {
 
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
-            notifications: notifications, runsLiveRefreshes: runsLiveRefreshes)
+            notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
+            cardioStore: cardioStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
     }
