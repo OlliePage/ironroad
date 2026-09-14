@@ -142,6 +142,23 @@ image's unprivileged user cannot open. After a clean shutdown the copy is a
 WAL database with no `-shm`, and `sqlite3 -readonly` refuses it with "unable
 to open database file"; open it read-write once, then verify.
 
+### The phone acceptance runner rots whenever Settings moves
+*2026-09-14*
+
+**What happened.** `tools/qa/check_workout_phone.py` had not been run since
+PR #88 regrouped Settings on 13 September. Its test still looked for the keys
+disclosure on the overview, a `phone.settings.close` button and a
+`TOTAL LEVEL 15` label; three runs in a row failed before any workout was
+sent, each one screen further along. The loop UI test on master already used
+the new identifiers, so the drift was visible in the repository all along.
+
+**What to do.** Treat the acceptance runner as part of any Settings or Skills
+screen change: run it, or at least grep its identifiers against the app, in
+the same PR. When it fails at setup, read which control it could not find
+and compare with `IronroadNativeReviewTests`, which walks every Settings page.
+Do not run `scripts/qa-teardown.sh` while the runner is up: it killed the
+runner's own server and the run with it.
+
 ### A Simulator push shows nothing until the app has asked for permission
 *2026-09-14*
 
