@@ -30,6 +30,27 @@ struct CalibrationRunnerTests {
         #expect(generalist.checkpoints[0].intensityBaseXP > generalist.checkpoints[0].unmodifiedBaseXP)
         #expect(generalist.checkpoints.map(\.name) == ["workout-1", "workout-3", "workout-10", "day-7", "day-28", "day-84", "day-1825", "day-3650"])
     }
+
+    @Test func fiveYearPZeroWithoutGearMatchesLiteralCalibrationTable() throws {
+        let m = try manifest()
+        let runner = CalibrationRunner(manifest: m, repositoryRoot: root)
+        let literals: [(base: Double, xp: Double, level: Int)] = [
+            (5, 36_953.47287900394, 39),
+            (10, 73_906.94575800787, 46),
+            (25, 184_767.36439502114, 56),
+            (50, 369_534.7287900423, 63),
+            (250, 1_847_673.6439502037, 79)
+        ]
+        for expected in literals {
+            let candidate = CalibrationCandidate(id: "literal-base-\(expected.base)", base: expected.base,
+                residualCoefficient: 0, density: 0, items: [], control: nil)
+            let career = try runner.runCareer(candidate: candidate, schedule: m.schedules[0], seed: 0)
+            let checkpoint = try #require(career.checkpoints.first { $0.name == "day-1825" })
+            let chest = try #require(checkpoint.skills.first { $0.skill == "chest" })
+            #expect(abs(chest.xp - expected.xp) < 1e-7)
+            #expect(chest.level == expected.level)
+        }
+    }
     @Test func dropCannotBoostItsOwnWorkout() throws {
         let m = try manifest()
         let runner = CalibrationRunner(manifest: m, repositoryRoot: root, unitDraw: { _, _, _ in 0 })
