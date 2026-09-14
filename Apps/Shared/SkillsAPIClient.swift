@@ -318,6 +318,27 @@ struct SkillsAPIClient: Sendable {
         return try outcome.validated()
     }
 
+    /// `POST /awards/derived`: one on-device award, sent with the exact
+    /// bytes the phone queued. A retry after a lost response is therefore
+    /// the same request and answers `"duplicate": true`, never a second
+    /// session; the route's `409` means the id already exists with a
+    /// different body and surfaces here as `.conflict`.
+    func submitDerivedAward(body: Data) async throws -> DerivedAwardReceiptPayload {
+        guard let appWriteKey,
+              !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw SkillsAPIError.writeNotConfigured }
+        var request = URLRequest(
+            url: baseURL.appendingPathComponent("awards").appendingPathComponent("derived")
+        )
+        request.httpMethod = "POST"
+        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 15
+        request.httpBody = body
+        return try await sendAPI(request, as: DerivedAwardReceiptPayload.self)
+    }
+
     private func get<Value: Decodable & Sendable>(
         _ url: URL,
         as type: Value.Type
