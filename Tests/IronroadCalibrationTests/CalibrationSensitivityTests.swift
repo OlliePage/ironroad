@@ -16,6 +16,35 @@ struct CalibrationSensitivityTests {
         let four = try #require(panels.first { $0.scenario == "pb0.1-gear1.0-categories4" })
         #expect(once.values["earnedXP"] == four.values["earnedXP"])
         #expect(try #require(once.values["bonusXP"]) > 0)
+        #expect(try #require(once.values["chanceWithBonus"]) > #require(once.values["chanceWithoutBonus"]))
         #expect(panels.contains { $0.panel == "modality" && $0.scenario == "walking-level1" })
+    }
+
+    @Test func registeredBarbellPersonalRecordChanceIgnoresGearPAndBonus() throws {
+        // Use a lighter reference to keep the actual control below its chance
+        // cap, where an incorrect P/gear/bonus input changes the probability.
+        let loaded = try CalibrationManifest.load(from: root.appendingPathComponent("qa/calibration/equipment-xp-v1.json"))
+        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(loaded)) as? [String: Any])
+        var reference = try #require(object["qualityReference"] as? [String: Any])
+        reference["weight"] = 8
+        object["qualityReference"] = reference
+        let manifest = try JSONDecoder().decode(CalibrationManifest.self, from: JSONSerialization.data(withJSONObject: object))
+        let control = try #require(manifest.candidates().first { $0.id == "registered-v2-barbell" })
+        let panels = try CalibrationSensitivities.run(manifest: manifest, candidate: control, repositoryRoot: root)
+            .filter { $0.panel == "synthetic-personal-record" }
+        let baseline = try #require(panels.first { $0.scenario == "pb0.0-gear1.0-categories1" })
+        let originalChance = try #require(baseline.values["chanceWithoutBonus"])
+        let originalQuality = try #require(baseline.values["qualityWithoutBonus"])
+        #expect(originalChance > 0 && originalChance < 0.25)
+        for panel in panels {
+            #expect(panel.values["chanceWithoutBonus"] == originalChance)
+            #expect(panel.values["chanceWithBonus"] == originalChance)
+            #expect(panel.values["expectedWinsWithoutBonus"] == panel.values["expectedWinsWithBonus"])
+            #expect(panel.values["qualityWithoutBonus"] == originalQuality)
+            #expect(panel.values["qualityWithBonus"] == originalQuality)
+        }
+        let gearedRecord = try #require(panels.first { $0.scenario == "pb0.1-gear8.0-categories1" })
+        #expect(try #require(gearedRecord.values["earnedXP"]) > #require(baseline.values["earnedXP"]))
+        #expect(try #require(gearedRecord.values["bonusXP"]) > 0)
     }
 }

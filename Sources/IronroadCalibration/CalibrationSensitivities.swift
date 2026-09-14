@@ -80,15 +80,19 @@ public enum CalibrationSensitivities {
             let earned = sum(score.progressionBeforeEnergy.xpBySkill)
             for fraction in m.sensitivities.pbFractions { for categories in [1, 4] {
                 let bonus = earned * fraction
-                let excluding = try opportunity(earned)
-                let including = try opportunity(earned + bonus)
+                let actualBarbell = c.control == "registered-v2-barbell"
+                let qualityWithoutBonus = actualBarbell ? sum(score.unmodified.xpBySkill) : earned
+                let qualityWithBonus = actualBarbell ? qualityWithoutBonus : earned + bonus
+                let excluding = try opportunity(qualityWithoutBonus)
+                let including = try opportunity(qualityWithBonus)
                 let forge = try Kinetics.forge(xp: earned + bonus, bankedUnits: 0)
                 panels.append(.init(candidateID: c.id, panel: "synthetic-personal-record", scenario: "pb\(fraction)-gear\(gear)-categories\(categories)",
                     values: ["earnedXP": earned + bonus, "baseEarnedXP": earned, "bonusXP": bonus, "recordCategories": Double(categories),
-                        "gearFactor": gear, "level": Double(level), "qualityWithoutBonus": earned, "qualityWithBonus": earned + bonus,
+                        "gearFactor": gear, "level": Double(level), "qualityWithoutBonus": qualityWithoutBonus, "qualityWithBonus": qualityWithBonus,
                         "expectedWinsWithoutBonus": excluding.expected, "expectedWinsWithBonus": including.expected,
                         "chanceWithoutBonus": excluding.any, "chanceWithBonus": including.any, "kinetics": Double(forge.forged)],
-                    note: "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled."))
+                    note: "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled."
+                        + (actualBarbell ? " The registered Barbell control retains its unmodified-XP drop basis, excluding gear, P and the hypothetical record bonus." : "")))
             } }
         }
         for level in [1, 30] {
