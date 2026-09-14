@@ -472,6 +472,28 @@ struct ScoringReplayAgreementTests {
         #expect(set.repetitions == nil)
         #expect(set.durationSeconds == 51)
         #expect(set.isScored)
+
+        // Task-review finding: the guard that keeps a hold out of a v1/v2
+        // ingest's stored input has no test that fails if it is deleted. Pin
+        // the mirror image here — under v3 the `duration` exercise and its
+        // core attribution ARE stored, so a v3 workout's replay input really
+        // does carry the hold rather than reconstructing it from nothing.
+        let (json, attributionCount) = try await database.writer.read { db in
+            (try #require(try String.fetchOne(db, sql: "SELECT input_json FROM workout_scoring_input WHERE workout_id = 'hold'")),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_exercise_attribution WHERE workout_id = 'hold'") ?? 0)
+        }
+        let input = try JSONDecoder().decode(WorkoutScoringInput.self, from: Data(json.utf8))
+        #expect(input.exercises.count == 1)
+        let exercise = try #require(input.exercises.first)
+        #expect(exercise.exerciseType == "duration")
+        #expect(exercise.sets.count == 1)
+        #expect(exercise.sets.first?.effectiveLoadAtIngest == 80)
+        #expect(attributionCount == 1)
+        let attribution = try await database.writer.read { db in
+            try Row.fetchOne(db, sql: "SELECT skill, share FROM workout_exercise_attribution WHERE workout_id = 'hold'")
+        }
+        #expect(attribution?["skill"] as String? == "core")
+        #expect(attribution?["share"] as Double? == 1)
     }
 
     @Test("A hold ingested under version 2 scores nothing and replays unchanged")
@@ -491,6 +513,21 @@ struct ScoringReplayAgreementTests {
         let set = try #require(detail.exercises.first?.sets.first)
         #expect(!set.isScored)
         #expect(set.message == IngestCopy.timedOrMeasuredNotScored.message)
+
+        // Task-review finding: without the `.timed where ... == nil: return
+        // nil` guard in `makeScoringInput`, a v2 ingest would still store the
+        // `duration` exercise (and an attribution row for it) even though it
+        // scores nothing — stored-state divergence on a stamped v2 workout,
+        // which decision 5 forbids. Neither the XP/message assertions above
+        // nor `expectSame` can see that: both stay green with the guard
+        // deleted. Assert directly on the stored input and attribution rows.
+        let (json, attributionCount) = try await database.writer.read { db in
+            (try #require(try String.fetchOne(db, sql: "SELECT input_json FROM workout_scoring_input WHERE workout_id = 'hold-v2'")),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_exercise_attribution WHERE workout_id = 'hold-v2'") ?? 0)
+        }
+        let input = try JSONDecoder().decode(WorkoutScoringInput.self, from: Data(json.utf8))
+        #expect(input.exercises.isEmpty)
+        #expect(attributionCount == 0)
     }
 
     @Test("A named rescore to v3 changes nothing until a re-ingest fetches the hold again")
