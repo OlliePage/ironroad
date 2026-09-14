@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-13",
+    "asOf": "2026-09-14",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -5143,6 +5143,73 @@
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
       "updated": "2026-09-10"
+    },
+    {
+      "id": "it-random-events",
+      "area": "items",
+      "title": "Random events",
+      "status": "branch",
+      "size": "M",
+      "summary": "OSRS-style random events: a visitor themed on one skill or a skill group sets a challenge whose target is read from the player's real level in that skill, judged automatically from later traces and paid in a graded lamp with a chance of the visitor's own cosmetic. The pure rules, ladders and copy live in IronroadCore; the server issue/judge path, on-device Health judging and the phone card are their own nodes.",
+      "depends": [
+        "it-quests",
+        "pr-skills"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/RandomEvents.swift",
+        "Tests/IronroadCoreTests/RandomEventsTests.swift",
+        "docs/product/2026-09-14-random-events.md"
+      ],
+      "updated": "2026-09-14",
+      "branch": "claude/friendly-cray-l2x0um"
+    },
+    {
+      "id": "it-random-events-server",
+      "area": "items",
+      "title": "Random events on the server",
+      "status": "designed",
+      "size": "M",
+      "summary": "A random_event table and store; the arrival draw after each scored Hevy workout and each derived award, one live visit at a time with a five-day gap; the two lifting visitors judged beside the clue-scroll judge inside the score commit; the lamp and cosmetic granted through session_drop; an arrival push through the outbox; GET /events. Health visitors stay off until it-random-events-health.",
+      "depends": [
+        "it-random-events",
+        "nt-outcomes"
+      ],
+      "evidence": [
+        "docs/product/2026-09-14-random-events.md"
+      ],
+      "updated": "2026-09-14"
+    },
+    {
+      "id": "it-random-events-health",
+      "area": "items",
+      "title": "Health visitors judged on the phone",
+      "status": "designed",
+      "size": "M",
+      "summary": "The Floating Llama, Roadwarden, Stoker and Willow judged on device from a Health workout's distance and duration or a mindful session's minutes, with completion submitted as an attested claim in the derived-award shape; raw Health data never leaves the phone. Switches the deviceHealth path on in the server's generator context.",
+      "depends": [
+        "it-random-events-server",
+        "pr-cardio",
+        "pr-flex-prayer"
+      ],
+      "evidence": [
+        "docs/product/2026-09-14-random-events.md"
+      ],
+      "updated": "2026-09-14"
+    },
+    {
+      "id": "it-random-events-ui",
+      "area": "items",
+      "title": "The visitor card",
+      "status": "designed",
+      "size": "M",
+      "summary": "The live visitor on the phone: arrival line, challenge, countable progress, the offered lamp grade and cosmetic, days before it leaves, and the completed visit's casket; a Watch glance of the same. Whether it sits above the open clue scroll on Quests is this node's decision.",
+      "depends": [
+        "it-random-events-server"
+      ],
+      "evidence": [
+        "docs/product/2026-09-14-random-events.md"
+      ],
+      "updated": "2026-09-14"
     },
     {
       "id": "fi-progression-loot-sources",
