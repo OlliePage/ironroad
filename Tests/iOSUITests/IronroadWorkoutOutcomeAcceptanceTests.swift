@@ -43,7 +43,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
     func testRealWorkoutSkipAndStoredLevelActionReachStats() async throws {
         button("phone.navigation.skills").tap()
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 10),
                       "The disposable server's initial Stats must load before the workout arrives.")
         let bottomRailY = button("phone.navigation.home").frame.minY
 
@@ -60,7 +60,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let gains = (outcome.progression?.skills ?? outcome.skillAwards)
             .filter { $0.levelAfter > $0.levelBefore }
         let raised = gains.count
-        XCTAssertGreaterThan(raised, 1, "This captured workout must exercise several level-up pages.")
+        XCTAssertGreaterThan(raised, 1, "This captured workout must exercise several level-up banners.")
         let finalLevelMessages = gains.map { "Your \($0.skill.capitalized) level is now \($0.levelAfter)." }
 
         // The shared shell discovers the workout on scene activation and its
@@ -111,27 +111,18 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         }
 
         // These are the actual stored increases, not a client-generated XP
-        // fixture. Continue must advance one stat before Skip reveals all facts.
+        // fixture. Since 14 September the complete receipt follows the forge
+        // directly: no paged dialog, no level-count headline, a Fitness tile.
         let dialog = element("phone.outcome.level-up.dialog")
-        XCTAssertTrue(dialog.waitForExistence(timeout: 5))
-        let page = element("phone.outcome.level-up.page")
-        XCTAssertEqual(page.label, "Level-up 1 of \(raised)")
-        let next = button("phone.outcome.level-up.continue")
-        XCTAssertTrue(next.isHittable)
         let action = button("phone.outcome.action")
-        XCTAssertFalse(action.exists, "The detailed receipt follows the celebration.")
-        capture("Canonical parchment level-up before Continue")
-        next.tap()
-        XCTAssertTrue(dialog.exists)
-        XCTAssertEqual(page.label, "Level-up 2 of \(raised)")
-        XCTAssertTrue(next.isHittable)
-        capture("Continue advanced to the next raised stat")
-
-        let skip = button("phone.outcome.skip")
-        guard skip.isHittable else { throw AcceptanceFailure.skipWasNotReachable }
-        skip.tap()
-        guard action.exists else { throw AcceptanceFailure.skipDidNotRevealFacts }
-        XCTAssertFalse(dialog.exists)
+        XCTAssertTrue(action.waitForExistence(timeout: 5), "The detailed receipt must follow the forge directly.")
+        XCTAssertFalse(dialog.exists, "The paged level-up dialog was removed.")
+        XCTAssertFalse(button("phone.outcome.level-up.continue").exists)
+        XCTAssertFalse(button("phone.outcome.skip").exists, "A raised-level receipt opens complete.")
+        XCTAssertFalse(app.staticTexts[outcome.presentation.title].exists,
+                       "The stored level-count headline must not appear on the receipt.")
+        XCTAssertTrue(element("phone.outcome.fitness-level").exists)
+        capture("Complete canonical receipt with the Fitness tile")
 
         let display = app.frame
         func actionIsVisible() -> Bool {
@@ -151,7 +142,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         XCTAssertTrue(element("phone.root").exists)
         XCTAssertTrue(element("phone.shell.overlay").exists, "View levels must preserve or open the Stats panel.")
         XCTAssertTrue(stats.isHittable, "The stored View levels action must open the Stats destination.")
-        XCTAssertTrue(app.staticTexts["TOTAL LEVEL \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["Total level: \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
                       "Stats must display the terminal outcome's total level.")
         capture("Stored level action opened current Stats")
         try await waitForSeenReceipt(eventID: outcome.id)
@@ -179,12 +170,10 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         viewResult.tap()
         let reopenedResult = element("phone.outcome.detail")
         XCTAssertTrue(reopenedResult.waitForExistence(timeout: 5))
-        XCTAssertTrue(dialog.waitForExistence(timeout: 5),
+        XCTAssertTrue(element("phone.outcome.fitness-level").waitForExistence(timeout: 5),
                       "Saved workout detail must open its known canonical receipt, including after it was seen.")
-        XCTAssertEqual(page.label, "Level-up 1 of \(raised)")
-        XCTAssertTrue(skip.isHittable)
-        skip.tap()
         XCTAssertFalse(dialog.exists)
+        XCTAssertFalse(app.staticTexts[outcome.presentation.title].exists)
         XCTAssertTrue(reopenedResult.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS %@ AND label CONTAINS %@", "TOTAL LEVEL",
             "\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)")).firstMatch.exists)
@@ -242,7 +231,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         capture("Removed workout leaves the Adventure Log")
         dismissForegroundBanners()
         button("phone.navigation.skills").tap()
-        XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 15))
         capture("Removal corrects the live Skills total")
 
         var request = URLRequest(url: endpoint("/workouts/" + configuration.workoutID))
@@ -362,7 +351,9 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         capture("Manual weight confirmed by the real server")
         button("phone.panel.back").tap()
         XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
-        button("phone.settings.close").tap()
+        // The overview has no close button: its own tab dismisses the panel.
+        button("phone.navigation.settings").tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
         button("phone.navigation.skills").tap()
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))
     }
@@ -416,7 +407,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         action.tap()
         XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
         XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["TOTAL LEVEL 15"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 10))
         capture("Correction opened current Stats after deletion")
         try await waitForSeenReceipt(eventID: correction.id)
     }
@@ -427,7 +418,16 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
         settings.tap()
-        let screen = element("phone.settings.screen")
+        let overview = element("phone.settings.screen")
+        guard overview.waitForExistence(timeout: 5) else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        // The grouped Settings overview (13 September) keeps the connection
+        // form on its own page; Save there closes the whole panel.
+        let connection = button("phone.settings.connection")
+        try revealConnectionControl(connection, in: overview)
+        connection.tap()
+        let screen = element("phone.settings.connection.screen")
         guard screen.waitForExistence(timeout: 5) else {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
@@ -435,20 +435,23 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         // existing UI smoke test. Only disposable local credentials are used;
         // keep the runner log private and suppress Settings attachments.
         let disclosure = button("phone.settings.keys-disclosure")
-        try revealConnectionControl(disclosure)
+        try revealConnectionControl(disclosure, in: screen)
         disclosure.tap()
         let code = app.textFields["phone.settings.setup-code"].firstMatch
-        try revealConnectionControl(code)
+        try revealConnectionControl(code, in: screen)
         code.tap()
         code.typeText(configuration.setupCode + "\n")
         let server = app.textFields["phone.settings.server-url"].firstMatch
-        try revealConnectionControl(server, scrollUp: false)
+        try revealConnectionControl(server, in: screen, scrollUp: false)
         let exactURL = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", configuration.baseURL.absoluteString), object: server)
         guard XCTWaiter.wait(for: [exactURL], timeout: 5) == .completed else {
             throw AcceptanceFailure.setupCodeDidNotFillExpectedServer
         }
-        button("phone.settings.save").tap()
+        // The Form only materialises visible rows; Save is its last section.
+        let save = button("phone.settings.save")
+        try revealConnectionControl(save, in: screen)
+        save.tap()
         // The shell retains visited Settings offscreen; successful dismissal
         // removes the overlay and makes that retained screen untappable.
         guard element("phone.shell.overlay").waitForNonExistence(timeout: 5),
@@ -458,8 +461,7 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         isConfiguringConnection = false
     }
 
-    private func revealConnectionControl(_ control: XCUIElement, scrollUp: Bool = true) throws {
-        let form = element("phone.settings.screen")
+    private func revealConnectionControl(_ control: XCUIElement, in form: XCUIElement, scrollUp: Bool = true) throws {
         for _ in 0..<10 where !control.exists || !control.isHittable {
             let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.80 : 0.45))
             let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.45 : 0.80))

@@ -347,9 +347,13 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             deliveryCreationEnabled: deliveryCreationEnabled && preferences.levelUps,
             deliveryIDGenerator: deliveryIDGenerator, apnsIDGenerator: apnsIDGenerator, in: db, for: user)
 
-        // Per-skill notices replace the aggregate only when level-ups are
-        // selected. Otherwise preserve the existing summary/reward preferences.
-        if levelNotices.isEmpty || !preferences.levelUps || ((forged?.forged ?? 0) > 0 && preferences.workoutSummaries), deliveryCreationEnabled, presented.isPushEligible {
+        // Per-subject notices replace the aggregate whenever level-ups are
+        // selected. The aggregate counts levels ("46 levels gained!"), which
+        // Ollie rejected as noise on 14 September, so a forged Kinetics
+        // balance no longer reinstates it beside the congratulations; the
+        // forge is still celebrated when the result opens. Otherwise preserve
+        // the existing summary/reward preferences.
+        if levelNotices.isEmpty || !preferences.levelUps, deliveryCreationEnabled, presented.isPushEligible {
             // Only this user's own registered devices: a push about one
             // account's workout must never reach another account's phone.
             let registrations = try Row.fetchAll(

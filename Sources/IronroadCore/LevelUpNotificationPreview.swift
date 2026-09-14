@@ -1,13 +1,85 @@
 import CoreFoundation
 import Foundation
 
+/// What a level-up congratulations is about: one of the fifteen skills, or the
+/// derived Fitness (combat) level. Fitness is a headline computed from the
+/// skill levels (`HeadlineNumbers.fitnessLevel`); it never has XP of its own.
+public enum LevelUpSubject: Sendable, Equatable, Hashable, Codable {
+    case skill(Skill)
+    case fitness
+
+    /// Stats order for the fifteen skills, then Fitness. Notices, pushes and
+    /// in-app cards all present in this order.
+    public static let allCases: [LevelUpSubject] = Skill.allCases.map { .skill($0) } + [.fitness]
+
+    /// Stable wire and storage token: the skill's raw value, or `fitness`.
+    public var rawValue: String {
+        switch self {
+        case .skill(let skill): skill.rawValue
+        case .fitness: "fitness"
+        }
+    }
+
+    public init?(rawValue: String) {
+        if rawValue == "fitness" {
+            self = .fitness
+        } else if let skill = Skill(rawValue: rawValue) {
+            self = .skill(skill)
+        } else {
+            return nil
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .skill(let skill): skill.displayName
+        case .fitness: "Fitness"
+        }
+    }
+
+    public var iconToken: WorkoutOutcomeIconToken {
+        switch self {
+        case .skill(let skill): .skill(skill)
+        case .fitness: .fitness
+        }
+    }
+
+    public init?(iconToken: WorkoutOutcomeIconToken) {
+        switch iconToken {
+        case .skill(let skill): self = .skill(skill)
+        case .fitness: self = .fitness
+        case .adventureLog: return nil
+        }
+    }
+
+    /// The skill, when the subject is one; nil for Fitness.
+    public var skill: Skill? {
+        if case .skill(let skill) = self { return skill }
+        return nil
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
+        guard let subject = LevelUpSubject(rawValue: raw) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown level-up subject '\(raw)'.")
+        }
+        self = subject
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
 /// Bounded artwork and one final-level notification. `eventID` routes to the
-/// canonical workout; `notificationID` distinguishes its per-skill messages.
+/// canonical workout; `notificationID` distinguishes its per-subject messages.
 /// The final level is a frozen preview, never a Stats update or seen receipt.
 public struct LevelUpNotificationPreview: Sendable, Equatable {
     public let eventID: String
     public let notificationID: String
-    public let skill: Skill
+    public let subject: LevelUpSubject
     public let finalLevel: Int
     public let title: String
     public let body: String
@@ -28,9 +100,9 @@ public struct LevelUpNotificationPreview: Sendable, Equatable {
               categoryIdentifier == WorkoutOutcomeCategoryIdentifier.levelUp.rawValue,
               let rawIcon = userInfo["icon_token"] as? String,
               let icon = try? WorkoutOutcomeIconToken(rawValue: rawIcon),
-              case .skill(let skill) = icon,
+              let subject = LevelUpSubject(iconToken: icon),
               let notificationID = userInfo["notification_id"] as? String,
-              notificationID == LevelUpNotificationContent.identifier(eventID: eventID, skill: skill),
+              notificationID == LevelUpNotificationContent.identifier(eventID: eventID, subject: subject),
               let finalLevel = integer(userInfo["final_level"], in: LevelCurve.minimumLevel...LevelCurve.maximumLevel),
               !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
@@ -42,7 +114,7 @@ public struct LevelUpNotificationPreview: Sendable, Equatable {
         }
         // Keep provided copy verbatim, including older frozen wording. The
         // explicit version/identity distinguish it from a legacy aggregate.
-        return Self(eventID: eventID, notificationID: notificationID, skill: skill,
+        return Self(eventID: eventID, notificationID: notificationID, subject: subject,
                     finalLevel: finalLevel, title: title, body: body)
     }
 

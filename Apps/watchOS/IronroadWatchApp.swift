@@ -60,7 +60,7 @@ struct IronroadWatchApp: App {
                         if screen == "notification", let preview = WatchMasterProof.notificationPreview {
                             ScrollView { WatchLevelUpNotificationCard(preview: preview) }
                         } else if screen == "levelup" {
-                            ScrollView { WatchLevelUpDialog(gain: .init(skill: .chest, before: 29, after: 30,
+                            ScrollView { WatchLevelUpDialog(gain: .init(subject: .skill(.chest), before: 29, after: 30,
                                 congratulations: "Congratulations!", newLevel: "Your Chest level is now 30.")) }
                         } else if screen == "forge" {
                             ScrollView { KineticsRewardView(receipt: try! Kinetics.forge(xp: 26_000, bankedUnits: 0), animate: true) }

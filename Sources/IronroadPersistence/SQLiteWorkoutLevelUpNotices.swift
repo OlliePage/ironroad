@@ -5,6 +5,7 @@ import IronroadServer
 
 /// Called only from the terminal workout writer, after its canonical facts and
 /// receipt exist, within that same transaction. No later retry reprices copy.
+/// The `skill` column holds the notice subject: a skill, or `fitness`.
 func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], finalizedAt: Date,
                                 deliveryCreationEnabled: Bool,
                                 deliveryIDGenerator: @Sendable () -> String,
@@ -19,12 +20,12 @@ func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], finali
     for notice in notices {
         let presentation = try WorkoutOutcomePresentationPayload(contentVersion: LevelUpNotificationContent.contentVersion,
             category: .levelUp, categoryIdentifier: .levelUp, title: notice.title, body: notice.body,
-            iconToken: .skill(notice.skill), actionIdentifier: .viewLevels, actionTitle: "View levels",
+            iconToken: notice.subject.iconToken, actionIdentifier: .viewLevels, actionTitle: "View levels",
             route: .workoutOutcome).validated()
         try db.execute(sql: """
             INSERT INTO workout_level_up_notice (user_id, notification_id, event_id, skill,
                 final_level, content_version, presentation_json) VALUES (?, ?, ?, ?, ?, ?, ?)
-            """, arguments: [user.rawValue, notice.notificationID, notice.eventID, notice.skill.rawValue,
+            """, arguments: [user.rawValue, notice.notificationID, notice.eventID, notice.subject.rawValue,
                               notice.finalLevel, presentation.contentVersion,
                               String(decoding: try encoder.encode(presentation), as: UTF8.self)])
         for registration in registrations {
@@ -62,7 +63,7 @@ func readStoredWorkoutLevelUpNotice(eventID: String, notificationID: String, for
         guard presentation.contentVersion == (row["content_version"] as Int),
               let notice = LevelUpNotificationPreview.parse(userInfo: metadata, title: presentation.title,
                   body: presentation.body, categoryIdentifier: presentation.categoryIdentifier.rawValue),
-              notice.skill.rawValue == (row["skill"] as String) else { throw PushContractError.unavailable }
+              notice.subject.rawValue == (row["skill"] as String) else { throw PushContractError.unavailable }
         return (notice, presentation)
     } catch { throw PushContractError.unavailable }
 }

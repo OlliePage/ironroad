@@ -57,7 +57,8 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                 JOIN workout_level_up_notice notice ON notice.notification_id = delivery.notification_id
                     AND notice.event_id = delivery.event_id AND notice.user_id = delivery.user_id
                 """ : ""
-            let skillCases = Skill.allCases.enumerated().map { "WHEN '\($0.element.rawValue)' THEN \($0.offset)" }.joined(separator: " ")
+            // Stats order for the skills, then the Fitness headline last.
+            let skillCases = LevelUpSubject.allCases.enumerated().map { "WHEN '\($0.element.rawValue)' THEN \($0.offset)" }.joined(separator: " ")
             let noticeOrder = kind == .levelUp ? """
                 delivery.event_id ASC, CASE notice.skill \(skillCases) END ASC,
                 delivery.installation_id ASC, delivery.platform ASC,

@@ -1,0 +1,49 @@
+{
+  "migration": "v38-fitness-level-notices",
+  "sourceCopy": {
+    "path": "/private/tmp/ironroad-production-readiness-imcc4_z5/database-nknxh3fn/verified.sqlite",
+    "provenance": "stable, checksum-verified copy of the serving Machine 7811d23eb2e278 /data triplet taken 2026-09-13T09:55Z by the phone-feedback release session (receipt.json beside it)",
+    "sha256": "e9a0e423f15df8fe0e60a3e4bfbd81cee0704e8e642fc84d57e76e2b8f846674",
+    "migrationsBefore": 31,
+    "lastBefore": "v37-kinetics-forge"
+  },
+  "rehearsalCopy": {
+    "path": "/private/tmp/claude-501/-Users-ollie-Developer-ironroad/cfe609f5-24ab-4823-8471-a7ae3b07f5da/scratchpad/rehearsal/v38.rehearsal.sqlite",
+    "madeWith": "scripts/verify-sqlite-backup.sh"
+  },
+  "runtime": {
+    "image": "ironroad:v38-rehearsal built from the branch Dockerfile (swift:6.2.4-jammy pinned digests)",
+    "imageId": "sha256:8f734f56dc8d09f2c7337cd783580c91eba80cb6f13f15dc0614d64146f31323",
+    "arch": "arm64",
+    "sqlite": "3.37.2-2ubuntu0.7 (jammy libsqlite3-0)",
+    "user": "10001:10001",
+    "network": "none",
+    "env": "PUSH_ENABLED=false, IRONROAD_IMPORT_INTERVAL_SECONDS=0, placeholder credentials, ALLOW_WEAK_WEBHOOK_SECRET=1"
+  },
+  "firstBoot": {
+    "exit": 0,
+    "log": "Listening; Shut down cleanly",
+    "ledgerAfter": 32,
+    "lastAfter": "v38-fitness-level-notices"
+  },
+  "checks": {
+    "integrity_check": "ok",
+    "foreign_key_check": "empty",
+    "workout_level_up_notice": "22 rows identical to before",
+    "level_up_push_delivery": "26 rows identical to before",
+    "push_delivery": "2 rows identical to before",
+    "xp_event": "19 rows, sum 61375.90974027989 unchanged",
+    "schemaObjects": "157 before and after, same names and types",
+    "noticeSubjectCheck": "skill IN (15 skills, 'fitness')",
+    "deliveryForeignKey": "level_up_push_delivery -> workout_level_up_notice (user_id, event_id, notification_id) RESTRICT/RESTRICT",
+    "trigger": "prevent_pending_workout_level_up_notice_insert present"
+  },
+  "secondBoot": {
+    "exit": 0,
+    "errors": 0,
+    "ledger": "32 migrations, last v38-fitness-level-notices",
+    "notices": "identical"
+  },
+  "migratedCopySha256": "a203e53f779cb5fb751a6f6ff1a288a0de310f10a42245c2f054f8c16f2a90a9",
+  "at": "2026-09-14T21:56Z"
+}

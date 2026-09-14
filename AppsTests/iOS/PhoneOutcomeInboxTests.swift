@@ -1038,9 +1038,9 @@ struct PhoneOutcomeInboxTests {
                 Issue.record("Expected the same noncanonical connection fallback")
                 return
             }
-            #expect(envelope?.levelUpPreview?.skill == skill)
+            #expect(envelope?.levelUpPreview?.subject == .skill(skill))
             #expect(envelope?.levelUpPreview?.eventID == eventID)
-            #expect(store.envelope(for: eventID)?.levelUpPreview?.skill == skill)
+            #expect(store.envelope(for: eventID)?.levelUpPreview?.subject == .skill(skill))
             #expect(inbox.presentedDetail?.item == nil)
             #expect(inbox.outcomes.isEmpty)
             #expect(inbox.unseenCount == 0)

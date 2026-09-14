@@ -377,11 +377,12 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`:
 29. `v35-workout-import-recovery`
 30. `v36-per-skill-level-up-notifications`
 31. `v37-kinetics-forge`
+32. `v38-fitness-level-notices`
 
 The registration order follows already shipped migrations and foreign-key
 dependencies, rather than sorting reserved numbers. S1 owns v23/v24/v34, S2
 owns v25, scroll rules owns v29, W1 owns v33 and import recovery owns v35;
-per-skill notifications owns v36, Kinetics forging owns v37, and unstarted F1 account work starts at v38. Kinetics records its activation instant without backfilling historical workouts.
+per-skill notifications owns v36, Kinetics forging owns v37, Fitness level notices own v38, and unstarted F1 account work starts at v39. Kinetics records its activation instant without backfilling historical workouts.
 The additive v33 column
 `recovery_energy_xp_outcome.finalization_policy` defaults existing rows to
 `energyEvidence`; it changes no XP, challenge, deadline, receipt or presentation.
@@ -407,6 +408,13 @@ preserved. The v24 correction inbox and v25 body-mass audit foreign keys follow
 v34's projection-table rebuild. Migration alone never performs a rescore.
 The v35 import ledger retains the one-time bootstrap decision and durable
 source queue across restart.
+The v38 rebuild of `workout_level_up_notice` (copy, drop, rename, as v9 did)
+widens the notice subject column so it accepts `fitness` beside the fifteen
+skills; every existing notice and `level_up_push_delivery` row is copied
+unchanged, the delivery foreign key follows the rename, the insert trigger is
+recreated, and it registers with deferred foreign-key checks so the whole
+database is checked once the rename completes. It creates no notice and changes
+no XP, level, receipt or delivery identity.
 
 Recoverable histories now materialize nightly decay through the same dated
 scoring fold as replay. Earlier partial-day rows can be reconciled as time

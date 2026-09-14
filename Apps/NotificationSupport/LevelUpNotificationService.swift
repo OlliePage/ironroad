@@ -37,7 +37,7 @@ final class LevelUpNotificationDelivery {
     private let attachmentMaker: AttachmentMaker
     private var pending: Pending?
 
-    init(attachmentMaker: @escaping AttachmentMaker = { try LevelUpNotificationThumbnail.make(skill: $0.skill) }) {
+    init(attachmentMaker: @escaping AttachmentMaker = { try LevelUpNotificationThumbnail.make(subject: $0.subject) }) {
         self.attachmentMaker = attachmentMaker
     }
 
@@ -95,9 +95,9 @@ enum LevelUpNotificationThumbnail {
     static let maximumPixelDimension = 256
     static let maximumPNGBytes = 256 * 1_024
 
-    static func make(skill: Skill, directory: URL = FileManager.default.temporaryDirectory,
-                     imageProvider: (Skill) -> UIImage? = { UIImage(named: $0.assetName) }) throws -> UNNotificationAttachment? {
-        guard let image = imageProvider(skill), image.size.width.isFinite, image.size.height.isFinite,
+    static func make(subject: LevelUpSubject, directory: URL = FileManager.default.temporaryDirectory,
+                     imageProvider: (LevelUpSubject) -> UIImage? = { UIImage(named: $0.assetName) }) throws -> UNNotificationAttachment? {
+        guard let image = imageProvider(subject), image.size.width.isFinite, image.size.height.isFinite,
               image.size.width > 0, image.size.height > 0 else { return nil }
         let side = CGFloat(maximumPixelDimension)
         let format = UIGraphicsImageRendererFormat()
