@@ -170,7 +170,7 @@ static notice board.
   more than one task the shape already holds it; today a visit is one task.
 - **Backdrops, one per visitor.** A mountain shrine for the Floating Llama, an
   open road for the Roadwarden, a furnace room for the Stoker, a quarry face
-  for the Quarryman, a training yard for the Ironbelly, a riverbank for the
+  for the Quarryman, a sparring yard for the Ironbelly, a riverbank for the
   Willow. Six paintings in the game's painterly treatment, owed to the art
   pipeline with the six cosmetics.
 - **Completion.** The board stamps itself done and the casket opens from it,
