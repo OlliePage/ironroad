@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-14",
+    "asOf": "2026-09-15",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -5033,7 +5033,7 @@
       "id": "nt-level-up-feedback",
       "area": "outcomes",
       "title": "Fitness level notices, no level-count summaries",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Built from Ollie's 14 September feedback: the finalizer never creates the aggregate levels-gained push beside per-skill notices (a forged Kinetics balance no longer reinstates it); Fitness is a notice subject (LevelUpSubject, icon token fitness, identity <event>.level.fitness, drained after the skills) fed from the schema-2 current-Stats snapshot with HeadlineNumbers.fitnessLevel; migration v38-fitness-level-notices rebuilds workout_level_up_notice so its subject column accepts fitness, copying every notice and delivery (F1 moves to v39+); the paged phone dialog is deleted, a raised-level receipt opens complete with a FITNESS LEVEL tile and no headline card, tray rows name every final level, and the Watch card, notification scene, phone banner and both extensions render the weapon art. Verified 14 September: package, native, Release and Linux gates, v38 rehearsed on Linux SQLite against the 13 September production copy, and the real-workout phone acceptance. Deployment is separate: server first (v38 live), then make update.",
       "depends": [
@@ -5043,10 +5043,10 @@
       ],
       "evidence": [
         "design/reviews/2026-09-14-level-up-feedback/README.md",
-        "docs/product/2026-09-14-level-up-notification-feedback.md"
+        "docs/product/2026-09-14-level-up-notification-feedback.md",
+        "master 387adc27 (PR #92)"
       ],
-      "updated": "2026-09-15",
-      "branch": "claude/beautiful-babbage-uljkgn"
+      "updated": "2026-09-15"
     },
     {
       "id": "sh-watch-inventory-grid",
