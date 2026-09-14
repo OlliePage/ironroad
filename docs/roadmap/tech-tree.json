@@ -5662,6 +5662,73 @@
         "https://github.com/OlliePage/ironroad/pull/91"
       ],
       "updated": "2026-09-13"
+    },
+    {
+      "id": "it-random-events",
+      "area": "items",
+      "title": "Random events",
+      "status": "branch",
+      "size": "M",
+      "summary": "OSRS-style random events: a visitor themed on one skill or a skill group sets a challenge whose target is read from the player's real level in that skill, judged automatically from later traces and paid in a graded lamp with a chance of the visitor's own cosmetic. The pure rules, ladders and copy live in IronroadCore; the server issue/judge path, on-device Health judging and the phone card are their own nodes.",
+      "depends": [
+        "it-quests",
+        "pr-skills"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/RandomEvents.swift",
+        "Tests/IronroadCoreTests/RandomEventsTests.swift",
+        "docs/product/2026-09-14-random-events.md"
+      ],
+      "updated": "2026-09-14",
+      "branch": "claude/friendly-cray-l2x0um"
+    },
+    {
+      "id": "it-random-events-server",
+      "area": "items",
+      "title": "Random events on the server",
+      "status": "designed",
+      "size": "M",
+      "summary": "A random_event table and store; the arrival draw after each scored Hevy workout and each derived award, one live visit at a time with a five-day gap; the two lifting visitors judged beside the clue-scroll judge inside the score commit; the lamp and cosmetic granted through session_drop; an arrival push through the outbox; GET /events. Health visitors stay off until it-random-events-health.",
+      "depends": [
+        "it-random-events",
+        "nt-outcomes"
+      ],
+      "evidence": [
+        "docs/product/2026-09-14-random-events.md"
+      ],
+      "updated": "2026-09-14"
+    },
+    {
+      "id": "it-random-events-health",
+      "area": "items",
+      "title": "Health visitors judged on the phone",
+      "status": "designed",
+      "size": "M",
+      "summary": "The Floating Llama, Roadwarden, Stoker and Willow judged on device from a Health workout's distance and duration or a mindful session's minutes, with completion submitted as an attested claim in the derived-award shape; raw Health data never leaves the phone. Switches the deviceHealth path on in the server's generator context.",
+      "depends": [
+        "it-random-events-server",
+        "pr-cardio",
+        "pr-flex-prayer"
+      ],
+      "evidence": [
+        "docs/product/2026-09-14-random-events.md"
+      ],
+      "updated": "2026-09-14"
+    },
+    {
+      "id": "it-random-events-ui",
+      "area": "items",
+      "title": "The visitor cutscene and notice board",
+      "status": "designed",
+      "size": "M",
+      "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board.",
+      "depends": [
+        "it-random-events-server"
+      ],
+      "evidence": [
+        "docs/product/2026-09-14-random-events.md"
+      ],
+      "updated": "2026-09-14"
     }
   ],
   "branches": [
