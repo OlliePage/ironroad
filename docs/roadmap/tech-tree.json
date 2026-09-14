@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-13",
+    "asOf": "2026-09-14",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -5023,6 +5023,22 @@
         "https://github.com/OlliePage/ironroad/pull/74"
       ],
       "updated": "2026-09-13"
+    },
+    {
+      "id": "nt-level-up-feedback",
+      "area": "outcomes",
+      "title": "Fitness level notices, no level-count summaries",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie's 14 September feedback: no aggregate levels-gained push or in-app summary card, no paged black level-up dialog, and a Fitness (combat) level congratulations delivered through the same per-skill notice pipeline on push, phone and Watch.",
+      "session": "claude/beautiful-babbage-uljkgn — Removing the aggregate levels-gained push and phone dialog; adding Fitness level congratulations on push, phone and Watch",
+      "depends": [
+        "nt-per-skill-level-up-delivery",
+        "nt-phone-level-up-surfaces",
+        "nt-watch-level-up-surfaces"
+      ],
+      "evidence": [],
+      "updated": "2026-09-14"
     },
     {
       "id": "sh-watch-inventory-grid",
