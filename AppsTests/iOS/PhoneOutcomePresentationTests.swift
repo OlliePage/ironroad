@@ -18,9 +18,13 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         try await settle()
         try await settle()
         let text = try host.renderedText(test: self, name: "canonical-reduced-motion")
+            .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
         XCTAssertFalse(text.contains("4 levels gained!"), "A raised-level receipt has no level-count card: \(text)")
         XCTAssertFalse(text.contains("fitness level"), "A legacy receipt has no snapshot for a Fitness tile: \(text)")
-        XCTAssertTrue(text.contains("chest 1 → 4") && text.contains("triceps 1 → 2"), text)
+        // The stored aggregate body ("Chest 1 → 4 · Triceps 1 → 2") is no
+        // longer rendered; the level tiles carry the same recorded facts.
+        XCTAssertTrue(text.contains("chest level") && text.contains("triceps level"), text)
+        XCTAssertTrue(text.contains("1 → 4") && text.contains("1 → 2"), text)
         XCTAssertTrue(text.contains("497.56"), text)
         XCTAssertTrue(text.contains("374.11"), text)
         XCTAssertTrue(text.contains("123.46"), text)
@@ -166,7 +170,10 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 
     func testNextDetailResetsRevealBeforeItsReceiptCompletes() async throws {
         let first = try phoneOutcomeFixture()
-        let second = try phoneOutcomeFixture(id: phoneEventID(2))
+        // A raised-level receipt now opens complete (14 September), so the
+        // timed reveal that this test watches restart belongs to a no-level
+        // result.
+        let second = try phoneLevelUpFixture(noLevel: true, id: phoneEventID(2))
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [first.id: first, second.id: second])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })

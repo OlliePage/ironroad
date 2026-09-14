@@ -72,6 +72,24 @@ final class LevelUpNotificationContentTests: XCTestCase {
         XCTAssertEqual(controller.preview?.body, content.body)
     }
 
+    func testFitnessNoticeRendersTheWeaponArtInTheExpandedView() async throws {
+        let content = notificationPreviewContent(iconToken: "fitness", finalLevel: 14)
+        let controller = LevelUpNotificationContentController()
+        controller.display(content)
+        let host = try WorkoutViewHost(NotificationControllerHost(controller: controller)
+            .frame(width: 340, height: 300).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(IronroadStyle.background))
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(controller.preview?.subject, .fitness)
+        XCTAssertEqual(controller.preview?.notificationID, phoneEventID(301) + ".level.fitness")
+        XCTAssertEqual(controller.preview?.finalLevel, 14)
+        let text = try host.renderedText(test: self, name: "expanded-notification-fitness-14")
+        XCTAssertTrue(text.contains("congratulations"), text)
+        XCTAssertTrue(text.contains("fitness") && text.contains("14"), text)
+        XCTAssertFalse(text.contains("chest") || text.contains("xp"), text)
+    }
+
     func testAnotherSkillFromSameWorkoutReplacesItsDistinctPreview() async throws {
         let controller = LevelUpNotificationContentController()
         controller.display(notificationPreviewContent())

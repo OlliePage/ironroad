@@ -154,9 +154,12 @@ final class LevelUpNotificationServiceTests: XCTestCase {
 func notificationPreviewContent(iconToken: String = "skill.chest", eventID: String = phoneEventID(301),
                                 finalLevel: Int = 30) -> UNMutableNotificationContent {
     let content = UNMutableNotificationContent()
-    let skillName = String(iconToken.dropFirst("skill.".count))
-    let notice = Skill(rawValue: skillName).flatMap {
-        try? LevelUpNotificationContent.make(eventID: eventID, skill: $0, finalLevel: finalLevel)
+    // A skill token or the Fitness headline's own token; anything else keeps
+    // the plain fallback copy and a raw identity, as an unknown push would.
+    let subject = (try? WorkoutOutcomeIconToken(rawValue: iconToken)).flatMap(LevelUpSubject.init(iconToken:))
+    let skillName = subject?.rawValue ?? String(iconToken.dropFirst("skill.".count))
+    let notice = subject.flatMap {
+        try? LevelUpNotificationContent.make(eventID: eventID, subject: $0, finalLevel: finalLevel)
     }
     content.title = notice?.title ?? "Congratulations!"
     content.body = notice?.body ?? "Your Chest level is now 30."

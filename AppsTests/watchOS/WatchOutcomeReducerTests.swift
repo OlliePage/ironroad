@@ -903,6 +903,33 @@ struct WatchLevelUpMessageTests {
             name: "watch-notification-large-text.png")
     }
 
+    @Test("The Fitness card and notification render the weapon art with the shared copy")
+    func renderFitnessCelebration() throws {
+        let notice = try LevelUpNotificationContent.make(eventID: watchEventID(81), subject: .fitness, finalLevel: 14)
+        let state = WatchLevelUpNotificationState()
+        let content = try watchLevelUpNotificationContent()
+        content.body = notice.body
+        content.userInfo["icon_token"] = "fitness"
+        content.userInfo["notification_id"] = notice.notificationID
+        content.userInfo["final_level"] = 14
+        state.receive(content)
+        let preview = try #require(state.preview)
+        #expect(preview.subject == .fitness)
+        #expect(preview.body == "Your Fitness level is now 14.")
+        var payload = content.userInfo
+        payload["aps"] = ["category": content.categoryIdentifier,
+                          "alert": ["title": content.title, "body": content.body]]
+        #expect(WatchNotificationEnvelope.from(payload)?.fallbackIconToken == .fitness)
+        let gain = WatchLevelUpGain(subject: .fitness, before: 13, after: 14,
+                                    congratulations: notice.title, newLevel: notice.body)
+        for width: CGFloat in [162, 198] {
+            try exportWatchCelebration(WatchLevelUpDialog(gain: gain),
+                width: width, name: "watch-level-up-fitness-\(Int(width)).png")
+            try exportWatchCelebration(WatchLevelUpNotificationCard(preview: preview),
+                width: width, name: "watch-notification-fitness-\(Int(width)).png")
+        }
+    }
+
     @Test("Fallback artwork uses only a strictly validated per-skill notice")
     func fallbackSkillArtworkRequiresValidatedPreview() throws {
         let validPayload = try watchPerSkillPushPayload()
