@@ -208,9 +208,10 @@ wiring, not design.
 ## Relation to existing rules
 
 - **Clue scrolls** stay as they are. A scroll is earned from a session's roll and
-  never expires; a visitor arrives on its own and may leave. Both are quests,
-  both live outside the bag, both pay through the casket. Whether the Quests
-  tab shows a live visitor above the open scroll is the UI node's question.
+  never expires; a visitor arrives on its own and may leave. Both are quests
+  and both pay through the casket. Ollie decided on 2026-09-14 that the scroll
+  lives in the bag and opens from there ([amendment](2026-09-14-clue-scrolls-in-the-bag.md)),
+  so the Quests panel is the visitor's alone.
 - **One open at a time** applies to visitors on their own count, not shared
   with the scroll, so a live scroll never blocks a visit.
 - **Freedom to combine** holds: a visit lamp is an ordinary lamp in the bag,

@@ -26,7 +26,10 @@ pitch, the visitor names). Three follow-up nodes are filed as designed:
 `it-random-events-server`, `it-random-events-health` and `it-random-events-ui`.
 Ollie's presentation steer is recorded in the amendment: an arrival plays like
 a short *Dave the Diver* cutscene, then the visit sits as a static notice board
-on a backdrop themed to the skill.
+on a backdrop themed to the skill. He also decided that **clue scrolls live in
+the bag**, as in OSRS, one slot, opened on tap; the Quests panel becomes the
+visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md);
+`it-quests-ui` is re-briefed by it and nothing on the server changes yet.
 
 **IRONROAD MIGRATION — 2026-09-13.** The project now lives at
 `~/Developer/ironroad`; all 35 checkouts and existing working edits were preserved.
@@ -785,7 +788,9 @@ zero-XP session — it is a session count, not an XP count, so a session that
 earned nothing still counts toward it.
 
 `it-scroll-rules` implements decision 20: one open at a time, in its own
-container outside the bag, with no expiry or perished state. Migration v29
+container outside the bag, with no expiry or perished state. (On 2026-09-14
+Ollie moved the scroll into the bag as an item opened on tap, a phone-side
+change briefed on `it-quests-ui`; the server's container is unchanged so far.) Migration v29
 preserves all existing rows and earned rewards; old incomplete scrolls become
 live again, and accounts above the new cap keep every scroll. It follows the
 already-merged v33 registration so both v22 and W1 databases upgrade. Canonical

@@ -737,7 +737,7 @@ Nothing interlocks. Every item is independently applicable, and if you want to s
 
 Two consequences of that principle:
 
-- **No per-item hold caps.** Nothing caps how many lamps or potions you may hold. The intended bag limit is 28 slots and lamps stack; the current server does not enforce capacity on grants, drops or purchases. Scrolls live outside the bag.
+- **No per-item hold caps.** Nothing caps how many lamps or potions you may hold. The intended bag limit is 28 slots and lamps stack; the current server does not enforce capacity on grants, drops or purchases. A clue scroll is a bag item and takes one slot (Ollie, 2026-09-14; [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)).
 - **No expiry on resources.** A lamp that expires can't be saved for the right moment. Clue scrolls have no expiry either (decision 20).
 
 The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps and potions never touch.
@@ -772,13 +772,13 @@ Drops are opened, not revealed. A session's drop sits unopened on its row until 
 
 **Bag.** 28 slots, like OSRS. Everything you hold lives here: lamps, potions, cosmetic fragments. Lamps stack rather than taking a slot each. Items are used from the bag and nowhere else — spending a lamp means opening the bag, tapping it, and choosing a skill, rather than triggering it from the skill detail screen.
 
-The intended capacity rule is that a full bag blocks new drops and something must be dropped to make room, with nothing held in escrow. This capacity check is not implemented yet; the current server accepts grants, drops and purchases without a bag-capacity limit. Clue scrolls use their own container and never consume a slot.
+The intended capacity rule is that a full bag blocks new drops and something must be dropped to make room, with nothing held in escrow. This capacity check is not implemented yet; the current server accepts grants, drops and purchases without a bag-capacity limit. A clue scroll is an item in the bag like any other and takes one slot; tapping it opens the clue on screen (Ollie, 2026-09-14, as in OSRS).
 
 **Decided (decision 3):** lamps never merge. A stack is distinct lamps applied one at a time; a batch-spend control applies several sequentially under one confirmation.
 
 Tabbed alongside the bag: pets, collection log, quests.
 
-**Quests tab.** Where clue scrolls live, so they never occupy a bag slot. The one open scroll shows its condition and countable progress; scrolls live in their own container, never in the bag; there is no expiry and no perished state (decision 20). Completion is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open.
+**Quests tab.** The random-event visitor's notice board (see *Random events* under *Drops*), and nothing else. The clue scroll lives in the bag and opens from there (Ollie, 2026-09-14, [amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)); decision 20's no-expiry and one-open-at-a-time rules stand, its container clause is withdrawn. Completion of a scroll or a visit is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open.
 
 **Pets tab.** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
 
