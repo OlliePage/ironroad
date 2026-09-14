@@ -32,7 +32,6 @@ public enum CalibrationExecution {
         let csv = try FileHandle(forWritingTo: csvURL)
         defer { try? csv.close() }
         try csv.write(contentsOf: Data("candidate,schedule,variant,seed,horizon_days,chest99_day,first_item_day,first_usable_upgrade_day,final_gear_factor,duplicate_wins,career_json\n".utf8))
-        let runner = CalibrationRunner(manifest: manifest, repositoryRoot: repositoryRoot)
         var groups: [CalibrationGroup] = []
         var panels: [CalibrationSensitivity] = []
         for (index, candidate) in candidates.enumerated() {
@@ -43,14 +42,9 @@ public enum CalibrationExecution {
             }
             var primaryGeneralist: [CalibrationCareer]?
             for (schedule, variant) in scenarios {
-                var careers: [CalibrationCareer] = []
-                for seed in manifest.seeds.lowerBound..<manifest.seeds.upperBound {
-                    let career: CalibrationCareer
-                    do {
-                        career = try runner.runCareer(candidate: candidate, schedule: schedule, seed: seed, variant: variant)
-                    } catch {
-                        throw CalibrationError.invalid("Scenario \(candidate.id)/\(schedule.id)/\(variant), seed \(seed) failed: \(error)")
-                    }
+                let careers = try CalibrationBatch.run(manifest: manifest, candidate: candidate,
+                    schedule: schedule, variant: variant, repositoryRoot: repositoryRoot)
+                for career in careers {
                     let record = try String(decoding: CalibrationEncoding.json(career), as: UTF8.self)
                     let level99 = career.milestones.first { $0.skill == "chest" && $0.level == 99 }?.day
                     let finished = level99.map { String($0) } ?? ""
@@ -61,7 +55,6 @@ public enum CalibrationExecution {
                         String(career.finalGearFactor), String(career.duplicateWins), record]
                     let row = columns.map(csvEscape).joined(separator: ",") + "\n"
                     try csv.write(contentsOf: Data(row.utf8))
-                    careers.append(career)
                 }
                 if schedule.id == "generalist" && variant == "primary" { primaryGeneralist = careers }
                 groups.append(try CalibrationGroup.summarize(careers,
