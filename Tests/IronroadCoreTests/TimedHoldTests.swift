@@ -61,4 +61,11 @@ struct TimedHoldTests {
         #expect(abs((result.rollingBestsByExerciseID["plank"]?.peak ?? 0) - best) < 1e-9)
         #expect(result.setResults.first?.isScored == true)
     }
+
+    @Test("A hold without a valid time has its own reason")
+    func holdTimeMessage() {
+        #expect(IngestCopy.missingOrInvalidHoldTime.message
+            == "Missing or invalid hold time. This effort hasn’t been scored.")
+        #expect(IngestCopy.allCases.contains(.missingOrInvalidHoldTime))
+    }
 }
