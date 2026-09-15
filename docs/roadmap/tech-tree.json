@@ -5704,9 +5704,10 @@
       "evidence": [
         "Sources/IronroadCore/RandomEvents.swift",
         "Tests/IronroadCoreTests/RandomEventsTests.swift",
-        "docs/product/2026-09-14-random-events.md"
+        "docs/product/2026-09-14-random-events.md",
+        "https://github.com/OlliePage/ironroad/pull/93"
       ],
-      "updated": "2026-09-14",
+      "updated": "2026-09-15",
       "branch": "claude/friendly-cray-l2x0um"
     },
     {
