@@ -82,12 +82,17 @@ struct SQLiteDerivedAwardStoreTests {
             Issue.record("Expected .recorded, got \(result)")
             return
         }
-        #expect(abs(totals.earned - 1_250) < tolerance)
+        // Decision 39: from v4 endurance takes P at its own level, so the
+        // 1,250 base is credited at P(1) under the current version, exactly
+        // as the prayer test below expects for its 600. The stored base
+        // stays 1,250 (asserted on the derived_award row elsewhere).
+        let expectedEarned = 1_250 * ScoringVersion.current.levelMultiplier(forLevel: 1)
+        #expect(abs(totals.earned - expectedEarned) < tolerance)
         #expect(totals.granted == 0)
 
         let skillTotals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         let endurance = try #require(skillTotals.first { $0.skill == .endurance })
-        #expect(abs(endurance.earned - 1_250) < tolerance)
+        #expect(abs(endurance.earned - expectedEarned) < tolerance)
 
         let rows = try xpEventRows(workoutID: request.awardID, in: database)
         #expect(rows.count == 1)

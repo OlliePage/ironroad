@@ -193,9 +193,18 @@ def mode_bash() -> None:
         if mb:
             work = {p for p in changed_paths(root, mb, "HEAD") if is_work_path(p)}
             if work and GRAPH_REL not in changed_paths(root, mb, "HEAD"):
-                deny(f"Roadmap contract: this branch changes {len(work)} work file(s) but {GRAPH_REL} has not moved "
-                     f"since it left master. Claim or move the node this work is for ({CLAIM_CMD}; when done "
-                     f"{RELEASE_CMD}), commit the graph and both built pages, then push.")
+                # Rule 5 pushes every claim straight to master, so a branch that
+                # has merged master back in carries a graph identical to the
+                # merge base's. That claim *is* the graph having moved with the
+                # work; refusing here only forces a cosmetic re-claim on every
+                # merge of master (seen on claude/vibrant-wright-vjn826,
+                # 2026-09-15). Accept when the base graph already holds this
+                # branch's active claim; deny only when no node was ever claimed.
+                base_graph = graph_at(root, mb)
+                if not (base_graph and claims(base_graph, br)):
+                    deny(f"Roadmap contract: this branch changes {len(work)} work file(s) but {GRAPH_REL} has not moved "
+                         f"since it left master. Claim or move the node this work is for ({CLAIM_CMD}; when done "
+                         f"{RELEASE_CMD}), commit the graph and both built pages, then push.")
         ok, out = run_check(root)
         if not ok:
             deny("Roadmap contract: the built pages are stale or the graph is invalid. Run "
