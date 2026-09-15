@@ -5096,9 +5096,9 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "paused",
+      "status": "active",
       "size": "M",
-      "summary": "E0 implemented in PR #96: two identical 99,840-career screens, 2,171 macOS tests, current-master integration verified. Lower-base fixtures miss the starting-coins target; no runtime values selected. Linux/Docker qualification remains before merge.",
+      "summary": "PR #96 reviewed: provenance and SSD helper fixes; 2,198 macOS tests pass. Two repeated 780-career checks match all previous results. Platform gates wait for internal free space >=20 GiB; no runtime values selected.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term"
@@ -5106,6 +5106,7 @@
       "evidence": [
         "Sources/HevyKit/HevyExerciseType.swift",
         "Sources/IronroadCore/LiftingXP.swift",
+        "docs/analysis/2026-09-15-pr96-merge-review.md",
         "docs/analysis/2026-09-15-progression-calibration.md",
         "docs/operations/2026-09-09-real-workout-push-proof.md",
         "docs/operations/2026-09-09-xp-calibration-deferred.md",
@@ -5115,7 +5116,7 @@
       ],
       "updated": "2026-09-15",
       "branch": "Codex/progression-calibration",
-      "pauseReason": "PR #96: E0 implementation, repeated full screen and current-master macOS gates pass; run required Swift 6.2.4 Linux suite and Docker image gate before merge."
+      "session": "Codex/progression-calibration — Add approved visual simulation report with dense observational curves and Monte Carlo ranges"
     },
     {
       "id": "pr-equipment-xp-plan",
@@ -5812,6 +5813,20 @@
         "AppsTests/iOS/PhoneWorkoutPresentationTests.swift",
         "master 5c8c6237 (PR #98)"
       ],
+      "updated": "2026-09-15"
+    },
+    {
+      "id": "pr-cardio-heart-rate-reserve",
+      "area": "progression",
+      "title": "Cardio bands on heart-rate reserve",
+      "status": "active",
+      "size": "M",
+      "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
+      "session": "claude/vibrant-wright-vjn826 — Scoring version 4: bands on heart-rate reserve at 30/60/70/80/90 paying 2/3/4/5/6, resting rate from Health with a hand-set override, Settings working; written without a toolchain, gates owed to the Mac",
+      "depends": [
+        "pr-cardio-maximum-heart-rate"
+      ],
+      "evidence": [],
       "updated": "2026-09-15"
     }
   ],
