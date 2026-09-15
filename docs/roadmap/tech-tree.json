@@ -5109,11 +5109,12 @@
         "docs/operations/2026-09-09-real-workout-push-proof.md",
         "docs/operations/2026-09-09-xp-calibration-deferred.md",
         "docs/superpowers/plans/2026-09-10-progression-calibration.md",
-        "https://github.com/OlliePage/ironroad/pull/63"
+        "https://github.com/OlliePage/ironroad/pull/63",
+        "https://github.com/OlliePage/ironroad/pull/96"
       ],
       "updated": "2026-09-15",
       "branch": "Codex/progression-calibration",
-      "pauseReason": "E0 implementation, 99,840-career repeated screen and current-master macOS gates complete; run required Swift 6.2.4 Linux suite and Docker image gate before merge."
+      "pauseReason": "PR #96: E0 implementation, repeated full screen and current-master macOS gates pass; run required Swift 6.2.4 Linux suite and Docker image gate before merge."
     },
     {
       "id": "pr-equipment-xp-plan",

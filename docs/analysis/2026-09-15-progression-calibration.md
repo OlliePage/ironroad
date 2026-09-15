@@ -1,5 +1,7 @@
 # E0 progression calibration — 15 September 2026
 
+[PR #96](https://github.com/OlliePage/ironroad/pull/96).
+
 Status: implementation, full screen and macOS qualification completed on
 `Codex/progression-calibration`. Linux/Docker qualification remains pending;
 the PR stays open and the roadmap checkpoint stays paused for that gate.
