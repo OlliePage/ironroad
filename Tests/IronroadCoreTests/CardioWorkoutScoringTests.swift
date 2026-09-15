@@ -223,8 +223,10 @@ struct CardioWorkoutReserveScaleTests {
     func indoorCycleOnReserve() throws {
         // 607 seconds at 136 bpm against a held maximum of 190. Resting 50:
         // 61.4 per cent of reserve, band two, three points a minute,
-        // 1,517.50 XP, conditioning (median in band two). Resting 60: 58.5
-        // per cent, band one, two points a minute, 1,011.67 XP, endurance.
+        // 1,062.25 base XP at 35 a point, conditioning (median in band
+        // two). Resting 60: 58.5 per cent, band one, two points a minute,
+        // 708.17 base XP, endurance. Base, because the server applies the
+        // level multiplier to a derived award (decision 39).
         let seconds = 607.0
         let ride = RecordedCardioWorkout(
             id: workoutID, activity: .cycling,
@@ -236,7 +238,7 @@ struct CardioWorkoutReserveScaleTests {
             ride, bodyMassKilograms: 80, maximumHeartRate: 190, restingHeartRate: 50, version: .v4
         )
         #expect(fit.skill == .conditioning)
-        #expect(abs(fit.award.xp - 1_517.5) < 0.01)
+        #expect(abs(fit.award.xp - 1_062.25) < 0.01)
         #expect(fit.award.basis == .reserve)
         #expect(fit.restingHeartRate == 50)
         #expect(fit.medianIntensityPercent.map { abs($0 - 61.43) < 0.01 } == true)
@@ -247,7 +249,7 @@ struct CardioWorkoutReserveScaleTests {
             for: ride, bodyMassKilograms: 80, maximumHeartRate: 190, restingHeartRate: 60, version: .v4
         )
         #expect(average.skill == .endurance)
-        #expect(average.xp == 1_011.67)
+        #expect(average.xp == 708.17)
         #expect(average.formulaVersion == 4)
     }
 

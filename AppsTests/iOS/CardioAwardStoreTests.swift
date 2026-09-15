@@ -195,7 +195,7 @@ struct CardioAwardStoreTests {
         #expect(request.awardID == "derived-" + workoutID)
         #expect(request.source == "healthkit.workout.endurance")
         #expect(request.skill == .endurance)
-        #expect(request.xp == 3_000)
+        #expect(request.xp == 2_100)
         #expect(request.formulaVersion == ScoringVersion.current.id)
         #expect(harness.store.recordedAwardCount == 1)
         #expect(harness.store.awardRevision == 1)
@@ -287,7 +287,8 @@ struct CardioAwardStoreTests {
         let harness = Harness()
         defer { harness.tearDown() }
         // Health's figure, 205, with a resting rate of 50, puts 136 bpm at
-        // 55 per cent of reserve: band one, two points a minute, endurance.
+        // 55 per cent of reserve: band one, two points a minute, 60 points
+        // over thirty minutes, 2,100 base XP at 35 a point, endurance.
         harness.health.maximum = 205
         harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
         await harness.store.start()
@@ -298,11 +299,12 @@ struct CardioAwardStoreTests {
             DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
         )
         #expect(first.skill == .endurance)
-        #expect(first.xp == 3_000)
+        #expect(first.xp == 2_100)
 
         // Set by hand to 190: the same effort is 61 per cent of reserve,
-        // band two, three points a minute, conditioning, and the working is
-        // shown with the scale it was measured on.
+        // band two, three points a minute, 90 points, 3,150 base XP,
+        // conditioning, and the working is shown with the scale it was
+        // measured on.
         await harness.store.setMaximumHeartRateOverride(190)
         #expect(harness.store.maximumHeartRate == 190)
         #expect(harness.store.maximumHeartRateSource == .manual)
@@ -315,7 +317,7 @@ struct CardioAwardStoreTests {
             DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
         )
         #expect(second.skill == .conditioning)
-        #expect(second.xp == 4_500)
+        #expect(second.xp == 3_150)
         let last = try #require(harness.store.lastRecordedAward)
         #expect(last.points.map { abs($0 - 90) < 0.001 } == true)
         #expect(last.maximumHeartRate == 190)
@@ -343,8 +345,9 @@ struct CardioAwardStoreTests {
         await harness.store.start()
         await harness.store.setEnabled(true)
         // Health's fortnight median, 50, against a 190 maximum: 136 bpm is
-        // 61 per cent of reserve, band two, three points a minute, 4,500 XP
-        // to conditioning, and the award carries the figure it used.
+        // 61 per cent of reserve, band two, three points a minute, 90 points,
+        // 3,150 base XP to conditioning (the server applies `P`), and the
+        // award carries the figure it used.
         #expect(harness.store.restingHeartRate == 50)
         #expect(harness.store.restingHeartRateSource == .health)
         #expect(harness.health.restingReads == 1)
@@ -352,13 +355,13 @@ struct CardioAwardStoreTests {
             DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
         )
         #expect(first.skill == .conditioning)
-        #expect(first.xp == 4_500)
+        #expect(first.xp == 3_150)
         let recorded = try #require(harness.store.lastRecordedAward)
         #expect(recorded.restingHeartRate == 50)
         #expect(recorded.intensityBasis == .reserve)
 
         // Set by hand to 70: the same effort is 55 per cent of reserve,
-        // band one, two points a minute, 3,000 XP to endurance.
+        // band one, two points a minute, 2,100 base XP to endurance.
         await harness.store.setRestingHeartRateOverride(70)
         #expect(harness.store.restingHeartRate == 70)
         #expect(harness.store.restingHeartRateSource == .manual)
@@ -371,7 +374,7 @@ struct CardioAwardStoreTests {
             DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
         )
         #expect(second.skill == .endurance)
-        #expect(second.xp == 3_000)
+        #expect(second.xp == 2_100)
         #expect(harness.store.lastRecordedAward?.restingHeartRate == 70)
 
         // Out of range is refused and changes nothing.

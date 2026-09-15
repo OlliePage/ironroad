@@ -266,6 +266,40 @@ struct ProjectionTests {
         close(credited(.conditioning), probeXP)
     }
 
+    @Test("Under v4 endurance and conditioning take P too, at the skill's own level")
+    func cardioTakesPUnderV4() throws {
+        // Decision 39: from v4 the two cardio skills join the multiplier's
+        // list. The phone submits base XP; the projection multiplies it by
+        // P at the level the skill held before the entry, exactly as it
+        // does for prayer.
+        let thresholdXP = Double(LevelCurve.xp(forLevel: 50))
+        let setup = DerivedAwardEntry(
+            id: "setup", occurredAt: epoch, scoringVersion: ScoringVersion.v1.id,
+            xpBySkill: [.endurance: thresholdXP, .conditioning: thresholdXP, .prayer: thresholdXP],
+            source: "healthkit.workout.endurance"
+        )
+        let probeXP = 500.0
+        let probe = DerivedAwardEntry(
+            id: "probe", occurredAt: daysAfterEpoch(1), scoringVersion: ScoringVersion.v4.id,
+            xpBySkill: [.endurance: probeXP, .conditioning: probeXP, .prayer: probeXP],
+            source: "healthkit.workout.endurance"
+        )
+
+        let state = try Projection.replay(
+            stream: [.derivedAward(setup), .derivedAward(probe)],
+            versions: versions,
+            evaluateDecayThrough: daysAfterEpoch(1)
+        )
+
+        let factor = ScoringVersion.v4.levelMultiplier(forLevel: 50)
+        func credited(_ skill: Skill) -> Double? {
+            state.xpEvents.first { $0.workoutID == "probe" && $0.skill == skill }?.xp
+        }
+        close(credited(.endurance), probeXP * factor, tolerance: 1e-6)
+        close(credited(.conditioning), probeXP * factor, tolerance: 1e-6)
+        close(credited(.prayer), probeXP * factor, tolerance: 1e-6)
+    }
+
     @Test("A workout with a pending Energy outcome contributes nothing")
     func pendingEnergyContributesNothing() throws {
         let ex = exercise(id: "bench", sets: [normalSet(weight: 90, reps: 5)])

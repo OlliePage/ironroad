@@ -752,8 +752,9 @@ recorded stand: there is no correction route for a derived award yet.
 the time until the next, capped at two minutes so a hole in the record is
 never paid), scores effort points from the version's band table at its rate
 (MyZone's 1-2-3-4-4 on percent of maximum under v1 to v3; 2-3-4-5-6 on
-heart-rate reserve under v4, decision 38; 50 a point since v2, decision 28,
-flat — cardio never takes `P`), splits endurance from
+heart-rate reserve under v4, decision 38; 50 a point flat under v2 and v3,
+decision 28; 35 a point under v4 with the level multiplier applied by the
+server at the skill's own level, decision 39), splits endurance from
 conditioning on the duration-weighted median (walks and hikes are always
 endurance), and only when a workout has no heart-rate reading at all falls
 back to kilocalories against the server's seven-day body mass (decision 16:

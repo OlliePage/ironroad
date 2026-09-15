@@ -102,9 +102,11 @@ public struct ScoringVersion: Sendable, Equatable {
     )
 
     /// v3 with the cardio bands moved onto heart-rate reserve (decision 38,
-    /// 2026-09-15). Lifting (timed holds included), `P`, the strength term,
-    /// decay and the prayer rate are v3's exactly; only `cardio` differs,
-    /// and within it only the scale and the band table:
+    /// 2026-09-15) and cardio under the level multiplier (decision 39).
+    /// Lifting (timed holds included), `P`'s shape, the strength term,
+    /// decay and the prayer rate are v3's exactly; `cardio` differs in the
+    /// scale, the band table and the rate, and the two cardio skills join
+    /// the multiplier's list:
     ///
     /// | Band | % of reserve | Points/min | MyZone's band at the same heart rate |
     /// |---|---|---|---|
@@ -120,22 +122,26 @@ public struct ScoringVersion: Sendable, Equatable {
     /// 55 and maximum 190). The points are MyZone's own, read off at the
     /// heart rates each reserve band covers, and then made to rise through
     /// the top two bands as Ollie asked; the rightmost column is the
-    /// working. The rate per point is unchanged at 50 (decision 28), so a
-    /// steady run at three points a minute pays what it did and decision
-    /// 28's runner keeps the same arc; hard intervals pay a quarter more and
-    /// an all-out band half more; a gentle walk in band one pays double,
-    /// because Fitness's zone one is wide. Every one of these numbers is
-    /// the base Ollie asked to tune from, not a settled calibration.
+    /// working. Decision 39 (the same day) then gives endurance and
+    /// conditioning the level multiplier every other skill takes, at the
+    /// skill's own level, and moves the rate from 50 to 35 a point: with
+    /// lifting under `P` and cardio flat, ten hard minutes were worth 1.7
+    /// working sets to a level-1 lifter and a sixth of one at 99; under the
+    /// same multiplier they are worth about 1.2 of a working set at any pair
+    /// of equal levels. Decision 28's arc pin is retired; a five-hours-a-week
+    /// runner reaches Endurance 99 in about a year, which is the volume
+    /// ruling of decision 38. The phone still submits base XP;
+    /// `WorkoutScoring.grade` applies `P` on the server.
     public static let v4 = ScoringVersion(
         id: 4,
         lifting: v3.lifting,
         levelMultiplierCoefficient: v3.levelMultiplierCoefficient,
         strengthExponent: v3.strengthExponent,
-        skillsTakingLevelMultiplier: v3.skillsTakingLevelMultiplier,
+        skillsTakingLevelMultiplier: v3.skillsTakingLevelMultiplier.union([.endurance, .conditioning]),
         muscleMemory: v3.muscleMemory,
         decay: v3.decay,
         cardio: CardioXP.Constants(
-            mepScale: 50,
+            mepScale: 35,
             prayerXPPerMinute: 136,
             intensityBasis: .reserve,
             bandLowerBoundsPercent: [30, 60, 70, 80, 90],

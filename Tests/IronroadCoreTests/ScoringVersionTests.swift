@@ -87,7 +87,7 @@ struct ScoringVersionTests {
         #expect(v3.cardio == v2.cardio)
     }
 
-    @Test("v4 is v3 with the cardio bands on heart-rate reserve and nothing else moved")
+    @Test("v4 is v3 with the cardio bands on heart-rate reserve, cardio under P at 35 a point, and nothing else moved")
     func v4IsV3PlusReserveBands() {
         let v3 = ScoringVersion.v3
         let v4 = ScoringVersion.v4
@@ -96,18 +96,24 @@ struct ScoringVersionTests {
         #expect(v4.lifting == v3.lifting)
         #expect(v4.levelMultiplierCoefficient == v3.levelMultiplierCoefficient)
         #expect(v4.strengthExponent == v3.strengthExponent)
-        #expect(v4.skillsTakingLevelMultiplier == v3.skillsTakingLevelMultiplier)
+        // Decision 39: the two cardio skills join the multiplier's list, so
+        // every one of the fifteen skills now takes `P` at its own level.
+        #expect(v4.skillsTakingLevelMultiplier == v3.skillsTakingLevelMultiplier.union([.endurance, .conditioning]))
+        #expect(v4.skillsTakingLevelMultiplier.contains(.endurance))
+        #expect(v4.skillsTakingLevelMultiplier.contains(.conditioning))
+        #expect(!v3.skillsTakingLevelMultiplier.contains(.endurance))
         #expect(v4.muscleMemory == v3.muscleMemory)
         #expect(v4.decay == v3.decay)
 
-        // Decision 38: the scale and the table change; the rate per point,
-        // the prayer rate and every other cardio constant are v3's.
+        // Decision 38: the scale and the table change; decision 39: the rate
+        // moves to 35 with `P`. The prayer rate and every other cardio
+        // constant are v3's.
         #expect(v4.cardio.intensityBasis == .reserve)
         #expect(v4.cardio.bandLowerBoundsPercent == [30, 60, 70, 80, 90])
         #expect(v4.cardio.pointsPerMinuteByBand == [2, 3, 4, 5, 6])
         #expect(v4.cardio.conditioningFromBand == 2)
-        #expect(v4.cardio.mepScale == v3.cardio.mepScale)
-        #expect(v4.cardio.mepScale == 50)
+        #expect(v4.cardio.mepScale == 35)
+        #expect(v3.cardio.mepScale == 50)
         #expect(v4.cardio.prayerXPPerMinute == v3.cardio.prayerXPPerMinute)
         #expect(v4.cardio.xpPerMETMinute == v3.cardio.xpPerMETMinute)
         #expect(v4.cardio.assumedRestingHeartRate == 60)
@@ -116,6 +122,7 @@ struct ScoringVersionTests {
         v3CardioOnReserve.bandLowerBoundsPercent = [30, 60, 70, 80, 90]
         v3CardioOnReserve.pointsPerMinuteByBand = [2, 3, 4, 5, 6]
         v3CardioOnReserve.conditioningFromBand = 2
+        v3CardioOnReserve.mepScale = 35
         #expect(v4.cardio == v3CardioOnReserve)
 
         // v3 itself is untouched: MyZone's table on percent of maximum.

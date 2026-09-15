@@ -276,14 +276,21 @@ struct CardioSessionXPTests {
         }
     }
 
-    @Test("Cardio never takes the level multiplier, under either version")
-    func cardioNeverTakesTheLevelMultiplier() {
-        // Decision 28: cardio is flat. `P` reaching a cardio skill would
-        // silently multiply every award above.
-        for version in [ScoringVersion.v1, ScoringVersion.v2, ScoringVersion.v3, ScoringVersion.v4] {
+    @Test("Cardio is flat under v1 to v3 and takes the level multiplier from v4")
+    func cardioTakesTheLevelMultiplierFromV4() {
+        // Decision 28 pinned cardio flat at 50 a point so the career arcs
+        // matched; decision 39 (15 September) gives endurance and
+        // conditioning the multiplier every other skill takes, at 35 a
+        // point, so ten hard minutes stay worth about a working set at
+        // equal levels instead of a shrinking fraction of one. The rows
+        // above are base XP: the server applies `P`.
+        for version in [ScoringVersion.v1, ScoringVersion.v2, ScoringVersion.v3] {
             #expect(!version.skillsTakingLevelMultiplier.contains(.endurance))
             #expect(!version.skillsTakingLevelMultiplier.contains(.conditioning))
         }
+        #expect(ScoringVersion.v4.skillsTakingLevelMultiplier.contains(.endurance))
+        #expect(ScoringVersion.v4.skillsTakingLevelMultiplier.contains(.conditioning))
+        #expect(ScoringVersion.v4.cardio.mepScale == 35)
     }
 }
 
@@ -366,7 +373,7 @@ struct HeartRateReserveScaleTests {
     }
 }
 
-@Suite("Version 4: Fitness's zones, MyZone's points, the top two rising")
+@Suite("Version 4: Fitness's zones, MyZone's points rising to the top, under the level multiplier")
 struct VersionFourBandTableTests {
     private let v4 = ScoringVersion.v4.cardio
     /// A fit adult's resting rate and a held maximum: **assumption** for
@@ -379,7 +386,7 @@ struct VersionFourBandTableTests {
         #expect(v4.bandLowerBoundsPercent == [30, 60, 70, 80, 90])
         #expect(v4.pointsPerMinuteByBand == [2, 3, 4, 5, 6])
         #expect(v4.conditioningFromBand == 2)
-        #expect(v4.mepScale == 50)
+        #expect(v4.mepScale == 35)
         #expect(v4.assumedRestingHeartRate == 60)
         // Everything MyZone's table paid the same, v4 still pays the same
         // or more; the top two bands are where it rises.
@@ -455,13 +462,14 @@ struct VersionFourBandTableTests {
     func theIndoorCycle() throws {
         // 607 seconds held at 136 bpm against a maximum of 190. Under v2
         // that is 71.6 per cent of maximum, band three, three points a
-        // minute: 30.35 points, 1,517.50 XP. Under v4 against a resting
-        // rate of 50 it is 61.4 per cent of reserve, band two, three points
-        // a minute: the same 30.35 points and 1,517.50 XP. Against a
-        // resting rate of 60 the same ride is 58.5 per cent of reserve,
-        // band one, two points a minute: 20.23 points, 1,011.67 XP. The
-        // resting rate moves a ten-minute ride by five hundred XP, which is
-        // why it is read from Health and shown beside the award.
+        // minute: 30.35 points, 1,517.50 XP flat. Under v4 against a
+        // resting rate of 50 it is 61.4 per cent of reserve, band two,
+        // three points a minute: the same 30.35 points, 1,062.25 base XP at
+        // 35 a point before the server applies `P`. Against a resting rate
+        // of 60 the same ride is 58.5 per cent of reserve, band one, two
+        // points a minute: 20.23 points, 708.17 base XP. The resting rate
+        // moves a ten-minute ride by a third, which is why it is read from
+        // Health and shown beside the award.
         let ride = [segment(136, minutes: 607.0 / 60)]
         let v2 = try CardioXP.sessionXP(
             heartRate: ride, reference: against,
@@ -479,8 +487,8 @@ struct VersionFourBandTableTests {
             constants: v4
         )
         #expect(abs(v2.xp - 1_517.5) < 0.01)
-        #expect(abs(restingFifty.xp - 1_517.5) < 0.01)
-        #expect(abs(restingSixty.xp - 1_011.67) < 0.01)
+        #expect(abs(restingFifty.xp - 1_062.25) < 0.01)
+        #expect(abs(restingSixty.xp - 708.17) < 0.01)
         #expect(restingFifty.basis == .reserve)
         #expect(v2.basis == .percentOfMaximum)
     }

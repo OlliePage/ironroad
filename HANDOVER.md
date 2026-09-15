@@ -95,12 +95,17 @@ sooner); no steeper top, no duration taper. Fitness's zone minutes for the 14
 September ride (1:48 / 5:39 / 2:17 / 0:23 / 0:00 at edges 129/143/156/170,
 consistent with resting 47 and maximum 183 or 184, which is *not* 220 − age for
 Ollie, who is 33) score 31.6 points under the table, 1,580 XP at 50 a point.
-**Open with Ollie, the tuning:** band one at two points or one; the
-conditioning split at band two or at Fitness's zone three; and the rate and
-`P`, where the recommendation is cardio taking `P` at its own level at 23 a
-point (session parity with lifting at equal levels; supersedes decision 28's
-arc pin), against raising the flat rate to about 57, or `P` at 6.4 a point to
-keep the arc. Decision 38 carries the arithmetic.
+**Settled with Ollie, 15 September (decision 39):** cardio takes the level
+multiplier at its own level, at 35 a point, from v4; band one stays at two
+points; the split stays at band two. At equal levels ten hard minutes are
+worth about 1.2 of a working set; a five-hours-a-week runner reaches
+Endurance 99 in about a year, three interval sessions a week reach
+Conditioning 99 in 3.4 years, two ten-minute rides a week in 14.5 (80 years
+flat); decision 28's arc pin is retired. The 14 September ride pays 1,062.25
+base XP at resting 50, the server applying `P`. `WorkoutScoring.grade`
+already multiplies derived awards for the skills a version lists, so the
+change is two skills in v4's list and one rate; `ProjectionTests` pins it.
+The calibration runner should confirm the parity figures under v4.
 
 **CARDIO FROM APPLE HEALTH — 2026-09-14.** Ollie's Watch-recorded indoor cycle
 on 14 September earned nothing because no code read recorded workouts from
