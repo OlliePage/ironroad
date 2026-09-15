@@ -17,11 +17,23 @@ PR100 changes cardio scoring to heart-rate reserve and applies the approved leve
 - Independent source review found the native helper/calibration compile issues; these were corrected. No unresolved issue was found in the persisted-key fix.
 - Diff whitespace check passes.
 
-## Gates still in progress or blocked
+## Remaining qualification gates
 
-Pinned Linux Swift 6.2.4 suite, production Dockerfile build and current-source Release server build are pending at this checkpoint. Full-source native SDK checks are in progress and will be recorded separately. Native iPhone execution and Release iPhone/Watch build qualification remain blocked: Xcode 26.6 lists SDKs but reports that its iOS 26.5 platform component is not installed; no iOS simulator runtime is present. No native pass is implied by portable tests.
+Pinned Linux Swift 6.2.4 suite, production Dockerfile build and current-source Release server build remain pending. Complete actual iPhone source module emission against the iOS SDK passed, including Core and all Shared/NotificationSupport/iOS sources; this verifies source compilation, not an app build or test execution. Native iPhone execution and Release iPhone/Watch build qualification remain blocked: Xcode 26.6 lists SDKs but reports that its iOS 26.5 platform component is not installed; no iOS simulator runtime is present. No native pass is implied by portable tests.
 
 An attempted Xcode download used an SSD export path but its staging destination could not be verified external. It was cancelled after 1.65 GB of the advertised 8.52 GB; no import/install was performed. Do not bypass the SSD policy or infer usable native destinations from SDK discovery alone.
+
+## Linux attempts and simulation evidence
+
+Both resource-limited Linux attempts used source checkpoint ade50cdf8f6763bcc4ca556812e1f0435d1fa872 and the pinned Swift 6.2.4 image. The first stopped during dependency fetching when the internal-disk watchdog triggered. A lower-memory retry used a 2 GiB VM and one compiler job after free-space recovery.
+
+Swift Foundation could not copy the tracked fixture directory from the read-only shared mount. A small probe reproduced this environment issue; copying identical bytes on the VM filesystem succeeded. Only the committed fixture (1,241 bytes; 10 KiB archive) was overlaid read-only from an external VM volume, with its SHA256 verified and receipt retained. Full repository/Git coverage was preserved.
+
+That workaround let compilation reach 1,545 of 1,615 build steps, but the storage watchdog triggered again. The container exited 137 before tests ran, source unchanged; no source-code error was reported. Our backend was stopped and no further retry was attempted. Linux is unqualified, not passing. Release server and production Dockerfile builds were not started. Resume only after at least 24 GiB internal free and sufficient memory headroom; retain the 20.5 GiB watchdog and external build/cache paths. Native qualification additionally needs a usable platform installed through a storage-compliant workflow.
+
+The existing calibration executable explicitly rejects v4: E0 is pinned to v2. It cannot qualify decision 39's progression estimates. A bounded arithmetic audit, not a Core simulation, reproduces roughly one year at five hours/week and three points/minute under continuous multiplier progression without decay. But a steady v4 three-point band credits Conditioning, not Endurance. The Endurance estimate needs an explicit qualifying heart-rate profile. The 1.2-set comparison needs approximately 3.18 points/minute; interval duration, work/recovery profile, cadence, decay and starting totals also need to be specified. Preserve the approved scoring constants while qualifying these claims.
+
+Receipts: pr-integration-20260915/linux/receipt.json, linux/fixture-copy-receipt.json, and calibration-v4-preflight/result.json plus arithmetic-result.json. Source evidence remains pinned to ade50cd; later documentation/roadmap commits do not extend that tested source scope.
 
 ## Storage and deployment
 
