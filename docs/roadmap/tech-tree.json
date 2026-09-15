@@ -4433,7 +4433,7 @@
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
       "depends": [
@@ -4442,12 +4442,17 @@
         "ch-swift-port"
       ],
       "evidence": [
+        "design/reviews/2026-09-08-runtime-proof/README.md",
+        "docs/character/2026-09-08-runtime-proof.md",
+        "docs/character/2026-09-15-pr50-reconciliation.md",
         "docs/roadmap/2026-09-08-full-game-audit.md",
+        "https://github.com/OlliePage/ironroad/pull/50",
         "tools/character/runtime/README.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-09-15",
       "releaseRequired": true,
-      "branch": "codex/avatar-runtime-proof"
+      "branch": "codex/avatar-runtime-proof",
+      "pauseReason": "Reconciled PR50 and conversion/source gates pass; independent integration review found no code blockers. Resume native Debug unit/UI tests and isolated-launch notification callback checks, then Release compile and proof-asset exclusion checks when the required iOS platform is available. Keep PR50 open until these current-branch gates pass."
     },
     {
       "id": "ch-brand-exploration",
