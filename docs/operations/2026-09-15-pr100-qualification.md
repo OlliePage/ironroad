@@ -40,3 +40,7 @@ Receipts: pr-integration-20260915/linux/receipt.json, linux/fixture-copy-receipt
 All worktrees/builds/caches and retained logs use the verified 2 TB SSD. Owner: Review open Ironroad PRs task. Shared receipt and logs are under MacOffload/Development/Scratch/ironroad/pr-integration-20260915; focused median receipt is under pr100-median-compatibility. The isolated Linux test backend uses its existing external disk paths and no production service. Preserve failed qualification evidence until resolved, review by 2026-09-29, and retain this result report at least 90 days.
 
 No server deployment, rescore, device installation or production operation occurred. Server support for v4 must precede any future phone installation submitting v4 awards.
+
+## Concurrent follow-up preserved
+
+Before final publication, the original branch advanced to 0f1cb46, incorporating 7ee9269 from another session. Those changes replace GRDB Row values crossing asynchronous reads in ten persistence test files with immutable snapshots and add a nullable snapshot accessor. A normal merge preserves that work; no force push was used. Runtime Sources/Apps and package/Docker inputs remain byte-identical to the tested ade50cd checkpoint, but the test sources have changed. The earlier 2,276-test pass does not qualify this newer test head. Rerun the affected persistence suite and remaining platform gates with sufficient host headroom.
