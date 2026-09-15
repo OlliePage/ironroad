@@ -74,7 +74,15 @@ point (1,500 to 2,000 XP to one skill, flat, no `P`) is worth enough beside a
 lifting set that carries `P` at his level — decision 28 pinned the career arcs
 rather than the per-session feel, and only he can move that rate, give cardio
 `P`, or switch the bands to heart-rate reserve. The Watch's own live figure
-(`sh-watch-live-cardio`) is untouched.
+(`sh-watch-live-cardio`) is untouched. **Gates on this branch, 15 September:** the
+Mac mini session that finished it has no full Xcode (only the command-line
+tools), so `./scripts/test.sh` ran and passed (2,140 tests in 245 suites,
+the six new `CardioMaximumHeartRateTests` among them, and the test that pins
+1,517.50 XP against a held 190 beside 1,011.67 against a 205 spike), but
+`CardioAwardStoreTests` and the Settings › Workouts from Health check on a
+phone are still owed to the Mac that carries Xcode, as PR #94's were: run
+them with the next `make update`, and read the maximum shown there with its
+source before trusting the next ride's band.
 
 **SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
 `make update-phone` update one device; `make update` still selects both. The flag
