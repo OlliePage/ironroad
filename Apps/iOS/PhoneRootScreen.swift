@@ -13,6 +13,7 @@ struct PhoneRootScreen: View {
     @StateObject private var workoutCoordinator: PhoneWorkoutRefreshCoordinator
     @StateObject private var cardioStore: CardioAwardStore
     @StateObject private var prayerStore: PrayerAwardStore
+    @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @State private var presentsRandomEvent = false
@@ -107,6 +108,7 @@ struct PhoneRootScreen: View {
         let sharedCardioStore = cardioStore ?? CardioAwardStore(settings: settings)
         _cardioStore = StateObject(wrappedValue: sharedCardioStore)
         _prayerStore = StateObject(wrappedValue: prayerStore ?? PrayerAwardStore(settings: settings))
+        _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
@@ -412,11 +414,13 @@ struct PhoneRootScreen: View {
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, phase in
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive(runsLiveRefreshes && phase == .active)
+            decayPause.setActive(runsLiveRefreshes && phase == .active)
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
                 sceneRefreshTask = Task {
@@ -627,7 +631,8 @@ struct PhoneRootScreen: View {
                     shell.dismiss()
                 },
                 cardioStore: cardioStore,
-                prayerStore: prayerStore
+                prayerStore: prayerStore,
+                decayPauseStore: decayPause
             )
             .id(settingsPresentationID)
         case .home:

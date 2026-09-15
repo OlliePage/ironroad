@@ -201,6 +201,20 @@ passes the list into `evaluateOneSkill`. There:
 
 The row-per-day and `ON CONFLICT DO NOTHING` shape is unchanged.
 
+**The projection path (added at integration, 2026-09-15).** Every account
+with recorded scoring inputs decays through `evaluateProjectedDecay` →
+`Projection.replay`, not through `evaluateOneSkill`, so the pause must reach
+the fold too or it would only ever work for an empty account.
+`Projection.replay` and `Projection.Accumulator` gain `decayPauses:
+[SkillDecay.PauseInterval]` (default empty); the fold's `advanceDecay`
+subtracts paused seconds before the grace comparison and at every checkpoint,
+and takes its grace end from `SkillDecay.graceEndInstant`, the one shared
+definition the SQLite evaluator also calls. `evaluateProjectedDecay`,
+`projectionState(before:at:)` and the replay materialiser each load the raw
+rows with `rawPauseIntervals`, make them effective at their own evaluation
+instant, and pass them in, so the nightly rows and any replay agree under a
+pause. `ProjectionTests.decayPauseShiftsTheProjectedRows` pins it.
+
 ### Server (`Sources/IronroadServer`)
 
 `Stores.swift` gains:

@@ -7,6 +7,7 @@ struct SettingsScreen: View {
     private let energyStore: RecoveryEnergyStore?
     private let cardioStore: CardioAwardStore?
     private let prayerStore: PrayerAwardStore?
+    private let decayPauseStore: PhoneDecayPauseStore?
     private let bodyMassStore: PhoneBodyMassStore?
     private let skillModel: SkillGridViewModel?
     private let syncStatus: PhoneWorkoutSyncStatusViewModel?
@@ -51,12 +52,14 @@ struct SettingsScreen: View {
         refreshWorkoutProgress: @escaping () async -> Void = {},
         onClose: (() -> Void)? = nil,
         cardioStore: CardioAwardStore? = nil,
-        prayerStore: PrayerAwardStore? = nil
+        prayerStore: PrayerAwardStore? = nil,
+        decayPauseStore: PhoneDecayPauseStore? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
         self.cardioStore = cardioStore
         self.prayerStore = prayerStore
+        self.decayPauseStore = decayPauseStore
         self.bodyMassStore = bodyMassStore
         self.skillModel = skillModel
         self.syncStatus = syncStatus
@@ -163,6 +166,15 @@ struct SettingsScreen: View {
                             settingsLink("Mindfulness from Health", detail: "Apple Health & Prayer XP", icon: "sparkles", id: "prayer") {
                                 PhoneSettingsPage(title: "Mindfulness from Health", identifier: "phone.settings.prayer.screen") {
                                     SettingsPrayerSection(store: prayerStore)
+                                }
+                            }
+                            settingsDivider
+                        }
+                        if let decayPauseStore {
+                            settingsLink("Atrophy", detail: "Pause decay", icon: "pause.circle", id: "decay") {
+                                PhoneSettingsPage(title: "Atrophy", identifier: "phone.settings.decay.screen") {
+                                    SettingsDecayPauseSection(store: decayPauseStore)
+                                        .task { await decayPauseStore.refresh() }
                                 }
                             }
                             settingsDivider
