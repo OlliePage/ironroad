@@ -584,17 +584,46 @@ final class WorkoutViewHost {
     }
 
     func renderedText(test: XCTestCase, name: String) throws -> String {
+        let (image, text) = try recognizedText()
+        attach(image, to: test, name: name)
+        return text
+    }
+
+    /// Reads the window until `condition` accepts its text and returns that text.
+    /// When `timeout` passes first it returns the last text read, so the caller's
+    /// assertion fails with what was actually on screen rather than with a timeout.
+    /// A fixed sleep before `renderedText(test:name:)` races the first frame on a
+    /// cold simulator and any opening animation; this waits for the frame itself.
+    func renderedText(test: XCTestCase, name: String, timeout: Duration = .seconds(5),
+                      until condition: (String) -> Bool) async throws -> String {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: timeout)
+        while true {
+            let (image, text) = try recognizedText()
+            if condition(text) || clock.now >= deadline {
+                attach(image, to: test, name: name)
+                return text
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    private func recognizedText() throws -> (image: UIImage, text: String) {
         window.layoutIfNeeded()
         let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
         let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-        let attachment = XCTAttachment(image: image)
-        attachment.name = name; attachment.lifetime = .keepAlways; test.add(attachment)
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
         request.recognitionLanguages = ["en-GB"]
         try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-        return request.results?.compactMap { $0.topCandidates(1).first?.string }
+        let text = request.results?.compactMap { $0.topCandidates(1).first?.string }
             .joined(separator: " ").lowercased() ?? ""
+        return (image, text)
+    }
+
+    private func attach(_ image: UIImage, to test: XCTestCase, name: String) {
+        let attachment = XCTAttachment(image: image)
+        attachment.name = name; attachment.lifetime = .keepAlways; test.add(attachment)
     }
 }

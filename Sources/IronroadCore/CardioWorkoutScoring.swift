@@ -102,15 +102,25 @@ public enum CardioWorkoutScoring {
         /// The route's own cap, applied here so an award is never minted
         /// that the server would refuse.
         public var maximumXPPerAward: Double
+        /// The bands' denominator is the highest heart rate *held*, not
+        /// merely seen: a reading has to stand for at least this long,
+        /// summed within one workout, before it can be the maximum. A single
+        /// five-second spike from a slipped strap or a cadence lock must
+        /// never set the ceiling every later session is measured against;
+        /// one such spike put a whole year of efforts a band low.
+        /// **Assumption:** thirty seconds.
+        public var sustainedMaximumSeconds: Double
 
         public init(
             maximumSampleCoverageSeconds: Double = 120,
             minimumDurationSeconds: Double = 60,
-            maximumXPPerAward: Double = DerivedAwardConstants.default.maximumXPPerAward
+            maximumXPPerAward: Double = DerivedAwardConstants.default.maximumXPPerAward,
+            sustainedMaximumSeconds: Double = 30
         ) {
             self.maximumSampleCoverageSeconds = maximumSampleCoverageSeconds
             self.minimumDurationSeconds = minimumDurationSeconds
             self.maximumXPPerAward = maximumXPPerAward
+            self.sustainedMaximumSeconds = sustainedMaximumSeconds
         }
 
         public static let `default` = Constants()
@@ -137,6 +147,35 @@ public enum CardioWorkoutScoring {
         public let medianPercentOfMaximum: Double?
         /// Minutes of heart-rate coverage that actually scored.
         public let scoredMinutes: Double
+        /// Where the scored minutes fell, band by band; nil on the
+        /// kilocalorie path. This is what lets a person compare the app's
+        /// reading of a session with the zones Fitness showed them.
+        public let bandMinutes: BandMinutes?
+    }
+
+    /// Minutes of a session in each MyZone band, plus the minutes below
+    /// band one that earned nothing.
+    public struct BandMinutes: Sendable, Equatable, Codable {
+        public let belowBands: Double
+        public let band1: Double
+        public let band2: Double
+        public let band3: Double
+        public let band4: Double
+        public let band5: Double
+
+        public init(
+            belowBands: Double, band1: Double, band2: Double,
+            band3: Double, band4: Double, band5: Double
+        ) {
+            self.belowBands = belowBands
+            self.band1 = band1
+            self.band2 = band2
+            self.band3 = band3
+            self.band4 = band4
+            self.band5 = band5
+        }
+
+        public var total: Double { belowBands + band1 + band2 + band3 + band4 + band5 }
     }
 
     /// A lowercase UUID: the shape `DerivedAwardConstants.awardIDPattern`
@@ -229,6 +268,65 @@ public enum CardioWorkoutScoring {
         return ordered.last.map { $0.beatsPerMinute / maximumHeartRate * 100 }
     }
 
+    // MARK: - Maximum heart rate and the band breakdown
+
+    /// The highest heart rate held for at least `minimumSeconds` of
+    /// coverage: walk the segments from the fastest down, accumulating
+    /// coverage, and answer the rate at which the accumulated coverage
+    /// first reaches the threshold. A lone spike never qualifies; a peak
+    /// genuinely held for half a minute does.
+    ///
+    /// The spec's "highest observed value in HealthKit over the trailing
+    /// 12 months", made robust: the phone takes this per recorded workout
+    /// over the year and keeps the largest, so an ambient reading or a
+    /// sensor spike outside or inside a session cannot become the ceiling.
+    public static func sustainedMaximumHeartRate(
+        segments: [CardioXP.HeartRateSegment],
+        minimumSeconds: Double = Constants.default.sustainedMaximumSeconds
+    ) -> Double? {
+        guard minimumSeconds.isFinite, minimumSeconds > 0 else { return nil }
+        let ordered = segments
+            .filter {
+                $0.duration.isFinite && $0.duration > 0
+                    && $0.beatsPerMinute.isFinite && $0.beatsPerMinute > 0
+            }
+            .sorted { $0.beatsPerMinute > $1.beatsPerMinute }
+        var covered = 0.0
+        for segment in ordered {
+            covered += segment.duration
+            if covered >= minimumSeconds { return segment.beatsPerMinute }
+        }
+        return nil
+    }
+
+    /// Minutes in each band, using the same thresholds as
+    /// `CardioXP.pointsPerMinute` (bands four and five are told apart here
+    /// even though they pay the same).
+    public static func bandMinutes(
+        segments: [CardioXP.HeartRateSegment],
+        maximumHeartRate: Double
+    ) -> BandMinutes? {
+        guard maximumHeartRate.isFinite, maximumHeartRate > 0 else { return nil }
+        var minutes = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        for segment in segments where segment.duration.isFinite && segment.duration > 0 {
+            let percent = segment.beatsPerMinute / maximumHeartRate * 100
+            let band: Int
+            switch percent {
+            case ..<50: band = 0
+            case ..<60: band = 1
+            case ..<70: band = 2
+            case ..<80: band = 3
+            case ..<90: band = 4
+            default: band = 5
+            }
+            minutes[band] += segment.duration / 60
+        }
+        return BandMinutes(
+            belowBands: minutes[0], band1: minutes[1], band2: minutes[2],
+            band3: minutes[3], band4: minutes[4], band5: minutes[5]
+        )
+    }
+
     // MARK: - Scoring
 
     /// Score one recorded workout under a scoring version.
@@ -270,10 +368,12 @@ public enum CardioWorkoutScoring {
         )
 
         let median: Double?
+        let bands: BandMinutes?
         let skill: Skill
         switch award.path {
         case .myZoneEffortPoints:
             median = medianPercentOfMaximum(segments: segments, maximumHeartRate: maximumHeartRate)
+            bands = bandMinutes(segments: segments, maximumHeartRate: maximumHeartRate)
             skill = try CardioXP.classify(
                 medianPercentOfMaximum: median ?? 0,
                 activityKind: workout.activity.activityKind,
@@ -281,6 +381,7 @@ public enum CardioWorkoutScoring {
             )
         case .metMinutes:
             median = nil
+            bands = nil
             skill = .endurance
         }
 
@@ -301,7 +402,8 @@ public enum CardioWorkoutScoring {
             source: source,
             award: clamped,
             medianPercentOfMaximum: median,
-            scoredMinutes: segments.reduce(0) { $0 + $1.duration } / 60
+            scoredMinutes: segments.reduce(0) { $0 + $1.duration } / 60,
+            bandMinutes: bands
         )
     }
 
@@ -340,7 +442,9 @@ public enum CardioWorkoutScoring {
               constants.minimumDurationSeconds.isFinite,
               constants.minimumDurationSeconds >= 0,
               constants.maximumXPPerAward.isFinite,
-              constants.maximumXPPerAward > 0
+              constants.maximumXPPerAward > 0,
+              constants.sustainedMaximumSeconds.isFinite,
+              constants.sustainedMaximumSeconds > 0
         else { throw Error.invalidConstants }
     }
 }

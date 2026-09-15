@@ -453,6 +453,110 @@ struct ScoringReplayAgreementTests {
         #expect(detail.exercises[0].sets[0].weightKilograms == input.weight)
     }
 
+    @Test("A timed hold replays to the same XP from its stored seconds")
+    func timedHoldReplaysFromStoredSeconds() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workout = fixture(id: "hold", type: "duration", weight: nil, durationSeconds: 51)
+        try await processor(database: database, workout: workout, type: "duration", muscle: .abdominals)
+            .process(workoutID: "hold")
+        let before = try await snapshot(database)
+        #expect((before.xp["hold/core/earned"] ?? 0) > 0)
+        #expect(abs((before.bests["exercise"]?.peak ?? -1) - 80 * (1 + 17.0 / 30)) < 1e-9)
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+            .replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
+        expectSame(before, try await snapshot(database))
+        let detail = try #require(try await SQLiteWorkoutHistoryStore(database: database)
+            .workout(id: "hold", for: .owner))
+        let set = try #require(detail.exercises.first?.sets.first)
+        #expect(set.weightKilograms == nil)
+        #expect(set.repetitions == nil)
+        #expect(set.durationSeconds == 51)
+        #expect(set.isScored)
+
+        // Task-review finding: the guard that keeps a hold out of a v1/v2
+        // ingest's stored input has no test that fails if it is deleted. Pin
+        // the mirror image here — under v3 the `duration` exercise and its
+        // core attribution ARE stored, so a v3 workout's replay input really
+        // does carry the hold rather than reconstructing it from nothing.
+        let (json, attributionCount) = try await database.writer.read { db in
+            (try #require(try String.fetchOne(db, sql: "SELECT input_json FROM workout_scoring_input WHERE workout_id = 'hold'")),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_exercise_attribution WHERE workout_id = 'hold'") ?? 0)
+        }
+        let input = try JSONDecoder().decode(WorkoutScoringInput.self, from: Data(json.utf8))
+        #expect(input.exercises.count == 1)
+        let exercise = try #require(input.exercises.first)
+        #expect(exercise.exerciseType == "duration")
+        #expect(exercise.sets.count == 1)
+        #expect(exercise.sets.first?.effectiveLoadAtIngest == 80)
+        #expect(attributionCount == 1)
+        let attribution = try await database.writer.read { db in
+            try Row.fetchOne(db, sql: "SELECT skill, share FROM workout_exercise_attribution WHERE workout_id = 'hold'")
+        }
+        #expect(attribution?["skill"] as String? == "core")
+        #expect(attribution?["share"] as Double? == 1)
+    }
+
+    @Test("A hold ingested under version 2 scores nothing and replays unchanged")
+    func timedHoldUnderV2StaysUnscored() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workout = fixture(id: "hold-v2", type: "duration", weight: nil, durationSeconds: 51)
+        try await processor(database: database, workout: workout, type: "duration", version: .v2, muscle: .abdominals)
+            .process(workoutID: "hold-v2")
+        let before = try await snapshot(database)
+        #expect((before.xp["hold-v2/core/earned"] ?? 0) == 0)
+        #expect(before.bests["exercise"] == nil)
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+            .replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
+        expectSame(before, try await snapshot(database))
+        let detail = try #require(try await SQLiteWorkoutHistoryStore(database: database)
+            .workout(id: "hold-v2", for: .owner))
+        let set = try #require(detail.exercises.first?.sets.first)
+        #expect(!set.isScored)
+        #expect(set.message == IngestCopy.timedOrMeasuredNotScored.message)
+
+        // Task-review finding: without the `.timed where ... == nil: return
+        // nil` guard in `makeScoringInput`, a v2 ingest would still store the
+        // `duration` exercise (and an attribution row for it) even though it
+        // scores nothing — stored-state divergence on a stamped v2 workout,
+        // which decision 5 forbids. Neither the XP/message assertions above
+        // nor `expectSame` can see that: both stay green with the guard
+        // deleted. Assert directly on the stored input and attribution rows.
+        let (json, attributionCount) = try await database.writer.read { db in
+            (try #require(try String.fetchOne(db, sql: "SELECT input_json FROM workout_scoring_input WHERE workout_id = 'hold-v2'")),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_exercise_attribution WHERE workout_id = 'hold-v2'") ?? 0)
+        }
+        let input = try JSONDecoder().decode(WorkoutScoringInput.self, from: Data(json.utf8))
+        #expect(input.exercises.isEmpty)
+        #expect(attributionCount == 0)
+    }
+
+    @Test("A named rescore to v3 changes nothing until a re-ingest fetches the hold again")
+    func rescoreThenReingestScoresTheDroppedHold() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workout = fixture(id: "dropped", type: "duration", weight: nil, durationSeconds: 51)
+        try await processor(database: database, workout: workout, type: "duration", version: .v2, muscle: .abdominals)
+            .process(workoutID: "dropped")
+        let ingested = try await snapshot(database)
+        #expect((ingested.xp["dropped/core/earned"] ?? 0) == 0)
+
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+            .rescore(toScoringVersion: 3, operationID: "timed-holds-v3", now: date, for: .owner)
+        expectSame(ingested, try await snapshot(database))
+        let stamp = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT scoring_version FROM workout_log WHERE workout_id = 'dropped'")
+        }
+        #expect(stamp == 3)
+
+        _ = try await processor(database: database, workout: workout, type: "duration", muscle: .abdominals)
+            .reingest(workoutID: "dropped", causeKey: "hevy-edit-after-v3", at: date)
+        let reingested = try await snapshot(database)
+        #expect((reingested.xp["dropped/core/earned"] ?? 0) > 0)
+        #expect(abs((reingested.bests["exercise"]?.peak ?? -1) - 80 * (1 + 17.0 / 30)) < 1e-9)
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
+            .replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
+        expectSame(reingested, try await snapshot(database))
+    }
+
     @Test("A pending replay retains its source XP until a real timeout makes that XP effective")
     func pendingSourceRowsSurviveReplayAndTimeout() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -766,14 +870,15 @@ struct ScoringReplayAgreementTests {
     }
 
     private func fixture(id: String, type: String, weight: Double?, at endedAt: Date? = nil, reps: Double = 8,
-                         setCount: Int = 1) -> HevyWorkout {
+                         setCount: Int = 1, durationSeconds: Double? = nil) -> HevyWorkout {
         let formatter = ISO8601DateFormatter()
         let date = endedAt ?? date
         return HevyWorkout(
             id: id, title: "Replay fixture", startTime: formatter.string(from: date.addingTimeInterval(-1800)),
             endTime: formatter.string(from: date), exercises: [
                 HevyExercise(title: "Recorded exercise", exerciseTemplateID: "exercise", sets: (0..<setCount).map { _ in
-                    HevySet(type: .normal, weightKg: weight, reps: reps)
+                    HevySet(type: .normal, weightKg: weight, reps: durationSeconds == nil ? reps : nil,
+                            durationSeconds: durationSeconds)
                 })
             ]
         )

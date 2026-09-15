@@ -16,7 +16,14 @@ public enum HevyExerciseType: Sendable, Equatable {
     case weightedBodyweight
     /// Body mass minus machine or band assistance.
     case assistedBodyweight
-    /// Timed or measured work, which is not lifting XP.
+    /// Timed work with no distance: Hevy's `duration` templates. A hold
+    /// (plank, wall sit, dead hang) scores as a bodyweight set when the
+    /// scoring version sets `LiftingXP.Constants.holdSecondsPerRepetition`;
+    /// which templates can score is decided by the muscle-group gate, so a
+    /// `duration` template tagged `cardio` or `full_body` still scores
+    /// nothing (`docs/superpowers/specs/2026-09-14-timed-holds-design.md`).
+    case timed
+    /// Distance, step or floor work. Cardio's, from Health; never lifting XP.
     case timeOrDistance
     case unrecognised(String)
 
@@ -30,7 +37,9 @@ public enum HevyExerciseType: Sendable, Equatable {
             self = .weightedBodyweight
         case "bodyweight_assisted":
             self = .assistedBodyweight
-        case "duration", "distance_duration", "steps_duration", "floors_duration":
+        case "duration":
+            self = .timed
+        case "distance_duration", "steps_duration", "floors_duration":
             self = .timeOrDistance
         case let other:
             self = .unrecognised(other ?? "")
@@ -92,6 +101,11 @@ public func resolveLoad(
         // would look successfully scored while awarding nothing; a negative
         // load raised to the fractional intensity exponent becomes NaN.
         return positiveLoad(bodyMass - assistance)
+
+    case .timed:
+        // The body is the load, as for `bodyweightReps`. A weight Hevy
+        // happens to carry on a timed set is not part of the hold.
+        return positiveLoad(bodyMass)
 
     case .timeOrDistance:
         return .notLifting

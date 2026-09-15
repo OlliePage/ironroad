@@ -31,6 +31,31 @@ the bag**, as in OSRS, one slot, opened on tap; the Quests panel becomes the
 visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md);
 `it-quests-ui` is re-briefed by it and nothing on the server changes yet.
 
+**TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
+adapter skipped every Hevy `duration` template before reading a set; that was
+MVP scope, never a formula decision. Scoring version 3 scores a hold as a
+bodyweight set whose repetitions are its seconds divided by three (load is body
+mass; everything downstream unchanged). Plank, side and reverse plank, hollow
+rock, L-sit, dead hang and wall sit score; cardio-, full-body- and
+other-tagged `duration` templates still map to no skill and stay unscored;
+distance and step work stays cardio's. v1 and v2 replays are untouched. Read the
+[design](docs/superpowers/specs/2026-09-14-timed-holds-design.md), which carries
+the worked numbers and the rejected options. The September 14 session was
+ingested under v2 with its planks dropped from the stored scoring input, so no
+replay can recover them from the database. After the server is deployed, first
+check that every stored row is stamped 2 (`SELECT DISTINCT scoring_version FROM
+workout_log;` and the same for `derived_award`, on a snapshot); a `1` anywhere
+means the global rescore would strip that workout's Move Points
+(`SQLiteJourneyStore` keeps legacy Move Points only for rows still stamped 1),
+so stop and route it through the runbook's snapshot and rehearsal gates instead.
+If only `2` appears, run `ironroad-server rescore --to 3 --operation
+timed-holds-v3` (restamps and replays; nothing changes for a v2-stamped workout,
+because v3 equals v2 for every stored input) and then edit the session in Hevy
+(a note is enough) so reconciliation re-ingests it under v3. All three steps
+are Ollie's, under the runbook's production-mutation rules. The captured
+`full-body-a` fixture now reaches total level 168 at 80 kg (was 151), pinned in
+`CapturedFixtureTotalLevelTests` and the iOS acceptance test.
+
 **IRONROAD MIGRATION — 2026-09-13.** The project now lives at
 `~/Developer/ironroad`; all 35 checkouts and existing working edits were preserved.
 The repository scrub merged in PR #90. After explicit approval, the isolated
@@ -75,15 +100,49 @@ toggle under Settings › Your preferences and the Adventure Log naming a derive
 award as recorded in Health. Read the [S5 plan](docs/superpowers/plans/2026-09-07-cardio-on-device.md)
 for the design; Tasks 1 and 6 of it are what this branch delivers, without the
 ascent deletion (Task 1's) or the modality map, migration and widened route
-(Tasks 2 to 4, `pr-cardio-attribution`). **Unverified as written:** the web
-session that wrote it has no Swift toolchain and every download route for one
-is blocked by its network policy, so neither `./scripts/test.sh` nor
-`xcodebuild test` has run on this code. The node stays `active` until a Mac
-session runs both gates, regenerates the project if XcodeGen disagrees with the
-hand-registered files, installs the build, enables the toggle, and sees the
-14 September ride appear in the log as "Interval effort" or "Steady-state
-effort"; only then release it to `branch`, then `merged`. The Watch's own live
-figure (`sh-watch-live-cardio`) is untouched.
+(Tasks 2 to 4, `pr-cardio-attribution`). **Verified on a Mac, 14 to 15
+September.** `./scripts/test.sh` passed with 2,127 tests in 244 suites, the
+five cardio suites among them, and `xcodebuild test` on the Ironroad scheme
+against an iPhone 17 Pro simulator passed on a clean bundle re-run:
+IronroadTests 75 XCTest cases and 306 swift-testing tests, 0 failures;
+IronroadUITests 36 tests, 5 skipped, 0 failures. The one failure seen on the
+way was an unrelated timing flake, `PhoneCorrectionPresentationTests.testCorrectionOnlyInboxRendersItsCanonicalRow`
+(a fixed sleep), which then passed three runs out of three in isolation.
+`scripts/regenerate-project.sh` regenerated `Ironroad.xcodeproj`, changing only
+the ids of the four hand-registered cardio files (commit `9542a818`).
+[PR #94](https://github.com/OlliePage/ironroad/pull/94) merged on 14 September
+at 22:56 UTC (merge commit `aaa9ef86`). `make update-phone` installed 0.1.0
+(1426) on the iPhone, which had to be unlocked for the install; the "app
+updated" push it sends afterwards failed with exit 1 and is a separate
+follow-up. Ollie turned on Settings › Your preferences › Workouts from Health
+and the phone posted two derived awards to production:
+`derived-bb0a6491-0246-4b4d-b015-ade0a42362a8`, "Interval effort", 1,292.46 XP
+for the 14 September indoor cycle (Conditioning is now level 10), and
+`derived-fed84a0e-6002-4523-89ca-4c3d42b2bc12`, "Steady-state effort", 165 XP
+for a 4 September workout. `pr-cardio` is `live` on master (roadmap commit
+`ab7f9a32`). **The first live award read a band low.** Ollie saw about 1,000 XP
+for ten hard minutes that Fitness had placed in higher zones. The cause is the
+bands' denominator: the first build took Health's single highest heart-rate
+reading of the year, which a sensor spike sets. `pr-cardio-maximum-heart-rate`
+(this branch) replaces it with the highest rate *held* for thirty seconds
+inside a recorded workout, adds a hand-set maximum under Settings › Workouts
+from Health, and shows the figure in use plus the last award's minutes,
+points, median and minutes per band. That award stands: there is no correction
+route for a derived award, so a wrong denominator can only be put right for
+later workouts. **Open with Ollie:** whether ten hard cardio minutes at 50 a
+point (1,500 to 2,000 XP to one skill, flat, no `P`) is worth enough beside a
+lifting set that carries `P` at his level — decision 28 pinned the career arcs
+rather than the per-session feel, and only he can move that rate, give cardio
+`P`, or switch the bands to heart-rate reserve. The Watch's own live figure
+(`sh-watch-live-cardio`) is untouched. **Gates on this branch, 15 September:** the
+Mac mini session that finished it has no full Xcode (only the command-line
+tools), so `./scripts/test.sh` ran and passed (2,140 tests in 245 suites,
+the six new `CardioMaximumHeartRateTests` among them, and the test that pins
+1,517.50 XP against a held 190 beside 1,011.67 against a 205 spike), but
+`CardioAwardStoreTests` and the Settings › Workouts from Health check on a
+phone are still owed to the Mac that carries Xcode, as PR #94's were: run
+them with the next `make update`, and read the maximum shown there with its
+source before trusting the next ride's band.
 
 **SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
 `make update-phone` update one device; `make update` still selects both. The flag
@@ -1474,9 +1533,9 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 3. **Comeback/neglect bonuses, bonus weekends** — the last needs the
    multiplier-stacking answer; the first two are not built for the reasons
    given under muscle memory above.
-4. **HealthKit reads for XP** — cardio is built on
-   `claude/vibrant-wright-vjn826` (see *Cardio from Apple Health* at the top)
-   but unverified by either gate; mindfulness and flexibility remain
+4. **HealthKit reads for XP** — cardio is live (see *Cardio from Apple
+   Health* at the top; the maximum-heart-rate follow-up is on
+   `claude/vibrant-wright-vjn826`); mindfulness and flexibility remain
    unimplemented. Sleep read/reconciliation exists locally only for Energy;
    it never feeds XP and still needs signed physical-device validation.
 5. Quests, diaries → widgets and complication last. The bag has its

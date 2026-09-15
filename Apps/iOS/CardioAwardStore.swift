@@ -68,6 +68,10 @@ final class CardioAwardStore: ObservableObject {
     /// Workouts read from Health that have not yet been recorded by the
     /// server: waiting for evidence, or queued for submission.
     @Published private(set) var pendingWorkoutCount = 0
+    /// The denominator every band is measured against, and where it came
+    /// from, so the Settings page can show them beside the toggle.
+    @Published private(set) var maximumHeartRate: Double?
+    @Published private(set) var maximumHeartRateSource: CardioMaximumHeartRateSource?
     /// Increments each time the server records an award, so the shell can
     /// refresh skills and the Adventure Log exactly as it does after an
     /// Energy finalisation.
@@ -214,6 +218,44 @@ final class CardioAwardStore: ObservableObject {
             } catch {
                 errorMessage = "Health workouts were disabled, but the local setting couldn't be saved."
             }
+        }
+    }
+
+    /// A maximum heart rate set by hand, or nil to return to Health's
+    /// figure. It applies to workouts scored from now on; awards the
+    /// server already holds stand, as every recorded award does.
+    func setMaximumHeartRateOverride(_ beatsPerMinute: Double?) async {
+        guard permitsWork else { return }
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard permitsWork else { return }
+        guard await switchScopeIfNeeded() else { return }
+        if let beatsPerMinute {
+            guard beatsPerMinute.isFinite,
+                  CardioAwardLocalDocument.manualMaximumRange.contains(beatsPerMinute)
+            else {
+                errorMessage = "A maximum heart rate must be between 100 and 230."
+                return
+            }
+        }
+        var candidate = document
+        candidate.maximumHeartRateOverride = beatsPerMinute
+        // Lifting the override must not leave the manual figure in place
+        // until the daily read comes round: forget when and where the figure
+        // was last read so Health is asked again straight away.
+        candidate.maximumHeartRateReadAt = nil
+        if beatsPerMinute == nil {
+            candidate.maximumHeartRateSource = nil
+        }
+        do {
+            try await commitIfChanged(candidate)
+            clearError(prefix: "A maximum heart rate")
+            // Resolve now, not at the next scoring pass, so the page shows
+            // the figure that will be used the moment it is set.
+            _ = await resolveMaximumHeartRate(at: now())
+            await runRefreshLoop()
+        } catch {
+            errorMessage = "The maximum heart rate couldn't be saved."
         }
     }
 
@@ -378,6 +420,11 @@ final class CardioAwardStore: ObservableObject {
                 continue
             }
             do {
+                let score = try CardioWorkoutScoring.score(
+                    workout,
+                    bodyMassKilograms: bodyMass,
+                    maximumHeartRate: maximumHeartRate
+                )
                 let award = try CardioWorkoutScoring.award(
                     for: workout,
                     bodyMassKilograms: bodyMass,
@@ -394,6 +441,11 @@ final class CardioAwardStore: ObservableObject {
                 record.skill = award.skill
                 record.xp = award.xp
                 record.note = nil
+                record.points = score.award.mepTotal
+                record.scoredMinutes = score.scoredMinutes
+                record.medianPercentOfMaximum = score.medianPercentOfMaximum
+                record.maximumHeartRate = maximumHeartRate
+                record.bandMinutes = score.bandMinutes
             } catch CardioXP.Error.noEvidence, CardioXP.Error.invalidBodyMass {
                 if instant.timeIntervalSince(workout.end) > constants.evidenceDeadlineHours * 3_600 {
                     record.state = .skipped
@@ -418,14 +470,24 @@ final class CardioAwardStore: ObservableObject {
         }
     }
 
-    /// Health's trailing-year maximum, else the age formula, cached for a
-    /// day. The one heart-rate read that is not bounded by a workout, and
-    /// it returns a single number, never a sample.
+    /// The denominator for the bands: a figure set by hand first; else the
+    /// highest rate held inside a recorded workout this year, read from
+    /// Health and cached for a day; else the age formula.
     private func resolveMaximumHeartRate(at instant: Date) async -> Double? {
+        if let override = document.maximumHeartRateOverride {
+            if document.maximumHeartRate != override || document.maximumHeartRateSource != .manual {
+                var candidate = document
+                candidate.maximumHeartRate = override
+                candidate.maximumHeartRateSource = .manual
+                candidate.maximumHeartRateReadAt = instant
+                try? await commitIfChanged(candidate)
+            }
+            return override
+        }
         let isStale = document.maximumHeartRateReadAt.map {
             instant.timeIntervalSince($0) > constants.inputMaximumAgeHours * 3_600
         } ?? true
-        if isStale {
+        if isStale || document.maximumHeartRateSource == .manual || document.maximumHeartRateSource == nil {
             do {
                 var observed = try await healthKit.maximumHeartRate(inYearEnding: instant)
                 guard permitsWork else { return document.maximumHeartRate }
@@ -439,6 +501,7 @@ final class CardioAwardStore: ObservableObject {
                 ) {
                     var candidate = document
                     candidate.maximumHeartRate = resolved
+                    candidate.maximumHeartRateSource = observed != nil ? .recordedWorkouts : .ageFormula
                     candidate.maximumHeartRateReadAt = instant
                     try? await commitIfChanged(candidate)
                 }
@@ -537,7 +600,8 @@ final class CardioAwardStore: ObservableObject {
         guard let queued = candidate.outboxByAwardID.removeValue(forKey: awardID) else { return }
         let instant = now()
         let workoutID = String(awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count))
-        if var record = candidate.workoutsByID[workoutID] {
+        let scored = candidate.workoutsByID[workoutID]
+        if var record = scored {
             record.state = .recorded
             record.note = note
             record.updatedAt = instant
@@ -550,7 +614,12 @@ final class CardioAwardStore: ObservableObject {
             xp: receipt?.xp ?? queued.request.xp,
             occurredAt: queued.request.occurredAt,
             recordedAt: instant,
-            duplicate: receipt?.duplicate ?? true
+            duplicate: receipt?.duplicate ?? true,
+            points: scored?.points,
+            scoredMinutes: scored?.scoredMinutes,
+            medianPercentOfMaximum: scored?.medianPercentOfMaximum,
+            maximumHeartRate: scored?.maximumHeartRate,
+            bandMinutes: scored?.bandMinutes
         )
         try await commit(candidate)
         awardRevision &+= 1
@@ -670,6 +739,8 @@ final class CardioAwardStore: ObservableObject {
         pendingWorkoutCount = document.workoutsByID.values.filter {
             $0.state == .awaitingEvidence || $0.state == .queued
         }.count
+        maximumHeartRate = document.maximumHeartRate
+        maximumHeartRateSource = document.maximumHeartRateSource
     }
 
     private static func resolvedState(

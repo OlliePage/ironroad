@@ -283,6 +283,8 @@ func validateScoringInput(_ input: WorkoutScoringInput, workoutID: String) throw
               exercise.modifiersBySkill.values.allSatisfy({ $0.isFinite && $0 > 0 }) else {
             throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: workoutID)
         }
+        // A timed hold is valid replay input; a version without a tempo
+        // omits it at reconstruction rather than refusing the account.
         switch HevyExerciseType(rawValue: exercise.exerciseType) {
         case .unrecognised, .timeOrDistance: throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: workoutID)
         default: break
@@ -369,7 +371,7 @@ func readProjectionStream(from db: Database, for user: UserID,
             guard let mass, mass.isFinite, mass > 0 else { throw SQLiteProjectionStoreError.bodyMassRequired(workoutID: id) }
         } else { mass = input?.bodyMassAtIngestKilograms }
         let reconstructed = try readAdaptedExercises(workoutID: id, input: input, useHistoricalLoad: frozen || version.id == ScoringVersion.v1.id,
-                                                   mass: mass, db: db, user: user)
+                                                   mass: mass, lifting: version.lifting, db: db, user: user)
         if !frozen { context.omittedSetsByWorkoutID[id] = reconstructed.omittedSets }
         let energy = try terminalEnergy(workoutID: id, db: db, user: user)
         let record: FrozenWorkoutRecord?
@@ -427,10 +429,10 @@ private struct AdaptedProjectionExercises {
 }
 
 private func readAdaptedExercises(workoutID: String, input: WorkoutScoringInput?, useHistoricalLoad: Bool,
-                                  mass: Double?, db: Database, user: UserID) throws -> AdaptedProjectionExercises {
+                                  mass: Double?, lifting: LiftingXP.Constants, db: Database, user: UserID) throws -> AdaptedProjectionExercises {
     guard let input else { return AdaptedProjectionExercises() }
     let rawExercises = try Row.fetchAll(db, sql: "SELECT exercise_index, template_id FROM workout_exercise WHERE user_id = ? AND workout_id = ? ORDER BY exercise_index", arguments: [user.rawValue, workoutID])
-    let rawSets = try Row.fetchAll(db, sql: "SELECT exercise_index, set_index, set_type, weight_kg, repetitions FROM workout_set WHERE user_id = ? AND workout_id = ? ORDER BY exercise_index, set_index", arguments: [user.rawValue, workoutID])
+    let rawSets = try Row.fetchAll(db, sql: "SELECT exercise_index, set_index, set_type, weight_kg, repetitions, duration_seconds FROM workout_set WHERE user_id = ? AND workout_id = ? ORDER BY exercise_index, set_index", arguments: [user.rawValue, workoutID])
     let attributes = try Row.fetchAll(db, sql: "SELECT exercise_index, skill, share FROM workout_exercise_attribution WHERE user_id = ? AND workout_id = ? ORDER BY exercise_index, skill", arguments: [user.rawValue, workoutID])
     let metadata = Dictionary(uniqueKeysWithValues: input.exercises.map { ($0.sourceExerciseIndex, $0) })
     let sets = Dictionary(uniqueKeysWithValues: rawSets.map { (WorkoutSetCoordinate(exerciseIndex: $0["exercise_index"], setIndex: $0["set_index"]), $0) })
@@ -458,7 +460,26 @@ private func readAdaptedExercises(workoutID: String, input: WorkoutScoringInput?
             let coordinate = WorkoutSetCoordinate(exerciseIndex: index, setIndex: stored.sourceSetIndex)
             guard let rawSet = sets[coordinate] else { throw SQLiteProjectionStoreError.invalidScoringInput(workoutID: workoutID) }
             let kind = HevySetType(rawValue: rawSet["set_type"]).liftingSetKind
-            let reps: Double = rawSet["repetitions"] ?? 0
+            let type = HevyExerciseType(rawValue: meta.exerciseType)
+            var reps: Double = rawSet["repetitions"] ?? 0
+            var isMarkedRow = false
+            if case .unrecognised = kind { isMarkedRow = true }
+            if type == .timed, !isMarkedRow {
+                // The same maths as ingest, from the same stored seconds. A
+                // version with no tempo (a rescore down to v1 or v2) leaves
+                // the hold unscored rather than refusing the whole account.
+                guard let tempo = lifting.holdSecondsPerRepetition else {
+                    result.omittedSets[coordinate] = IngestCopy.timedOrMeasuredNotScored.message
+                    continue
+                }
+                guard let held = LiftingXP.holdRepetitions(
+                    durationSeconds: rawSet["duration_seconds"], secondsPerRepetition: tempo
+                ) else {
+                    result.omittedSets[coordinate] = IngestCopy.missingOrInvalidHoldTime.message
+                    continue
+                }
+                reps = held
+            }
             let load: Double
             if useHistoricalLoad {
                 guard let recorded = stored.effectiveLoadAtIngest else { continue }
@@ -471,7 +492,7 @@ private func readAdaptedExercises(workoutID: String, input: WorkoutScoringInput?
                     result.omittedSets[coordinate] = IngestCopy.missingOrInvalidRepetitions.message
                     continue
                 }
-                switch resolveLoad(type: HevyExerciseType(rawValue: meta.exerciseType),
+                switch resolveLoad(type: type,
                                    setWeightKilograms: rawSet["weight_kg"], configuration: .init(bodyMassKilograms: mass)) {
                 case .load(let resolved): load = resolved
                 case .unscorable(let reason): result.omittedSets[coordinate] = reason; continue

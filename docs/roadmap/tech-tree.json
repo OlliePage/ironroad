@@ -516,6 +516,7 @@
       ],
       "evidence": [
         "AppsTests/iOS/CardioAwardStoreTests.swift",
+        "HANDOVER.md#cardio-from-apple-health",
         "README.md#derived-awards",
         "Tests/IronroadCoreTests/CardioWorkoutScoringTests.swift",
         "ironroad-app-spec.md#cardio-xp-myzone-bands",
@@ -5095,7 +5096,7 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "E0 implemented in PR #96: two identical 99,840-career screens, 2,171 macOS tests, current-master integration verified. Lower-base fixtures miss the starting-coins target; no runtime values selected. Linux/Docker qualification remains before merge.",
       "depends": [
@@ -5114,7 +5115,7 @@
       ],
       "updated": "2026-09-15",
       "branch": "Codex/progression-calibration",
-      "pauseReason": "PR #96: E0 implementation, repeated full screen and current-master macOS gates pass; run required Swift 6.2.4 Linux suite and Docker image gate before merge."
+      "session": "Codex/progression-calibration — Review PR #96, resolve master integration and complete Linux/Docker merge qualification"
     },
     {
       "id": "pr-equipment-xp-plan",
@@ -5414,16 +5415,39 @@
       "id": "pr-timed-holds",
       "area": "progression",
       "title": "Timed holds score as bodyweight work",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Hevy duration-type sets on templates whose muscle groups map (Plank, Side and Reverse Plank, Hollow Rock, L-Sit, Dead Hang, Wall Sit) score as bodyweight sets under scoring version 3: load is body mass and repetitions are hold seconds divided by 3, so the rolling best, intensity, warm-up cap, failure multiplier, P, S and Energy all apply unchanged. Distance, step and floor work stay cardio's. v1 and v2 replays still skip holds, so history reproduces; a named rescore to 3 plus a Hevy edit re-ingests a session whose plank was dropped at ingest.",
-      "session": "claude/bodyweight-exercise-xp-bug-ca4b09 — Scoring duration-type holds as bodyweight sets under v3 after a 41 s plank scored nothing on the phone (2026-09-14)",
       "depends": [
         "in-xp-engine",
         "in-scoring-version"
       ],
-      "evidence": [],
-      "updated": "2026-09-14"
+      "evidence": [
+        "Tests/IronroadPersistenceTests/CapturedFixtureTotalLevelTests.swift",
+        "Tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "docs/superpowers/specs/2026-09-14-timed-holds-design.md",
+        "ironroad-app-spec.md",
+        "master 8955829a (PR #99)"
+      ],
+      "updated": "2026-09-15"
+    },
+    {
+      "id": "pr-cardio-maximum-heart-rate",
+      "area": "progression",
+      "title": "Maximum heart rate for the cardio bands",
+      "status": "merged",
+      "size": "S",
+      "summary": "The bands' denominator is the highest heart rate held for at least thirty seconds inside a recorded workout in the trailing year, never a single spike from anywhere in Health; the age formula is the fallback; a figure set by hand in Settings takes precedence. The figure in use, its source, and the last award's minutes, points and median are shown beside the toggle. Raised by Ollie on 2026-09-14 when the first live award, about 1,000 XP for ten hard minutes, sat a band below what Fitness showed.",
+      "depends": [
+        "pr-cardio"
+      ],
+      "evidence": [
+        "AppsTests/iOS/CardioAwardStoreTests.swift",
+        "HANDOVER.md#cardio-from-apple-health",
+        "Tests/IronroadCoreTests/CardioWorkoutScoringTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/95"
+      ],
+      "updated": "2026-09-15"
     },
     {
       "id": "sh-phone-gate-release",
@@ -5759,18 +5783,50 @@
       "updated": "2026-09-14"
     },
     {
-      "id": "pr-cardio-maximum-heart-rate",
-      "area": "progression",
-      "title": "Maximum heart rate for the cardio bands",
+      "id": "it-roadwarden-native",
+      "area": "items",
+      "title": "Roadwarden native encounter",
       "status": "active",
-      "size": "S",
-      "summary": "The bands' denominator is the highest heart rate held for at least thirty seconds inside a recorded workout in the trailing year, never a single spike from anywhere in Health; the age formula is the fallback; a figure set by hand in Settings takes precedence. The figure in use, its source, and the last award's minutes, points and median are shown beside the toggle. Raised by Ollie on 2026-09-14 when the first live award, about 1,000 XP for ten hard minutes, sat a band below what Fitness showed.",
-      "session": "claude/vibrant-wright-vjn826 — Sustained in-workout maximum, manual override, and scoring diagnostics on the Settings page",
+      "size": "L",
+      "summary": "Roadwarden phone encounter using supplied art, automatic on-device outing judging, durable proof and inventory rewards, resumable presentation and native acceptance evidence.",
+      "session": "codex/roadwarden-native — Implement supplied Roadwarden vertical slice with live capability gating",
       "depends": [
+        "it-random-events",
         "pr-cardio"
       ],
       "evidence": [],
-      "updated": "2026-09-14"
+      "updated": "2026-09-15"
+    },
+    {
+      "id": "qa-presentation-test-waits",
+      "area": "quality",
+      "title": "Presentation tests wait for the frame",
+      "status": "merged",
+      "size": "S",
+      "summary": "The iPhone presentation tests read the hosted view's OCR text after a fixed sleep. On a cold simulator the first frame and the 220 ms inbox animation outran the sleep and testCorrectionOnlyInboxRendersItsCanonicalRow failed on an empty string (2026-09-14, iPhone 17 Pro). WorkoutViewHost.renderedText(test:name:timeout:until:) polls the render until the expected text appears or five seconds pass and returns what it saw, and the correction tests use it; the two acknowledgement checks poll the test server instead of trusting the sleep. Five iterations of the suite passed on the iPhone 17 Pro simulator (20 tests, 0 failures). The same build found that PR #95's guard in CardioAwardPersistence.validated() used a trailing closure in a guard condition, which Swift 6.3 rejects; parenthesised here so master's iPhone target compiles again.",
+      "depends": [
+        "qa-swift-suite"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneCorrectionPresentationTests.swift",
+        "AppsTests/iOS/PhoneWorkoutPresentationTests.swift",
+        "master 5c8c6237 (PR #98)"
+      ],
+      "updated": "2026-09-15"
+    },
+    {
+      "id": "pr-cardio-heart-rate-reserve",
+      "area": "progression",
+      "title": "Cardio bands on heart-rate reserve",
+      "status": "active",
+      "size": "M",
+      "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
+      "session": "claude/vibrant-wright-vjn826 — Scoring version 4: bands on heart-rate reserve at 30/60/70/80/90 paying 2/3/4/5/6, resting rate from Health with a hand-set override, Settings working; written without a toolchain, gates owed to the Mac",
+      "depends": [
+        "pr-cardio-maximum-heart-rate"
+      ],
+      "evidence": [],
+      "updated": "2026-09-15"
     }
   ],
   "branches": [
