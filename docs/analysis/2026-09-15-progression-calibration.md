@@ -2,9 +2,10 @@
 
 [PR #96](https://github.com/OlliePage/ironroad/pull/96).
 
-Status: implementation, full screen and macOS qualification completed on
-`Codex/progression-calibration`. Linux/Docker qualification remains pending;
-the PR stays open and the roadmap checkpoint stays paused for that gate.
+Status: implementation and full screen completed. The [merge review](2026-09-15-pr96-merge-review.md)
+records current-master integration, corrected findings, 2,198 passing macOS
+tests and unchanged comparison results. Platform gates remain pending under
+the internal-storage reserve; the PR stays open and its roadmap checkpoint paused.
 No production settings selected and nothing deployed.
 
 ## What the screen shows
