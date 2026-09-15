@@ -466,3 +466,34 @@ struct HealthKitWorkoutClientTests {
         #expect(offenders.isEmpty, "heart rate is read outside the workout client: \(offenders)")
     }
 }
+
+extension CardioAwardStoreTests {
+    @Test("Only a matching accepted derived receipt authorises a visitor proof")
+    func visitorProofRejectsConflictAndPreservesLocalWorkoutProvenance() async throws {
+        let accepted = Harness()
+        defer { accepted.tearDown() }
+        let original = ride(endingAt: accepted.clock.now, beatsPerMinute: 100)
+        let outing = RecordedCardioWorkout(id: original.id, activity: .walking,
+            start: original.start, end: original.end, heartRateSamples: original.heartRateSamples,
+            activeEnergyKilocalories: original.activeEnergyKilocalories, distanceMetres: 5_400)
+        accepted.health.queued = [outing]
+        accepted.health.reread = [outing]
+        await accepted.store.start()
+        await accepted.store.setEnabled(true)
+        let awardID = CardioWorkoutScoring.awardID(for: outing)
+        #expect(accepted.store.acceptedRandomEventAwardIDs == [awardID])
+        let evidence = try await accepted.store.randomEventEvidence(since: outing.start)
+        #expect(evidence.first?.workout.distanceMetres == 5_400)
+        #expect(evidence.first?.awardID == awardID)
+
+        let conflicted = Harness()
+        defer { conflicted.tearDown() }
+        conflicted.health.queued = [outing]
+        conflicted.health.reread = [outing]
+        conflicted.submissions.fail(with: .conflict)
+        await conflicted.store.start()
+        await conflicted.store.setEnabled(true)
+        #expect(conflicted.store.acceptedRandomEventAwardIDs.isEmpty)
+        #expect(try await conflicted.store.randomEventEvidence(since: outing.start).isEmpty)
+    }
+}

@@ -6,6 +6,11 @@ struct PhoneInventoryScreen: View {
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     var isActive = true
+    var bagItems: [ItemStack] = []
+    var bagReady = true
+    var bagIsLoading = false
+    @State private var selectedBagItem: EventBagSelection?
+    @State private var showsOverflow = false
     @State private var arrangement = InventoryArrangement()
     @State private var arrangementScope: String?
     @State private var slotFrames: [Int: CGRect] = [:]
@@ -18,7 +23,7 @@ struct PhoneInventoryScreen: View {
     private var balance: Int64 { skills.kinetics?.balance ?? 0 }
     private var items: [OwnedEquipmentItemPayload] { viewModel.inventoryReady ? viewModel.state.items.filter { !$0.isEquipped } : [] }
     private var availableIDs: [String] {
-        (balance > 0 ? [InventoryArrangement.currencyID] : []) + items.map { $0.id.rawValue }
+        (balance > 0 ? [InventoryArrangement.currencyID] : []) + items.map { $0.id.rawValue } + bagItems.map { "bag:\($0.itemID.rawValue)" }
     }
     private var scope: String { "\(ReadRequestIdentity.current(settings).scope):\(settings.configurationVersion)" }
 
@@ -55,6 +60,43 @@ struct PhoneInventoryScreen: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if availableIDs.count > InventoryArrangement.capacity {
+                Button("More items (\(availableIDs.count - InventoryArrangement.capacity))") { showsOverflow = true }
+                    .font(.headline).frame(minHeight: 44).padding(.horizontal, 12)
+                    .foregroundStyle(IronroadStyle.cream)
+            }
+        }
+        .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack) }
+        .sheet(isPresented: $showsOverflow) {
+            NavigationStack {
+                List {
+                    ForEach(items, id: \.id) { item in
+                        NavigationLink {
+                            PhoneInventoryItemDetail(viewModel: viewModel)
+                        } label: {
+                            HStack {
+                                Image(item.item.assetName).resizable().scaledToFit().frame(width: 48, height: 48)
+                                Text(item.item.name)
+                            }.frame(minHeight: 44)
+                        }
+                    }
+                    ForEach(bagItems, id: \.itemID) { stack in
+                        NavigationLink {
+                            PhoneBagItemDetail(stack: stack, embedded: true)
+                        } label: {
+                            HStack {
+                                PhoneBagItemArt(stack: stack).frame(width: 48, height: 48)
+                                Text("\(ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue) × \(stack.quantity)")
+                            }.frame(minHeight: 44)
+                        }
+                    }
+                }.navigationTitle("Bag")
+                    .toolbar { Button("Done") { showsOverflow = false }.frame(minWidth: 44, minHeight: 44) }
+            }
+        }
+        .onChange(of: bagReady) { _, _ in reconcile() }
+        .onChange(of: bagIsLoading) { _, loading in if !loading { reconcile() } }
         .onChange(of: availableIDs, initial: true) { _, _ in reconcile() }
         .onChange(of: viewModel.hasLoadedOnce) { _, _ in reconcile() }
         .onChange(of: viewModel.isLoading) { _, loading in if !loading { reconcile() } }
@@ -62,6 +104,8 @@ struct PhoneInventoryScreen: View {
         .onChange(of: isActive) { _, active in if !active { cancelDrag(); accessibleMoveID = nil } }
         .onChange(of: settings.configurationVersion) { _, _ in
             showingItem = false
+            selectedBagItem = nil
+            showsOverflow = false
             accessibleMoveID = nil
             cancelDrag()
             reconcile()
@@ -76,6 +120,8 @@ struct PhoneInventoryScreen: View {
     private func artwork(for id: String?) -> some View {
         if id == InventoryArrangement.currencyID {
             KineticsInventoryIcon(balance: balance, artScale: 1.3)
+        } else if let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }) {
+            PhoneBagItemArt(stack: stack).padding(7)
         } else if let item = items.first(where: { $0.id.rawValue == id }) {
             Image(item.item.assetName).resizable().interpolation(.none).scaledToFit().padding(7)
         }
@@ -85,8 +131,9 @@ struct PhoneInventoryScreen: View {
     private func slot(index: Int, height: CGFloat) -> some View {
         let id = arrangement.slots[index]
         let item = items.first { $0.id.rawValue == id }
+        let bagItem = bagItems.first { "bag:\($0.itemID.rawValue)" == id }
         let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
-            : item?.item.name ?? "Empty"
+            : item?.item.name ?? bagItem.map { "\(ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue), \($0.quantity)" } ?? "Empty"
         let cell = ZStack {
             Color.clear
             artwork(for: id).opacity(drag?.id == id && id != nil ? 0.2 : 1)
@@ -105,6 +152,7 @@ struct PhoneInventoryScreen: View {
         .contentShape(Rectangle())
         .onTapGesture {
             if let moving = accessibleMoveID { move(moving, to: index); accessibleMoveID = nil }
+            else if let bagItem { selectedBagItem = .init(stack: bagItem) }
             else if item != nil { showingItem = true }
         }
         .accessibilityElement(children: .ignore)
@@ -151,7 +199,7 @@ struct PhoneInventoryScreen: View {
         if !sameScope { cancelDrag() }
         var canonical = settings.inventoryArrangement
         // A refresh has not established item absence until both reads succeed.
-        if skills.kinetics != nil, viewModel.inventoryReady, !viewModel.isLoading {
+        if skills.kinetics != nil, viewModel.inventoryReady, !viewModel.isLoading, bagReady, !bagIsLoading {
             canonical.reconcile(availableIDs: availableIDs)
             settings.saveInventoryArrangement(canonical)
         }

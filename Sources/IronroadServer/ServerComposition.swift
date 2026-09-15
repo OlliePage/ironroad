@@ -280,6 +280,7 @@ public struct ServerComposition {
             reconciliation: stores.reconciliation,
             shop: stores.shop,
             clueScrolls: stores.clueScrolls,
+            randomEvents: stores.randomEvents,
             monitoring: stores.monitoring,
             monitoringThresholds: settings.monitoringThresholds,
             reconciliationConfigured: reconciliationConfigured,

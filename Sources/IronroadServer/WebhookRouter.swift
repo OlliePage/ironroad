@@ -75,6 +75,7 @@ public enum WebhookRouter {
         // projection here is: a router built without it — every composition
         // before `it-quests` — serves the route as 503.
         clueScrolls: (any ClueScrollStore)? = nil,
+        randomEvents: (any RandomEventStore)? = nil,
         // `GET /health/report`. Optional for the same reason every other
         // read projection here is: a router built without it — every
         // composition before `pl-monitoring` — serves the route as 503.
@@ -497,6 +498,67 @@ public enum WebhookRouter {
                 ])
                 return sessionDropsUnavailable()
             }
+        }
+
+        @Sendable func eventFailure(_ error: Error) -> Response {
+            switch error as? RandomEventStoreError {
+            case .notFound:
+                return apiError(.notFound, code: "event_not_found", message: "This visitor could not be found.")
+            case .invalidEvidence:
+                return apiError(.badRequest, code: "event_invalid_evidence", message: "This proof does not match the visit.")
+            case .conflict:
+                return apiError(.conflict, code: "event_claim_conflict", message: "This visit already has a different proof.")
+            default:
+                return apiError(.serviceUnavailable, code: "service_unavailable", message: "Visitors are temporarily unavailable.")
+            }
+        }
+        router.get("/events") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "The supplied credential is not authorised for this route.")
+            }
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            do {
+                return try apiJSONResponse(.ok, try await randomEvents.events(at: now(),
+                    for: try currentUser.user(origin: .apiRequest)))
+            } catch { return eventFailure(error) }
+        }
+        router.post("/events/capability") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: ["roadwardenHealth"])
+                let user = try currentUser.user(origin: .apiRequest)
+                let date = now()
+                try await randomEvents.setCapability(capability, at: date, for: user)
+                return try apiJSONResponse(.ok, try await randomEvents.events(at: date, for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
+            } catch { return eventFailure(error) }
+        }
+        router.post("/events/:eventID/complete") { request, context -> Response in
+            guard appWriteAPIKey != nil, let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "The supplied credential is not authorised for this route.")
+            }
+            guard let rawID = context.parameters.get("eventID"), let eventID = Int64(rawID), eventID > 0 else {
+                return apiError(.badRequest, code: "invalid_request", message: "The visitor ID is invalid.")
+            }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let proof = try decodeExactJSON(RandomEventCompletionRequest.self, from: data,
+                    keys: ["awardID", "startedAt", "endedAt", "formulaVersion", "satisfied"])
+                return try apiJSONResponse(.ok, try await randomEvents.complete(eventID: eventID,
+                    request: proof, at: now(), for: try currentUser.user(origin: .apiRequest)))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
+            } catch { return eventFailure(error) }
         }
 
         @Sendable func clueScrollsUnavailable() -> Response {

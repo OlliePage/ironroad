@@ -105,6 +105,8 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
     /// How the score was reached, kept so a person can compare the app's
     /// reading of a session with what Fitness showed them. Optional so
     /// documents written before these existed still decode.
+    /// Only a matching accepted receipt authorises an event attestation. Conflicts do not.
+    var randomEventAwardAccepted: Bool? = nil
     var points: Double? = nil
     var scoredMinutes: Double? = nil
     /// The median on the scale in use (`intensityBasis`).
