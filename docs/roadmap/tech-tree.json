@@ -5782,6 +5782,21 @@
       "updated": "2026-09-14"
     },
     {
+      "id": "it-roadwarden-native",
+      "area": "items",
+      "title": "Roadwarden native encounter",
+      "status": "active",
+      "size": "L",
+      "summary": "Roadwarden phone encounter using supplied art, automatic on-device outing judging, durable proof and inventory rewards, resumable presentation and native acceptance evidence.",
+      "session": "codex/roadwarden-native — Implement supplied Roadwarden vertical slice with live capability gating",
+      "depends": [
+        "it-random-events",
+        "pr-cardio"
+      ],
+      "evidence": [],
+      "updated": "2026-09-15"
+    },
+    {
       "id": "qa-presentation-test-waits",
       "area": "quality",
       "title": "Presentation tests wait for the frame",
