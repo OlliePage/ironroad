@@ -151,10 +151,10 @@ struct SQLiteBodyMassStoreTests {
         await #expect(throws: SQLiteBodyMassError.unavailable) { try await store.state(at: at(0), for: user) }
     }
 
-    private func auditSnapshot(_ database: IronroadDatabase) async throws -> [[Row]] {
+    private func auditSnapshot(_ database: IronroadDatabase) async throws -> [[SQLiteTestRowSnapshot]] {
         try await database.writer.read { db in
-            [try Row.fetchAll(db, sql: "SELECT * FROM body_mass_reading ORDER BY id"),
-             try Row.fetchAll(db, sql: "SELECT * FROM projection_run ORDER BY id")]
+            [try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM body_mass_reading ORDER BY id"),
+             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM projection_run ORDER BY id")]
         }
     }
 }

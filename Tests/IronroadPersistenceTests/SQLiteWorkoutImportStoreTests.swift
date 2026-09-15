@@ -419,10 +419,10 @@ private func scan(
     return try #require(state)
 }
 
-private func importSnapshot(_ database: IronroadDatabase) async throws -> [String: [Row]] {
+private func importSnapshot(_ database: IronroadDatabase) async throws -> [String: [SQLiteTestRowSnapshot]] {
     try await database.writer.read { db in
         try Dictionary(uniqueKeysWithValues: [
             "workout_import_state", "workout_import_queue", "ingest", "xp_award", "xp_event"
-        ].map { table in (table, try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
+        ].map { table in (table, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
     }
 }

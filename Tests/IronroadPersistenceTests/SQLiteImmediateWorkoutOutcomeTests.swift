@@ -396,7 +396,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
             computedAt: now, evidenceStatus: .complete)
     }
 
-    private func scoreSnapshot(database: IronroadDatabase) async throws -> [String: [Row]] {
+    private func scoreSnapshot(database: IronroadDatabase) async throws -> [String: [SQLiteTestRowSnapshot]] {
         try await database.writer.read { db in
             try Dictionary(uniqueKeysWithValues: [
                 "xp_award", "xp_event", "workout_log", "workout_exercise", "workout_set", "workout_set_xp",
@@ -404,7 +404,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
                 "equipment_drop", "skill_pet", "session_drop", "clue_scroll", "rolling_best",
                 "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery",
                 "workout_level_up_notice", "level_up_push_delivery", "kinetics_forge"
-            ].map { table in (table, try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
+            ].map { table in (table, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
         }
     }
 
