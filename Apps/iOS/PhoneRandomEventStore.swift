@@ -1,0 +1,370 @@
+import Combine
+import Foundation
+import IronroadCore
+
+enum PhoneRandomEventRequestError: Error, Sendable {
+    case httpStatus(Int)
+    case completionRejected(Int)
+}
+
+@MainActor
+final class PhoneRandomEventStore: ObservableObject {
+    typealias FetchEvents = @Sendable (URL, String) async throws -> RandomEventsPayload
+    typealias SubmitCompletion = @Sendable (URL, String, Int64, Data) async throws -> RandomEventCompletionReceipt
+    typealias RegisterCapability = @Sendable (URL, String, Bool) async throws -> RandomEventsPayload
+
+    @Published private(set) var payload: RandomEventsPayload?
+    @Published private(set) var bestMetres = 0
+    @Published private(set) var checking = false
+    @Published private(set) var presentationStage = "arrival"
+    @Published private(set) var returnDestination: String?
+    @Published private(set) var returnDestinationRecorded = false
+    @Published private(set) var completionRevision = 0
+    @Published private(set) var errorMessage: String?
+    @Published private(set) var capabilityUnavailable = true
+
+    var currentEvent: RandomEventPayload? {
+        guard activeScope == currentScope, let payload else { return nil }
+        if let completed = payload.completed.first(where: {
+            $0.visitorID == .roadwarden && Self.hasGrantedReward($0)
+                && document.presentations[String($0.id)]?.stage != "finished"
+        }) { return completed }
+        guard payload.enabled, let event = payload.active, event.visitorID == .roadwarden,
+              event.completedAt == nil, let instant = presentationNow, instant >= event.arrivedAt,
+              event.departsAt.map({ instant < $0 }) ?? true else { return nil }
+        return event
+    }
+
+    private let settings: ConnectionSettings
+    private let cardioAwards: CardioAwardStore
+    private let persistence: PhoneRandomEventPersistence
+    private let fetchEvents: FetchEvents
+    private let submitCompletion: SubmitCompletion
+    private let registerCapability: RegisterCapability
+    private let now: @Sendable () -> Date
+    private var document = PhoneRandomEventDocument()
+    private var activeScope: String?
+    private var active = true
+    private var refreshing = false
+    private var refreshQueued = false
+    private var capabilityRegistered: Bool?
+    private var operationLocked = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var serverClockAnchor: (date: Date, uptime: TimeInterval)?
+    private var expiryTask: Task<Void, Never>?
+
+    init(
+        settings: ConnectionSettings, cardioAwards: CardioAwardStore,
+        persistence: PhoneRandomEventPersistence = .init(),
+        fetchEvents: FetchEvents? = nil, submitCompletion: SubmitCompletion? = nil,
+        registerCapability: RegisterCapability? = nil,
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
+        self.settings = settings
+        self.cardioAwards = cardioAwards
+        self.persistence = persistence
+        self.fetchEvents = fetchEvents ?? { url, key in
+            try await Self.request(url: url.appendingPathComponent("events"), key: key, body: nil)
+        }
+        self.submitCompletion = submitCompletion ?? { url, key, id, body in
+            try await Self.request(url: url.appendingPathComponent("events/\(id)/complete"), key: key, body: body)
+        }
+        self.registerCapability = registerCapability ?? { url, key, enabled in
+            try await Self.request(url: url.appendingPathComponent("events/capability"), key: key,
+                body: APIJSONCoding.encode(RandomEventCapabilityRequest(roadwardenHealth: enabled)))
+        }
+        self.now = now
+    }
+
+    func setActive(_ value: Bool) {
+        active = value
+        if !value { expiryTask?.cancel() } else { scheduleExpiry() }
+    }
+
+    func refresh() async {
+        guard active, !Task.isCancelled else { return }
+        if refreshing { refreshQueued = true; return }
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard active else { return }
+        refreshing = true
+        defer {
+            refreshing = false
+            // A configuration/scene task can be cancelled while another caller
+            // queues a refresh. Give that queued work its own uncancelled task;
+            // the operation-lock defer runs before the task enters this actor.
+            if refreshQueued && active {
+                refreshQueued = false
+                Task { [weak self] in await self?.refresh() }
+            }
+        }
+        repeat {
+            refreshQueued = false
+            await performRefresh()
+        } while active && refreshQueued && !Task.isCancelled
+    }
+
+    @discardableResult
+    func setPresentationStage(_ stage: String, eventID: Int64? = nil) async -> Bool {
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard let event = currentEvent, eventID.map({ $0 == event.id }) ?? true,
+              let scope = activeScope, permits(scope) else { return false }
+        // Reward pages are reachable only after authoritative completion.
+        let rewardStages: Set<String> = ["stamp", "casket", "opening", "lamp", "cosmetic", "farewell", "finished"]
+        let allStages = rewardStages.union(["arrival", "challenge", "board"])
+        guard allStages.contains(stage), !rewardStages.contains(stage) || Self.hasGrantedReward(event) else { return false }
+        var candidate = document
+        var presentation = candidate.presentations[String(event.id)] ?? .init()
+        presentation.stage = stage
+        candidate.presentations[String(event.id)] = presentation
+        do { try await commit(candidate, scope: scope); publish(); return true }
+        catch { errorMessage = "The visitor's place couldn't be saved. Try again."; return false }
+    }
+
+    /// Nil records the journey beneath the panels. Remembering that it was
+    /// captured prevents a relaunch from overwriting the original destination.
+    @discardableResult
+    func setReturnDestination(_ destination: String?, eventID: Int64? = nil) async -> Bool {
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard let event = currentEvent, eventID.map({ $0 == event.id }) ?? true,
+              let scope = activeScope, permits(scope),
+              destination.map({ ShellDestination(rawValue: $0) != nil }) ?? true else { return false }
+        var candidate = document
+        var presentation = candidate.presentations[String(event.id)] ?? .init()
+        if presentation.returnDestinationRecorded == true { return true }
+        presentation.returnDestination = destination
+        presentation.returnDestinationRecorded = true
+        candidate.presentations[String(event.id)] = presentation
+        do { try await commit(candidate, scope: scope); publish(); return true }
+        catch { errorMessage = "The return destination couldn't be saved. Try again."; return false }
+    }
+
+    private func performRefresh() async {
+        let scope = currentScope
+        var proofRetryPending = false
+        do {
+            if activeScope != scope {
+                payload = nil
+                bestMetres = 0
+                checking = false
+                presentationStage = "arrival"
+                capabilityRegistered = nil
+                serverClockAnchor = nil
+                let loaded = try await persistence.load(scope: scope)
+                guard permits(scope) else { return }
+                document = loaded
+                activeScope = scope
+                payload = loaded.cachedPayload
+                if let clock = loaded.cachedPayload?.serverNow, let cachedAt = loaded.cachedAt, now() >= cachedAt {
+                    serverClockAnchor = (clock.addingTimeInterval(now().timeIntervalSince(cachedAt)), ProcessInfo.processInfo.systemUptime)
+                }
+                capabilityUnavailable = !(payload?.enabled ?? false)
+                publish()
+                scheduleExpiry()
+            }
+            guard let read = settings.configuration else { return }
+            if let write = settings.writeConfiguration, write.url == read.url,
+               capabilityRegistered != cardioAwards.enabled {
+                let enabled = cardioAwards.enabled
+                _ = try await registerCapability(write.url, write.key, enabled)
+                guard permits(scope) else { return }
+                capabilityRegistered = enabled
+            }
+            let fetched = try await fetchEvents(read.url, read.key)
+            guard permits(scope) else { return }
+            try await reconcile(fetched, scope: scope)
+            // Expiry removes a visit from GET active, but cannot erase a
+            // qualifying pre-expiry outing already saved while offline.
+            if fetched.enabled {
+                for eventID in document.proofs.values.map(\.eventID).sorted() {
+                    if !(try await retrySavedProof(eventID: eventID, scope: scope)) { proofRetryPending = true }
+                    guard permits(scope) else { return }
+                }
+            }
+            guard let latest = payload, let event = latest.active, latest.enabled,
+                  event.visitorID == .roadwarden, event.completedAt == nil
+            else {
+                errorMessage = proofRetryPending ? "An outing is waiting for the server. Other visits can continue." : nil
+                return
+            }
+            let evidence = try await cardioAwards.randomEventEvidence(since: event.arrivedAt)
+            guard permits(scope) else { return }
+            var candidate = document
+            let id = String(event.id)
+            var presentation = candidate.presentations[id] ?? .init()
+            let acceptedIDs = cardioAwards.acceptedRandomEventAwardIDs
+            for entry in evidence {
+                guard candidate.rejectedProofs?.values.contains(where: {
+                    $0.proof.request.awardID == entry.awardID
+                }) != true else { continue }
+                guard let result = RandomEventHealthProof.evaluate(
+                    templateID: event.templateID, params: event.params,
+                    arrivedAt: event.arrivedAt, departsAt: event.departsAt, workout: entry.workout,
+                    awardedSkill: entry.skill, now: now(), previousBestMetres: presentation.bestMetres
+                ) else { continue }
+                presentation.bestMetres = result.bestMetres
+                let existingAccepted = candidate.proofs[id].map { acceptedIDs.contains($0.request.awardID) } ?? false
+                if result.satisfied, candidate.proofs[id] == nil || (!existingAccepted && acceptedIDs.contains(result.awardID)) {
+                    candidate.proofs[id] = try .init(eventID: event.id, request: .init(
+                        awardID: result.awardID, startedAt: entry.workout.start, endedAt: entry.workout.end))
+                }
+            }
+            candidate.presentations[id] = presentation
+            try await commit(candidate, scope: scope)
+            publish()
+            if !(try await retrySavedProof(eventID: event.id, scope: scope)) { proofRetryPending = true }
+            errorMessage = proofRetryPending ? "An outing is waiting for the server. Other visits can continue." : nil
+        } catch {
+            guard permits(scope) else { return }
+            errorMessage = "The visitor couldn’t refresh. Check the connection and try again."
+            publish()
+        }
+    }
+
+    private func reconcile(_ fetched: RandomEventsPayload, scope: String) async throws {
+        var candidate = document
+        var newlyCompleted = false
+        candidate.cachedPayload = fetched
+        candidate.cachedAt = now()
+        for event in fetched.completed where event.visitorID == .roadwarden && Self.hasGrantedReward(event) {
+            let id = String(event.id)
+            var presentation = candidate.presentations[id] ?? .init()
+            if ["arrival", "challenge", "board"].contains(presentation.stage) {
+                presentation.stage = "stamp"
+                newlyCompleted = true
+            }
+            candidate.presentations[id] = presentation
+            candidate.proofs.removeValue(forKey: id)
+        }
+        try await commit(candidate, scope: scope)
+        guard permits(scope) else { return }
+        payload = fetched
+        serverClockAnchor = (fetched.serverNow ?? now(), ProcessInfo.processInfo.systemUptime)
+        scheduleExpiry()
+        capabilityUnavailable = !fetched.enabled
+        if newlyCompleted { completionRevision &+= 1 }
+        publish()
+    }
+
+    /// Each proof is independent. Permanent HTTP rejection moves its exact
+    /// bytes to a durable receipt before removing the outbox entry. A transient
+    /// failure remains queued and cannot stop another event from being judged.
+    private func retrySavedProof(eventID: Int64, scope: String) async throws -> Bool {
+        guard let proof = document.proofs[String(eventID)] else { return true }
+        do {
+            return try await submitSavedProof(eventID: eventID, scope: scope)
+        } catch PhoneRandomEventRequestError.completionRejected(let status) {
+            guard permits(scope) else { throw CancellationError() }
+            var candidate = document
+            let key = PhoneRandomEventDocument.rejectionKey(eventID: eventID, awardID: proof.request.awardID)
+            if candidate.rejectedProofs == nil { candidate.rejectedProofs = [:] }
+            candidate.rejectedProofs?[key] = .init(proof: proof, statusCode: status, rejectedAt: now())
+            candidate.proofs.removeValue(forKey: String(eventID))
+            try await commit(candidate, scope: scope)
+            publish()
+            return true
+        } catch {
+            guard permits(scope) else { throw CancellationError() }
+            return false
+        }
+    }
+
+    /// A saved attestation remains retryable independently of current Health access.
+    private func submitSavedProof(eventID: Int64, scope: String) async throws -> Bool {
+        guard let proof = document.proofs[String(eventID)],
+              cardioAwards.acceptedRandomEventAwardIDs.contains(proof.request.awardID),
+              let read = settings.configuration, let write = settings.writeConfiguration,
+              read.url == write.url else { return false }
+        let receipt: RandomEventCompletionReceipt
+        do {
+            receipt = try await submitCompletion(write.url, write.key, proof.eventID, proof.body)
+        } catch PhoneRandomEventRequestError.httpStatus(let status) where [400, 404, 409].contains(status) {
+            throw PhoneRandomEventRequestError.completionRejected(status)
+        }
+        guard permits(scope), receipt.eventID == proof.eventID,
+              receipt.rewardWorkoutID == proof.request.awardID else { throw SkillsAPIError.malformedResponse }
+        let after = try await fetchEvents(read.url, read.key)
+        guard permits(scope) else { return true }
+        try await reconcile(after, scope: scope)
+        return true
+    }
+
+    private static func hasGrantedReward(_ event: RandomEventPayload) -> Bool {
+        event.completedAt != nil && !(event.rewardWorkoutID?.isEmpty ?? true)
+            && !event.reward.isEmpty && event.reward.allSatisfy { $0.quantity > 0 && !$0.itemID.isEmpty }
+    }
+
+    /// While running, elapsed monotonic time advances the last server clock.
+    /// Across relaunch, a backwards wall-clock change hides the active visit
+    /// until another authoritative read; completed rewards never expire.
+    private var presentationNow: Date? {
+        guard let anchor = serverClockAnchor else { return nil }
+        return anchor.date.addingTimeInterval(max(0, ProcessInfo.processInfo.systemUptime - anchor.uptime))
+    }
+
+    private func scheduleExpiry() {
+        expiryTask?.cancel()
+        guard active, let expiry = payload?.active?.departsAt, let instant = presentationNow else { return }
+        let delay = max(0, expiry.timeIntervalSince(instant))
+        guard delay.isFinite, delay < Double(UInt64.max) / 1_000_000_000 else { return }
+        expiryTask = Task { [weak self] in
+            do { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+            catch { return }
+            guard let self, self.active else { return }
+            self.objectWillChange.send()
+            self.publish()
+        }
+    }
+
+    private func commit(_ candidate: PhoneRandomEventDocument, scope: String) async throws {
+        guard permits(scope), activeScope == scope else { throw PhoneRandomEventPersistenceError.inactiveScope }
+        if candidate != document { try await persistence.save(candidate, scope: scope) }
+        guard permits(scope) else { throw PhoneRandomEventPersistenceError.inactiveScope }
+        document = candidate
+    }
+
+    private func publish() {
+        guard let event = currentEvent else {
+            bestMetres = 0; checking = false; presentationStage = "arrival"
+            returnDestination = nil; returnDestinationRecorded = false
+            return
+        }
+        let id = String(event.id)
+        let presentation = document.presentations[id] ?? .init()
+        bestMetres = presentation.bestMetres
+        presentationStage = presentation.stage
+        returnDestination = presentation.returnDestination
+        returnDestinationRecorded = presentation.returnDestinationRecorded == true
+        checking = document.proofs[id] != nil && event.completedAt == nil
+    }
+
+    private var currentScope: String {
+        RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+    }
+    private func permits(_ scope: String) -> Bool { active && !Task.isCancelled && currentScope == scope }
+
+    private func acquireOperation() async {
+        if !operationLocked { operationLocked = true; return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+    private func releaseOperation() {
+        if waiters.isEmpty { operationLocked = false } else { waiters.removeFirst().resume() }
+    }
+
+    private nonisolated static func request<Response: Decodable>(url: URL, key: String, body: Data?) async throws -> Response {
+        var request = URLRequest(url: url)
+        request.httpMethod = body == nil ? "GET" : "POST"
+        request.httpBody = body
+        request.setValue(key, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 20
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            throw PhoneRandomEventRequestError.httpStatus(http.statusCode)
+        }
+        return try APIJSONCoding.decode(Response.self, from: data)
+    }
+}

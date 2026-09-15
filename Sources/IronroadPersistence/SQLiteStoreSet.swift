@@ -39,6 +39,7 @@ public struct SQLiteStoreSet: Sendable {
     public let shop: SQLiteShopStore
     public let reconciliation: SQLiteReconciliationStore
     public let clueScrolls: SQLiteClueScrollStore
+    public let randomEvents: SQLiteRandomEventStore
     public let monitoring: SQLiteMonitoringStore
     public let workoutImport: SQLiteWorkoutImportStore
     public let projection: SQLiteProjectionStore
@@ -58,6 +59,8 @@ public struct SQLiteStoreSet: Sendable {
         // existing call site unchanged; also threaded into `workoutScores`
         // below, so both read the identical rules.
         clueScrollRules: ClueScrollRules = .default,
+        randomEventsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default,
         // Configured fallback only. The graph wraps this once with dated
         // readings and supplies that same resolver to every causal writer,
         // live ingestion and standards. Nil never fabricates a mass.
@@ -165,7 +168,9 @@ public struct SQLiteStoreSet: Sendable {
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
-        self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver)
+        self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules)
+        self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
@@ -213,6 +218,7 @@ public struct SQLiteStoreSet: Sendable {
             shop: shop,
             reconciliation: reconciliation,
             clueScrolls: clueScrolls,
+            randomEvents: randomEvents,
             monitoring: monitoring,
             workoutImport: workoutImport,
             projection: projection,

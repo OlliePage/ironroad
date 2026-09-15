@@ -461,7 +461,8 @@ struct ScoringReplayAgreementTests {
             .process(workoutID: "hold")
         let before = try await snapshot(database)
         #expect((before.xp["hold/core/earned"] ?? 0) > 0)
-        #expect(abs((before.bests["exercise"]?.peak ?? -1) - 80 * (1 + 17.0 / 30)) < 1e-9)
+        let expectedHoldPeak: Double = 80 * (1 + 17.0 / 30)
+        #expect(abs((before.bests["exercise"]?.peak ?? -1) - expectedHoldPeak) < 1e-9)
         _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
             .replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
         expectSame(before, try await snapshot(database))
@@ -489,8 +490,8 @@ struct ScoringReplayAgreementTests {
         #expect(exercise.sets.count == 1)
         #expect(exercise.sets.first?.effectiveLoadAtIngest == 80)
         #expect(attributionCount == 1)
-        let attribution = try await database.writer.read { db in
-            try Row.fetchOne(db, sql: "SELECT skill, share FROM workout_exercise_attribution WHERE workout_id = 'hold'")
+        let attribution = try await database.writer.read { db -> SQLiteTestRowSnapshot? in
+            try SQLiteTestRowSnapshot.fetchOne(db, sql: "SELECT skill, share FROM workout_exercise_attribution WHERE workout_id = 'hold'")
         }
         #expect(attribution?["skill"] as String? == "core")
         #expect(attribution?["share"] as Double? == 1)
@@ -551,7 +552,8 @@ struct ScoringReplayAgreementTests {
             .reingest(workoutID: "dropped", causeKey: "hevy-edit-after-v3", at: date)
         let reingested = try await snapshot(database)
         #expect((reingested.xp["dropped/core/earned"] ?? 0) > 0)
-        #expect(abs((reingested.bests["exercise"]?.peak ?? -1) - 80 * (1 + 17.0 / 30)) < 1e-9)
+        let expectedHoldPeak: Double = 80 * (1 + 17.0 / 30)
+        #expect(abs((reingested.bests["exercise"]?.peak ?? -1) - expectedHoldPeak) < 1e-9)
         _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
             .replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)
         expectSame(reingested, try await snapshot(database))
