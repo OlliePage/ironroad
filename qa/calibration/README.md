@@ -100,7 +100,9 @@ exercise real CLI invocations, byte equality, overwrite refusal, censored
 quantiles, stored workout baselines, equipment chronology and replay equality.
 The full Swift suite, Release server build and pinned Linux/Docker gates remain
 the E0 work order's qualification requirements. Apple builds are unnecessary
-for this offline tool. Consult the dated delivery record for completed gates.
+for this offline tool. Consult the
+[15 September delivery record](../../docs/analysis/2026-09-15-progression-calibration.md)
+for completed gates, results, exact hashes and the outstanding Linux checks.
 
 ## Saved real-workout inputs
 

@@ -1,8 +1,9 @@
 # E0 progression calibration — 15 September 2026
 
-Status: full screen completed on `Codex/progression-calibration`; integration
-against the newly advanced master is being qualified separately below.
-Linux/Docker qualification remains pending. No production settings selected.
+Status: implementation, full screen and macOS qualification completed on
+`Codex/progression-calibration`. Linux/Docker qualification remains pending;
+the PR stays open and the roadmap checkpoint stays paused for that gate.
+No production settings selected and nothing deployed.
 
 ## What the screen shows
 
@@ -61,6 +62,32 @@ canonical result; the result also hashes every consumed source file. The first
 2,595 full career rows plus CSV header match the retained serial-run prefix
 byte for byte, independently of the parallel repeat-run comparison.
 
+## Current-master integration
+
+While screening, master advanced to `0724d853` with a changed cardio API.
+That master was merged, and calibration now delegates directly to its
+heart-rate-first scoring call. A regression test proves that a larger calorie
+figure cannot override recorded heart-rate evidence. Lifting scoring did not
+change. The runtime muscle-attribution map is still explicitly deferred by
+`CardioWorkoutScoring`, so the experimental attribution disclaimer remains.
+
+Integration source: `ea2d2b40a8f7b9457ca91fefcc69d53204fca5aa`. Two full-horizon,
+all-candidate qualification runs used the
+[two-seed manifest](2026-09-15-calibration-integration-manifest.json). They took
+22.86 and 22.80 seconds and produced matching JSON/CSV/Markdown hashes. They
+are **not another 256-seed screen**; the original full screen stays pinned to
+its original source. Read-only comparison verified all of the following:
+
+- All 50 candidate definitions, fixture hashes and adaptation reports match.
+- All 1,900 numeric sensitivity panels match; explanatory notes changed.
+- All 780 corresponding career records match exactly, including numeric
+  strings; the full CSV contains exactly 99,840 career records.
+- Every manifest parameter except the declared seed range is identical.
+
+The [integration receipt](2026-09-15-calibration-integration-receipt.json)
+contains exact source hashes, output sizes and repeat-run digests. This keeps
+the large screen's provenance distinct from current-master qualification.
+
 ## Why this node
 
 The equipment-led progression amendment depends on measured starting rewards,
@@ -85,14 +112,14 @@ E1 without changing released scoring or existing progress.
 
 | Gate | Evidence |
 |---|---|
-| macOS full Swift suite | Final source `fd22169ec99544b5ae1aee9462412e818be9dc36`: 2,139 tests / 251 suites passed in 5.800 seconds; no unexpected skips. |
+| macOS full Swift suite | Current integration source `ea2d2b4`: 2,171 tests / 253 suites passed in 6.161 seconds; no unexpected skips. Screen source `fd22169` previously passed 2,139 / 251. |
 | Historical v2 milestones | Existing generalist 80/90/95/99 and specialist 99 tests unchanged and passing. |
 | Archived workouts | September 4: 26,032.29738911912 XP, total level 15→126; September 9: 12,533.342458229146 XP, Back 22→31. |
 | CLI reproducibility test | Two actual small-manifest executions; all three output files identical; overwrite and invalid-manifest refusal passed. |
 | Independent review | Tier censoring, paired differences, registered-Barbell PB chance, invalid-input overflow and relative scratch-path findings corrected; corrective, explicit-constants and parallelism reviews passed on inspection. |
 | Serial versus parallel | Exact career JSON matches for synthetic/mixed fixtures and nonzero uneven seed ranges; errors select the lowest failing seed deterministically. |
-| Release executable | `ironroad-calibrate` passed after final source change in 11.56 seconds. |
-| Release server | Passed in 51.74 seconds; rechecked after final source freeze. No deployment. |
+| Release executable | Current integration `ironroad-calibrate` passed in 37.69 seconds. |
+| Release server | Current integration passed in 25.14 seconds. No deployment. |
 | Linux Swift 6.2.4 suite | Not run: no usable Docker executable/backend, Colima, Lima or Podman on this host. |
 | Docker image build | Not run for the same reason. Required before merge; no paid Actions enabled. |
 
@@ -135,6 +162,26 @@ Rebuildable build cache and screen directories are scoped under
 `/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad/progression-calibration`.
 The approved volume UUID was verified and the Swift cache excluded with Time
 Machine's supported control. The containing worktree and unique reports were
-not excluded. Final paths, sizes, hashes and retention disposition follow with
-the completed measurements. Preserve unresolved evidence until qualification
-is complete; no cleanup is authorized by this inventory alone.
+not excluded. Paths below are relative to that exact run root; sizes are
+measured allocated KiB, not promises of reclaimable APFS space.
+
+| Path | Allocated KiB | Disposition |
+|---|---:|---|
+| `swift-build` | 3,557,424 | Rebuildable Mac cache; excluded from Time Machine only at this directory. |
+| `screen-a`, `screen-b` | 2,746,876 each | Full reproducible evidence; hashes above. |
+| `qualification-current-a`, `qualification-current-b` | 103,656 each | Current-master delta qualification; hashes in integration receipt. |
+| `.screen-a-staging-D1CC148A-F7DB-4197-81D4-C74B035FE961` | About 68 MiB | Interrupted serial reference, preserved for prefix comparison. |
+| `.screen-b-staging-FF5A00CD-66B9-4E87-852F-86409E0F4CEB` | About 67 MiB | Interrupted serial reference; not a completed report. |
+
+All run processes have exited. No material files were deleted. Owner remains
+this E0 branch/session; review retained scratch on **22 September 2026** after
+Linux qualification is resolved. Preserve failure-reference material at least
+through 29 September (14 days after resolving the serial-performance issue).
+Successful full scratch may be considered for cleanup after acceptance and
+the normal 48-hour window; this receipt grants no deletion authority. Keep
+the small committed analysis, manifests, receipts and source evidence for at
+least 90 days (Git retains them). No global copy registry was introduced.
+
+The public tech-tree mirror is republished through the repository helper.
+The separate Claude Artifact publishing tool is unavailable in this session;
+no claim is made that its private preview was refreshed.
