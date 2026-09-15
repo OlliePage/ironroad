@@ -116,8 +116,8 @@ struct DatabaseTests {
     @Test("clue_scroll carries nullable roll and chance columns, bounded by CHECK constraints (fixer pass M4)")
     func clueScrollHasRollAndChanceColumns() async throws {
         let database = try IronroadDatabase.inMemory()
-        let columns: [Row] = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM pragma_table_info('clue_scroll') ORDER BY cid")
+        let columns = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM pragma_table_info('clue_scroll') ORDER BY cid")
         }
         let rollColumn = try #require(columns.first { $0["name"] as String == "roll" })
         let chanceColumn = try #require(columns.first { $0["name"] as String == "chance" })

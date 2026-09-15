@@ -484,8 +484,8 @@ struct SQLiteJourneyNodeTests {
         }
         #expect(ref == "lowlands:6")
 
-        let row: Row? = try await database.writer.read { db in
-            try Row.fetchOne(
+        let row = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db, sql: "SELECT source, source_ref FROM clue_scroll WHERE source_ref = ?",
                 arguments: [ref]
             )

@@ -24,6 +24,18 @@ struct SQLiteTestRowSnapshot: Equatable, Sendable {
         return value
     }
 
+    /// A nullable column: nil for SQL NULL, the value otherwise. Only a
+    /// column that is missing altogether is a precondition failure, so a
+    /// test can assert that `completed_at` is still NULL without tripping
+    /// the strict subscript above.
+    func optional<Value: DatabaseValueConvertible>(_ name: String) -> Value? {
+        guard let column = columns.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
+            preconditionFailure("Missing database test column: \(name)")
+        }
+        if column.value.isNull { return nil }
+        return Value.fromDatabaseValue(column.value)
+    }
+
     static func fetchAll(_ db: Database, sql: String,
                          arguments: StatementArguments = StatementArguments()) throws -> [Self] {
         try Row.fetchAll(db, sql: sql, arguments: arguments).map(Self.init)
