@@ -16,7 +16,9 @@ python3 /Users/olliepage/Developer/ironroad/tools/calibration/run.py
 Choose `run`, a Swift build directory, the manifest and a new output directory.
 Use the helper inside your worktree when testing an unmerged branch. The helper
 prints the command, runs from its own repository and reports the actual exit
-status. Output parents must exist; the CLI refuses to replace an existing run.
+status. After a successful run it opens the visual report in your browser on
+macOS and prints its file path. Output parents must exist; the CLI refuses to
+replace an existing run. You can also double-click `report.html` later.
 
 Build and run from the same unchanged worktree using the helper's `swift run`
 command. Keep source files, `Package.resolved`, the manifest and fixtures
@@ -46,11 +48,12 @@ Do not replace the committed screening manifest with a shortlist.
 
 | File | Contents |
 |---|---|
+| `report.html` | Interactive offline curves: compare two rulesets/variants, select a skill and schedule, zoom into the first weeks/year/full career, and inspect XP, levels, equipment and Kinetics. |
 | `report.md` | Starting rewards, generalist pacing, Kinetics target conflicts, paired comparisons and interpretation limits. |
 | `results.json` | Full-precision distributions for all fifteen skills, milestones/checkpoints, candidate definitions, fixed-input panels, adaptation reports, source/manifest/fixture hashes and quantile-selected example careers. |
 | `careers.csv` | Every seed, including nonfinishers; its `career_json` column contains the full typed checkpoint and milestone record. |
 
-All three derive from the same typed career and group models. JSON uses sorted
+All four derive from the same typed career and group models. JSON uses sorted
 keys, explicit null milestone times and no wall-clock metadata. Repeating the
 same source, manifest and fixtures must produce byte-identical files. The CLI
 stages a complete output set before publishing the directory; errors identify
@@ -75,6 +78,40 @@ finalizer's eligibility rule, with carry rounded once per workout.
 XP decomposition fields are cumulative through each checkpoint. Equipment
 fields show the last-applied loadout filtered for current eligibility;
 newly won equipment first enters the loadout at the next workout.
+
+## Visual balancing report
+
+The browser report contains all its data, scripts and styles. It needs no
+server, account or network connection. Its controls compare **already simulated**
+experiments; they do not rerun the model or change app settings. Change the
+manifest and run another simulation to test new rules.
+
+Four charts show the selected skill's level and effective XP (after decay),
+equipment's XP multiplier and cumulative Kinetics earned. Each comparison
+uses the actual group population: the line is its median and the band spans
+its 10th to 90th percentiles. These are pointwise ranges of simulated outcomes,
+not confidence intervals or a single career's path. Small samples below 30
+runs are flagged. Hover/touch a plot or use its arrow keys to read exact
+observed days. Milestone tables keep every seed, including unreached outcomes.
+
+Visual observations are weekly through 12 weeks, approximately monthly through
+one year and quarterly thereafter, plus the horizon, absence boundaries and
+ordinary detailed checkpoint dates. Day zero is the pre-workout starting
+state; later observations include same-day workouts. Lines join observed
+values without inventing intermediate samples. The visual series is bounded
+at 512 dates; unusually dense custom audit checkpoint lists are thinned only
+for the visual series, retaining every original detailed checkpoint.
+
+Observation reads use a copy of the shared projection state. They cannot
+change scoring, random draws, ownership or the existing milestone/checkpoint
+records. Individual visual samples are transient; only whole-population
+curve summaries enter `results.json` and the HTML. `careers.csv` retains its
+original schema and byte representation. Old saved results have no dense
+curves; no smooth history is inferred from their five sparse checkpoints.
+
+Use **Save SVG** for an individual annotated chart or **Print report** for
+an export of the current comparison. The downloaded chart names its skill,
+rules, variants, schedule, range and source. Neither export changes the run.
 
 ## Measurement boundaries
 

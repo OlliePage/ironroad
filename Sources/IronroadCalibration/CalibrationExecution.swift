@@ -85,6 +85,7 @@ public enum CalibrationExecution {
             ])
         try CalibrationEncoding.json(report).write(to: staging.appendingPathComponent("results.json"))
         try Data(report.markdown().utf8).write(to: staging.appendingPathComponent("report.md"))
+        try Data(CalibrationVisualReport.render(report).utf8).write(to: staging.appendingPathComponent("report.html"))
         try csv.synchronize()
         // Refuse evidence assembled from changing inputs. The caller must still
         // keep the checkout immutable: endpoint checks cannot detect edit/revert.
@@ -109,7 +110,7 @@ public enum CalibrationExecution {
             guard let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey]) else {
                 throw CalibrationError.invalid("Missing source directory \(directory)")
             }
-            for case let file as URL in files where file.pathExtension == "swift" {
+            for case let file as URL in files where ["swift", "html"].contains(file.pathExtension) {
                 paths.append(String(file.path.dropFirst(root.path.count + 1)))
             }
         }

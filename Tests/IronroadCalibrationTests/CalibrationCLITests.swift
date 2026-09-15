@@ -30,7 +30,7 @@ struct CalibrationCLITests {
         #expect(firstRun.status == 0, Comment(rawValue: firstRun.error))
         let secondRun = try invoke(manifest: manifest, output: second)
         #expect(secondRun.status == 0, Comment(rawValue: secondRun.error))
-        for filename in ["results.json", "careers.csv", "report.md"] {
+        for filename in ["results.json", "careers.csv", "report.md", "report.html"] {
             #expect(try Data(contentsOf: first.appendingPathComponent(filename)) == Data(contentsOf: second.appendingPathComponent(filename)))
         }
         let before = try Data(contentsOf: first.appendingPathComponent("results.json"))
@@ -45,7 +45,8 @@ struct CalibrationCLITests {
     }
 
     @Test(arguments: ["manifest.json", "qa/fixtures/full-body-a.json",
-                      "Sources/IronroadCore/ScoringVersion.swift", "Package.resolved"])
+                      "Sources/IronroadCore/ScoringVersion.swift", "Package.resolved",
+                      "Sources/IronroadCalibration/Resources/calibration-report.html"])
     func changedInputsRefusePublication(changedPath: String) throws {
         let fm = FileManager.default
         let temporary = root.appendingPathComponent(".Codex/state/ironroad-provenance-test-\(UUID().uuidString)")
@@ -61,6 +62,7 @@ struct CalibrationCLITests {
         let paths = ["Package.swift", "Package.resolved",
                      "Sources/IronroadCore/ScoringVersion.swift", "Sources/HevyKit/WorkoutAdapter.swift",
                      "Sources/IronroadCalibration/CalibrationExecution.swift", "Sources/ironroad-calibrate/Entrypoint.swift",
+                     "Sources/IronroadCalibration/Resources/calibration-report.html",
                      "qa/fixtures/full-body-a.json", "qa/fixtures/oli-and-chris.json", "qa/fixtures/exercise-templates.json",
                      "qa/calibration/fixtures/2026-09-04-verified-workout.json",
                      "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json"]

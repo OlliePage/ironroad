@@ -66,6 +66,7 @@ public struct CalibrationGroup: Codable, Sendable {
     public let tierEligibilityDays: [String: CalibrationDistribution]
     public let exampleQuantiles: [String: CalibrationCareer]
     public let pairedDifferences: [String: CalibrationPairedDifference]
+    public var curves: CalibrationCurves? = nil
 
     public static func summarize(_ careers: [CalibrationCareer], declaredTiers: [String] = [],
                                  pairedWith baseline: [CalibrationCareer]? = nil) throws -> Self {
@@ -133,7 +134,8 @@ public struct CalibrationGroup: Codable, Sendable {
                     finalMultipliers: try .summarize(careers.map { $0.finalGearFactor }),
                     duplicateWins: try .summarize(careers.map { Double($0.duplicateWins) }),
                     tierEligibilityDays: tierDays, exampleQuantiles: examples,
-                    pairedDifferences: try paired(careers, baseline: baseline))
+                    pairedDifferences: try paired(careers, baseline: baseline),
+                    curves: try CalibrationCurves.summarize(careers))
     }
 
     private static func paired(_ careers: [CalibrationCareer], baseline: [CalibrationCareer]?) throws -> [String: CalibrationPairedDifference] {

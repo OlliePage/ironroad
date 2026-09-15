@@ -6,6 +6,7 @@ import plistlib
 import shlex
 import shutil
 import subprocess
+import sys
 
 
 def execute(command, **kwargs):
@@ -62,7 +63,16 @@ def main():
         if not output:
             parser.error("An explicit new output directory is required")
         command = ["swift", "run", "-c", "release", *shared, "--jobs", "4", "ironroad-calibrate", "--manifest", manifest, "--output", output]
-    raise SystemExit(execute(command, cwd=root).returncode)
+    result = execute(command, cwd=root)
+    if action == "run" and result.returncode == 0:
+        report = (root / output / "report.html").resolve()
+        if report.is_file():
+            print(f"Visual report: {report}", flush=True)
+            if sys.platform == "darwin":
+                opened = execute(["open", str(report)])
+                if opened.returncode:
+                    print("The report is saved. Open report.html in your browser.", flush=True)
+    raise SystemExit(result.returncode)
 
 
 if __name__ == "__main__":

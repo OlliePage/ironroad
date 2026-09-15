@@ -22,7 +22,7 @@ public struct CalibrationRunner {
     }
 
     public func runCareer(candidate: CalibrationCandidate, schedule: CalibrationManifest.Schedule,
-                          seed: Int, variant: String = "primary") throws -> CalibrationCareer {
+                          seed: Int, variant: String = "primary", captureCurves: Bool = true) throws -> CalibrationCareer {
         try manifest.validate()
         try validate(candidate)
         guard seed >= 0, schedule.intervalDays.isFinite, schedule.intervalDays >= 1,
@@ -68,6 +68,9 @@ public struct CalibrationRunner {
         var day = 0.0
         var dayIndex = 0
         let checkpointDays = manifest.checkpointDays.sorted()
+        let observationDays = captureCurves ? CalibrationCurves.observationDays(manifest: manifest) : []
+        var observationIndex = 0
+        var curvePoints: [CalibrationCurvePoint] = []
         let delay = manifest.equipDelayWorkouts + (variant == "delayed-equip" ? 1 : 0)
         let isAbsence = variant.hasPrefix("absence-")
         let usesPeak = variant == "absence-peak"
@@ -92,7 +95,23 @@ public struct CalibrationRunner {
                 kineticsRemainderXP: Double(bankedUnits % Kinetics.unitsPerCoin) / Double(Kinetics.unitsPerXP))
         }
 
+        func observe(_ day: Double) throws {
+            let point = try checkpoint("curve", day: day)
+            curvePoints.append(.init(day: day, xp: point.skills.map(\.xp), levels: point.skills.map(\.level),
+                                     gearFactor: point.gearFactor, kinetics: point.kinetics))
+        }
+        if captureCurves {
+            try observe(0)
+            observationIndex = 1
+        }
+
         while day <= manifest.horizonDays {
+            // Strictly earlier instants see only completed workouts; equality
+            // waits until the next iteration so the same-day workout is included.
+            while observationIndex < observationDays.count && observationDays[observationIndex] < day {
+                try observe(observationDays[observationIndex])
+                observationIndex += 1
+            }
             // Checkpoints never advance the scoring state; the live fold only
             // moves when its next actual workout arrives.
             while dayIndex < checkpointDays.count && checkpointDays[dayIndex] < day {
@@ -237,6 +256,10 @@ public struct CalibrationRunner {
             checkpoints[name] = try checkpoint(name, day: point)
             dayIndex += 1
         }
+        while observationIndex < observationDays.count {
+            try observe(observationDays[observationIndex])
+            observationIndex += 1
+        }
         longestDryDays = max(longestDryDays, manifest.horizonDays - lastWinDay)
         let final = try checkpoint("horizon", day: manifest.horizonDays)
         let finalChest = final.skills.first { $0.skill == "chest" }
@@ -252,7 +275,7 @@ public struct CalibrationRunner {
             firstItemDay: firstItem, firstUsableUpgradeDay: firstUpgrade, tierEligibilityDays: tierDays,
             longestDryWorkouts: longestDry, longestDryDays: longestDryDays, ownedItemIDs: acquired.keys.sorted(),
             equippedItemIDs: barbellEquipped ? [barbellID] : finalEquipped.map(\.id).sorted(), duplicateWins: duplicates,
-            expectedEntryWins: expectedWins, finalGearFactor: final.gearFactor, failure: nil)
+            expectedEntryWins: expectedWins, finalGearFactor: final.gearFactor, failure: nil, curvePoints: curvePoints)
     }
 
     public func draw(seed: Int, sourceOrdinal: Int, itemID: String) throws -> Double {

@@ -7,7 +7,7 @@ enum CalibrationCommand {
         do {
             let arguments = Array(CommandLine.arguments.dropFirst())
             if arguments == ["--help"] {
-                print("ironroad-calibrate --manifest <local-json> --output <new-local-directory>\nRun from the Ironroad repository. Offline only; existing output is never replaced.")
+                print("ironroad-calibrate --manifest <local-json> --output <new-local-directory>\nRun from the Ironroad repository. Offline only; existing output is never replaced. Open report.html for interactive curves.")
                 return
             }
             guard arguments.count == 4, arguments[0] == "--manifest", arguments[2] == "--output" else {

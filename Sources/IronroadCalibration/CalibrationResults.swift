@@ -63,6 +63,16 @@ public struct CalibrationCareer: Codable, Sendable {
     public let expectedEntryWins: Double
     public let finalGearFactor: Double
     public let failure: String?
+    public var curvePoints: [CalibrationCurvePoint] = []
+
+    // Preserve the original raw career schema, including when decoding old CSV
+    // records. Curves are aggregated separately before these bytes are written.
+    private enum CodingKeys: String, CodingKey {
+        case candidateID, scheduleID, variant, seed, horizonDays, checkpoints, milestones
+        case firstItemDay, firstUsableUpgradeDay, tierEligibilityDays, longestDryWorkouts
+        case longestDryDays, ownedItemIDs, equippedItemIDs, duplicateWins, expectedEntryWins
+        case finalGearFactor, failure
+    }
 }
 
 /// Individual fixed-input experiments; exact values feed JSON and Markdown.

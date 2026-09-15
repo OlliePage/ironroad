@@ -23,7 +23,8 @@ let package = Package(
         .target(name: "IronroadCore"),
 
         // Offline experiments only. No production target depends on calibration.
-        .target(name: "IronroadCalibration", dependencies: ["IronroadCore", "HevyKit"]),
+        .target(name: "IronroadCalibration", dependencies: ["IronroadCore", "HevyKit"],
+                resources: [.copy("Resources/calibration-report.html")]),
         .executableTarget(name: "ironroad-calibrate", dependencies: ["IronroadCalibration"]),
         .testTarget(name: "IronroadCalibrationTests", dependencies: ["IronroadCalibration", "IronroadCore", "HevyKit"]),
 

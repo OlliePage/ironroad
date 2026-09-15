@@ -38,5 +38,35 @@ class BuildStorageTests(unittest.TestCase):
             self.check({key: value for key, value in self.metadata.items() if key != "MountPoint"})
 
 
+class VisualReportLaunchTests(unittest.TestCase):
+    def test_successful_simulation_opens_its_visual_report(self):
+        inputs = iter(["/tmp/test-build", "", "relative-results"])
+        commands = []
+        def execute(command, **kwargs):
+            commands.append(command)
+            return SimpleNamespace(returncode=0)
+        with patch("sys.argv", ["run.py", "run"]), patch("builtins.input", side_effect=lambda _: next(inputs)), \
+                patch.object(runner, "check_build_storage"), patch.object(runner, "execute", side_effect=execute), \
+                patch("sys.platform", "darwin"), patch.object(Path, "is_file", return_value=True):
+            with self.assertRaises(SystemExit) as outcome:
+                runner.main()
+        self.assertEqual(outcome.exception.code, 0)
+        root = Path(runner.__file__).resolve().parents[2]
+        self.assertEqual(commands[-1], ["open", str(root / "relative-results/report.html")])
+
+    def test_failed_simulation_does_not_open_a_report(self):
+        inputs = iter(["/tmp/test-build", "", "relative-results"])
+        commands = []
+        def execute(command, **kwargs):
+            commands.append(command)
+            return SimpleNamespace(returncode=7)
+        with patch("sys.argv", ["run.py", "run"]), patch("builtins.input", side_effect=lambda _: next(inputs)), \
+                patch.object(runner, "check_build_storage"), patch.object(runner, "execute", side_effect=execute):
+            with self.assertRaises(SystemExit) as outcome:
+                runner.main()
+        self.assertEqual(outcome.exception.code, 7)
+        self.assertEqual(len(commands), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
