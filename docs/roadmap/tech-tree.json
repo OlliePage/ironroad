@@ -5720,7 +5720,7 @@
       "id": "it-random-events",
       "area": "items",
       "title": "Random events",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "OSRS-style random events: a visitor themed on one skill or a skill group sets a challenge whose target is read from the player's real level in that skill, judged automatically from later traces and paid in a graded lamp with a chance of the visitor's own cosmetic. The pure rules, ladders and copy live in IronroadCore; the server issue/judge path, on-device Health judging and the phone card are their own nodes.",
       "depends": [
@@ -5733,8 +5733,7 @@
         "docs/product/2026-09-14-random-events.md",
         "https://github.com/OlliePage/ironroad/pull/93"
       ],
-      "updated": "2026-09-15",
-      "branch": "claude/friendly-cray-l2x0um"
+      "updated": "2026-09-15"
     },
     {
       "id": "it-random-events-server",
