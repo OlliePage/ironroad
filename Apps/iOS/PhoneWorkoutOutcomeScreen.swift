@@ -26,7 +26,6 @@ struct PhoneWorkoutOutcomeScreen: View {
     @State private var forgeFinishedID: String?
     @State private var revealPhase = 0
     @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
-    @StateObject private var levelUpSequence: PhoneLevelUpSequence
 
     init(
         detail: PhoneOutcomeDetail,
@@ -34,8 +33,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         performStoredAction: @escaping (ProgressionInboxItem) -> Void,
         openAdventureLog: @escaping () -> Void,
         historyActionLabel: String = "Adventure Log",
-        reduceMotionOverride: Bool? = nil,
-        levelUpSequence: PhoneLevelUpSequence? = nil
+        reduceMotionOverride: Bool? = nil
     ) {
         self.detail = detail
         self.inbox = inbox
@@ -46,7 +44,6 @@ struct PhoneWorkoutOutcomeScreen: View {
         // yield to a connection change or another presentation.
         renderIdentity = inbox.presentationIdentity
         self.reduceMotionOverride = reduceMotionOverride
-        _levelUpSequence = StateObject(wrappedValue: levelUpSequence ?? PhoneLevelUpSequence())
     }
 
     private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
@@ -66,11 +63,6 @@ struct PhoneWorkoutOutcomeScreen: View {
             storedPhase: revealIdentity == revealTaskIdentity ? revealPhase : 0,
             reduceMotion: reduceMotion
         )
-    }
-
-    private var levelUpPage: PhoneLevelUpSequence.Page? {
-        guard case .canonical(let outcome) = detail else { return nil }
-        return levelUpSequence.page(for: outcome, identity: renderIdentity)
     }
 
     private var shouldForge: Bool {
@@ -95,12 +87,6 @@ struct PhoneWorkoutOutcomeScreen: View {
                         Button("Skip") { finishForge() }
                             .accessibilityIdentifier("phone.forge.skip")
                     }
-                } else if let page = levelUpPage {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Skip") { levelUpSequence.skip(page) }
-                            .fontWeight(.bold)
-                            .accessibilityIdentifier("phone.outcome.skip")
-                    }
                 } else if case .canonical = detail, !reduceMotion,
                           displayedPhase < PhoneOutcomeRevealPolicy.finalPhase {
                     ToolbarItem(placement: .confirmationAction) {
@@ -118,15 +104,12 @@ struct PhoneWorkoutOutcomeScreen: View {
         .task(id: renderTaskIdentity) {
             guard let item = detail.item else { return }
             guard !Task.isCancelled else { return }
-            if case .outcome(let outcome) = item {
-                levelUpSequence.activate(outcome, identity: renderIdentity)
-                if !PhoneLevelUpSequence.gains(in: item).isEmpty {
-                    // A same-ID upgrade may introduce the first level gain
-                    // while its earlier no-level reveal is still running.
-                    // Continue/Skip must open all of the upgraded facts now.
-                    revealIdentity = revealTaskIdentity
-                    revealPhase = PhoneOutcomeRevealPolicy.finalPhase
-                }
+            if !PhoneLevelUpSequence.gains(in: item).isEmpty {
+                // A same-ID upgrade may introduce the first level gain while
+                // its earlier no-level reveal is still running. A raised-level
+                // receipt always opens complete.
+                revealIdentity = revealTaskIdentity
+                revealPhase = PhoneOutcomeRevealPolicy.finalPhase
             }
             await Task.yield()
             guard !Task.isCancelled else { return }
@@ -136,6 +119,9 @@ struct PhoneWorkoutOutcomeScreen: View {
             revealIdentity = revealTaskIdentity
             revealPhase = 0
             guard case .canonical(let outcome) = detail else { return }
+            // A raised-level receipt opens complete: its congratulations arrive
+            // as banners and notifications, and the forge already paces the
+            // reward. Only a no-level result keeps the short timed reveal.
             guard !reduceMotion, PhoneLevelUpSequence.gains(in: .outcome(outcome)).isEmpty else {
                 revealPhase = PhoneOutcomeRevealPolicy.finalPhase
                 return
@@ -169,16 +155,6 @@ struct PhoneWorkoutOutcomeScreen: View {
             if shouldForge, let receipt = outcome.kinetics {
                 PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
                     receipt: receipt, onContinue: { finishForge() })
-            } else if let page = levelUpPage {
-                GeometryReader { geometry in
-                    ScrollView {
-                        PhoneLevelUpDialog(page: page, recordedAt: outcome.progression?.asOf ?? outcome.finalizedAt) {
-                            levelUpSequence.advance(page)
-                        }
-                        .frame(minHeight: geometry.size.height)
-                    }
-                    .scrollIndicators(.hidden)
-                }
             } else {
                 canonical(outcome)
             }
@@ -201,7 +177,13 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
         return ScrollView {
             VStack(spacing: 14) {
-                presentationHeader(.outcome(outcome))
+                // A raised-level result has no headline card: the stored
+                // aggregate counts levels, which Ollie rejected as noise. Its
+                // congratulations are the per-subject banners and
+                // notifications; the receipt below carries every fact.
+                if outcome.presentation.category != .levelUp {
+                    presentationHeader(.outcome(outcome))
+                }
                 if let receipt = outcome.kinetics {
                     KineticsRewardView(receipt: receipt)
                 }
@@ -327,6 +309,17 @@ struct PhoneWorkoutOutcomeScreen: View {
                     ? "\(outcome.totalLevelAfter)"
                     : "\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)"
             )
+            // The combat-level analogue, read from the recorded current
+            // Stats snapshot with the grids' own formula (schema 2 only).
+            if let fitness = outcome.progression?.fitnessLevelChange {
+                factTile(
+                    label: "FITNESS LEVEL",
+                    value: fitness.after == fitness.before
+                        ? "\(fitness.after)"
+                        : "\(fitness.before) → \(fitness.after)"
+                )
+                .accessibilityIdentifier("phone.outcome.fitness-level")
+            }
         }
     }
 

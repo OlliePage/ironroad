@@ -99,7 +99,7 @@ final class LevelUpNotificationServiceTests: XCTestCase {
         var eventIDs: [String] = [], imageCalls = 0
         delivery = LevelUpNotificationDelivery { preview in
             imageCalls += 1
-            if preview.skill == .chest {
+            if preview.subject == .skill(.chest) {
                 delivery.receive(second) { result in eventIDs.append(result.userInfo["event_id"] as? String ?? "") }
                 return attachment
             }
@@ -124,9 +124,10 @@ final class LevelUpNotificationServiceTests: XCTestCase {
         XCTAssertEqual(completions, 1)
     }
 
-    func testEveryKnownSkillHasBundledThumbnailWithinBounds() throws {
-        for skill in Skill.allCases {
-            let attachment = try XCTUnwrap(LevelUpNotificationThumbnail.make(skill: skill), skill.rawValue)
+    func testEveryKnownSubjectHasBundledThumbnailWithinBounds() throws {
+        // Every skill, and the Fitness headline's own art.
+        for subject in LevelUpSubject.allCases {
+            let attachment = try XCTUnwrap(LevelUpNotificationThumbnail.make(subject: subject), subject.rawValue)
             let data = try Data(contentsOf: attachment.url)
             XCTAssertLessThanOrEqual(data.count, LevelUpNotificationThumbnail.maximumPNGBytes)
             let image = try XCTUnwrap(UIImage(data: data)?.cgImage)
@@ -136,14 +137,14 @@ final class LevelUpNotificationServiceTests: XCTestCase {
     }
 
     func testMissingBundledImageAndUnwritableDirectoryFallBack() throws {
-        XCTAssertNil(try LevelUpNotificationThumbnail.make(skill: .chest, imageProvider: { _ in nil }))
+        XCTAssertNil(try LevelUpNotificationThumbnail.make(subject: .skill(.chest), imageProvider: { _ in nil }))
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try Data("occupied".utf8).write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         let content = notificationPreviewContent()
         var completions = 0
         let delivery = LevelUpNotificationDelivery { preview in
-            try LevelUpNotificationThumbnail.make(skill: preview.skill, directory: file)
+            try LevelUpNotificationThumbnail.make(subject: preview.subject, directory: file)
         }
         delivery.receive(content) { result in completions += 1; XCTAssertEqual(result, content) }
         XCTAssertEqual(completions, 1)
@@ -153,9 +154,12 @@ final class LevelUpNotificationServiceTests: XCTestCase {
 func notificationPreviewContent(iconToken: String = "skill.chest", eventID: String = phoneEventID(301),
                                 finalLevel: Int = 30) -> UNMutableNotificationContent {
     let content = UNMutableNotificationContent()
-    let skillName = String(iconToken.dropFirst("skill.".count))
-    let notice = Skill(rawValue: skillName).flatMap {
-        try? LevelUpNotificationContent.make(eventID: eventID, skill: $0, finalLevel: finalLevel)
+    // A skill token or the Fitness headline's own token; anything else keeps
+    // the plain fallback copy and a raw identity, as an unknown push would.
+    let subject = (try? WorkoutOutcomeIconToken(rawValue: iconToken)).flatMap(LevelUpSubject.init(iconToken:))
+    let skillName = subject?.rawValue ?? String(iconToken.dropFirst("skill.".count))
+    let notice = subject.flatMap {
+        try? LevelUpNotificationContent.make(eventID: eventID, subject: $0, finalLevel: finalLevel)
     }
     content.title = notice?.title ?? "Congratulations!"
     content.body = notice?.body ?? "Your Chest level is now 30."

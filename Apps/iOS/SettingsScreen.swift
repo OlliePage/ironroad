@@ -5,6 +5,7 @@ import UIKit
 struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     private let energyStore: RecoveryEnergyStore?
+    private let cardioStore: CardioAwardStore?
     private let bodyMassStore: PhoneBodyMassStore?
     private let skillModel: SkillGridViewModel?
     private let syncStatus: PhoneWorkoutSyncStatusViewModel?
@@ -47,10 +48,12 @@ struct SettingsScreen: View {
         skillModel: SkillGridViewModel? = nil,
         syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
         refreshWorkoutProgress: @escaping () async -> Void = {},
-        onClose: (() -> Void)? = nil
+        onClose: (() -> Void)? = nil,
+        cardioStore: CardioAwardStore? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
+        self.cardioStore = cardioStore
         self.bodyMassStore = bodyMassStore
         self.skillModel = skillModel
         self.syncStatus = syncStatus
@@ -141,6 +144,14 @@ struct SettingsScreen: View {
                             settingsLink("Sleep recovery", detail: "Apple Health & Energy", icon: "moon", id: "sleep") {
                                 PhoneSettingsPage(title: "Sleep recovery", identifier: "phone.settings.sleep.screen") {
                                     SettingsEnergySection(energyStore: energyStore)
+                                }
+                            }
+                            settingsDivider
+                        }
+                        if let cardioStore {
+                            settingsLink("Workouts from Health", detail: "Apple Health & cardio XP", icon: "heart", id: "cardio") {
+                                PhoneSettingsPage(title: "Workouts from Health", identifier: "phone.settings.cardio.screen") {
+                                    SettingsCardioSection(store: cardioStore)
                                 }
                             }
                             settingsDivider
@@ -576,6 +587,150 @@ private struct SettingsEnergySection: View {
                     }
                 }
                 .listRowBackground(IronroadStyle.well)
+    }
+}
+
+private struct SettingsCardioSection: View {
+    @ObservedObject var store: CardioAwardStore
+    @Environment(\.openURL) private var openURL
+    /// A maximum typed but not yet applied. Applied only by "Use", so a
+    /// half-typed number never changes the scoring.
+    @State private var maximumEntry = ""
+
+    var body: some View {
+        Section {
+            Toggle(
+                isOn: Binding(
+                    get: { store.enabled },
+                    set: { enabled in
+                        Task { await store.setEnabled(enabled) }
+                    }
+                )
+            ) {
+                HStack(spacing: 10) {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 22))
+                        .foregroundStyle(IronroadStyle.decayText)
+                        .frame(width: 30, height: 30)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Recorded workouts")
+                            .foregroundStyle(IronroadStyle.cream)
+                        Text(store.state.title)
+                            .font(.system(size: 11))
+                            .lineLimit(2, reservesSpace: true)
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
+                }
+            }
+            .tint(IronroadStyle.progress)
+            .accessibilityIdentifier("phone.settings.cardio.toggle")
+
+            if store.enabled {
+                LabeledContent("Maximum heart rate") {
+                    Text(Self.maximumDescription(store))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .multilineTextAlignment(.trailing)
+                }
+                .accessibilityIdentifier("phone.settings.cardio.maximum")
+                HStack {
+                    TextField("Set a maximum in bpm", text: $maximumEntry)
+                        .keyboardType(.numberPad)
+                        .foregroundStyle(IronroadStyle.cream)
+                        .accessibilityIdentifier("phone.settings.cardio.maximum-entry")
+                    Button("Use") {
+                        Task { await store.setMaximumHeartRateOverride(Double(maximumEntry)) }
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(Double(maximumEntry) == nil)
+                    .accessibilityIdentifier("phone.settings.cardio.maximum-use")
+                }
+                if store.maximumHeartRateSource == .manual {
+                    Button("Use Health's figure instead") {
+                        maximumEntry = ""
+                        Task { await store.setMaximumHeartRateOverride(nil) }
+                    }
+                    .accessibilityIdentifier("phone.settings.cardio.maximum-reset")
+                }
+                if let last = store.lastRecordedAward {
+                    LabeledContent("Last recorded") {
+                        Text("\(last.skill.displayName) +\(Self.xp(last.xp)) XP")
+                            .foregroundStyle(IronroadStyle.cream)
+                    }
+                    .accessibilityIdentifier("phone.settings.cardio.last")
+                    if let detail = Self.detail(for: last) {
+                        Text(detail)
+                            .font(.system(size: 11))
+                            .foregroundStyle(IronroadStyle.muted)
+                            .accessibilityIdentifier("phone.settings.cardio.last-detail")
+                    }
+                }
+                if store.pendingWorkoutCount > 0 {
+                    LabeledContent("Waiting") {
+                        Text("\(store.pendingWorkoutCount)")
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
+                }
+                Button("Review Apple Health access") {
+                    guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                    openURL(url)
+                }
+            }
+        } header: {
+            Text("Cardio").font(IronroadStyle.gameFont(size: 17))
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(store.state.detail).lineLimit(3, reservesSpace: true)
+                Text(
+                    "A workout recorded in Apple Health earns Endurance or Conditioning XP, scored on this iPhone from its heart rate."
+                )
+                if let error = store.errorMessage {
+                    Text(error)
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+        .listRowBackground(IronroadStyle.well)
+    }
+
+    private static func xp(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.maximumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: value.rounded())) ?? "\(Int(value.rounded()))"
+    }
+
+    private static func maximumDescription(_ store: CardioAwardStore) -> String {
+        guard let maximum = store.maximumHeartRate else { return "Not read yet" }
+        let figure = "\(Int(maximum.rounded())) bpm"
+        guard let source = store.maximumHeartRateSource else { return figure }
+        return "\(figure), \(source.title)"
+    }
+
+    /// How the last award was reached: minutes that scored, points, the
+    /// median against the maximum, and the minutes in each band, so the
+    /// figure can be checked against what Fitness showed for the same
+    /// workout.
+    private static func detail(for award: CardioAwardRecordedSummary) -> String? {
+        // The kilocalorie fallback has no bands, no median and zero points;
+        // a "0 points" line under a real award would only mislead.
+        guard let points = award.points, let minutes = award.scoredMinutes,
+              award.medianPercentOfMaximum != nil
+        else { return nil }
+        var parts = [
+            "\(Int(minutes.rounded())) min scored",
+            "\(Int(points.rounded())) points"
+        ]
+        if let median = award.medianPercentOfMaximum, let maximum = award.maximumHeartRate {
+            parts.append("median \(Int(median.rounded()))% of \(Int(maximum.rounded())) bpm")
+        }
+        if let bands = award.bandMinutes {
+            let minutesByBand = [bands.band1, bands.band2, bands.band3, bands.band4, bands.band5]
+                .map { String(Int($0.rounded())) }
+                .joined(separator: " / ")
+            parts.append("bands 1 to 5: \(minutesByBand) min")
+        }
+        return parts.joined(separator: " · ")
     }
 }
 

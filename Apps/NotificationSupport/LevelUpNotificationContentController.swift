@@ -68,7 +68,7 @@ private struct LevelUpNotificationContentView: View {
     var body: some View {
         Group {
             if let preview {
-                LevelUpNotice(skill: preview.skill, title: preview.title, bodyText: preview.body,
+                LevelUpNotice(subject: preview.subject, title: preview.title, bodyText: preview.body,
                               iconSize: 64, bodyLineLimit: nil)
                     .padding(8)
             } else {

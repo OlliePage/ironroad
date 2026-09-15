@@ -37,7 +37,7 @@ struct SQLiteCorrectionStoreTests {
         }
         #expect(states.0 == ["accepted"] && states.1 == ["accepted"] && states.2 == 0)
         let raised = try #require(sent.first { $0.eventID == workoutID })
-        #expect(raised.levelUpNotification?.skill == .chest)
+        #expect(raised.levelUpNotification?.subject == .skill(.chest))
         #expect(raised.presentation.title == "Congratulations!")
         #expect(corrected.levelUpNotification == nil)
     }

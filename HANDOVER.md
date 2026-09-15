@@ -47,6 +47,85 @@ are unchanged. Read the [migration checklist](docs/operations/ironroad-rename-co
 and [retirement receipt](docs/operations/2026-09-13-legacy-deployment-retirement.md).
 Codex project reopening and a fresh unlocked-device version check remain separate.
 
+**LEVEL-UP NOTIFICATION FEEDBACK — 2026-09-14.** Ollie rejected the aggregate
+"46 levels gained!" push and in-app card as noise, rejected the paged black
+level-up dialog, and asked for a Fitness (combat) level congratulations. PR #92
+(`nt-level-up-feedback`): the server never sends the aggregate push beside
+per-skill notices (a forged Kinetics balance no longer reinstates it), Fitness
+joins the per-subject notice pipeline through `LevelUpSubject` and migration
+**v38-fitness-level-notices** (a notice-table rebuild; F1 moves to v39+), the
+phone receipt opens complete with a FITNESS LEVEL tile and no headline card,
+and tray rows name final levels instead of counting them. Read the
+[amendment](docs/product/2026-09-14-level-up-notification-feedback.md) and the
+[verification record](design/reviews/2026-09-14-level-up-feedback/README.md):
+package, native, Release and Linux gates pass, v38 was rehearsed on Linux SQLite
+against the 13 September production copy, and the real-workout phone acceptance
+passed once its runner was retargeted at the grouped Settings. **Not deployed:**
+deploy the server first (v38 must be live; take the runbook §2 snapshot and §3
+rehearsal), then `make update`.
+
+**CARDIO FROM APPLE HEALTH — 2026-09-14.** Ollie's Watch-recorded indoor cycle
+on 14 September earned nothing because no code read recorded workouts from
+Health: `pr-cardio` was still at the designed stage. `claude/vibrant-wright-vjn826`
+builds it. `CardioXP.sessionXP` now follows decision 16 (heart-rate minutes
+inside a recorded workout are the method; kilocalories are the fallback only
+when a workout has no heart-rate reading, never a `max`), and the new
+`CardioWorkoutScoring` in `IronroadCore` turns bounded samples into one
+`DerivedAwardRequest` per workout (id `derived-<Health UUID>`, `occurredAt` the
+workout's end, 50 a point under v2, median split, walks and hikes always
+endurance). On the phone `HealthKitWorkoutClient` (anchored workout query since
+activation, heart-rate query bounded strictly by each workout, trailing-year
+maximum as a statistics query, age formula as fallback, background delivery)
+feeds `CardioAwardStore` (protected per-scope document, byte-stable outbox,
+`POST /awards/derived` with the app-write key), with a "Workouts from Health"
+toggle under Settings › Your preferences and the Adventure Log naming a derived
+award as recorded in Health. Read the [S5 plan](docs/superpowers/plans/2026-09-07-cardio-on-device.md)
+for the design; Tasks 1 and 6 of it are what this branch delivers, without the
+ascent deletion (Task 1's) or the modality map, migration and widened route
+(Tasks 2 to 4, `pr-cardio-attribution`). **Verified on a Mac, 14 to 15
+September.** `./scripts/test.sh` passed with 2,127 tests in 244 suites, the
+five cardio suites among them, and `xcodebuild test` on the Ironroad scheme
+against an iPhone 17 Pro simulator passed on a clean bundle re-run:
+IronroadTests 75 XCTest cases and 306 swift-testing tests, 0 failures;
+IronroadUITests 36 tests, 5 skipped, 0 failures. The one failure seen on the
+way was an unrelated timing flake, `PhoneCorrectionPresentationTests.testCorrectionOnlyInboxRendersItsCanonicalRow`
+(a fixed sleep), which then passed three runs out of three in isolation.
+`scripts/regenerate-project.sh` regenerated `Ironroad.xcodeproj`, changing only
+the ids of the four hand-registered cardio files (commit `9542a818`).
+[PR #94](https://github.com/OlliePage/ironroad/pull/94) merged on 14 September
+at 22:56 UTC (merge commit `aaa9ef86`). `make update-phone` installed 0.1.0
+(1426) on the iPhone, which had to be unlocked for the install; the "app
+updated" push it sends afterwards failed with exit 1 and is a separate
+follow-up. Ollie turned on Settings › Your preferences › Workouts from Health
+and the phone posted two derived awards to production:
+`derived-bb0a6491-0246-4b4d-b015-ade0a42362a8`, "Interval effort", 1,292.46 XP
+for the 14 September indoor cycle (Conditioning is now level 10), and
+`derived-fed84a0e-6002-4523-89ca-4c3d42b2bc12`, "Steady-state effort", 165 XP
+for a 4 September workout. `pr-cardio` is `live` on master (roadmap commit
+`ab7f9a32`). **The first live award read a band low.** Ollie saw about 1,000 XP
+for ten hard minutes that Fitness had placed in higher zones. The cause is the
+bands' denominator: the first build took Health's single highest heart-rate
+reading of the year, which a sensor spike sets. `pr-cardio-maximum-heart-rate`
+(this branch) replaces it with the highest rate *held* for thirty seconds
+inside a recorded workout, adds a hand-set maximum under Settings › Workouts
+from Health, and shows the figure in use plus the last award's minutes,
+points, median and minutes per band. That award stands: there is no correction
+route for a derived award, so a wrong denominator can only be put right for
+later workouts. **Open with Ollie:** whether ten hard cardio minutes at 50 a
+point (1,500 to 2,000 XP to one skill, flat, no `P`) is worth enough beside a
+lifting set that carries `P` at his level — decision 28 pinned the career arcs
+rather than the per-session feel, and only he can move that rate, give cardio
+`P`, or switch the bands to heart-rate reserve. The Watch's own live figure
+(`sh-watch-live-cardio`) is untouched. **Gates on this branch, 15 September:** the
+Mac mini session that finished it has no full Xcode (only the command-line
+tools), so `./scripts/test.sh` ran and passed (2,140 tests in 245 suites,
+the six new `CardioMaximumHeartRateTests` among them, and the test that pins
+1,517.50 XP against a held 190 beside 1,011.67 against a 205 spike), but
+`CardioAwardStoreTests` and the Settings › Workouts from Health check on a
+phone are still owed to the Mac that carries Xcode, as PR #94's were: run
+them with the next `make update`, and read the maximum shown there with its
+source before trusting the next ride's band.
+
 **SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
 `make update-phone` update one device; `make update` still selects both. The flag
 form requires Make's separator: `make update -- --watch`. The updater validates
@@ -245,7 +324,7 @@ terminal results never change on a mode switch. The wire status stays
 `neutralUnavailable`. Newly finalised receipts include stored muscle memory
 and use Stats' decayed totals; Energy payloads and set history keep their trace
 XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, per-skill
-notifications take v36, and Kinetics takes v37 and F1 starts at v38. The v23–v32 reservations remain unchanged, including S2 v25. Read
+notifications take v36, Kinetics takes v37, the Fitness notice rebuild takes v38 and F1 starts at v39. The v23–v32 reservations remain unchanged, including S2 v25. Read
 the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
 for its original verification checkpoints. S1/S2 and the remaining first-slice
 implementation merged in PR #60; v7 now selects immediate neutral outcomes.
@@ -1420,8 +1499,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 3. **Comeback/neglect bonuses, bonus weekends** — the last needs the
    multiplier-stacking answer; the first two are not built for the reasons
    given under muscle memory above.
-4. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
-   unimplemented. Sleep read/reconciliation now exists locally only for Energy;
+4. **HealthKit reads for XP** — cardio is live (see *Cardio from Apple
+   Health* at the top; the maximum-heart-rate follow-up is on
+   `claude/vibrant-wright-vjn826`); mindfulness and flexibility remain
+   unimplemented. Sleep read/reconciliation exists locally only for Energy;
    it never feeds XP and still needs signed physical-device validation.
 5. Quests, diaries → widgets and complication last. The bag has its
    fight-time slice, the collection log its server read

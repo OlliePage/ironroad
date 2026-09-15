@@ -31,6 +31,12 @@ uses individually framed cards in its standard scroll view, followed by complete
 receipt facts, and retains its native sheet dismissal. Phone full-receipt
 navigation is separate from these notification cards.
 
+**Fitness and no-aggregate amendment (2026-09-14):** Ollie rejected the aggregate
+"N levels gained!" push and in-app card and the paged phone dialog, and asked for
+a Fitness level congratulations. Fitness is now a notice subject beside the
+fifteen skills; the phone receipt opens complete; see
+[the 14 September amendment](../../product/2026-09-14-level-up-notification-feedback.md).
+
 **Watch independence amendment:** native opening must not send the user to iPhone
 for routine setup or recovery. The
 [independent Watch work order](2026-09-09-independent-watch-workouts.md) adds

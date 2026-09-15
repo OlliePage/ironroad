@@ -59,7 +59,7 @@ struct WatchLevelUpNotificationCard: View {
 
     var body: some View {
         VStack(spacing: 7) {
-            WatchLevelUpIllustration(skill: preview.skill)
+            WatchLevelUpIllustration(subject: preview.subject)
             Text(preview.title)
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(WatchMasterStyle.cream)

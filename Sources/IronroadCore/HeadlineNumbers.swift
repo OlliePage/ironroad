@@ -90,3 +90,41 @@ extension HeadlineNumbers {
         }
     }
 }
+
+/// One recorded change of the derived Fitness level, read from a complete
+/// current-Stats snapshot. Like the per-skill rows it is a frozen fact of the
+/// receipt, never an input to XP.
+public struct WorkoutOutcomeFitnessLevelChange: Sendable, Equatable {
+    public let before: Int
+    public let after: Int
+
+    public init(before: Int, after: Int) {
+        self.before = before
+        self.after = after
+    }
+
+    public var change: Int { after - before }
+}
+
+extension WorkoutOutcomeProgressionSnapshot {
+    /// Fitness before and after this update, computed from every skill's
+    /// recorded levels with the same formula the grids use.
+    public var fitnessLevelChange: WorkoutOutcomeFitnessLevelChange {
+        var before: [Skill: Int] = [:]
+        var after: [Skill: Int] = [:]
+        for row in skills {
+            before[row.skill] = row.levelBefore
+            after[row.skill] = row.levelAfter
+        }
+        return WorkoutOutcomeFitnessLevelChange(
+            before: HeadlineNumbers.fitnessLevel(levelsBySkill: before),
+            after: HeadlineNumbers.fitnessLevel(levelsBySkill: after)
+        )
+    }
+
+    /// The Fitness change only when this update raised it.
+    public var fitnessLevelIncrease: WorkoutOutcomeFitnessLevelChange? {
+        let change = fitnessLevelChange
+        return change.after > change.before ? change : nil
+    }
+}

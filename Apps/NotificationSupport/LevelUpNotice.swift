@@ -9,7 +9,7 @@ struct LevelUpNotice: View {
     static let ink = Color(red: 0.12, green: 0.10, blue: 0.08)
     static let blue = Color(red: 0.08, green: 0.08, blue: 0.62)
 
-    let skill: Skill
+    let subject: LevelUpSubject
     let title: String
     let bodyText: String
     var iconSize: CGFloat = 44
@@ -38,7 +38,7 @@ struct LevelUpNotice: View {
     }
 
     private var icon: some View {
-        SkillIcon(skill: skill)
+        LevelUpSubjectIcon(subject: subject)
             .frame(width: iconSize, height: iconSize)
             .accessibilityIdentifier("notification.level-up.icon")
     }

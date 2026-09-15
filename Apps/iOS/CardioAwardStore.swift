@@ -1,0 +1,800 @@
+import Combine
+import IronroadCore
+import Foundation
+
+/// Turns workouts recorded in Apple Health into derived awards on the
+/// server: reads them through `CardioHealthReading`, scores each on this
+/// phone with `CardioWorkoutScoring`, queues the exact request bytes in a
+/// protected local outbox, and submits them with the app-write key.
+///
+/// The shape follows `RecoveryEnergyStore` deliberately — one serialized
+/// refresh loop, a scope per server connection, durable commits before any
+/// mutating request — because that is the store whose failure modes have
+/// already been found on a real phone. Raw heart-rate samples live only in
+/// `freshWorkoutsByID` for the duration of a scoring pass; nothing raw is
+/// written to disk or sent anywhere.
+@MainActor
+final class CardioAwardStore: ObservableObject {
+    struct Constants: Sendable, Equatable {
+        /// Workouts recorded this many days before the connection was
+        /// enabled are read and scored too, so switching the feature on
+        /// after a week of riding does not throw the week away.
+        /// **Assumption A5:** a fortnight, the same window decision 7 gives
+        /// the Hevy backfill; every recorded workout in it scores, not only
+        /// the most recent, because each is a real session the server can
+        /// take idempotently.
+        var lookbackDays: Double
+        /// A workout whose heart-rate series or energy figure has not
+        /// arrived keeps being retried until this long after it ended, then
+        /// is skipped with a note.
+        var evidenceDeadlineHours: Double
+        /// How long the cached body mass and maximum heart rate are trusted
+        /// before they are read again.
+        var inputMaximumAgeHours: Double
+        /// The lowest trailing-year maximum heart rate that is believed. A
+        /// phone whose only heart-rate history is a few resting readings
+        /// would otherwise put a warm-up in band five. **Assumption:** 100.
+        var minimumBelievableMaximumHeartRate: Double
+        var maximumSubmissionsPerPass: Int
+
+        init(
+            lookbackDays: Double = 14,
+            evidenceDeadlineHours: Double = 24,
+            inputMaximumAgeHours: Double = 24,
+            minimumBelievableMaximumHeartRate: Double = 100,
+            maximumSubmissionsPerPass: Int = 20
+        ) {
+            self.lookbackDays = lookbackDays
+            self.evidenceDeadlineHours = evidenceDeadlineHours
+            self.inputMaximumAgeHours = inputMaximumAgeHours
+            self.minimumBelievableMaximumHeartRate = minimumBelievableMaximumHeartRate
+            self.maximumSubmissionsPerPass = maximumSubmissionsPerPass
+        }
+
+        static let `default` = Constants()
+    }
+
+    typealias BodyMassReader = @Sendable (_ baseURL: URL, _ readKey: String) async throws -> Double?
+    typealias AwardSubmitter = @Sendable (
+        _ baseURL: URL, _ readKey: String, _ appWriteKey: String, _ body: Data
+    ) async throws -> DerivedAwardReceiptPayload
+
+    @Published private(set) var enabled = false
+    @Published private(set) var state: CardioAwardConnectionState = .notEnabled
+    @Published private(set) var errorMessage: String?
+    @Published private(set) var isRefreshing = false
+    @Published private(set) var recordedAwardCount = 0
+    @Published private(set) var lastRecordedAward: CardioAwardRecordedSummary?
+    /// Workouts read from Health that have not yet been recorded by the
+    /// server: waiting for evidence, or queued for submission.
+    @Published private(set) var pendingWorkoutCount = 0
+    /// The denominator every band is measured against, and where it came
+    /// from, so the Settings page can show them beside the toggle.
+    @Published private(set) var maximumHeartRate: Double?
+    @Published private(set) var maximumHeartRateSource: CardioMaximumHeartRateSource?
+    /// Increments each time the server records an award, so the shell can
+    /// refresh skills and the Adventure Log exactly as it does after an
+    /// Energy finalisation.
+    @Published private(set) var awardRevision = 0
+
+    private let settings: ConnectionSettings
+    private let persistence: CardioAwardPersistence
+    private let healthKit: any CardioHealthReading
+    private let readBodyMass: BodyMassReader
+    private let submitAward: AwardSubmitter
+    private let now: @Sendable () -> Date
+    private let permitsRefresh: @MainActor () -> Bool
+    private let constants: Constants
+    private var isSuspended = false
+
+    private var document: CardioAwardLocalDocument
+    private var activeScope: String?
+    private var hasStarted = false
+    private var refreshQueued = false
+    private var operationIsLocked = false
+    private var operationWaiters: [CheckedContinuation<Void, Never>] = []
+    /// Workouts read this session, samples included, held only until they
+    /// are scored or skipped. Never persisted.
+    private var freshWorkoutsByID: [String: RecordedCardioWorkout] = [:]
+
+    init(
+        settings: ConnectionSettings,
+        persistence: CardioAwardPersistence = CardioAwardPersistence(),
+        healthKit: any CardioHealthReading = HealthKitWorkoutClient.shared,
+        readBodyMass: BodyMassReader? = nil,
+        submitAward: AwardSubmitter? = nil,
+        now: @escaping @Sendable () -> Date = Date.init,
+        permitsRefresh: @escaping @MainActor () -> Bool = { true },
+        constants: Constants = .default
+    ) {
+        self.settings = settings
+        self.persistence = persistence
+        self.healthKit = healthKit
+        self.readBodyMass = readBodyMass ?? { url, key in
+            try await BodyMassClient(baseURL: url, readKey: key).state().averageKilograms
+        }
+        self.submitAward = submitAward ?? { url, readKey, appWriteKey, body in
+            try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: appWriteKey)
+                .submitDerivedAward(body: body)
+        }
+        self.now = now
+        self.permitsRefresh = permitsRefresh
+        self.constants = constants
+        document = CardioAwardLocalDocument(activationAt: now())
+
+        healthKit.changeHandler = { [weak self] in
+            await self?.handleHealthKitChange()
+        }
+    }
+
+    /// Retire a departing instance. A newly selected one constructs its own
+    /// store; the old instance cannot revive if a late read completes.
+    func suspend() { isSuspended = true }
+
+    private var permitsWork: Bool {
+        !isSuspended && permitsRefresh() && !Task.isCancelled
+    }
+
+    func start() async {
+        guard permitsWork else { return }
+        guard !hasStarted else {
+            await refresh()
+            return
+        }
+        hasStarted = true
+
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard permitsWork else { return }
+        guard await switchScopeIfNeeded(force: true) else { return }
+        await runRefreshLoop()
+    }
+
+    func refresh() async {
+        guard permitsWork else { return }
+        if isRefreshing {
+            refreshQueued = true
+            return
+        }
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard permitsWork else { return }
+        await runRefreshLoop()
+    }
+
+    func setEnabled(_ enabled: Bool) async {
+        guard permitsWork else { return }
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard permitsWork else { return }
+        guard await switchScopeIfNeeded() else { return }
+        guard enabled != document.enabled else {
+            if enabled { await runRefreshLoop() }
+            return
+        }
+
+        if enabled {
+            guard healthKit.isHealthDataAvailable else {
+                var candidate = document
+                candidate.presentationState = .unavailable
+                try? await commitIfChanged(candidate)
+                errorMessage = "Apple Health isn't available on this device."
+                return
+            }
+            do {
+                try await healthKit.requestReadAuthorization()
+                var candidate = document
+                candidate.enabled = true
+                candidate.activationAt = now().addingTimeInterval(-constants.lookbackDays * 86_400)
+                candidate.healthKitAnchor = nil
+                candidate.lastRefreshFailed = false
+                candidate.presentationState = .enabledNoData
+                try await commit(candidate)
+                HealthKitWorkoutClient.setEnabledPreference(true)
+                await healthKit.startObserving()
+                errorMessage = nil
+                await runRefreshLoop()
+            } catch {
+                var candidate = document
+                candidate.presentationState = .needsAttention
+                try? await commitIfChanged(candidate)
+                errorMessage = "Apple Health workouts couldn't be enabled."
+            }
+        } else {
+            var candidate = document
+            candidate.enabled = false
+            candidate.healthKitAnchor = nil
+            candidate.lastRefreshFailed = false
+            candidate.presentationState = .notEnabled
+            // Awaiting workouts are forgotten with the connection; recorded
+            // and queued ones stand, exactly as the server's ledger does.
+            candidate.workoutsByID = candidate.workoutsByID.filter { $0.value.state != .awaitingEvidence }
+            do {
+                try await commit(candidate)
+                freshWorkoutsByID = [:]
+                await healthKit.stopObserving()
+                HealthKitWorkoutClient.setEnabledPreference(false)
+                errorMessage = nil
+            } catch {
+                errorMessage = "Health workouts were disabled, but the local setting couldn't be saved."
+            }
+        }
+    }
+
+    /// A maximum heart rate set by hand, or nil to return to Health's
+    /// figure. It applies to workouts scored from now on; awards the
+    /// server already holds stand, as every recorded award does.
+    func setMaximumHeartRateOverride(_ beatsPerMinute: Double?) async {
+        guard permitsWork else { return }
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard permitsWork else { return }
+        guard await switchScopeIfNeeded() else { return }
+        if let beatsPerMinute {
+            guard beatsPerMinute.isFinite,
+                  CardioAwardLocalDocument.manualMaximumRange.contains(beatsPerMinute)
+            else {
+                errorMessage = "A maximum heart rate must be between 100 and 230."
+                return
+            }
+        }
+        var candidate = document
+        candidate.maximumHeartRateOverride = beatsPerMinute
+        // Lifting the override must not leave the manual figure in place
+        // until the daily read comes round: forget when and where the figure
+        // was last read so Health is asked again straight away.
+        candidate.maximumHeartRateReadAt = nil
+        if beatsPerMinute == nil {
+            candidate.maximumHeartRateSource = nil
+        }
+        do {
+            try await commitIfChanged(candidate)
+            clearError(prefix: "A maximum heart rate")
+            // Resolve now, not at the next scoring pass, so the page shows
+            // the figure that will be used the moment it is set.
+            _ = await resolveMaximumHeartRate(at: now())
+            await runRefreshLoop()
+        } catch {
+            errorMessage = "The maximum heart rate couldn't be saved."
+        }
+    }
+
+    // MARK: - The refresh pass
+
+    private func runRefreshLoop() async {
+        guard permitsWork else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        repeat {
+            refreshQueued = false
+            await performRefresh()
+        } while permitsWork && refreshQueued
+    }
+
+    private func performRefresh() async {
+        guard permitsWork else { return }
+        guard await switchScopeIfNeeded() else { return }
+        guard permitsWork else { return }
+        guard document.enabled else {
+            publish()
+            return
+        }
+        guard healthKit.isHealthDataAvailable else {
+            var candidate = document
+            candidate.presentationState = .unavailable
+            try? await commitIfChanged(candidate)
+            return
+        }
+
+        _ = await pullWorkouts()
+        guard permitsWork else { return }
+        await scorePendingWorkouts()
+        guard permitsWork else { return }
+        await submitOutbox()
+        guard permitsWork else { return }
+
+        var candidate = document
+        candidate.presentationState = Self.resolvedState(for: candidate, healthDataAvailable: true)
+        try? await commitIfChanged(candidate)
+    }
+
+    /// Read every workout the anchor has not yet delivered and remember it
+    /// as awaiting evidence. The samples stay in memory only.
+    private func pullWorkouts() async -> Bool {
+        do {
+            let changes = try await healthKit.workoutChanges(
+                after: document.healthKitAnchor,
+                since: document.activationAt
+            )
+            guard permitsWork else { return false }
+            let instant = now()
+            var candidate = document
+            for workout in changes.addedWorkouts {
+                guard workout.end >= candidate.activationAt else { continue }
+                if let existing = candidate.workoutsByID[workout.id],
+                   existing.state != .awaitingEvidence {
+                    // Already scored, queued or skipped: a re-read (an
+                    // anchor reset, a Health re-sync) changes nothing.
+                    continue
+                }
+                freshWorkoutsByID[workout.id] = workout
+                candidate.workoutsByID[workout.id] = CardioAwardWorkoutRecord(
+                    state: .awaitingEvidence,
+                    activity: workout.activity,
+                    start: workout.start,
+                    end: workout.end,
+                    awardID: nil,
+                    skill: nil,
+                    xp: nil,
+                    note: nil,
+                    updatedAt: instant
+                )
+            }
+            for id in changes.deletedWorkoutIDs {
+                // A recorded award stands: nothing is ever taken from
+                // training that actually happened. Only an unscored one is
+                // let go.
+                guard var record = candidate.workoutsByID[id],
+                      record.state == .awaitingEvidence else { continue }
+                record.state = .skipped
+                record.note = "Removed from Apple Health before it was scored."
+                record.updatedAt = instant
+                candidate.workoutsByID[id] = record
+                freshWorkoutsByID.removeValue(forKey: id)
+            }
+            candidate.healthKitAnchor = changes.anchorData ?? candidate.healthKitAnchor
+            candidate.lastRefreshFailed = false
+            try await commitIfChanged(candidate)
+            clearError(prefix: "Apple Health")
+            return true
+        } catch HealthKitWorkoutClientError.invalidSavedAnchor {
+            // The anchor is only a cursor; rebuild it from a full read.
+            // Recorded workouts are skipped by id on the way back in.
+            var candidate = document
+            candidate.healthKitAnchor = nil
+            do {
+                try await commit(candidate)
+                return await pullWorkouts()
+            } catch {
+                setError("Apple Health workouts couldn't be read. Existing XP is unchanged.")
+                return false
+            }
+        } catch {
+            guard permitsWork else { return false }
+            var candidate = document
+            candidate.lastRefreshFailed = true
+            candidate.presentationState = .needsAttention
+            try? await commitIfChanged(candidate)
+            setError("Apple Health workouts couldn't be read. Existing XP is unchanged.")
+            return false
+        }
+    }
+
+    /// Score every workout still awaiting evidence, queueing an exact
+    /// request for each that can be scored.
+    private func scorePendingWorkouts() async {
+        let pendingIDs = document.workoutsByID
+            .filter { $0.value.state == .awaitingEvidence }
+            .keys
+            .sorted()
+        guard !pendingIDs.isEmpty else { return }
+        let instant = now()
+
+        let maximumHeartRate = await resolveMaximumHeartRate(at: instant)
+        guard permitsWork else { return }
+        let bodyMass = await resolveBodyMass(at: instant)
+        guard permitsWork else { return }
+
+        let missing = Set(pendingIDs.filter { freshWorkoutsByID[$0] == nil })
+        if !missing.isEmpty {
+            do {
+                for workout in try await healthKit.workouts(ids: missing) {
+                    freshWorkoutsByID[workout.id] = workout
+                }
+            } catch {
+                setError("Apple Health workouts couldn't be read. Existing XP is unchanged.")
+                return
+            }
+            guard permitsWork else { return }
+        }
+
+        guard let maximumHeartRate else {
+            setError(
+                "Apple Health has no heart-rate history or date of birth for Ironroad to read, so recorded workouts are waiting."
+            )
+            return
+        }
+
+        var candidate = document
+        for id in pendingIDs {
+            guard var record = candidate.workoutsByID[id] else { continue }
+            guard let workout = freshWorkoutsByID[id] else {
+                // Health no longer returns it. Give it the evidence deadline
+                // like any other missing input, then let it go.
+                if instant.timeIntervalSince(record.end) > constants.evidenceDeadlineHours * 3_600 {
+                    record.state = .skipped
+                    record.note = "No longer readable from Apple Health."
+                    record.updatedAt = instant
+                    candidate.workoutsByID[id] = record
+                }
+                continue
+            }
+            do {
+                let score = try CardioWorkoutScoring.score(
+                    workout,
+                    bodyMassKilograms: bodyMass,
+                    maximumHeartRate: maximumHeartRate
+                )
+                let award = try CardioWorkoutScoring.award(
+                    for: workout,
+                    bodyMassKilograms: bodyMass,
+                    maximumHeartRate: maximumHeartRate
+                )
+                _ = try DerivedAwards.validate(award, now: instant)
+                let queued = try CardioAwardOutboxRequest(request: award)
+                if candidate.outboxByAwardID[award.awardID] == nil {
+                    // Never replace queued bytes: a retry must be identical.
+                    candidate.outboxByAwardID[award.awardID] = queued
+                }
+                record.state = .queued
+                record.awardID = award.awardID
+                record.skill = award.skill
+                record.xp = award.xp
+                record.note = nil
+                record.points = score.award.mepTotal
+                record.scoredMinutes = score.scoredMinutes
+                record.medianPercentOfMaximum = score.medianPercentOfMaximum
+                record.maximumHeartRate = maximumHeartRate
+                record.bandMinutes = score.bandMinutes
+            } catch CardioXP.Error.noEvidence, CardioXP.Error.invalidBodyMass {
+                if instant.timeIntervalSince(workout.end) > constants.evidenceDeadlineHours * 3_600 {
+                    record.state = .skipped
+                    record.note = "No heart-rate or energy data arrived for this workout."
+                } else {
+                    record.note = "Waiting for heart-rate or energy data."
+                }
+            } catch {
+                record.state = .skipped
+                record.note = "This workout couldn't be scored."
+            }
+            record.updatedAt = instant
+            candidate.workoutsByID[id] = record
+            if record.state != .awaitingEvidence {
+                freshWorkoutsByID.removeValue(forKey: id)
+            }
+        }
+        do {
+            try await commitIfChanged(candidate)
+        } catch {
+            setError("Recorded workouts couldn't be saved locally. Existing XP is unchanged.")
+        }
+    }
+
+    /// The denominator for the bands: a figure set by hand first; else the
+    /// highest rate held inside a recorded workout this year, read from
+    /// Health and cached for a day; else the age formula.
+    private func resolveMaximumHeartRate(at instant: Date) async -> Double? {
+        if let override = document.maximumHeartRateOverride {
+            if document.maximumHeartRate != override || document.maximumHeartRateSource != .manual {
+                var candidate = document
+                candidate.maximumHeartRate = override
+                candidate.maximumHeartRateSource = .manual
+                candidate.maximumHeartRateReadAt = instant
+                try? await commitIfChanged(candidate)
+            }
+            return override
+        }
+        let isStale = document.maximumHeartRateReadAt.map {
+            instant.timeIntervalSince($0) > constants.inputMaximumAgeHours * 3_600
+        } ?? true
+        if isStale || document.maximumHeartRateSource == .manual || document.maximumHeartRateSource == nil {
+            do {
+                var observed = try await healthKit.maximumHeartRate(inYearEnding: instant)
+                guard permitsWork else { return document.maximumHeartRate }
+                if let value = observed, value < constants.minimumBelievableMaximumHeartRate {
+                    observed = nil
+                }
+                let age = (try? healthKit.ageInYears(at: instant)) ?? nil
+                if let resolved = try? CardioXP.maximumHeartRate(
+                    observedInTrailingYear: observed,
+                    ageInYears: age
+                ) {
+                    var candidate = document
+                    candidate.maximumHeartRate = resolved
+                    candidate.maximumHeartRateSource = observed != nil ? .recordedWorkouts : .ageFormula
+                    candidate.maximumHeartRateReadAt = instant
+                    try? await commitIfChanged(candidate)
+                }
+            } catch {
+                // Keep whatever was cached; the pass below reports if nothing is.
+            }
+        }
+        return document.maximumHeartRate
+    }
+
+    /// The server's seven-day body-mass average, for the kilocalorie
+    /// fallback only, cached for a day. Unreachable is not fatal: a workout
+    /// with heart rate never needs it.
+    private func resolveBodyMass(at instant: Date) async -> Double? {
+        let isStale = document.bodyMassReadAt.map {
+            instant.timeIntervalSince($0) > constants.inputMaximumAgeHours * 3_600
+        } ?? true
+        if isStale, let configuration = settings.configuration {
+            do {
+                if let kilograms = try await readBodyMass(configuration.url, configuration.key),
+                   kilograms.isFinite, kilograms > 0 {
+                    guard permitsWork else { return document.bodyMassKilograms }
+                    var candidate = document
+                    candidate.bodyMassKilograms = kilograms
+                    candidate.bodyMassReadAt = instant
+                    try? await commitIfChanged(candidate)
+                }
+            } catch {
+                // Keep the cached figure.
+            }
+        }
+        return document.bodyMassKilograms
+    }
+
+    /// Submit queued requests, oldest first, byte-identical every time.
+    private func submitOutbox() async {
+        guard !document.outboxByAwardID.isEmpty else { return }
+        guard let read = settings.configuration,
+              let write = settings.writeConfiguration,
+              read.url == write.url
+        else {
+            setError("Cardio XP needs the app write key in Settings before it can be recorded.")
+            return
+        }
+
+        let ordered = document.outboxByAwardID.values
+            .sorted { $0.request.occurredAt < $1.request.occurredAt }
+            .prefix(constants.maximumSubmissionsPerPass)
+        var encounteredFailure = false
+        for queued in ordered {
+            guard permitsWork else { return }
+            let awardID = queued.request.awardID
+            do {
+                let receipt = try await submitAward(read.url, read.key, write.key, queued.body)
+                guard permitsWork else { return }
+                guard receipt.awardID == awardID else { throw SkillsAPIError.malformedResponse }
+                try await markRecorded(awardID: awardID, receipt: receipt, note: nil)
+            } catch let error as SkillsAPIError {
+                guard permitsWork else { return }
+                switch error {
+                case .conflict:
+                    // The server already holds this id with a different body.
+                    // History is authoritative, never a rewritten local claim.
+                    try? await markRecorded(
+                        awardID: awardID, receipt: nil,
+                        note: "Already recorded by the server with a different figure."
+                    )
+                case .invalidRequest:
+                    try? await dropFromOutbox(
+                        awardID: awardID, note: "The server rejected this workout's XP claim."
+                    )
+                case .notConfigured, .writeNotConfigured, .unauthorised:
+                    setError("Cardio XP couldn't authenticate: \(error.errorDescription ?? "check Settings")")
+                    return
+                case .stale, .server, .transport, .malformedResponse, .replayMismatch, .fightRetired:
+                    encounteredFailure = true
+                    setError("Cardio XP is waiting to reach the server: \(error.errorDescription ?? "temporary server error")")
+                }
+            } catch {
+                guard permitsWork else { return }
+                encounteredFailure = true
+                setError("Cardio XP is waiting to reach the server.")
+            }
+        }
+        if !encounteredFailure {
+            clearError(prefix: "Cardio XP")
+        }
+    }
+
+    private func markRecorded(
+        awardID: String,
+        receipt: DerivedAwardReceiptPayload?,
+        note: String?
+    ) async throws {
+        var candidate = document
+        guard let queued = candidate.outboxByAwardID.removeValue(forKey: awardID) else { return }
+        let instant = now()
+        let workoutID = String(awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count))
+        let scored = candidate.workoutsByID[workoutID]
+        if var record = scored {
+            record.state = .recorded
+            record.note = note
+            record.updatedAt = instant
+            candidate.workoutsByID[workoutID] = record
+        }
+        candidate.recordedAwardCount += 1
+        candidate.lastRecordedAward = CardioAwardRecordedSummary(
+            awardID: awardID,
+            skill: receipt?.skill ?? queued.request.skill,
+            xp: receipt?.xp ?? queued.request.xp,
+            occurredAt: queued.request.occurredAt,
+            recordedAt: instant,
+            duplicate: receipt?.duplicate ?? true,
+            points: scored?.points,
+            scoredMinutes: scored?.scoredMinutes,
+            medianPercentOfMaximum: scored?.medianPercentOfMaximum,
+            maximumHeartRate: scored?.maximumHeartRate,
+            bandMinutes: scored?.bandMinutes
+        )
+        try await commit(candidate)
+        awardRevision &+= 1
+    }
+
+    private func dropFromOutbox(awardID: String, note: String) async throws {
+        var candidate = document
+        guard candidate.outboxByAwardID.removeValue(forKey: awardID) != nil else { return }
+        let workoutID = String(awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count))
+        if var record = candidate.workoutsByID[workoutID] {
+            record.state = .skipped
+            record.note = note
+            record.updatedAt = now()
+            candidate.workoutsByID[workoutID] = record
+        }
+        try await commit(candidate)
+    }
+
+    // MARK: - Scope, commits and publication
+
+    private func switchScopeIfNeeded(force: Bool = false) async -> Bool {
+        guard permitsWork else { return false }
+        let scope = currentScope
+        guard force || activeScope != scope else { return true }
+
+        // Stop all durable writes until the requested scope has been loaded.
+        activeScope = nil
+        freshWorkoutsByID = [:]
+        do {
+            let stored = try await persistence.load(scope: scope)
+            guard permitsWork else { return false }
+            switch stored {
+            case .loaded(let stored):
+                document = stored
+                errorMessage = nil
+            case .missing:
+                let replacement = CardioAwardLocalDocument(activationAt: now())
+                try await persistence.save(replacement, scope: scope)
+                document = replacement
+                errorMessage = nil
+            case .quarantined:
+                let replacement = CardioAwardLocalDocument(activationAt: now())
+                try await persistence.save(replacement, scope: scope)
+                document = replacement
+                errorMessage = "Health workout records restarted because their saved data couldn't be read. The invalid file was preserved; XP already recorded by the server is unchanged."
+            }
+            guard permitsWork else { return false }
+            guard scope == currentScope else {
+                refreshQueued = true
+                return false
+            }
+            activeScope = scope
+
+            let resolved = Self.resolvedState(
+                for: document, healthDataAvailable: healthKit.isHealthDataAvailable
+            )
+            if document.presentationState != resolved {
+                var candidate = document
+                candidate.presentationState = resolved
+                try await commit(candidate)
+            }
+        } catch {
+            guard permitsWork else { return false }
+            activeScope = nil
+            errorMessage = "Health workout records couldn't open their protected local store."
+            publish()
+            return false
+        }
+        guard permitsWork else { return false }
+        HealthKitWorkoutClient.setEnabledPreference(document.enabled)
+        if document.enabled {
+            await healthKit.startObserving()
+        } else {
+            await healthKit.stopObserving()
+        }
+        guard permitsWork else { return false }
+        guard activeScope == currentScope else {
+            activeScope = nil
+            refreshQueued = true
+            return false
+        }
+        publish()
+        return true
+    }
+
+    private func commit(_ candidate: CardioAwardLocalDocument) async throws {
+        guard permitsWork else { throw CancellationError() }
+        guard let activeScope, activeScope == currentScope else {
+            refreshQueued = true
+            throw CardioAwardPersistenceError.inactiveScope
+        }
+        var candidate = candidate
+        candidate.revision = document.revision &+ 1
+        _ = try candidate.validated()
+        // The complete document is durably replaced before published state
+        // or the Health cursor moves in memory.
+        try await persistence.save(candidate, scope: activeScope)
+        guard permitsWork else { throw CancellationError() }
+        document = candidate
+        publish()
+    }
+
+    private func commitIfChanged(_ candidate: CardioAwardLocalDocument) async throws {
+        if candidate != document {
+            try await commit(candidate)
+        } else {
+            publish()
+        }
+    }
+
+    private func publish() {
+        guard permitsWork else { return }
+        enabled = document.enabled
+        state = document.presentationState
+        recordedAwardCount = document.recordedAwardCount
+        lastRecordedAward = document.lastRecordedAward
+        pendingWorkoutCount = document.workoutsByID.values.filter {
+            $0.state == .awaitingEvidence || $0.state == .queued
+        }.count
+        maximumHeartRate = document.maximumHeartRate
+        maximumHeartRateSource = document.maximumHeartRateSource
+    }
+
+    private static func resolvedState(
+        for document: CardioAwardLocalDocument,
+        healthDataAvailable: Bool
+    ) -> CardioAwardConnectionState {
+        guard healthDataAvailable else { return .unavailable }
+        guard document.enabled else {
+            return document.presentationState == .needsAttention ? .needsAttention : .notEnabled
+        }
+        if document.lastRefreshFailed { return .needsAttention }
+        let hasRecorded = document.recordedAwardCount > 0
+            || document.workoutsByID.values.contains { $0.state == .recorded }
+        return hasRecorded ? .active : .enabledNoData
+    }
+
+    private func handleHealthKitChange() async {
+        guard permitsWork, document.enabled else { return }
+        // Enter through the same serialized refresh path as foreground work;
+        // an observer callback can arrive while a scope load is in flight.
+        await refresh()
+    }
+
+    private func setError(_ message: String) {
+        errorMessage = message
+    }
+
+    private func clearError(prefix: String) {
+        guard errorMessage?.hasPrefix(prefix) == true else { return }
+        errorMessage = nil
+    }
+
+    private var currentScope: String {
+        RecoveryEnergyScopeIdentity.make(
+            baseURL: settings.cacheBaseURL,
+            readKey: settings.readKey
+        )
+    }
+
+    private func acquireOperation() async {
+        if !operationIsLocked {
+            operationIsLocked = true
+            return
+        }
+        await withCheckedContinuation { continuation in
+            operationWaiters.append(continuation)
+        }
+    }
+
+    private func releaseOperation() {
+        guard !operationWaiters.isEmpty else {
+            operationIsLocked = false
+            return
+        }
+        operationWaiters.removeFirst().resume()
+    }
+}
