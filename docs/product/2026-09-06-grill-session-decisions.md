@@ -372,6 +372,16 @@ My round-one time-to-level table modelled a **specialist** — two or three sess
 
 **Cost.** One rough blockout per creature, an hour or two each, on top of the two drawings.
 
+## 38. Cardio bands measure heart-rate reserve; the points table rises to the top
+
+**Decided (Ollie, 2026-09-15).** The five cardio bands are placed on heart-rate reserve, `(rate − resting) ÷ (maximum − resting)`, the scale Fitness measures its zones on, with Fitness's boundaries for bands two to five (60, 70, 80 and 90 per cent) and a floor at 30 per cent below which a minute earns nothing. Points a minute are 2, 3, 4, 5 and 6 through the five bands: MyZone's own points, read off at the heart rates each reserve band covers, then made to rise through the top two bands. The rate stays 50 XP a point (decision 28) and cardio still takes no `P`. Scoring version 4 carries the change; awards already recorded stand. The resting rate is Health's fortnight median; a hand-set figure comes first, an assumed 60 is the fallback when Health has none, and the figure used is written beside every award.
+
+**Why.** MyZone's bands and Fitness's zones are not the same scale. The same 136 bpm against a maximum of 190 is 72 per cent of maximum and, from a resting rate of 50, 61 per cent of reserve; every heart rate below the maximum reads lower on reserve. Moving to reserve with MyZone's own 1-2-3-4-4 table would have paid every session less, the opposite of what the change was for. Reading MyZone's points off at the heart rates each reserve band covers keeps the moderate efforts where decision 28 put them, so a steady run still pays three points a minute and the runner's arc that decision pinned is unchanged, while the two hardest bands pay a quarter and a half more, which is what Ollie asked for. A gentle walk in band one pays two points rather than one because Fitness's zone one is wide; recorded here as the known cost rather than hidden.
+
+**How MyZone does it, for the record.** Five bands at 50, 60, 70, 80 and 90 per cent of maximum heart rate paying 1, 2, 3, 4 and 4 points a minute (red pays no more than yellow, by design); a whole minute in a band before it pays, the minute coloured by its average; a starting maximum from 211 − 0.64 × age, raised by up to 10 bpm each time the wearer exceeds it three times for a minute or more. Fitness: five zones on heart-rate reserve at 60, 70, 80 and 90 per cent, zone one everything below, resting rate from Health, maximum estimated from age and refreshed monthly. Ironroad keeps its own sustained in-workout maximum (pr-cardio-maximum-heart-rate) and pays fractional minutes.
+
+**Open, to tune from this base.** Whether band one should pay one point rather than two; whether the conditioning split sits at band two (the nearest boundary to the old 70 per cent of maximum) or at Fitness's zone three; whether the top bands should rise further or the rate per point move instead. Ollie's own resting rate and Fitness's zone minutes for one ride are the inputs that settle it.
+
 ## What round three made false
 
 | Passage | Status |

@@ -64,6 +64,36 @@ passed once its runner was retargeted at the grouped Settings. **Not deployed:**
 deploy the server first (v38 must be live; take the runbook §2 snapshot and §3
 rehearsal), then `make update`.
 
+**BANDS ON HEART-RATE RESERVE — 2026-09-15.** Ollie asked for the cardio bands
+to be measured the way Fitness measures its zones, with the higher bands paying
+more, from MyZone's effort points as the base. `pr-cardio-heart-rate-reserve`
+on `claude/vibrant-wright-vjn826` does it as scoring version 4 (decision 38):
+`CardioXP.Constants` now carries the scale (`intensityBasis`), five band lower
+bounds and five payments, so the table is tuned by changing one line in
+`ScoringVersion`; v4 is heart-rate reserve at 30/60/70/80/90 per cent paying
+2/3/4/5/6, conditioning from band two, 50 a point unchanged. The phone reads
+Health's resting heart rate (the fortnight median of the Watch's daily figure)
+with a hand-set figure first and an assumed 60 when Health has none, and the
+Settings working names the scale, the resting rate and its source. **Why
+2/3/4/5/6 and not 1/2/3/4/5:** Fitness's zones are a stricter scale than
+MyZone's bands (136 bpm against 190 is 72 per cent of maximum but 61 per cent
+of reserve from a resting rate of 50), so MyZone's own table on the new scale
+would have paid every session less; reading MyZone's points off at the heart
+rates each reserve band covers keeps a steady run at three points a minute and
+decision 28's runner on the same arc, and only the two hardest bands rise. The
+14 September ride pays 1,517.50 either way at resting 50; at resting 60 it
+drops to 1,011.67, which is why the resting rate is read and shown. **Deploy
+order:** the server must carry v4 before a phone scores under it
+(`SQLiteDerivedAwardStore` refuses an unknown version), so `make deploy`
+before `make update-phone`. **Gates:** written in a web session with no Swift
+toolchain, as PR #94's and #95's were; `CardioXPTests` (two new suites),
+`CardioWorkoutScoringTests` (one), `ScoringVersionTests` (v4) and
+`CardioAwardStoreTests` (one) are unexecuted here. **Open with Ollie, the
+tuning:** band one at two points or one; the conditioning split at band two or
+at Fitness's zone three; whether the top bands rise further or the rate per
+point moves instead. His resting rate and Fitness's zone minutes for one ride
+are the inputs that settle it.
+
 **CARDIO FROM APPLE HEALTH — 2026-09-14.** Ollie's Watch-recorded indoor cycle
 on 14 September earned nothing because no code read recorded workouts from
 Health: `pr-cardio` was still at the designed stage. `claude/vibrant-wright-vjn826`
@@ -115,7 +145,7 @@ later workouts. **Open with Ollie:** whether ten hard cardio minutes at 50 a
 point (1,500 to 2,000 XP to one skill, flat, no `P`) is worth enough beside a
 lifting set that carries `P` at his level — decision 28 pinned the career arcs
 rather than the per-session feel, and only he can move that rate, give cardio
-`P`, or switch the bands to heart-rate reserve. The Watch's own live figure
+`P`, or switch the bands to heart-rate reserve — which he did on 15 September; see the paragraph above. The Watch's own live figure
 (`sh-watch-live-cardio`) is untouched. **Gates on this branch, 15 September:** the
 Mac mini session that finished it has no full Xcode (only the command-line
 tools), so `./scripts/test.sh` ran and passed (2,140 tests in 245 suites,

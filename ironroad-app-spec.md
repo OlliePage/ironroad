@@ -147,7 +147,7 @@ Session XP for a muscle group is the sum of its attributed set XP.
 
 ## Cardio XP (MyZone bands)
 
-Points per minute by heart rate as a percentage of max:
+Points per minute by heart rate on the scoring version's scale. Under versions 1 to 3 the scale is percentage of maximum heart rate and the table is MyZone's:
 
 | Band | % of max HR | Points/min |
 |---|---|---|
@@ -157,9 +157,21 @@ Points per minute by heart rate as a percentage of max:
 | 4 | 80–89 | 4 |
 | 5 | 90+ | 4 |
 
-Max HR: take the highest observed value in HealthKit over the trailing 12 months, not `220 − age`. Fall back to the age formula only if there's no data.
+Under version 4 (decision 38) the scale is heart-rate reserve, `(HR − resting) ÷ (max − resting)`, the scale Fitness measures its zones on; bands two to five are Fitness's zones two to five, band one's floor is where MyZone's grey band starts for a typical resting and maximum rate, and the points are MyZone's read off at the heart rates each reserve band covers, rising through the top two bands:
 
-Multiply the raw MEP total by 50 (decision 28). Cardio takes no level multiplier; a test asserts the cardio and lifting arcs stay within a stated tolerance, because two unrelated mechanisms tracing the same curve is a coincidence that needs a guard.
+| Band | % of reserve | Points/min | MyZone at the same heart rate |
+|---|---|---|---|
+| 1 | 30–59 | 2 | grey to green, 1–3 |
+| 2 | 60–69 | 3 | green, 3 |
+| 3 | 70–79 | 4 | yellow, 4 |
+| 4 | 80–89 | 5 | yellow to red, 4 |
+| 5 | 90+ | 6 | red, 4 |
+
+Fractional minutes pay their fraction (MyZone credits whole minutes only). The table is the base Ollie asked to tune from, not a settled calibration; the open tuning points are listed under decision 38.
+
+Max HR: the highest rate *held* for thirty seconds inside a workout recorded in HealthKit over the trailing 12 months (pr-cardio-maximum-heart-rate), not a single spike and not `220 − age`. Fall back to the age formula only if there's no data; a hand-set figure in Settings comes first. Resting HR, for the reserve scale: the median of Health's daily figures over the trailing fortnight; a hand-set figure first; an assumed 60 when Health has none, written beside the award so the assumption is visible.
+
+Multiply the raw point total by 50 (decision 28). Cardio takes no level multiplier; a test asserts the cardio and lifting arcs stay within a stated tolerance, because two unrelated mechanisms tracing the same curve is a coincidence that needs a guard. The endurance/conditioning split is the band the duration-weighted median falls in: band 3 on percentage of maximum (70 per cent), band 2 on reserve (60 per cent, the nearest boundary to the same heart rate).
 
 ### The AFK path — low-intensity volume
 
