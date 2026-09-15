@@ -72,8 +72,8 @@ struct SQLiteShopStoreTests {
             == bread.sellPrice * 3)
         #expect(try await transactionRowCount(database) == 1)
 
-        let row: Row? = try await database.writer.read { db in
-            try Row.fetchOne(
+        let row = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db, sql: "SELECT kind, item_id, quantity, coins, user_id FROM shop_transaction"
             )
         }

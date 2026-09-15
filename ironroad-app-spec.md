@@ -63,7 +63,7 @@ make the server silently disagree with the source attribution.
 
 Attribution comes from the Hevy exercise template's muscle group fields. Primary muscle gets 100% of the set's XP; secondary gets 33%. A set can therefore feed two skills.
 
-**Cardio (2):** endurance (steady state) and conditioning (high intensity). Both fed from HealthKit heart rate samples rather than distance, so rowing, running, and bike all count on the same terms. Split by session: if median HR sits below zone 3, it's endurance; above, conditioning. Walks and hikes are endurance by definition regardless of what their heart rate does. A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
+**Cardio (2):** endurance (steady state) and conditioning (high intensity). Both fed from HealthKit heart rate samples rather than distance, so rowing, running, and bike all count on the same terms. Split by session: the duration-weighted median below the version's conditioning band credits endurance; at or above it credits conditioning (band 3 on percentage of maximum under v1–v3; band 2 on reserve under v4). Walks and hikes are endurance by definition regardless of what their heart rate does. A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
 
 **Flexibility (1):** yoga, mobility, stretching and cool-down workouts from Health. Scored on minutes.
 
@@ -155,7 +155,7 @@ Session XP for a muscle group is the sum of its attributed set XP.
 
 ## Cardio XP (MyZone bands)
 
-Points per minute by heart rate as a percentage of max:
+Points per minute by heart rate on the scoring version's scale. Under versions 1 to 3 the scale is percentage of maximum heart rate and the table is MyZone's:
 
 | Band | % of max HR | Points/min |
 |---|---|---|
@@ -165,9 +165,21 @@ Points per minute by heart rate as a percentage of max:
 | 4 | 80–89 | 4 |
 | 5 | 90+ | 4 |
 
-Max HR: take the highest observed value in HealthKit over the trailing 12 months, not `220 − age`. Fall back to the age formula only if there's no data.
+Under version 4 (decision 38) the scale is heart-rate reserve, `(HR − resting) ÷ (max − resting)`, the scale Fitness measures its zones on; bands two to five are Fitness's zones two to five, band one's floor is where MyZone's grey band starts for a typical resting and maximum rate, and the points are MyZone's read off at the heart rates each reserve band covers, rising through the top two bands:
 
-Multiply the raw MEP total by 50 (decision 28). Cardio takes no level multiplier; a test asserts the cardio and lifting arcs stay within a stated tolerance, because two unrelated mechanisms tracing the same curve is a coincidence that needs a guard.
+| Band | % of reserve | Points/min | MyZone at the same heart rate |
+|---|---|---|---|
+| 1 | 30–59 | 2 | grey to green, 1–3 |
+| 2 | 60–69 | 3 | green, 3 |
+| 3 | 70–79 | 4 | yellow, 4 |
+| 4 | 80–89 | 5 | yellow to red, 4 |
+| 5 | 90+ | 6 | red, 4 |
+
+Fractional minutes pay their fraction (MyZone credits whole minutes only). Decisions 38 and 39 settle this version's table, rate and level multiplier; future tuning requires another version.
+
+Max HR: the highest rate *held* for thirty seconds inside a workout recorded in HealthKit over the trailing 12 months (pr-cardio-maximum-heart-rate), not a single spike and not `220 − age`. Fall back to the age formula only if there's no data; a hand-set figure in Settings comes first. Resting HR, for the reserve scale: the median of Health's daily figures over the trailing fortnight; a hand-set figure first; an assumed 60 when Health has none, written beside the award so the assumption is visible.
+
+Under versions 2 and 3, multiply the raw point total by 50 with no level multiplier (decision 28). Under version 4, multiply by 35 and apply the level multiplier `P` at the cardio skill's own level, as every other skill does (decision 39): the phone submits the base figure and the server applies `P`. Decision 28's arc-parity test is retired; decision 39 pins session parity instead, ten hard minutes worth about 1.2 of a working set at equal levels, and records what the arcs become. The endurance/conditioning split is the band the duration-weighted median falls in: band 3 on percentage of maximum (70 per cent), band 2 on reserve (60 per cent, the nearest boundary to the same heart rate).
 
 ### The AFK path — low-intensity volume
 

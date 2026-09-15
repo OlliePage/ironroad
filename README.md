@@ -738,15 +738,23 @@ is the highest rate *held* for thirty seconds inside any workout recorded in
 the trailing year, read the same bounded way and never a single spike from
 anywhere in Health (the first live award read a band low for exactly that
 reason); the age formula is the fallback, and a figure set by hand under
-Settings › Workouts from Health takes precedence. The page shows the figure in
-use, its source, and the last award's minutes, points, median and minutes per
-band, so a session can be checked against what Fitness showed. Awards already
+Settings › Workouts from Health takes precedence. Since
+`pr-cardio-heart-rate-reserve` (scoring version 4, decision 38) the bands are
+measured on heart-rate reserve, the scale Fitness uses for its zones, from a
+resting heart rate read as the fortnight median of the Watch's daily figure (a
+hand-set figure first, an assumed 60 when Health has none). The page shows both
+figures in use with their sources, and the last award's minutes, points, median
+on the scale used and minutes per band, so a session can be checked against
+what Fitness showed. Awards already
 recorded stand: there is no correction route for a derived award yet.
 `CardioWorkoutScoring` in
 `IronroadCore` turns the samples into time-in-band (each reading stands for
 the time until the next, capped at two minutes so a hole in the record is
-never paid), scores MyZone points at the scoring version's rate (50 a point
-under v2, decision 28, flat — cardio never takes `P`), splits endurance from
+never paid), scores effort points from the version's band table at its rate
+(MyZone's 1-2-3-4-4 on percent of maximum under v1 to v3; 2-3-4-5-6 on
+heart-rate reserve under v4, decision 38; 50 a point flat under v2 and v3,
+decision 28; 35 a point under v4 with the level multiplier applied by the
+server at the skill's own level, decision 39), splits endurance from
 conditioning on the duration-weighted median (walks and hikes are always
 endurance), and only when a workout has no heart-rate reading at all falls
 back to kilocalories against the server's seven-day body mass (decision 16:

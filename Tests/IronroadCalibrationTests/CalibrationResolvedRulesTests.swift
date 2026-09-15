@@ -17,6 +17,10 @@ struct CalibrationResolvedRulesTests {
         #expect(rules["levelMultiplierCoefficient"] as? Double == 3)
         #expect(rules["strengthExponent"] as? Double == 0.5)
         #expect(cardio["mepScale"] as? Double == 50)
+        #expect(cardio["zoneThreeLowerBoundPercent"] as? Double == 70)
+        #expect(candidate.version.cardio.intensityBasis == .percentOfMaximum)
+        #expect(candidate.version.cardio.bandLowerBoundsPercent == [50, 60, 70, 80, 90])
+        #expect(candidate.version.cardio.pointsPerMinuteByBand == [1, 2, 3, 4, 4])
         #expect(Set(decay.keys) == ["lifting", "cardio", "flexibility", "prayer"])
         #expect(try JSONDecoder().decode(CalibrationCandidate.self, from: data) == candidate)
         #expect(ScoringVersion.v2.lifting.workingSetScale == 250)
@@ -39,6 +43,7 @@ struct CalibrationResolvedRulesTests {
         var cardio = CardioXP.Constants.default
         cardio.mepScale = 77
         cardio.prayerDailyMinuteCap = 19
+        cardio.bandLowerBoundsPercent[2] = 73
         let version = ScoringVersion(id: 42, lifting: lifting, levelMultiplierCoefficient: 4,
             strengthExponent: 0.75, skillsTakingLevelMultiplier: [.shoulders],
             muscleMemory: .init(multiplier: 3),
@@ -55,6 +60,7 @@ struct CalibrationResolvedRulesTests {
         #expect(rules.lifting.rollingBestGraceDays == 13)
         #expect(rules.cardio.mepScale == 77)
         #expect(rules.cardio.prayerDailyMinuteCap == 19)
+        #expect(rules.cardio.zoneThreeLowerBoundPercent == 73)
         #expect(rules.muscleMemoryMultiplier == 3)
         #expect(rules.decay.lifting.graceDays == 4)
         #expect(rules.decay.lifting.halfLifeDays == 9)

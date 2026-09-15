@@ -82,12 +82,17 @@ struct SQLiteDerivedAwardStoreTests {
             Issue.record("Expected .recorded, got \(result)")
             return
         }
-        #expect(abs(totals.earned - 1_250) < tolerance)
+        // Decision 39: from v4 endurance takes P at its own level, so the
+        // 1,250 base is credited at P(1) under the current version, exactly
+        // as the prayer test below expects for its 600. The stored base
+        // stays 1,250 (asserted on the derived_award row elsewhere).
+        let expectedEarned = 1_250 * ScoringVersion.current.levelMultiplier(forLevel: 1)
+        #expect(abs(totals.earned - expectedEarned) < tolerance)
         #expect(totals.granted == 0)
 
         let skillTotals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         let endurance = try #require(skillTotals.first { $0.skill == .endurance })
-        #expect(abs(endurance.earned - 1_250) < tolerance)
+        #expect(abs(endurance.earned - expectedEarned) < tolerance)
 
         let rows = try xpEventRows(workoutID: request.awardID, in: database)
         #expect(rows.count == 1)
@@ -142,7 +147,8 @@ struct SQLiteDerivedAwardStoreTests {
             Issue.record("Expected .duplicate, got \(second)")
             return
         }
-        #expect(abs(totals.earned - 1_250) < tolerance)
+        // The base 1,250 credited at P(1) under the current version (decision 39).
+        #expect(abs(totals.earned - 1_250 * ScoringVersion.current.levelMultiplier(forLevel: 1)) < tolerance)
 
         let rows = try xpEventRows(workoutID: request.awardID, in: database)
         #expect(rows.count == 1)
@@ -168,10 +174,11 @@ struct SQLiteDerivedAwardStoreTests {
         )
         #expect(second == .conflict)
 
-        // Nothing about the first record moved.
+        // Nothing about the first record moved: one event, the base 1,250
+        // credited at P(1) under the current version (decision 39).
         let rows = try xpEventRows(workoutID: request.awardID, in: database)
         #expect(rows.count == 1)
-        #expect(abs((rows.first?.xp ?? 0) - 1_250) < tolerance)
+        #expect(abs((rows.first?.xp ?? 0) - 1_250 * ScoringVersion.current.levelMultiplier(forLevel: 1)) < tolerance)
     }
 
     @Test("A decayed endurance skill regains under muscle memory")
@@ -202,9 +209,13 @@ struct SQLiteDerivedAwardStoreTests {
             Issue.record("Expected .recorded, got \(result)")
             return
         }
+        // The muscle-memory bonus reads the base; the credited progression
+        // carries P at the decayed level the skill held before the award
+        // (decision 39: endurance takes P under the current version).
         let expectedBonus = (MuscleMemory.Rules.default.multiplier - 1) * 1_000
+        let expectedProgression = 1_000 * ScoringVersion.current.levelMultiplier(forLevel: before.level)
         #expect(abs(after.muscleMemory - expectedBonus) < tolerance)
-        #expect(abs(after.total - (before.total + 1_000 + expectedBonus)) < tolerance)
+        #expect(abs(after.total - (before.total + expectedProgression + expectedBonus)) < tolerance)
     }
 
     @Test("Atrophy's grace resets: no new decay row the day after a derived award")
@@ -312,12 +323,15 @@ struct SQLiteDerivedAwardStoreTests {
             Issue.record("Expected .recorded for a distinct account, got \(result)")
             return
         }
-        #expect(abs(otherAfter.earned - otherRequest.xp) < tolerance)
+        // This overload stamps the current scoring version, independently of
+        // the client's formulaVersion. Each account starts at level one.
+        let levelOneMultiplier = ScoringVersion.current.levelMultiplier(forLevel: 1)
+        #expect(abs(otherAfter.earned - otherRequest.xp * levelOneMultiplier) < tolerance)
 
         // The owner's totals are unaffected by the other account's award.
         let ownerTotals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         let ownerEndurance = try #require(ownerTotals.first { $0.skill == .endurance })
-        #expect(abs(ownerEndurance.earned - ownerRequest.xp) < tolerance)
+        #expect(abs(ownerEndurance.earned - ownerRequest.xp * levelOneMultiplier) < tolerance)
     }
 
     @Test(
@@ -337,7 +351,9 @@ struct SQLiteDerivedAwardStoreTests {
                 .workout(id: request.awardID, for: .owner)
         )
         #expect(detail.title == "Steady-state effort")
-        #expect(abs(detail.totalXP - 900) < tolerance)
+        // Both read paths expose credited XP, including v4's P(1), not base XP.
+        let expectedEarned = request.xp * ScoringVersion.current.levelMultiplier(forLevel: 1)
+        #expect(abs(detail.totalXP - expectedEarned) < tolerance)
         #expect(detail.exercises == [])
         #expect(detail.detailsAvailable == false)
 
@@ -345,7 +361,7 @@ struct SQLiteDerivedAwardStoreTests {
             .entries(for: .endurance, awardLimit: 50, user: .owner)
         let entry = try #require(ledger.entries.first { $0.workoutID == request.awardID })
         #expect(entry.workoutTitle == "Steady-state effort")
-        #expect(abs(entry.xp - 900) < tolerance)
+        #expect(abs(entry.xp - expectedEarned) < tolerance)
         #expect(entry.detailsAvailable == false)
     }
 

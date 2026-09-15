@@ -1,0 +1,75 @@
+{
+  "date": "2026-09-15",
+  "pr": "https://github.com/OlliePage/ironroad/pull/100",
+  "status": "all required branch qualification gates pass",
+  "inputManifest": "tested-inputs.sha256",
+  "inputManifestSHA256": "4518f36d5ce5140f4957ee5ddb877eff2a438f83eee3c3dba1601be787170d55",
+  "rawEvidenceRoot": "common Git directory/pr100-laptop",
+  "rawEvidenceSHA256": {
+    "swift-verified.log": "59f125846f3fa788a7b7778b9d928abccb4d8b2e39851263dfad1dc60489a3cf",
+    "native-verified.log": "b8fed1be12c5984c6777be451dcf60562e163e2e61a6f06ffabb8e9b2a3111af",
+    "native-final.log": "5fb538a622d0e9d9aca9f83944e6d69e9d7e5d2bcad5dfa9f24c5e7bc60e81ac",
+    "release-iphone-final.log": "790951cd67fceb4e7e2593703570cc352afce8c20d097f62db7e265271d339f3",
+    "release-watch.log": "0426f4066885bf6d6f87fbcab69e7f4fa504de4bdec051f35f0fd90ddac398cb",
+    "linux-final.log": "ffd6ffb2a8aca860019fa53c32dd8e0bda6a3bb413787f111ed940744a12bdda",
+    "linux-environment.log": "6b20eb37a28c77a8de49ad2e369d069b06c40ff4a43a5a02e3b169ffb8c55ced",
+    "docker-build.log": "01ac19caf3517260565bab9fb3c0a8a8f5f9174ebfe3cfecba1caea08e50e143",
+    "linux-migrations.log": "3de26afb9bb3adad841a85c1b09a0eb4621fe0404e1ccce06fcebc4805dc4e31",
+    "server-smoke.json": "2c35db86e16832045464f4bdc23a605696098e77048ad1b60539bd90d4745326",
+    "server-smoke.log": "1bf0c55a6b4c12e73c82527719402de925fbc81d92b031590afe49877c80c247",
+    "roadmap-tests.log": "3962af399d9ff8d2efdc68b78b6f4ad874e40566f7c393c532bb98abaf49609b"
+  },
+  "mac": {
+    "swift": "6.4",
+    "tests": 2279,
+    "suites": 272,
+    "result": "pass"
+  },
+  "nativeFull": {
+    "device": "iPhone 17 Pro",
+    "runtime": "iOS 26.5",
+    "xctestTests": 83,
+    "swiftTests": 321,
+    "skipped": 0,
+    "result": "pass",
+    "scope": "Before final base XP wording; final focused execution and both Release builds follow that copy-only change"
+  },
+  "nativeFinalFocused": {
+    "xctestTests": 5,
+    "swiftTests": 17,
+    "result": "pass"
+  },
+  "releaseBuilds": {
+    "iPhone": "pass",
+    "Watch": "pass",
+    "signing": "disabled for compile-only Release builds"
+  },
+  "linux": {
+    "swift": "6.2.4",
+    "platform": "aarch64-unknown-linux-gnu / Ubuntu Jammy",
+    "sqlitePackage": "3.37.2-2ubuntu0.7",
+    "tests": 2279,
+    "suites": 272,
+    "issues": 0,
+    "result": "pass",
+    "sourceExportRevision": "ff392108ff229cfd5592133ddfa34c7e819332bc",
+    "sourceExportNote": "Isolated snapshot of real exported qualification inputs; not the PR commit. Includes test fixtures and Git ignore rules."
+  },
+  "server": {
+    "productionImage": "sha256:e88765ee761a0756045adea8c1913ad8c50eecddeb868aee2861dc4f7362171d",
+    "dockerfile": "unchanged",
+    "releaseBuild": "pass",
+    "migrationLedgerEntries": 33,
+    "latestMigration": 39,
+    "healthStatus": 200,
+    "v4AwardAndIdempotency": "pass",
+    "network": "none",
+    "database": "disposable tmpfs; container removed"
+  },
+  "deployment": "No production deployment, historical rescore or physical-device installation",
+  "retention": {
+    "owner": "PR100 implementation task",
+    "reviewBy": "2026-09-29",
+    "action": "Retain raw evidence through review; remove disposable build outputs afterwards; preserve committed evidence"
+  }
+}

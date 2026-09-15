@@ -590,12 +590,14 @@ private struct SettingsEnergySection: View {
     }
 }
 
-private struct SettingsCardioSection: View {
+struct SettingsCardioSection: View {
     @ObservedObject var store: CardioAwardStore
     @Environment(\.openURL) private var openURL
     /// A maximum typed but not yet applied. Applied only by "Use", so a
     /// half-typed number never changes the scoring.
     @State private var maximumEntry = ""
+    /// A resting rate typed but not yet applied, for the same reason.
+    @State private var restingEntry = ""
 
     var body: some View {
         Section {
@@ -652,9 +654,34 @@ private struct SettingsCardioSection: View {
                     }
                     .accessibilityIdentifier("phone.settings.cardio.maximum-reset")
                 }
+                LabeledContent("Resting heart rate") {
+                    Text(Self.restingDescription(store))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .multilineTextAlignment(.trailing)
+                }
+                .accessibilityIdentifier("phone.settings.cardio.resting")
+                HStack {
+                    TextField("Set a resting rate in bpm", text: $restingEntry)
+                        .keyboardType(.numberPad)
+                        .foregroundStyle(IronroadStyle.cream)
+                        .accessibilityIdentifier("phone.settings.cardio.resting-entry")
+                    Button("Use") {
+                        Task { await store.setRestingHeartRateOverride(Double(restingEntry)) }
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(Double(restingEntry) == nil)
+                    .accessibilityIdentifier("phone.settings.cardio.resting-use")
+                }
+                if store.restingHeartRateSource == .manual {
+                    Button("Use Health's resting rate instead") {
+                        restingEntry = ""
+                        Task { await store.setRestingHeartRateOverride(nil) }
+                    }
+                    .accessibilityIdentifier("phone.settings.cardio.resting-reset")
+                }
                 if let last = store.lastRecordedAward {
                     LabeledContent("Last recorded") {
-                        Text("\(last.skill.displayName) +\(Self.xp(last.xp)) XP")
+                        Text("\(last.skill.displayName) +\(Self.xp(last.xp)) base XP")
                             .foregroundStyle(IronroadStyle.cream)
                     }
                     .accessibilityIdentifier("phone.settings.cardio.last")
@@ -684,6 +711,9 @@ private struct SettingsCardioSection: View {
                 Text(
                     "A workout recorded in Apple Health earns Endurance or Conditioning XP, scored on this iPhone from its heart rate."
                 )
+                Text(
+                    "Effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five are Fitness's zones two to five."
+                )
                 if let error = store.errorMessage {
                     Text(error)
                         .foregroundStyle(.red)
@@ -707,6 +737,13 @@ private struct SettingsCardioSection: View {
         return "\(figure), \(source.title)"
     }
 
+    private static func restingDescription(_ store: CardioAwardStore) -> String {
+        guard let resting = store.restingHeartRate else { return "Not read yet" }
+        let figure = "\(Int(resting.rounded())) bpm"
+        guard let source = store.restingHeartRateSource else { return figure }
+        return "\(figure), \(source.title)"
+    }
+
     /// How the last award was reached: minutes that scored, points, the
     /// median against the maximum, and the minutes in each band, so the
     /// figure can be checked against what Fitness showed for the same
@@ -715,20 +752,29 @@ private struct SettingsCardioSection: View {
         // The kilocalorie fallback has no bands, no median and zero points;
         // a "0 points" line under a real award would only mislead.
         guard let points = award.points, let minutes = award.scoredMinutes,
-              award.medianPercentOfMaximum != nil
+              award.medianIntensityPercent != nil
         else { return nil }
         var parts = [
             "\(Int(minutes.rounded())) min scored",
             "\(Int(points.rounded())) points"
         ]
-        if let median = award.medianPercentOfMaximum, let maximum = award.maximumHeartRate {
-            parts.append("median \(Int(median.rounded()))% of \(Int(maximum.rounded())) bpm")
+        if let median = award.medianIntensityPercent, let maximum = award.maximumHeartRate {
+            if award.intensityBasis == .reserve, let resting = award.restingHeartRate {
+                parts.append(
+                    "median \(Int(median.rounded()))% of reserve (rest \(Int(resting.rounded())), max \(Int(maximum.rounded())) bpm)"
+                )
+            } else {
+                parts.append("median \(Int(median.rounded()))% of \(Int(maximum.rounded())) bpm")
+            }
         }
         if let bands = award.bandMinutes {
             let minutesByBand = [bands.band1, bands.band2, bands.band3, bands.band4, bands.band5]
                 .map { String(Int($0.rounded())) }
                 .joined(separator: " / ")
             parts.append("bands 1 to 5: \(minutesByBand) min")
+            if bands.belowBands >= 0.5 {
+                parts.append("\(Int(bands.belowBands.rounded())) min below band 1")
+            }
         }
         return parts.joined(separator: " · ")
     }

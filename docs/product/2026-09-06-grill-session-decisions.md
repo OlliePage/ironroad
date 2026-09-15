@@ -298,6 +298,10 @@ My round-one time-to-level table modelled a **specialist** — two or three sess
 
 **Decided.** Cardio moves to 50 XP per point, remains flat with no level multiplier, and a test asserts the cardio and lifting arcs stay within a stated tolerance.
 
+> **September 15 amendment:** superseded for cardio from scoring version 4 by
+> decision 39, which gives endurance and conditioning the level multiplier at
+> 35 a point and retires the arc pin. Versions 2 and 3 keep this rule.
+
 **Why.** `P` appears only inside `setXP`. With lifting accelerating tenfold, a flat cardio rate would fall behind by a factor of twenty-five across a career. At 50 XP a point a runner doing five hours a week at zone three reaches 80 in 0.85 years, 90 in 2.3, 95 in 3.7 and 99 in 5.6, against the lifter's 1.1, 2.5, 3.6 and 5.0. Two unrelated mechanisms tracing the same arc is a coincidence, not a design, which is why it needs a test around it.
 
 ## 29. Prayer and flexibility get the full level multiplier; prayer stays at 136
@@ -379,6 +383,30 @@ remain; the current visual standard defines accessible static alternatives.
 
 **Cost.** One rough blockout per creature, an hour or two each, on top of the two drawings.
 
+## 38. Cardio bands measure heart-rate reserve; the points table rises to the top
+
+**Decided (Ollie, 2026-09-15).** The five cardio bands are placed on heart-rate reserve, `(rate − resting) ÷ (maximum − resting)`, the scale Fitness measures its zones on, with Fitness's boundaries for bands two to five (60, 70, 80 and 90 per cent) and a floor at 30 per cent below which a minute earns nothing. Points a minute are 2, 3, 4, 5 and 6 through the five bands: MyZone's own points, read off at the heart rates each reserve band covers, then made to rise through the top two bands. The rate and the multiplier were then settled the same day by decision 39 (35 a point, with `P`). Scoring version 4 carries both changes; awards already recorded stand. The resting rate is Health's fortnight median; a hand-set figure comes first, an assumed 60 is the fallback when Health has none, and the figure used is written beside every award.
+
+**Why.** MyZone's bands and Fitness's zones are not the same scale. The same 136 bpm against a maximum of 190 is 72 per cent of maximum and, from a resting rate of 50, 61 per cent of reserve; every heart rate below the maximum reads lower on reserve. Moving to reserve with MyZone's own 1-2-3-4-4 table would have paid every session less, the opposite of what the change was for. Reading MyZone's points off at the heart rates each reserve band covers keeps the moderate efforts where decision 28 put them, so a steady run still pays three points a minute and the runner's arc that decision pinned is unchanged, while the two hardest bands pay a quarter and a half more, which is what Ollie asked for. A gentle walk in band one pays two points rather than one because Fitness's zone one is wide; recorded here as the known cost rather than hidden.
+
+**How MyZone does it, for the record.** Five bands at 50, 60, 70, 80 and 90 per cent of maximum heart rate paying 1, 2, 3, 4 and 4 points a minute (red pays no more than yellow, by design); a whole minute in a band before it pays, the minute coloured by its average; a starting maximum from 211 − 0.64 × age, raised by up to 10 bpm each time the wearer exceeds it three times for a minute or more. Fitness: five zones on heart-rate reserve at 60, 70, 80 and 90 per cent, zone one everything below, resting rate from Health, maximum estimated from age and refreshed monthly. Ironroad keeps its own sustained in-workout maximum (pr-cardio-maximum-heart-rate) and pays fractional minutes.
+
+**Settled the same day.** The table's tilt towards volume is intended. Per minute, hard intervals pay about half again what a steady run does (band five's 6 against band two's 3, less heart-rate lag and recoveries), and per week the runner wins because nobody does five hours of intervals; three interval sessions a week take Conditioning to 99 in about 5.2 years, five steady hours a week take Endurance there in 1.6. Ollie's ruling: Endurance is the volume skill, Conditioning the intensity skill, and a runner who puts in more hours reaches 99 sooner. No steeper top and no duration taper.
+
+**Settled by decision 39.** Band one stays at two points, the conditioning split at band two, and the rate and multiplier are as decision 39 states. The arithmetic that framed the choice follows, kept for the record.
+
+**The question as it stood.** Whether band one should pay one point rather than two; whether the conditioning split sits at band two (the nearest boundary to the old 70 per cent of maximum) or at Fitness's zone three; and the larger question of the rate and the level multiplier. Cardio is flat while every other skill takes `P` (decisions 27 and 29), so the same ride is worth 1.7 working sets to a level-1 lifter and a sixth of one at 99; decision 28 matched the five-year arcs, not the sessions. The three ways out, with a hard working set modelled as five reps at 85 per cent of a 100 kg bench at 80 kg: raise the flat rate (57 a point equalises 45 hard minutes with one exercise's five sets at lifting level 40, and drifts again as levels rise); give cardio `P` at its own level and keep decision 28's arc (6.4 a point, a ten-minute ride worth 219 XP at level 10); or give cardio `P` at its own level at 23 a point, session parity at equal levels (45 hard minutes equal one exercise's five sets at any level, a five-hours-a-week runner reaches 99 in 1.6 years against a muscle's 4.9). The third is recommended; it supersedes decision 28's arc pin and its test.
+
+## 39. Cardio takes the level multiplier at 35 a point
+
+**Decided (Ollie, 2026-09-15).** From scoring version 4, endurance and conditioning take `P = 1 + 9 × (level/99)²` at the skill's own level, as every other skill does (decisions 27 and 29), and the rate falls from 50 to 35 XP a point. Band one stays at two points and the conditioning split at band two. Decision 28's arc pin is retired.
+
+**Why.** With lifting under `P` and cardio flat, the same ten hard minutes were worth 1.7 working sets to a level-1 lifter and a sixth of one at 99, and no flat rate can hold that ratio: raising it fixes the feel at one level and drifts again. Under the same multiplier the ratio is fixed. At 35 a point, ten hard minutes are worth about 1.2 of a working set (five reps at 85 per cent of a 100 kg bench by an 80 kg lifter) at any pair of equal levels, and a hard cardio minute pays about half a gym minute for one muscle before the multiplier, the gym minute spreading its XP over several muscles and the cardio minute putting all of it into one skill.
+
+**What it produces.** Skill names follow the split, which under v4 sits at band two: a steady session whose median is at band two or above credits Conditioning, and Endurance is fed by band-one sessions and by every walk and hike whatever its heart rate. So five hours a week at band two reach Conditioning 99 in about a year; three interval sessions a week reach Conditioning 99 in 3.4 years; two ten-minute rides a week in 14.5 years, against 80 years under the flat rule; five hours a week of band-one walking or hiking reach Endurance 99 in about 1.6 years; a muscle trained twice a week reaches 99 in 4.9. The "1.2 of a working set" figure is for the 14 September ride as Fitness banded it, 31.6 points over 10.1 minutes, about 3.1 points a minute; a steadier or harder ten minutes lands nearby but not on it. These are arithmetic from the constants, not runs of the career simulator, which models v2 only until `pr-xp-pacing-calibration` extends it. Volume out-levelling lifting is intended (decision 38's ruling). The cost sits at the start: the 14 September ride pays 1,062 base XP against the flat rule's 1,580 until Conditioning passes about level 22, the same start every new muscle gets. Ollie's own words: it is fine for XP to mean you have used the app for a long time; that is how RuneScape works too.
+
+**Mechanics.** The phone still submits base XP; the server's `WorkoutScoring.grade` applies `P` to a derived award for every skill the stamped version lists, so the change is two skills added to v4's list and one rate constant. Prayer's and flexibility's rows are untouched. The offline calibration runner (`pr-xp-pacing-calibration`) should report the cardio-parity ratio and the years-to-99 figures above under v4 to confirm them; the flat rule, and `P` at 23 or 50 a point, are the alternatives it measures against.
+
 ## What round three made false
 
 | Passage | Status |
@@ -427,3 +455,28 @@ The flexibility rate, which has never been set. The endurance level at which Fle
 **Not yet grilled:** the eighteen species and nine bosses as *encounters* — their behaviour, tiering and difficulty curve, as distinct from their visual treatment, which decisions 36 and 37 settle — the diaries in seven domains, the compendium's four reveal states, onboarding's HealthKit consent sequence, and the Adventure Log.
 
 **Companion document:** `ironroad-art-brief.md` — a self-contained brief for a game art agent, carrying the character contract, both rendering treatments, and two scenes to render: the fight screen and the open world.
+
+
+### Decision 39 qualification — laptop continuation, 15 September
+
+The earlier figures above remain the arithmetic used to discuss the decision.
+`CardioV4ProgressionTests` now scores recorded-workout fixtures and folds each
+award through `Projection.Accumulator` with the registered rules. All skills
+start at zero XP; maximum/resting rates are 190/50, body mass 80 kg, samples
+are five seconds apart, weeks repeat without absences, and no equipment,
+lamps, grants or extra workouts contribute. A year is 365 days. These
+schedules incur no decay under the existing grace periods.
+
+| Schedule | Credited skill | Base XP per workout | Workouts to 99 | Years |
+|---|---|---:|---:|---:|
+| Five 60-minute rides/week at 140 bpm, days 0–4 (band 2) | Conditioning | 6,300 | 265 | 1.0083 |
+| Five 60-minute walks/week at 120 bpm, days 0–4 (band 1) | Endurance | 4,200 | 396 | 1.5152 |
+| Three 30-minute mixed rides/week, days 0/2/4: 20 minutes at 140, 4 at 168, 5 at 120, 1 at 80 bpm (90 points) | Conditioning | 3,150 | 528 | 3.3672 |
+| Two 10-minute rides/week at 140 bpm, days 0/3, v4 | Conditioning | 1,050 | 1,580 | 15.1397 |
+| The same two rides under historical v2 | Conditioning | 1,500 | 8,690 | 83.3178 |
+
+The mixed ride is an explicit qualification fixture, not a recovered personal
+workout or an assertion about every interval session. The 14.5/80-year
+estimates depended on a different average points rate; the declared steady
+profile above yields 15.14/83.32. This qualifies the implemented v4 progression
+without changing any approved constants or relabelling E0's v2 experiment.

@@ -8,8 +8,9 @@ import Foundation
 /// tuning a constant for tomorrow never reaches back and rewrites a session
 /// that already happened. `ScoringVersion.v1` is today's shipped constants,
 /// verbatim, with the level multiplier switched off. `ScoringVersion.v2` is
-/// the grill's calibration. `ScoringVersion.v3` is v2 plus timed holds, and
-/// is what new ingests stamp.
+/// the grill's calibration; `v3` adds timed holds; `v4` moves the cardio
+/// bands onto heart-rate reserve and gives cardio the level multiplier.
+/// New ingests stamp v4.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
     public let lifting: LiftingXP.Constants
@@ -100,12 +101,61 @@ public struct ScoringVersion: Sendable, Equatable {
         cardio: v2.cardio
     )
 
-    /// Newly ingested workouts use v3: the approved v2 formula plus timed
-    /// holds. Its release still requires S1/S2 integration and the explicit
-    /// calibration ruling recorded in the S2 work order; historical P-only
-    /// calibration is not evidence that the completed strength formula meets
-    /// every old target. Computed, not stored, so this is not mutable global
-    /// state.
+    /// v3 with the cardio bands moved onto heart-rate reserve (decision 38,
+    /// 2026-09-15) and cardio under the level multiplier (decision 39).
+    /// Lifting (timed holds included), `P`'s shape, the strength term,
+    /// decay and the prayer rate are v3's exactly; `cardio` differs in the
+    /// scale, the band table and the rate, and the two cardio skills join
+    /// the multiplier's list:
+    ///
+    /// | Band | % of reserve | Points/min | MyZone's band at the same heart rate |
+    /// |---|---|---|---|
+    /// | 1 | 30–59 | 2 | grey to green (1–3) |
+    /// | 2 | 60–69 | 3 | green (3) |
+    /// | 3 | 70–79 | 4 | yellow (4) |
+    /// | 4 | 80–89 | 5 | yellow to red (4) |
+    /// | 5 | 90+   | 6 | red (4) |
+    ///
+    /// Bands two to five are Fitness's zones two to five; band one's floor
+    /// is where MyZone's grey band starts for a typical resting and maximum
+    /// rate (50 per cent of maximum is about 30 per cent of reserve at rest
+    /// 55 and maximum 190). The points are MyZone's own, read off at the
+    /// heart rates each reserve band covers, and then made to rise through
+    /// the top two bands as Ollie asked; the rightmost column is the
+    /// working. Decision 39 (the same day) then gives endurance and
+    /// conditioning the level multiplier every other skill takes, at the
+    /// skill's own level, and moves the rate from 50 to 35 a point: with
+    /// lifting under `P` and cardio flat, ten hard minutes were worth 1.7
+    /// working sets to a level-1 lifter and a sixth of one at 99; under the
+    /// same multiplier they are worth about 1.2 of a working set at any pair
+    /// of equal levels. Decision 28's arc pin is retired; a five-hours-a-week
+    /// band-two rider reaches Conditioning 99 in about a year, which is the volume
+    /// ruling of decision 38. The phone still submits base XP;
+    /// `WorkoutScoring.grade` applies `P` on the server.
+    public static let v4 = ScoringVersion(
+        id: 4,
+        lifting: v3.lifting,
+        levelMultiplierCoefficient: v3.levelMultiplierCoefficient,
+        strengthExponent: v3.strengthExponent,
+        skillsTakingLevelMultiplier: v3.skillsTakingLevelMultiplier.union([.endurance, .conditioning]),
+        muscleMemory: v3.muscleMemory,
+        decay: v3.decay,
+        cardio: CardioXP.Constants(
+            mepScale: 35,
+            prayerXPPerMinute: 136,
+            intensityBasis: .reserve,
+            bandLowerBoundsPercent: [30, 60, 70, 80, 90],
+            pointsPerMinuteByBand: [2, 3, 4, 5, 6],
+            conditioningFromBand: 2
+        )
+    )
+
+    /// Newly ingested workouts use v4: the approved v2 formula plus timed
+    /// holds (v3) plus the cardio bands on heart-rate reserve. Its release
+    /// still requires S1/S2 integration and the explicit calibration ruling
+    /// recorded in the S2 work order; historical P-only calibration is not
+    /// evidence that the completed strength formula meets every old target.
+    /// Computed, not stored, so this is not mutable global state.
     ///
     /// `ScoringWorkoutProcessor` resolves this value once per workout and
     /// scores with *its* `lifting` constants, then stamps `scoring_version`
@@ -114,13 +164,17 @@ public struct ScoringVersion: Sendable, Equatable {
     /// 2026-09-06: before that fix, the processor scored with an
     /// independent `.default` regardless of this value, so a workout
     /// stamped `v2` could be scored at `v1`'s base — the stamp would have
-    /// been a lie a later replay would legitimately disagree with).
-    public static var current: ScoringVersion { v3 }
+    /// been a lie a later replay would legitimately disagree with). The
+    /// phone stamps derived awards with the same id, which is why the
+    /// server must carry a version before any phone scores under it:
+    /// deploy first, install second.
+    public static var current: ScoringVersion { v4 }
 
     public static let registry: [Int: ScoringVersion] = [
         v1.id: v1,
         v2.id: v2,
-        v3.id: v3
+        v3.id: v3,
+        v4.id: v4
     ]
 
     public static func supported(id: Int) -> ScoringVersion? {

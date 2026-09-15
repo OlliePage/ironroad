@@ -35,6 +35,14 @@ final class CardioAwardStore: ObservableObject {
         /// phone whose only heart-rate history is a few resting readings
         /// would otherwise put a warm-up in band five. **Assumption:** 100.
         var minimumBelievableMaximumHeartRate: Double
+        /// How many days of Health's daily resting rates the median is
+        /// taken over. **Assumption:** a fortnight, long enough to ride out
+        /// a poor night and short enough to follow a change in fitness.
+        var restingHeartRateWindowDays: Int
+        /// The resting rates believed from Health. Outside this the figure
+        /// is treated as absent and the version's assumption is used
+        /// instead. **Assumption:** 30 to 120.
+        var believableRestingHeartRateRange: ClosedRange<Double>
         var maximumSubmissionsPerPass: Int
 
         init(
@@ -42,12 +50,16 @@ final class CardioAwardStore: ObservableObject {
             evidenceDeadlineHours: Double = 24,
             inputMaximumAgeHours: Double = 24,
             minimumBelievableMaximumHeartRate: Double = 100,
+            restingHeartRateWindowDays: Int = 14,
+            believableRestingHeartRateRange: ClosedRange<Double> = 30...120,
             maximumSubmissionsPerPass: Int = 20
         ) {
             self.lookbackDays = lookbackDays
             self.evidenceDeadlineHours = evidenceDeadlineHours
             self.inputMaximumAgeHours = inputMaximumAgeHours
             self.minimumBelievableMaximumHeartRate = minimumBelievableMaximumHeartRate
+            self.restingHeartRateWindowDays = restingHeartRateWindowDays
+            self.believableRestingHeartRateRange = believableRestingHeartRateRange
             self.maximumSubmissionsPerPass = maximumSubmissionsPerPass
         }
 
@@ -72,6 +84,10 @@ final class CardioAwardStore: ObservableObject {
     /// from, so the Settings page can show them beside the toggle.
     @Published private(set) var maximumHeartRate: Double?
     @Published private(set) var maximumHeartRateSource: CardioMaximumHeartRateSource?
+    /// The resting rate the reserve scale measures from, and where it came
+    /// from, for the same page.
+    @Published private(set) var restingHeartRate: Double?
+    @Published private(set) var restingHeartRateSource: CardioRestingHeartRateSource?
     /// Increments each time the server records an award, so the shell can
     /// refresh skills and the Adventure Log exactly as it does after an
     /// Energy finalisation.
@@ -292,6 +308,42 @@ final class CardioAwardStore: ObservableObject {
         }
     }
 
+    /// A resting heart rate set by hand, or nil to return to Health's
+    /// figure. Like the maximum, it applies to workouts scored from now on.
+    func setRestingHeartRateOverride(_ beatsPerMinute: Double?) async {
+        guard permitsWork else { return }
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard permitsWork else { return }
+        guard await switchScopeIfNeeded() else { return }
+        if let beatsPerMinute {
+            guard beatsPerMinute.isFinite,
+                  CardioAwardLocalDocument.manualRestingRange.contains(beatsPerMinute)
+            else {
+                errorMessage = "A resting heart rate must be between 30 and 100."
+                return
+            }
+        }
+        var candidate = document
+        candidate.restingHeartRateOverride = beatsPerMinute
+        candidate.restingHeartRateReadAt = nil
+        if beatsPerMinute == nil {
+            // A removed manual value is not a Health cache. If the read
+            // below fails, use the labelled assumption instead of silently
+            // continuing to score with the value the person just removed.
+            candidate.restingHeartRate = nil
+            candidate.restingHeartRateSource = nil
+        }
+        do {
+            try await commitIfChanged(candidate)
+            clearError(prefix: "A resting heart rate")
+            _ = await resolveRestingHeartRate(at: now())
+            await runRefreshLoop()
+        } catch {
+            errorMessage = "The resting heart rate couldn't be saved."
+        }
+    }
+
     // MARK: - The refresh pass
 
     private func runRefreshLoop() async {
@@ -415,6 +467,8 @@ final class CardioAwardStore: ObservableObject {
 
         let maximumHeartRate = await resolveMaximumHeartRate(at: instant)
         guard permitsWork else { return }
+        let restingHeartRate = await resolveRestingHeartRate(at: instant)
+        guard permitsWork else { return }
         let bodyMass = await resolveBodyMass(at: instant)
         guard permitsWork else { return }
 
@@ -453,15 +507,21 @@ final class CardioAwardStore: ObservableObject {
                 continue
             }
             do {
+                // A resting rate at or above the maximum leaves no reserve;
+                // the scorer would refuse it, so fall to the version's
+                // assumption rather than skip the workout.
+                let resting = restingHeartRate.flatMap { $0 < maximumHeartRate ? $0 : nil }
                 let score = try CardioWorkoutScoring.score(
                     workout,
                     bodyMassKilograms: bodyMass,
-                    maximumHeartRate: maximumHeartRate
+                    maximumHeartRate: maximumHeartRate,
+                    restingHeartRate: resting
                 )
                 let award = try CardioWorkoutScoring.award(
                     for: workout,
                     bodyMassKilograms: bodyMass,
-                    maximumHeartRate: maximumHeartRate
+                    maximumHeartRate: maximumHeartRate,
+                    restingHeartRate: resting
                 )
                 _ = try DerivedAwards.validate(award, now: instant)
                 let queued = try CardioAwardOutboxRequest(request: award)
@@ -476,9 +536,11 @@ final class CardioAwardStore: ObservableObject {
                 record.note = nil
                 record.points = score.award.mepTotal
                 record.scoredMinutes = score.scoredMinutes
-                record.medianPercentOfMaximum = score.medianPercentOfMaximum
+                record.medianIntensityPercent = score.medianIntensityPercent
                 record.maximumHeartRate = maximumHeartRate
                 record.bandMinutes = score.bandMinutes
+                record.intensityBasis = score.award.basis
+                record.restingHeartRate = score.restingHeartRate
             } catch CardioXP.Error.noEvidence, CardioXP.Error.invalidBodyMass {
                 if instant.timeIntervalSince(workout.end) > constants.evidenceDeadlineHours * 3_600 {
                     record.state = .skipped
@@ -543,6 +605,56 @@ final class CardioAwardStore: ObservableObject {
             }
         }
         return document.maximumHeartRate
+    }
+
+    /// The resting rate the reserve scale measures from: a figure set by
+    /// hand first; else the median of Health's daily figures over the
+    /// window, read and cached for a day; else the current version's
+    /// assumed rate, recorded as assumed so the page can say so. Never nil
+    /// once resolved: unlike the maximum, an unknown resting rate does not
+    /// stop scoring, because the assumption is a stated constant and the
+    /// figure used is written beside every award.
+    private func resolveRestingHeartRate(at instant: Date) async -> Double? {
+        if let override = document.restingHeartRateOverride {
+            if document.restingHeartRate != override || document.restingHeartRateSource != .manual {
+                var candidate = document
+                candidate.restingHeartRate = override
+                candidate.restingHeartRateSource = .manual
+                candidate.restingHeartRateReadAt = instant
+                try? await commitIfChanged(candidate)
+            }
+            return override
+        }
+        let isStale = document.restingHeartRateReadAt.map {
+            instant.timeIntervalSince($0) > constants.inputMaximumAgeHours * 3_600
+        } ?? true
+        if isStale || document.restingHeartRateSource == .manual || document.restingHeartRateSource == nil {
+            var observed: Double?
+            do {
+                observed = try await healthKit.restingHeartRate(
+                    inDaysEnding: instant, days: constants.restingHeartRateWindowDays
+                )
+                guard permitsWork else { return document.restingHeartRate }
+            } catch {
+                // Health could not be read: keep whatever was cached, and
+                // take the assumption only if nothing was.
+                if document.restingHeartRate != nil { return document.restingHeartRate }
+            }
+            if let value = observed, !constants.believableRestingHeartRateRange.contains(value) {
+                observed = nil
+            }
+            var candidate = document
+            if let observed {
+                candidate.restingHeartRate = observed
+                candidate.restingHeartRateSource = .health
+            } else {
+                candidate.restingHeartRate = ScoringVersion.current.cardio.assumedRestingHeartRate
+                candidate.restingHeartRateSource = .assumed
+            }
+            candidate.restingHeartRateReadAt = instant
+            try? await commitIfChanged(candidate)
+        }
+        return document.restingHeartRate
     }
 
     /// The server's seven-day body-mass average, for the kilocalorie
@@ -655,9 +767,11 @@ final class CardioAwardStore: ObservableObject {
             duplicate: receipt?.duplicate ?? true,
             points: scored?.points,
             scoredMinutes: scored?.scoredMinutes,
-            medianPercentOfMaximum: scored?.medianPercentOfMaximum,
+            medianIntensityPercent: scored?.medianIntensityPercent,
             maximumHeartRate: scored?.maximumHeartRate,
-            bandMinutes: scored?.bandMinutes
+            bandMinutes: scored?.bandMinutes,
+            intensityBasis: scored?.intensityBasis,
+            restingHeartRate: scored?.restingHeartRate
         )
         try await commit(candidate)
         awardRevision &+= 1
@@ -779,6 +893,8 @@ final class CardioAwardStore: ObservableObject {
         }.count
         maximumHeartRate = document.maximumHeartRate
         maximumHeartRateSource = document.maximumHeartRateSource
+        restingHeartRate = document.restingHeartRate
+        restingHeartRateSource = document.restingHeartRateSource
     }
 
     private static func resolvedState(

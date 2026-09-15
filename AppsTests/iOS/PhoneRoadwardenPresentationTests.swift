@@ -45,8 +45,8 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         quiet.close()
         XCTAssertTrue(quietText.contains("quiet"), quietText)
         let large = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(), stage: .challenge,
-            advance: {}, skip: {}).environment(\.dynamicTypeSize, .accessibility3)
-            .environment(\.accessibilityReduceMotion, true))
+            advance: {}, skip: {}, reduceMotionOverride: true)
+            .environment(\.dynamicTypeSize, .accessibility3))
         defer { large.close() }
         let text = try await large.renderedText(test: self, name: "roadwarden-large-reduced-motion") {
             $0.contains("continue")
