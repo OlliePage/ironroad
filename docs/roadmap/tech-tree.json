@@ -3493,7 +3493,8 @@
         "pr-personal-record-bonus",
         "pr-kinetics-conversion-contract",
         "pr-timed-holds",
-        "pr-cardio-heart-rate-reserve"
+        "pr-cardio-heart-rate-reserve",
+        "pr-flexibility-xp"
       ],
       "evidence": [],
       "updated": "2026-09-06"
