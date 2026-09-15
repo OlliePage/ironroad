@@ -5914,6 +5914,20 @@
       "updated": "2026-09-15"
     },
     {
+      "id": "pr-flexibility-xp",
+      "area": "progression",
+      "title": "Flexibility XP",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve, at a per-minute rate that has never been set; Core carries a placeholder of 25 a minute that the calibration record calls not a selected product rate. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105. Proposal on the table: 68 a minute, half of Prayer's, on the same 60 full / 30 half / nothing beyond 90 curve.",
+      "depends": [
+        "pr-derived-awards"
+      ],
+      "evidence": [],
+      "updated": "2026-09-15",
+      "blocker": "Ollie to set Flexibility's rate per minute (proposal: 68, half of Prayer's, on the prayer curve); decision 29 left it open"
+    },
+    {
       "id": "qa-pr49-record-preservation",
       "area": "quality",
       "title": "Preserve superseded Watch refresh evidence",
