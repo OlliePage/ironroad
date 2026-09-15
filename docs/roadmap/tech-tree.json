@@ -5106,6 +5106,7 @@
       "evidence": [
         "Sources/HevyKit/HevyExerciseType.swift",
         "Sources/IronroadCore/LiftingXP.swift",
+        "docs/analysis/2026-09-15-calibration-visual-report.md",
         "docs/analysis/2026-09-15-pr96-merge-review.md",
         "docs/analysis/2026-09-15-progression-calibration.md",
         "docs/operations/2026-09-09-real-workout-push-proof.md",
@@ -5116,7 +5117,7 @@
       ],
       "updated": "2026-09-15",
       "branch": "Codex/progression-calibration",
-      "pauseReason": "PR #96 review fixes pass 2,198 macOS tests; 780 careers and 1,900 panels unchanged. Linux/Docker and fresh Release gates wait for the 20 GiB internal reserve; task VM stopped."
+      "pauseReason": "Interactive visual report verified: 2205 macOS tests and two identical 448-career runs. Linux, Docker and fresh Release server gates await internal disk reserve above 20 GiB."
     },
     {
       "id": "pr-equipment-xp-plan",
@@ -5787,16 +5788,19 @@
       "id": "it-roadwarden-native",
       "area": "items",
       "title": "Roadwarden native encounter",
-      "status": "active",
+      "status": "paused",
       "size": "L",
       "summary": "Roadwarden phone encounter using supplied art, automatic on-device outing judging, durable proof and inventory rewards, resumable presentation and native acceptance evidence.",
-      "session": "codex/roadwarden-native — Implement supplied Roadwarden vertical slice with live capability gating",
       "depends": [
         "it-random-events",
         "pr-cardio"
       ],
-      "evidence": [],
-      "updated": "2026-09-15"
+      "evidence": [
+        "docs/operations/2026-09-15-roadwarden-native.md"
+      ],
+      "updated": "2026-09-15",
+      "branch": "Codex/roadwarden-native",
+      "pauseReason": "Gated encounter, Health proof recovery and Bag rewards implemented; 2214 portable tests and native SDK source typecheck pass. Complete iOS platform setup, native recording, animation rig and asset qualification before activation."
     },
     {
       "id": "qa-presentation-test-waits",
@@ -5822,7 +5826,7 @@
       "status": "active",
       "size": "M",
       "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
-      "session": "claude/vibrant-wright-vjn826 — Scoring version 4: bands on heart-rate reserve at 30/60/70/80/90 paying 2/3/4/5/6, resting rate from Health with a hand-set override, Settings working; written without a toolchain, gates owed to the Mac",
+      "session": "claude/vibrant-wright-vjn826 — Scoring version 4: bands on heart-rate reserve at 30/60/70/80/90 paying 2/3/4/5/6, resting rate from Health with a hand-set override, Settings working. Ollie ruled 15 Sept that the tilt towards volume is intended; the rate and P question is open, cardio taking P at 23 a point recommended. Written without a toolchain, gates owed to the Mac",
       "depends": [
         "pr-cardio-maximum-heart-rate"
       ],

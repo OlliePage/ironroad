@@ -1,7 +1,9 @@
 # E0 — Offline equipment-led progression calibration
 
-**Date:** 2026-09-10. **Size:** L. **Status:** ready for direct implementation;
-not implemented. **Roadmap:** claim `pr-xp-pacing-calibration` when starting.
+**Date:** 2026-09-10. **Size:** L. **Status:** implemented on
+`Codex/progression-calibration`; screen and qualification evidence are in the
+[15 September delivery record](../../analysis/2026-09-15-progression-calibration.md).
+**Roadmap:** `pr-xp-pacing-calibration`.
 **Prerequisites:** none beyond this saved plan and current master.
 
 Build a reproducible offline measurement tool that uses Ironroad's actual
@@ -213,20 +215,20 @@ allocation writes, push messages or application-state idempotency keys in E0.
 ## Mini tasks and commit checkpoints
 
 - [x] E0.1a: archive the two real September 4/9 inputs, provenance and hashes.
-- [ ] E0.1b: adapt the existing raw fixtures, freeze all manifest hashes and add
+- [x] E0.1b: adapt the existing raw fixtures, freeze all manifest hashes and add
   executable baseline assertions; commit the additional fixture/test work.
-- [ ] E0.2: write failing equivalence/ordering/snapshot tests, expose shared fold,
+- [x] E0.2: write failing equivalence/ordering/snapshot tests, expose shared fold,
   prove existing replay remains unchanged; commit the small refactor.
-- [ ] E0.3: write failing chronology/RNG/equip/invalid-input tests, implement the
+- [x] E0.3: write failing chronology/RNG/equip/invalid-input tests, implement the
   coupled simulation and manifest validation; commit the measurement engine.
-- [ ] E0.4: implement real CLI and generated reports, test rendered values and
+- [x] E0.4: implement real CLI and generated reports, test rendered values and
   two complete invocations; commit the executable/reporting path.
-- [ ] E0.5: run the 48-candidate screen and sensitivities, archive the manifest,
+- [x] E0.5: run the 48-candidate screen and sensitivities, archive the manifest,
   summary and reproducibility hashes in a dated analysis document. State
   excluded reward sources and numerical uncertainties; do not choose silently.
 - [ ] E0.6: independent review of source reuse, distribution/censoring arithmetic
   and policy adherence; run the gates and attach commands/counts/revision.
-- [ ] RUNBOOK DELTA: `qa/calibration/README.md` documents manifest, CLI, output,
+- [x] RUNBOOK DELTA: `qa/calibration/README.md` documents manifest, CLI, output,
   fixture provenance and rerun comparison. Update this card's handoff/results.
 
 ## Exact planned gates
@@ -253,11 +255,9 @@ no deployment). Apple builds are unnecessary for this offline card.
 
 ## HANDOFF NOTES
 
-**Not implemented.** The spec, experimental grid and first measurement task
-are ready. Real September 4/9 inputs are archived; no new runtime rules, loot
-catalogue, migration, PB bonus or device build exists. The next agent should
-claim `pr-xp-pacing-calibration`, read the committed fixtures and implement E0.
-Review its results with
-Ollie before completing the E1 runtime contract. No production operation is
-needed to begin. Add actual results, changed decisions and the next card here
-before clearing the implementation session's context.
+**Implemented on branch, not deployed.** The offline tool, shared incremental
+fold, fixture assertions and reproducible output path are present. Read the
+[delivery record](../../analysis/2026-09-15-progression-calibration.md) for exact
+source, screening results, verification and remaining Linux/Docker gates.
+Review the measured trade-offs with Ollie before completing E1. Do not infer
+approval of runtime constants, item content, PB detection or history rescoring.
