@@ -528,7 +528,7 @@
       "id": "pr-flex-prayer",
       "area": "progression",
       "title": "Flexibility and Prayer XP",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Prayer at 136 XP per credited minute (60 full, 30 half, none beyond 90; sleep-overlap minutes excluded, Assumption A3: no exclusion when sleep recovery is off), with the full level multiplier P: ten minutes a day reaches 83 in year one and 99 in 3.3 years. Flexibility takes the same P and curve at a rate that has never been set. Decisions 8, 29 and 30.",
       "depends": [
@@ -538,7 +538,8 @@
         "HANDOVER.md#still-open",
         "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-15",
+      "session": "claude/vibrant-wright-vjn826 — Design spec, then Sonnet build of the Prayer half: mindful minutes from Health credited 60 full, 30 half, none beyond 90, sleep overlap excluded, at 136 base XP a minute under P; Flexibility rate still unset"
     },
     {
       "id": "pr-strength-standards",
@@ -611,7 +612,7 @@
       "id": "pr-pause",
       "area": "progression",
       "title": "Decay pause",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "A manual toggle for injury, illness or a planned deload that suspends decay and pile rot, capped at four weeks a year; needs a settings surface and the year-boundary rule.",
       "depends": [
@@ -621,7 +622,8 @@
         "ironroad-app-spec.md#atrophy",
         "HANDOVER.md#still-outside-mvp"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-15",
+      "session": "claude/vibrant-wright-vjn826 — Design spec, then Sonnet build: manual decay pause capped at four weeks a calendar year, server state and nightly evaluation honouring it, phone toggle with remaining allowance"
     },
     {
       "id": "pr-aerobic-efficiency",
