@@ -105,7 +105,7 @@ decision 28's runner on the same arc, and only the two hardest bands rise. The
 14 September ride pays 1,517.50 either way at resting 50; at resting 60 it
 drops to 1,011.67, which is why the resting rate is read and shown. **Deploy
 order:** the server must carry v4 before a phone scores under it
-(`SQLiteDerivedAwardStore` refuses an unknown version), so `make deploy`
+(`SQLiteDerivedAwardStore` refuses an unknown version), so `fly deploy`
 before `make update-phone`. **Gates:** written in a web session with no Swift
 toolchain, as PR #94's and #95's were; `CardioXPTests` (two new suites),
 `CardioWorkoutScoringTests` (one), `ScoringVersionTests` (v4) and
