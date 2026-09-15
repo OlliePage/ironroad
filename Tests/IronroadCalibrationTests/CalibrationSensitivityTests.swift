@@ -5,6 +5,32 @@ import Testing
 struct CalibrationSensitivityTests {
     private var root: URL { URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent() }
 
+    @Test func recordedHeartRateKeepsModalityAwardsIndependentOfLargerCalories() throws {
+        let manifest = try CalibrationManifest.load(from: root.appendingPathComponent("qa/calibration/equipment-xp-v1.json"))
+        let candidate = try #require(manifest.candidates().first)
+        let baseline = try CalibrationSensitivities.run(manifest: manifest, candidate: candidate, repositoryRoot: root)
+        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(manifest)) as? [String: Any])
+        var sensitivities = try #require(object["sensitivities"] as? [String: Any])
+        var modalities = try #require(sensitivities["modalities"] as? [[String: Any]])
+        for index in modalities.indices { modalities[index]["activeKilocalories"] = 1_000_000 }
+        sensitivities["modalities"] = modalities
+        object["sensitivities"] = sensitivities
+        let largerCalories = try JSONDecoder().decode(CalibrationManifest.self,
+            from: JSONSerialization.data(withJSONObject: object))
+        let changed = try CalibrationSensitivities.run(manifest: largerCalories, candidate: candidate, repositoryRoot: root)
+        for (id, expectedBase) in [("walking", 3_000.0), ("running-intervals", 7_750.0), ("hiking", 15_000.0)] {
+            for level in [1, 30] {
+                let scenario = "\(id)-level\(level)"
+                let before = try #require(baseline.first { $0.panel == "modality" && $0.scenario == scenario })
+                let after = try #require(changed.first { $0.panel == "modality" && $0.scenario == scenario })
+                #expect(before.values["unattributedBaseXP"] == expectedBase)
+                #expect(after.values["unattributedBaseXP"] == expectedBase)
+                #expect(before.values["earnedXP"] == after.values["earnedXP"])
+                #expect(before.values["movePoints"] == after.values["movePoints"])
+            }
+        }
+    }
+
     @Test func idleTimeDoesNotCreateEffortAndRecordCategoriesDoNotStack() throws {
         let manifest = try CalibrationManifest.load(from: root.appendingPathComponent("qa/calibration/equipment-xp-v1.json"))
         let candidate = try #require(manifest.candidates().first)

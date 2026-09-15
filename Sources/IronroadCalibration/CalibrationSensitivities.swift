@@ -100,10 +100,10 @@ public enum CalibrationSensitivities {
                 ($0, SkillTotals(skill: $0, earned: Double(LevelCurve.xp(forLevel: level)), granted: 0))
             })
             for modality in m.sensitivities.modalities {
-                let mep = try CardioXP.mepTotal(segments: modality.segments.map {
+                let base = try CardioXP.sessionXP(heartRate: modality.segments.map {
                     .init(beatsPerMinute: $0.heartRate, duration: $0.minutes * 60)
-                }, maximumHeartRate: m.sensitivities.cardioMaximumHeartRate, constants: c.version.cardio)
-                let base = try CardioXP.sessionXP(mepTotal: mep, activeEnergyKilocalories: modality.activeKilocalories,
+                }, maximumHeartRate: m.sensitivities.cardioMaximumHeartRate,
+                    activeEnergyKilocalories: modality.activeKilocalories,
                     bodyMassKilograms: reference.mass, constants: c.version.cardio)
                 let attributed = Dictionary(uniqueKeysWithValues: modality.attribution.map { (Skill(rawValue: $0.key)!, base.xp * $0.value) })
                 let graded = try WorkoutScoring.grade(baseXPBySkill: attributed, version: c.version, totalsBefore: totals)
@@ -114,7 +114,7 @@ public enum CalibrationSensitivities {
                 values["minutes"] = modality.segments.reduce(0) { $0 + $1.minutes }
                 values["movePoints"] = Double(Journey.movePoints(baseSessionXP: sum(attributed), multiplier: 1))
                 panels.append(.init(candidateID: c.id, panel: "modality", scenario: "\(modality.id)-level\(level)", values: values,
-                    note: "Synthetic Health inputs, zero ascent. Shared registered cardio scorer with explicit version constants. Muscle shares are the spec's experimental manifest map; the pinned master has no runtime modality map."))
+                    note: "Synthetic Health inputs, zero ascent. Shared registered cardio scorer with explicit version constants. Heart-rate data selects the current Core path; calories are only a fallback when heart-rate data is absent. Muscle shares are the spec's experimental manifest map; the pinned master has no runtime modality map."))
             }
             for (skill, minutes) in [(Skill.prayer, m.sensitivities.prayerMinutes), (.flexibility, m.sensitivities.flexibilityMinutes)] {
                 let base = try skill == .prayer
