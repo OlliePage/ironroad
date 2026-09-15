@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ironroad — avatar size and Move Point steps</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #171715; color: #f2e6c9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 20px 40px; }
+    main { max-width: 1254px; margin-inline: auto; }
+    h1 { margin: 0 0 10px; font-size: 25px; font-weight: 650; }
+    p { color: #bdb6a5; line-height: 1.5; }
+    a { color: #dfbd74; text-underline-offset: 3px; }
+    a:focus-visible { outline: 2px solid #dfbd74; outline-offset: 4px; }
+    .intro { max-width: 820px; margin: 0 0 28px; }
+    .comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; align-items: start; }
+    figure { margin: 0; max-width: 402px; width: 100%; justify-self: center; }
+    h2 { font-size: 17px; margin: 0 0 6px; }
+    .direction { font-size: 13px; margin: 0 0 16px; min-height: 60px; }
+    .screen { display: block; width: 100%; aspect-ratio: 201 / 437; overflow: hidden; background: #2c2c2c; }
+    .screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .links { font-size: 13px; margin: 12px 0 0; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px 24px; font-size: 13px; padding: 18px 0; }
+    .legend span { display: inline-flex; align-items: center; gap: 8px; }
+    .dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; flex: 0 0 auto; }
+    .reached { background: #62523a; border: 2px solid #968163; }
+    .current { border: 2px solid #dfbd74; }
+    .affordable { background: #eed39a; border: 3px double #9e7a3e; }
+    .ahead { border: 2px dashed #aaa18b; background: transparent; }
+    footer { border-top: 1px solid #454137; margin-top: 30px; padding-top: 14px; font-size: 13px; }
+    footer p { max-width: 940px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Ironroad · the avatar and the road ahead</h1>
+    <p class="intro">Ollie's preferred framing: <strong>Closer map</strong> — a visible traveller with enough surrounding route. This selects the framing balance, not an exact runtime camera value or a replacement style anchor. The other views remain here for comparison. <a href="../fight/2026-09-08-fight-comparison.html">See the follow-on fight proposal</a>.</p>
+    <section class="comparison" aria-label="Earlier framing and two larger-avatar movement proposals">
+      <figure>
+        <figcaption><h2>Before · wide map</h2><p class="direction">The previous framing: plenty of scenery, but gear and physique are hard to appreciate.</p></figcaption>
+        <a class="screen" href="2026-09-08-v-rising-a-game-realism-iphone17pro.png" aria-label="Open full-size Before · wide map image">
+          <img src="2026-09-08-v-rising-a-game-realism-iphone17pro.png" alt="Earlier wide map with the small human avatar.">
+        </a>
+        <p class="links"><a href="2026-09-08-v-rising-a-game-realism-iphone17pro.png">Full image</a> · <a href="2026-09-08-v-rising-a-game-realism-iphone17pro.prompt.txt">Exact prompt</a></p>
+      </figure>
+      <figure>
+        <figcaption><h2>Closer map · preferred</h2><p class="direction">A larger traveller, with more of the surrounding route visible. Chosen framing, 8 September.</p></figcaption>
+        <a class="screen" href="2026-09-08-avatar-move-steps-96pt-iphone17pro-v2.png" aria-label="Open full-size Closer map image">
+          <img src="2026-09-08-avatar-move-steps-96pt-iphone17pro-v2.png" alt="Closer map with a larger realistically rendered traveller, small Move Point balance plaque and subtle travel-step markers on the road.">
+        </a>
+        <p class="links"><a href="2026-09-08-avatar-move-steps-96pt-iphone17pro-v2.png">Full image</a> · <a href="2026-09-08-avatar-move-steps-96pt-iphone17pro-v2.prompt.txt">Exact prompt</a><br><a href="2026-09-08-avatar-camera-96pt-iphone17pro.png">Camera-only version</a> · <a href="2026-09-08-avatar-camera-96pt-iphone17pro.prompt.txt">Camera prompt</a></p>
+      </figure>
+      <figure>
+        <figcaption><h2>Avatar-first map</h2><p class="direction">The strongest emphasis on the human, equipment and body shape.</p></figcaption>
+        <a class="screen" href="2026-09-08-avatar-move-steps-128pt-iphone17pro-v2.png" aria-label="Open full-size Avatar-first map image">
+          <img src="2026-09-08-avatar-move-steps-128pt-iphone17pro-v2.png" alt="Avatar-first map with a larger realistically rendered traveller, small Move Point balance plaque and subtle travel-step markers on the road.">
+        </a>
+        <p class="links"><a href="2026-09-08-avatar-move-steps-128pt-iphone17pro-v2.png">Full image</a> · <a href="2026-09-08-avatar-move-steps-128pt-iphone17pro-v2.prompt.txt">Exact prompt</a><br><a href="2026-09-08-avatar-camera-128pt-iphone17pro.png">Camera-only version</a> · <a href="2026-09-08-avatar-camera-128pt-iphone17pro.prompt.txt">Camera prompt</a></p>
+      </figure>
+    </section>
+    <footer>
+      <div class="legend" aria-label="Proposed route marker states">
+        <span><i aria-hidden="true" class="dot reached"></i>Already covered</span>
+        <span><i aria-hidden="true" class="dot current"></i>Current position</span>
+        <span><i aria-hidden="true" class="dot affordable"></i>Affordable stop</span>
+        <span><i aria-hidden="true" class="dot ahead"></i>Revealed, not yet affordable</span>
+      </div>
+      <p><strong>Example data, not your balance:</strong> 2 Move Points available at 1 MP per step. Two consecutive stops are affordable. A marker is a landing point; the gap between markers is one travel leg, whose price can vary by region. The faint lights are navigation cues, not collectible points.</p>
+      <p>All screens use the same 201:437 iPhone 17 Pro display ratio, up to 402 × 874 CSS pixels. Generated rasters are fitted without stretching. The camera prompts target 96 and 128 point body heights; generated sizes are approximate, not calibrated runtime settings. Scene details can drift between edits.</p>
+      <p>Built-in imagegen static mockups, with exact prompts linked above; no live mesh, growth, animation or spending interaction is implemented by these images. A remains a working reference, not an approved replacement art anchor.</p>
+      <p><a href="../../../docs/art/2026-09-08-miniature-3d-art-review.md">Art review, mechanic evidence and proposed acceptance criteria</a> · <a href="2026-09-08-iphone17pro-comparison.html">Earlier A/B/C comparison</a></p>
+    </footer>
+  </main>
+</body>
+</html>

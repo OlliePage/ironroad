@@ -2183,7 +2183,7 @@
       "id": "ch-visual-standard",
       "area": "character",
       "title": "Approved visual standard and live-motion contract",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Promote the approved fight/character references, preserve the canonical mesh schema, reconcile renderer and handover authority, and make visual and motion acceptance requirements traceable and testable.",
       "depends": [
@@ -2193,10 +2193,11 @@
         "design/style/approved-visuals.json",
         "docs/art/visual-standard.md",
         "docs/product/2026-09-08-intent-only-combat.md",
+        "docs/roadmap/2026-09-15-pr48-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/pull/48",
         "tools/art/tests/test_validate_art.py"
       ],
-      "updated": "2026-09-08",
-      "branch": "codex/v-rising-art-concepts"
+      "updated": "2026-09-15"
     },
     {
       "id": "fi-design",
@@ -3389,7 +3390,10 @@
         "pl-notification-scoping",
         "in-projection",
         "in-scoring-version",
-        "pl-dev-auth"
+        "pl-dev-auth",
+        "in-missed-workout-recovery",
+        "in-unopened-drop-replay",
+        "en-workout-only-xp"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3411,7 +3415,15 @@
         "en-watch",
         "sh-connection",
         "sh-brand-icon",
-        "pl-privacy"
+        "pl-privacy",
+        "pl-workout-slice-release",
+        "pl-watch-visual-device-acceptance",
+        "nt-level-up-feedback",
+        "pl-kinetics-device-release",
+        "pl-phone-feedback-release",
+        "sh-inventory-notifications-release",
+        "sh-watch-honeycomb-text-fit",
+        "sh-complication-art"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3435,7 +3447,8 @@
         "qa-world-suite",
         "qa-art-validator",
         "qa-character-suites",
-        "qa-full-game-roadmap"
+        "qa-full-game-roadmap",
+        "qa-pr49-record-preservation"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3468,7 +3481,13 @@
         "in-scoring-version",
         "in-strength-term",
         "nt-rollback",
-        "pr-cardio-attribution"
+        "pr-cardio-attribution",
+        "pr-equipment-xp-plan",
+        "pl-equipment-progression-release",
+        "pr-personal-record-bonus",
+        "pr-kinetics-conversion-contract",
+        "pr-timed-holds",
+        "pr-cardio-heart-rate-reserve"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3508,7 +3527,10 @@
         "fi-stage-motion",
         "qa-workout-to-world",
         "qa-session-recovery",
-        "qa-economy-balance"
+        "qa-economy-balance",
+        "sh-unified-phone-app",
+        "ch-kinetics-pouch-lore",
+        "sh-fitness-wiki-native"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3540,7 +3562,11 @@
         "it-charged-items",
         "it-drop-reroll",
         "it-scroll-rules",
-        "it-movement-table"
+        "it-movement-table",
+        "fi-progression-loot-sources",
+        "it-random-events-health",
+        "it-random-events-ui",
+        "it-roadwarden-native-acceptance"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3562,7 +3588,16 @@
         "en-polish",
         "sh-prologue",
         "in-backfill",
-        "sh-watch-live-cardio"
+        "sh-watch-live-cardio",
+        "sh-watch-workout-style",
+        "sh-watch-character-home",
+        "sh-watch-equipment-art",
+        "sh-watch-clue-card",
+        "sh-watch-recovery-summary",
+        "sh-watch-activity-trends",
+        "sh-watch-next-unlock",
+        "sh-watch-inventory-grid",
+        "sh-complication-skill-picker"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3905,7 +3940,7 @@
       "id": "qa-full-game-roadmap",
       "area": "quality",
       "title": "Full-game coverage and push-safe roadmap",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Audit full-game release coverage, attach missing acceptance gates, validate pushed snapshots outside Claude, and preserve concurrent roadmap changes when publishing verified master.",
       "depends": [
@@ -3914,12 +3949,13 @@
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md",
+        "docs/roadmap/2026-09-15-pr48-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/pull/48",
         "tools/roadmap/git_hooks.py",
         "tools/roadmap/tests/test_push_safety.py"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true,
-      "branch": "codex/v-rising-art-concepts"
+      "updated": "2026-09-15",
+      "releaseRequired": true
     },
     {
       "id": "sh-skill-panel",
@@ -4397,7 +4433,7 @@
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
       "depends": [
@@ -4406,12 +4442,17 @@
         "ch-swift-port"
       ],
       "evidence": [
+        "design/reviews/2026-09-08-runtime-proof/README.md",
+        "docs/character/2026-09-08-runtime-proof.md",
+        "docs/character/2026-09-15-pr50-reconciliation.md",
         "docs/roadmap/2026-09-08-full-game-audit.md",
+        "https://github.com/OlliePage/ironroad/pull/50",
         "tools/character/runtime/README.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-09-15",
       "releaseRequired": true,
-      "branch": "codex/avatar-runtime-proof"
+      "branch": "codex/avatar-runtime-proof",
+      "pauseReason": "Reconciled PR50 and conversion/source gates pass; independent integration review found no code blockers. Resume native Debug unit/UI tests and isolated-launch notification callback checks, then Release compile and proof-asset exclusion checks when the required iOS platform is available. Keep PR50 open until these current-branch gates pass."
     },
     {
       "id": "ch-brand-exploration",
@@ -5221,7 +5262,8 @@
         "docs/operations/2026-09-10-device-updater-receipt.json",
         "docs/operations/2026-09-10-device-updater-verification.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-10",
+      "releaseExemption": "Owner-only device installation tooling; release and physical-device acceptance are tracked separately by pl-watch-visual-device-acceptance."
     },
     {
       "id": "pl-device-updater-layout",
@@ -5237,7 +5279,8 @@
         "AGENTS.md",
         "docs/operations/app-updates.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-10",
+      "releaseExemption": "Owner-only updater layout, not a distributed game capability."
     },
     {
       "id": "pl-device-updater-root-command",
@@ -5253,7 +5296,8 @@
         "docs/operations/2026-09-10-device-updater-verification.md",
         "https://github.com/OlliePage/ironroad/pull/68"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-10",
+      "releaseExemption": "Owner-only updater entrypoint, not a distributed game capability."
     },
     {
       "id": "pl-kinetics-device-release",
@@ -5304,7 +5348,8 @@
         "docs/operations/2026-09-13-updater-terminal-progress.md",
         "scripts/tests/test_update_apps.py"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Owner-only updater terminal behaviour, not a distributed game capability."
     },
     {
       "id": "pl-device-updater-readable",
@@ -5320,7 +5365,8 @@
         "docs/operations/2026-09-13-updater-readable-logs.md",
         "scripts/tests/test_update_apps.py"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Owner-only updater output formatting, not a distributed game capability."
     },
     {
       "id": "sh-phone-progression-items",
@@ -5364,7 +5410,8 @@
         "design/concepts/kinetics/README.md"
       ],
       "updated": "2026-09-10",
-      "branch": "codex/kinetics-forge-concept"
+      "branch": "codex/kinetics-forge-concept",
+      "releaseExemption": "Review concept only; shipped forging is covered by pr-kinetics-workout-release and pl-kinetics-device-release."
     },
     {
       "id": "pr-personal-record-bonus",
@@ -5513,7 +5560,8 @@
         "design/concepts/coin-pouch/review.html",
         "docs/product/2026-09-13-inventory-notifications.md"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Historical inventory artwork review; native delivery is covered by sh-inventory-notifications-release."
     },
     {
       "id": "sh-inventory-notifications-review",
@@ -5666,7 +5714,8 @@
         "docs/operations/2026-09-13-watch-update-reliability.md",
         "https://github.com/OlliePage/ironroad/pull/83"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Owner-only device selection controls; game complication release is tracked separately."
     },
     {
       "id": "pl-watch-complication-release",
@@ -5700,7 +5749,8 @@
         "https://github.com/OlliePage/ironroad/pull/90",
         "scripts/tests/test_relocate_workspace.py"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Local owner workspace migration; storage policy remains binding, but this is not a distributed game release capability."
     },
     {
       "id": "pl-legacy-deployment-retirement",
@@ -5714,7 +5764,8 @@
         "docs/operations/2026-09-13-legacy-deployment-retirement.md",
         "https://github.com/OlliePage/ironroad/pull/91"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Historical retirement of the obsolete owner deployment; current production readiness is tracked by go-server-current."
     },
     {
       "id": "it-random-events",
@@ -5837,14 +5888,34 @@
       "id": "pr-cardio-heart-rate-reserve",
       "area": "progression",
       "title": "Cardio bands on heart-rate reserve",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
-      "session": "Codex/qualify-cardio-v4 — Qualify PR100 on Mac; preserve historical cardio explanation metadata and verify v4 gates",
       "depends": [
         "pr-cardio-maximum-heart-rate"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-15-pr100-qualification.md",
+        "https://github.com/OlliePage/ironroad/pull/100"
+      ],
+      "updated": "2026-09-15",
+      "branch": "claude/vibrant-wright-vjn826",
+      "pauseReason": "PR100 checkpoint ade50cdf8f6763bcc4ca556812e1f0435d1fa872 remains unqualified for release. Native iOS 26.5 platform and simulator are unavailable; pinned Linux Swift 6.2.4, production image, Release iPhone/Watch/server and decision-39 v4 projection qualification are incomplete. Resume against the frozen checkpoint: record the running Linux result, finish image/Release/projection gates and native tests when the supported platform is available; preserve historical data and deploy server v4 support before any future v4 phone installation."
+    },
+    {
+      "id": "qa-pr49-record-preservation",
+      "area": "quality",
+      "title": "Preserve superseded Watch refresh evidence",
+      "status": "merged",
+      "size": "S",
+      "summary": "Preserve the unique September 8 device-refresh report and generator lesson before closing superseded PR49; retain the historical unconfirmed Watch outcome.",
+      "depends": [
+        "qa-roadmap-contract"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-15-pr49-preservation.md",
+        "https://github.com/OlliePage/ironroad/pull/103"
+      ],
       "updated": "2026-09-15"
     }
   ],

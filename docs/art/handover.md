@@ -1,5 +1,12 @@
 # Art workstream handover
 
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
 Paste this, or point Claude at it: *"Read docs/art/handover.md, then
 docs/art/art-pipeline-contract.md and docs/art/decision-log.md, and do the
 next step."*
@@ -44,7 +51,20 @@ art requirement; no existing avatar asset has been changed by the lore entry.
    path (bake package, Swift integration, bundled bakes) that this work
    feeds into.
 
-## Where things stand (2026-09-05)
+## Current state (2026-09-08)
+
+The anchor is **chosen** (AD-027), with intent-only adopted (AD-028).
+`design/style/` now holds pinned character, fight and map-framing references.
+The mesh schema is unchanged; the production body and live-motion renderer
+are still work, not a result of approving a picture. Start with the visual
+standard's acceptance table and the current tech tree, not another style vote.
+
+Next: prove growth + skinning on device (`ch-runtime-proof`), author/freeze the
+real body, then fit garments and registered clips. Integrate live world/fight
+treatments, movement-spend cues and event-driven fights. Bake only for stills.
+Capture real app images/video and run blind critique and device profiling.
+
+## Historical snapshot (2026-09-05; not the current work queue)
 
 | Stage | State |
 |---|---|
@@ -58,7 +78,7 @@ art requirement; no existing avatar asset has been changed by the lore entry.
 `tools/art/validate_art.py` enforces the contract's five checkable rows and
 runs in `tools/art/tests` (20 tests, about 3 s, one runs Blender headless).
 
-## Next steps, in order
+## Historical work queue (superseded by the current state above)
 
 1. **Get the anchor chosen.** Show Ollie the three candidates
    (`design/concepts/character/2026-09-05-style-*.png`; the sheet sent on

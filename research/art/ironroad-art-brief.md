@@ -1,5 +1,12 @@
 # Ironroad — fight screen brief
 
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
 *For a game art agent. Self-contained: everything needed is below. The interface language here is approved and should be followed closely. The mechanics have been revised since the earlier version of this brief; where the two differ, this document is current.*
 
 ---
@@ -46,7 +53,7 @@ Creatures are hand-drawn over rough 3D blockouts so perspective, proportion and 
 
 ## 2. The frame and the stage
 
-A phone in portrait. The app's shell stays around the fight: a warm near-black ground, a status bar at the top, and the bottom row of four bevelled stone tiles — **Map, Home, Log, Settings** — with the Map tile lit, because the fight is the map's own state, and a small green connection dot on Settings. The top row of tiles — Skills, Quests, Inventory, Equipment — folds away for the duration of the fight, so the fight gets the full height between the status bar and the bottom row. Narrow stone pillars run down both edges.
+A phone in portrait. The app's shell stays around the fight: a warm near-black ground, a status bar at the top, and the bottom row of four bevelled stone tiles — **Bag, Home, Log, Settings** — with the Bag tile lit, as in the approved fight reference, and a small green connection dot on Settings. The top row of tiles — Skills, Quests, Inventory, Equipment — folds away for the duration of the fight, so the fight gets the full height between the status bar and the bottom row. Narrow stone pillars run down both edges.
 
 Text throughout is the app's bitmap RuneScape-style face in cream, with gold for names and headings and a muted sand for small labels. *(Production note: this typeface is marked local-only and must be replaced before anything commercial. Use it for the render.)*
 
@@ -58,13 +65,13 @@ The backdrop is one asset redressed and recoloured per enemy family: ember orang
 
 **Motion is shunt-forward.** Creatures have no attack animations. They translate forward and back to strike, jolt backward when hit, and fade rather than playing a death animation. Each creature needs exactly two drawings: an idle pose and a wound-up pose. During a tell the enemy swaps to the wound-up drawing — the Anvil drawing back its arm — and holds it.
 
-**Two panels sit over the stage.**
+**Intent remains on the stage; player resources sit below it.**
 
-Bottom-right, at the enemy's feet, the **intent panel**: a small dark card with the eyebrow INTENT, then the tell in italic serif — *"The Anvil draws back."* — then the damage figure, stated plainly, always. Below that, on a species the compendium has not yet revealed, a large question mark and the word Unknown. Once revealed, the question mark is replaced by the move's name — Heavy Blow — and one line of gloss: *"Big damage, unless blocked."*
+Upper-right, the **intent panel** shows the attack-kind icon and a learned move name, when the compendium permits it. A short tell remains near the enemy. No predicted damage number/range or incoming-HP preview, including accessibility. The wind-up pose holds throughout the player's choice.
 
-The number is always shown and the name is earned. Levels set the amounts, so the player could compute the damage anyway; stating it removes arithmetic rather than removing danger, and keeps the fight decided by the body rather than by whether anyone was paying attention. What the compendium gates is knowledge of a *species* across fights, not attention within one.
+Intent kind is always legible; the name and gloss are earned. Actual damage/MISS/CRIT appears after resolution. The bestiary supplies a true labelled Max Hit ceiling, including crits before defence and Block; it never peeks at the pending roll. See the binding intent-only amendment.
 
-Bottom-left, over the character's ellipse, **your plate**: the word You, then three rows. A heart glyph, a green health bar, 109 / 140. A row of eight small blue-grey pips, five lit, and 5 / 8 for Stamina. A gold star glyph and 14 / 19 for Chi. Any active condition sits as a small icon at the end of the plate with a turn count — WARDED 2 — and the enemy's plate does the same: STAGGERED 1.
+**Below the stage, your resources** occupy one band: HP, Stamina pips and Chi. Do not cover the traveller's body, weapon or feet. Numbers and active conditions come from FightSession; the reference's 109 / 140, 5 / 8 and 14 / 19 are examples, not balance changes.
 
 **Directly under the stage, the tell line:** a parchment strip, one sentence in italic serif, the most recent event. *"The Anvil draws back."* Then, when a hit lands: *"Heavy Blow hits you for 23."* or *"Blocked. The Anvil staggers."*
 
@@ -72,7 +79,7 @@ Bottom-left, over the character's ellipse, **your plate**: the word You, then th
 
 ## 3. The hand and the turn
 
-The hand is a single row of tall cards under the tell line, five or six across, scrolling sideways if there are more. Each card is a rounded stone-edged rectangle with a dark face. Top-left is the cost badge: one or two small blue Stamina pips, or a gold star with a number for a prayer. The upper half is an illustration on a coloured wash — a fist, a boot, a maul, a shield, a curl of breath, a halo, a bowl of stew, a bottle. Below it the card's name in the bitmap face, then a kind label in small capitals, colour-coded: **ATTACK** ember red, **GUARD** steel blue, **SKILL** teal, **PRAYER** gold, **FOOD** and **POTION** green. Attack cards carry a damage-type glyph beside the kind — a triangle for crush, an arrow for pierce, a diagonal stroke for slash, a flame for fire. The bottom of every card is one line of effect: *"Heavy damage. Stagger chance."* or *"Block 13 this turn."* or *"Restore 3 Stamina. Ends your turn."* or *"Heal 18."*
+The hand shows the four core cards without clipping at the reference phone size. Additional cards are reachable horizontally; at larger accessibility sizes use a readable adaptive layout. Each card is a rounded stone-edged rectangle with a dark face. Top-left is the cost badge: one or two small blue Stamina pips, or a gold star with a number for a prayer. The upper half is an illustration on a coloured wash — a fist, a boot, a maul, a shield, a curl of breath, a halo, a bowl of stew, a bottle. Below it the card's name in the bitmap face, then a kind label in small capitals, colour-coded: **ATTACK** ember red, **GUARD** steel blue, **SKILL** teal, **PRAYER** gold, **FOOD** and **POTION** green. Attack cards carry a damage-type glyph beside the kind — a triangle for crush, an arrow for pierce, a diagonal stroke for slash, a flame for fire. The bottom of every card is one line of effect: *"Heavy damage. Stagger chance."* or *"Block 13 this turn."* or *"Restore 3 Stamina. Ends your turn."* or *"Heal 18."*
 
 The cards read left to right in a fixed order. The two attacks first — Punch and Kick for a naked character, or the worn weapon's two, Heavy Blow and Stagger for the maul. Then Block. Then Catch Breath. Then one card per unlocked prayer, in unlock order:
 
@@ -106,7 +113,7 @@ Before the fight, the **encounter card**: the species card on the left, the char
 
 An encounter, once begun, stays open on the server until it ends in one of those three ways. Closing the app returns you to the same board.
 
-**Nothing on any screen names a skill, a muscle, an exercise, a weight, a rep count or a session.** Never write Chest, Legs, Cardio, Set, Rep, Gym, Run or Workout anywhere. The bars are Hit points, Stamina and Chi. The cards are what the body, the gear, the bag and the prayers give. The only numbers the enemy ever shows are its health, its incoming damage, and — once the compendium has earned it — the name of the blow.
+**Nothing on any screen names a skill, a muscle, an exercise, a weight, a rep count or a session.** Never write Chest, Legs, Cardio, Set, Rep, Gym, Run or Workout anywhere. The bars are Hit points, Stamina and Chi. The cards are what the body, the gear, the bag and the prayers give. Enemy health and resolved-hit numbers remain; incoming damage is not predicted. A move name is earned through the compendium.
 
 ---
 
@@ -127,9 +134,9 @@ An encounter, once begun, stays open on the server until it ends in one of those
 - Does the silhouette make the leg neglect obvious without text?
 - Does the cuirass transmit the chest beneath it rather than flattening it?
 - Is the character the same height in both scenes?
-- Is the enemy in its wound-up pose, and is the incoming damage stated in the intent panel?
+- Is the enemy in its wound-up pose with a readable attack-kind icon, a learned name only when allowed, and no predicted damage?
 - Do the character and the enemy share a line weight and a perspective?
 - Does the fight read flat and the world read deep?
-- Is the Map tile lit and the top tile row folded away?
+- Is the Bag tile lit and the top tile row folded away?
 - Is any banned word visible anywhere?
 - Does the character look at camera in either scene? It must not.
