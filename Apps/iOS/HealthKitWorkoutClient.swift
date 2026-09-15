@@ -26,9 +26,10 @@ protocol CardioHealthReading: AnyObject {
     /// Re-read particular workouts, for one that arrived before its
     /// heart-rate series did.
     func workouts(ids: Set<String>) async throws -> [RecordedCardioWorkout]
-    /// The highest heart rate Health has seen in the twelve months ending
-    /// at `end`, or nil when it has none. The spec's maximum-heart-rate
-    /// input; a single statistic, never a sample series, and never scored.
+    /// The highest heart rate held for half a minute inside any workout
+    /// recorded in the twelve months ending at `end`, or nil when there is
+    /// none. The spec's maximum-heart-rate input: one number, reached from
+    /// samples bounded by each workout's own interval, and never scored.
     func maximumHeartRate(inYearEnding end: Date) async throws -> Double?
     /// The age-formula fallback's input, when Health knows a date of birth.
     func ageInYears(at date: Date) throws -> Double?
@@ -39,9 +40,9 @@ protocol CardioHealthReading: AnyObject {
 /// Decision 16: heart-rate minutes inside a workout recorded in Health are
 /// the only cardio evidence, and ambient heart rate never scores. Every
 /// heart-rate *sample* query this client makes is bounded by one workout's
-/// start and end (`boundedHeartRateSamples`); the one other heart-rate
-/// query, `maximumHeartRate(inYearEnding:)`, is a statistics query that
-/// answers a single maximum and returns no samples at all. Raw samples are
+/// start and end (`boundedHeartRateSamples`), including the reads
+/// `maximumHeartRate(inYearEnding:)` makes per recorded workout to answer
+/// one sustained maximum; nothing ambient is ever fetched. Raw samples are
 /// translated into `RecordedCardioWorkout` values here and go no further
 /// than `CardioAwardStore`'s in-memory scoring; nothing raw is persisted or
 /// sent.
@@ -237,21 +238,30 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         let start = Calendar(identifier: .gregorian).date(byAdding: .year, value: -1, to: end)
             ?? end.addingTimeInterval(-365 * 86_400)
         var best: Double?
-        for stub in try await workoutStubs(from: start, to: end) {
-            let samples = try await boundedHeartRateSamples(from: stub.start, to: stub.end)
-            let workout = RecordedCardioWorkout(
-                id: stub.id,
-                activity: stub.activity,
-                start: stub.start,
-                end: stub.end,
-                heartRateSamples: samples,
-                activeEnergyKilocalories: nil
-            )
+        var unreadable = 0
+        var lastError: Error?
+        let stubs = try await workoutStubs(from: start, to: end)
+        for stub in stubs {
+            let workout: RecordedCardioWorkout
+            do {
+                workout = try await describe(stub)
+            } catch {
+                // One workout that will not read must not cost the year's
+                // figure: keep the others, and fail only when none could be
+                // read at all, so the store keeps its cached maximum rather
+                // than falling to the age formula on a partial failure.
+                unreadable += 1
+                lastError = error
+                continue
+            }
             let segments = CardioWorkoutScoring.segments(for: workout)
             if let held = CardioWorkoutScoring.sustainedMaximumHeartRate(segments: segments),
                held > (best ?? 0) {
                 best = held
             }
+        }
+        if best == nil, unreadable > 0, unreadable == stubs.count, let lastError {
+            throw lastError
         }
         return best
     }

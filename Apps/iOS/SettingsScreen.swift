@@ -712,7 +712,11 @@ private struct SettingsCardioSection: View {
     /// figure can be checked against what Fitness showed for the same
     /// workout.
     private static func detail(for award: CardioAwardRecordedSummary) -> String? {
-        guard let points = award.points, let minutes = award.scoredMinutes else { return nil }
+        // The kilocalorie fallback has no bands, no median and zero points;
+        // a "0 points" line under a real award would only mislead.
+        guard let points = award.points, let minutes = award.scoredMinutes,
+              award.medianPercentOfMaximum != nil
+        else { return nil }
         var parts = [
             "\(Int(minutes.rounded())) min scored",
             "\(Int(points.rounded())) points"
