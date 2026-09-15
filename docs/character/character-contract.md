@@ -1,5 +1,12 @@
 # Ironroad Character Contract
 
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
 **Version:** 1.0.0 · **Date:** 2026-09-03 · **Status:** Proposed, decide-once. Revised
 after a nine-lens adversarial review; the review's findings and their resolutions
 are in §13.

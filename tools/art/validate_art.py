@@ -6,6 +6,8 @@ breach strings; an empty list is a pass.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -19,15 +21,93 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 OUT_HEADER = re.compile(r"^#\s*out:\s*(\S.*?)\s*$", re.MULTILINE)
 SCORE_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|(.*)$")
 RENDER_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+HISTORICAL_PROMPT_MANIFEST = "design/style/historical-prompt-exceptions.json"
+HISTORICAL_PROMPT_PINS = {
+    "design/concepts/coin-pouch/coins-pile.png": (
+        "f9364102d58abe3d80804531f83a89d785ba073a041c27da1e6047f72d0b31eb",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/coin-pouch/coins-three.png": (
+        "a68e4506e08ae3bb70905922c68a0bd4ec5217bb0ebd38fef70a96024b17c8d2",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/coin-pouch/pouch-full.png": (
+        "679749b3e9cfef1389854e6448e05e915ac2bb9d05cf9bf9c20a83bc170bcc88",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/coin-pouch/pouch-light.png": (
+        "b8c5788000184f7114580fca75eaefc0bfa418142cfabef129fefd569a1dfb78",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/coin-pouch/pouch-overflowing.png": (
+        "f7f065a13ac516f2626f17807301c3576a6e8f0e1a63a55c9c78e2fe776e771d",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/coin-pouch/pouch-overflowing-v2.png": (
+        "cc0aad1dc595ac61b79e18bee32fa0632f3669c0a6b67cf6162fbbb036dee1d6",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/navigation/2026-09-08-tab-panels.png": (
+        "ac3c2dd145e488b6176ef2387c526ee336ca96955c27a945611a8afac9570efc",
+        "07a9da1b959e3271d0d674004a2b49bedee9cd24",
+    ),
+    "design/concepts/navigation/2026-09-08-tab-panels-v2.png": (
+        "80b951664b9060b067b51635c2aa69f0920609a349755c14bb9d4f75cf5f7ec1",
+        "07a9da1b959e3271d0d674004a2b49bedee9cd24",
+    ),
+}
+HISTORICAL_PROMPT_PATHS = frozenset(HISTORICAL_PROMPT_PINS)
+VISUAL_MANIFEST = "design/style/approved-visuals.json"
+VISUAL_STANDARD = "docs/art/visual-standard.md"
+INTENT_STANDARD = "docs/product/2026-09-08-intent-only-combat.md"
+VISUAL_CONSUMERS = (
+    "HANDOVER.md", "AGENTS.md", "CLAUDE.md", "ironroad-app-spec.md",
+    "docs/art/art-pipeline-contract.md", "docs/art/handover.md", "docs/art/critique-rubric.md",
+    "docs/character/avatar-handover.md", "docs/character/character-contract.md",
+    "docs/world/world-contract.md", "research/art/ironroad-art-brief.md",
+    "design/fight/fight-screen-reference-addendum.md", "design/world/README.md",
+)
 
 
 def _rel(root: Path, path: Path) -> str:
     return path.relative_to(root).as_posix()
 
 
+def historical_prompt_exceptions(root: Path) -> tuple[set[str], list[str]]:
+    """Only Ollie's eight approved historical images may lack original prompts."""
+    manifest = root / HISTORICAL_PROMPT_MANIFEST
+    if not manifest.exists():
+        return set(), []
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        if (data.get("version") != 1 or data.get("approvedOn") != "2026-09-15"
+                or data.get("approvedBy") != "Ollie Page"
+                or not isinstance(data.get("reason"), str) or not data["reason"].strip()):
+            raise ValueError("missing historical user approval")
+        assets = data.get("assets")
+        if not isinstance(assets, list) or len(assets) != 8:
+            raise ValueError("historical exception must contain exactly eight images")
+        paths = [asset["path"] for asset in assets]
+        if len(set(paths)) != 8 or set(paths) != HISTORICAL_PROMPT_PATHS:
+            raise ValueError("historical paths differ from the approved eight-image scope")
+        for asset in assets:
+            if (asset.get("sha256"), asset.get("sourceCommit")) != HISTORICAL_PROMPT_PINS[asset["path"]]:
+                raise ValueError(f"{asset['path']}: manifest differs from code-pinned historical content")
+            image = (root / asset["path"]).resolve()
+            if not image.is_relative_to(root.resolve()):
+                raise ValueError("historical image escapes repository")
+            if not re.fullmatch(r"[0-9a-f]{40}", asset.get("sourceCommit", "")):
+                raise ValueError("historical image lacks immutable source commit")
+            if hashlib.sha256(image.read_bytes()).hexdigest() != asset.get("sha256"):
+                raise ValueError(f"{asset['path']}: historical image hash differs")
+        return set(paths), []
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        return set(), [f"T-ART-01 {HISTORICAL_PROMPT_MANIFEST}: {exc}"]
+
+
 def check_concept_sidecars(root: Path) -> list[str]:
     """T-ART-01: every concept PNG has a prompt sidecar whose references exist."""
-    breaches: list[str] = []
+    historical, breaches = historical_prompt_exceptions(root)
     concepts = root / "design" / "concepts"
     if not concepts.exists():
         return breaches
@@ -37,7 +117,12 @@ def check_concept_sidecars(root: Path) -> list[str]:
             breaches.append(f"T-ART-01 {_rel(root, png)}: no {sidecar.name} sidecar")
             continue
         text = sidecar.read_text(encoding="utf-8")
-        if not re.search(r"^prompt:\s*\S", text, re.MULTILINE | re.IGNORECASE):
+        origin = re.search(r"^origin:\s*(user-provided|capture|generated)\s*$", text, re.MULTILINE)
+        source = re.search(r"^source:\s*(\S.*?)\s*$", text, re.MULTILINE)
+        if origin and origin.group(1) in {"user-provided", "capture"}:
+            if not source or not (root / source.group(1)).is_file():
+                breaches.append(f"T-ART-01 {_rel(root, sidecar)}: missing source evidence {source.group(1) if source else 'path'}")
+        elif _rel(root, png) not in historical and not re.search(r"^prompt:\s*\S", text, re.MULTILINE | re.IGNORECASE):
             breaches.append(f"T-ART-01 {_rel(root, sidecar)}: no 'prompt:' line")
         for m in re.finditer(r"^(?:image|reference)\s*\d*:\s*(\S.*?)\s*$", text, re.MULTILINE | re.IGNORECASE):
             ref = m.group(1)
@@ -138,7 +223,7 @@ def parse_score_sheet(text: str) -> list[tuple[int, str, list[int]]]:
 
 def rubric_attributes(root: Path, cls: str) -> list[str]:
     rubric = (root / "docs" / "art" / "critique-rubric.md").read_text(encoding="utf-8")
-    headings = {"character": "## Character", "world": "## World", "icon": "## Icon"}
+    headings = {"character": "## Character", "world": "## World", "icon": "## Icon", "ui-shell": "## UI shell"}
     start = rubric.find(headings[cls])
     if start < 0:
         return []
@@ -164,9 +249,9 @@ def check_reviews(root: Path) -> list[str]:
         if not renders:
             breaches.append(f"T-ART-04 {_rel(root, folder)}: critique without an in-game render")
         text = critique.read_text(encoding="utf-8")
-        m = re.search(r"^Class:\s*(character|world|icon)\b", text, re.MULTILINE | re.IGNORECASE)
+        m = re.search(r"^Class:\s*(character|world|icon|ui-shell)\b", text, re.MULTILINE | re.IGNORECASE)
         if not m:
-            breaches.append(f"T-ART-04 {_rel(root, critique)}: no 'Class:' line naming character, world or icon")
+            breaches.append(f"T-ART-04 {_rel(root, critique)}: no 'Class:' line naming character, world, icon or ui-shell")
             continue
         expected = rubric_attributes(root, m.group(1).lower())
         rows = parse_score_sheet(text)
@@ -195,12 +280,63 @@ def check_no_blend_files(root: Path) -> list[str]:
     return [f"T-ART-05 {line}: tracked .blend file" for line in out.splitlines() if line]
 
 
+def check_approved_visuals(root: Path) -> list[str]:
+    """T-ART-06/07: pinned USER-approved references and reachable contract authority."""
+    manifest = root / VISUAL_MANIFEST
+    if not manifest.exists() and not (root / "docs/art/art-pipeline-contract.md").exists():
+        return []  # legacy/synthetic tree without the presentation contract
+    breaches = []
+    def path(value):
+        if not isinstance(value, str) or not value or Path(value).is_absolute():
+            raise ValueError("reference must be a repository-relative path")
+        result = (root / value).resolve()
+        if not result.is_relative_to(root.resolve()) or not result.is_file():
+            raise ValueError(f"missing or escaping reference: {value}")
+        return result
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError("unsupported visual manifest version")
+        if data.get("standard") != VISUAL_STANDARD or data.get("intent") != INTENT_STANDARD:
+            raise ValueError("canonical standard/intent document changed")
+        path(VISUAL_STANDARD)
+        path(INTENT_STANDARD)
+        anchors = data.get("anchors")
+        if not isinstance(anchors, list) or len(anchors) != 3 or any(not isinstance(a, dict) for a in anchors):
+            raise ValueError("expected three scoped anchors")
+        if {a.get("id") for a in anchors} != {"character", "fight", "map-framing"}:
+            raise ValueError("character, fight and map-framing anchors are required")
+        decisions = {d["id"]: d for d in parse_decision_log(path("docs/art/decision-log.md").read_text())}
+        for anchor in anchors:
+            decision = decisions.get(anchor.get("decision"), {})
+            if decision.get("origin") != "USER" or decision.get("status") not in {"anchor", "in build"}:
+                raise ValueError(f"{anchor['id']}: no current USER approval")
+            if not isinstance(anchor.get("scope"), str) or not anchor["scope"].strip():
+                raise ValueError(f"{anchor['id']}: missing approval scope")
+            if anchor.get("path") != f"design/style/{anchor['id']}.png":
+                raise ValueError(f"{anchor['id']}: non-canonical anchor path")
+            for key in ("path", "source"):
+                digest = hashlib.sha256(path(anchor.get(key)).read_bytes()).hexdigest()
+                if digest != anchor.get("sha256"):
+                    raise ValueError(f"{anchor['id']}: {key} hash differs from approved reference")
+            if not re.search(r"^prompt:\s*\S", path(anchor.get("prompt")).read_text(), re.MULTILINE | re.IGNORECASE):
+                raise ValueError(f"{anchor['id']}: exact prompt sidecar missing prompt")
+    except (OSError, ValueError, TypeError) as exc:
+        breaches.append(f"T-ART-06 {exc}")
+    for consumer in VISUAL_CONSUMERS:
+        doc = root / consumer
+        if not doc.is_file() or any(name not in doc.read_text(encoding="utf-8") for name in (VISUAL_STANDARD, INTENT_STANDARD)):
+            breaches.append(f"T-ART-07 {consumer}: missing current visual/intent authority pointer")
+    return breaches
+
+
 CHECKS = (
     check_concept_sidecars,
     check_blender_scripts,
     check_decision_log,
     check_reviews,
     check_no_blend_files,
+    check_approved_visuals,
 )
 
 

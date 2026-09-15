@@ -3389,7 +3389,10 @@
         "pl-notification-scoping",
         "in-projection",
         "in-scoring-version",
-        "pl-dev-auth"
+        "pl-dev-auth",
+        "in-missed-workout-recovery",
+        "in-unopened-drop-replay",
+        "en-workout-only-xp"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3411,7 +3414,15 @@
         "en-watch",
         "sh-connection",
         "sh-brand-icon",
-        "pl-privacy"
+        "pl-privacy",
+        "pl-workout-slice-release",
+        "pl-watch-visual-device-acceptance",
+        "nt-level-up-feedback",
+        "pl-kinetics-device-release",
+        "pl-phone-feedback-release",
+        "sh-inventory-notifications-release",
+        "sh-watch-honeycomb-text-fit",
+        "sh-complication-art"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3435,7 +3446,8 @@
         "qa-world-suite",
         "qa-art-validator",
         "qa-character-suites",
-        "qa-full-game-roadmap"
+        "qa-full-game-roadmap",
+        "qa-pr49-record-preservation"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3468,7 +3480,13 @@
         "in-scoring-version",
         "in-strength-term",
         "nt-rollback",
-        "pr-cardio-attribution"
+        "pr-cardio-attribution",
+        "pr-equipment-xp-plan",
+        "pl-equipment-progression-release",
+        "pr-personal-record-bonus",
+        "pr-kinetics-conversion-contract",
+        "pr-timed-holds",
+        "pr-cardio-heart-rate-reserve"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3508,7 +3526,10 @@
         "fi-stage-motion",
         "qa-workout-to-world",
         "qa-session-recovery",
-        "qa-economy-balance"
+        "qa-economy-balance",
+        "sh-unified-phone-app",
+        "ch-kinetics-pouch-lore",
+        "sh-fitness-wiki-native"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3540,7 +3561,11 @@
         "it-charged-items",
         "it-drop-reroll",
         "it-scroll-rules",
-        "it-movement-table"
+        "it-movement-table",
+        "fi-progression-loot-sources",
+        "it-random-events-health",
+        "it-random-events-ui",
+        "it-roadwarden-native-acceptance"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3562,7 +3587,16 @@
         "en-polish",
         "sh-prologue",
         "in-backfill",
-        "sh-watch-live-cardio"
+        "sh-watch-live-cardio",
+        "sh-watch-workout-style",
+        "sh-watch-character-home",
+        "sh-watch-equipment-art",
+        "sh-watch-clue-card",
+        "sh-watch-recovery-summary",
+        "sh-watch-activity-trends",
+        "sh-watch-next-unlock",
+        "sh-watch-inventory-grid",
+        "sh-complication-skill-picker"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5221,7 +5255,8 @@
         "docs/operations/2026-09-10-device-updater-receipt.json",
         "docs/operations/2026-09-10-device-updater-verification.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-10",
+      "releaseExemption": "Owner-only device installation tooling; release and physical-device acceptance are tracked separately by pl-watch-visual-device-acceptance."
     },
     {
       "id": "pl-device-updater-layout",
@@ -5237,7 +5272,8 @@
         "AGENTS.md",
         "docs/operations/app-updates.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-10",
+      "releaseExemption": "Owner-only updater layout, not a distributed game capability."
     },
     {
       "id": "pl-device-updater-root-command",
@@ -5253,7 +5289,8 @@
         "docs/operations/2026-09-10-device-updater-verification.md",
         "https://github.com/OlliePage/ironroad/pull/68"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-10",
+      "releaseExemption": "Owner-only updater entrypoint, not a distributed game capability."
     },
     {
       "id": "pl-kinetics-device-release",
@@ -5304,7 +5341,8 @@
         "docs/operations/2026-09-13-updater-terminal-progress.md",
         "scripts/tests/test_update_apps.py"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Owner-only updater terminal behaviour, not a distributed game capability."
     },
     {
       "id": "pl-device-updater-readable",
@@ -5320,7 +5358,8 @@
         "docs/operations/2026-09-13-updater-readable-logs.md",
         "scripts/tests/test_update_apps.py"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Owner-only updater output formatting, not a distributed game capability."
     },
     {
       "id": "sh-phone-progression-items",
@@ -5364,7 +5403,8 @@
         "design/concepts/kinetics/README.md"
       ],
       "updated": "2026-09-10",
-      "branch": "codex/kinetics-forge-concept"
+      "branch": "codex/kinetics-forge-concept",
+      "releaseExemption": "Review concept only; shipped forging is covered by pr-kinetics-workout-release and pl-kinetics-device-release."
     },
     {
       "id": "pr-personal-record-bonus",
@@ -5513,7 +5553,8 @@
         "design/concepts/coin-pouch/review.html",
         "docs/product/2026-09-13-inventory-notifications.md"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Historical inventory artwork review; native delivery is covered by sh-inventory-notifications-release."
     },
     {
       "id": "sh-inventory-notifications-review",
@@ -5666,7 +5707,8 @@
         "docs/operations/2026-09-13-watch-update-reliability.md",
         "https://github.com/OlliePage/ironroad/pull/83"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Owner-only device selection controls; game complication release is tracked separately."
     },
     {
       "id": "pl-watch-complication-release",
@@ -5700,7 +5742,8 @@
         "https://github.com/OlliePage/ironroad/pull/90",
         "scripts/tests/test_relocate_workspace.py"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Local owner workspace migration; storage policy remains binding, but this is not a distributed game release capability."
     },
     {
       "id": "pl-legacy-deployment-retirement",
@@ -5714,7 +5757,8 @@
         "docs/operations/2026-09-13-legacy-deployment-retirement.md",
         "https://github.com/OlliePage/ironroad/pull/91"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-13",
+      "releaseExemption": "Historical retirement of the obsolete owner deployment; current production readiness is tracked by go-server-current."
     },
     {
       "id": "it-random-events",

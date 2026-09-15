@@ -1,5 +1,12 @@
 # Ironroad — handover
 
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
 Paste this, or point Claude at it: *"Read HANDOVER.md, docs/lessons-learned.md
 and ironroad-app-spec.md, then continue."*
 

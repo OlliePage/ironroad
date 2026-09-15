@@ -1,3 +1,7 @@
+origin: generated
+source: design/concepts/navigation/2026-09-08-tab-panels.md
+prompt-status: unavailable; the committed sidecar contained the text below instead of the original prompt. The unchanged image has an explicitly approved hash-pinned historical exception in design/style/historical-prompt-exceptions.json; no prompt has been reconstructed.
+
 Generated with the built-in imagegen tool.
 
 undefined

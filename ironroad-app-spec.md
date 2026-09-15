@@ -1,5 +1,12 @@
 # Ironroad — spec
 
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
 An iOS + watchOS app that turns logged training into RuneScape-style skill levels.
 
 **Serves one person today, and friends are decided (decision 26).** A second
@@ -22,6 +29,7 @@ binding merely by appearing in this table:
 
 | Document | Extends |
 |---|---|
+| `docs/product/2026-09-08-intent-only-combat.md` | **Binding.** Amends decision 36: no predicted enemy damage, actual splats after resolution, true Max Hit in the bestiary; no RNG or balance change. |
 | `docs/product/2026-09-10-kinetics-forging.md` | Accepted next-version rate: **4,000 eligible workout XP per Kinetic**, pooled across skills, skill XP retained and remainder carried forward. Fixed over progression; earning and forging join the tighter workout loop. Supersedes illustrative forge rates and older conversion proposals for this design; runtime implementation remains pending. |
 | `docs/product/2026-09-10-equipment-led-progression-and-loot.md` | Accepted next-version direction: lower early XP, substantial equipment-led growth, real random workout loot with gear feedback, skill equip requirements, no guaranteed pets/upgrades, and later fight/boss loot. Explicitly supersedes the conflicting portions of decisions 27/32 and the small-boost/pre-gear-only/guaranteed-drop passages. Numerical tuning and runtime changes are not shipped; registered v1/v2 and existing progress are preserved. |
 | `docs/product/2026-09-10-personal-record-xp-bonus.md` | Requested personal-best XP bump, supported Hevy API investigation and proposed detection/bonus work. Public API has no documented PR marker; local computation needs an independent history baseline. Amount, metric contract and implementation remain open. |

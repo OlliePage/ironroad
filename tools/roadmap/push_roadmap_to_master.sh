@@ -12,6 +12,13 @@
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+export PYTHONDONTWRITEBYTECODE=1
+work=$(python3 "$script_dir/storage.py" create)
+previous_tmpdir=${TMPDIR:-}
+export TMPDIR="$work"
+cleanup() { git -C "$root" worktree remove --force "$work" 2>/dev/null || true; rm -rf "$work"; }
+trap cleanup EXIT
 summary=${1:-"Roadmap update"}
 paths=(docs/roadmap/tech-tree.json docs/roadmap/index.html docs/roadmap/tech-tree.html)
 
@@ -24,10 +31,12 @@ python3 "$root/tools/roadmap/build_tech_tree.py" --check >/dev/null
 
 git -C "$root" fetch -q origin master
 branch=$(git -C "$root" rev-parse --abbrev-ref HEAD)
-work=$(mktemp -d)
-cleanup() { git -C "$root" worktree remove --force "$work" 2>/dev/null || true; rm -rf "$work"; }
-trap cleanup EXIT
-git -C "$root" worktree add -q --detach "$work" origin/master
+# Populate only roadmap inputs/outputs, never an entire project copy.
+git -C "$root" worktree add -q --no-checkout --detach "$work" origin/master
+git -C "$work" sparse-checkout set --no-cone \
+  /docs/roadmap/tech-tree.json /docs/roadmap/tech-tree.template.html \
+  /docs/roadmap/index.html /docs/roadmap/tech-tree.html /tools/roadmap/build_tech_tree.py
+git -C "$work" checkout -q --detach origin/master
 
 python3 "$root/tools/roadmap/merge_graph.py" --root "$root" --branch "$branch" \
   --out "$work/docs/roadmap/tech-tree.json"
@@ -46,4 +55,5 @@ else
 fi
 cleanup
 trap - EXIT
+export TMPDIR="$previous_tmpdir"
 bash "$root/tools/roadmap/publish_pages.sh"

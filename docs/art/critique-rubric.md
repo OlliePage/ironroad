@@ -1,5 +1,19 @@
 # Ironroad art critique rubric
 
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
+For current live art, score at the map/fight/equipment presentation profiles
+in the visual standard, not only the old sprite profiles below. Fight shade
+bands/flat key are intentional; world material depth is intentional. Judge
+each against its own anchor. A character must read as the same body and kit
+across views. Review motion separately against VS-01–08 with captured video;
+a still-image score does not pass motion, spending or performance acceptance.
+
 Art pipeline contract §2.5. The rubric for an asset's class is fixed before
 the change is made. A critic session is given this file and the in-game
 renders only, is not told which render is newer, and scores every attribute
@@ -97,3 +111,19 @@ Give the critic session exactly this, and nothing about the history:
 > sentence of evidence per score that names what in the image earned it.
 > Write the sheet to `critique.md` in the format the rubric gives. Do not
 > guess which set is newer and do not favour either.
+
+## UI shell
+
+For native frames and backgrounds only. Inspect captured device-scale output;
+this does not assess terrain, character anatomy or icon acceptance. Score
+0–10 using the same anchors as the existing review; preserve scoped omissions.
+
+| # | Attribute | Inspect |
+|---|---|---|
+| 1 | Style consistency | Matches the selected shell direction |
+| 2 | Palette and value | Readable, coherent palette and values |
+| 3 | Device-scale detail | Detail survives the device viewport |
+| 4 | Lighting consistency | Consistent shading across the frame |
+| 5 | Edges/seams/integration | Rails align without gaps or protrusions |
+| 6 | Consistent game identity | Frame and app artwork belong together |
+| 7 | UI legibility | Labels and controls remain readable |
