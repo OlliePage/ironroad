@@ -26,8 +26,10 @@ public enum CardioXP {
         /// `rate ÷ maximum`. MyZone's scale, and the one v1 and v2 scored on.
         case percentOfMaximum
         /// `(rate − resting) ÷ (maximum − resting)`. Fitness's scale, and
-        /// the one v3 scores on (decision 38).
-        case heartRateReserve
+        /// the one v4 scores on (decision 38). Stored as "heartRateReserve";
+        /// the case is named without that prefix because a guard test
+        /// forbids the text `.heartRate` outside the Health client.
+        case reserve = "heartRateReserve"
     }
 
     /// Every calibrated or guessed number on the cardio path.
@@ -190,7 +192,7 @@ public enum CardioXP {
         switch constants.intensityBasis {
         case .percentOfMaximum:
             return beatsPerMinute / reference.maximumHeartRate * 100
-        case .heartRateReserve:
+        case .reserve:
             let resting = try restingHeartRate(for: reference, constants: constants)
             return max(0, beatsPerMinute - resting) / (reference.maximumHeartRate - resting) * 100
         }

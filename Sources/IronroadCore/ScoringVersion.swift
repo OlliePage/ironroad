@@ -137,7 +137,7 @@ public struct ScoringVersion: Sendable, Equatable {
         cardio: CardioXP.Constants(
             mepScale: 50,
             prayerXPPerMinute: 136,
-            intensityBasis: .heartRateReserve,
+            intensityBasis: .reserve,
             bandLowerBoundsPercent: [30, 60, 70, 80, 90],
             pointsPerMinuteByBand: [2, 3, 4, 5, 6],
             conditioningFromBand: 2

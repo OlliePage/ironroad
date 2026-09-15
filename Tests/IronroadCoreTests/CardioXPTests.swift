@@ -289,7 +289,7 @@ struct CardioSessionXPTests {
 
 @Suite("The reserve scale")
 struct HeartRateReserveScaleTests {
-    private let reserve = CardioXP.Constants(intensityBasis: .heartRateReserve)
+    private let reserve = CardioXP.Constants(intensityBasis: .reserve)
 
     @Test("The same heart rate reads lower on reserve than on percent of maximum")
     func reserveReadsLower() throws {
@@ -375,7 +375,7 @@ struct VersionFourBandTableTests {
 
     @Test("The table is heart-rate reserve, 30/60/70/80/90, paying 2/3/4/5/6")
     func theTable() {
-        #expect(v4.intensityBasis == .heartRateReserve)
+        #expect(v4.intensityBasis == .reserve)
         #expect(v4.bandLowerBoundsPercent == [30, 60, 70, 80, 90])
         #expect(v4.pointsPerMinuteByBand == [2, 3, 4, 5, 6])
         #expect(v4.conditioningFromBand == 2)
@@ -481,7 +481,7 @@ struct VersionFourBandTableTests {
         #expect(abs(v2.xp - 1_517.5) < 0.01)
         #expect(abs(restingFifty.xp - 1_517.5) < 0.01)
         #expect(abs(restingSixty.xp - 1_011.67) < 0.01)
-        #expect(restingFifty.basis == .heartRateReserve)
+        #expect(restingFifty.basis == .reserve)
         #expect(v2.basis == .percentOfMaximum)
     }
 }

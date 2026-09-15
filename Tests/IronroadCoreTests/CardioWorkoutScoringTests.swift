@@ -237,7 +237,7 @@ struct CardioWorkoutReserveScaleTests {
         )
         #expect(fit.skill == .conditioning)
         #expect(abs(fit.award.xp - 1_517.5) < 0.01)
-        #expect(fit.award.basis == .heartRateReserve)
+        #expect(fit.award.basis == .reserve)
         #expect(fit.restingHeartRate == 50)
         #expect(fit.medianIntensityPercent.map { abs($0 - 61.43) < 0.01 } == true)
         let bands = try #require(fit.bandMinutes)

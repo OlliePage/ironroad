@@ -401,8 +401,8 @@ public enum CardioWorkoutScoring {
                 activityKind: workout.activity.activityKind,
                 constants: version.cardio
             )
-            resting = version.cardio.intensityBasis == .heartRateReserve
-                ? try CardioXP.restingHeartRate(for: reference, constants: version.cardio)
+            resting = try version.cardio.intensityBasis == .reserve
+                ? CardioXP.restingHeartRate(for: reference, constants: version.cardio)
                 : nil
         case .metMinutes:
             median = nil

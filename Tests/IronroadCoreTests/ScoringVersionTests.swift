@@ -102,7 +102,7 @@ struct ScoringVersionTests {
 
         // Decision 38: the scale and the table change; the rate per point,
         // the prayer rate and every other cardio constant are v3's.
-        #expect(v4.cardio.intensityBasis == .heartRateReserve)
+        #expect(v4.cardio.intensityBasis == .reserve)
         #expect(v4.cardio.bandLowerBoundsPercent == [30, 60, 70, 80, 90])
         #expect(v4.cardio.pointsPerMinuteByBand == [2, 3, 4, 5, 6])
         #expect(v4.cardio.conditioningFromBand == 2)
@@ -112,7 +112,7 @@ struct ScoringVersionTests {
         #expect(v4.cardio.xpPerMETMinute == v3.cardio.xpPerMETMinute)
         #expect(v4.cardio.assumedRestingHeartRate == 60)
         var v3CardioOnReserve = v3.cardio
-        v3CardioOnReserve.intensityBasis = .heartRateReserve
+        v3CardioOnReserve.intensityBasis = .reserve
         v3CardioOnReserve.bandLowerBoundsPercent = [30, 60, 70, 80, 90]
         v3CardioOnReserve.pointsPerMinuteByBand = [2, 3, 4, 5, 6]
         v3CardioOnReserve.conditioningFromBand = 2

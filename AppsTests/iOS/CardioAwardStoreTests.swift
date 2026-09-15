@@ -18,6 +18,11 @@ private final class FakeCardioHealth: CardioHealthReading {
     var reread: [RecordedCardioWorkout] = []
     var maximum: Double? = 190
     var age: Double? = 35
+    /// Health's fortnight median resting rate. Fifty, a fit adult's, so
+    /// that 136 bpm against 190 sits in band two on reserve (61 per cent)
+    /// rather than on the 60 per cent boundary a resting rate of 55 gives.
+    var resting: Double? = 50
+    var restingReads = 0
 
     func requestReadAuthorization() async throws { authorizationRequests += 1 }
     func startObserving() async {}
@@ -42,6 +47,10 @@ private final class FakeCardioHealth: CardioHealthReading {
 
     func maximumHeartRate(inYearEnding end: Date) async throws -> Double? { maximum }
     func ageInYears(at date: Date) throws -> Double? { age }
+    func restingHeartRate(inDaysEnding end: Date, days: Int) async throws -> Double? {
+        restingReads += 1
+        return resting
+    }
 }
 
 /// Records every body the store posts, and can fail the next post.
@@ -277,7 +286,8 @@ struct CardioAwardStoreTests {
     func manualMaximumTakesPrecedence() async throws {
         let harness = Harness()
         defer { harness.tearDown() }
-        // Health's figure, 205, puts 136 bpm at 66%: band two, endurance.
+        // Health's figure, 205, with a resting rate of 50, puts 136 bpm at
+        // 55 per cent of reserve: band one, two points a minute, endurance.
         harness.health.maximum = 205
         harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
         await harness.store.start()
@@ -290,8 +300,9 @@ struct CardioAwardStoreTests {
         #expect(first.skill == .endurance)
         #expect(first.xp == 3_000)
 
-        // Set by hand to 190: the same effort is 71.6%, band three,
-        // conditioning, and the working is shown.
+        // Set by hand to 190: the same effort is 61 per cent of reserve,
+        // band two, three points a minute, conditioning, and the working is
+        // shown with the scale it was measured on.
         await harness.store.setMaximumHeartRateOverride(190)
         #expect(harness.store.maximumHeartRate == 190)
         #expect(harness.store.maximumHeartRateSource == .manual)
@@ -309,7 +320,9 @@ struct CardioAwardStoreTests {
         #expect(last.points.map { abs($0 - 90) < 0.001 } == true)
         #expect(last.maximumHeartRate == 190)
         #expect(last.scoredMinutes.map { abs($0 - 30) < 0.001 } == true)
-        #expect(last.bandMinutes.map { abs($0.band3 - 30) < 0.001 } == true)
+        #expect(last.bandMinutes.map { abs($0.band2 - 30) < 0.001 } == true)
+        #expect(last.intensityBasis == .reserve)
+        #expect(last.restingHeartRate == 50)
 
         // Out of range is refused and changes nothing.
         await harness.store.setMaximumHeartRateOverride(50)
@@ -320,6 +333,68 @@ struct CardioAwardStoreTests {
         await harness.store.setMaximumHeartRateOverride(nil)
         #expect(harness.store.maximumHeartRate == 205)
         #expect(harness.store.maximumHeartRateSource == .recordedWorkouts)
+    }
+
+    @Test("The resting rate comes from Health, can be set by hand, and is assumed when Health has none")
+    func restingHeartRateFromHealthByHandAndAssumed() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        // Health's fortnight median, 50, against a 190 maximum: 136 bpm is
+        // 61 per cent of reserve, band two, three points a minute, 4,500 XP
+        // to conditioning, and the award carries the figure it used.
+        #expect(harness.store.restingHeartRate == 50)
+        #expect(harness.store.restingHeartRateSource == .health)
+        #expect(harness.health.restingReads == 1)
+        let first = try APIJSONCoding.decode(
+            DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
+        )
+        #expect(first.skill == .conditioning)
+        #expect(first.xp == 4_500)
+        let recorded = try #require(harness.store.lastRecordedAward)
+        #expect(recorded.restingHeartRate == 50)
+        #expect(recorded.intensityBasis == .reserve)
+
+        // Set by hand to 70: the same effort is 55 per cent of reserve,
+        // band one, two points a minute, 3,000 XP to endurance.
+        await harness.store.setRestingHeartRateOverride(70)
+        #expect(harness.store.restingHeartRate == 70)
+        #expect(harness.store.restingHeartRateSource == .manual)
+        harness.health.queued = [ride(
+            id: "1c9e3b60-2a7f-4d3e-9b8c-5f2a1e7d4c30",
+            endingAt: harness.clock.now.addingTimeInterval(-300), beatsPerMinute: 136
+        )]
+        await harness.store.refresh()
+        let second = try APIJSONCoding.decode(
+            DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
+        )
+        #expect(second.skill == .endurance)
+        #expect(second.xp == 3_000)
+        #expect(harness.store.lastRecordedAward?.restingHeartRate == 70)
+
+        // Out of range is refused and changes nothing.
+        await harness.store.setRestingHeartRateOverride(20)
+        #expect(harness.store.restingHeartRate == 70)
+        #expect(harness.store.errorMessage?.contains("between 30 and 100") == true)
+
+        // Lifting the override returns to Health's figure at once.
+        await harness.store.setRestingHeartRateOverride(nil)
+        #expect(harness.store.restingHeartRate == 50)
+        #expect(harness.store.restingHeartRateSource == .health)
+
+        // With nothing in Health the version's assumed 60 is used, and the
+        // page says it is assumed rather than showing a figure as Health's.
+        let bare = Harness()
+        defer { bare.tearDown() }
+        bare.health.resting = nil
+        bare.health.queued = [ride(endingAt: bare.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
+        await bare.store.start()
+        await bare.store.setEnabled(true)
+        #expect(bare.store.restingHeartRate == ScoringVersion.current.cardio.assumedRestingHeartRate)
+        #expect(bare.store.restingHeartRateSource == .assumed)
+        #expect(bare.store.lastRecordedAward?.restingHeartRate == 60)
     }
 
     @Test("Turning the connection off forgets waiting workouts and keeps recorded ones")
@@ -368,8 +443,9 @@ struct HealthKitWorkoutClientTests {
     func noUnscopedHeartRateQueryExists() throws {
         // Decision 16's guard: ambient heart rate never scores. The only
         // file allowed to name the heart-rate type is the workout client,
-        // whose sample query is bounded by one workout's interval and whose
-        // other use is a single-number statistics query.
+        // whose sample query is bounded by one workout's interval. The
+        // resting-rate read lives there too: a daily summary figure that is
+        // an input to the scale, never a minute that scores.
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()   // iOS
             .deletingLastPathComponent()   // AppsTests
