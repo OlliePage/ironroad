@@ -5729,9 +5729,10 @@
       "evidence": [
         "Sources/IronroadCore/RandomEvents.swift",
         "Tests/IronroadCoreTests/RandomEventsTests.swift",
-        "docs/product/2026-09-14-random-events.md"
+        "docs/product/2026-09-14-random-events.md",
+        "https://github.com/OlliePage/ironroad/pull/93"
       ],
-      "updated": "2026-09-14",
+      "updated": "2026-09-15",
       "branch": "claude/friendly-cray-l2x0um"
     },
     {
@@ -5786,16 +5787,19 @@
       "id": "it-roadwarden-native",
       "area": "items",
       "title": "Roadwarden native encounter",
-      "status": "active",
+      "status": "paused",
       "size": "L",
       "summary": "Roadwarden phone encounter using supplied art, automatic on-device outing judging, durable proof and inventory rewards, resumable presentation and native acceptance evidence.",
-      "session": "codex/roadwarden-native — Implement supplied Roadwarden vertical slice with live capability gating",
       "depends": [
         "it-random-events",
         "pr-cardio"
       ],
-      "evidence": [],
-      "updated": "2026-09-15"
+      "evidence": [
+        "docs/operations/2026-09-15-roadwarden-native.md"
+      ],
+      "updated": "2026-09-15",
+      "branch": "Codex/roadwarden-native",
+      "pauseReason": "Gated encounter, Health proof recovery and Bag rewards implemented; 2214 portable tests and native SDK source typecheck pass. Complete iOS platform setup, native recording, animation rig and asset qualification before activation."
     },
     {
       "id": "qa-presentation-test-waits",
