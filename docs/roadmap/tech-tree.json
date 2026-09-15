@@ -4840,15 +4840,18 @@
       "id": "qa-presentation-test-waits",
       "area": "quality",
       "title": "Presentation tests wait for the frame",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "The iPhone presentation tests read the hosted view's OCR text after a fixed sleep. On a cold simulator the first frame and the 220 ms inbox animation outrun the sleep and testCorrectionOnlyInboxRendersItsCanonicalRow fails on an empty string (seen 2026-09-14, iPhone 17 Pro). WorkoutViewHost gains a condition-based wait that polls the render until the expected text appears or a five-second deadline passes; the correction presentation tests use it instead of sleeping.",
-      "session": "claude/fervent-kalam-8b751b — replacing the fixed sleeps in PhoneCorrectionPresentationTests with a polling wait on WorkoutViewHost",
+      "summary": "The iPhone presentation tests read the hosted view's OCR text after a fixed sleep. On a cold simulator the first frame and the 220 ms inbox animation outran the sleep and testCorrectionOnlyInboxRendersItsCanonicalRow failed on an empty string (2026-09-14, iPhone 17 Pro). WorkoutViewHost.renderedText(test:name:timeout:until:) polls the render until the expected text appears or five seconds pass and returns what it saw, and the correction tests use it; the two acknowledgement checks poll the test server instead of trusting the sleep. Five iterations of the suite passed on the iPhone 17 Pro simulator (20 tests, 0 failures). The same build found that PR #95's guard in CardioAwardPersistence.validated() used a trailing closure in a guard condition, which Swift 6.3 rejects; parenthesised here so master's iPhone target compiles again.",
       "depends": [
         "qa-swift-suite"
       ],
-      "evidence": [],
-      "updated": "2026-09-15"
+      "evidence": [
+        "AppsTests/iOS/PhoneCorrectionPresentationTests.swift",
+        "AppsTests/iOS/PhoneWorkoutPresentationTests.swift"
+      ],
+      "updated": "2026-09-15",
+      "branch": "claude/fervent-kalam-8b751b"
     },
     {
       "id": "ch-body-uv-seams",
