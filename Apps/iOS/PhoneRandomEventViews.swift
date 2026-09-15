@@ -48,14 +48,16 @@ struct PhoneRandomEventBoard: View {
     var stage: RandomEventPresentationStage = .board
     var artwork = RandomEventArtwork()
     var continueAction: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var reduceMotionOverride: Bool? = nil
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
     @State private var stampLanded = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 if let notice {
-                    RandomEventRoadScene(artwork: artwork, portrait: true)
+                    RandomEventRoadScene(artwork: artwork, portrait: true, reduceMotionOverride: reduceMotionOverride)
                         .frame(height: 205)
                     noticePaper(notice)
                 } else {
@@ -161,7 +163,9 @@ struct PhoneRandomEventEncounter: View {
     var artwork = RandomEventArtwork()
     var advance: () -> Void
     var skip: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var reduceMotionOverride: Bool? = nil
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
     @Environment(\.scenePhase) private var scenePhase
     @State private var moved = false
     @AccessibilityFocusState private var headingFocused: Bool
@@ -185,13 +189,15 @@ struct PhoneRandomEventEncounter: View {
                     .accessibilityIdentifier("event.skip")
             }.foregroundStyle(IronroadStyle.cream).padding(.horizontal, 20)
             if stage == .stamp || stage == .board || (!notice.verified && !isScene) {
-                PhoneRandomEventBoard(notice: notice, stage: stage, artwork: artwork, continueAction: advance)
+                PhoneRandomEventBoard(notice: notice, stage: stage, artwork: artwork,
+                    continueAction: advance, reduceMotionOverride: reduceMotionOverride)
             } else {
                 ScrollView {
                     VStack(spacing: 18) {
                         if isScene {
                             RandomEventRoadScene(artwork: artwork, portrait: false,
-                                                farewell: stage == .farewell, arrived: moved)
+                                                farewell: stage == .farewell, arrived: moved,
+                                                reduceMotionOverride: reduceMotionOverride)
                                 .frame(height: 350)
                             EventParchment {
                                 heading
@@ -283,7 +289,9 @@ struct RandomEventRoadScene: View {
     var portrait: Bool
     var farewell = false
     var arrived = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var reduceMotionOverride: Bool? = nil
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .top) {

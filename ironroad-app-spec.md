@@ -63,7 +63,7 @@ make the server silently disagree with the source attribution.
 
 Attribution comes from the Hevy exercise template's muscle group fields. Primary muscle gets 100% of the set's XP; secondary gets 33%. A set can therefore feed two skills.
 
-**Cardio (2):** endurance (steady state) and conditioning (high intensity). Both fed from HealthKit heart rate samples rather than distance, so rowing, running, and bike all count on the same terms. Split by session: if median HR sits below zone 3, it's endurance; above, conditioning. Walks and hikes are endurance by definition regardless of what their heart rate does. A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
+**Cardio (2):** endurance (steady state) and conditioning (high intensity). Both fed from HealthKit heart rate samples rather than distance, so rowing, running, and bike all count on the same terms. Split by session: the duration-weighted median below the version's conditioning band credits endurance; at or above it credits conditioning (band 3 on percentage of maximum under v1–v3; band 2 on reserve under v4). Walks and hikes are endurance by definition regardless of what their heart rate does. A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
 
 **Flexibility (1):** yoga, mobility, stretching and cool-down workouts from Health. Scored on minutes.
 
@@ -175,7 +175,7 @@ Under version 4 (decision 38) the scale is heart-rate reserve, `(HR − resting)
 | 4 | 80–89 | 5 | yellow to red, 4 |
 | 5 | 90+ | 6 | red, 4 |
 
-Fractional minutes pay their fraction (MyZone credits whole minutes only). The table is the base Ollie asked to tune from, not a settled calibration; the open tuning points are listed under decision 38.
+Fractional minutes pay their fraction (MyZone credits whole minutes only). Decisions 38 and 39 settle this version's table, rate and level multiplier; future tuning requires another version.
 
 Max HR: the highest rate *held* for thirty seconds inside a workout recorded in HealthKit over the trailing 12 months (pr-cardio-maximum-heart-rate), not a single spike and not `220 − age`. Fall back to the age formula only if there's no data; a hand-set figure in Settings comes first. Resting HR, for the reserve scale: the median of Health's daily figures over the trailing fortnight; a hand-set figure first; an assumed 60 when Health has none, written beside the award so the assumption is visible.
 

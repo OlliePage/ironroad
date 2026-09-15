@@ -2,6 +2,8 @@ import Foundation
 import HealthKit
 import IronroadCore
 import Testing
+import SwiftUI
+import XCTest
 @testable import Ironroad
 
 private let workoutID = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
@@ -23,6 +25,7 @@ private final class FakeCardioHealth: CardioHealthReading {
     /// rather than on the 60 per cent boundary a resting rate of 55 gives.
     var resting: Double? = 50
     var restingReads = 0
+    var restingReadError: (any Error)?
 
     func requestReadAuthorization() async throws { authorizationRequests += 1 }
     func startObserving() async {}
@@ -49,6 +52,7 @@ private final class FakeCardioHealth: CardioHealthReading {
     func ageInYears(at date: Date) throws -> Double? { age }
     func restingHeartRate(inDaysEnding end: Date, days: Int) async throws -> Double? {
         restingReads += 1
+        if let restingReadError { throw restingReadError }
         return resting
     }
 }
@@ -400,6 +404,52 @@ struct CardioAwardStoreTests {
         #expect(bare.store.lastRecordedAward?.restingHeartRate == 60)
     }
 
+    @Test("Removing a manual resting rate cannot reuse it when Health is temporarily unreadable")
+    func removingRestingOverrideDuringHealthFailure() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        await harness.store.setRestingHeartRateOverride(70)
+        harness.health.restingReadError = NSError(domain: "HealthKitTest", code: 1)
+
+        await harness.store.setRestingHeartRateOverride(nil)
+        #expect(harness.store.restingHeartRate == 60)
+        #expect(harness.store.restingHeartRateSource == .assumed)
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-300), beatsPerMinute: 140)]
+        await harness.store.refresh()
+        let request = try APIJSONCoding.decode(
+            DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
+        )
+        // Rest 60 places 140 bpm in band two; the removed 70 would put it
+        // in band one and silently credit a different skill and amount.
+        #expect(request.skill == .conditioning)
+        #expect(request.xp == 3_150)
+        #expect(harness.store.lastRecordedAward?.restingHeartRate == 60)
+    }
+
+    @Test("A temporarily unreadable Health resting rate retains the last observed value")
+    func healthRestingCacheSurvivesReadFailure() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.store.restingHeartRate == 50)
+        harness.clock.advance(hours: 25)
+        harness.health.restingReadError = NSError(domain: "HealthKitTest", code: 1)
+        harness.health.queued = [ride(
+            id: "1c9e3b60-2a7f-4d3e-9b8c-5f2a1e7d4c30",
+            endingAt: harness.clock.now.addingTimeInterval(-300), beatsPerMinute: 136
+        )]
+        await harness.store.refresh()
+        #expect(harness.health.restingReads == 2)
+        #expect(harness.store.restingHeartRate == 50)
+        #expect(harness.store.restingHeartRateSource == .health)
+        #expect(harness.store.lastRecordedAward?.restingHeartRate == 50)
+        #expect(harness.store.lastRecordedAward?.skill == .conditioning)
+    }
+
     @Test("Turning the connection off forgets waiting workouts and keeps recorded ones")
     func disablingKeepsRecordedHistory() async throws {
         let harness = Harness()
@@ -548,5 +598,46 @@ struct CardioAwardMedianCompatibilityTests {
                 #expect(try JSONDecoder().decode(CardioAwardRecordedSummary.self, from: withoutMedian).medianIntensityPercent == nil)
             }
         }
+    }
+}
+
+@MainActor
+final class CardioSettingsPresentationTests: XCTestCase {
+    func testRestingRateSourcesAndRecordedReserveWorkingRender() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        let host = try WorkoutViewHost(PhoneSettingsPage(title: "Workouts from Health", identifier: "cardio-test") {
+            SettingsCardioSection(store: harness.store)
+        }.preferredColorScheme(.dark))
+        defer { host.close() }
+
+        let health = try await host.renderedText(test: self, name: "cardio-health-resting") {
+            $0.contains("resting heart rate") && $0.contains("50 bpm")
+        }
+        XCTAssertTrue(health.contains("50 bpm"), health)
+        XCTAssertTrue(health.contains("fortnight"), health)
+        XCTAssertTrue(health.contains("base xp"), health)
+
+        await harness.store.setRestingHeartRateOverride(70)
+        let manual = try await host.renderedText(test: self, name: "cardio-manual-resting") {
+            $0.contains("70 bpm") && $0.contains("set by you")
+        }
+        XCTAssertTrue(manual.contains("70 bpm") && manual.contains("set by you"), manual)
+
+        harness.health.restingReadError = NSError(domain: "HealthKitTest", code: 1)
+        await harness.store.setRestingHeartRateOverride(nil)
+        let assumed = try await host.renderedText(test: self, name: "cardio-assumed-resting") {
+            $0.contains("60 bpm") && $0.contains("assumed")
+        }
+        XCTAssertTrue(assumed.contains("60 bpm") && assumed.contains("assumed"), assumed)
+        try host.scrollMainContentToBottom()
+        let working = try await host.renderedText(test: self, name: "cardio-recorded-reserve-working") {
+            $0.contains("61% of reserve")
+        }
+        XCTAssertTrue(working.contains("61% of reserve"), working)
+        XCTAssertTrue(working.contains("rest 50, max 190"), working)
     }
 }

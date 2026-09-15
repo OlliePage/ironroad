@@ -590,7 +590,7 @@ private struct SettingsEnergySection: View {
     }
 }
 
-private struct SettingsCardioSection: View {
+struct SettingsCardioSection: View {
     @ObservedObject var store: CardioAwardStore
     @Environment(\.openURL) private var openURL
     /// A maximum typed but not yet applied. Applied only by "Use", so a
@@ -681,7 +681,7 @@ private struct SettingsCardioSection: View {
                 }
                 if let last = store.lastRecordedAward {
                     LabeledContent("Last recorded") {
-                        Text("\(last.skill.displayName) +\(Self.xp(last.xp)) XP")
+                        Text("\(last.skill.displayName) +\(Self.xp(last.xp)) base XP")
                             .foregroundStyle(IronroadStyle.cream)
                     }
                     .accessibilityIdentifier("phone.settings.cardio.last")

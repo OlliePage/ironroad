@@ -29,6 +29,14 @@ from the global storage policy. This replaces the earlier instruction to
 create worktrees in the internal `.claude/worktrees/` directory. Existing
 active worktrees stay in place until a verified Git worktree migration.
 
+**Laptop exception, 2026-09-15:** Ollie confirmed that the external-SSD
+requirement above applies to his other machine. On his laptop, continue using
+local storage inside this existing repository and its worktrees; no SSD is
+required. Keep explicit build/cache paths and check available space. Set
+`IRONROAD_ROADMAP_SCRATCH_ROOT` to an absolute local task directory for roadmap
+commands on the laptop. The SSD machine retains its original checks and no
+silent internal fallback.
+
 Before writes, verify mount UUID `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`,
 writability, free space and each tool's actual output/cache paths. Never fall
 back internally when the SSD is unavailable. Configure Swift scratch and

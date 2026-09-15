@@ -328,6 +328,10 @@ final class CardioAwardStore: ObservableObject {
         candidate.restingHeartRateOverride = beatsPerMinute
         candidate.restingHeartRateReadAt = nil
         if beatsPerMinute == nil {
+            // A removed manual value is not a Health cache. If the read
+            // below fails, use the labelled assumption instead of silently
+            // continuing to score with the value the person just removed.
+            candidate.restingHeartRate = nil
             candidate.restingHeartRateSource = nil
         }
         do {

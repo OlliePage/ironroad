@@ -455,3 +455,28 @@ The flexibility rate, which has never been set. The endurance level at which Fle
 **Not yet grilled:** the eighteen species and nine bosses as *encounters* — their behaviour, tiering and difficulty curve, as distinct from their visual treatment, which decisions 36 and 37 settle — the diaries in seven domains, the compendium's four reveal states, onboarding's HealthKit consent sequence, and the Adventure Log.
 
 **Companion document:** `ironroad-art-brief.md` — a self-contained brief for a game art agent, carrying the character contract, both rendering treatments, and two scenes to render: the fight screen and the open world.
+
+
+### Decision 39 qualification — laptop continuation, 15 September
+
+The earlier figures above remain the arithmetic used to discuss the decision.
+`CardioV4ProgressionTests` now scores recorded-workout fixtures and folds each
+award through `Projection.Accumulator` with the registered rules. All skills
+start at zero XP; maximum/resting rates are 190/50, body mass 80 kg, samples
+are five seconds apart, weeks repeat without absences, and no equipment,
+lamps, grants or extra workouts contribute. A year is 365 days. These
+schedules incur no decay under the existing grace periods.
+
+| Schedule | Credited skill | Base XP per workout | Workouts to 99 | Years |
+|---|---|---:|---:|---:|
+| Five 60-minute rides/week at 140 bpm, days 0–4 (band 2) | Conditioning | 6,300 | 265 | 1.0083 |
+| Five 60-minute walks/week at 120 bpm, days 0–4 (band 1) | Endurance | 4,200 | 396 | 1.5152 |
+| Three 30-minute mixed rides/week, days 0/2/4: 20 minutes at 140, 4 at 168, 5 at 120, 1 at 80 bpm (90 points) | Conditioning | 3,150 | 528 | 3.3672 |
+| Two 10-minute rides/week at 140 bpm, days 0/3, v4 | Conditioning | 1,050 | 1,580 | 15.1397 |
+| The same two rides under historical v2 | Conditioning | 1,500 | 8,690 | 83.3178 |
+
+The mixed ride is an explicit qualification fixture, not a recovered personal
+workout or an assertion about every interval session. The 14.5/80-year
+estimates depended on a different average points rate; the declared steady
+profile above yields 15.14/83.32. This qualifies the implemented v4 progression
+without changing any approved constants or relabelling E0's v2 experiment.

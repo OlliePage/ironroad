@@ -172,6 +172,24 @@ and answers the permission prompt, then push. And keep exactly one simulator
 booted around `ironroad-qa reset`: run during the native UI tests, it removed
 the test simulator's Ironroad Energy documents, exactly as `qa-rig.md` warns.
 
+## Simulator qualification
+
+### Keychain tests need a signed simulator host
+*2026-09-15*
+
+**What happened.** PR #100's iPhone tests were first run with
+`CODE_SIGNING_ALLOWED=NO`, copied from a compile-only gate. Connection saves
+and Keychain reads failed across otherwise unrelated body-mass, notification
+and workout tests; the compiled app had no entitlements. Rebuilding the same
+sources with simulator ad-hoc signing (`CODE_SIGN_IDENTITY=-`,
+`CODE_SIGNING_ALLOWED=YES`) made all 83 XCTest and 321 Swift tests pass.
+
+**What to do.** Use unsigned builds for compile checks only. Execute native
+Keychain tests with a signed simulator host and inspect its entitlements when
+several save/scope tests fail together. Do not weaken account-isolation tests
+to accommodate an unsigned host. This does not require physical-device
+provisioning or production credentials.
+
 ## Merging and concurrent agents
 
 ### A GitHub environment token can hide valid saved access
@@ -739,6 +757,14 @@ suite in the production Docker build stage, mount both `scripts` and
 `qa/fixtures` read-only under `/build`; the Dockerfile copies neither directory.
 Retain the real fixture assertion and rerun the complete gate after correcting
 the test context.
+
+**15 September update.** The full 2,279-test suite also needs `qa/calibration`
+and `Apps/Fixtures` (including notification payloads). The real calibration CLI
+requires a Git revision, so include a committed snapshot of the exported inputs
+and `.gitignore`; the latter keeps build/dependency directories out of the brand
+scan. Keep this test-only context outside the unchanged production Dockerfile.
+Verify the container's tracked input bytes against that snapshot before running
+the full gate; don't skip the CLI's provenance check.
 
 ### Keep database snapshots real across Swift concurrency boundaries
 *2026-09-09*

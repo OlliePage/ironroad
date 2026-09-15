@@ -313,8 +313,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
                 .entries(for: .shoulders, awardLimit: 10, user: .owner)
             #expect(zeroLedger.entries.isEmpty)
 
-            let immutableBase: ([Row], [Double], Row?) = try database.writer.read { db in
-                let events = try Row.fetchAll(
+            let immutableBase = try await database.writer.read { db in
+                let events = try SQLiteTestRowSnapshot.fetchAll(
                     db,
                     sql: """
                         SELECT skill, xp FROM xp_event
@@ -330,7 +330,7 @@ struct SQLiteRecoveryEnergyXPStoreTests {
                         ORDER BY exercise_index, set_index, skill
                         """
                 )
-                let rollingBest = try Row.fetchOne(
+                let rollingBest = try SQLiteTestRowSnapshot.fetchOne(
                     db,
                     sql: """
                         SELECT peak, reference_value, last_observation
@@ -381,8 +381,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             )
         }
 
-        let row: Row? = try database.writer.read { db in
-            try Row.fetchOne(
+        let row = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db,
                 sql: """
                     SELECT status, pre_workout_balance, tier,
@@ -394,12 +394,12 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             )
         }
         #expect(row?["status"] as String? == "pending")
-        #expect(row?["pre_workout_balance"] as Int? == nil)
-        #expect(row?["tier"] as String? == nil)
+        #expect(row?.optional("pre_workout_balance") as Int? == nil)
+        #expect(row?.optional("tier") as String? == nil)
         #expect(row?["multiplier_numerator"] as Int? == 1)
         #expect(row?["multiplier_denominator"] as Int? == 1)
-        #expect(row?["store_instance_id"] as String? == nil)
-        #expect(row?["finalized_at"] as Double? == nil)
+        #expect(row?.optional("store_instance_id") as String? == nil)
+        #expect(row?.optional("finalized_at") as Double? == nil)
         #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.count == 1)
 
         let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
@@ -506,8 +506,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         #expect(outcome.tier == nil)
         #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.count == 1)
 
-        let stored: Row? = try database.writer.read { db in
-            try Row.fetchOne(
+        let stored = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db,
                 sql: """
                     SELECT status, store_instance_id, evidence_status,
@@ -518,9 +518,9 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             )
         }
         #expect(stored?["status"] as String? == "pending")
-        #expect(stored?["store_instance_id"] as String? == nil)
-        #expect(stored?["evidence_status"] as String? == nil)
-        #expect(stored?["finalized_at"] as Double? == nil)
+        #expect(stored?.optional("store_instance_id") as String? == nil)
+        #expect(stored?.optional("evidence_status") as String? == nil)
+        #expect(stored?.optional("finalized_at") as Double? == nil)
 
         guard case .applied(let applied) = try await store.apply(
             makeAttestation(challenge: challenge, balance: 100),
@@ -568,8 +568,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
             denominator: 1
         ))
 
-        let timeoutFacts: Row? = try database.writer.read { db in
-            try Row.fetchOne(
+        let timeoutFacts = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db,
                 sql: """
                     SELECT deadline_at, pre_workout_balance, store_instance_id,
@@ -581,9 +581,9 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         }
         #expect(timeoutFacts?["deadline_at"] as Double?
             == deadline.timeIntervalSince1970)
-        #expect(timeoutFacts?["pre_workout_balance"] as Int? == nil)
-        #expect(timeoutFacts?["store_instance_id"] as String? == nil)
-        #expect(timeoutFacts?["workout_cursor"] as Int64? == nil)
+        #expect(timeoutFacts?.optional("pre_workout_balance") as Int? == nil)
+        #expect(timeoutFacts?.optional("store_instance_id") as String? == nil)
+        #expect(timeoutFacts?.optional("workout_cursor") as Int64? == nil)
         #expect(timeoutFacts?["evidence_status"] as String?
             == "recoveryUnavailable")
         #expect(timeoutFacts?["finalized_at"] as Double?

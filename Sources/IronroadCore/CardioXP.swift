@@ -227,7 +227,7 @@ public enum CardioXP {
     ///
     /// Bands 4 and 5 both pay 4 there — that is the MyZone table, not a
     /// mistake; MyZone's own reason is that time in red is a warning, not a
-    /// goal. `ScoringVersion.v3` carries a different table on a different
+    /// goal. `ScoringVersion.v4` carries a different table on a different
     /// scale (decision 38). Below band one pays nothing, which is what the
     /// MET-minute path exists to correct on a session with no heart rate.
     public static func pointsPerMinute(

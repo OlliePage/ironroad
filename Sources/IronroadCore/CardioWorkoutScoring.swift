@@ -346,9 +346,9 @@ public enum CardioWorkoutScoring {
     ///
     /// Heart rate present: effort points over the bounded segments on the
     /// version's scale and band table (percent of maximum with MyZone's
-    /// table under v1 and v2; heart-rate reserve with Fitness's zones and a
-    /// rising table under v3, decision 38), at the version's `mepScale`
-    /// (50 under v2 and v3, decision 28), split into endurance or
+    /// table under v1 to v3; heart-rate reserve with Fitness's zones and a
+    /// rising table under v4, decision 38), at the version's `mepScale`
+    /// (50 under v2 and v3; 35 under v4, decision 39), split into endurance or
     /// conditioning on the duration-weighted median (walks and hikes are
     /// always endurance). `restingHeartRate` is consulted only on the
     /// reserve scale; nil there means the version's assumed figure, and the

@@ -1,0 +1,57 @@
+{
+  "image": "ironroad:pr100-laptop",
+  "network": "none",
+  "storage": "disposable /data tmpfs",
+  "health": "",
+  "request": {
+    "awardID": "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+    "source": "healthkit.workout.conditioning",
+    "skill": "conditioning",
+    "xp": 1050,
+    "occurredAt": "2026-09-15T18:14:37Z",
+    "formulaVersion": 4
+  },
+  "first": {
+    "awardID": "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+    "duplicate": false,
+    "formulaVersion": 4,
+    "occurredAt": "2026-09-15T18:14:37.000Z",
+    "skill": "conditioning",
+    "skillAfter": {
+      "decayed": 0,
+      "displayName": "Conditioning",
+      "earnedXP": 1050.9641873278238,
+      "grantedXP": 0,
+      "level": 9,
+      "peakLevel": 9,
+      "progress": 0.43783783783783786,
+      "skill": "conditioning",
+      "totalXP": 1050.9641873278238,
+      "xpToNextLevel": 104
+    },
+    "source": "healthkit.workout.conditioning",
+    "xp": 1050
+  },
+  "retry": {
+    "awardID": "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+    "duplicate": true,
+    "formulaVersion": 4,
+    "occurredAt": "2026-09-15T18:14:37.000Z",
+    "skill": "conditioning",
+    "skillAfter": {
+      "decayed": 0,
+      "displayName": "Conditioning",
+      "earnedXP": 1050.9641873278238,
+      "grantedXP": 0,
+      "level": 9,
+      "peakLevel": 9,
+      "progress": 0.43783783783783786,
+      "skill": "conditioning",
+      "totalXP": 1050.9641873278238,
+      "xpToNextLevel": 104
+    },
+    "source": "healthkit.workout.conditioning",
+    "xp": 1050
+  },
+  "expectedCreditedXP": 1050.9641873278238
+}

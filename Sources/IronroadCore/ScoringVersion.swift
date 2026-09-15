@@ -9,8 +9,8 @@ import Foundation
 /// that already happened. `ScoringVersion.v1` is today's shipped constants,
 /// verbatim, with the level multiplier switched off. `ScoringVersion.v2` is
 /// the grill's calibration; `v3` adds timed holds; `v4` moves the cardio
-/// bands onto heart-rate reserve. `ScoringVersion.v3` is v2 plus timed holds, and
-/// is what new ingests stamp.
+/// bands onto heart-rate reserve and gives cardio the level multiplier.
+/// New ingests stamp v4.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
     public let lifting: LiftingXP.Constants
@@ -129,7 +129,7 @@ public struct ScoringVersion: Sendable, Equatable {
     /// working sets to a level-1 lifter and a sixth of one at 99; under the
     /// same multiplier they are worth about 1.2 of a working set at any pair
     /// of equal levels. Decision 28's arc pin is retired; a five-hours-a-week
-    /// runner reaches Endurance 99 in about a year, which is the volume
+    /// band-two rider reaches Conditioning 99 in about a year, which is the volume
     /// ruling of decision 38. The phone still submits base XP;
     /// `WorkoutScoring.grade` applies `P` on the server.
     public static let v4 = ScoringVersion(

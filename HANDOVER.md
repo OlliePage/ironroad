@@ -92,52 +92,42 @@ passed once its runner was retargeted at the grouped Settings. **Not deployed:**
 deploy the server first (v38 must be live; take the runbook §2 snapshot and §3
 rehearsal), then `make update`.
 
-**BANDS ON HEART-RATE RESERVE — 2026-09-15.** Ollie asked for the cardio bands
-to be measured the way Fitness measures its zones, with the higher bands paying
-more, from MyZone's effort points as the base. `pr-cardio-heart-rate-reserve`
-on `claude/vibrant-wright-vjn826` does it as scoring version 4 (decision 38):
-`CardioXP.Constants` now carries the scale (`intensityBasis`), five band lower
-bounds and five payments, so the table is tuned by changing one line in
-`ScoringVersion`; v4 is heart-rate reserve at 30/60/70/80/90 per cent paying
-2/3/4/5/6, conditioning from band two, 50 a point unchanged. The phone reads
-Health's resting heart rate (the fortnight median of the Watch's daily figure)
-with a hand-set figure first and an assumed 60 when Health has none, and the
-Settings working names the scale, the resting rate and its source. **Why
-2/3/4/5/6 and not 1/2/3/4/5:** Fitness's zones are a stricter scale than
-MyZone's bands (136 bpm against 190 is 72 per cent of maximum but 61 per cent
-of reserve from a resting rate of 50), so MyZone's own table on the new scale
-would have paid every session less; reading MyZone's points off at the heart
-rates each reserve band covers keeps a steady run at three points a minute and
-decision 28's runner on the same arc, and only the two hardest bands rise. The
-14 September ride pays 1,517.50 either way at resting 50; at resting 60 it
-drops to 1,011.67, which is why the resting rate is read and shown. **Deploy
-order:** the server must carry v4 before a phone scores under it
-(`SQLiteDerivedAwardStore` refuses an unknown version), so `fly deploy`
-before `make update-phone`. **Gates:** written in a web session with no Swift
-toolchain, as PR #94's and #95's were; `CardioXPTests` (two new suites),
-`CardioWorkoutScoringTests` (one), `ScoringVersionTests` (v4) and
-`CardioAwardStoreTests` (one) are unexecuted here. **Settled with Ollie, 15
-September:** the table's tilt towards volume is intended (Endurance the volume
-skill, Conditioning the intensity skill, a runner with more hours reaches 99
-sooner); no steeper top, no duration taper. Fitness's zone minutes for the 14
-September ride (1:48 / 5:39 / 2:17 / 0:23 / 0:00 at edges 129/143/156/170,
-consistent with resting 47 and maximum 183 or 184, which is *not* 220 − age for
-Ollie, who is 33) score 31.6 points under the table, 1,580 XP at 50 a point.
-**Settled with Ollie, 15 September (decision 39):** cardio takes the level
-multiplier at its own level, at 35 a point, from v4; band one stays at two
-points; the split stays at band two. At equal levels the 14 September ride
-(31.6 points over 10.1 minutes) is worth about 1.2 of a working set; five
-hours a week at band two reach Conditioning 99 in about a year (the split is
-band two, so steady sessions credit Conditioning; Endurance takes band-one
-sessions and every walk and hike), three interval sessions a week reach
-Conditioning 99 in 3.4 years, two ten-minute rides a week in 14.5 (80 years
-flat), five hours a week of band-one walking reach Endurance 99 in about
-1.6 years; decision 28's arc pin is retired. These are arithmetic from
-the constants, not career-simulator runs. The 14 September ride pays 1,062.25
-base XP at resting 50, the server applying `P`. `WorkoutScoring.grade`
-already multiplies derived awards for the skills a version lists, so the
-change is two skills in v4's list and one rate; `ProjectionTests` pins it.
-The calibration runner should confirm the parity figures under v4.
+**BANDS ON HEART-RATE RESERVE — 2026-09-15.** PR #100 on
+`claude/vibrant-wright-vjn826` implements decisions 38 and 39 as scoring v4.
+The reserve scale is `(rate − resting) / (maximum − resting)`, with band edges
+30/60/70/80/90%, payments 2/3/4/5/6 points per minute and Conditioning from
+band two; walks and hikes always credit Endurance. The phone submits base XP
+at **35 per point**, and the server applies `P` at the credited skill's level.
+Versions 1–3 retain their historical tables and multipliers. Health supplies
+the fortnight median resting rate; a manual figure takes precedence and an
+assumed 60 is labelled when Health has none. Stored explanations retain the
+shipped median JSON key, with an explicit scale for new awards.
+
+The laptop continuation fixes removal of a manual resting rate during a Health
+read failure: the removed value no longer silently survives as a cache and
+changes the next workout's skill/XP. Regression tests reproduce the failure;
+genuine cached Health values still survive temporary read failures. Remaining
+Swift concurrency errors in notification and Recovery Energy tests use the
+existing immutable database snapshots. Roadwarden's native test uses the same
+explicit Reduce Motion override pattern as the other phone presentation tests.
+
+`CardioV4ProgressionTests` now runs the actual scorer and Core projection from
+zero XP on declared weekly schedules: five hours of band-two riding reaches
+Conditioning 99 in 1.01 years; five hours of band-one walking reaches Endurance
+99 in 1.52 years; three 30-minute mixed rides at 90 points each reaches
+Conditioning 99 in 3.37 years; two ten-minute band-two rides takes 15.14 years
+(v2: 83.32). These are fixed schedules with no absences, equipment or bonus
+rewards, not population forecasts. The E0 calibration executable remains pinned
+to v2. See [qualification and exact assumptions](docs/operations/2026-09-15-pr100-qualification.md)
+for current platform results and the earlier machine's retained evidence.
+
+**Storage on this laptop:** Ollie explicitly authorised local storage on
+15 September; the external-SSD rule applies to his other machine. This task's
+logs/results are under `.git/pr100-laptop/`, builds use the existing branch
+checkout and explicit local Xcode paths. Roadmap tooling accepts an explicit
+`IRONROAD_ROADMAP_SCRATCH_ROOT`; without it the SSD validation remains intact.
+**Deploy order:** server v4 support first, then a phone submitting v4 awards.
+No historical rescore is part of this change.
 
 **CARDIO FROM APPLE HEALTH — 2026-09-14.** Ollie's Watch-recorded indoor cycle
 on 14 September earned nothing because no code read recorded workouts from
