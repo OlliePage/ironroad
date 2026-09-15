@@ -101,3 +101,46 @@ A git merge-tree check predicts eight conflicted paths; no #50 worktree was edit
   proof evidence by node ID and rebuild pages.
 Raw preflight: scratch/pr50-merge-tree-current.txt. Swift/Xcode validation owed
 to the parent before any #50 merge; merge-tree cannot establish compilation.
+
+
+## Storage gate follow-up — 15 September 2026
+
+`tools/roadmap/storage.py` is shared by the native pre-push snapshot check,
+roadmap-only publisher and Pages publisher. On macOS its fixed default is
+`/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad/roadmap`.
+Before creating a directory it checks the mount, UUID
+`74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`, writable destination, resolved path
+containment and at least 1 GiB plus a 100 MiB growth allowance free. Missing,
+wrong, read-only, escaping or low-space storage fails closed, with no internal
+fallback. Each invocation gets its own temporary directory and process-local
+TMPDIR. No hook is installed and no machine-wide setting is changed here.
+Linux/CI callers must provide an absolute TMPDIR for that process; the helper
+uses its `ironroad-roadmap` child. These platform-specific settings do not
+change the macOS SSD requirement.
+
+The roadmap worktree now populates only five graph/template/page/builder files
+using sparse checkout. Pre-push still extracts its explicit five-file snapshot;
+publication still uses its three-file source archive and page-only mirror.
+No complete project/state copy is introduced. Generated preview pages are stored
+externally under `roadmap/preview/<source-commit>/tech-tree.html`, printed by the
+publisher, so parallel runs cannot overwrite another source commit's preview.
+Temporary run directories are removed on completion, including failed script
+runs. Small common-Git publication logs remain control records, not bulk copies.
+
+Validation: all 27 roadmap tests pass, including storage preflight and offline
+sparse publication; shell syntax and whitespace checks pass. The old snapshot call reproduced a missing explicit
+destination before the fix. The offline publication test uses local disposable
+Git remotes and verifies cleanup and absence of an internal `.build` copy.
+Storage helper errors are caught by the native hook and return a nonzero result;
+source/ref/freshness checks remain intact. Test-owned temporary repositories are
+removed by unittest cleanup. Small logs live in the existing external
+`pr48-reconcile` scratch; retain logs/receipt 90 days. Preview copies from offline
+fixtures are rebuildable task artifacts; parent owns review/removal after
+acceptance. No existing unique data or state was deleted.
+
+Storage-slice receipt: owner `/root/cardio_fix`; new external roadmap scratch
+measured 1.0 MiB (100 MiB budget), containing only previews from the offline
+fixtures after temporary repositories were cleaned. Final test log:
+`pr48-reconcile/storage-tests-final.log`. Concurrent-job disk snapshot at close:
+23 GiB internal free, 873 GiB external free; parent notified of the below-30-GiB
+internal threshold. No internal temporary destinations were used by this slice.
