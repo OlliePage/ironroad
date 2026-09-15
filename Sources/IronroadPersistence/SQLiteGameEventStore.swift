@@ -15,39 +15,33 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
             throw WorkoutOutcomeStoreError.validation
         }
         return try await database.writer.read { db in
-            let unseenCount = try Int.fetchOne(
-                db,
-                sql: """
-                    SELECT COUNT(*)
-                    FROM game_event event
-                    JOIN event_receipt receipt ON receipt.event_id = event.event_id
-                    WHERE event.user_id = ? AND event.state = 'terminal'
-                      AND receipt.seen_at IS NULL
-                    """,
-                arguments: [user.rawValue]
-            ) ?? 0
-            let eventIDs = try String.fetchAll(
-                db,
-                sql: """
-                    SELECT event.event_id
-                    FROM game_event event
-                    JOIN event_receipt receipt ON receipt.event_id = event.event_id
-                    WHERE event.user_id = ? AND event.state = 'terminal'
-                      AND receipt.seen_at IS NULL
-                    ORDER BY event.finalized_at ASC, event.event_id ASC
-                    LIMIT ?
-                    """,
-                arguments: [user.rawValue, limit + 1]
-            )
-            let selected = Array(eventIDs.prefix(limit))
-            let outcomes = try selected.map {
-                try requireStoredOutcome(eventID: $0, for: user, from: db)
+            let selection = """
+                SELECT 'outcome' AS kind, event.event_id, event.finalized_at
+                FROM game_event event
+                JOIN event_receipt receipt ON receipt.event_id = event.event_id
+                    AND receipt.user_id = event.user_id
+                WHERE event.user_id = ? AND event.state = 'terminal' AND receipt.seen_at IS NULL
+                UNION ALL
+                SELECT 'correction' AS kind, event_id, finalized_at
+                FROM correction_event WHERE user_id = ? AND seen_at IS NULL
+                """
+            let unseenCount = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM (\(selection))",
+                                               arguments: [user.rawValue, user.rawValue]) ?? 0
+            let rows = try Row.fetchAll(db, sql: selection + " ORDER BY finalized_at ASC, event_id ASC LIMIT ?",
+                                       arguments: [user.rawValue, user.rawValue, limit + 1])
+            let items = try rows.prefix(limit).map { row -> ProgressionInboxItem in
+                let eventID: String = row["event_id"]
+                switch row["kind"] as String {
+                case "outcome": return .outcome(try requireStoredOutcome(eventID: eventID, for: user, from: db))
+                case "correction":
+                    guard let value = try readStoredCorrection(eventID: eventID, for: user, from: db) else {
+                        throw WorkoutOutcomeStoreError.corruption
+                    }
+                    return .correction(value)
+                default: throw WorkoutOutcomeStoreError.corruption
+                }
             }
-            return WorkoutOutcomePage(
-                outcomes: outcomes,
-                unseenCount: unseenCount,
-                hasMore: eventIDs.count > limit
-            )
+            return WorkoutOutcomePage(items: items, unseenCount: unseenCount, hasMore: rows.count > limit)
         }
     }
 
@@ -88,6 +82,25 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
             return try requireStoredOutcome(eventID: eventID, for: user, from: db)
         }
     }
+
+    public func correction(eventID: String, for user: UserID) async throws -> CorrectionOutcomePayload? {
+        guard WorkoutOutcomeIdentifiers.isValidEventID(eventID) else { throw WorkoutOutcomeStoreError.validation }
+        return try await database.writer.read { db in try readStoredCorrection(eventID: eventID, for: user, from: db) }
+    }
+
+    public func markCorrectionSeen(eventID: String, at: Date, for user: UserID) async throws -> CorrectionOutcomePayload? {
+        guard WorkoutOutcomeIdentifiers.isValidEventID(eventID), at.timeIntervalSince1970.isFinite else {
+            throw WorkoutOutcomeStoreError.validation
+        }
+        return try await database.writer.write { db in
+            guard let current = try readStoredCorrection(eventID: eventID, for: user, from: db) else { return nil }
+            guard at >= current.finalizedAt else { throw WorkoutOutcomeStoreError.validation }
+            try db.execute(sql: "UPDATE correction_event SET seen_at = ? WHERE user_id = ? AND event_id = ? AND seen_at IS NULL",
+                           arguments: [at.timeIntervalSince1970, user.rawValue, eventID])
+            return try readStoredCorrection(eventID: eventID, for: user, from: db)
+        }
+    }
+
 }
 
 private func storedOutcomeOrCorruption(

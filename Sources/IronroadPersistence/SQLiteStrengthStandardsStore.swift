@@ -13,6 +13,7 @@ import GRDB
 public struct SQLiteStrengthStandardsStore: StrengthStandardsStore {
     private let database: IronroadDatabase
     private let bodyMassProvider: any BodyMassProviding
+    private let transactionBodyMass: (@Sendable (Database, Date, UserID) throws -> BodyMassReading?)?
     private let constants: StrengthStandardsConstants
     private let liftingConstants: LiftingXP.Constants
 
@@ -24,6 +25,7 @@ public struct SQLiteStrengthStandardsStore: StrengthStandardsStore {
     ) {
         self.database = database
         self.bodyMassProvider = bodyMass
+        self.transactionBodyMass = (bodyMass as? SQLiteBodyMassProvider)?.readingResolver
         self.constants = constants
         self.liftingConstants = liftingConstants
     }
@@ -31,8 +33,8 @@ public struct SQLiteStrengthStandardsStore: StrengthStandardsStore {
     public func strengthStandards(for user: UserID) async throws -> StrengthStandardsPayload {
         // One transaction: the library and the trace it is matched against
         // must agree with each other, even though nothing here is written.
-        let (matchedIDsByStandard, observationsByTemplate) = try await database.writer.read {
-            db -> ([String: Set<String>], [String: [StrengthStandardObservation]]) in
+        let (matchedIDsByStandard, observationsByTemplate, resolvedMass) = try await database.writer.read {
+            db -> ([String: Set<String>], [String: [StrengthStandardObservation]], [Date: BodyMassReading]) in
             let templates = try readLibrary(from: db)
             let matchedIDsByStandard = Dictionary(
                 uniqueKeysWithValues: StrengthStandardsRegistry.standards.map { standard in
@@ -43,19 +45,26 @@ public struct SQLiteStrengthStandardsStore: StrengthStandardsStore {
                 $0.formUnion($1)
             }
             guard !allMatchedIDs.isEmpty else {
-                return (matchedIDsByStandard, [:])
+                return (matchedIDsByStandard, [:], [:])
             }
             let rows = try readObservations(templateIDs: allMatchedIDs, from: db, for: user)
-            return (matchedIDsByStandard, Dictionary(grouping: rows, by: \.templateID))
+            var masses: [Date: BodyMassReading] = [:]
+            if let transactionBodyMass {
+                for date in Set(rows.map(\.endedAt)) {
+                    masses[date] = try transactionBodyMass(db, date, user)
+                }
+            }
+            return (matchedIDsByStandard, Dictionary(grouping: rows, by: \.templateID), masses)
         }
 
-        // Body mass lookups are async, so every distinct set date is
-        // resolved once here, and the pure evaluator reads a dictionary
-        // rather than calling back into the store.
+        // Production's SQLite provider resolves in the same read snapshot
+        // as the history. Keep the async seam for non-SQLite providers.
         let distinctDates = Set(observationsByTemplate.values.flatMap { $0 }.map(\.endedAt))
-        var bodyMassByDate: [Date: BodyMassReading?] = [:]
-        for date in distinctDates {
-            bodyMassByDate[date] = try await bodyMassProvider.bodyMass(on: date, for: user)
+        var bodyMassByDate = resolvedMass
+        if transactionBodyMass == nil {
+            for date in distinctDates {
+                bodyMassByDate[date] = try await bodyMassProvider.bodyMass(on: date, for: user)
+            }
         }
 
         let standards = StrengthStandardsRegistry.standards.map { standard -> StrengthStandardPayload in

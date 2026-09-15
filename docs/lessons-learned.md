@@ -55,8 +55,164 @@ inspect signed-phone captures. Keep that engineering proof separate from art
 approval. `tools/character/runtime/README.md` records the tested path. Also retain
 normal simulator signing when running the existing Keychain persistence tests;
 disabling signing caused eight unrelated assertions that disappeared when signed.
+## Remote sessions without a toolchain
+
+### A Claude Code web container can edit Swift but cannot compile it
+*2026-09-14*
+
+**What happened.** The level-up feedback change (`nt-level-up-feedback`) was
+written in a claude.ai/code remote container that had neither a Swift
+toolchain nor a running Docker daemon. Every Swift change across Core,
+Persistence, APNs, the phone, the Watch and both extensions, including a
+notice-table rebuild migration, left that session uncompiled and untested.
+
+**Why it matters.** The roadmap contract releases a node to `branch` only when
+the tests pass on the branch. A session that cannot run them must leave the
+node `active`, say so in the PR and the handover, and never describe the work
+as verified. A migration in that state is the exact shape that once
+crash-looped production.
+
+**What to do.** Check `swift --version` and `docker info` at the start of a
+remote session. If both are missing, keep changes mechanical, grep every call
+site of a renamed member by hand, write the tests anyway, and hand the branch
+to a session with Xcode or the Linux image for the gates before merge.
+
+**Amended 2026-09-14, by the session that ran the gates.** The hand grep
+missed one caller inside a `#if DEBUG` proof screen, one test still read the
+old member, one ledger expectation lacked the new migration, three receipt
+tests still expected the removed dialog and card, and one fixture now raised
+Fitness and crashed the whole package run. Each is written up below; the
+useful summary is that "grep by hand" needs to include DEBUG-only code and the
+arithmetic of every fixture the change touches.
+
+## Watch complication art
+
+### Design the alpha channel and inspect the actual slot
+*2026-09-13*
+
+**What happened.** Build 1341 rendered all three complication values, but the physical tinted face turned the Kinetics icon into a white disc. Three stacked rows also wasted the tiny circular slot. A successful install and a colourful contact sheet had not established good face artwork.
+
+**What to do.** Treat the complete circular slot as the design surface. The revised coin carries its number inside the token; weapon and boot use only a symbol and value. Preserve tinted detail in alpha, bound the actual source pixels, and check zero, unavailable and large balances at 34–44 points. Export against the intended dark background: a transparent white image viewed against white hides the very engraving being checked. Keep simulator exports distinct from physical face acceptance, and retain picker/accessibility names when visual labels are removed.
+
+## Verifying a branch that was written without a compiler
+
+### A stale call in a big SwiftUI body reads as a type-checker timeout, not a missing argument
+*2026-09-14*
+
+**What happened.** The level-up feedback branch renamed `WatchLevelUpGain.skill`
+to `subject`. One caller survived inside a `#if DEBUG` proof screen in
+`IronroadWatchApp.swift`, and the compiler reported it as "unable to type-check
+this expression in reasonable time" at a *different* line of the same `body`,
+first line 191 and, after an unrelated extraction, line 61. A refactor of the
+reported expression moved the error; fixing the stale `.init(skill:)` removed it.
+
+**Why it matters.** The solver gives up on the whole body when one implicit
+member expression cannot resolve, so the location it names is noise. Splitting
+the named expression looks like progress and is not.
+
+**What to do.** When a body that compiled on master times out on a branch, grep
+the branch for the members it renamed, including `#if DEBUG` and proof code,
+before touching the reported line. Compile gates catch it; a grep is faster.
+
+### `#expect(try …)` inside a database closure does not compile
+*2026-09-14*
+
+**What happened.** A rebuild test asserted three `#expect(try Row.fetchAll(...))`
+lines inside `database.writer.read { db in … }`. Swift infers whether that
+closure throws from the `try` keywords it can see, and the macro's `try` is not
+among them, so the build failed with "errors thrown from here are not handled".
+
+**What to do.** Fetch inside the closure into a Sendable snapshot, return it,
+and assert outside, as `SQLiteTestRowSnapshot` was made for. The same shape
+also survives the pinned Linux compiler (see the 2026-09-09 entry above).
+
+### A derived notice changes the arithmetic of every fixture
+*2026-09-14*
+
+**What happened.** Fitness became a notice subject computed from the fifteen
+skill levels. An outbox-ordering test chosen for two skills (chest 30, back 17)
+now produced a third notice, its two-item delivery ID generator called
+`removeFirst()` on an empty array, and the whole parallel test process died
+with `Fatal error: Can't remove first element from an empty collection`: no
+summary line, 1,656 tests reported, the rest never ran.
+
+**Why it matters.** A crash in one test hides every other result, and a run
+without the `Test run with N tests` line is not a run. Any fixture that raises
+skills can now raise Fitness too; the expected notice count is a formula, not
+a count of the skills you typed.
+
+**What to do.** When a run ends without a summary, search the log for `Fatal
+error` before reading anything else. When adding a derived subject, compute
+`HeadlineNumbers.fitnessLevel` for every fixture that raises levels and extend
+the expectation rather than dodging it: the ordering test now pins Fitness
+last with its own reversed delivery ID.
+
+### The migration rehearsal copy may already be on the Mac
+*2026-09-14*
+
+**What happened.** The runbook's snapshot drill creates billable Fly resources,
+and downloading the live `/data` triplet was refused by the session's tool
+policy. A checksum-verified stable copy of the serving Machine's database from
+the previous release session was already at
+`/private/tmp/ironroad-production-readiness-*/database-*/verified.sqlite`,
+mode 0600, with a `receipt.json` naming the Machine, the time and every hash.
+
+**What to do.** Look there first, check the receipt, and say in the record
+which day's copy was used; the v38 rehearsal ran on the 13 September copy. For
+a container run, seed a Docker volume (`docker cp` into a created container,
+then `chown 10001`) rather than bind-mounting the scratch folder, which the
+image's unprivileged user cannot open. After a clean shutdown the copy is a
+WAL database with no `-shm`, and `sqlite3 -readonly` refuses it with "unable
+to open database file"; open it read-write once, then verify.
+
+### The phone acceptance runner rots whenever Settings moves
+*2026-09-14*
+
+**What happened.** `tools/qa/check_workout_phone.py` had not been run since
+PR #88 regrouped Settings on 13 September. Its test still looked for the keys
+disclosure on the overview, a `phone.settings.close` button and a
+`TOTAL LEVEL 15` label; three runs in a row failed before any workout was
+sent, each one screen further along. The loop UI test on master already used
+the new identifiers, so the drift was visible in the repository all along.
+
+**What to do.** Treat the acceptance runner as part of any Settings or Skills
+screen change: run it, or at least grep its identifiers against the app, in
+the same PR. When it fails at setup, read which control it could not find
+and compare with `IronroadNativeReviewTests`, which walks every Settings page.
+Do not run `scripts/qa-teardown.sh` while the runner is up: it killed the
+runner's own server and the run with it.
+
+### A Simulator push shows nothing until the app has asked for permission
+*2026-09-14*
+
+**What happened.** `xcrun simctl push` of a Fitness level-up to a fresh QA
+simulator drew the in-app fallback banner while the app was in front and
+nothing at all once it was closed: the app had never requested notification
+authorisation, so the system dropped the alert silently.
+
+**What to do.** Run the XCUITest acceptance flow first, which connects the app
+and answers the permission prompt, then push. And keep exactly one simulator
+booted around `ironroad-qa reset`: run during the native UI tests, it removed
+the test simulator's Ironroad Energy documents, exactly as `qa-rig.md` warns.
 
 ## Merging and concurrent agents
+
+### A GitHub environment token can hide valid saved access
+*2026-09-09*
+
+**What happened.** Git SSH could push this private repository, but the connector
+and ordinary `gh` calls reported 404 or “Could not resolve to a Repository”. The
+Watch PR was successfully created using the already authenticated local `gh`
+session after omitting `GH_TOKEN` and `GITHUB_TOKEN` for that command.
+
+**Why it matters.** An inaccessible repository under one credential does not
+establish that its name is wrong or the local saved session lacks access.
+
+**What to do.** Verify with
+`env -u GH_TOKEN -u GITHUB_TOKEN gh repo view OlliePage/ironroad --json nameWithOwner`.
+If that existing session has the required access, use the same scoped invocation
+for the authorised PR operation. Do not print token values, modify global auth or
+search unrelated credential stores. Use `--body-file` for multiline PR text.
 
 ### `--ours` / `--theirs` is for generated files, not documents
 *2026-09-03*
@@ -134,8 +290,10 @@ a branch that rewrites a file the base has also rewritten.
 
 **What to do.** Reconcile a structurally diverged branch at its next clean
 commit boundary, not at the end. If a mechanical transformation caused the
-divergence, keep it replayable as a script — see `scripts/rename-to-ironroad.sh`,
-which turned a 119-file rename into three commands.
+divergence, keep it replayable as a script. The original rename helper
+(preserved at commit `d590171`) turned a 119-file rename into three commands.
+It was retired from the current tree on 2026-09-13 after the rename was
+complete; recover that historical version only for an explicitly scoped replay.
 
 ### Never `git stash` in this repository
 *2026-09-02*
@@ -165,6 +323,45 @@ another agent might be live.
 
 ## The toolchain lies to you locally
 
+### A valid signature does not prove a Watch extension can be installed
+*2026-09-13*
+
+Build 1318 passed signature and entitlement audits, then the Watch rejected the
+new complication extension with `0xe8008012`. Its automatic signing reused a
+September 2 wildcard profile that omitted the Watch; the parent app's September 6
+profile included it. A generic iOS destination did not force the Watch's inclusion.
+
+Use the actual selected hardware destination for signing. Before any install,
+decode the embedded profile for each selected app and every extension, checking
+expiration and that device's hardware UDID. The phone and Watch need their own
+allowlists. Keep complete profiles out of logs. Build-only without devices cannot
+prove eligibility and must say so. Connection resets cannot repair a missing UDID.
+
+**Amended later on September 13.** Requiring the physical Watch as an Xcode
+build destination introduced another failure: it timed out waiting for debugger
+preparation even while `devicectl` reported the Watch unlocked and its developer
+disk image usable. Keep generic build destinations and enforce hardware membership
+in all selected embedded profiles immediately before installation. For this Mac,
+backing up just the identified stale wildcard profile let automatic signing create
+a fresh profile containing the Watch. No certificate, pairing or app data was reset.
+
+### Watch test frameworks need a device-relative runpath
+*2026-09-09*
+
+**What happened.** The normally signed Watch app launched, but physical unit
+tests stopped before connecting. The device crash report named a missing
+`IronroadCore_…_PackageProduct.framework`. Xcode had embedded it in the test
+host; the executable searched its root and a Mac build-products path, omitting
+its own `Frameworks` directory. Simulator tests had masked the omission.
+
+**What to do.** Inspect the actual device crash report, embedded framework and
+Mach-O runpaths before blaming test-runner support. Set the Watch application's
+`LD_RUNPATH_SEARCH_PATHS` to `$(inherited) @executable_path/Frameworks` in
+`project.yml`, then regenerate. Do not add a second framework embed phase:
+Xcode already creates one for the test action and duplication fails the build.
+After the runpath fix, all 77 Watch tests passed on the physical Ultra. Ordinary
+app installation, real-data reads and manual interaction remain separate checks.
+
 ### The test suite cannot catch container-only failures
 *2026-09-03*
 
@@ -185,6 +382,24 @@ or `NOT NULL DEFAULT`, or a full table rebuild with the constraint in
 > `v10` shipped the identical construct three migrations later and crash-looped
 > production again. `MigrationPortabilityTests` now fails the build on it. See
 > the entry below.
+
+### Check the built app metadata as well as its push entitlement
+*2026-09-09*
+
+The signed physical iPhone and Watch carried `aps-environment=development`, but
+both runtime registration helpers returned unavailable because
+`IronroadAPSEnvironment` was missing from their built Info.plists. The custom
+`INFOPLIST_KEY_IronroadAPSEnvironment` build setting had not emitted that arbitrary
+key. Coordinator tests injected an environment, and signing audits checked only
+the entitlement, so neither caught the packaged-app gap.
+
+Use explicit XcodeGen `info.path`/`properties` inputs for the custom key while
+retaining `GENERATE_INFOPLIST_FILE=YES` to merge platform-generated fields. Test
+`Bundle.main` through the real production availability helper in both hosted
+app suites. Run `scripts/verify-push-build-metadata.py` against actual signed
+products and compare metadata to the signature; the optional prior-plist baseline
+proves system keys and values survived. The check failed on the old physical
+products and passes on the corrected products, with only this key added.
 
 ### A comment on one migration does not protect the next
 *2026-09-03*
@@ -237,6 +452,29 @@ the gap between "tests pass" and "it runs" stays small.
 ---
 
 ## Working through the harness
+
+### A web session cannot run the Swift gates, and cannot fetch a toolchain either
+*2026-09-14*
+
+**What happened.** The remote Claude session that built `pr-cardio` had no
+`swift` binary, no Docker daemon, and a network policy that blocked every
+route to a toolchain that was tried: swift.org, Docker Hub's and AWS's image
+blob CDNs, GitHub's package CDN, the Fedora and openSUSE mirrors. The code
+went to the branch with `./scripts/test.sh` and `xcodebuild test` both unrun,
+and the roadmap node deliberately left `active` rather than released to
+`branch`.
+
+**Why it matters.** The roadmap contract's `branch` status means "tests pass
+on your branch". A session that cannot run them must not claim it, however
+carefully the code was read. Half an hour went on the toolchain hunt before
+that was accepted.
+
+**What to do.** In a web session, decide in the first minutes whether the
+work needs a compiler. If it does, write the code and its tests, register any
+new files in the checked-in project, say plainly in the handover and the pull
+request that neither gate ran, keep the node `active`, and leave the release
+to a Mac session. Do not spend the session trying to route around the network
+policy.
 
 ### `read -p` is not zsh, and prompts do not work through `!` at all
 *2026-09-03*
@@ -345,6 +583,36 @@ would I find out?* For session-length watches use `Monitor` with
 
 ## Assets
 
+### A generated scheme can disagree with the actual product filename
+*2026-09-08*
+
+**What happened.** The Watch target is named `IronroadWatch`, but deliberately
+builds `Ironroad.app`. XcodeGen 2.46.0 emitted `IronroadWatch.app` in the
+shared scheme. Both app builds passed and regeneration initially matched
+the repository, yet opening Xcode repaired the name and dirtied the scheme
+again. A compile pass did not prove that the IDE and generator agreed.
+
+**What to do.** Generate through `scripts/regenerate-project.sh`, which now
+normalises the Watch scheme's buildable name to the real product. Check
+scheme references against the built product, and check regeneration again
+after opening Xcode. Do not keep committing Xcode's incidental XML formatting
+or hand-edit a generated scheme while leaving its generator wrong.
+
+
+### A native font can silently fall back in a browser preview
+*2026-09-08*
+
+The directional-tab motion study embedded the app's `runescape_uf.ttf`. Its
+icons loaded and its interactions passed, but Chromium rejected the font:
+two format-4 cmap sentinel mappings sent U+FFFF to glyph 97, beyond the final
+glyph index 96. The preview silently used a serif fallback. Inspecting the
+screenshot and `document.fonts` caught it; page-error events alone did not.
+
+The concept's embedded font copies map those sentinels to glyph zero and carry
+recalculated checksums; the app's source TTF was left untouched. For browser
+previews, explicitly verify custom fonts load as well as images, and inspect
+text at the intended size before reporting a match to the app.
+
 ### Generated art arrives as a full-canvas export
 *2026-09-03*
 
@@ -359,6 +627,14 @@ screen.
 with interpolation disabled so the pixel grid survives, and put it in the scale
 slot matching its render size — for a 44×52pt marker, 3x. The result here was
 67×156 and 20 KB: a sixtyfold reduction with no visual change.
+
+**Watch complication amendment, September 13.** A 17-point SwiftUI image frame
+did not make its source bitmap small. Physical selector previews showed Fitness
+(88-pixel source) while Energy (128 pixels) and Kinetics (1,254 pixels) remained
+system placeholders. Rasterize the retained artwork to the actual maximum icon
+size before passing it to WidgetKit, and test the resulting bitmap dimensions.
+ImageRenderer component exports alone do not exercise watchOS's widget image
+limits; require physical face acceptance as well.
 
 ---
 
@@ -438,3 +714,77 @@ and presented it as the arc, understating the timeline fivefold.
 **What to do.** A rate is only ever set relative to the other rates, so a
 calibration change must be checked against the per-minute table of every
 source before it is decided, not after.
+
+### Retained tab views and UI test snapshots
+*2026-09-08*
+
+**What happened.** Moving Settings into the retained tab host made its old
+`waitForNonExistence` assertion fail after Cancel and Done. Simulator captures
+showed the journey correctly; XCUITest still found the hidden UIKit form at a
+zero-sized frame. A separate Map failure came from a parent accessibility
+identifier overwriting the chart and location readout identifiers.
+
+**What to do.** Give a screen with named accessibility children an explicit
+`.accessibilityElement(children: .contain)` boundary. For retained trees, prove
+that the active overlay retracts and its old controls are not hittable, instead
+of assuming their objects are destroyed. Check the actual screen and hierarchy
+before changing working navigation code to satisfy a stale lifetime assertion.
+
+### Prove the visible destination and tap short-lived controls promptly
+*2026-09-09*
+
+**What happened.** W2's real QA acceptance found retained Settings after Done
+and an outcome action reported as hittable below the viewport. The first
+`waitForExistence` poll also missed Skip's under-two-second reveal window.
+An explicit Stats overlay assertion then caught a real routing bug: the stored
+View levels action toggled an already-open Stats panel closed, while its
+retained screen still existed.
+
+**Why it matters.** A retained accessibility object can conceal a closed panel.
+
+**What to do.** Assert the concrete overlay and screen hittability together.
+Scroll the owning Settings form or outcome detail, and check that the action's
+centre lies inside the app frame. Tap transient Skip using an immediate
+existence check before taking captures. Keep the already-open Stats regression
+in the real QA test; existence alone would have passed the broken navigation.
+
+### A full Linux test run needs the source fixtures
+*2026-09-09*
+
+**What happened.** W1's isolated Linux export included the manifest, sources,
+tests and scripts, but omitted `qa/fixtures`. All migration and outcome tests
+passed; the full run still failed because `DisplayCopyPolicyTests` reads
+`qa/fixtures/exercise-templates.json` relative to its source file. Adding the
+tracked fixtures made all 1,838 tests pass on Swift 6.2.4/Jammy and SQLite 3.37.2.
+
+**What to do.** Include `qa/fixtures` in a source export. When running the full
+suite in the production Docker build stage, mount both `scripts` and
+`qa/fixtures` read-only under `/build`; the Dockerfile copies neither directory.
+Retain the real fixture assertion and rerun the complete gate after correcting
+the test context.
+
+### Keep database snapshots real across Swift concurrency boundaries
+*2026-09-09*
+
+**What happened.** The pinned Swift 6.2 Linux compiler inferred `Void` for test
+read closures returning non-Sendable `GRDB.Row` values across async boundaries.
+Some later field reads failed compilation; several equality assertions instead
+compared `Void` with `Void`, proving nothing about retained database state.
+
+**What to do.** Copy each row's complete ordered column names and `DatabaseValue`
+values inside the database closure into a checked Sendable snapshot. Preserve the
+actual SQL and all row/field comparisons. Run the affected suites and the pinned
+Linux build; a green macOS run alone did not expose this portability failure.
+
+### Await test handshakes without blocking the task executor
+*2026-09-09*
+
+**What happened.** A cancellation regression held a real database write correctly
+but blocked a Swift task on a semaphore while waiting for that writer to enter.
+It passed alone and timed out during the full Linux suite. The failed timer could
+hide the intended cancellation boundary behind task-executor starvation.
+
+**What to do.** Await an asynchronous entry/completion signal from the test task.
+Keep the deliberate blocking hold on the database writer where the test needs it,
+cancel the child before releasing that hold during cleanup, and retain a bounded
+outer test timeout. The repaired test passes under the same full-suite load.

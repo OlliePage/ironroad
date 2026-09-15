@@ -1,0 +1,4 @@
+tool: built-in imagegen
+source: exec-34c6686d-24b8-421d-bc0e-9a65b000448d.png
+prompt: Create five iPhone animation keyframes (Count, Build, Pour, Strike, Bank), following the existing Ironroad pixel UI; show all-skill XP counting up and retained while energy fills an anvil mould, a hammer stamps K coins, and coins enter the wallet with forge remainder preserved.
+note: Condensed generation brief. Historical illustrative numbers are superseded by the 4000-XP conversion contract. Full prompt is preserved in the design conversation.

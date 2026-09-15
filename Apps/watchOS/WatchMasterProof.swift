@@ -1,0 +1,140 @@
+#if DEBUG
+import Foundation
+import IronroadCore
+import SwiftUI
+
+/// Explicit simulator review fixture. It injects reads into the shipping models
+/// and opens the shipping routes. It never activates WC or loads saved secrets.
+@MainActor
+enum WatchMasterProof {
+    static var screen: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "--watch-master-proof"), args.indices.contains(index + 1) else { return nil }
+        return args[index + 1]
+    }
+    nonisolated static let date = Date(timeIntervalSince1970: 1_788_942_540)
+    static func settings() -> ConnectionSettings {
+        let settings = ConnectionSettings(defaults: UserDefaults(suiteName: "watch-master-proof")!,
+            activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil },
+            watchProfileLoader: { _ in .missing }, watchProfileWriter: { _ in 0 })
+        _ = settings.applyTransferredContext(.init(configuration: .init(serverURL: ServerWorld.dev.defaultURLString,
+            readKey: "watch-master-fixture-only", notificationWriteKey: "", connectivityGeneration: 1),
+            snapshot: RecoveryEnergyPreviewFixtures.moonRestoration), freshDelivery: true)
+        return settings
+    }
+    static var skillsPayload: SkillsPayload {
+        let levels = [30,29,1,14,12,1,24,20,1,1,14,1,1,1,1]
+        return .init(skills: zip(Skill.allCases, levels).map { skill, level in
+            let floor = LevelCurve.xp(forLevel: level)
+            let ceiling = LevelCurve.xp(forLevel: level + 1)
+            let xp = floor + Int(Double(ceiling - floor) * 0.62)
+            return .init(skill: skill.rawValue, displayName: skill.displayName, level: level,
+                earnedXP: Double(xp), grantedXP: 0, totalXP: Double(xp),
+                xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: Double(xp - floor) / Double(ceiling - floor))
+        }, totalLevel: levels.reduce(0,+), kinetics: .init(balance: 6, remainderUnits: 2_000_000))
+    }
+    static func hub(settings: ConnectionSettings, notifications: WatchNotificationCoordinator) -> WatchWorkoutHub {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("watch-master-" + UUID().uuidString)
+        let skillPayload = skillsPayload
+        let skills = SkillGridViewModel(settings: settings,
+            cache: .init(kind: "skills", rootURL: root, validate: ReadPayloadValidation.skills),
+            now: { date }, request: { _, _ in skillPayload })
+        let history = WatchWorkoutListViewModel(settings: settings,
+            cache: .init(kind: "history", rootURL: root, validate: ReadPayloadValidation.workouts), now: { date },
+            request: { _, _ in .init(workouts: [.init(id: "proof-push", title: "Push workout",
+                startedAt: date.addingTimeInterval(-2_700), endedAt: date, exerciseCount: 3,
+                attributions: [.init(skill: .chest, xp: 831), .init(skill: .triceps, xp: 246)], detailsAvailable: false)]) })
+        let source = WatchScopedRead(settings: settings,
+            cache: ReadSnapshotCache<WorkoutSyncPayload>.init(kind: "sync", rootURL: root, validate: ReadPayloadValidation.syncStatus),
+            validate: ReadPayloadValidation.syncStatus, now: { date }, request: { _, _ in
+                .init(configured: true, connectedAt: date.addingTimeInterval(-86_400), bootstrapCompletedAt: date,
+                    lastSourceContactAt: date, lastCompletedSourceCheckAt: date, lastSuccessfulImportAt: date)
+            })
+        let equipped = screen != "unarmed"
+        let equipment = WatchEquipmentReadModel(settings: settings, rootURL: root, now: { date }, request: { _, _ in
+            .init(items: [.init(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "proof-push",
+                acquiredAt: date, isEquipped: equipped)])
+        })
+        let character = WatchScopedRead(settings: settings,
+            cache: ReadSnapshotCache<WatchCharacterPayload>.init(kind: "character", rootURL: root, validate: WatchResourceValidation.character),
+            validate: WatchResourceValidation.character, now: { date }, request: { _, _ in
+                .init(currentHitPoints: 36, maximumHitPoints: 36, combatLevel: 4, sampledAt: date)
+            })
+        let journey = WatchScopedRead(settings: settings,
+            cache: ReadSnapshotCache<JourneyStatePayload>.init(kind: "journey", rootURL: root, validate: WatchResourceValidation.journey),
+            validate: WatchResourceValidation.journey, now: { date }, request: { _, _ in
+                .init(balance: 12, position: 3, regionID: "moor", spendable: 4)
+            })
+        let quests = WatchScopedRead(settings: settings,
+            cache: ReadSnapshotCache<QuestsPayload>.init(kind: "quests", rootURL: root, validate: WatchResourceValidation.quests),
+            validate: WatchResourceValidation.quests, now: { date }, request: { _, _ in
+                .init(active: [.init(id: "proof-clue", template: "working_sets", conditionText: "Complete 12 working sets in one workout.",
+                    skill: nil, target: 12, progress: 8, issuedAt: date.addingTimeInterval(-86_400), completedAt: nil,
+                    completedWorkoutID: nil, reward: [.init(itemID: "casket", quantity: 1)])], completed: [])
+            })
+        let results = WatchResultStore(settings: settings, rootURL: root, request: { _, _ in
+            try APIJSONCoding.decode(WorkoutOutcomeListPayload.self,
+                from: Data(#"{"schemaVersion":1,"items":[],"outcomes":[],"unseenCount":0,"hasMore":false}"#.utf8))
+        })
+        return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
+            source: source, results: results, equipment: equipment, character: character, journey: journey, quests: quests)
+    }
+    static func detail(settings: ConnectionSettings) -> WatchWorkoutDetailViewModel {
+        WatchWorkoutDetailViewModel(workoutID: "proof-push", settings: settings,
+            rootURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+            request: { _, _, _ in
+                .init(id: "proof-push", title: "Push workout", startedAt: date.addingTimeInterval(-2_700), endedAt: date,
+                    attributions: [.init(skill: .chest, xp: 831), .init(skill: .triceps, xp: 246)],
+                    exercises: [], detailsAvailable: false, detailMessage: "Saved workout XP. Detailed sets are unavailable for this receipt.")
+            })
+    }
+    static var notificationPreview: LevelUpNotificationPreview? {
+        guard let notice = try? LevelUpNotificationContent.make(
+            eventID: "evt_00000000000000000000000000000081", skill: .chest, finalLevel: 30) else { return nil }
+        return LevelUpNotificationPreview.parse(userInfo: ["schema_version": 1, "event_id": notice.eventID,
+            "route": "workout_outcome", "icon_token": "skill.chest", "level_up_version": 1,
+            "notification_id": notice.notificationID, "final_level": notice.finalLevel],
+            title: notice.title, body: notice.body, categoryIdentifier: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue)
+    }
+    static var path: [WatchOutcomeDestination] {
+        switch screen {
+        case "home": [.tab(.home)]
+        case "skills": [.tab(.skills)]
+        case "inventory": [.tab(.inventory)]
+        case "equipment", "unarmed": [.tab(.wornEquipment)]
+        case "settings": [.tab(.settings)]
+        case "quest": [.tab(.quests)]
+        case "energy": [.energy]
+        case "recovery": [.recovery]
+        case "resources": [.resources]
+        case "move", "kinetics": [.journey]
+        case "history": [.tab(.adventureLog)]
+        case "skill", "levelup", "item", "receipt", "notification", "forge": [.proof(screen!)]
+        default: []
+        }
+    }
+}
+#endif
+#if DEBUG
+struct WatchProofEnvironmentCapture: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    var body: some View {
+        Color.clear.frame(width: 0, height: 0).onAppear {
+            guard WatchMasterProof.screen != nil else { return }
+            let file = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("watch-master-environment.txt")
+            try? String(describing: typeSize).write(to: file, atomically: true, encoding: .utf8)
+        }
+    }
+}
+#endif
+
+#if DEBUG
+struct WatchProofDisplayOptions: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if WatchMasterProof.screen != nil && ProcessInfo.processInfo.arguments.contains("--watch-proof-large-text") {
+            content.environment(\.dynamicTypeSize, .xxxLarge)
+        } else { content }
+    }
+}
+#endif

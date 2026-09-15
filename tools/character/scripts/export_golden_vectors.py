@@ -7,10 +7,11 @@ straight out of `ironroad_character.appearance` and `.contract`, the same
 functions `tests/test_appearance.py` (T-DET-01, T-DET-02, T-DET-04, T-DET-05)
 already exercises.
 
-Run with the worktree venv, `PYTHONPATH` pointing at `tools/character`:
+Run from the current checkout root with its venv and `PYTHONPATH` pointing
+at `tools/character`:
 
     PYTHONPATH=tools/character \\
-        /Users/ollie/Developer/fitscape/.claude/worktrees/character-contract/.venv/bin/python \\
+        .venv/bin/python \\
         tools/character/scripts/export_golden_vectors.py
 
 Every number below is produced by calling into `appearance`/`contract`/

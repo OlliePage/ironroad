@@ -21,4 +21,3 @@ Small panel labels: "CHARACTER DETAIL", "AT MAP DISTANCE", "MATCHING ASSETS".
 
 Candidate C: same realistically proportioned human but a bolder sculpt and cleaner material/value grouping specifically designed to survive being small. Slightly clearer cheekbone, clavicle, shoulder, elbow, knee and calf planes; subtly more readable separation of arms from torso and of the stance, without enlarged head, toy proportions or inflated musculature. Continuous physically based light still wraps visibly around the model. Broader iron reflections, calm cloth colour blocks with very limited weave, warm skin against muted terrain. World foliage and rocks grouped into larger clear shapes and less texture noise; a cleaner, more readable 3D map, retaining all listed route landmarks. This is sculpted game realism, not painted pixels or cel shading. Keep natural anatomy and skin.
 Text (verbatim): title "C / SCULPTED CLARITY". Footer "IRONROAD — VISUAL TARGET, NOT A GAME CAPTURE".
-

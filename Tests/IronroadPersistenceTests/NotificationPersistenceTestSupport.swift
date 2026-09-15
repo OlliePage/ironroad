@@ -84,6 +84,7 @@ enum NotificationPersistenceTestSupport {
                 .lowercased()
         },
         apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
+        terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none,
         user: UserID = .owner
     ) async throws -> WorkoutOutcomePayload {
         // The migration seeds a notification_preference row only for
@@ -111,7 +112,7 @@ enum NotificationPersistenceTestSupport {
             deliveryCreationEnabled: deliveryCreationEnabled,
             deliveryIDGenerator: deliveryIDGenerator,
             apnsIDGenerator: apnsIDGenerator,
-            terminalOutcomeFailpoint: .none
+            terminalOutcomeFailpoint: terminalOutcomeFailpoint
         )
         guard let challenge = try await store.pendingChallenges(limit: 50, for: user)
             .challenges.first(where: { $0.workoutID == workoutID }) else {

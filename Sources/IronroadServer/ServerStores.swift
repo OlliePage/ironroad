@@ -23,6 +23,7 @@ public struct ServerStores: Sendable {
     // them optional: a router built without them simply serves no
     // notification routes, which is what the QA server and every existing
     // test want. Production supplies all four.
+    public let kinetics: (any KineticsStore)?
     public let workoutOutcomes: (any WorkoutOutcomeStore)?
     public let notificationPreferences: (any NotificationPreferenceStore)?
     public let devicePushRegistrations: (any DevicePushRegistrationStore)?
@@ -67,11 +68,20 @@ public struct ServerStores: Sendable {
     public let reconciliation: (any ReconciliationStore)?
     /// `GET /quests`. Same reason again: optional so a router built without
     /// it serves the route as 503.
+    public let randomEvents: (any RandomEventStore)?
     public let clueScrolls: (any ClueScrollStore)?
     /// `GET /health/report`. Same reason again: optional so a router built
     /// without it serves the route as 503, and so composition roots that
     /// never gather monitoring measurements need change nothing.
     public let monitoring: (any MonitoringStore)?
+    public let workoutImport: (any WorkoutImportStore)?
+    /// `POST /dev/projection/replay` (QA server only) and every trigger a
+    /// later task wires (a Hevy edit or delete, a weigh-in, `rescore`).
+    /// Optional for the same reason every store since `workoutOutcomes` is:
+    /// a composition built without it simply has no replay path yet.
+    public let projection: (any ProjectionStore)?
+    public let bodyMass: (any BodyMassStore)?
+    public let bodyMassProvider: (any BodyMassProviding)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -85,6 +95,7 @@ public struct ServerStores: Sendable {
         workoutEnergyXP: any WorkoutEnergyXPStore,
         workoutEnergyXPTimeouts: any WorkoutEnergyXPTimeoutStore,
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
+        kinetics: (any KineticsStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
         notificationOutbox: (any NotificationOutbox)? = nil,
@@ -100,8 +111,16 @@ public struct ServerStores: Sendable {
         shop: (any ShopStore)? = nil,
         reconciliation: (any ReconciliationStore)? = nil,
         clueScrolls: (any ClueScrollStore)? = nil,
-        monitoring: (any MonitoringStore)? = nil
+        randomEvents: (any RandomEventStore)? = nil,
+        monitoring: (any MonitoringStore)? = nil,
+        workoutImport: (any WorkoutImportStore)? = nil,
+        projection: (any ProjectionStore)? = nil,
+        bodyMass: (any BodyMassStore)? = nil,
+        bodyMassProvider: (any BodyMassProviding)? = nil
     ) {
+        self.projection = projection
+        self.bodyMass = bodyMass
+        self.bodyMassProvider = bodyMassProvider
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards
@@ -109,8 +128,10 @@ public struct ServerStores: Sendable {
         self.sessionDrops = sessionDrops
         self.shop = shop
         self.reconciliation = reconciliation
+        self.randomEvents = randomEvents
         self.clueScrolls = clueScrolls
         self.monitoring = monitoring
+        self.workoutImport = workoutImport
         self.ingestLedger = ingestLedger
         self.skillXP = skillXP
         self.workoutScores = workoutScores
@@ -122,6 +143,7 @@ public struct ServerStores: Sendable {
         self.workoutEnergyXP = workoutEnergyXP
         self.workoutEnergyXPTimeouts = workoutEnergyXPTimeouts
         self.workoutOutcomes = workoutOutcomes
+        self.kinetics = kinetics
         self.notificationPreferences = notificationPreferences
         self.devicePushRegistrations = devicePushRegistrations
         self.notificationOutbox = notificationOutbox

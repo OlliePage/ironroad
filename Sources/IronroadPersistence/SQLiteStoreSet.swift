@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import HevyKit
 import IronroadCore
 import IronroadServer
@@ -22,10 +23,11 @@ public struct SQLiteStoreSet: Sendable {
     public let equipment: SQLiteEquipmentStore
     public let workoutEnergyDebits: SQLiteRecoveryEnergyWorkoutDebitStore
     public let workoutEnergyXP: SQLiteRecoveryEnergyXPStore
+    public let kinetics: SQLiteKineticsStore
     public let workoutOutcomes: SQLiteGameEventStore
     public let notificationPreferences: SQLiteNotificationPreferenceStore
     public let devicePushRegistrations: SQLiteDevicePushRegistrationStore
-    public let notificationOutbox: SQLiteNotificationOutbox
+    public let notificationOutbox: SQLiteProgressionNotificationOutbox
     public let fights: SQLiteFightStore
     public let skillDecay: SQLiteSkillDecayStore
     public let journey: SQLiteJourneyStore
@@ -37,28 +39,32 @@ public struct SQLiteStoreSet: Sendable {
     public let shop: SQLiteShopStore
     public let reconciliation: SQLiteReconciliationStore
     public let clueScrolls: SQLiteClueScrollStore
+    public let randomEvents: SQLiteRandomEventStore
     public let monitoring: SQLiteMonitoringStore
+    public let workoutImport: SQLiteWorkoutImportStore
+    public let projection: SQLiteProjectionStore
+    public let bodyMass: SQLiteBodyMassStore
+    public let bodyMassProvider: SQLiteBodyMassProvider
 
     public init(
         database: IronroadDatabase,
         user: UserID,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         exerciseTemplateTimeToLive: TimeInterval = SQLiteExerciseTemplateCache.defaultTimeToLive,
         deliveryCreationEnabled: Bool = false,
+        workoutOutcomeContent: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         // `it-quests`'s odds and generation numbers. `.default` keeps every
         // existing call site unchanged; also threaded into `workoutScores`
         // below, so both read the identical rules.
         clueScrollRules: ClueScrollRules = .default,
-        // Defaults to `UnknownBodyMass` — "no body mass known for any
-        // date" — rather than a fabricated reading, so call sites that never
-        // read strength standards (most tests and fixtures) need no change,
-        // and a forgotten argument fails loudly (every standard reports
-        // unachieved) instead of silently reading a plausible-looking
-        // number. A composition root that serves the route must pass the
-        // real `ConfiguredBodyMass(kilograms: ServerConfiguration
-        // .bodyMassKilograms(for:))`.
-        bodyMass: any BodyMassProviding = UnknownBodyMass(),
+        randomEventsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default,
+        // Configured fallback only. The graph wraps this once with dated
+        // readings and supplies that same resolver to every causal writer,
+        // live ingestion and standards. Nil never fabricates a mass.
+        projectionBodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
         // The merchant's three configurable rules (rotating gear count,
         // rotation seconds, buy price multiplier) — see `ServerConfiguration`'s
         // `IRONROAD_SHOP_*` variables, which is where a real deployment's
@@ -90,18 +96,28 @@ public struct SQLiteStoreSet: Sendable {
         monitoringArchiveCount: (@Sendable () throws -> Int)? = nil,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
+        let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
+        let datedBodyMassResolver = bodyMassProvider.resolver
+        self.bodyMassProvider = bodyMassProvider
+        self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider,
+            deliveryCreationEnabled: deliveryCreationEnabled)
         self.ingestLedger = SQLiteIngestLedger(
             database: database,
             now: now,
             user: user
         )
+        self.workoutImport = SQLiteWorkoutImportStore(database: database)
         self.skillXP = SQLiteSkillXPStore(database: database)
         self.workoutScores = SQLiteWorkoutScoreStore(
             database: database,
+            bodyMassResolver: datedBodyMassResolver,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+            workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
             now: now,
             user: user,
-            clueScrollRules: clueScrollRules
+            clueScrollRules: clueScrollRules,
+            content: workoutOutcomeContent,
+            deliveryCreationEnabled: deliveryCreationEnabled
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
@@ -109,25 +125,27 @@ public struct SQLiteStoreSet: Sendable {
             now: now,
             refresh: refreshExerciseTemplates
         )
-        self.workoutHistory = SQLiteWorkoutHistoryStore(database: database)
+        self.workoutHistory = SQLiteWorkoutHistoryStore(database: database,
+            bodyMassResolver: datedBodyMassResolver, now: now, deliveryCreationEnabled: deliveryCreationEnabled)
         self.skillLedger = SQLiteSkillLedgerStore(database: database)
         self.equipment = SQLiteEquipmentStore(database: database)
         self.workoutEnergyDebits = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
-        // `content` keeps its default: production and this set both want
-        // `EnglishWorkoutOutcomeContentV1`. `deliveryCreationEnabled` is
-        // threaded because it follows `pushEnabled`, which the QA server
-        // leaves off.
+        // Both terminal paths share one content provider and delivery gate;
+        // selecting immediate scoring must not change presentation or push policy.
         self.workoutEnergyXP = SQLiteRecoveryEnergyXPStore(
             database: database,
+            bodyMassResolver: datedBodyMassResolver,
             now: now,
+            content: workoutOutcomeContent,
             deliveryCreationEnabled: deliveryCreationEnabled
         )
         self.workoutOutcomes = SQLiteGameEventStore(database: database)
+        self.kinetics = SQLiteKineticsStore(database: database)
         self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
-        self.notificationOutbox = SQLiteNotificationOutbox(database: database)
+        self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
         self.fights = SQLiteFightStore(database: database, equipment: self.equipment)
-        self.skillDecay = SQLiteSkillDecayStore(database: database)
+        self.skillDecay = SQLiteSkillDecayStore(database: database, bodyMassResolver: datedBodyMassResolver)
         // The event node's clue-scroll seam
         // (`docs/superpowers/plans/2026-09-06-node-behaviours.md` Decision
         // 5), wired to `docs/superpowers/plans/2026-09-06-clue-scrolls.md`'s
@@ -149,8 +167,10 @@ public struct SQLiteStoreSet: Sendable {
             }
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
-        self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMass)
-        self.derivedAwards = SQLiteDerivedAwardStore(database: database)
+        self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
+        self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules)
+        self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
@@ -164,6 +184,7 @@ public struct SQLiteStoreSet: Sendable {
             filesystemUsePercent: monitoringFilesystemUsePercent,
             archiveCount: monitoringArchiveCount
         )
+        self.projection = SQLiteProjectionStore(database: database, bodyMassResolver: datedBodyMassResolver, deliveryCreationEnabled: deliveryCreationEnabled)
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -181,6 +202,7 @@ public struct SQLiteStoreSet: Sendable {
             workoutEnergyXP: workoutEnergyXP,
             workoutEnergyXPTimeouts: workoutEnergyXP,
             workoutOutcomes: workoutOutcomes,
+            kinetics: kinetics,
             notificationPreferences: notificationPreferences,
             devicePushRegistrations: devicePushRegistrations,
             notificationOutbox: notificationOutbox,
@@ -196,7 +218,12 @@ public struct SQLiteStoreSet: Sendable {
             shop: shop,
             reconciliation: reconciliation,
             clueScrolls: clueScrolls,
-            monitoring: monitoring
+            randomEvents: randomEvents,
+            monitoring: monitoring,
+            workoutImport: workoutImport,
+            projection: projection,
+            bodyMass: bodyMass,
+            bodyMassProvider: bodyMassProvider
         )
     }
 }

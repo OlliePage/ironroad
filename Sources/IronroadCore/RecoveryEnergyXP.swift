@@ -499,6 +499,15 @@ public struct RecoveryEnergyXPAttestationPayload: Codable, Sendable, Equatable {
 
 /// The typed outcome embedded in workout history. Legacy workouts decode a
 /// missing context as nil; pending/unavailable workouts remain neutral.
+/// Saved when a workout commits. Changing deployment policy affects future
+/// scores; history and clients use the policy saved for the original workout.
+public enum WorkoutXPFinalizationPolicy: String, Codable, Sendable, Equatable, CaseIterable {
+    case energyEvidence
+    case immediateNeutral
+
+    public static let `default`: Self = .energyEvidence
+}
+
 public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
     public let status: RecoveryEnergyXPStatus
     public let preWorkoutBalance: Int?
@@ -507,6 +516,9 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
     public let formulaVersion: Int
     public let baseXP: Double
     public let awardedXP: Double
+    /// The policy saved for this workout. Older cached responses omit it;
+    /// consumers must not infer it from the current app experience or settings.
+    public let finalizationPolicy: WorkoutXPFinalizationPolicy?
 
     public init(
         status: RecoveryEnergyXPStatus,
@@ -515,7 +527,8 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
         multiplier: RecoveryEnergyXPMultiplier,
         formulaVersion: Int,
         baseXP: Double,
-        awardedXP: Double
+        awardedXP: Double,
+        finalizationPolicy: WorkoutXPFinalizationPolicy? = nil
     ) {
         self.status = status
         self.preWorkoutBalance = preWorkoutBalance
@@ -524,10 +537,14 @@ public struct RecoveryEnergyXPOutcomePayload: Codable, Sendable, Equatable {
         self.formulaVersion = formulaVersion
         self.baseXP = baseXP
         self.awardedXP = awardedXP
+        self.finalizationPolicy = finalizationPolicy
     }
 
     @discardableResult
     public func validated() throws -> Self {
+        if finalizationPolicy == .immediateNeutral, status == .applied {
+            throw RecoveryEnergyXPValidationError.inconsistentOutcome
+        }
         guard formulaVersion > 0,
               baseXP.isFinite, baseXP >= 0,
               awardedXP.isFinite, awardedXP >= 0 else {

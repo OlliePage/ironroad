@@ -37,6 +37,7 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         }
 
         app = XCUIApplication()
+        app.launchArguments = ["--ironroad-demo-world"]
         // A real launch: real networking, real Keychain. The avatar stands on
         // the moor den's leg (WorldMapRegion.lowlands, legIndex 8).
         app.launchEnvironment["IRONROAD_DEMO_LEG"] = "8"
@@ -121,8 +122,8 @@ final class IronroadFightAcceptanceTests: XCTestCase {
 
     private func openTheDenAndFight() {
         clearAnyOutcomePresentation()
-        let map = button("phone.navigation.map")
-        if map.exists { map.tap() }
+        let close = button("phone.shell.close")
+        if close.exists { close.tap() }
         assertVisible("phone.map.screen")
         let den = element("phone.map.node.moor")
         XCTAssertTrue(den.waitForExistence(timeout: 10), "the moor den is on the avatar's leg")

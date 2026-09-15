@@ -14,25 +14,59 @@ import IronroadServer
 /// one under the same id.
 public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     private let database: IronroadDatabase
+    private let randomEventsEnabled: Bool
+    private let randomEventRules: RandomEventRules
+    private let bodyMassResolver: ProjectionBodyMassResolver
     /// The muscle-memory rule an earned append pays under, exactly as
     /// `SQLiteSkillXPStore` and `SQLiteWorkoutScoreStore` take it.
     private let muscleMemoryRules: MuscleMemory.Rules
 
     public init(
         database: IronroadDatabase,
-        muscleMemoryRules: MuscleMemory.Rules = .default
+        bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
+        muscleMemoryRules: MuscleMemory.Rules = .default,
+        randomEventsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default
     ) {
         self.database = database
+        self.randomEventsEnabled = randomEventsEnabled
+        self.randomEventRules = randomEventRules
+        self.bodyMassResolver = bodyMassResolver
         self.muscleMemoryRules = muscleMemoryRules
     }
 
+    /// Source-compatible shim for every caller predating
+    /// `v23-scoring-version` (every existing test double implementing this
+    /// protocol): stamps the current scoring version, exactly as the
+    /// production route now does explicitly below.
     public func record(
         _ request: DerivedAwardRequest,
         source: DerivedAwardSource,
         receivedAt: Date,
         for user: UserID
     ) async throws -> DerivedAwardRecordResult {
+        try await record(
+            request, source: source, receivedAt: receivedAt,
+            scoringVersion: ScoringVersion.current.id, for: user
+        )
+    }
+
+    /// `v23-scoring-version`: stamps `derived_award.scoring_version` and
+    /// `workout_log.scoring_version` with `scoringVersion`, so a later
+    /// replay (S1) can score this award under exactly the rules it was
+    /// recorded under.
+    public func record(
+        _ request: DerivedAwardRequest,
+        source: DerivedAwardSource,
+        receivedAt: Date,
+        scoringVersion: Int,
+        for user: UserID
+    ) async throws -> DerivedAwardRecordResult {
         try validate(occurredAt: request.occurredAt)
+        guard let version = ScoringVersion.supported(id: scoringVersion) else {
+            throw Projection.Error.unsupportedScoringVersion(scoringVersion)
+        }
+        try validateXPForAppend([request.skill: request.xp])
         guard receivedAt.timeIntervalSince1970.isFinite else {
             throw SQLiteStoreValidationError.invalidOccurrenceDate
         }
@@ -57,6 +91,13 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 return .duplicate(try totals(for: request.skill, in: db, for: user))
             }
 
+            let entry = ProjectionEntry.derivedAward(DerivedAwardEntry(id: request.awardID,
+                occurredAt: request.occurredAt, scoringVersion: scoringVersion,
+                xpBySkill: [request.skill: request.xp], source: source.id))
+            let prefix = try projectionState(before: entry, at: request.occurredAt, in: db, for: user,
+                                             bodyMassResolver: bodyMassResolver)
+            let graded = try WorkoutScoring.grade(baseXPBySkill: [request.skill: request.xp],
+                                                   version: version, totalsBefore: prefix.totals)
             // Claim first, exactly as every other score commit does: a
             // failure past this point rolls the marker back too, so a
             // corrected retry is never blocked by a half-written award.
@@ -82,15 +123,17 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                     detailsAvailable: true,
                     detailMessage: nil
                 ),
+                scoringVersion: scoringVersion,
                 to: db,
                 for: user
             )
             try writeAward(
-                xpBySkill: [request.skill: request.xp],
+                xpBySkill: graded.progressionBeforeEnergy,
                 workoutID: request.awardID,
                 kind: .earned,
                 occurredAt: request.occurredAt,
                 muscleMemoryRules: muscleMemoryRules,
+                rawBonusBySkill: graded.rawMuscleMemoryBonus,
                 to: db,
                 for: user
             )
@@ -98,8 +141,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 sql: """
                     INSERT INTO derived_award
                         (user_id, award_id, source, skill, xp, occurred_at,
-                         formula_version, received_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                         formula_version, received_at, scoring_version)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue,
@@ -109,9 +152,19 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                     request.xp,
                     request.occurredAt.timeIntervalSince1970,
                     request.formulaVersion,
-                    receivedAt.timeIntervalSince1970
+                    receivedAt.timeIntervalSince1970,
+                    scoringVersion
                 ]
             )
+            try performReplay(anchor: request.occurredAt, reason: .derivedAward, now: receivedAt,
+                              in: db, for: user, bodyMassResolver: bodyMassResolver)
+            try forgeKinetics(workoutID: request.awardID,
+                xp: kineticsEligibleXP(workoutID: request.awardID, in: db, for: user),
+                occurredAt: request.occurredAt, in: db, for: user)
+            if randomEventsEnabled {
+                try issueRoadwardenAfterDerivedAward(request, receivedAt: receivedAt,
+                    rules: randomEventRules, in: db, for: user)
+            }
             return .recorded(try totals(for: request.skill, in: db, for: user))
         }
     }

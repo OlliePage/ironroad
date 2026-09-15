@@ -1,0 +1,62 @@
+{
+  "sourceCommit": "7e07856dc82481f4cfb44b3e56e2aa4e77c8068a",
+  "incorporates": "master PR #61, including explicit APNs Info plists",
+  "acceptance": "AD-018",
+  "checks": {
+    "swift": {
+      "rawCompletion": [
+        "\udbc4\udc5b  Test run with 2082 tests in 238 suites passed after 10.338 seconds."
+      ],
+      "logSHA256": "372f4a3d71a904d354288af9a108ee5d0c03eeb0ba3c083289e7c55d5f7170d4",
+      "originalLocalLog": "/tmp/ironroad-watch-accepted-swift.log"
+    },
+    "watch": {
+      "rawCompletion": [
+        "\u2714 Test run with 77 tests in 7 suites passed after 17.108 seconds.",
+        "** TEST SUCCEEDED **"
+      ],
+      "logSHA256": "b0b23c010ad07c796bbd4fbb6b1299e1d3bca5d872531b49ae1f10816593fa6d",
+      "originalLocalLog": "/tmp/ironroad-watch-accepted-watch.log"
+    },
+    "phone": {
+      "rawCompletion": [
+        "** BUILD SUCCEEDED **"
+      ],
+      "logSHA256": "f0965f900171d45f29044ab67c405cfdbe2357bd893252ef148f6c9cd6caa10d",
+      "originalLocalLog": "/tmp/ironroad-watch-accepted-phone.log"
+    }
+  },
+  "bundles": {
+    "watchDebug": {
+      "CFBundleIdentifier": "uk.co.ollie.ironroad.watch",
+      "CFBundleShortVersionString": "0.1.0",
+      "CFBundleVersion": "1",
+      "IronroadAPSEnvironment": "development",
+      "WKRunsIndependentlyOfCompanionApp": true,
+      "executableSHA256": "6a17e7f80aeb9d8d1c936ba9b073adcbbb065447c45dcba1574c15a25ae35c07",
+      "signing": "normal Simulator signature verified"
+    },
+    "phoneRelease": {
+      "CFBundleIdentifier": "uk.co.ollie.ironroad",
+      "CFBundleShortVersionString": "0.1.0",
+      "CFBundleVersion": "1",
+      "IronroadAPSEnvironment": "production",
+      "WKRunsIndependentlyOfCompanionApp": null,
+      "executableSHA256": "0d757bf9383cc20bff9df6f4fd2d926cefbdaf91d0659534e34f1bd247860fa8",
+      "signing": "unsigned compile gate only"
+    },
+    "embeddedWatchRelease": {
+      "CFBundleIdentifier": "uk.co.ollie.ironroad.watch",
+      "CFBundleShortVersionString": "0.1.0",
+      "CFBundleVersion": "1",
+      "IronroadAPSEnvironment": "production",
+      "WKRunsIndependentlyOfCompanionApp": true,
+      "executableSHA256": "96bc4e5cb6314faa6d1d63f1871f681780c0f2ce7324e74d5e8771fe37a49d6a",
+      "signing": "unsigned compile gate only"
+    }
+  },
+  "stateWrites": "none; dedicated fixture Simulator tests only",
+  "renderedWatchSourcesUnchanged": true,
+  "originalCaptures": "Preserved; native layout source fac9410",
+  "gitMergeResolution": "Only roadmap JSON/pages conflicted. All native nodes matched master; retained newer pl-workout-slice-release and nt-closed-app-proof records, then regenerated pages."
+}

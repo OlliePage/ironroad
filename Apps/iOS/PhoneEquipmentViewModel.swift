@@ -4,6 +4,7 @@ import Foundation
 @MainActor
 final class PhoneEquipmentViewModel: ObservableObject {
     @Published private(set) var state: EquipmentStatePayload
+    @Published private(set) var hasLoadedOnce = false
     @Published private(set) var isLoading = false
     @Published private(set) var isUpdating = false
     @Published private(set) var errorMessage: String?
@@ -21,6 +22,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
     private init(state: EquipmentStatePayload) {
         settings = nil
         self.state = state
+        hasLoadedOnce = true
     }
 
     static func preview(equipped: Bool = true) -> PhoneEquipmentViewModel {
@@ -32,6 +34,10 @@ final class PhoneEquipmentViewModel: ObservableObject {
                 isEquipped: equipped
             )
         ]))
+    }
+
+    var inventoryReady: Bool {
+        hasLoadedOnce && (settings == nil || loadedConfigurationVersion == settings?.configurationVersion)
     }
 
     var weapon: OwnedEquipmentItemPayload? {
@@ -61,11 +67,13 @@ final class PhoneEquipmentViewModel: ObservableObject {
         let currentGeneration = generation
         if loadedConfigurationVersion != configurationVersion {
             state = .empty
+            hasLoadedOnce = false
             errorMessage = nil
             loadedConfigurationVersion = configurationVersion
         }
         guard let configuration = settings.configuration else {
             state = .empty
+            hasLoadedOnce = false
             errorMessage = SkillsAPIError.notConfigured.errorDescription
             isLoading = false
             return
@@ -89,6 +97,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
                   )
             else { return }
             state = payload
+            hasLoadedOnce = true
             errorMessage = nil
         } catch {
             guard currentGeneration == generation,
@@ -104,12 +113,14 @@ final class PhoneEquipmentViewModel: ObservableObject {
         let configurationVersion = settings.configurationVersion
         guard loadedConfigurationVersion == configurationVersion else {
             state = .empty
+            hasLoadedOnce = false
             await refresh()
             return
         }
         guard let readConfiguration = settings.configuration else {
             generation &+= 1
             state = .empty
+            hasLoadedOnce = false
             errorMessage = SkillsAPIError.notConfigured.errorDescription
             return
         }
@@ -157,6 +168,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
                   )
             else { return }
             state = payload
+            hasLoadedOnce = true
             errorMessage = nil
         } catch {
             guard currentGeneration == generation,

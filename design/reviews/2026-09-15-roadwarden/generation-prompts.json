@@ -1,0 +1,71 @@
+{
+  "tool": "Built-in image_gen; no CLI/API fallback",
+  "date": "2026-09-15",
+  "note": "Tool does not expose model ID; input/output local filenames are in asset-manifest.json. Original prompt keys remain in supplied research pack.",
+  "prompts": [
+    {
+      "asset": "RoadwardenCharacter",
+      "references": [
+        "art/ir-re-roadwarden-character-v01.png"
+      ],
+      "prompt": "Use case: background-extraction. Make a NEW isolated clean game sprite from this character. The entire brown and amber gradient currently surrounding him is unwanted background; REMOVE IT COMPLETELY. Genuine zero-alpha transparent background must directly meet the outline of the hair, cloak, boots and staff, with at most one pixel antialiasing. No surrounding gold rim fog. Preserve same figure and pose, olive cloak rust scarf ochre tunic staff and pack. Do not repaint the background gradient. Extract the silhouette so it can be placed on parchment without a dark rectangle or light fog. Full body on portrait 1024x1536 transparent canvas. No floor shadow. Do not include any atmospheric amber around the character."
+    },
+    {
+      "asset": "RoadwardenCasketBase_initial",
+      "references": [
+        "art/ir-re-shared-casket-open-v01.png"
+      ],
+      "prompt": "Use case: precise-object-edit. Edit target this casket. Remove the ENTIRE raised hinged lid (all parts above the rear rim), leave ONLY the fixed bottom chest body including all four sides, open black inner well, and both brass hinge knuckles along the back rim. Physically erase upper lid and replace it with genuine transparent alpha. Keep bottom casket body exactly in its current coordinates, current camera and scale, unchanged oak texture/iron/latch. Square canvas 1254x1254. Do not recenter or enlarge remaining base. Complete the back rim where lid used to join so the well is fully outlined. Output only one separated casket_base PNG on true transparent background, no text, no glow, no floor, no shadows outside object."
+    },
+    {
+      "asset": "RoadwardenCasketBase",
+      "references": [
+        "exec-c36d47d7-1050-4e6c-89c7-f4834a74f02d.png"
+      ],
+      "prompt": "Use case: precise-object-edit. Change ONLY the front hanging bronze latch on this standalone open casket base: remove the dangling brass strap and its large iron rectangular backing plate, paint through matching wood plank with just a tiny dark metal catch stud. The latch belongs to a separate lid asset and must not be duplicated on the stationary base. Preserve ALL other pixels and whole canvas framing including outer iron straps, well, hinge knuckles and oak boards. No lid. Genuine transparent alpha background unchanged. Exactly same position, scale, square size, and base silhouette."
+    },
+    {
+      "asset": "RoadwardenCasketLid",
+      "references": [
+        "art/ir-re-shared-casket-closed-v01.png",
+        "exec-c36d47d7-1050-4e6c-89c7-f4834a74f02d.png"
+      ],
+      "prompt": "Use case: precise-object-edit. Produce one transparent casket LID ONLY. Image 1 supplies closed oak arched lid identity and iron binding. Image 2 supplies the fixed base that this lid must fit. Remove all lower vertical chest walls from Image 1; keep only the arched removable top and its front latch plate. Fit that closed lid over Image 2's open well so its projected back hinge edge matches from x=0.38 y=0.33 to x=0.86 y=0.45 and its front lip matches from x=0.09 y=0.43 to x=0.63 y=0.58. Preserve square canvas and empty padding, do not center or enlarge the lid. Output lid only with genuine transparent alpha everywhere else, NO chest body, no floor, no image of the base. Same ink-edged oak and hammered iron. This is a standalone lid layer for later compositing, no assembled preview."
+    },
+    {
+      "asset": "RoadwardenRoadBackground",
+      "references": [
+        "art/ir-re-roadwarden-road-v01.png"
+      ],
+      "prompt": "Use case: precise-object-edit. Derive a painted-through background layer from this exact dawn road. Keep the sky, dawn sun, all slate ridges and distant trees, plus the curving road, wall and grassy moor terrain. REMOVE the large standing milestone in the lower left and REMOVE only the very near grass tufts and large foreground rocks along the bottom 25%. Paint continuous dirt road and low grass naturally behind those removed objects. Keep original camera/horizon and same 1024x1536 portrait framing. This is an opaque scenery layer for parallax; no people, text, UI, labels. Do not add objects. Same painterly muted slate/gold palette."
+    },
+    {
+      "asset": "RoadwardenForeground",
+      "references": [
+        "art/ir-re-roadwarden-road-v01.png"
+      ],
+      "prompt": "Use case: background-extraction. Isolate ONLY the foreground standing milestone stone at lower left, nearest foreground grass and large foreground rocks from this exact environment. Remove ALL sky, mountains, trees, wall, road, and midground. Remaining near grass/stone forms an irregular frame down left edge and across bottom edge, with the milestone in its SAME current coordinates around x .03-.22 y .54-.76. Portrait 1024x1536 canvas. Upper half completely genuinely transparent alpha, center road area transparent alpha. Output one transparent foreground layer that overlays the source at same scale and position. No copy of full scene, no backdrop, no text. Keep painterly style and clean fine alpha around grass blades."
+    },
+    {
+      "asset": "RoadwardenBody",
+      "references": [
+        "art/ir-re-roadwarden-character-v01.png"
+      ],
+      "prompt": "Use case: precise-object-edit. Create animation BASE BODY layer for this Roadwarden. Keep exact current framing, face identity, hair, beard, orange scarf, ochre tunic, belt, leather backpack, trousers, boots and staff-gripping arm (left side of image). REMOVE the other bent arm on the viewer's RIGHT which is holding the backpack strap; paint ochre tunic and pack strap naturally through where that arm was. REMOVE only the long viewer-right olive cloak skirt hanging below that arm from waist down to hem; paint through the underlying right trousers/leg and backpack edge so a separate cloak can move over it. Keep collar and viewer-left cloak portions. Delete the warm fog background completely; true alpha transparency outside physical character. Portrait 1024x1536, exact original placement and scale, no re-centering, same pose other than specified removals. No replacement arm, no background, no extra items."
+    },
+    {
+      "asset": "RoadwardenCloak",
+      "references": [
+        "art/ir-re-roadwarden-character-v01.png"
+      ],
+      "prompt": "Use case: background-extraction. Extract ONLY the long olive CLOAK PANEL at the viewer's right side from this character, from his shoulder at x=.64 y=.15 down the right edge to ragged hem x=.97 y=.76, with inner edge x=.59 near waist and x=.69 near ankle. Preserve its exact source pixel location and scale on the full 1024x1536 portrait canvas. Remove every other object: no head, arm, hand, tunic, belt, pack, legs, boots, staff or left cloak. Paint through cloth hidden by his right bent arm at top so this hanging cloak panel is one continuous piece of olive cloth. Genuine alpha transparent background outside cloak cloth; NO amber glow, floor or labels. Single animation cloak layer only, not complete character. Same warm-brown ink contours and textured olive repairs."
+    },
+    {
+      "asset": "RoadwardenArm",
+      "references": [
+        "art/ir-re-roadwarden-character-v01.png"
+      ],
+      "prompt": "Use case: background-extraction. Extract ONLY the bent arm on the viewer's right that grips his backpack strap: olive sleeve from shoulder, folded cuff, exposed forearm and hand. Maintain its EXACT location x=.48-.76, y=.15-.34 and size on portrait 1024x1536 canvas; do not recenter, enlarge or crop canvas. Remove all other pixels including head, scarf, pack, torso, lower cloak, legs, boots and staff. One isolated arm segment for a puppet layer. Sleeve attaches at shoulder x=.63,y=.16; hand ends at x=.51,y=.25. True transparent alpha immediately around arm silhouette, no warm light haze, background or labels. Keep painterly identity and hand pose unchanged."
+    }
+  ]
+}

@@ -8,6 +8,7 @@ struct IronroadApp: App {
     @StateObject private var settings: ConnectionSettings
     @StateObject private var viewModel: SkillGridViewModel
     @StateObject private var energyStore: RecoveryEnergyStore
+    @StateObject private var cardioStore: CardioAwardStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     private let runsLiveRefreshes: Bool
 
@@ -22,7 +23,6 @@ struct IronroadApp: App {
             let settings = ConnectionSettings()
         #endif
         runsLiveRefreshes = !isUISmokeTest
-
         #if DEBUG
             // Developer-only live demo bootstrap. A host-side script places
             // the read key in this simulator's sandbox without putting it in
@@ -65,10 +65,20 @@ struct IronroadApp: App {
         if !isUISmokeTest { settings.connectToDefaultWorldIfUnconfigured() }
 
         _settings = StateObject(wrappedValue: settings)
+        #if DEBUG
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-inventory-review") {
+            let balance = Int64(ProcessInfo.processInfo.environment["IRONROAD_REVIEW_BALANCE"] ?? "8") ?? 8
+            _viewModel = StateObject(wrappedValue: SkillGridViewModel.preview(kineticsBalance: balance))
+        } else {
+            _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
+        }
+        #else
         _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
-        _energyStore = StateObject(
-            wrappedValue: RecoveryEnergyStore(settings: settings)
-        )
+        #endif
+        _energyStore = StateObject(wrappedValue: RecoveryEnergyStore(settings: settings))
+        // Created at launch, like the Energy store, so a HealthKit background
+        // delivery that wakes the app finds a store already listening.
+        _cardioStore = StateObject(wrappedValue: CardioAwardStore(settings: settings))
         let notifications = PhoneNotificationCoordinator.shared
         if !isUISmokeTest {
             notifications.configure(settings: settings)
@@ -81,6 +91,8 @@ struct IronroadApp: App {
             #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof") {
                     AvatarRuntimeProofScreen()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {
+                    PhoneForgeProof()
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-set-ledger"
                 ) {
@@ -97,13 +109,9 @@ struct IronroadApp: App {
     }
 
     private var rootScreen: some View {
-        PhoneRootScreen(
-            viewModel: viewModel,
-            settings: settings,
-            energyStore: energyStore,
-            notifications: notifications,
-            runsLiveRefreshes: runsLiveRefreshes
-        )
+        PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
+            notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
+            cardioStore: cardioStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
     }

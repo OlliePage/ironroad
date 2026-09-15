@@ -18,6 +18,7 @@ settings:
     CURRENT_PROJECT_VERSION: 1
     DEVELOPMENT_TEAM: 4YXXQUP56L
     MARKETING_VERSION: 0.1.0
+    IRONROAD_SOURCE_REVISION: local
     SWIFT_VERSION: 6.0
 
 targets:
@@ -26,6 +27,7 @@ targets:
     platform: iOS
     sources:
       - path: Apps/Shared
+      - path: Apps/NotificationSupport
       - path: Apps/iOS
         # Resources/Bakes is added again below as its own folder reference so
         # BundledBakeStore's Bakes/<bake_id>/... subdirectory structure
@@ -48,9 +50,22 @@ targets:
       - sdk: HealthKit.framework
       - sdk: Security.framework
       - sdk: WatchConnectivity.framework
+      - target: IronroadNotificationService
+        embed: true
+      - target: IronroadNotificationContent
+        embed: true
       - target: IronroadWatch
         embed: true
         platformFilter: iOS
+    # Custom keys need an explicit plist input. Keep GENERATE_INFOPLIST_FILE
+    # enabled so Xcode also merges the existing platform/system settings below.
+    info:
+      path: Apps/iOS/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        IronroadAPSEnvironment: $(APS_ENVIRONMENT)
+        IronroadSourceRevision: $(IRONROAD_SOURCE_REVISION)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad
@@ -58,7 +73,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_CFBundleDisplayName: Ironroad
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads your sleep duration from Apple Health to restore the optional Energy game resource. Sleep never earns XP and raw sleep data stays on this iPhone.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads your sleep duration from Apple Health to restore the optional Energy game resource, and reads the workouts you record there, with their heart rate and active energy, to score Endurance and Conditioning XP on this iPhone. Sleep never earns XP. Raw Health data stays on this iPhone; only the finished XP is sent to your own server.
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
@@ -66,7 +81,6 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Apps/iOS/Ironroad.entitlements
         ENABLE_PREVIEWS: true
-        INFOPLIST_KEY_IronroadAPSEnvironment: $(APS_ENVIRONMENT)
       configs:
         Debug:
           APS_ENVIRONMENT: development
@@ -86,6 +100,71 @@ targets:
       testTargets:
         - IronroadTests
         - IronroadUITests
+
+  IronroadNotificationService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Apps/NotificationSupport/LevelUpNotificationService.swift
+      - path: Apps/Shared/SkillIcon.swift
+      - path: Apps/Shared/SkillIcons.xcassets
+    dependencies:
+      - package: IronroadPackage
+        product: IronroadCore
+      - sdk: UserNotifications.framework
+    info:
+      path: Apps/NotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: Ironroad
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).LevelUpNotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.notification-service
+        TARGETED_DEVICE_FAMILY: 1
+        CODE_SIGN_STYLE: Automatic
+        APPLICATION_EXTENSION_API_ONLY: true
+        SKIP_INSTALL: true
+
+  IronroadNotificationContent:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Apps/NotificationSupport/LevelUpNotificationContentController.swift
+      - path: Apps/NotificationSupport/LevelUpNotice.swift
+      - path: Apps/Shared/LevelUpParchment.swift
+      - path: Apps/Shared/SkillIcon.swift
+      - path: Apps/Shared/IronroadStyle.swift
+      - path: Apps/Shared/Fonts/runescape_uf.ttf
+      - path: Apps/Shared/SkillIcons.xcassets
+    dependencies:
+      - package: IronroadPackage
+        product: IronroadCore
+      - sdk: UserNotificationsUI.framework
+    info:
+      path: Apps/NotificationContent/Info.plist
+      properties:
+        CFBundleDisplayName: Ironroad
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.content-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).LevelUpNotificationContentController
+          NSExtensionAttributes:
+            UNNotificationExtensionCategory: IRONROAD_LEVEL_UP_V1
+            UNNotificationExtensionInitialContentSizeRatio: 0.6
+            UNNotificationExtensionDefaultContentHidden: true
+            UNNotificationExtensionUserInteractionEnabled: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.notification-content
+        TARGETED_DEVICE_FAMILY: 1
+        CODE_SIGN_STYLE: Automatic
+        APPLICATION_EXTENSION_API_ONLY: true
+        SKIP_INSTALL: true
 
   IronroadTests:
     type: bundle.unit-test
@@ -126,15 +205,31 @@ targets:
     sources:
       - path: Apps/Shared
       - path: Apps/watchOS
+      - path: Apps/WatchComplicationSupport
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
       - sdk: Security.framework
       - sdk: WatchConnectivity.framework
+      - sdk: WidgetKit.framework
+      - target: IronroadComplications
+        embed: true
+    info:
+      path: Apps/watchOS/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        IronroadAPSEnvironment: $(APS_ENVIRONMENT)
+        IronroadSourceRevision: $(IRONROAD_SOURCE_REVISION)
+        IronroadComplicationKeychainGroup: $(AppIdentifierPrefix)uk.co.ollie.ironroad.watch.complications
+        CFBundleURLTypes:
+          - CFBundleURLName: uk.co.ollie.ironroad.complications
+            CFBundleURLSchemes: [ironroad]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch
         PRODUCT_NAME: Ironroad
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
         ASSETCATALOG_COMPILER_APPICON_NAME: WatchAppIcon
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_CFBundleDisplayName: Ironroad
@@ -146,7 +241,6 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Apps/watchOS/IronroadWatch.entitlements
         ENABLE_PREVIEWS: true
-        INFOPLIST_KEY_IronroadAPSEnvironment: $(APS_ENVIRONMENT)
       configs:
         Debug:
           APS_ENVIRONMENT: development
@@ -156,6 +250,39 @@ targets:
       gatherCoverageData: false
       testTargets:
         - IronroadWatchTests
+
+  IronroadComplications:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: Apps/WatchComplications
+      - path: Apps/WatchComplicationSupport
+      - path: Apps/Shared/SkillsAPIClient.swift
+      - path: Apps/Shared/ReadSnapshotCache.swift
+      - path: Apps/Shared/Orchestration
+    dependencies:
+      - package: IronroadPackage
+        product: IronroadCore
+      - sdk: WidgetKit.framework
+      - sdk: Security.framework
+    info:
+      path: Apps/WatchComplications/Info.plist
+      properties:
+        CFBundleDisplayName: Ironroad
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        IronroadComplicationKeychainGroup: $(AppIdentifierPrefix)uk.co.ollie.ironroad.watch.complications
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch.complications
+        TARGETED_DEVICE_FAMILY: 4
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: Apps/WatchComplications/IronroadComplications.entitlements
+        APPLICATION_EXTENSION_API_ONLY: true
+        SKIP_INSTALL: true
+        GENERATE_INFOPLIST_FILE: true
 
   IronroadWatchTests:
     type: bundle.unit-test

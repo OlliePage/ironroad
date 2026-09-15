@@ -5,7 +5,7 @@ import IronroadServer
 
 /// `GET /health/report`'s persistence. Reads only — nothing here ever writes
 /// `ingest`, `recovery_energy_xp_outcome`, `reconciliation_cursor`,
-/// `workout_revision`, `push_delivery` or `xp_award`, and nothing in those
+/// `workout_revision`, the push delivery tables or `xp_award`, and nothing in those
 /// tables is read any differently because this store exists (the same
 /// guarantee `SQLiteReconciliationStore` documents for its own tables). The
 /// `xp_award` read is `unscoredWorkouts`' own "still unscored right now"
@@ -63,7 +63,7 @@ public struct SQLiteMonitoringStore: MonitoringStore {
 
         // One read transaction for every query the resolved user's tables
         // need (Decision 3). `deadLetterPushes` alone is deployment-wide —
-        // `push_delivery` is not scoped by `user_id` in this query, matching
+        // Push delivery tables are not scoped by `user_id` in this query, matching
         // `NotificationOutbox.claimDue`/`.complete`'s own deliberate
         // cross-account sweep (see HANDOVER's *Multi-user seams*).
         let rows = try await database.writer.read { db -> (
@@ -141,8 +141,11 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             let deadLetterPushes = try Int.fetchOne(
                 db,
                 sql: """
-                    SELECT COUNT(*) FROM push_delivery
-                    WHERE state = 'dead_letter' AND created_at >= ?
+                    SELECT COUNT(*) FROM (
+                        SELECT state, created_at FROM push_delivery
+                        UNION ALL SELECT state, created_at FROM level_up_push_delivery
+                        UNION ALL SELECT state, created_at FROM correction_push_delivery
+                    ) WHERE state = 'dead_letter' AND created_at >= ?
                     """,
                 arguments: [deadLetterCutoff]
             ) ?? 0

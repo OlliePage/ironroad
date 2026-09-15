@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ironroad — Inventory & notifications</title>
+<link rel="stylesheet" href="shell.css"><link rel="stylesheet" href="review.css">
+</head>
+<body>
+<main>
+<header class="review-header"><div><div class="eyebrow">Ironroad · design review</div>
+<h1>Inventory & notifications</h1><p>Two proposals to try. Nothing here changes your game.</p></div>
+<a class="art-link" href="../coin-pouch/review.html">View all coin artwork ↗</a></header>
+<div class="review-grid">
+<section class="proposal">
+<div class="proposal-heading"><h2><span>01</span> Inventory</h2><p>Your items, your arrangement. Press and drag to organise.</p></div>
+<div class="phone" id="inventory-phone" aria-label="Inventory prototype"></div>
+<div class="stage-controls" id="stage-controls" aria-label="Preview coin stages"></div>
+<p class="stage-description" id="stage-description" aria-live="polite"></p>
+<div class="review-note"><strong>Drag the pouch to any slot.</strong> Your arrangement stays when you change tabs or refresh. Try Equipment → Unequip to add the weapon, then drag one item onto the other to swap them.</div>
+<p class="sr-only" id="reorder-help">Press and drag to move. With a keyboard, hold Alt and press an arrow key to move to a neighbouring slot.</p><p class="sr-only" id="inventory-announcement" aria-live="polite"></p>
+</section>
+<section class="proposal">
+<div class="proposal-heading"><h2><span>02</span> Notifications</h2><p>Top-right bell on Home and Adventure Log only.</p></div>
+<div class="phone" id="notification-phone" aria-label="Notification prototype"></div>
+<div class="demo-controls"><button id="reset-notifications">Reset sample notifications</button><span>3 sample entries · no live data</span></div>
+<div class="review-note"><strong>Open the bell from Home or Adventure Log.</strong> Open an entry, mark all as read, or clear the tray. Entries stay until you clear them—even after a refresh.</div>
+</section>
+</div>
+<div class="design-decisions">
+<div><span class="eyebrow">Your rules</span><p>28 inventory slots, arranged by the player with drag and drop. First pouch at 16. Equipped items appear only in Equipment. The bell lives only on Home and Adventure Log. Notifications stay until cleared.</p></div>
+<div><span class="eyebrow">Proposed here</span><p>Dropping onto another item swaps their slots. A top-right bell opens a panel beneath it. Opening an update marks it read; Clear all offers Undo.</p></div>
+<div><span class="eyebrow">Still open</span><p>The full and overflowing pouch thresholds, the zero-balance appearance, and your approval of the tray’s placement and styling.</p></div>
+</div>
+</main>
+<script src="../coin-pouch/format-kinetics.js"></script><script src="review.js"></script>
+</body>
+</html>

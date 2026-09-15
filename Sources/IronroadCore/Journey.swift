@@ -172,10 +172,9 @@ public enum Journey {
     /// `round(baseSessionXP × multiplier / xpPerMovePoint)`.
     ///
     /// `baseSessionXP` is a session's XP **before** the level multiplier `P`
-    /// — `LiftingXP.calculate` never applies one (proved by
-    /// `JourneyTests.baseSetXPIsUnscaledByLevel`), so `workout_set_xp.xp`
-    /// summed across a workout already *is* this figure; nothing here
-    /// recomputes or re-scores it. `multiplier` is the workout's *terminal*
+    /// — read from the explicit pre-P base award, including recorded gear
+    /// and the versioned strength term. Set XP is progression and can
+    /// already include P. `multiplier` is the workout's *terminal*
     /// Energy multiplier: a workout whose outcome is still pending must
     /// never reach this function in the first place, because there is no
     /// terminal multiplier yet to pass it.

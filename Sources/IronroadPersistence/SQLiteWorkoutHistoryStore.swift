@@ -39,13 +39,48 @@ public enum SQLiteWorkoutHistoryError: Error, Equatable, CustomStringConvertible
 public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
     private let database: IronroadDatabase
     private let constants: WorkoutHistoryConstants
+    private let bodyMassResolver: ProjectionBodyMassResolver
+    private let now: @Sendable () -> Date
+    private let deliveryCreationEnabled: Bool
 
     public init(
         database: IronroadDatabase,
-        constants: WorkoutHistoryConstants = .default
+        constants: WorkoutHistoryConstants = .default,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
+        now: @escaping @Sendable () -> Date = Date.init,
+        deliveryCreationEnabled: Bool = false
     ) {
         self.database = database
         self.constants = constants
+        self.bodyMassResolver = bodyMassResolver
+        self.now = now
+        self.deliveryCreationEnabled = deliveryCreationEnabled
+    }
+
+    public func removeWorkout(id: String, for user: UserID) async throws -> Bool {
+        guard !id.isEmpty, id.utf8.count <= constants.maximumWorkoutIDLength else {
+            throw SQLiteWorkoutHistoryError.invalidWorkoutID
+        }
+        let date = now()
+        try validate(occurredAt: date)
+        return try await database.writer.write { db in
+            guard let occurredAt = try Double.fetchOne(db,
+                sql: "SELECT occurred_at FROM xp_award WHERE user_id = ? AND workout_id = ? AND kind = 'earned'",
+                arguments: [user.rawValue, id]) else { return false }
+            // Old aggregate-only history also needs a durable tombstone.
+            try db.execute(sql: """
+                INSERT OR IGNORE INTO workout_log (user_id, workout_id, title, ended_at)
+                VALUES (?, ?, 'Workout', ?)
+                """, arguments: [user.rawValue, id, occurredAt])
+            guard let row = try Row.fetchOne(db,
+                sql: "SELECT ended_at, deleted_at FROM workout_log WHERE user_id = ? AND workout_id = ?",
+                arguments: [user.rawValue, id]) else { return false }
+            if (row["deleted_at"] as Double?) != nil { return true }
+            _ = try excludeWorkout(workoutID: id, endedAt: row["ended_at"], causeKey: "user-remove:\(id)",
+                at: date, in: db, for: user, bodyMassResolver: bodyMassResolver,
+                deliveryCreationEnabled: deliveryCreationEnabled)
+            return true
+        }
     }
 
     public func recentWorkouts(
@@ -80,10 +115,10 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         ), 0) AS exercise_count
                     FROM xp_award award
                     LEFT JOIN workout_log history
-                        ON history.workout_id = award.workout_id
+                        ON history.workout_id = award.workout_id AND history.user_id = award.user_id
                     LEFT JOIN recovery_energy_workout_debit debit
-                        ON debit.workout_id = award.workout_id
-                    WHERE award.kind = 'earned' AND award.user_id = ?
+                        ON debit.workout_id = award.workout_id AND debit.user_id = award.user_id
+                    WHERE award.kind = 'earned' AND award.user_id = ? AND history.deleted_at IS NULL
                     ORDER BY award.occurred_at DESC, award.workout_id ASC
                     LIMIT ?
                     """,
@@ -96,6 +131,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             )
             let energyXP = try readRecoveryEnergyXPOutcomes(
                 workoutIDs: workoutIDs,
+                for: user,
                 from: db
             )
 
@@ -150,11 +186,11 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                             AS details_available
                     FROM xp_award award
                     LEFT JOIN workout_log history
-                        ON history.workout_id = award.workout_id
+                        ON history.workout_id = award.workout_id AND history.user_id = award.user_id
                     LEFT JOIN recovery_energy_workout_debit debit
-                        ON debit.workout_id = award.workout_id
+                        ON debit.workout_id = award.workout_id AND debit.user_id = award.user_id
                     WHERE award.kind = 'earned' AND award.workout_id = ?
-                      AND award.user_id = ?
+                      AND award.user_id = ? AND history.deleted_at IS NULL
                     """,
                 arguments: [id, user.rawValue]
             ) else { return nil }
@@ -175,6 +211,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             )
             let energyXP = try readRecoveryEnergyXPOutcome(
                 workoutID: workoutID,
+                for: user,
                 from: db
             )
 
@@ -353,20 +390,45 @@ func validateWorkoutHistory(
     }
 }
 
-func writeWorkoutHistory(_ workout: WorkoutDetailPayload, to db: Database, for user: UserID) throws {
-    try db.execute(
+/// `scoringVersion` is `workout_log.scoring_version` (`v23-scoring-version`):
+/// the rules this workout was scored under, so a later replay (S1) can score
+/// it under exactly those rules rather than whatever is current when it
+/// replays. Every caller passes one explicitly — `SQLiteWorkoutScoreStore`'s
+/// production commit threads the version the processor scored under;
+/// `SQLiteDerivedAwardStore` and this store's own non-versioned `commit`
+/// overload thread `ScoringVersion.current.id`, since neither carries a more
+/// specific version of its own.
+func writeWorkoutHistory(
+    _ workout: WorkoutDetailPayload,
+    scoringVersion: Int,
+    replacingExisting: Bool = false,
+    to db: Database,
+    for user: UserID
+) throws {
+    if replacingExisting {
+        try db.execute(sql: "UPDATE workout_log SET title = ?, started_at = ?, ended_at = ?, scoring_version = ? WHERE user_id = ? AND workout_id = ?",
+                       arguments: [workout.title, workout.startedAt?.timeIntervalSince1970, workout.endedAt.timeIntervalSince1970, scoringVersion, user.rawValue, workout.id])
+        for table in ["workout_set_xp", "workout_set", "workout_exercise"] {
+            try db.execute(sql: "DELETE FROM \(table) WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workout.id])
+        }
+    } else {
+        try db.execute(
         sql: """
-            INSERT INTO workout_log (workout_id, title, started_at, ended_at, user_id)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO workout_log (
+                workout_id, title, started_at, ended_at, user_id, scoring_version
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
         arguments: [
             workout.id,
             workout.title,
             workout.startedAt?.timeIntervalSince1970,
             workout.endedAt.timeIntervalSince1970,
-            user.rawValue
+            user.rawValue,
+            scoringVersion
         ]
-    )
+        )
+    }
 
     for exercise in workout.exercises.sorted(by: { $0.index < $1.index }) {
         try db.execute(

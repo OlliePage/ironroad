@@ -22,7 +22,7 @@ This changes the schema of a database holding real, irreplaceable training histo
 - **`Apps/Shared/Orchestration` is compiled twice** — as the SPM target `IronroadAppOrchestration` and inline into both app targets. Files there may import only `Foundation` and `IronroadCore`. Never `SwiftUI`, `UIKit` or `CoreGraphics`.
 - **Migrations are append-only.** Never edit `v1` through `v8`. The runbook's rehearsal step replays the whole chain against a production copy; editing history invalidates it.
 - **XP, awards and the set trace remain append-only and immutable.** This plan adds a column to those tables. It must not alter, recompute or reorder a single existing value.
-- **Do not deploy.** Production is still Fly app `fitness-xp` and has not been migrated to Ironroad. See section 0 of `docs/operations/production-runbook.md`. This plan lands in the repository only.
+- **Do not deploy as part of this plan.** At this September 2 checkpoint production was the pre-cutover deployment. Ironroad cutover happened on September 3; see `docs/operations/production-runbook.md` for current production instructions. This plan lands in the repository only.
 
 ## Explicit non-goals
 

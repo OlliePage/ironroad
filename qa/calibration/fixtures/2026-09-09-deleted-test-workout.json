@@ -1,0 +1,710 @@
+{
+  "schemaVersion": 1,
+  "fixtureID": "2026-09-09-deleted-test-workout",
+  "purpose": "Offline XP calibration and reproduction of the original accepted v2 award. This fixture is not an import request or a current live account snapshot.",
+  "provenance": {
+    "kind": "database-reconstructed",
+    "httpSourceClaim": false,
+    "sourceDatabaseSHA256": "f7e2f2a136a6502642f3030c2214ffca47196de286168e6db49c45a15ee44573",
+    "sourceDatabaseState": "Verified read-only copy captured before the September 9 test workout was deleted.",
+    "scoringProvenanceCrossCheckSHA256": "2cae67ea7196747eabf937ecd6861397e3f65081aa6fb9c2e9b4a02b357f5001",
+    "scoringProvenanceCrossCheck": "Matching allowlisted scoring input, raw set, trace and base rows.",
+    "sourceCoordinateMeaning": "Persisted workout_exercise/workout_set array positions; original optional Hevy index values are not retained.",
+    "templateMetadataMeaning": "Only referenced templates from the snapshot cache. Types match frozen scoring input; stored attribution below remains authoritative for this award.",
+    "unavailableInputs": [
+      "Original HTTP response bytes and headers; none are claimed.",
+      "Original optional Hevy exercise/set index fields, notes, custom_metric, routine ID and provider created/updated timestamps are not retained in these history rows.",
+      "Original timestamp string spelling/timezone; exact stored Unix timestamps are retained.",
+      "Earlier Hevy workouts outside the imported history; empty prior bests mean no earlier imported occurrence, not a lifetime personal record.",
+      "Original equipment item IDs/loadout revision and configuration environment; the stored numeric modifiers, equipment boosts and body mass are retained.",
+      "Reward luck, world state and post-deletion state are outside this XP-only fixture."
+    ]
+  },
+  "lifecycle": {
+    "deletedAtSnapshotUnixSeconds": null,
+    "deletedAfterSnapshot": true,
+    "laterDeletionEvidence": "docs/operations/2026-09-09-real-workout-push-proof.md",
+    "reproductionInstruction": "Treat as active to reproduce its original frozen award; it was later deleted and must not be restored to production."
+  },
+  "workout": {
+    "id": "3bca9dbb-b2f0-4985-ae7d-6ba221f5a101",
+    "title": "03 - BACK",
+    "kind": "earned",
+    "startedAtUnixSeconds": 1788992470.0,
+    "endedAtUnixSeconds": 1788992491.0,
+    "startedAtUTC": "2026-09-09T22:21:10.000000Z",
+    "endedAtUTC": "2026-09-09T22:21:31.000000Z",
+    "exercises": [
+      {
+        "exercise_index": 0,
+        "title": "Pullover (Dumbbell)",
+        "template_id": "67280085",
+        "type_at_ingest": "weight_reps",
+        "attribution": [
+          {
+            "skill": "back",
+            "share": 1.33
+          },
+          {
+            "skill": "chest",
+            "share": 0.33
+          },
+          {
+            "skill": "triceps",
+            "share": 0.33
+          }
+        ],
+        "sets": [
+          {
+            "set_index": 0,
+            "set_type": "normal",
+            "weight_kg": 0.0,
+            "repetitions": 20.0,
+            "distance_metres": null,
+            "duration_seconds": null,
+            "rpe": null,
+            "is_scored": false,
+            "message": "No positive weight was logged for a weighted exercise.",
+            "effective_load_at_ingest_kg": null,
+            "xp_before_energy": []
+          },
+          {
+            "set_index": 1,
+            "set_type": "normal",
+            "weight_kg": 0.0,
+            "repetitions": 20.0,
+            "distance_metres": null,
+            "duration_seconds": null,
+            "rpe": null,
+            "is_scored": false,
+            "message": "No positive weight was logged for a weighted exercise.",
+            "effective_load_at_ingest_kg": null,
+            "xp_before_energy": []
+          }
+        ]
+      },
+      {
+        "exercise_index": 1,
+        "title": "Chest Supported Incline Row (Dumbbell)",
+        "template_id": "914F3A96",
+        "type_at_ingest": "weight_reps",
+        "attribution": [
+          {
+            "skill": "back",
+            "share": 1.33
+          },
+          {
+            "skill": "biceps",
+            "share": 0.33
+          },
+          {
+            "skill": "forearms",
+            "share": 0.33
+          }
+        ],
+        "sets": [
+          {
+            "set_index": 0,
+            "set_type": "normal",
+            "weight_kg": 32.0,
+            "repetitions": 20.0,
+            "distance_metres": null,
+            "duration_seconds": null,
+            "rpe": null,
+            "is_scored": true,
+            "message": null,
+            "effective_load_at_ingest_kg": 32,
+            "xp_before_energy": [
+              {
+                "skill": "back",
+                "xp": 1873.6425006343898
+              },
+              {
+                "skill": "biceps",
+                "xp": 324.5059360160723
+              },
+              {
+                "skill": "forearms",
+                "xp": 324.5059360160723
+              }
+            ]
+          },
+          {
+            "set_index": 1,
+            "set_type": "normal",
+            "weight_kg": 32.0,
+            "repetitions": 20.0,
+            "distance_metres": null,
+            "duration_seconds": null,
+            "rpe": null,
+            "is_scored": true,
+            "message": null,
+            "effective_load_at_ingest_kg": 32,
+            "xp_before_energy": [
+              {
+                "skill": "back",
+                "xp": 1873.6425006343898
+              },
+              {
+                "skill": "biceps",
+                "xp": 324.5059360160723
+              },
+              {
+                "skill": "forearms",
+                "xp": 324.5059360160723
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "exercise_index": 2,
+        "title": "Scapular Pull Ups",
+        "template_id": "C7AE420A",
+        "type_at_ingest": "reps_only",
+        "attribution": [
+          {
+            "skill": "back",
+            "share": 1.33
+          },
+          {
+            "skill": "forearms",
+            "share": 0.33
+          }
+        ],
+        "sets": [
+          {
+            "set_index": 0,
+            "set_type": "failure",
+            "weight_kg": null,
+            "repetitions": 13.0,
+            "distance_metres": null,
+            "duration_seconds": null,
+            "rpe": null,
+            "is_scored": true,
+            "message": null,
+            "effective_load_at_ingest_kg": 109,
+            "xp_before_energy": [
+              {
+                "skill": "back",
+                "xp": 3494.936452136289
+              },
+              {
+                "skill": "forearms",
+                "xp": 605.3063080780764
+              }
+            ]
+          },
+          {
+            "set_index": 1,
+            "set_type": "failure",
+            "weight_kg": null,
+            "repetitions": 11.0,
+            "distance_metres": null,
+            "duration_seconds": null,
+            "rpe": null,
+            "is_scored": true,
+            "message": null,
+            "effective_load_at_ingest_kg": 109,
+            "xp_before_energy": [
+              {
+                "skill": "back",
+                "xp": 2887.661727649956
+              },
+              {
+                "skill": "forearms",
+                "xp": 500.1292250317554
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "referencedTemplateCache": [
+    {
+      "id": "67280085",
+      "title": "Pullover (Dumbbell)",
+      "type": "weight_reps",
+      "primary_muscle_group": "lats",
+      "secondary_muscle_groups": [
+        "chest",
+        "upper_back",
+        "triceps"
+      ],
+      "is_custom": false,
+      "fetched_at": 1788990121.1244643
+    },
+    {
+      "id": "914F3A96",
+      "title": "Chest Supported Incline Row (Dumbbell)",
+      "type": "weight_reps",
+      "primary_muscle_group": "upper_back",
+      "secondary_muscle_groups": [
+        "lats",
+        "biceps",
+        "forearms"
+      ],
+      "is_custom": false,
+      "fetched_at": 1788990121.1244643
+    },
+    {
+      "id": "C7AE420A",
+      "title": "Scapular Pull Ups",
+      "type": "reps_only",
+      "primary_muscle_group": "upper_back",
+      "secondary_muscle_groups": [
+        "lats",
+        "forearms"
+      ],
+      "is_custom": false,
+      "fetched_at": 1788990121.1244643
+    }
+  ],
+  "scoring": {
+    "scoringVersion": 2,
+    "sourceRevision": 1,
+    "frozenInput": {
+      "equipmentBoostsAtIngest": [],
+      "schemaVersion": 1,
+      "bodyMassAtIngestKilograms": 109,
+      "exercises": [
+        {
+          "exerciseType": "weight_reps",
+          "sourceExerciseIndex": 0,
+          "modifiersBySkill": [],
+          "sets": [
+            {
+              "sourceSetIndex": 0
+            },
+            {
+              "sourceSetIndex": 1
+            }
+          ]
+        },
+        {
+          "sets": [
+            {
+              "effectiveLoadAtIngest": 32,
+              "sourceSetIndex": 0
+            },
+            {
+              "effectiveLoadAtIngest": 32,
+              "sourceSetIndex": 1
+            }
+          ],
+          "exerciseType": "weight_reps",
+          "sourceExerciseIndex": 1,
+          "modifiersBySkill": []
+        },
+        {
+          "exerciseType": "reps_only",
+          "sets": [
+            {
+              "effectiveLoadAtIngest": 109,
+              "sourceSetIndex": 0
+            },
+            {
+              "effectiveLoadAtIngest": 109,
+              "sourceSetIndex": 1
+            }
+          ],
+          "modifiersBySkill": [],
+          "sourceExerciseIndex": 2
+        }
+      ]
+    },
+    "energy": {
+      "status": "neutralUnavailable",
+      "tier": null,
+      "multiplier_numerator": 1,
+      "multiplier_denominator": 1,
+      "formula_version": 1,
+      "energy_rules_version": null,
+      "finalized_at": 1788992602.7831097,
+      "finalization_policy": "immediateNeutral"
+    },
+    "baseAwardBeforePAndEnergy": {
+      "base_xp_before_p": 9396.754839718355,
+      "unmodified_base_xp": 9396.754839718355
+    },
+    "datedBodyMassReadings": [],
+    "bodyMassMeaning": "109 kg is the stored adaptation input. The snapshot has no dated readings; it does not establish a measured body-mass observation."
+  },
+  "contextBeforeWorkout": {
+    "provenance": "Components reconstructed from scoped chronological xp_event rows, with zero granted/decay/Muscle Memory/derived rows verified in the snapshot and all prior terminal Energy multipliers equal to 1. Each total and level matches the original frozen canonical before snapshot.",
+    "priorWorkoutIDs": [
+      "45c1caf4-fe86-47ba-be36-3d4290d2ba1b"
+    ],
+    "priorFixtureIDs": [
+      "2026-09-04-verified-workout"
+    ],
+    "verifiedSnapshotConditions": {
+      "grantedLedgerRowCount": 0,
+      "decayRowCount": 0,
+      "muscleMemoryRowCount": 0,
+      "derivedAwardRowCount": 0,
+      "datedBodyMassReadingCount": 0
+    },
+    "skills": [
+      {
+        "skill": "chest",
+        "earned": 7690.799378419465,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 7690.799378419465,
+        "level": 24
+      },
+      {
+        "skill": "back",
+        "earned": 6229.527977552173,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 6229.527977552173,
+        "level": 22
+      },
+      {
+        "skill": "shoulders",
+        "earned": 2537.963794878424,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 2537.963794878424,
+        "level": 15
+      },
+      {
+        "skill": "biceps",
+        "earned": 260.0892845743808,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 260.0892845743808,
+        "level": 3
+      },
+      {
+        "skill": "triceps",
+        "earned": 2537.963794878424,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 2537.963794878424,
+        "level": 15
+      },
+      {
+        "skill": "forearms",
+        "earned": 260.0892845743808,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 260.0892845743808,
+        "level": 3
+      },
+      {
+        "skill": "quads",
+        "earned": 1295.3223364456746,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 1295.3223364456746,
+        "level": 10
+      },
+      {
+        "skill": "hamstrings",
+        "earned": 1295.3223364456746,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 1295.3223364456746,
+        "level": 10
+      },
+      {
+        "skill": "glutes",
+        "earned": 3925.2192013505282,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 3925.2192013505282,
+        "level": 18
+      },
+      {
+        "skill": "calves",
+        "earned": 0.0,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 0.0,
+        "level": 1
+      },
+      {
+        "skill": "core",
+        "earned": 0.0,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 0.0,
+        "level": 1
+      },
+      {
+        "skill": "endurance",
+        "earned": 0.0,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 0.0,
+        "level": 1
+      },
+      {
+        "skill": "conditioning",
+        "earned": 0.0,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 0.0,
+        "level": 1
+      },
+      {
+        "skill": "flexibility",
+        "earned": 0.0,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 0.0,
+        "level": 1
+      },
+      {
+        "skill": "prayer",
+        "earned": 0.0,
+        "granted": 0.0,
+        "decayed": 0.0,
+        "muscleMemory": 0.0,
+        "total": 0.0,
+        "level": 1
+      }
+    ],
+    "rollingBestsForWorkoutTemplates": [],
+    "rollingBestProvenance": "No template in this workout occurs in an earlier active imported workout. Prior unrelated exercise bests are unnecessary for its isolated scoring baseline."
+  },
+  "recordedBaseline": {
+    "xpMeaning": "xp_event and per-set XP are before Energy. The original terminal receipt includes Energy and stored Muscle Memory; these fixtures have E=1 and no Muscle Memory rows.",
+    "earnedRowsBeforeEnergy": [
+      {
+        "skill": "back",
+        "xp": 10129.883181055025,
+        "kind": "earned",
+        "occurred_at": 1788992491.0
+      },
+      {
+        "skill": "biceps",
+        "xp": 649.0118720321447,
+        "kind": "earned",
+        "occurred_at": 1788992491.0
+      },
+      {
+        "skill": "forearms",
+        "xp": 1754.4474051419763,
+        "kind": "earned",
+        "occurred_at": 1788992491.0
+      }
+    ],
+    "muscleMemoryRowsBeforeEnergy": [],
+    "canonicalOutcome": {
+      "event_id": "evt_4fb7a6521b40430c9cd6a4b6ac84fa22",
+      "schema_version": 2,
+      "state": "terminal",
+      "occurred_at": 1788992491.0,
+      "created_at": 1788992602.7831097,
+      "finalized_at": 1788992602.7831097,
+      "total_xp": 12533.342458229146,
+      "total_level_before": 126,
+      "total_level_after": 150
+    },
+    "canonicalSkillAwards": [
+      {
+        "ordinal": 1,
+        "skill": "back",
+        "xp_awarded": 10129.883181055025,
+        "total_xp_before": 6229.527977552173,
+        "total_xp_after": 16359.4111586072,
+        "level_before": 22,
+        "level_after": 31
+      },
+      {
+        "ordinal": 3,
+        "skill": "biceps",
+        "xp_awarded": 649.0118720321447,
+        "total_xp_before": 260.0892845743808,
+        "total_xp_after": 909.1011566065255,
+        "level_before": 3,
+        "level_after": 8
+      },
+      {
+        "ordinal": 5,
+        "skill": "forearms",
+        "xp_awarded": 1754.4474051419763,
+        "total_xp_before": 260.0892845743808,
+        "total_xp_after": 2014.5366897163572,
+        "level_before": 3,
+        "level_after": 13
+      }
+    ],
+    "canonicalEffectiveProgression": [
+      {
+        "ordinal": 0,
+        "skill": "chest",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 7690.799378419465,
+        "total_xp_after": 7690.799378419465,
+        "level_before": 24,
+        "level_after": 24
+      },
+      {
+        "ordinal": 1,
+        "skill": "back",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 6229.527977552173,
+        "total_xp_after": 16359.4111586072,
+        "level_before": 22,
+        "level_after": 31
+      },
+      {
+        "ordinal": 2,
+        "skill": "shoulders",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 2537.963794878424,
+        "total_xp_after": 2537.963794878424,
+        "level_before": 15,
+        "level_after": 15
+      },
+      {
+        "ordinal": 3,
+        "skill": "biceps",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 260.0892845743808,
+        "total_xp_after": 909.1011566065255,
+        "level_before": 3,
+        "level_after": 8
+      },
+      {
+        "ordinal": 4,
+        "skill": "triceps",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 2537.963794878424,
+        "total_xp_after": 2537.963794878424,
+        "level_before": 15,
+        "level_after": 15
+      },
+      {
+        "ordinal": 5,
+        "skill": "forearms",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 260.0892845743808,
+        "total_xp_after": 2014.5366897163572,
+        "level_before": 3,
+        "level_after": 13
+      },
+      {
+        "ordinal": 6,
+        "skill": "quads",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 1295.3223364456746,
+        "total_xp_after": 1295.3223364456746,
+        "level_before": 10,
+        "level_after": 10
+      },
+      {
+        "ordinal": 7,
+        "skill": "hamstrings",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 1295.3223364456746,
+        "total_xp_after": 1295.3223364456746,
+        "level_before": 10,
+        "level_after": 10
+      },
+      {
+        "ordinal": 8,
+        "skill": "glutes",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 3925.2192013505282,
+        "total_xp_after": 3925.2192013505282,
+        "level_before": 18,
+        "level_after": 18
+      },
+      {
+        "ordinal": 9,
+        "skill": "calves",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 0.0,
+        "total_xp_after": 0.0,
+        "level_before": 1,
+        "level_after": 1
+      },
+      {
+        "ordinal": 10,
+        "skill": "core",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 0.0,
+        "total_xp_after": 0.0,
+        "level_before": 1,
+        "level_after": 1
+      },
+      {
+        "ordinal": 11,
+        "skill": "endurance",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 0.0,
+        "total_xp_after": 0.0,
+        "level_before": 1,
+        "level_after": 1
+      },
+      {
+        "ordinal": 12,
+        "skill": "conditioning",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 0.0,
+        "total_xp_after": 0.0,
+        "level_before": 1,
+        "level_after": 1
+      },
+      {
+        "ordinal": 13,
+        "skill": "flexibility",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 0.0,
+        "total_xp_after": 0.0,
+        "level_before": 1,
+        "level_after": 1
+      },
+      {
+        "ordinal": 14,
+        "skill": "prayer",
+        "as_of": 1788992602.7831097,
+        "total_xp_before": 0.0,
+        "total_xp_after": 0.0,
+        "level_before": 1,
+        "level_after": 1
+      }
+    ],
+    "canonicalProgressionMeaning": "Frozen actual effective Stats immediately before and after the original finalization transaction; as_of is finalization time, not workout time."
+  },
+  "arithmeticVerification": {
+    "absoluteXPTolerance": 1e-08,
+    "exerciseCount": 3,
+    "setCount": 6,
+    "traceRowCount": 10,
+    "traceSumBeforeEnergy": 12533.342458229145,
+    "earnedSumBeforeEnergy": 12533.342458229146,
+    "recordedAwardXP": 12533.342458229146,
+    "baseBeforePReconstructedFromRecordedXPAndBeforeLevels": 9396.754839718355,
+    "checks": [
+      "All per-set trace sums match their per-skill earned ledger rows.",
+      "All original canonical skill awards match earned XP because Energy is 1 and stored Muscle Memory is absent.",
+      "Every original effective after total equals its before total plus this workout award.",
+      "All 15 before/after levels and their total-level sums match the registered level curve.",
+      "Reversing recorded v2 P reconciles to the stored adjusted base; empty frozen modifiers reconcile adjusted and unmodified base.",
+      "Raw set positions, frozen effective loads and trace coordinates agree; unscored rows contribute zero XP."
+    ],
+    "qualificationLimit": "JSON/schema/source-copy and arithmetic reconciliation only. This archival step does not claim a newly executed Swift production-scorer replay."
+  }
+}

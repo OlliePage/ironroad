@@ -189,10 +189,12 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Server-clock window in which a phone may complete Energy-aware XP.
     /// Expiry records the neutral 1.00x fallback, never a tiredness penalty.
     public let energyXPGracePeriodSeconds: Int
+    public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
 
     /// Cadence for `WorkoutReconciliationService`'s pass against
     /// `/v1/workouts/events`. `0` disables the service.
     public let workoutReconciliationIntervalSeconds: Int
+    public let workoutImportIntervalSeconds: Int
 
     /// The merchant's three configurable rules, read from
     /// `IRONROAD_SHOP_ROTATING_GEAR_COUNT`, `IRONROAD_SHOP_ROTATION_SECONDS`
@@ -233,7 +235,9 @@ public struct ServerConfiguration: Sendable, Equatable {
         databasePath: String,
         failedIngestRetryIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
+        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
         workoutReconciliationIntervalSeconds: Int = Constants.default.defaultWorkoutReconciliationIntervalSeconds,
+        workoutImportIntervalSeconds: Int = Int(WorkoutImportConstants.default.intervalSeconds),
         shopRules: ShopRules = .default,
         journeyNodeRules: JourneyNodeRules = .default,
         host: String,
@@ -260,7 +264,9 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.databasePath = databasePath
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
+        self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.workoutReconciliationIntervalSeconds = workoutReconciliationIntervalSeconds
+        self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.shopRules = shopRules
         self.journeyNodeRules = journeyNodeRules
         self.host = host
@@ -519,6 +525,27 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
+        let importIntervalRaw = environment["IRONROAD_IMPORT_INTERVAL_SECONDS"]
+            ?? String(Int(WorkoutImportConstants.default.intervalSeconds))
+        guard let importInterval = Int(importIntervalRaw), importInterval == 0
+            || (WorkoutImportConstants.minimumIntervalSeconds...WorkoutImportConstants.maximumIntervalSeconds).contains(importInterval) else {
+            throw ConfigurationError.invalid(
+                variable: "IRONROAD_IMPORT_INTERVAL_SECONDS",
+                reason: "must be 0 to disable discovery, or a whole number from "
+                    + "\(WorkoutImportConstants.minimumIntervalSeconds) to "
+                    + "\(WorkoutImportConstants.maximumIntervalSeconds) seconds"
+            )
+        }
+
+        let workoutXPPolicyRaw = environment["WORKOUT_XP_FINALIZATION_POLICY"]
+            ?? WorkoutXPFinalizationPolicy.default.rawValue
+        guard let workoutXPPolicy = WorkoutXPFinalizationPolicy(rawValue: workoutXPPolicyRaw) else {
+            throw ConfigurationError.invalid(
+                variable: "WORKOUT_XP_FINALIZATION_POLICY",
+                reason: "must be " + WorkoutXPFinalizationPolicy.allCases.map(\.rawValue).joined(separator: " or ")
+            )
+        }
+
         let energyXPGraceRaw = environment["ENERGY_XP_GRACE_PERIOD_SECONDS"]
             ?? String(constants.defaultEnergyXPGracePeriodSeconds)
         guard let energyXPGrace = Int(energyXPGraceRaw),
@@ -624,7 +651,9 @@ public struct ServerConfiguration: Sendable, Equatable {
             databasePath: databasePath,
             failedIngestRetryIntervalSeconds: retryInterval,
             energyXPGracePeriodSeconds: energyXPGrace,
+            workoutXPFinalizationPolicy: workoutXPPolicy,
             workoutReconciliationIntervalSeconds: reconciliationInterval,
+            workoutImportIntervalSeconds: importInterval,
             shopRules: shopRules,
             journeyNodeRules: journeyNodeRules,
             // 0.0.0.0 rather than localhost: inside a container, binding the

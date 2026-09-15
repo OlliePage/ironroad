@@ -1,0 +1,42 @@
+[
+  {
+    "screen": "launcher",
+    "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
+    "size": "46mm",
+    "options": [],
+    "sha256": "57526ae5158480b488fc516289b04c3a6d27b0ec6179514dd537fb38abcc8c61",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "launcher.png"
+  },
+  {
+    "screen": "skills",
+    "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
+    "size": "46mm",
+    "options": [],
+    "sha256": "60ebfd58652732c4c6c555eba10a2cf297478a58832fabedd8cb11754354e9ec",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "skills.png"
+  },
+  {
+    "screen": "launcher",
+    "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
+    "size": "46mm",
+    "options": [
+      "--watch-proof-large-text"
+    ],
+    "sha256": "57526ae5158480b488fc516289b04c3a6d27b0ec6179514dd537fb38abcc8c61",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "launcher-large.png"
+  },
+  {
+    "screen": "skills",
+    "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
+    "size": "46mm",
+    "options": [
+      "--watch-proof-large-text"
+    ],
+    "sha256": "43141a4dbaa142ede9d024a20ba542660600c6571f475c75f8fb80ad445d2b60",
+    "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures",
+    "path": "skills-large.png"
+  }
+]

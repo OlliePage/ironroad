@@ -213,3 +213,89 @@ def test_blend_files_in_untracked_tree(tmp_path):
 
 def test_real_repository_passes():
     assert va.validate(REPO) == []
+
+
+@pytest.mark.parametrize('origin', ['user-provided', 'capture'])
+def test_non_generated_concept_requires_existing_source(tmp_path, origin):
+    root = make_tree(tmp_path)
+    folder = root / 'design/concepts'
+    folder.mkdir(parents=True)
+    (folder / 'reference.png').write_bytes(b'png')
+    (folder / 'reference.prompt.txt').write_text(f'origin: {origin}\nsource: evidence.md\n')
+    assert any('evidence.md' in b for b in va.check_concept_sidecars(root))
+    (root / 'evidence.md').write_text('Recorded capture or supplied reference origin.')
+    assert va.check_concept_sidecars(root) == []
+
+
+def test_generated_concept_cannot_replace_prompt_with_source(tmp_path):
+    root = make_tree(tmp_path)
+    folder = root / 'design/concepts'
+    folder.mkdir(parents=True)
+    (folder / 'art.png').write_bytes(b'png')
+    (folder / 'art.prompt.txt').write_text('origin: generated\nsource: evidence.md\nprompt-status: unavailable\n')
+    (root / 'evidence.md').write_text('Source image receipt exists, original prompt lost.')
+    assert any("no 'prompt:'" in b for b in va.check_concept_sidecars(root))
+
+
+def test_ui_shell_review_has_its_own_complete_rubric(tmp_path):
+    root = make_tree(tmp_path)
+    rubric = root / 'docs/art/critique-rubric.md'
+    rubric.write_text(RUBRIC + '\n## UI shell\n| 1 | UI legibility |\n')
+    folder = root / 'design/reviews/shell'
+    folder.mkdir(parents=True)
+    (folder / 'screen.png').write_bytes(b'png')
+    critique = folder / 'critique.md'
+    critique.write_text('Class: ui-shell\n| 1 | UI legibility | 8 |\n')
+    assert va.check_reviews(root) == []
+    critique.write_text('Class: ui-shell\n')
+    assert any('do not match' in b for b in va.check_reviews(root))
+
+
+def historical_fixture(root):
+    assets = []
+    for name in va.HISTORICAL_PROMPT_PATHS:
+        image = root / name
+        image.parent.mkdir(parents=True, exist_ok=True)
+        image.write_bytes(b'historical-image')
+        image.with_suffix('.prompt.txt').write_text('origin: generated\nprompt-status: unavailable\n')
+        assets.append({'path': name, 'sha256': hashlib.sha256(image.read_bytes()).hexdigest(),
+                       'sourceCommit': 'a' * 40})
+    manifest = {'version': 1, 'approvedOn': '2026-09-15', 'approvedBy': 'Ollie Page',
+                'reason': 'Original prompts missing from historical generation records.', 'assets': assets}
+    path = root / va.HISTORICAL_PROMPT_MANIFEST
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(manifest))
+    return path, manifest
+
+
+def test_historical_exception_is_exactly_eight_hash_pinned_images(tmp_path):
+    root = make_tree(tmp_path)
+    historical_fixture(root)
+    assert len(va.HISTORICAL_PROMPT_PATHS) == 8
+    assert va.check_concept_sidecars(root) == []
+    image = root / sorted(va.HISTORICAL_PROMPT_PATHS)[0]
+    image.write_bytes(b'changed')
+    assert any('hash' in b for b in va.check_concept_sidecars(root))
+
+
+def test_historical_exception_cannot_cover_new_missing_prompt(tmp_path):
+    root = make_tree(tmp_path)
+    historical_fixture(root)
+    (root / 'design/concepts/new.png').write_bytes(b'new')
+    assert any('new.png' in b for b in va.check_concept_sidecars(root))
+
+
+@pytest.mark.parametrize('change', ['traversal', 'extra', 'missing', 'source'])
+def test_historical_exception_rejects_invalid_scope(tmp_path, change):
+    root = make_tree(tmp_path)
+    path, manifest = historical_fixture(root)
+    if change == 'traversal':
+        manifest['assets'][0]['path'] = '../outside.png'
+    elif change == 'extra':
+        manifest['assets'].append({'path': 'design/concepts/new.png', 'sha256': '0' * 64, 'sourceCommit': 'a' * 40})
+    elif change == 'missing':
+        manifest['assets'].pop()
+    else:
+        manifest['assets'][0]['sourceCommit'] = 'unknown'
+    path.write_text(json.dumps(manifest))
+    assert va.check_concept_sidecars(root)

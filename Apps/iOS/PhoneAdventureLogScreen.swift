@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// The phone's read-only, webhook-backed workout history.
+/// The phone's read-only, server-recorded workout history.
 ///
 /// History is deliberately presented from the immutable scoring payloads. The
 /// app never asks Hevy for a workout and never recalculates historical XP.
@@ -11,66 +11,111 @@ struct PhoneAdventureLogScreen: View {
     let unseenOutcomeCount: Int
     let openOutcomeInbox: () -> Void
     @StateObject private var viewModel: PhoneAdventureLogViewModel
+    private let managesLifecycle: Bool
+    private let outcomeInbox: PhoneOutcomeInbox?
+    private let refreshAction: @MainActor () async -> Void
+    private let removalDidComplete: @MainActor () async -> Void
     @Environment(\.scenePhase) private var scenePhase
+    @State private var isMounted = false
+    @State private var managedRefreshTask: Task<Void, Never>?
 
     init(
         settings: ConnectionSettings,
         xpFinalizationRevision: Int = 0,
         unseenOutcomeCount: Int,
-        openOutcomeInbox: @escaping () -> Void
+        openOutcomeInbox: @escaping () -> Void,
+        permitsRefresh: @escaping @MainActor () -> Bool = { true },
+        outcomeInbox: PhoneOutcomeInbox? = nil
+    ) {
+        self.init(settings: settings, xpFinalizationRevision: xpFinalizationRevision,
+                  unseenOutcomeCount: unseenOutcomeCount, openOutcomeInbox: openOutcomeInbox,
+                  viewModel: PhoneAdventureLogViewModel(settings: settings, permitsRefresh: permitsRefresh),
+                  managesLifecycle: true, outcomeInbox: outcomeInbox)
+    }
+
+    init(
+        settings: ConnectionSettings,
+        xpFinalizationRevision: Int = 0,
+        unseenOutcomeCount: Int,
+        openOutcomeInbox: @escaping () -> Void,
+        viewModel: PhoneAdventureLogViewModel,
+        managesLifecycle: Bool = false,
+        refresh: (@MainActor () async -> Void)? = nil,
+        removed: (@MainActor () async -> Void)? = nil,
+        outcomeInbox: PhoneOutcomeInbox? = nil
     ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
         self.unseenOutcomeCount = unseenOutcomeCount
         self.openOutcomeInbox = openOutcomeInbox
-        _viewModel = StateObject(
-            wrappedValue: PhoneAdventureLogViewModel(settings: settings)
-        )
+        self.managesLifecycle = managesLifecycle
+        self.outcomeInbox = outcomeInbox
+        self.refreshAction = refresh ?? { await viewModel.refresh() }
+        self.removalDidComplete = removed ?? refresh ?? { await viewModel.refresh() }
+        _viewModel = StateObject(wrappedValue: viewModel)
     }
 
     var body: some View {
         NavigationStack {
             ZStack {
-                IronroadStyle.background.ignoresSafeArea()
+                PhoneDestinationBackground()
 
-                ScrollView {
-                    LazyVStack(spacing: 10) {
-                        PhoneAdventureLogHero(workoutCount: viewModel.workouts.count)
-                        if unseenOutcomeCount > 0 {
-                            PhoneAdventureOutcomeCallout(
-                                count: unseenOutcomeCount,
-                                open: openOutcomeInbox
-                            )
-                        }
-                        content
-                    }
-                    .frame(maxWidth: 700)
-                    .padding(.horizontal, 12)
-                    .padding(.top, 8)
-                    .padding(.bottom, 28)
+                List {
+                    content
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
-                .refreshable { await viewModel.refresh() }
+                .refreshable { await beginRefresh()?.value }
             }
             .tint(IronroadStyle.figure)
+            .containerBackground(.clear, for: .navigation)
         }
+        .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
-        .task(id: settings.configurationVersion) {
-            await viewModel.refresh()
+        .onAppear {
+            guard managesLifecycle else { return }
+            isMounted = true
+            viewModel.resumeRefresh()
+            _ = beginRefresh()
+        }
+        .onDisappear {
+            guard managesLifecycle else { return }
+            isMounted = false
+            stopManagedRefresh()
+        }
+        .onChange(of: settings.configurationVersion) { _, _ in
+            guard managesLifecycle else { return }
+            _ = beginRefresh()
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { await viewModel.refresh() }
+            guard managesLifecycle, isMounted else { return }
+            if phase == .active {
+                viewModel.resumeRefresh()
+                _ = beginRefresh()
+            } else {
+                stopManagedRefresh()
+            }
         }
         .onChange(of: xpFinalizationRevision) { _, _ in
-            Task { await viewModel.refresh() }
+            guard managesLifecycle else { return }
+            _ = beginRefresh()
         }
+        .alert("Workout not removed", isPresented: Binding(
+            get: { viewModel.removalErrorMessage != nil },
+            set: { if !$0 { viewModel.removalErrorMessage = nil } })) {
+                Button("OK", role: .cancel) { viewModel.removalErrorMessage = nil }
+            } message: { Text(viewModel.removalErrorMessage ?? "") }
         .accessibilityIdentifier("phone.adventure-log.screen")
     }
 
     @ViewBuilder
     private var content: some View {
-        if viewModel.isLoading, viewModel.workouts.isEmpty {
+        if viewModel.workouts.isEmpty,
+           viewModel.isLoading || (viewModel.lastSuccessfulUpdate == nil && viewModel.errorMessage == nil) {
             PhoneLogLoadingPanel(label: "READING THE LOG...")
         } else if let errorMessage = viewModel.errorMessage,
                   viewModel.workouts.isEmpty
@@ -78,17 +123,17 @@ struct PhoneAdventureLogScreen: View {
             PhoneLogMessagePanel(
                 title: "LOG UNAVAILABLE",
                 message: errorMessage,
-                iconRows: PhoneLogPixelArt.lock,
+                icon: .pixels(PhoneLogPixelArt.lock),
                 seed: 3_001,
                 actionTitle: "TRY AGAIN"
             ) {
-                Task { await viewModel.refresh() }
+                _ = beginRefresh()
             }
         } else if viewModel.workouts.isEmpty {
             PhoneLogMessagePanel(
-                title: "NO ADVENTURES YET",
-                message: "Finish a Hevy workout. Its webhook will score the session and add it here automatically.",
-                iconRows: PhoneLogPixelArt.book,
+                title: "NO WORKOUTS YET",
+                message: "Complete a workout and it will appear here.",
+                icon: .journal,
                 seed: 3_002
             )
         } else {
@@ -106,7 +151,8 @@ struct PhoneAdventureLogScreen: View {
                     PhoneWorkoutDetailScreen(
                         summary: workout,
                         settings: settings,
-                        xpFinalizationRevision: xpFinalizationRevision
+                        xpFinalizationRevision: xpFinalizationRevision,
+                        outcomeInbox: outcomeInbox
                     )
                     .phoneShellNavigationDepth(
                         PhoneShellNavigationDepth.firstPush
@@ -115,111 +161,60 @@ struct PhoneAdventureLogScreen: View {
                     PhoneWorkoutRow(workout: workout)
                 }
                 .buttonStyle(.plain)
+                .navigationLinkIndicatorVisibility(.hidden)
+                .disabled(viewModel.removingIDs.contains(workout.id))
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button(role: .destructive) {
+                        Task {
+                            if await viewModel.removeWorkout(id: workout.id) { await removalDidComplete() }
+                        }
+                    } label: { Label("Delete", systemImage: "trash") }
+                    .tint(.red)
+                    .accessibilityIdentifier("phone.workout.delete.\(workout.id)")
+                }
             }
         }
     }
-}
 
-private struct PhoneAdventureOutcomeCallout: View {
-    let count: Int
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            HStack(spacing: 10) {
-                PhoneOutcomeCountBadge(count: count)
-                Text("\(count) UNSEEN WORKOUT \(count == 1 ? "OUTCOME" : "OUTCOMES")")
-                    .font(IronroadStyle.gameFont(size: 18))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .minimumScaleFactor(0.72)
-                Spacer()
-                Text("OPEN INBOX")
-                    .font(.system(size: 9, weight: .heavy))
-                    .tracking(0.6)
-                    .foregroundStyle(IronroadStyle.header)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .black))
-                    .foregroundStyle(IronroadStyle.header)
-            }
-            .padding(11)
-            .phoneLogSurface(
-                colour: IronroadStyle.phoneSelectedTile,
-                border: IronroadStyle.levelUp.opacity(0.72),
-                seed: 2_999,
-                shadow: true
-            )
+    private func beginRefresh() -> Task<Void, Never>? {
+        guard managesLifecycle else {
+            // The app owns the operation in its coordinator. This task only
+            // joins a manual request; this view cannot retire that shared model.
+            return Task { await refreshAction() }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(count) unseen workout outcomes")
-        .accessibilityIdentifier("phone.adventure-log.outcomes")
+        guard isMounted, scenePhase == .active else { return nil }
+        managedRefreshTask?.cancel()
+        viewModel.cancelRefresh()
+        let work = Task { await viewModel.refresh() }
+        managedRefreshTask = work
+        return work
+    }
+
+    private func stopManagedRefresh() {
+        managedRefreshTask?.cancel()
+        managedRefreshTask = nil
+        viewModel.suspendRefresh()
     }
 }
 
-@MainActor
-private final class PhoneAdventureLogViewModel: ObservableObject {
-    @Published private(set) var workouts: [WorkoutSummaryPayload] = []
-    @Published private(set) var isLoading = false
-    @Published private(set) var errorMessage: String?
-
-    private let settings: ConnectionSettings
-    private var refreshGeneration = 0
-
-    init(settings: ConnectionSettings) {
-        self.settings = settings
-    }
-
-    func refresh() async {
-        refreshGeneration &+= 1
-        let generation = refreshGeneration
-
-        guard let configuration = settings.configuration else {
-            errorMessage = SkillsAPIError.notConfigured.errorDescription
-            isLoading = false
-            return
-        }
-
-        isLoading = true
-
-        do {
-            let payload = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).workouts()
-            guard generation == refreshGeneration else { return }
-
-            // The route promises this ordering, but the client enforces it so
-            // an older server cannot make the log jump into provider order.
-            workouts = payload.workouts.sorted { lhs, rhs in
-                if lhs.endedAt == rhs.endedAt { return lhs.id > rhs.id }
-                return lhs.endedAt > rhs.endedAt
-            }
-            errorMessage = nil
-        } catch {
-            guard generation == refreshGeneration else { return }
-            errorMessage = PhoneAdventureLogError.message(for: error)
-        }
-
-        if generation == refreshGeneration {
-            isLoading = false
-        }
-    }
-}
 
 private struct PhoneAdventureLogHero: View {
     let workoutCount: Int
+    let title: String
+    let subtitle: String
 
     var body: some View {
         HStack(spacing: 13) {
-            PixelIcon(rows: PhoneLogPixelArt.book)
+            PhoneLogIcon.journal
                 .frame(width: 54, height: 54)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("ADVENTURE LOG")
+                Text(title)
                     .font(IronroadStyle.gameFont(size: 25))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
 
-                Text("SERVER-SCORED WORKOUT HISTORY")
+                Text(subtitle)
                     .font(.system(size: 10, weight: .heavy))
                     .tracking(0.7)
                     .foregroundStyle(IronroadStyle.header)
@@ -248,7 +243,7 @@ private struct PhoneAdventureLogHero: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "Adventure Log, \(workoutCount) \(workoutCount == 1 ? "entry" : "entries")"
+            "\(title), \(workoutCount) \(workoutCount == 1 ? "entry" : "entries")"
         )
     }
 }
@@ -259,7 +254,7 @@ private struct PhoneWorkoutRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 10) {
-                PixelIcon(rows: PhoneLogPixelArt.book)
+                PhoneLogIcon.journal
                     .frame(width: 42, height: 42)
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -300,18 +295,13 @@ private struct PhoneWorkoutRow: View {
                 )
             }
 
-            if let debit = workout.recoveryEnergyDebit {
-                PhoneWorkoutEnergyCost(
-                    debit: debit,
-                    outcome: workout.recoveryEnergyXP
-                )
-            }
+            PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
+                                  outcome: workout.recoveryEnergyXP)
 
             PhoneAttributionGrid(
                 attributions: workout.attributions,
-                emptyMessage: workout.recoveryEnergyXP?.status == .pending
-                    ? "Base XP is recorded while Energy finalisation is pending."
-                    : (workout.totalXP > 0
+                emptyMessage: workout.recoveryEnergyXP?.pendingHistoryExplanation
+                    ?? (workout.totalXP > 0
                         ? "The saved award has no per-skill split."
                         : "No skill XP was awarded.")
             )
@@ -330,6 +320,13 @@ private struct PhoneWorkoutRow: View {
     }
 
     private var metadata: String {
+        // A derived award — a workout recorded in Apple Health and scored on
+        // this phone — carries no exercise rows and no duration on the
+        // server, so "0 exercises · 0 min" would read as a defect rather
+        // than what it is.
+        if DerivedAwards.isDerivedAwardID(workout.id) {
+            return "Recorded in Apple Health"
+        }
         let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
         var parts = ["\(workout.exerciseCount) \(exerciseNoun)"]
         if let duration = PhoneLogFormat.workoutDuration(
@@ -343,7 +340,9 @@ private struct PhoneWorkoutRow: View {
 
     private var accessibilityLabel: String {
         var value = "\(workout.title), \(PhoneLogFormat.xp(workout.totalXP)) XP, \(metadata)"
-        if let debit = workout.recoveryEnergyDebit {
+        if let outcome = workout.recoveryEnergyXP, outcome.finalizationPolicy == .immediateNeutral {
+            value += ", \(outcome.headline), \(outcome.explanation)"
+        } else if let debit = workout.recoveryEnergyDebit {
             value += ", Energy cost \(debit.cost)"
             if let outcome = workout.recoveryEnergyXP {
                 value += ", \(outcome.headline), \(outcome.explanation)"
@@ -354,20 +353,23 @@ private struct PhoneWorkoutRow: View {
     }
 }
 
-private struct PhoneWorkoutDetailScreen: View {
+struct PhoneWorkoutDetailScreen: View {
     let summary: WorkoutSummaryPayload
     @ObservedObject var settings: ConnectionSettings
     let xpFinalizationRevision: Int
+    private let outcomeInbox: PhoneOutcomeInbox?
     @StateObject private var viewModel: PhoneWorkoutDetailViewModel
 
     init(
         summary: WorkoutSummaryPayload,
         settings: ConnectionSettings,
-        xpFinalizationRevision: Int
+        xpFinalizationRevision: Int,
+        outcomeInbox: PhoneOutcomeInbox? = nil
     ) {
         self.summary = summary
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
+        self.outcomeInbox = outcomeInbox
         _viewModel = StateObject(
             wrappedValue: PhoneWorkoutDetailViewModel(
                 workoutID: summary.id,
@@ -378,7 +380,7 @@ private struct PhoneWorkoutDetailScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -387,9 +389,13 @@ private struct PhoneWorkoutDetailScreen: View {
                         title: viewModel.detail?.title ?? summary.title,
                         metadata: workoutMetadata,
                         xp: viewModel.detail?.totalXP ?? summary.totalXP,
-                        iconRows: PhoneLogPixelArt.book,
+                        icon: .journal,
                         seed: 3_400
                     )
+                    if let outcomeInbox {
+                        PhoneWorkoutResultButton(workoutID: summary.id,
+                            settings: settings, inbox: outcomeInbox)
+                    }
                     detailContent
                 }
                 .frame(maxWidth: 700)
@@ -424,22 +430,15 @@ private struct PhoneWorkoutDetailScreen: View {
                 )
             }
 
-            if let debit = detail.recoveryEnergyDebit
-                ?? summary.recoveryEnergyDebit {
-                PhoneWorkoutEnergyCost(
-                    debit: debit,
-                    outcome: detail.recoveryEnergyXP
-                        ?? summary.recoveryEnergyXP
-                )
-            }
+            PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
+                                  outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP)
 
             PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
             PhoneAttributionPanel(
                 attributions: detail.attributions,
                 emptyMessage: (detail.recoveryEnergyXP
-                    ?? summary.recoveryEnergyXP)?.status == .pending
-                    ? "Base XP is recorded while Energy finalisation is pending."
-                    : (detail.totalXP > 0
+                    ?? summary.recoveryEnergyXP)?.pendingHistoryExplanation
+                    ?? (detail.totalXP > 0
                         ? "This saved award does not include a per-skill split."
                         : "No skill XP was awarded for this workout."),
                 seed: 3_402
@@ -447,12 +446,20 @@ private struct PhoneWorkoutDetailScreen: View {
 
             if !detail.detailsAvailable {
                 legacySummaryPanel(message: detail.detailMessage)
+            } else if DerivedAwards.isDerivedAwardID(detail.id) {
+                PhoneLogMessagePanel(
+                    title: "RECORDED IN APPLE HEALTH",
+                    message: detail.detailMessage
+                        ?? "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone.",
+                    icon: .pixels(PhoneLogPixelArt.scroll),
+                    seed: 3_403
+                )
             } else if detail.exercises.isEmpty {
                 PhoneLogMessagePanel(
                     title: detail.totalXP > 0 ? "NO EXERCISE DETAIL" : "NO XP AWARDED",
                     message: detail.detailMessage
                         ?? "No exercise or set rows were stored for this workout.",
-                    iconRows: PhoneLogPixelArt.scroll,
+                    icon: .pixels(PhoneLogPixelArt.scroll),
                     seed: 3_403
                 )
             } else {
@@ -492,7 +499,7 @@ private struct PhoneWorkoutDetailScreen: View {
             PhoneLogMessagePanel(
                 title: "WORKOUT UNAVAILABLE",
                 message: errorMessage,
-                iconRows: PhoneLogPixelArt.lock,
+                icon: .pixels(PhoneLogPixelArt.lock),
                 seed: 3_404,
                 actionTitle: "TRY AGAIN"
             ) {
@@ -506,7 +513,7 @@ private struct PhoneWorkoutDetailScreen: View {
             title: "SUMMARY-ONLY RECORD",
             message: message
                 ?? "This XP award predates detailed workout history. The XP is real, but exercise and set rows will not be invented.",
-            iconRows: PhoneLogPixelArt.scroll,
+            icon: .pixels(PhoneLogPixelArt.scroll),
             seed: 3_405
         )
     }
@@ -522,6 +529,69 @@ private struct PhoneWorkoutDetailScreen: View {
             parts.append(duration.uppercased())
         }
         return parts.joined(separator: "  ·  ")
+    }
+}
+
+/// The result is a separately stored canonical receipt. A workout ID is only
+/// a lookup key into the retained, scoped inbox; it never becomes an event ID.
+private struct PhoneWorkoutResultButton: View {
+    let workoutID: String
+    @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var inbox: PhoneOutcomeInbox
+
+    var body: some View {
+        if let outcome = inbox.canonicalWorkout(for: workoutID,
+            connection: .current(settings)) {
+            let identity = inbox.presentationIdentity
+            Button {
+                inbox.open(outcome, identity: identity)
+            } label: {
+                HStack {
+                    Text("View result")
+                        .font(.system(size: 15, weight: .semibold))
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .bold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(IronroadStyle.figure)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 48)
+                .phoneLogSurface(colour: IronroadStyle.phoneRail,
+                    border: IronroadStyle.phoneBronze, seed: 3_409)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the stored workout result")
+            .accessibilityIdentifier("phone.workout.view-result")
+        }
+    }
+}
+
+/// Both history rows and workout detail use the policy saved with that workout.
+/// Current Energy settings cannot turn an old evidence result into an
+/// immediate award, or add an Energy prerequisite to an immediate award.
+struct PhoneWorkoutXPContext: View {
+    let debit: RecoveryEnergyWorkoutDebit?
+    let outcome: RecoveryEnergyXPOutcomePayload?
+
+    var body: some View {
+        if let outcome, outcome.finalizationPolicy == .immediateNeutral {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(outcome.headline)
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(IronroadStyle.cream)
+                Text(outcome.explanation)
+                    .font(.system(size: 11))
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .phoneLogSurface(colour: IronroadStyle.well,
+                             border: IronroadStyle.phoneBronze.opacity(0.62), seed: 3_399)
+            .accessibilityElement(children: .combine)
+        } else if let debit {
+            PhoneWorkoutEnergyCost(debit: debit, outcome: outcome)
+        }
     }
 }
 
@@ -679,7 +749,7 @@ private struct PhoneExerciseDetailScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -688,7 +758,7 @@ private struct PhoneExerciseDetailScreen: View {
                         title: exercise.title,
                         metadata: "\(exercise.sets.count) \(exercise.sets.count == 1 ? "SET" : "SETS")",
                         xp: exercise.totalXP,
-                        iconRows: PhoneLogPixelArt.weight,
+                        icon: .pixels(PhoneLogPixelArt.weight),
                         seed: UInt64(3_600 + max(0, exercise.index))
                     )
 
@@ -710,7 +780,7 @@ private struct PhoneExerciseDetailScreen: View {
                         PhoneLogMessagePanel(
                             title: "NO SET DETAIL",
                             message: "No sets were stored for this exercise.",
-                            iconRows: PhoneLogPixelArt.scroll,
+                            icon: .pixels(PhoneLogPixelArt.scroll),
                             seed: 3_699
                         )
                     } else {
@@ -804,13 +874,13 @@ private struct PhoneSetRow: View {
     }
 }
 
-private struct PhoneSetDetailScreen: View {
+struct PhoneSetDetailScreen: View {
     let set: WorkoutSetPayload
     let exerciseTitle: String
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -822,7 +892,7 @@ private struct PhoneSetDetailScreen: View {
                         xpState: set.isScored
                             ? (set.totalXP > 0 ? .awarded : .noAward)
                             : .notScored,
-                        iconRows: PhoneLogPixelArt.weight,
+                        icon: .pixels(PhoneLogPixelArt.weight),
                         seed: UInt64(3_800 + max(0, set.index))
                     )
 
@@ -841,7 +911,7 @@ private struct PhoneSetDetailScreen: View {
                             title: "SET NOT SCORED",
                             message: set.message
                                 ?? "This set did not meet the scoring rules, so it awarded no XP.",
-                            iconRows: PhoneLogPixelArt.lock,
+                            icon: .pixels(PhoneLogPixelArt.lock),
                             seed: UInt64(3_860 + max(0, set.index))
                         )
                     }
@@ -930,18 +1000,37 @@ private struct PhoneLogMetric: Identifiable {
     var id: String { label }
 }
 
+private enum PhoneLogIcon: View {
+    case journal
+    case pixels([String])
+
+    @ViewBuilder
+    var body: some View {
+        switch self {
+        case .journal:
+            Image("NavLog")
+                .resizable()
+                .interpolation(.none)
+                .scaledToFit()
+                .accessibilityHidden(true)
+        case .pixels(let rows):
+            PixelIcon(rows: rows)
+        }
+    }
+}
+
 private struct PhoneLogHeroCard: View {
     let eyebrow: String
     let title: String
     let metadata: String
     let xp: Double
     var xpState: PhoneXPBadge.State = .awarded
-    let iconRows: [String]
+    let icon: PhoneLogIcon
     let seed: UInt64
 
     var body: some View {
         HStack(spacing: 13) {
-            PixelIcon(rows: iconRows)
+            icon
                 .frame(width: 54, height: 54)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -1223,7 +1312,7 @@ private struct PhoneLogStatusBanner: View {
 private struct PhoneLogMessagePanel: View {
     let title: String
     let message: String
-    let iconRows: [String]
+    let icon: PhoneLogIcon
     let seed: UInt64
     let actionTitle: String?
     let action: (() -> Void)?
@@ -1231,14 +1320,14 @@ private struct PhoneLogMessagePanel: View {
     init(
         title: String,
         message: String,
-        iconRows: [String],
+        icon: PhoneLogIcon,
         seed: UInt64,
         actionTitle: String? = nil,
         action: (() -> Void)? = nil
     ) {
         self.title = title
         self.message = message
-        self.iconRows = iconRows
+        self.icon = icon
         self.seed = seed
         self.actionTitle = actionTitle
         self.action = action
@@ -1246,7 +1335,7 @@ private struct PhoneLogMessagePanel: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            PixelIcon(rows: iconRows)
+            icon
                 .frame(width: 48, height: 48)
             Text(title)
                 .font(IronroadStyle.gameFont(size: 20))
@@ -1395,14 +1484,6 @@ private enum PhoneAdventureLogError {
 }
 
 private enum PhoneLogPixelArt {
-    static let book = [
-        "................", "..kkkkkkkkkkkk..", ".kBBBBkkkkbbbbk.",
-        "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk",
-        "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk",
-        "kBbbbbkkkkbbbbbk", "kBbbbbkkkkbbbbbk", ".kBBBBkkkkbbbbk.",
-        "..kkkkkkkkkkkk..", "................", "................", "................"
-    ]
-
     static let scroll = [
         "................", "....kkkkkkkk....", "...ksssssssskk..",
         "..kstttttttttsk.", "..kstkkkkkkktsk.", "..kstttttttttsk.",

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "approvedOn": "2026-09-15",
+  "approvedBy": "Ollie Page",
+  "reason": "Explicit user approval on 15 September 2026 for these eight historical images only. Original generated prompts are missing from the committed records. Existing source-image receipts and images are retained; no prompt has been invented. Changed or new images still require their original prompts.",
+  "assets": [
+    {
+      "path": "design/concepts/coin-pouch/coins-pile.png",
+      "sha256": "f9364102d58abe3d80804531f83a89d785ba073a041c27da1e6047f72d0b31eb",
+      "sourceCommit": "243b2baa1a7963a7991602b3abe4c01a427bd24e"
+    },
+    {
+      "path": "design/concepts/coin-pouch/coins-three.png",
+      "sha256": "a68e4506e08ae3bb70905922c68a0bd4ec5217bb0ebd38fef70a96024b17c8d2",
+      "sourceCommit": "243b2baa1a7963a7991602b3abe4c01a427bd24e"
+    },
+    {
+      "path": "design/concepts/coin-pouch/pouch-full.png",
+      "sha256": "679749b3e9cfef1389854e6448e05e915ac2bb9d05cf9bf9c20a83bc170bcc88",
+      "sourceCommit": "243b2baa1a7963a7991602b3abe4c01a427bd24e"
+    },
+    {
+      "path": "design/concepts/coin-pouch/pouch-light.png",
+      "sha256": "b8c5788000184f7114580fca75eaefc0bfa418142cfabef129fefd569a1dfb78",
+      "sourceCommit": "243b2baa1a7963a7991602b3abe4c01a427bd24e"
+    },
+    {
+      "path": "design/concepts/coin-pouch/pouch-overflowing.png",
+      "sha256": "f7f065a13ac516f2626f17807301c3576a6e8f0e1a63a55c9c78e2fe776e771d",
+      "sourceCommit": "243b2baa1a7963a7991602b3abe4c01a427bd24e"
+    },
+    {
+      "path": "design/concepts/coin-pouch/pouch-overflowing-v2.png",
+      "sha256": "cc0aad1dc595ac61b79e18bee32fa0632f3669c0a6b67cf6162fbbb036dee1d6",
+      "sourceCommit": "243b2baa1a7963a7991602b3abe4c01a427bd24e"
+    },
+    {
+      "path": "design/concepts/navigation/2026-09-08-tab-panels.png",
+      "sha256": "ac3c2dd145e488b6176ef2387c526ee336ca96955c27a945611a8afac9570efc",
+      "sourceCommit": "07a9da1b959e3271d0d674004a2b49bedee9cd24"
+    },
+    {
+      "path": "design/concepts/navigation/2026-09-08-tab-panels-v2.png",
+      "sha256": "80b951664b9060b067b51635c2aa69f0920609a349755c14bb9d4f75cf5f7ec1",
+      "sourceCommit": "07a9da1b959e3271d0d674004a2b49bedee9cd24"
+    }
+  ]
+}

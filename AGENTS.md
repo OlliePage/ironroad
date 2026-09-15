@@ -10,6 +10,34 @@
 Read `HANDOVER.md` first: how to work, what is settled, what is open. This file adds
 the one rule that binds all of it together.
 
+## Workspace layout
+
+`~/Developer` is reserved for existing project roots. Keep Ironroad's commands
+and helper files inside its repository; do not create sibling checkouts or
+updater shortcuts directly under `~/Developer`.
+
+**Storage decision, 2026-09-15:** all new relocatable storage belongs on
+`/Volumes/2TB SSD_Storage/MacOffload`. This includes the primary Ironroad
+checkout (target `Development/Projects/ironroad`) and every existing worktree,
+not only new work. Active callers require a coordinated migration with content
+verification, Git repair and rollback; temporary holds must name the owner and
+next action. Old-path compatibility links may point to the external files.
+New agent worktrees go under
+`Development/Worktrees/ironroad/<topic>`; builds, dependencies, downloads,
+recordings and disposable outputs use external scratch/cache/download paths
+from the global storage policy. This replaces the earlier instruction to
+create worktrees in the internal `.claude/worktrees/` directory. Existing
+active worktrees stay in place until a verified Git worktree migration.
+
+Before writes, verify mount UUID `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`,
+writability, free space and each tool's actual output/cache paths. Never fall
+back internally when the SSD is unavailable. Configure Swift scratch and
+Xcode build/dependency/download paths explicitly; an external worktree alone
+does not relocate them. Report any unavoidable OS-managed internal storage
+with its path, size and reason before a bulky install. Keep the 4 TB drive for
+backups. No machine-wide temporary-directory changes or unsupported relocation
+of macOS-managed data.
+
 ## The roadmap contract
 
 Every piece of work in this repository moves one node on the tech tree

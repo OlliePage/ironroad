@@ -223,6 +223,41 @@ struct HoneycombMouldTests {
         }
     }
 
+    @Test("The extended launcher shares sixteen full seams and every cell can pan to centre",
+          arguments: referenceCanvases)
+    func extendedLauncherSlotsAndReachability(canvas: (width: Double, height: Double)) {
+        let metrics = WatchHoneycombMetrics(canvasWidth: canvas.width, canvasHeight: canvas.height,
+                                             includesSecondaryCells: true)
+        let original = WatchHoneycombMetrics(canvasWidth: canvas.width, canvasHeight: canvas.height)
+        #expect(metrics.tileWidth == original.tileWidth)
+        #expect(metrics.tileHeight == original.tileHeight)
+        #expect(metrics.viewportHeight == original.viewportHeight)
+        let origins = WatchHoneycombMetrics.Position.allCases.map { metrics.offset(for: $0) }
+        let vertices = origins.map { origin in
+            HoneycombMould.vertices(forWidth: metrics.tileWidth).map {
+                HoneycombMould.Point(x: $0.x + origin.x, y: $0.y + origin.y)
+            }
+        }
+        var seams = 0
+        for a in origins.indices {
+            let x = metrics.centreX + origins[a].x
+            let y = metrics.centreY + origins[a].y
+            #expect(x >= metrics.viewportWidth / 2 - tolerance)
+            #expect(x <= metrics.contentWidth - metrics.viewportWidth / 2 + tolerance)
+            #expect(y >= metrics.viewportHeight / 2 - tolerance)
+            #expect(y <= metrics.contentHeight - metrics.viewportHeight / 2 + tolerance)
+            for b in origins.indices where b > a {
+                guard abs(distance(from: origins[a], to: origins[b]) - metrics.tileWidth) < tolerance else { continue }
+                seams += 1
+                #expect(vertices[a].filter { av in vertices[b].contains {
+                    distance(from: av, to: $0) < tolerance
+                }}.count == 2)
+            }
+        }
+        #expect(seams == 16)
+        #expect(origins.count == 9)
+    }
+
     private func projectedFace(
         width: Double,
         direction: HoneycombMould.FaceDirection,

@@ -1,6 +1,6 @@
 # Skill artwork assets
 
-`SkillAssets.xcassets` contains transparent, label-free versions of the fifteen
+`SkillIcons.xcassets` contains transparent, label-free versions of the fifteen
 skill illustrations supplied in `design/SKILL LOGOS` on 1 September 2026.
 They are the user's artwork, not generated or redrawn replacements.
 
@@ -106,12 +106,20 @@ masters for the iPhone and Apple Watch targets. Xcode derives each platform's
 installed renditions from those masters. The preserved high-resolution source
 is `design/app-icon-source.png`.
 
-The source artwork supplied on 2 September 2026 was prepared with the built-in
-image editing workflow solely to extend the existing dark stone treatment into
-the extreme square corners. The dumbbell, leather handle, gold `FS` lettering,
-metal frame, composition and material treatment were otherwise retained. The
-masters deliberately contain no transparency or baked platform clipping mask;
-iOS and watchOS apply their own icon masks.
+Ollie approved the rich **Iron Road** revision 05 on 8 September 2026 and asked
+for it to become the app icon everywhere. It has the straight barbell maul,
+leather grip and wrist strap, diagonal cobbled road, silver frame and gold
+`IRON ROAD` lettering. `design/app-icon-source.png` is the exact approved
+1254 × 1254 source; both catalogues receive the same 1024 × 1024 export.
+The masters are opaque squares; iOS and watchOS apply their own icon masks.
+
+[The brand kit](../../design/branding/index.html) contains size/crop previews,
+the painted maul, the gold companion emblem and downloadable PNGs. The two
+companion mauls are for other brand placements; both app targets use the rich
+icon. Notification mockups already reference the iPhone catalogue image.
+Run `bash scripts/export-brand-assets.sh` from any directory to reproduce the
+exports from the saved sources. The retired icon source was removed from the
+current tree on 2026-09-13; its original artwork remains in Git history.
 
 ## Equipment artwork
 
@@ -122,7 +130,7 @@ sprite for the first weapon drop. Its preserved high-resolution source is
 The source was prepared from the supplied 2 September 2026 icon with the
 built-in image editing workflow in precise-object-edit mode. The requested
 weapon geometry, plates, blue-steel bar, leather grip and loop were preserved;
-only the gold `FS`, metal app frame and stone background were removed. Because
+only the old gold monogram, metal app frame and stone background were removed. Because
 the edit result encoded a checkerboard rather than real alpha,
 `scripts/extract-checkerboard-alpha.swift` performs the final deterministic
 edge-connected background extraction. The checked-in source and renditions are
@@ -130,3 +138,12 @@ RGBA PNGs with genuine transparent pixels.
 
 > `WorldMapAvatar` is cropped to its alpha bounding box and supplied in the
 > 3x slot at 67x156, matching the 44x52pt marker frame at retina scale.
+
+## Headline artwork in the same catalogue
+
+`HeadlineFitness` is a copy of `EquipmentWeapon` (the art the Fitness guide and
+Watch complication already use for the derived Fitness level). It lives in
+`SkillIcons.xcassets` rather than `SkillAssets.xcassets` because both
+notification extensions bundle only this catalogue, and a Fitness level-up
+notification needs the art available offline in the extension (2026-09-14).
+The extractor does not manage it; it is not one of the fifteen skill logos.

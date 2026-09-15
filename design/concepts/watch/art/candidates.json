@@ -1,0 +1,39 @@
+{
+  "date": "2026-09-09",
+  "scope": "Watch visual master revision 02; not native exports or approved player appearance",
+  "assets": [
+    {
+      "path": "2026-09-09-hit-points-heart.png",
+      "sha256": "d93a86d26348c02a306c186d25cf39f0d1caeb0fd3637297af5eed34c8eac2cd",
+      "width": 1254,
+      "height": 1254,
+      "pngColourType": 2,
+      "authoringMethod": "built-in image_gen",
+      "status": "proposed",
+      "prompt": "2026-09-09-hit-points-heart.prompt.txt",
+      "productionAccepted": false
+    },
+    {
+      "path": "2026-09-09-paper-doll-draft.png",
+      "sha256": "493ba4bdc3210a9611a28a379a8680d1d2fbf989f92663daaf7871284fbf71e6",
+      "width": 1054,
+      "height": 1492,
+      "pngColourType": 2,
+      "authoringMethod": "built-in image_gen",
+      "status": "rejected background draft",
+      "prompt": "2026-09-09-paper-doll-draft.prompt.txt",
+      "productionAccepted": false
+    },
+    {
+      "path": "2026-09-09-paper-doll-mace.png",
+      "sha256": "3fb4c0c78b23166e7a739a62cca3cf8c5571cc2125a8d3310e7ecd8f4c2b63e7",
+      "width": 1054,
+      "height": 1492,
+      "pngColourType": 2,
+      "authoringMethod": "built-in image_gen",
+      "status": "proposed",
+      "prompt": "2026-09-09-paper-doll-mace.prompt.txt",
+      "productionAccepted": false
+    }
+  ]
+}

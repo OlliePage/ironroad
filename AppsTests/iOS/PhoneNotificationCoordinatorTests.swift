@@ -1,22 +1,118 @@
 import Foundation
 import IronroadCore
+import Security
 import Testing
 @testable import Ironroad
 
 @MainActor
 @Suite("Phone notification coordinator")
 struct PhoneNotificationCoordinatorTests {
-    @Test("Every Phase 1 category has its one foreground action")
+    @Test("The signed phone host bundle exposes its configured APNs environment")
+    func signedHostBundleExposesPushEnvironment() {
+        #if DEBUG
+        let apsEnvironment = "development"
+        let expectedEnvironment: NotificationPushEnvironment = .sandbox
+        #else
+        let apsEnvironment = "production"
+        let expectedEnvironment: NotificationPushEnvironment = .production
+        #endif
+
+        // Read the built host, not a fixture or injected environment provider.
+        // This catches a signed app whose generated Info.plist omitted the key.
+        #expect(Bundle.main.bundleIdentifier == "uk.co.ollie.ironroad")
+        #expect(Bundle.main.object(forInfoDictionaryKey: "IronroadAPSEnvironment") as? String
+            == apsEnvironment)
+        #expect(PhonePushBuildEnvironment.current() == expectedEnvironment)
+    }
+
+    @Test("Saved connection changes synchronously invalidate old outcome presentation")
+    func savedConnectionResetsInboxSynchronously() throws {
+        let suiteName = "ironroad.w2.connection-test." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let profileQuery: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "ironroad",
+            kSecAttrAccount as String: "ironroad.phoneConnectionProfile.v3"
+        ]
+        var previousItem: CFTypeRef?
+        var readQuery = profileQuery
+        readQuery[kSecReturnData as String] = true
+        readQuery[kSecReturnAttributes as String] = true
+        let readStatus = SecItemCopyMatching(readQuery as CFDictionary, &previousItem)
+        try #require(readStatus == errSecSuccess || readStatus == errSecItemNotFound)
+        let previous = previousItem as? [String: Any]
+        defer {
+            // save() always writes this one Keychain account. Restore precisely
+            // what it can change; never delete other profiles or log their data.
+            if let previous {
+                let attributes = previous.filter {
+                    $0.key == kSecValueData as String || $0.key == kSecAttrAccessible as String
+                }
+                #expect(SecItemUpdate(profileQuery as CFDictionary, attributes as CFDictionary) == errSecSuccess)
+            } else {
+                let status = SecItemDelete(profileQuery as CFDictionary)
+                #expect(status == errSecSuccess || status == errSecItemNotFound)
+            }
+            var restoredItem: CFTypeRef?
+            let status = SecItemCopyMatching(readQuery as CFDictionary, &restoredItem)
+            let restored = restoredItem as? [String: Any]
+            let restoredPrecisely = previous == nil ? status == errSecItemNotFound
+                : status == errSecSuccess
+                    && (restored?[kSecValueData as String] as? Data) == (previous?[kSecValueData as String] as? Data)
+                    && (restored?[kSecAttrAccessible as String] as? String) == (previous?[kSecAttrAccessible as String] as? String)
+            #expect(restoredPrecisely, "The exact pre-test connection profile must be restored.")
+        }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil })
+        let center = PhoneNotificationCenterFake(state: .denied)
+        let coordinator = makeCoordinator(center: center, application: PhoneRemoteApplicationFake())
+        coordinator.configure(settings: settings)
+        coordinator.configure(settings: settings)
+        let outcome = try phoneOutcomeFixture()
+        coordinator.inbox.presentedDetail = .canonical(outcome)
+        #expect(coordinator.inbox.presentedDetail != nil)
+        #expect(settings.save(
+            serverURLString: "https://w2-scope.example.test",
+            readKey: "w2-read-fixture", appWriteKey: "", notificationWriteKey: ""
+        ))
+        #expect(coordinator.inbox.presentedDetail == nil)
+        #expect(coordinator.inbox.outcomes.isEmpty)
+    }
+
+    @Test("Denied notification permission never gates canonical list discovery or receipts")
+    func deniedPermissionStillDiscoversOutcomes() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let coordinator = makeCoordinator(center: PhoneNotificationCenterFake(state: .denied),
+                                          application: PhoneRemoteApplicationFake())
+        coordinator.configure(clientProvider: { api })
+        await coordinator.refreshAuthorizationAndRegistration()
+        await coordinator.inbox.refresh(evaluateLaunchRule: true)
+        #expect(coordinator.inbox.presentedDetail == .canonical(outcome))
+        await coordinator.inbox.renderCanonicalForTest(outcome)
+        #expect(await api.markedEventIDs() == [outcome.id])
+    }
+
+    @Test("Stored category routing identities remain compatible")
     func phaseOneCategories() {
         #expect(PhoneNotificationCategories.phaseOne.map(\.identifier) == [
-            .workoutSummary, .levelUp, .rewardReady, .decayWarning
+            .workoutSummary, .levelUp, .rewardReady, .decayWarning, .correction
         ])
         #expect(PhoneNotificationCategories.phaseOne.map(\.actionIdentifier) == [
-            .viewWorkout, .viewLevels, .openLoot, .viewSkill
+            .viewWorkout, .viewLevels, .openLoot, .viewSkill, .viewLevels
         ])
         #expect(PhoneNotificationCategories.phaseOne.allSatisfy {
             !$0.actionTitle.isEmpty
         })
+    }
+
+    @Test("System level-up notifications use only default opening and native dismissal")
+    func levelUpCategoryHasNoCustomAction() throws {
+        let categories = SystemPhoneNotificationCenter.categories()
+        let levelUp = try #require(categories.first { $0.identifier == WorkoutOutcomeCategoryIdentifier.levelUp.rawValue })
+        #expect(levelUp.actions.isEmpty)
+        #expect(categories.filter { $0.identifier != levelUp.identifier }.allSatisfy { $0.actions.count == 1 })
     }
 
     @Test("Launch registers categories but never prompts in every permission state")

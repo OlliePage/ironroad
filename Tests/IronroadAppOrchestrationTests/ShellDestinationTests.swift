@@ -6,9 +6,17 @@ import Testing
 // these two are added to that same suite type rather than redeclaring it.
 extension ShellDestinationTests {
 
-    @Test("The bag is a destination, appended last so every tile's stone seed holds")
+    @Test("Watch keeps its established destinations while Wiki is phone-only")
+    func watchParity() {
+        let phoneTabs = Set(ShellDestination.topRow + ShellDestination.bottomRow)
+        #expect(Set(ShellDestination.watchDestinations) == phoneTabs.subtracting([.map, .wiki]))
+        #expect(!ShellDestination.watchDestinations.contains(.bag))
+        #expect(ShellDestination.watchDestinations.count == Set(ShellDestination.watchDestinations).count)
+    }
+
+    @Test("The bag keeps its original identity when Settings joins the shell")
     func bag() {
-        #expect(ShellDestination.allCases.last == .bag)
+        #expect(ShellDestination.bag.seed == 2_007)
         #expect(ShellDestination.bag.title == "Bag")
         #expect(ShellDestination.bag.compactTitle == "BAG")
         #expect(ShellDestination.bag.navigationAssetName == "NavInventory")
@@ -18,9 +26,9 @@ extension ShellDestinationTests {
 
     @Test("In a fight the Map tile becomes the Bag tile and the top row is unchanged")
     func rows() {
-        #expect(ShellDestination.bottomRow == [.map, .home, .adventureLog])
+        #expect(ShellDestination.bottomRow == [.map, .home, .adventureLog, .settings])
         #expect(ShellDestination.bottomRow(inFight: false) == ShellDestination.bottomRow)
-        #expect(ShellDestination.bottomRow(inFight: true) == [.bag, .home, .adventureLog])
-        #expect(ShellDestination.topRow == [.skills, .quests, .inventory, .wornEquipment])
+        #expect(ShellDestination.bottomRow(inFight: true) == [.bag, .home, .adventureLog, .settings])
+        #expect(ShellDestination.topRow == [.skills, .quests, .inventory, .wornEquipment, .wiki])
     }
 }

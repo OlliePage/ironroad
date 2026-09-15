@@ -31,6 +31,8 @@ public struct ServerSettings: Sendable, Equatable {
     /// service unbuilt regardless of whether `ServerComposition.build`
     /// receives a `fetchWorkoutEvents` closure — see Decision 3.
     public let workoutReconciliationInterval: Duration
+    /// Zero disables periodic source discovery; the QA trigger remains usable.
+    public let workoutImportIntervalSeconds: Int
     /// The merchant's three configurable rules, already resolved from
     /// `ServerConfiguration.shopRules`. Validated in `ServerComposition.build`
     /// — see the finding this answers: `ShopRules.validate()` existed but was
@@ -71,6 +73,7 @@ public struct ServerSettings: Sendable, Equatable {
         workoutReconciliationInterval: Duration = .seconds(
             ServerConfiguration.Constants.default.defaultWorkoutReconciliationIntervalSeconds
         ),
+        workoutImportIntervalSeconds: Int = Int(WorkoutImportConstants.default.intervalSeconds),
         shopRules: ShopRules = .default,
         journeyNodeRules: JourneyNodeRules = .default,
         clueScrollRules: ClueScrollRules = .default,
@@ -87,6 +90,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.skillDecayPolicy = skillDecayPolicy
         self.archiveDirectory = archiveDirectory
         self.workoutReconciliationInterval = workoutReconciliationInterval
+        self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.shopRules = shopRules
         self.journeyNodeRules = journeyNodeRules
         self.clueScrollRules = clueScrollRules
@@ -107,9 +111,12 @@ public struct ServerSettings: Sendable, Equatable {
 public struct ServerComposition {
     public let router: Router<BasicRequestContext>
     public let ingest: WebhookIngestService
+    /// QA revision affordances and reconciliation share the ingest gate.
+    public let scoringProcessor: ScoringWorkoutProcessor
     public let services: [any Service]
     public let runner: DetachedBackgroundRunner
     public let recoveredWorkoutIDs: [String]
+    public let workoutImport: WorkoutImportService?
 
     public static func build(
         stores: ServerStores,
@@ -125,6 +132,7 @@ public struct ServerComposition {
         fetchWorkoutEvents: (
             @Sendable (Date, Int, Int) async throws -> HevyPage<HevyWorkoutEvent>
         )? = nil,
+        fetchWorkouts: WorkoutImportService.FetchPage? = nil,
         now: @escaping @Sendable () -> Date = Date.init,
         logger: Logger
     ) async throws -> ServerComposition {
@@ -164,6 +172,14 @@ public struct ServerComposition {
             configuration: BodyweightConfiguration(
                 bodyMassKilograms: settings.bodyMassKilograms
             ),
+            bodyMassKilogramsAt: { date in
+                guard let provider = stores.bodyMassProvider else { return settings.bodyMassKilograms }
+                let user = try currentUser.user(origin: .webhookDelivery)
+                guard let reading = try await provider.bodyMass(on: date, for: user) else {
+                    throw WorkoutScoring.Error.bodyMassRequired
+                }
+                return reading.kilograms
+            },
             clueScrollRules: settings.clueScrollRules,
             logger: logger
         )
@@ -211,6 +227,30 @@ public struct ServerComposition {
             && fetchWorkoutEvents != nil
             && settings.workoutReconciliationInterval > .zero
 
+        let importConfigured = stores.workoutImport != nil && fetchWorkouts != nil
+            && settings.workoutImportIntervalSeconds > 0
+        let workoutImport: WorkoutImportService?
+        if let importStore = stores.workoutImport, let fetchWorkouts {
+            let user = try currentUser.user(origin: .backgroundService)
+            if importConfigured {
+                // Anchor first connection before accepting HTTP traffic. A
+                // restart or rotated API key must not restart bootstrap.
+                _ = try await importStore.connect(at: now(), for: user)
+            }
+            workoutImport = WorkoutImportService(
+                store: importStore, user: user, fetchPage: fetchWorkouts,
+                fetchWorkout: fetchWorkout,
+                submit: { await ingest.submitDiscoveredWorkout(workoutID: $0) },
+                constants: WorkoutImportConstants(intervalSeconds:
+                    settings.workoutImportIntervalSeconds > 0
+                        ? TimeInterval(settings.workoutImportIntervalSeconds)
+                        : WorkoutImportConstants.default.intervalSeconds),
+                now: now, logger: logger
+            )
+        } else {
+            workoutImport = nil
+        }
+
         let router = WebhookRouter.build(
             ingest: ingest,
             webhookPath: settings.webhookPath,
@@ -223,6 +263,7 @@ public struct ServerComposition {
             equipment: stores.equipment,
             collectionLog: stores.collectionLog,
             strengthStandards: stores.strengthStandards,
+            bodyMass: stores.bodyMass,
             derivedAwards: stores.derivedAwards,
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,
@@ -230,6 +271,7 @@ public struct ServerComposition {
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyXP: stores.workoutEnergyXP,
             workoutOutcomes: stores.workoutOutcomes,
+            kinetics: stores.kinetics,
             notificationPreferences: stores.notificationPreferences,
             devicePushRegistrations: stores.devicePushRegistrations,
             fights: stores.fights,
@@ -238,9 +280,12 @@ public struct ServerComposition {
             reconciliation: stores.reconciliation,
             shop: stores.shop,
             clueScrolls: stores.clueScrolls,
+            randomEvents: stores.randomEvents,
             monitoring: stores.monitoring,
             monitoringThresholds: settings.monitoringThresholds,
             reconciliationConfigured: reconciliationConfigured,
+            workoutImport: stores.workoutImport,
+            workoutImportConfigured: importConfigured,
             now: now,
             logger: logger
         )
@@ -253,6 +298,9 @@ public struct ServerComposition {
             services.append(pushDelivery)
         }
         services.append(energyXPTimeoutService)
+        if importConfigured, let workoutImport {
+            services.append(workoutImport)
+        }
 
         // Optional so a router built without a decay store — every
         // existing composition before this workstream, and any future one
@@ -286,6 +334,16 @@ public struct ServerComposition {
                 fetchEvents: { since, page, pageSize in
                     try await fetchWorkoutEvents(since, page, pageSize)
                 },
+                applyRevision: { revision, at in
+                    switch revision.kind {
+                    case .edited:
+                        _ = try await processor.reingest(workoutID: revision.workoutID, causeKey: revision.causeKey, at: at)
+                    case .deleted:
+                        _ = try await processor.markDeleted(workoutID: revision.workoutID, causeKey: revision.causeKey, at: at)
+                    case .unscored:
+                        break // Discovery belongs to the common ingest queue.
+                    }
+                },
                 interval: settings.workoutReconciliationInterval,
                 now: now,
                 logger: logger
@@ -296,9 +354,11 @@ public struct ServerComposition {
         return ServerComposition(
             router: router,
             ingest: ingest,
+            scoringProcessor: processor,
             services: services,
             runner: runner,
-            recoveredWorkoutIDs: recoveredWorkoutIDs
+            recoveredWorkoutIDs: recoveredWorkoutIDs,
+            workoutImport: workoutImport
         )
     }
 }

@@ -74,6 +74,14 @@ public enum ItemCatalog {
                        ledgerSide: true, assetName: "Item_\(id.rawValue)")
     }
 
+    /// A visitor's signature cosmetic (`it-random-events`): no requirement,
+    /// no defence, a nominal sell price, in a slot no armour uses — the
+    /// Willow Wreath is the one exception and displaces a helm cosmetically.
+    private static func cosmetic(_ id: ItemID, _ name: String, _ slot: WornSlot) -> ItemDefinition {
+        ItemDefinition(id: id, name: name, kind: .cosmetic, slot: slot, sellPrice: 3,
+                       assetName: "Item_\(id.rawValue)")
+    }
+
     public static let all: [ItemDefinition] = [
         // Weapons, tier one.
         weapon("moor_cudgel", "Moor Cudgel", .back, 1, .crush, ("Clout", 8), ("Heavy Clout", 10), sell: 12),
@@ -131,7 +139,16 @@ public enum ItemCatalog {
         lamp("lamp_radiant", "Radiant Lamp"),
         fragment("fragment_iron_frame", "Iron Frame Fragment"),
         fragment("fragment_ash_icons", "Ash Icon Fragment"),
-        fragment("fragment_moor_palette", "Moor Palette Fragment")
+        fragment("fragment_moor_palette", "Moor Palette Fragment"),
+        // The six random-event visitors' signature cosmetics
+        // (`RandomEventVisitors`, `it-random-events`): paid once each, on a
+        // completed visit, never rolled by any drop table.
+        cosmetic("llama_wool_scarf", "Llama Wool Scarf", .neck),
+        cosmetic("roadwarden_boots", "Roadwarden's Boots", .feet),
+        cosmetic("stoker_gauntlets", "Stoker's Gauntlets", .hands),
+        cosmetic("quarryman_ring", "Quarryman's Ring", .ring),
+        cosmetic("ironbelly_sash", "Ironbelly Sash", .cape),
+        cosmetic("willow_wreath", "Willow Wreath", .head)
     ]
 
     private static let byID: [ItemID: ItemDefinition] =

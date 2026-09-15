@@ -11,11 +11,13 @@ applied migrations, and recovered interrupted ingest claims. Migrations run in
 the application process; there is no Fly release command because release
 Machines do not mount the production volume.
 
-The completed-workout notification branch adds
-`v10-workout-outcomes-and-push`. Its mandatory deployment delta is
+The original notification release added `v10-workout-outcomes-and-push`; the
+workout slice extends it through the current registered migrations, including
+v36 per-skill deliveries. Its mandatory deployment delta is
 `docs/operations/push-notifications.md`: the server now requires a distinct
-`NOTIFICATION_WRITE_API_KEY` even with push disabled, and the first v10 deploy
-must keep `PUSH_ENABLED=false`. Read both runbooks before operating this tree.
+`NOTIFICATION_WRITE_API_KEY` even with push disabled. Keep `PUSH_ENABLED=false`
+until physical registration and APNs preflight pass. Read both runbooks before
+operating this tree.
 
 Commands are labelled as follows:
 
@@ -29,47 +31,65 @@ argument, a screenshot, or a log. `fly secrets list` displays names and digests
 and is safe to retain; `env`, `printenv`, shell tracing and raw HTTP headers are
 not.
 
-## 0. Ironroad is deployed; these operator steps remain
+## 0. Current deployment and completed legacy retirement
 
-The cutover happened on 2026-09-03. Fly app `ironroad` is live at
-`ironroad.fly.dev` in `lhr`, one always-on `shared-cpu-1x` 256 MB machine with
-an encrypted 1 GB `ironroad_data` volume at `/data`, serving
-`/data/ironroad.sqlite`. All migrations applied to an empty database and
-`/health` returns 200.
+**Checked 2026-09-13.** Ironroad is live as Fly release **v10**, created at
+09:54:51 UTC, on serving Machine `7811d23eb2e278` in `lhr`. Its encrypted
+1 GB canonical volume is `vol_re1edo289g9k26l4` (`ironroad_data`), mounted at
+`/data`; the database remains `/data/ironroad.sqlite`. The deployed image is
+`registry.fly.io/ironroad@sha256:5fd07d3967299b56a560d07ab65805ce2a775f31db9ae50e6bd06d5308a03948`.
+`WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`,
+`IRONROAD_IMPORT_INTERVAL_SECONDS=300` and `PUSH_ENABLED=true` were read from
+the serving Machine. Two additional Machines are stopped rehearsals on separate
+volumes; there is still exactly one serving writer.
 
-The old `fitness-xp` app is **still running and untouched**. Its data was
-deliberately not migrated — this deployment is R&D and its stored XP was
-disposable — so `fitness-xp` exists purely as a rollback that does not depend
-on a backup being good.
+Public `/health` and authenticated `/skills` return 200; a missing read key
+returns 401. The skills read shows fifteen skills and total level 196. `/sync`
+reports a fresh source check and no queued, processing or failed imports.
+Authenticated `/health/report` returns **503**, with six `unscoredWorkouts`;
+all eight other signals pass. The liveness check does not establish full
+operational health. The [retirement audit](2026-09-13-legacy-deployment-retirement.md)
+records the exact check and its limits.
 
-### Before the next deploy: a sixth secret
+The September 3 cutover deliberately began with an empty database. The current
+service has since recorded real workouts and progress: that old R&D decision is
+not permission to reset today's canonical data. The separate pre-cutover
+deployment was stopped at 21:59 UTC on September 13 and permanently removed
+with explicit owner approval at 22:18 UTC. The app and associated cloud resources
+are gone; an independently verified database backup remains in protected local
+storage. Post-removal checks confirm unchanged current Machine, volume, image
+and complete skills data with working discovery. The existing historical
+monitoring caveat above is unchanged. The removed environment cannot serve as a
+rollback of current Ironroad data. Exact action and verification belong in the
+[retirement receipt](2026-09-13-legacy-deployment-retirement.md); saved callback
+and full original-container restoration remain unproved, disclosed limitations.
 
-The notification work made `NOTIFICATION_WRITE_API_KEY` required. The running
-image predates it, but the current `master` **will refuse to boot without it**:
+### Proven setup and remaining checks
 
-```sh
-fly secrets set --app ironroad \
-  NOTIFICATION_WRITE_API_KEY='<long random, distinct from every other credential>'
-```
+- The physical iPhone and Watch are installed and configured. Normal iPhone
+  setup transfers URL/read/notification-write access to Watch. Real workout
+  recovery and accepted notifications on both devices were proved on September 9;
+  see [that release](2026-09-09-workout-slice-release.md) and
+  [the real-workout proof](2026-09-09-real-workout-push-proof.md). Later device
+  versions are recorded in their own release documents.
+- Keep the existing scoped credentials. `NOTIFICATION_WRITE_API_KEY` has been
+  deployed since before the physical rollout; verify required names during the
+  next deploy's preflight. A rename does not require credential rotation,
+  re-pairing or another setup-code entry.
+- Ollie previously reported the saved Hevy callback as
+  `https://ironroad.fly.dev/webhooks/hevy`. Its Authorization must equal the
+  complete deployed `HEVY_WEBHOOK_SECRET`, including its existing `Bearer `
+  prefix. The local development `.env` token is not the production authority.
+  The September 9 fresh workout was discovered periodically, so it did not prove
+  Hevy-origin webhook delivery. Re-read the saved callback and complete section 6
+  before claiming that delivery path is proved; no public subscription API is
+  available.
+- Phone-away Watch use and detailed physical interaction remain separate
+  acceptance checks. Keep delivery enabled unless a concrete incident calls for
+  the notification runbook's rollback. Do not repeat the superseded initial
+  rollout instruction to disable push.
 
-It is the scoped iPhone/Watch credential for push registration, disable, and
-seen receipts. It must differ from `READ_API_KEY` and `APP_WRITE_API_KEY`.
-
-### Remaining operator steps
-
-1. **Re-point the Hevy webhook** to `https://ironroad.fly.dev/webhooks/hevy` at
-   `hevy.com/settings?developer`, with the `Bearer …` value set as
-   `HEVY_WEBHOOK_SECRET`. Then follow section 6 to prove a real delivery scores
-   and is idempotent.
-2. **Re-pair the iPhone.** The bundle identifier is now `uk.co.ollie.ironroad`,
-   so iOS treats it as a new application: the Keychain record and the local
-   Energy ledger are gone. Enter the new origin and the API keys, and re-grant
-   HealthKit sleep permission.
-3. **Re-pair the Apple Watch**, which takes the read key from the phone.
-4. **Destroy `fitness-xp`** once Ironroad has scored a real workout:
-   `fly apps destroy fitness-xp`. Until then it is the rollback.
-
-### Two defects the first deploy exposed
+### Historical defects exposed by the September 3 deploy
 
 Both were invisible locally and fatal in the container. Recorded because the
 test suite cannot catch either class.
@@ -82,7 +102,8 @@ test suite cannot catch either class.
   error". All tests passed while the server crash-looped. The `CHECK` is gone;
   both values are validated in Swift.
 
-Delete this section once the four steps above are done.
+Keep these failures as historical context; current completion belongs in the
+release record.
 
 ## Recovery objectives and invariants
 
@@ -95,8 +116,9 @@ operating targets:
   rollback once the canonical database has reached v8 or accepted an
   Energy-era score.
 - One writer, one serving Machine, one mounted canonical volume.
-- `xp_award`, `xp_event`, immutable set traces and audited equipment drops are
-  never manually updated, deleted or recomputed.
+- Never repair XP, scoring traces or world rewards with manual SQL. The named
+  projection writer may recompute scoring materializations from verified
+  historical inputs; terminal receipts and played world state remain preserved.
 - A missing Energy attestation becomes the server's neutral `1.00x` timeout. An
   operator never invents a balance or submits a fabricated claim.
 - Hevy retry/idempotency and the ingest ledger, not manual SQL, recover normal
@@ -105,6 +127,99 @@ operating targets:
 If those RPO/RTO values are unacceptable, the next development task is an
 automated, encrypted off-platform backup and restore test—not a second Machine
 sharing SQLite.
+
+## Workout-only source recovery
+
+The workout slice uses `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral` for
+immediate levels from new workouts, and `IRONROAD_IMPORT_INTERVAL_SECONDS=300`
+for source discovery when a webhook is missed. The policy remains evidence-based
+unless selected explicitly. Discovery accepts zero to disable periodic checks,
+or 30–86,400 seconds; invalid values refuse boot. Hevy credentials stay on the
+server and the phone continues to use its existing scoped app credentials.
+
+Migration `v35-workout-import-recovery` adds per-user discovery state and queue;
+S1 repair owns v34 and S2 retains v25. Follow the same snapshot, copied-database
+migration and reviewed-image gates below before applying any future update.
+Release v7 selects the policy and interval above; that configuration alone does
+not establish successful source contact or import. Record actual `/sync` and
+workout/Stats readback separately.
+
+First import-enabled boot persists one connection time. Bootstrap imports at
+most one workout from the fourteen days up to that boundary, chosen by actual
+end time then ID. Two matching completed observed scans and a fresh candidate
+read are required before committing the choice. The source API offers no atomic
+snapshot under arbitrary concurrent changes. An empty stable history completes
+without a selection. Restart or credential repair cannot select another older
+workout. Ongoing recovery covers workouts ending at or after the connection;
+new deliberately backdated pre-connection workouts are outside that policy.
+Edits to already scored workouts use the scoring revision path.
+
+Discovery persists up to twenty pages of ten workouts per pass, resumes deeper
+pages after interruption, and checks page one during a deep scan when its page
+budget permits. Every completed scan starts again from page one. Delayed source
+visibility and shifted pages therefore remain recoverable. At most four source
+jobs are handed to the shared ingest boundary while capacity is available.
+Webhooks, source discovery and retries share the same durable workout claim.
+Only startup recovery may reclaim an old in-flight job; a slow live request
+keeps its claim. Neither a queued ID nor a successful handoff proves an award.
+
+**READ-ONLY:** `GET /sync`, authenticated with the raw `READ_API_KEY` header,
+reports these distinct facts:
+
+- `configured`: whether periodic source discovery is running in this composition.
+- `connectedAt`, `bootstrapCompletedAt`, `bootstrapWorkoutID`: the durable
+  initial connection and one bootstrap result.
+- `lastSourceContactAt`: most recent validated source page.
+- `lastCompletedSourceCheckAt`: most recent exhausted source scan.
+- `lastSuccessfulImportAt`: most recent completed ingest, including webhooks.
+- `queuedCount`, `processingCount`, `failedCount`: owned IDs at each stage,
+  counted once; failed ingest remains with ordinary failed-workout retry.
+- `scanPending`, `failureCode`: remaining scan work and a generic failure code;
+  raw Hevy bodies and private exception text are never returned.
+
+The phone's “Last updated” time describes its successful server read; it is
+separate from these source times. A source outage preserves the cursor and queue
+and still permits already discovered IDs to reach ingest. A malformed source
+page does not complete an empty history. Persistent failure with a healthy
+`/health` is visible through `/sync`; inspect private server logs and credential
+configuration before attempting any replay. Never repair canonical XP with SQL.
+
+## Dated mass and explicit scoring maintenance
+
+`GET /body-mass` uses the raw read key. `POST /body-mass` uses the raw app-write
+key and a stable `mass-<lowercase UUID>` reading ID. A new reading and its entire
+affected scoring suffix commit together. Repeating the identical body returns
+the original projection run ID; changing a body under the same ID returns 409.
+Retain the complete body through an unknown response before retrying.
+Request and response dates use `APIJSONCoding` RFC3339 milliseconds. This is
+distinct from `/sync`'s existing numeric-date JSON contract.
+
+The scoring average includes readings in the preceding seven days, excluding
+the lower boundary and including the scoring instant. If that window is empty,
+the most recent earlier reading remains the fallback; configured mass applies
+only when there is no earlier reading. Future readings do not become current
+early. The read's `asOf` describes server time and differs from the last measured
+date. Historical readings can affect all later workouts through bests and level
+multipliers; replay is not capped at seven days.
+
+**PRODUCTION MUTATION:** a named rescore requires the maintenance window and
+snapshot/rehearsal gates below. Use the reviewed binary against the intended
+database with the existing production configuration:
+
+```sh
+ironroad-server rescore --to 2 --operation approved-s2-release
+```
+
+Replace the example operation name with the maintenance record's stable name.
+All arguments are validated before configuration/database/client access; malformed
+commands exit 64. The explicit mode opens the configured store graph, calls the
+projection writer and prints a JSON audit receipt, then exits before ingest
+recovery, outbound Hevy clients, APNs workers or an HTTP listener start. An
+identical name and target returns the original receipt. Reusing the name for a
+different target is refused. The name allows 1–128 ASCII letters, digits, `.`,
+`_` and `-`. No rescore occurs during normal startup or merely by applying a
+migration. Missing historical adaptation data refuses the operation; do not
+repair that refusal by inventing present-day inputs or directly editing XP.
 
 ## 1. Release preflight
 
@@ -223,12 +338,13 @@ fly volumes update <literal-volume-id> -a ironroad \
 Verify the resulting setting with `fly volumes show <literal-volume-id> -a
 ironroad`; do not assume the update succeeded.
 
-## 3. Rehearse through v22 on a copy
+## 3. Rehearse the current migration ledger on a copy
 
-The migration ledger must end in this order (pinned by
+The current registration order, also the applied order on a fresh database, is
+pinned by
 `Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`, which both this
 list and `scripts/rehearse-sqlite-migrations.sh` are read from, not repeated
-into, at `IronroadDatabase.registeredMigrationIdentifiers`):
+into, at `IronroadDatabase.registeredMigrationIdentifiers`:
 
 1. `v1`
 2. `v2-workout-history`
@@ -252,6 +368,59 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`):
 20. `v20-journey-node-event`
 21. `v21-clue-scroll`
 22. `v22-journey-gather`
+23. `v23-scoring-version`
+24. `v33-workout-xp-policy`
+25. `v29-scroll-rules`
+26. `v34-scoring-replay-inputs`
+27. `v24-correction-event`
+28. `v25-body-mass`
+29. `v35-workout-import-recovery`
+30. `v36-per-skill-level-up-notifications`
+31. `v37-kinetics-forge`
+32. `v38-fitness-level-notices`
+
+The registration order follows already shipped migrations and foreign-key
+dependencies, rather than sorting reserved numbers. S1 owns v23/v24/v34, S2
+owns v25, scroll rules owns v29, W1 owns v33 and import recovery owns v35;
+per-skill notifications owns v36, Kinetics forging owns v37, Fitness level notices own v38, and unstarted F1 account work starts at v39. Kinetics records its activation instant without backfilling historical workouts.
+The additive v33 column
+`recovery_energy_xp_outcome.finalization_policy` defaults existing rows to
+`energyEvidence`; it changes no XP, challenge, deadline, receipt or presentation.
+
+An existing database keeps its original applied prefix and appends only missing
+registrations in the order above. For example, an already-shipped W1 database
+retains v33 before the subsequently added v23. Do not reorder that history or
+mistake it for a failed upgrade. The rehearsal requires exactly the old prefix
+plus missing registrations, with no duplicate or unknown identifier; it checks
+the full current set and an unchanged ledger on a second migration.
+
+The reserved v29 scroll migration lands after v33 in registration order. It
+rebuilds `clue_scroll` without expiry, preserving every row, completion and
+reward. The old session-template identifier and its canonical expiry copy are
+updated. Existing accounts above the new one-scroll issuance cap retain their
+scrolls; no earned row is cancelled. Both v22 and already-migrated v33 upgrade
+paths are covered by `SQLiteClueScrollTests`.
+
+The v23/v34 migrations add stamped scoring versions, causal replay provenance,
+named projection audits and schema-2 current-Stats receipt storage. Existing
+terminal schema-1 payloads, copy, seen receipts and delivery identities are
+preserved. The v24 correction inbox and v25 body-mass audit foreign keys follow
+v34's projection-table rebuild. Migration alone never performs a rescore.
+The v35 import ledger retains the one-time bootstrap decision and durable
+source queue across restart.
+The v38 rebuild of `workout_level_up_notice` (copy, drop, rename, as v9 did)
+widens the notice subject column so it accepts `fitness` beside the fifteen
+skills; every existing notice and `level_up_push_delivery` row is copied
+unchanged, the delivery foreign key follows the rename, the insert trigger is
+recreated, and it registers with deferred foreign-key checks so the whole
+database is checked once the rename completes. It creates no notice and changes
+no XP, level, receipt or delivery identity.
+
+Recoverable histories now materialize nightly decay through the same dated
+scoring fold as replay. Earlier partial-day rows can be reconciled as time
+advances, and an unchanged evaluation adds no duplicate audit. Historical
+formula versions remain authoritative. Wholly legacy histories retain their
+old evaluator; mixed histories missing necessary source context fail explicitly.
 
 `v6` intentionally removes only the obsolete prototype-shaped, lowercase
 48-hex pending challenges identified in its migration test. It does not change
@@ -390,6 +559,34 @@ chat, source control or generic cloud drive.
 
 ## 4. Energy, equipment and notification deployment order
 
+### Workout XP policy (W1)
+
+`WORKOUT_XP_FINALIZATION_POLICY` accepts exactly `energyEvidence` (default) or
+`immediateNeutral`; blank and unknown values fail boot. In immediate mode a new
+Hevy score, neutral 1/1 Energy result, skill progression and unseen outcome
+commit together. Existing clients read the established `neutralUnavailable`
+status with no fabricated phone evidence. Push creation still follows
+`PUSH_ENABLED`; APNs delivery is not part of that transaction.
+
+The choice is persisted per workout. Switching modes leaves existing pending
+evidence challenges and their deadlines intact, and the timeout worker remains
+running for them. Completed receipts and XP are never rewritten by a mode
+switch. To return future workouts to evidence handling, choose
+`energyEvidence` and restart normally; previously immediate outcomes stay final.
+
+Before a later production release, take the section 2 backup and rehearse v33
+on a disposable copy using section 3. Do not enable the workout-only release
+until reviewed S1/S2 scoring work and the remaining first-slice acceptance
+checks pass. W1 alone is not the mini-app release and does not authorise a
+production import, webhook reconfiguration or APNs enablement.
+
+Newly terminalised receipts include the stored muscle-memory bonus and use the
+same decayed totals as Stats. Energy `baseXP`/`awardedXP` and workout set detail
+continue to describe the set trace; the separate bonus explains any difference
+from the progression receipt. Existing frozen receipts retain their old copy.
+
+### Existing deployment sequence
+
 Use a short no-workout maintenance window. The correct mixed-version order is
 server schema/read compatibility first, then the iPhone writer, then Watch.
 
@@ -457,27 +654,27 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    fly deploy -a ironroad --ha=false --strategy immediate
    ```
 
-   At startup the server atomically applies through v16 as needed. Keep
+   At startup the server atomically applies the current registered ledger as needed. Keep
    `PUSH_ENABLED=false` for this first migration. Do not add a separate
    migration command and do not scale to two.
 
 5. Run all server checks in the next section. If any fail, execute the rollback
    decision tree before installing a new client.
-6. On a normally signed physical iPhone, update the Keychain connection
-   profile with the existing server URL/read key and the new write key. The
-   write key stays on iPhone and must not be copied to Watch.
-7. Open the app and allow its serialized refresh to drain workout debits before
-   submitting pending Energy challenges. Verify no request loop or `409`/`412`
-   error appears. Workouts created between server and phone rollout remain
-   pending and eventually use neutral `1.00x`; they must never be manually
-   forced to a tired tier.
-8. Install the paired Watch build and verify the revisioned Energy snapshot,
-   Skills and Adventure Log. The Watch receives neither write key nor HealthKit
-   sleep data.
-9. Complete one small real Hevy workout. Verify one debit, one pending-to-
-   terminal Energy result, one append-only award, and either zero or one audited
-   unique weapon drop. A missing Ironbound Barbell is normal: the roll is
-   probabilistic and historical workouts are not rerolled.
+6. On a normally signed physical iPhone, save the canonical server URL and
+   existing read, app-write and notification-write keys in normal Settings.
+   Only URL/read/notification-write transfer automatically to Watch; app-write
+   and HealthKit sleep data remain on iPhone.
+7. Open the app and verify serialized refresh without a request loop or
+   `409`/`412` error. New `immediateNeutral` workouts already have their terminal
+   1.00x outcome without a phone request. Existing `energyEvidence` rows retain
+   their evidence/deadline behavior; never manually force an Energy tier.
+8. Install/open the paired Watch build and verify automatic connection adoption,
+   the revisioned Energy snapshot, Skills and Adventure Log. Verify fresh direct
+   reads with the phone away after initial transfer.
+9. Complete one small real Hevy workout. Verify one debit, one terminal outcome
+   under the stored policy and one append-only award. New immediate-neutral
+   workouts do not require a pending-to-terminal phone submission. Equipment
+   drops remain probabilistic; do not replay history to obtain one.
 
 ## 5. Post-deploy health, authentication and data checks
 
@@ -569,8 +766,10 @@ fish for an equipment drop.
 
 1. In Hevy, confirm the callback is exactly
    `https://ironroad.fly.dev/webhooks/hevy` and its Authorization value is the
-   same `HEVY_WEBHOOK_SECRET` digest represented in Fly. Neither UI can reveal
-   the other side; compare from the password manager, not screenshots.
+   complete deployed `HEVY_WEBHOOK_SECRET` literal, including its existing
+   `Bearer ` prefix. A Fly digest is an equality check, not a value to enter in
+   Hevy. Use the verified production credential record; do not copy local `.env`
+   or add/strip a prefix. Subscription success alone does not prove delivery.
 2. Record the redacted `/skills` and `/workouts` baseline.
 3. Log and finish one short, recognisable real workout in Hevy.
 4. Hevy should receive a prompt 2xx acknowledgement. Within normal processing
@@ -578,8 +777,9 @@ fish for an equipment drop.
    `Workout ingested` for the same workout ID. Do not retain full logs publicly.
 5. The authenticated `/workouts` response should contain that ID once. Its
    detail route must reconcile set → exercise → workout XP. `/energy/workout-
-   debits` must contain one debit and the phone must turn its pending challenge
-   into one terminal outcome.
+   debits` must contain one debit. Under `immediateNeutral`, the terminal outcome
+   exists without the phone; an older `energyEvidence` workout instead follows
+   its retained evidence/deadline policy.
 6. If Hevy permits a test redelivery, redeliver the same event once. Otherwise,
    wait for a natural retry only; do not create one through raw SQL. Expected
    log: `Duplicate webhook delivery ignored`, with no new award, debit, set
@@ -810,8 +1010,9 @@ client cutover window:
 
 1. Prepare a signed iPhone build/profile ready to receive both new values.
 2. Stage the new Fly secret and deploy.
-3. Immediately save the new profile in iPhone Settings. Copy only the new read
-   profile to the paired Watch; never copy the write key.
+3. Immediately save the new profile in iPhone Settings and verify automatic
+   Watch adoption. URL/read/notification-write transfer; app-write stays on
+   iPhone. Do not enter credentials on Watch.
 4. Prove authenticated reads and the malformed-body `400` write check.
 5. If the client cannot be updated, stage the old value again and redeploy.
 

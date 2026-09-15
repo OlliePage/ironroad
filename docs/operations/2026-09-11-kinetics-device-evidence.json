@@ -1,0 +1,54 @@
+{
+  "installation": {
+    "buildNumber": "1212",
+    "devices": {
+      "iOS": {
+        "build": "1212",
+        "identifier": "1262483F-19AC-560C-A7C1-D3E2AEEB2E1C",
+        "notice": "update notice accepted by Apple",
+        "state": "installed and verified",
+        "version": "0.1.0"
+      },
+      "watchOS": {
+        "build": "1212",
+        "identifier": "1F222BBA-F590-564B-87D4-2E0E46592966",
+        "notice": "update notice accepted by Apple",
+        "state": "installed and verified",
+        "version": "0.1.0"
+      }
+    },
+    "log": ".git/ironroad-updates/runs/20260911T063108Z-d7515932/update.log",
+    "phase": "complete",
+    "pid": 88213,
+    "revision": "767858a73585fdfe851fd44f8fe738d9a57d41b3",
+    "source": "merged master",
+    "startedAt": "2026-09-11T06:31:08.070947+00:00",
+    "updatedAt": "2026-09-11T06:32:09.526828+00:00",
+    "version": "0.1.0"
+  },
+  "freshVersionCheck": {
+    "buildNumber": "1212",
+    "devices": {
+      "iOS": {
+        "build": "1212",
+        "identifier": "1262483F-19AC-560C-A7C1-D3E2AEEB2E1C",
+        "state": "matches target build",
+        "version": "0.1.0"
+      },
+      "watchOS": {
+        "build": "1212",
+        "identifier": "1F222BBA-F590-564B-87D4-2E0E46592966",
+        "state": "matches target build",
+        "version": "0.1.0"
+      }
+    },
+    "log": ".git/ironroad-updates/runs/20260911T063256Z-b8def03c/update.log",
+    "phase": "checked",
+    "pid": 89794,
+    "revision": "767858a73585fdfe851fd44f8fe738d9a57d41b3",
+    "source": "merged master",
+    "startedAt": "2026-09-11T06:32:56.340714+00:00",
+    "updatedAt": "2026-09-11T06:33:10.500971+00:00"
+  },
+  "localEvidencePathNote": "Updater log and receipt paths beginning .git/ironroad-updates/ are portable locators: .git/ denotes the shared Git directory returned by git rev-parse --path-format=absolute --git-common-dir, not a linked worktree administration directory. Original absolute prefixes were removed on 2026-09-13; these historical results were not rerun by that edit."
+}

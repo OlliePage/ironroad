@@ -7,17 +7,8 @@ struct PhoneEquipmentScreen: View {
     @ObservedObject var viewModel: PhoneEquipmentViewModel
 
     var body: some View {
-        HStack(spacing: 0) {
-            PhoneEquipmentCabinetPillar()
-                .frame(width: 22)
-
-            equipmentCanvas
-
-            PhoneEquipmentCabinetPillar(isTrailing: true)
-                .frame(width: 22)
-        }
-        .background(EquipmentSurfacePalette.keyline)
-        .preferredColorScheme(.dark)
+        equipmentCanvas
+            .preferredColorScheme(.dark)
     }
 
     private var equipmentCanvas: some View {
@@ -94,7 +85,7 @@ struct PhoneEquipmentScreen: View {
             .defaultScrollAnchor(.top)
             .refreshable { await viewModel.refresh() }
         }
-        .equipmentBoardSurface(seed: 5_010)
+        .background { PhoneDestinationBackground() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(equipmentAccessibilityLabel)
         .accessibilityIdentifier("phone.equipment.screen")
@@ -108,134 +99,25 @@ struct PhoneEquipmentScreen: View {
     }
 }
 
-/// The first server-backed inventory item and the remaining empty bag slots.
-struct PhoneInventoryScreen: View {
+struct PhoneInventoryItemDetail: View {
     @ObservedObject var viewModel: PhoneEquipmentViewModel
-    private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 6),
-        count: 4
-    )
-    private let slotCount = 28
-
     var body: some View {
-        ZStack {
-            IronroadStyle.background.ignoresSafeArea()
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    inventoryHeading
-
-                    LazyVGrid(columns: columns, spacing: 6) {
-                        ForEach(0..<slotCount, id: \.self) { index in
-                            if index == 0, let weapon = viewModel.weapon {
-                                PhoneInventoryItemSlot(item: weapon)
-                            } else {
-                                PhoneEmptyInventorySlot(index: index)
-                            }
-                        }
-                    }
-                    .padding(9)
-                    .stoneSurface(
-                        IronroadStyle.phoneFrame,
-                        border: IronroadStyle.phoneBevelDark,
-                        cornerRadius: 6,
-                        seed: 5_100,
-                        shadow: true
-                    )
-
-                    inventoryMessage
-                }
-                .frame(maxWidth: 420)
-                .padding(.horizontal, 14)
-                .padding(.top, 10)
-                .padding(.bottom, 30)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollIndicators(.hidden)
-            .refreshable { await viewModel.refresh() }
-        }
-        .navigationTitle("Inventory")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .preferredColorScheme(.dark)
-        .accessibilityIdentifier("phone.inventory.screen")
-    }
-
-    private var inventoryHeading: some View {
-        HStack(spacing: 12) {
-            PixelIcon(rows: InterfacePixelArt.pack)
-                .frame(width: 44, height: 44)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text("BACKPACK")
-                    .font(IronroadStyle.gameFont(size: 23))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-                Text("\(viewModel.state.items.count) OF \(slotCount) SLOTS USED")
-                    .font(.system(size: 9, weight: .heavy))
-                    .tracking(0.8)
-                    .foregroundStyle(IronroadStyle.header)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .stoneSurface(
-            IronroadStyle.phoneRail,
-            border: IronroadStyle.phoneBronze,
-            cornerRadius: 4,
-            seed: 5_110,
-            shadow: true
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("phone.inventory.summary")
-    }
-
-    private var inventoryMessage: some View {
-        Group {
+        ScrollView {
             if let weapon = viewModel.weapon {
-                PhoneEquipmentItemPanel(
-                    item: weapon,
-                    isUpdating: viewModel.isUpdating,
-                    toggle: {
-                        Task {
-                            await viewModel.setWeaponEquipped(!weapon.isEquipped)
-                        }
-                    }
-                )
-            } else {
-                VStack(spacing: 5) {
-                    Text("YOUR BACKPACK IS EMPTY")
-                        .font(IronroadStyle.gameFont(size: 17))
-                        .foregroundStyle(IronroadStyle.cream)
-                    Text(
-                        viewModel.isLoading
-                            ? "Checking the server-backed drop ledger…"
-                            : "The Ironbound Barbell can drop from scored workouts. Higher base XP improves the roll, up to 25%."
-                    )
-                    .font(.system(size: 12))
-                    .foregroundStyle(IronroadStyle.muted)
-                    .multilineTextAlignment(.center)
-
-                    if let errorMessage = viewModel.errorMessage {
-                        Text(errorMessage)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(IronroadStyle.decayText)
-                            .multilineTextAlignment(.center)
-                    }
+                PhoneEquipmentItemPanel(item: weapon, isUpdating: viewModel.isUpdating) {
+                    Task { await viewModel.setWeaponEquipped(!weapon.isEquipped) }
                 }
-                .padding(14)
-                .frame(maxWidth: .infinity)
-                .stoneSurface(
-                    IronroadStyle.well,
-                    border: IronroadStyle.skillBevelShade,
-                    cornerRadius: 4,
-                    seed: 5_120
-                )
-                .accessibilityElement(children: .combine)
+                .padding(8)
+            }
+            if let error = viewModel.errorMessage {
+                Text(error).foregroundStyle(IronroadStyle.decayText).padding(8)
             }
         }
+        .navigationTitle(viewModel.weapon?.item.name ?? "Item")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+        .containerBackground(.clear, for: .navigation)
     }
 }
 
@@ -893,62 +775,6 @@ private struct PhoneEquipmentItemPanel: View {
     }
 }
 
-private struct PhoneInventoryItemSlot: View {
-    let item: OwnedEquipmentItemPayload
-
-    var body: some View {
-        Image(item.item.assetName)
-            .resizable()
-            .renderingMode(.original)
-            .scaledToFit()
-            .padding(5)
-            .aspectRatio(1, contentMode: .fit)
-            .skillTileSurface(
-                colour: item.isEquipped
-                    ? IronroadStyle.selectedTile
-                    : IronroadStyle.well,
-                seed: 5_299,
-                cornerCut: 6
-            )
-            .overlay(alignment: .bottomTrailing) {
-                if item.isEquipped {
-                    Text("E")
-                        .font(.system(size: 9, weight: .black))
-                        .foregroundStyle(IronroadStyle.progress)
-                        .padding(5)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                "Backpack slot 1, \(item.item.name)"
-                    + (item.isEquipped ? ", equipped" : "")
-            )
-            .accessibilityIdentifier("phone.inventory.slot.1.ironbound-barbell")
-    }
-}
-
-private struct PhoneEmptyInventorySlot: View {
-    let index: Int
-
-    var body: some View {
-        ZStack {
-            SkillTileShape(cornerCut: 6)
-                .fill(IronroadStyle.inset)
-
-            Circle()
-                .stroke(IronroadStyle.subdued.opacity(0.14), lineWidth: 1)
-                .frame(width: 28, height: 28)
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .skillTileSurface(
-            colour: IronroadStyle.well,
-            seed: UInt64(5_300 + index),
-            cornerCut: 6
-        )
-        .accessibilityHidden(true)
-    }
-}
-
 private enum PhoneWornSlot: String, CaseIterable, Identifiable {
     case head
     case cape
@@ -1048,7 +874,7 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
 
     #Preview("Inventory weapon") {
         NavigationStack {
-            PhoneInventoryScreen(viewModel: .preview(equipped: false))
+            PhoneInventoryScreen(viewModel: .preview(equipped: false), skills: .preview(), settings: .preview())
         }
     }
 #endif

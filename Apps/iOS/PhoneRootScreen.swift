@@ -1,5 +1,6 @@
 import IronroadCore
 import SwiftUI
+import UIKit
 
 struct PhoneRootScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
@@ -9,6 +10,24 @@ struct PhoneRootScreen: View {
     @ObservedObject private var outcomeInbox: PhoneOutcomeInbox
     @StateObject private var equipmentModel: PhoneEquipmentViewModel
     @StateObject private var fight: PhoneFightCoordinator
+    @StateObject private var workoutCoordinator: PhoneWorkoutRefreshCoordinator
+    @StateObject private var cardioStore: CardioAwardStore
+    @StateObject private var randomEvents: PhoneRandomEventStore
+    @StateObject private var bagStore: PhoneBagStore
+    @State private var presentsRandomEvent = false
+    @State private var announcesRandomEvent = false
+    @State private var eventReturnDestination: ShellDestination?
+    @State private var keyboardVisible = false
+    // The workout release exposes the closed world. Development previews are
+    // explicit and are compiled out of Release builds.
+    private static var previewsWorld: Bool {
+        #if DEBUG
+        return CommandLine.arguments.contains("--ironroad-demo-world")
+            || CommandLine.arguments.contains("--ironroad-demo-fight")
+        #else
+        return false
+        #endif
+    }
     private let runsLiveRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,8 +45,18 @@ struct PhoneRootScreen: View {
         #endif
         return 0
     }()
-    @State private var isShowingSettings = false
-    @State private var hasEvaluatedOutcomeLaunch = false
+    @State private var fitnessGuideSource: String?
+    @State private var fitnessAnchors: [String: CGRect] = [:]
+    @State private var wikiTopic: PhoneWikiTopic?
+    private var showsResourceIsland: Bool { !fight.isInFight && shell.openDestination != .skills }
+    private var fitnessGuide: FitnessLevelGuide {
+        FitnessLevelGuide(levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }))
+    }
+    @State private var tabFrames: [ShellDestination: CGRect] = [:]
+    @State private var settingsPresentationID = UUID()
+    @State private var skillsPresentationID = UUID()
+    @AccessibilityFocusState private var focusedTab: ShellDestination?
+    @State private var sceneRefreshTask: Task<Void, Never>?
 
     // Task 4 (S1/S4): the baked character on the map. `avatarStore` is the
     // demo's bundled-only BakeStore (a server-side bake, S2, is out of
@@ -44,24 +73,51 @@ struct PhoneRootScreen: View {
     /// PhoneAdventurerAvatar so the Skills screen's compact avatar can show
     /// it, same as the map does with `avatarBake`.
     @State private var avatarEquipmentBake: LoadedBake?
-    @State private var newestWorkoutEndDate: Date?
+    private var workoutHistory: PhoneAdventureLogViewModel { workoutCoordinator.history }
+    private var bodyMass: PhoneBodyMassStore { workoutCoordinator.bodyMass }
+    private var newestWorkoutEndDate: Date? { workoutHistory.workouts.map(\.endedAt).max() }
 
     init(
         viewModel: SkillGridViewModel,
         settings: ConnectionSettings,
         energyStore: RecoveryEnergyStore,
         notifications: PhoneNotificationCoordinator,
-        runsLiveRefreshes: Bool = true
+        runsLiveRefreshes: Bool = true,
+        workoutCoordinator: PhoneWorkoutRefreshCoordinator? = nil,
+        initialDestination: ShellDestination? = nil,
+        cardioStore: CardioAwardStore? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        if let workoutCoordinator {
+            precondition(workoutCoordinator.skills === viewModel,
+                "The shell and workout coordinator must share Skills.")
+            _workoutCoordinator = StateObject(wrappedValue: workoutCoordinator)
+        } else {
+            // Keep construction inside StateObject's lazy factory. A parent
+            // update must retain the same history, receipt and body-mass owner.
+            _workoutCoordinator = StateObject(wrappedValue: PhoneWorkoutRefreshCoordinator(
+                settings: settings, inbox: notifications.inbox, skills: viewModel))
+        }
+        let sharedCardioStore = cardioStore ?? CardioAwardStore(settings: settings)
+        _cardioStore = StateObject(wrappedValue: sharedCardioStore)
+        _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
+            settings: settings, cardioAwards: sharedCardioStore))
+        _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
-        _equipmentModel = StateObject(
-            wrappedValue: PhoneEquipmentViewModel(settings: settings)
-        )
+        #if DEBUG
+        if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
+            _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel.preview(
+                equipped: CommandLine.arguments.contains("--ironroad-review-equipped")))
+        } else {
+            _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+        }
+        #else
+        _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+        #endif
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
         #else
@@ -72,20 +128,23 @@ struct PhoneRootScreen: View {
             : PhoneFightCoordinator(settings: settings)
         _fight = StateObject(wrappedValue: coordinator)
 
+        var initialShell = ShellOverlayPresentation()
+        if let initialDestination, initialDestination != .map || Self.previewsWorld { initialShell.select(initialDestination) }
         #if DEBUG
-            var initialShell = ShellOverlayPresentation()
             let arguments = ProcessInfo.processInfo.arguments
             if arguments.contains("--ironroad-demo-equipment") {
                 initialShell.select(.wornEquipment)
             } else if arguments.contains("--ironroad-demo-skills") {
                 initialShell.select(.skills)
+            } else if arguments.contains("--ironroad-demo-map"), Self.previewsWorld {
+                initialShell.select(.map)
+            } else if arguments.contains("--ironroad-demo-inventory") {
+                initialShell.select(.inventory)
             } else if arguments.contains("--ironroad-demo-log") {
                 initialShell.select(.adventureLog)
             }
-            _shell = State(initialValue: initialShell)
-        #else
-            _shell = State(initialValue: ShellOverlayPresentation())
         #endif
+        _shell = State(initialValue: initialShell)
     }
 
     var body: some View {
@@ -93,105 +152,151 @@ struct PhoneRootScreen: View {
             IronroadStyle.background.ignoresSafeArea()
 
             GeometryReader { proxy in
-                VStack(spacing: 0) {
-                    // The top row folds away for a fight: there is nowhere
-                    // to go, and the well needs the height.
-                    if !fight.isInFight {
-                        PhoneFrameNavigationBar(
-                            items: ShellDestination.topRow,
-                            selected: shell.selectedButton,
-                            select: { shell.select($0) },
-                            edge: .top,
-                            connectionState: nil,
-                            openSettings: nil,
-                            unseenOutcomeCount: outcomeInbox.unseenCount
-                        )
-                    }
-
+                let well = PhoneShellOverlayLayout.wellFrame(in: proxy.size, inFight: fight.isInFight)
+                ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
-                        PhoneShellPillar()
-                            .frame(width: 14)
-
-                        GeometryReader { wellProxy in
-                            ZStack {
-                                if let session = fight.session {
-                                    FightScreen(
-                                        session: session,
-                                        play: { fight.play($0) },
-                                        setPrayer: { fight.setPrayer($0, lit: $1) },
-                                        endTurn: { fight.endTurn() },
-                                        flee: { fight.flee() }
-                                    )
-                                } else {
-                                    WorldMapView(
-                                        region: .lowlands,
-                                        avatarLegIndex: avatarLegIndex,
-                                        obscuredBottomFraction: obscuredBottomFraction(
-                                            viewportHeight: wellProxy.size.height
-                                        ),
-                                        onSelectNode: { node in
-                                            guard let speciesID = node.speciesID else { return }
-                                            shell.dismiss()
-                                            Task { await fight.beginEncounter(speciesID: speciesID) }
-                                        },
-                                        avatarPresentation: avatarDirector.presentation,
-                                        avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
-                                        avatarWalkDuration: avatarDirector.walkDuration,
-                                        avatarShowsApproximateGlyph: avatarBakeIsApproximate,
-                                        avatarOnClipComplete: { avatarDirector.clipDidComplete() }
-                                    )
-                                    .accessibilityHidden(!shell.mapIsVisible)
-                                }
-
-                                // Below the shell overlay in the stack so
-                                // Home, Log and Settings still open over it.
-                                fightOverlay
-
-                                PhoneShellOverlay(
-                                    coverage: shell.coverage,
-                                    isPresented: !shell.isShowingMap,
-                                    onDismiss: { shell.dismiss() }
-                                ) {
-                                    ZStack {
-                                        // Opacity changes visibility without
-                                        // releasing navigation or scroll state.
-                                        ForEach(
-                                            shell.retainedDestinations
-                                        ) { destination in
-                                            retainedOverlayContent(for: destination)
-                                        }
+                        PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
+                        ZStack {
+                            if !Self.previewsWorld {
+                                PhoneClosedWorldView()
+                                    .overlay {
+                                        Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
+                                            .allowsHitTesting(false)
+                                            .accessibilityHidden(true)
                                     }
-                                }
+                            } else if let session = fight.session {
+                                FightScreen(
+                                    session: session,
+                                    play: { fight.play($0) },
+                                    setPrayer: { fight.setPrayer($0, lit: $1) },
+                                    endTurn: { fight.endTurn() },
+                                    flee: { fight.flee() }
+                                )
+                            } else {
+                                WorldMapView(
+                                    region: .lowlands,
+                                    avatarLegIndex: avatarLegIndex,
+                                    obscuredBottomFraction: 0,
+                                    onSelectNode: { node in
+                                        guard shell.isShowingJourney, let speciesID = node.speciesID else { return }
+                                        Task { await fight.beginEncounter(speciesID: speciesID) }
+                                    },
+                                    avatarPresentation: avatarDirector.presentation,
+                                    avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
+                                    avatarWalkDuration: avatarDirector.walkDuration,
+                                    avatarShowsApproximateGlyph: avatarBakeIsApproximate,
+                                    avatarOnClipComplete: { avatarDirector.clipDidComplete() }
+                                )
                             }
+                            if Self.previewsWorld { fightOverlay }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .contentShape(Rectangle())
                         .clipped()
-
-                        PhoneShellPillar(isTrailing: true)
-                            .frame(width: 14)
+                        .allowsHitTesting(shell.isShowingJourney)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityHidden(!shell.isShowingJourney)
+                        PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
                     }
-                    .frame(maxHeight: .infinity)
+                    .frame(width: proxy.size.width, height: well.height)
+                    .position(x: proxy.size.width / 2, y: well.midY)
 
-                    PhoneFrameNavigationBar(
-                        items: ShellDestination.bottomRow(inFight: fight.isInFight),
-                        selected: shell.selectedButton,
-                        select: { shell.select($0) },
-                        edge: .bottom,
-                        connectionState: connectionState,
-                        openSettings: { isShowingSettings = true },
-                        unseenOutcomeCount: outcomeInbox.unseenCount
-                    )
+                    PhoneShellOverlay(
+                        destination: shell.openDestination,
+                        tabFrames: tabFrames,
+                        wellFrame: CGRect(x: well.minX, y: well.minY, width: well.width,
+                            height: max(0, well.height - (showsResourceIsland ? 52 : 0))),
+                        onDismiss: { shell.dismiss() },
+                        didDismiss: {
+                            focusedTab = $0
+                            if $0 == .settings { settingsPresentationID = UUID() }
+                        }
+                    ) { displayed in
+                        ZStack {
+                            ForEach(shell.retainedDestinations) { destination in
+                                retainedOverlayContent(for: destination, displayed: displayed)
+                            }
+                        }
+                    }
+
+                    VStack(spacing: 0) {
+                        if !fight.isInFight {
+                            PhoneFrameNavigationBar(
+                                items: ShellDestination.topRow,
+                                selected: shell.selectedButton,
+                                select: { selectTab($0) },
+                                edge: .top,
+                                connectionState: nil,
+                                unseenOutcomeCount: 0,
+                                focusedTab: $focusedTab,
+                                mapLocked: !Self.previewsWorld
+                            )
+                        }
+                        Spacer(minLength: 0)
+                        if showsResourceIsland {
+                            PhoneResourceIsland(settings: settings, skills: viewModel,
+                                character: workoutCoordinator.character,
+                                showsFitness: shell.openDestination != .wornEquipment,
+                                showFitnessGuide: { fitnessGuideSource = "island" },
+                                openHome: { openDestination(.home) },
+                                openInventory: { openDestination(.inventory) })
+                                .padding(.horizontal, 26).frame(height: 52)
+                        }
+                        PhoneFrameNavigationBar(
+                            items: ShellDestination.bottomRow(inFight: fight.isInFight),
+                            selected: shell.selectedButton,
+                            select: { selectTab($0) },
+                            edge: .bottom,
+                            connectionState: connectionState,
+                            unseenOutcomeCount: 0,
+                            focusedTab: $focusedTab,
+                                mapLocked: !Self.previewsWorld
+                        )
+                    }
                 }
-                .frame(width: proxy.size.width, height: proxy.size.height)
-                .padding(.horizontal, 7)
-                .padding(.bottom, 3)
+                .overlay(alignment: .topLeading) {
+                    if let source = fitnessGuideSource {
+                        Button { fitnessGuideSource = nil } label: { Color.clear.contentShape(Rectangle()) }
+                            .buttonStyle(.plain).frame(width: well.width, height: well.height)
+                            .position(x: well.midX, y: well.midY)
+                            .accessibilityLabel("Dismiss Fitness guide")
+                            .accessibilityIdentifier("phone.fitness.dismiss")
+                        let anchor = fitnessAnchors[source] ?? CGRect(x: 0, y: well.minY + 60, width: 0, height: 0)
+                        PhoneFitnessGuide(guide: fitnessGuide) {
+                            fitnessGuideSource = nil
+                            wikiTopic = .fitness
+                            openDestination(.wiki)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .position(x: proxy.size.width / 2,
+                            y: source == "island" ? well.maxY - 52 - 145 : min(well.maxY - 145, anchor.maxY + 140))
+                    }
+                }
+                .onPreferenceChange(PhoneFitnessAnchors.self) { fitnessAnchors = $0 }
+                .overlay(alignment: .topTrailing) {
+                    PhoneNotificationOverlay(inbox: outcomeInbox,
+                        showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
+                        topInset: well.minY + 16, availableHeight: max(240, well.height - 76))
+                }
+                .overlay {
+                    PhoneShellBoundary()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                // Retained panel outlines must not protrude beyond either rail.
+                .clipped()
+                .coordinateSpace(name: "phone.shell")
+                .onPreferenceChange(PhoneShellTabFrames.self) { tabFrames = $0 }
             }
+            .padding(.horizontal, 7)
+            .padding(.bottom, 3)
         }
+        // Foreground notifications float over the app's top navigation, using
+        // the root safe area without taking space from any destination.
         .overlay(alignment: .top) {
             if let banner = outcomeInbox.banner {
                 PhoneOutcomeBanner(
                     content: banner,
+                    renderIdentity: outcomeInbox.presentationIdentity,
                     open: { outcomeInbox.selectBanner() },
                     dismiss: { outcomeInbox.dismissBanner(eventID: banner.id) },
                     didRenderCanonical: { outcome in
@@ -199,8 +304,8 @@ struct PhoneRootScreen: View {
                     }
                 )
                 .padding(.horizontal, 15)
-                .padding(.top, 82)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .padding(.top, 8)
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                 .zIndex(5)
             } else if case .waiting(let count) = outcomeInbox.launchRule {
                 PhoneOutcomeWaitingBanner(count: count) {
@@ -209,62 +314,125 @@ struct PhoneRootScreen: View {
                     outcomeInbox.openInbox()
                 }
                 .padding(.horizontal, 15)
-                .padding(.top, 82)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .padding(.top, 8)
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                 .zIndex(5)
             }
         }
-        .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
-        .sheet(isPresented: $isShowingSettings, onDismiss: {
-            guard runsLiveRefreshes else { return }
-            Task { await viewModel.refresh() }
-        }) {
-            SettingsScreen(
-                settings: settings,
-                energyStore: energyStore,
-                notifications: notifications
-            )
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
+                   value: outcomeInbox.banner?.id)
+        .onChange(of: shell.openDestination) { old, destination in
+            if destination == .inventory, runsLiveRefreshes { Task { await bagStore.refresh() } }
+            outcomeInbox.isShowingInbox = false
+            if old == .settings, runsLiveRefreshes {
+                Task { await workoutCoordinator.refresh() }
+            }
         }
-        .sheet(isPresented: $outcomeInbox.isShowingInbox) {
-            PhoneOutcomeInboxScreen(
-                inbox: outcomeInbox,
-                openAdventureLog: { shell.select(.adventureLog) }
-            )
+        .onChange(of: fight.isInFight) { _, inFight in
+            if let destination = shell.openDestination,
+               (inFight && (destination.opensFromTop || destination == .map))
+                || (!inFight && destination == .bag) {
+                shell.dismiss()
+            }
         }
         .fullScreenCover(item: $outcomeInbox.presentedDetail) { detail in
             PhoneWorkoutOutcomeScreen(
                 detail: detail,
                 inbox: outcomeInbox,
                 performStoredAction: routeStoredAction,
-                openAdventureLog: { shell.select(.adventureLog) }
+                openAdventureLog: { openDestination(.adventureLog) }
             )
+        }
+        .fullScreenCover(isPresented: $presentsRandomEvent, onDismiss: {
+            focusedTab = shell.openDestination
+        }) {
+            if let notice = randomEventNotice {
+                PhoneRandomEventEncounter(notice: notice,
+                    stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
+                    advance: advanceRandomEvent, skip: skipRandomEvent)
+            }
+        }
+        .overlay(alignment: .top) {
+            if announcesRandomEvent {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(RandomEventPresentationCopy.arrival).font(.headline)
+                    Text(RandomEventPresentationCopy.visitor).font(.subheadline)
+                }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(IronroadStyle.darkLabel).background(IronroadStyle.cream)
+                    .padding(16).accessibilityIdentifier("event.arrival-banner")
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardVisible = false
+        }
+        .task(id: randomEventPresentationKey) {
+            guard canPresentRandomEvent, randomEvents.presentationStage == "arrival" else { return }
+            announcesRandomEvent = true
+            defer { announcesRandomEvent = false }
+            do { try await Task.sleep(for: .milliseconds(700)) } catch { return }
+            guard canPresentRandomEvent, !Task.isCancelled else { return }
+            let eventID = randomEvents.currentEvent?.id
+            guard await randomEvents.setReturnDestination(shell.openDestination?.rawValue, eventID: eventID),
+                  canPresentRandomEvent, !Task.isCancelled else { return }
+            eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+            presentsRandomEvent = true
+        }
+        .onChange(of: randomEvents.currentEvent?.id) { _, id in
+            if id == nil { presentsRandomEvent = false }
+        }
+        .onChange(of: randomEvents.completionRevision) { _, _ in
+            Task { await equipmentModel.refresh(); await bagStore.refresh() }
+        }
+        .onChange(of: cardioStore.pendingWorkoutCount) { _, _ in
+            guard runsLiveRefreshes else { return }
+            Task { await randomEvents.refresh() }
+        }
+        .onChange(of: cardioStore.enabled) { _, _ in
+            guard runsLiveRefreshes else { return }
+            Task { await randomEvents.refresh() }
         }
         .task(id: settings.configurationVersion) {
             guard runsLiveRefreshes else { return }
-            async let skills: Void = viewModel.refresh()
+            // These services cannot delay or own workout progress refresh.
             async let energy: Void = energyStore.start()
             async let equipment: Void = equipmentModel.refresh()
-            async let outcomes: Void = outcomeInbox.refresh(
-                evaluateLaunchRule: !hasEvaluatedOutcomeLaunch
-            )
-            async let workouts: Void = refreshNewestWorkoutEndDate()
-            _ = await (skills, energy, equipment, outcomes, workouts)
-            hasEvaluatedOutcomeLaunch = true
+            async let cardio: Void = cardioStore.start()
+            _ = await (energy, equipment, cardio)
+            await randomEvents.refresh()
+            await bagStore.refresh()
+        }
+        .onAppear {
+            workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
+            randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
+            bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, phase in
+            workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
+            randomEvents.setActive(runsLiveRefreshes && phase == .active)
+            bagStore.setActive(runsLiveRefreshes && phase == .active)
+            sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
-                Task {
-                    async let skills: Void = viewModel.refresh()
+                sceneRefreshTask = Task {
                     async let energy: Void = energyStore.refresh()
                     async let equipment: Void = equipmentModel.refresh()
-                    async let outcomes: Void = outcomeInbox.refresh()
+                    async let cardio: Void = cardioStore.refresh()
                     async let notifications: Void = notifications
                         .refreshAuthorizationAndRegistration()
-                    async let workouts: Void = refreshNewestWorkoutEndDate()
-                    _ = await (
-                        skills, energy, equipment, outcomes, notifications, workouts
-                    )
+                    _ = await (energy, equipment, cardio, notifications)
+                    await randomEvents.refresh()
+                    await bagStore.refresh()
                 }
+            }
+        }
+        .onDisappear {
+            // A full-screen result belongs to this same active app. Its
+            // arrival follow-up remains alive while congratulations are open.
+            if outcomeInbox.presentedDetail == nil {
+                workoutCoordinator.setActive(false)
+                sceneRefreshTask?.cancel()
             }
         }
         // The bundled index only ever has entries once plan A's bake
@@ -302,25 +470,113 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: energyStore.xpFinalizationRevision) { _, _ in
             guard runsLiveRefreshes else { return }
-            Task { await viewModel.refresh() }
+            workoutCoordinator.progressionDidChange()
+        }
+        // A recorded cardio award moves skills and the Adventure Log exactly
+        // as an Energy finalisation does; join the same follow-up refresh.
+        .onChange(of: cardioStore.awardRevision) { _, _ in
+            guard runsLiveRefreshes else { return }
+            workoutCoordinator.progressionDidChange()
+            Task { await randomEvents.refresh() }
         }
         .preferredColorScheme(.dark)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("phone.root")
     }
 
-    private func routeStoredAction(_ outcome: WorkoutOutcomePayload) {
+    private var randomEventNotice: RandomEventNotice? {
+        guard let event = randomEvents.currentEvent else { return nil }
+        return RandomEventNotice(challenge: event.conditionText, lampGrade: event.lampGrade,
+            bestMetres: randomEvents.bestMetres, targetMetres: event.params.target,
+            checking: randomEvents.checking,
+            verified: event.completedAt != nil && event.rewardWorkoutID != nil && !event.reward.isEmpty,
+            cosmeticAwarded: event.reward.contains { $0.itemID == "roadwarden_boots" },
+            cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt)
+    }
+
+    private var canPresentRandomEvent: Bool {
+        guard randomEvents.currentEvent != nil, !presentsRandomEvent else { return false }
+        return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
+            hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
+                || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
+                || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
+            destination: shell.openDestination)
+    }
+
+    private var randomEventPresentationKey: String {
+        "\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent)"
+    }
+
+    private func advanceRandomEvent() {
+        guard let notice = randomEventNotice else { return }
+        let stage = RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board
+        let next = stage.next(verified: notice.verified, hasCosmetic: notice.cosmeticAwarded)
+        let eventID = randomEvents.currentEvent?.id
+        let returnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+        Task {
+            guard await randomEvents.setPresentationStage(next.rawValue, eventID: eventID) else { return }
+            if next == .board {
+                presentsRandomEvent = false
+                openDestination(.quests)
+            } else if next == .finished {
+                presentsRandomEvent = false
+                if let destination = returnDestination { openDestination(destination) }
+                else { shell.dismiss() }
+                focusedTab = returnDestination
+            }
+        }
+    }
+
+    private func skipRandomEvent() {
+        // Skip bypasses decorative motion, never the challenge or an item receipt.
+        advanceRandomEvent()
+    }
+
+    private var workoutProgressRevision: Int {
+        outcomeInbox.canonicalRevision &+ energyStore.xpFinalizationRevision &+ bodyMass.mutationRevision
+            &+ cardioStore.awardRevision
+    }
+
+    private var outcomeSyncMessage: String? {
+        outcomeInbox.receiptSyncMessage ?? outcomeInbox.errorMessage
+    }
+
+    private func selectTab(_ destination: ShellDestination) {
+        fitnessGuideSource = nil
+        if destination == .map, !Self.previewsWorld {
+            return
+        } else {
+            if destination == .skills, shell.openDestination != .skills {
+                skillsPresentationID = UUID()
+                shell.setDepth(PhoneShellNavigationDepth.root, for: .skills)
+            }
+            shell.select(destination)
+        }
+    }
+
+    private func openDestination(_ destination: ShellDestination) {
+        fitnessGuideSource = nil
+        if shell.openDestination != destination { shell.select(destination) }
+    }
+
+    private func routeStoredAction(_ outcome: ProgressionInboxItem) {
+        let destination: ShellDestination
         switch outcome.presentation.actionIdentifier {
         case .viewWorkout:
-            shell.select(.adventureLog)
+            destination = .adventureLog
         case .viewLevels, .viewSkill:
-            shell.select(.skills)
+            destination = .skills
         case .openLoot:
-            shell.select(.inventory)
+            destination = .inventory
         }
+        // A stored destination action opens its panel; tab-button taps keep
+        // their existing toggle behavior when that panel is already selected.
+        openDestination(destination)
     }
 
     @ViewBuilder
     private func retainedOverlayContent(
-        for destination: ShellDestination
+        for destination: ShellDestination, displayed: ShellDestination?
     ) -> some View {
         overlayContent(for: destination)
             .onPreferenceChange(
@@ -329,18 +585,13 @@ struct PhoneRootScreen: View {
                 guard shell.depth(for: destination) != depth else { return }
                 shell.setDepth(depth, for: destination)
             }
-            .opacity(
-                shell.openDestination == destination
-                    ? PhoneShellOverlayLayout.presentedOpacity
-                    : PhoneShellOverlayLayout.hiddenOpacity
-            )
+            .containerBackground(.clear, for: .navigation)
+            .opacity(displayed == destination ? 1 : 0)
+            .animation(nil, value: displayed)
             .allowsHitTesting(shell.openDestination == destination)
+            .accessibilityElement(children: .contain)
             .accessibilityHidden(shell.openDestination != destination)
-            .zIndex(
-                shell.openDestination == destination
-                    ? PhoneShellRetainedDestinationLayout.activeZIndex
-                    : PhoneShellRetainedDestinationLayout.inactiveZIndex
-            )
+            .zIndex(displayed == destination ? 1 : 0)
     }
 
     @ViewBuilder
@@ -349,48 +600,93 @@ struct PhoneRootScreen: View {
     ) -> some View {
         switch destination {
         case .map:
-            // The map is the persistent base layer and is never an overlay.
-            EmptyView()
+            if Self.previewsWorld {
+                PhoneParchmentMapScreen(region: .lowlands, avatarLegIndex: avatarLegIndex)
+            } else {
+                PhoneClosedWorldView()
+            }
+        case .settings:
+            SettingsScreen(
+                settings: settings, energyStore: energyStore,
+                notifications: notifications,
+                bodyMassStore: bodyMass,
+                skillModel: viewModel,
+                syncStatus: workoutCoordinator.syncStatus,
+                refreshWorkoutProgress: { await workoutCoordinator.refresh() },
+                onClose: {
+                    shell.dismiss()
+                },
+                cardioStore: cardioStore
+            )
+            .id(settingsPresentationID)
         case .home:
             NavigationStack {
                 PhoneHomeScreen(
                     viewModel: viewModel,
                     settings: settings,
                     energyStore: energyStore,
-                    unseenOutcomeCount: outcomeInbox.unseenCount,
-                    openOutcomeInbox: { outcomeInbox.openInbox() }
+                    history: workoutHistory,
+                    unseenOutcomeCount: 0,
+                    openOutcomeInbox: { outcomeInbox.openInbox() },
+                    refreshWorkoutProgress: { await workoutCoordinator.refresh() },
+                    xpFinalizationRevision: workoutProgressRevision,
+                    outcomeSyncMessage: outcomeSyncMessage,
+                    outcomeInbox: outcomeInbox,
+                    openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) }
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
+            .id(settings.configurationVersion)
         case .skills:
             NavigationStack {
                 PhoneSkillGridScreen(
                     viewModel: viewModel,
                     settings: settings,
-                    equipmentModel: equipmentModel,
-                    xpFinalizationRevision: energyStore.xpFinalizationRevision,
-                    openWornEquipment: {
-                        shell.select(.wornEquipment)
-                    },
-                    equipmentBake: isBakedAvatarEnabled ? avatarEquipmentBake : nil
+                    xpFinalizationRevision: workoutProgressRevision,
+                    showFitnessGuide: { fitnessGuideSource = "skills" },
+                    refreshAction: { await workoutCoordinator.refresh() }
                 )
                     .toolbar(.hidden, for: .navigationBar)
             }
             // Ledger destinations contain immutable rows from one account.
             // Changing the server or read key must discard that navigation
             // stack rather than resolving an old workout ID in a new account.
-            .id(settings.configurationVersion)
+            .id("\(settings.configurationVersion):\(skillsPresentationID)")
         case .adventureLog:
             PhoneAdventureLogScreen(
                 settings: settings,
-                xpFinalizationRevision: energyStore.xpFinalizationRevision,
-                unseenOutcomeCount: outcomeInbox.unseenCount,
-                openOutcomeInbox: { outcomeInbox.openInbox() }
+                xpFinalizationRevision: workoutProgressRevision,
+                unseenOutcomeCount: 0,
+                openOutcomeInbox: { outcomeInbox.openInbox() },
+                viewModel: workoutHistory,
+                refresh: { await workoutCoordinator.refresh() },
+                removed: {
+                    workoutCoordinator.progressionDidChange()
+                    await workoutCoordinator.refresh()
+                },
+                outcomeInbox: outcomeInbox
             )
         case .quests:
-            PhoneLockedDestinationScreen(destination: .quests)
+            PhoneRandomEventBoard(notice: randomEventNotice,
+                stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
+                    guard randomEventNotice?.verified == true else { return }
+                    let destination = shell.openDestination
+                    Task {
+                        guard await randomEvents.setReturnDestination(destination?.rawValue,
+                            eventID: randomEvents.currentEvent?.id) else { return }
+                        eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+                        presentsRandomEvent = true
+                    }
+                }
         case .inventory:
-            PhoneInventoryScreen(viewModel: equipmentModel)
+            NavigationStack {
+                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
+                    isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading)
+                    .toolbar(.hidden, for: .navigationBar)
+            }
+        case .wiki:
+            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic)
         case .wornEquipment:
             PhoneEquipmentScreen(viewModel: equipmentModel)
         case .bag:
@@ -444,18 +740,6 @@ struct PhoneRootScreen: View {
         case .idle, .fighting:
             EmptyView()
         }
-    }
-
-    private func obscuredBottomFraction(
-        viewportHeight: CGFloat
-    ) -> Double {
-        guard !shell.isShowingMap else {
-            return PhoneShellOverlayLayout.unobscuredBottomFraction
-        }
-        return PhoneShellOverlayLayout.obscuredBottomFraction(
-            for: shell.coverage,
-            viewportHeight: viewportHeight
-        )
     }
 
     private var connectionState: PhoneConnectionState {
@@ -576,15 +860,6 @@ struct PhoneRootScreen: View {
         avatarEquipmentBake = try? await avatarStore.atlas(for: equipmentBakeID)
     }
 
-    private func refreshNewestWorkoutEndDate() async {
-        guard let configuration = settings.configuration else { return }
-        guard let payload = try? await SkillsAPIClient(
-            baseURL: configuration.url,
-            readKey: configuration.key
-        ).workouts() else { return }
-        newestWorkoutEndDate = payload.workouts.map(\.endedAt).max()
-    }
-
     private func handleAvatarLegChange(from oldLegIndex: Int, to newLegIndex: Int) {
         guard let atlas = avatarBake?.atlas,
               let from = WorldMapRegion.lowlands.node(atLegIndex: oldLegIndex)?.position,
@@ -629,138 +904,77 @@ private enum PhoneConnectionState {
 }
 
 private struct PhoneFrameNavigationBar: View {
-    enum Edge: Equatable {
-        case top
-        case bottom
-    }
-
+    enum Edge { case top, bottom }
     let items: [ShellDestination]
-    let selected: ShellDestination
+    let selected: ShellDestination?
     let select: (ShellDestination) -> Void
     let edge: Edge
     let connectionState: PhoneConnectionState?
-    let openSettings: (() -> Void)?
     let unseenOutcomeCount: Int
+    let focusedTab: AccessibilityFocusState<ShellDestination?>.Binding
+    var mapLocked = false
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 0) {
             ForEach(items) { item in
-                Button {
-                    select(item)
-                } label: {
+                Button { select(item) } label: {
                     VStack(spacing: 0) {
-                        PhoneNavigationIcon(
-                            assetName: item.navigationAssetName,
-                            size: edge == .top ? 46 : 50
-                        )
-                        .overlay(alignment: .topTrailing) {
-                            if unseenOutcomeCount > 0,
-                               item == .home || item == .adventureLog {
-                                PhoneOutcomeCountBadge(count: unseenOutcomeCount)
-                                    .offset(x: 7, y: -2)
-                            }
-                        }
+                        PhoneNavigationIcon(assetName: item.navigationAssetName, size: edge == .top ? 38 : 50)
+                            .overlay(alignment: .topTrailing) {
+                                if unseenOutcomeCount > 0, item == .home || item == .adventureLog {
+                                    PhoneOutcomeCountBadge(count: unseenOutcomeCount).offset(x: 7, y: -2)
 
+                                }
+                            }
                         Text(item.compactTitle)
                             .font(IronroadStyle.gameFont(size: edge == .top ? 12 : 13))
-                            .tracking(0.15)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.70)
+                            .minimumScaleFactor(0.75)
                     }
-                    .foregroundStyle(
-                        selected == item
-                            ? IronroadStyle.figure
-                            : IronroadStyle.muted
-                    )
+                    .foregroundStyle(selected == item ? IronroadStyle.figure : IronroadStyle.muted)
                     .frame(maxWidth: .infinity)
-                    .frame(height: edge == .top ? 68 : 74)
+                    .frame(height: edge == .top ? PhoneShellOverlayLayout.topRailHeight : PhoneShellOverlayLayout.bottomRailHeight)
                     .contentShape(Rectangle())
-                    .skillTileSurface(
-                        colour: selected == item
-                            ? IronroadStyle.selectedTile
-                            : IronroadStyle.frame,
-                        seed: item.seed + (edge == .top ? 20 : 40),
-                        cornerCut: 7
-                    )
-                    .overlay {
-                        if selected == item {
-                            SkillTileShape(cornerCut: 7)
-                                .inset(by: 2.5)
-                                .stroke(
-                                    IronroadStyle.levelUp.opacity(0.62),
-                                    lineWidth: 1.2
-                                )
-                                .allowsHitTesting(false)
+                    .background {
+                        Rectangle().fill(selected == item
+                            ? IronroadStyle.phoneBronze.opacity(0.22) : Color.clear)
+                    }
+                    .overlay(alignment: .leading) {
+                        if item != items.first {
+                            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.65))
+                                .frame(width: 1)
                         }
                     }
                 }
                 .buttonStyle(.plain)
+                .disabled(mapLocked && item == .map)
+                .saturation(mapLocked && item == .map ? 0 : 1)
+                .opacity(mapLocked && item == .map ? 0.4 : 1)
+                .accessibilityHint(mapLocked && item == .map ? "Locked" : "Tap to open; tap again to close")
                 .frame(maxWidth: .infinity)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: PhoneShellTabFrames.self,
+                            value: [item: proxy.frame(in: .named("phone.shell"))])
+                    }
+                }
                 .accessibilityLabel(item.title)
                 .accessibilityValue(selected == item ? "Selected" : "")
                 .accessibilityAddTraits(selected == item ? .isSelected : [])
-                .accessibilityHint(accessibilityHint(for: item))
+                .accessibilityHint(selected == item ? "Closes this panel" : "Opens \(item.title)")
                 .accessibilityIdentifier("phone.navigation.\(item.accessibilityIDComponent)")
-            }
-
-            if let connectionState, let openSettings {
-                Button(action: openSettings) {
-                    VStack(spacing: 0) {
-                        PhoneNavigationIcon(assetName: "NavSettings", size: 50)
-                            .overlay(alignment: .topTrailing) {
-                                Circle()
-                                    .fill(connectionState.colour)
-                                    .frame(width: 8, height: 8)
-                                    .overlay {
-                                        Circle().stroke(.black.opacity(0.85), lineWidth: 1)
-                                    }
-                                    .offset(x: 1, y: 3)
-                            }
-
-                        Text("SETTINGS")
-                            .font(IronroadStyle.gameFont(size: 13))
-                            .tracking(0.15)
-                            .lineLimit(1)
-                            .foregroundStyle(IronroadStyle.muted)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 74)
-                    .contentShape(Rectangle())
-                    .skillTileSurface(
-                        colour: IronroadStyle.frame,
-                        seed: 2_099,
-                        cornerCut: 7
-                    )
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(
-                    "Settings. Connection \(connectionState.label.lowercased())"
-                )
-                .accessibilityHint("Opens connection and recovery settings")
-                .accessibilityIdentifier("phone.navigation.settings")
+                .accessibilityFocused(focusedTab, equals: item)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(edge == .top ? .top : .bottom, 6)
-        .padding(edge == .top ? .bottom : .top, 5)
-        .background(IronroadStyle.phoneWell)
-        .overlay(alignment: edge == .top ? .bottom : .top) {
-            Rectangle()
-                .fill(IronroadStyle.skillBevel.opacity(0.82))
-                .frame(height: 2)
+        .padding(.horizontal, PhoneShellOverlayLayout.sideRailWidth)
+        .stoneSurface(IronroadStyle.frame, border: .clear, cornerRadius: 0,
+                      seed: edge == .top ? 9_801 : 9_802)
+        .overlay(alignment: .top) {
+            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.8)).frame(height: 1)
         }
-        .overlay {
-            Rectangle()
-                .stroke(IronroadStyle.phoneBevelDark, lineWidth: 2)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.8)).frame(height: 1)
         }
-    }
-
-    private func accessibilityHint(for item: ShellDestination) -> String {
-        if item == .map || selected == item {
-            return "Returns to the map"
-        }
-        return "Opens \(item.title) over the map"
     }
 }
 
@@ -776,11 +990,11 @@ struct PhoneOutcomeCountBadge: View {
             .background(IronroadStyle.decay)
             .clipShape(Capsule())
             .overlay(Capsule().stroke(.black.opacity(0.9), lineWidth: 1))
-            .accessibilityLabel("\(count) unseen workout outcomes")
+            .accessibilityLabel("\(count) unread notifications")
     }
 }
 
-private struct PhoneOutcomeWaitingBanner: View {
+struct PhoneOutcomeWaitingBanner: View {
     let count: Int
     let openOldest: () -> Void
     let openInbox: () -> Void
@@ -795,10 +1009,10 @@ private struct PhoneOutcomeWaitingBanner: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(count) OUTCOMES WAITING")
+                Text("\(count) WORKOUT UPDATES")
                     .font(IronroadStyle.gameFont(size: 21))
                     .foregroundStyle(IronroadStyle.figure)
-                Text("Review the oldest result or open the full inbox.")
+                Text("Your workout results are ready.")
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.cream)
             }
@@ -807,9 +1021,9 @@ private struct PhoneOutcomeWaitingBanner: View {
                 .buttonStyle(.borderedProminent)
                 .tint(IronroadStyle.phoneBronze)
             Button(action: openInbox) {
-                Image(systemName: "tray.full")
+                Image(systemName: "bell")
             }
-            .accessibilityLabel("Open outcome inbox")
+            .accessibilityLabel("Open notifications")
         }
         .padding(12)
         .stoneSurface(
@@ -827,48 +1041,42 @@ private struct PhoneShellPillar: View {
     var isTrailing = false
 
     var body: some View {
-        GeometryReader { proxy in
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: isTrailing
-                            ? [
-                                IronroadStyle.phoneBevelDark,
-                                IronroadStyle.phoneFrame,
-                                IronroadStyle.phoneBevelLight.opacity(0.72),
-                                IronroadStyle.phoneBevelDark
-                            ]
-                            : [
-                                IronroadStyle.phoneBevelDark,
-                                IronroadStyle.phoneBevelLight.opacity(0.72),
-                                IronroadStyle.phoneFrame,
-                                IronroadStyle.phoneBevelDark
-                            ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .overlay {
-                    let grooveCount = max(1, Int(proxy.size.height / 48))
-                    ForEach(0...grooveCount, id: \.self) { groove in
-                        let y = min(CGFloat(groove) * 48, proxy.size.height - 1)
-                        Rectangle()
-                            .fill(IronroadStyle.phoneBevelDark.opacity(0.92))
-                            .frame(height: 1)
-                            .position(x: proxy.size.width / 2, y: y)
-                        Rectangle()
-                            .fill(IronroadStyle.phoneBevelLight.opacity(0.28))
-                            .frame(height: 1)
-                            .position(x: proxy.size.width / 2, y: y + 1)
-                    }
-                }
-                .overlay {
-                    Rectangle()
-                        .stroke(IronroadStyle.phoneBevelDark, lineWidth: 1.5)
-                }
-        }
+        LinearGradient(
+            colors: [IronroadStyle.phoneBevelDark, IronroadStyle.phoneBronze.opacity(0.8),
+                     IronroadStyle.phoneBevelDark],
+            startPoint: .leading, endPoint: .trailing
+        )
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+private struct PhoneShellBoundary: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
+            Spacer(minLength: 0)
+            PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
+        }
+        .overlay {
+            Rectangle().strokeBorder(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1)
+        }
+    }
+}
+
+private struct PhoneClosedWorldView: View {
+    var body: some View {
+        GeometryReader { proxy in
+            Image("WorldClosedGate")
+                .resizable()
+                .interpolation(.none)
+                .scaledToFill()
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .clipped()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Closed iron gate. The world is not yet available.")
+        .accessibilityIdentifier("phone.world.closed-gate")
     }
 }
 
@@ -877,12 +1085,18 @@ private struct PhoneNavigationIcon: View {
     let size: CGFloat
 
     var body: some View {
-        Image(assetName)
+        Group {
+        if assetName == "NavWiki" {
+            PhoneWikiIcon()
+        } else {
+            Image(assetName)
             .resizable()
             .renderingMode(.original)
             .interpolation(.none)
             .antialiased(false)
             .scaledToFit()
+        }
+        }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
@@ -904,7 +1118,7 @@ private struct PhoneLockedDestinationScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             VStack(spacing: 14) {
                 PhoneNavigationIcon(
@@ -943,5 +1157,48 @@ private struct PhoneLockedDestinationScreen: View {
         .accessibilityIdentifier(
             "phone.\(destination.accessibilityIDComponent).screen"
         )
+    }
+}
+
+private struct PhoneResourceIsland: View {
+    @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var skills: SkillGridViewModel
+    let character: WatchCharacterPayload?
+    var showsFitness = true
+    let showFitnessGuide: () -> Void
+    let openHome: () -> Void
+    let openInventory: () -> Void
+    var body: some View {
+        HStack(spacing: 0) {
+            fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(String.init) ?? "—", action: openHome)
+            if showsFitness {
+                fact("Fitness level", icon: "EquipmentWeapon", value: String(skills.fitnessLevel), action: showFitnessGuide)
+                    .fitnessAnchor("island")
+            }
+            fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : String(settings.recoveryEnergySnapshot.balance), action: openHome)
+            fact("Kinetics", icon: "KineticCoin", value: skills.kinetics.map { InventoryQuantity.text($0.balance) } ?? "—", action: openInventory)
+        }
+        .padding(.horizontal, 8)
+        .background {
+            Capsule().fill(IronroadStyle.phoneWell.opacity(0.96))
+                .overlay { Capsule().stroke(IronroadStyle.phoneBronze.opacity(0.85), lineWidth: 1) }
+                .shadow(color: .black.opacity(0.45), radius: 6, y: 3)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("phone.resources.island")
+    }
+
+    private func fact(_ title: String, icon: String, value: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(icon).resizable().interpolation(.none).scaledToFit().frame(width: 21, height: 21)
+                    .blendMode(icon == "WatchHitPoints" ? .screen : .normal)
+                Text(value).font(IronroadStyle.gameFont(size: 18)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.65)
+            }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).foregroundStyle(IronroadStyle.figure)
+        .accessibilityLabel("\(title), \(value)")
+        .accessibilityIdentifier("phone.resources.\(icon)")
     }
 }

@@ -1,0 +1,420 @@
+import Foundation
+import HealthKit
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+private let workoutID = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+
+/// Scripted Health: hands the store whatever workouts a test queues, and
+/// counts what the store asked for.
+@MainActor
+private final class FakeCardioHealth: CardioHealthReading {
+    var isHealthDataAvailable = true
+    var changeHandler: (() async -> Void)?
+    var authorizationRequests = 0
+    var changeReads = 0
+    var queued: [RecordedCardioWorkout] = []
+    var reread: [RecordedCardioWorkout] = []
+    var maximum: Double? = 190
+    var age: Double? = 35
+
+    func requestReadAuthorization() async throws { authorizationRequests += 1 }
+    func startObserving() async {}
+    func stopObserving() async {}
+
+    func workoutChanges(after anchorData: Data?, since activationAt: Date) async throws
+        -> HealthKitWorkoutChanges
+    {
+        changeReads += 1
+        let delivered = queued
+        queued = []
+        return HealthKitWorkoutChanges(
+            addedWorkouts: delivered,
+            deletedWorkoutIDs: [],
+            anchorData: Data([UInt8(truncatingIfNeeded: changeReads)])
+        )
+    }
+
+    func workouts(ids: Set<String>) async throws -> [RecordedCardioWorkout] {
+        reread.filter { ids.contains($0.id) }
+    }
+
+    func maximumHeartRate(inYearEnding end: Date) async throws -> Double? { maximum }
+    func ageInYears(at date: Date) throws -> Double? { age }
+}
+
+/// Records every body the store posts, and can fail the next post.
+private final class SubmissionLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storedBodies: [Data] = []
+    private var storedFailure: SkillsAPIError?
+
+    var bodies: [Data] {
+        lock.lock(); defer { lock.unlock() }
+        return storedBodies
+    }
+
+    func fail(with error: SkillsAPIError?) {
+        lock.lock(); defer { lock.unlock() }
+        storedFailure = error
+    }
+
+    func submit(_ body: Data) throws -> DerivedAwardReceiptPayload {
+        lock.lock(); defer { lock.unlock() }
+        storedBodies.append(body)
+        if let failure = storedFailure { throw failure }
+        let request = try APIJSONCoding.decode(DerivedAwardRequest.self, from: body)
+        return DerivedAwardReceiptPayload(
+            awardID: request.awardID, source: request.source, skill: request.skill,
+            xp: request.xp, occurredAt: request.occurredAt,
+            formulaVersion: request.formulaVersion, duplicate: false,
+            skillAfter: SkillPayload(
+                skill: request.skill.rawValue, displayName: request.skill.displayName,
+                level: 2, earnedXP: request.xp, grantedXP: 0, totalXP: request.xp,
+                xpToNextLevel: 100, progress: 0.5
+            )
+        )
+    }
+}
+
+/// A wall clock the test moves.
+private final class Clock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var instant: Date
+    init(_ instant: Date) { self.instant = instant }
+    var now: Date {
+        lock.lock(); defer { lock.unlock() }
+        return instant
+    }
+    func advance(hours: Double) {
+        lock.lock(); defer { lock.unlock() }
+        instant = instant.addingTimeInterval(hours * 3_600)
+    }
+}
+
+@MainActor
+private func configuredSettings() -> ConnectionSettings {
+    let settings = ConnectionSettings.preview()
+    settings.serverURLString = "https://example.test"
+    settings.readKey = "read-key"
+    settings.appWriteKey = "write-key"
+    return settings
+}
+
+private func ride(
+    id: String = workoutID,
+    endingAt end: Date,
+    minutes: Double = 30,
+    beatsPerMinute: Double? = 120,
+    kilocalories: Double? = 250
+) -> RecordedCardioWorkout {
+    let start = end.addingTimeInterval(-minutes * 60)
+    let samples = beatsPerMinute.map { bpm in
+        stride(from: 0.0, to: minutes * 60, by: 5).map {
+            HeartRateSample(at: start.addingTimeInterval($0), beatsPerMinute: bpm)
+        }
+    } ?? []
+    return RecordedCardioWorkout(
+        id: id, activity: .cycling, start: start, end: end,
+        heartRateSamples: samples, activeEnergyKilocalories: kilocalories
+    )
+}
+
+@MainActor
+private struct Harness {
+    let directory: URL
+    let health: FakeCardioHealth
+    let submissions: SubmissionLog
+    let clock: Clock
+    let store: CardioAwardStore
+
+    init(constants: CardioAwardStore.Constants = .default) {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let health = FakeCardioHealth()
+        let submissions = SubmissionLog()
+        let clock = Clock(Date(timeIntervalSince1970: 1_789_403_760)) // 2026-09-14T16:36:00Z
+        self.directory = directory
+        self.health = health
+        self.submissions = submissions
+        self.clock = clock
+        store = CardioAwardStore(
+            settings: configuredSettings(),
+            persistence: CardioAwardPersistence(rootOverride: directory),
+            healthKit: health,
+            readBodyMass: { _, _ in 80 },
+            submitAward: { _, _, _, body in try submissions.submit(body) },
+            now: { clock.now },
+            constants: constants
+        )
+    }
+
+    func tearDown() {
+        try? FileManager.default.removeItem(at: directory)
+    }
+}
+
+@Suite("Cardio award store")
+@MainActor
+struct CardioAwardStoreTests {
+
+    @Test("A store that is off never reads Health")
+    func disabledStoreNeverReadsHealth() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [ride(endingAt: harness.clock.now)]
+        await harness.store.start()
+        await harness.store.refresh()
+        #expect(harness.health.changeReads == 0)
+        #expect(harness.submissions.bodies.isEmpty)
+        #expect(harness.store.state == .notEnabled)
+    }
+
+    @Test("Enabling asks Health once, scores each recorded workout and submits one award apiece")
+    func enablingScoresAndSubmitsOneAwardPerWorkout() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+
+        #expect(harness.health.authorizationRequests == 1)
+        #expect(harness.store.enabled)
+        let bodies = harness.submissions.bodies
+        #expect(bodies.count == 1)
+        let request = try APIJSONCoding.decode(DerivedAwardRequest.self, from: try #require(bodies.first))
+        #expect(request.awardID == "derived-" + workoutID)
+        #expect(request.source == "healthkit.workout.endurance")
+        #expect(request.skill == .endurance)
+        #expect(request.xp == 3_000)
+        #expect(request.formulaVersion == ScoringVersion.current.id)
+        #expect(harness.store.recordedAwardCount == 1)
+        #expect(harness.store.awardRevision == 1)
+        #expect(harness.store.lastRecordedAward?.skill == .endurance)
+        #expect(harness.store.pendingWorkoutCount == 0)
+        #expect(harness.store.state == .active)
+
+        // Nothing new in Health: nothing new is sent.
+        await harness.store.refresh()
+        #expect(harness.submissions.bodies.count == 1)
+        #expect(harness.store.recordedAwardCount == 1)
+    }
+
+    @Test("A transport failure keeps the exact body and retries it byte for byte")
+    func transportFailureKeepsTheExactBody() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        harness.submissions.fail(with: .transport)
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+
+        #expect(harness.submissions.bodies.count == 1)
+        #expect(harness.store.recordedAwardCount == 0)
+        #expect(harness.store.pendingWorkoutCount == 1)
+        #expect(harness.store.errorMessage?.hasPrefix("Cardio XP") == true)
+
+        harness.submissions.fail(with: nil)
+        await harness.store.refresh()
+        let bodies = harness.submissions.bodies
+        #expect(bodies.count == 2)
+        #expect(bodies[0] == bodies[1])
+        #expect(harness.store.recordedAwardCount == 1)
+        #expect(harness.store.errorMessage == nil)
+    }
+
+    @Test("A conflict means the server already holds the id: history wins and nothing is resent")
+    func conflictIsHistoryAuthoritative() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        harness.submissions.fail(with: .conflict)
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+
+        #expect(harness.submissions.bodies.count == 1)
+        #expect(harness.store.pendingWorkoutCount == 0)
+        harness.submissions.fail(with: nil)
+        await harness.store.refresh()
+        #expect(harness.submissions.bodies.count == 1)
+    }
+
+    @Test("A workout with no evidence waits for it, then is let go after the deadline")
+    func workoutWithoutEvidenceWaitsThenSkips() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        let bare = ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: nil, kilocalories: nil)
+        harness.health.queued = [bare]
+        harness.health.reread = [bare]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+
+        #expect(harness.submissions.bodies.isEmpty)
+        #expect(harness.store.pendingWorkoutCount == 1)
+
+        harness.clock.advance(hours: 25)
+        await harness.store.refresh()
+        #expect(harness.submissions.bodies.isEmpty)
+        #expect(harness.store.pendingWorkoutCount == 0)
+        #expect(harness.store.recordedAwardCount == 0)
+    }
+
+    @Test("Without a heart-rate history or a date of birth nothing is scored, and the store says so")
+    func noMaximumHeartRateWaits() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.maximum = nil
+        harness.health.age = nil
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.submissions.bodies.isEmpty)
+        #expect(harness.store.pendingWorkoutCount == 1)
+        #expect(harness.store.errorMessage?.contains("heart-rate history") == true)
+    }
+
+    @Test("A maximum set by hand takes precedence over Health's, and the award carries its working")
+    func manualMaximumTakesPrecedence() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        // Health's figure, 205, puts 136 bpm at 66%: band two, endurance.
+        harness.health.maximum = 205
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.store.maximumHeartRate == 205)
+        #expect(harness.store.maximumHeartRateSource == .recordedWorkouts)
+        let first = try APIJSONCoding.decode(
+            DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
+        )
+        #expect(first.skill == .endurance)
+        #expect(first.xp == 3_000)
+
+        // Set by hand to 190: the same effort is 71.6%, band three,
+        // conditioning, and the working is shown.
+        await harness.store.setMaximumHeartRateOverride(190)
+        #expect(harness.store.maximumHeartRate == 190)
+        #expect(harness.store.maximumHeartRateSource == .manual)
+        harness.health.queued = [ride(
+            id: "1c9e3b60-2a7f-4d3e-9b8c-5f2a1e7d4c30",
+            endingAt: harness.clock.now.addingTimeInterval(-300), beatsPerMinute: 136
+        )]
+        await harness.store.refresh()
+        let second = try APIJSONCoding.decode(
+            DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
+        )
+        #expect(second.skill == .conditioning)
+        #expect(second.xp == 4_500)
+        let last = try #require(harness.store.lastRecordedAward)
+        #expect(last.points.map { abs($0 - 90) < 0.001 } == true)
+        #expect(last.maximumHeartRate == 190)
+        #expect(last.scoredMinutes.map { abs($0 - 30) < 0.001 } == true)
+        #expect(last.bandMinutes.map { abs($0.band3 - 30) < 0.001 } == true)
+
+        // Out of range is refused and changes nothing.
+        await harness.store.setMaximumHeartRateOverride(50)
+        #expect(harness.store.maximumHeartRate == 190)
+        #expect(harness.store.errorMessage?.contains("between 100 and 230") == true)
+
+        // Lifting the override returns to Health's figure at once.
+        await harness.store.setMaximumHeartRateOverride(nil)
+        #expect(harness.store.maximumHeartRate == 205)
+        #expect(harness.store.maximumHeartRateSource == .recordedWorkouts)
+    }
+
+    @Test("Turning the connection off forgets waiting workouts and keeps recorded ones")
+    func disablingKeepsRecordedHistory() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.store.recordedAwardCount == 1)
+        await harness.store.setEnabled(false)
+        #expect(!harness.store.enabled)
+        #expect(harness.store.state == .notEnabled)
+        #expect(harness.store.recordedAwardCount == 1)
+        #expect(harness.store.lastRecordedAward != nil)
+    }
+}
+
+@Suite("HealthKit workout client")
+struct HealthKitWorkoutClientTests {
+
+    @Test("The activity table maps what Ironroad scores and nothing else")
+    func activityTableCoversTheNamedCases() {
+        #expect(HealthKitWorkoutClient.activity(for: .cycling) == .cycling)
+        #expect(HealthKitWorkoutClient.activity(for: .handCycling) == .cycling)
+        #expect(HealthKitWorkoutClient.activity(for: .running) == .running)
+        #expect(HealthKitWorkoutClient.activity(for: .walking) == .walking)
+        #expect(HealthKitWorkoutClient.activity(for: .hiking) == .hiking)
+        #expect(HealthKitWorkoutClient.activity(for: .swimming) == .swimming)
+        #expect(HealthKitWorkoutClient.activity(for: .rowing) == .rowing)
+        #expect(HealthKitWorkoutClient.activity(for: .elliptical) == .elliptical)
+        #expect(HealthKitWorkoutClient.activity(for: .stairClimbing) == .stairClimbing)
+        #expect(HealthKitWorkoutClient.activity(for: .highIntensityIntervalTraining) == .intervalTraining)
+        #expect(HealthKitWorkoutClient.activity(for: .jumpRope) == .jumpRope)
+        // Lifting is Hevy's; mobility and mindfulness are pr-flex-prayer's.
+        #expect(HealthKitWorkoutClient.activity(for: .traditionalStrengthTraining) == nil)
+        #expect(HealthKitWorkoutClient.activity(for: .functionalStrengthTraining) == nil)
+        #expect(HealthKitWorkoutClient.activity(for: .coreTraining) == nil)
+        #expect(HealthKitWorkoutClient.activity(for: .yoga) == nil)
+        #expect(HealthKitWorkoutClient.activity(for: .flexibility) == nil)
+        #expect(HealthKitWorkoutClient.activity(for: .cooldown) == nil)
+        #expect(HealthKitWorkoutClient.activity(for: .mindAndBody) == nil)
+    }
+
+    @Test("Every heart-rate query in the app lives in the workout client, bounded by a workout")
+    func noUnscopedHeartRateQueryExists() throws {
+        // Decision 16's guard: ambient heart rate never scores. The only
+        // file allowed to name the heart-rate type is the workout client,
+        // whose sample query is bounded by one workout's interval and whose
+        // other use is a single-number statistics query.
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()   // iOS
+            .deletingLastPathComponent()   // AppsTests
+            .deletingLastPathComponent()   // repository
+        let apps = root.appendingPathComponent("Apps")
+        let enumerator = try #require(FileManager.default.enumerator(at: apps, includingPropertiesForKeys: nil))
+        var offenders: [String] = []
+        for case let url as URL in enumerator where url.pathExtension == "swift" {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            guard text.contains(".heartRate") else { continue }
+            if url.lastPathComponent != "HealthKitWorkoutClient.swift" {
+                offenders.append(url.lastPathComponent)
+            }
+        }
+        #expect(offenders.isEmpty, "heart rate is read outside the workout client: \(offenders)")
+    }
+}
+
+extension CardioAwardStoreTests {
+    @Test("Only a matching accepted derived receipt authorises a visitor proof")
+    func visitorProofRejectsConflictAndPreservesLocalWorkoutProvenance() async throws {
+        let accepted = Harness()
+        defer { accepted.tearDown() }
+        let original = ride(endingAt: accepted.clock.now, beatsPerMinute: 100)
+        let outing = RecordedCardioWorkout(id: original.id, activity: .walking,
+            start: original.start, end: original.end, heartRateSamples: original.heartRateSamples,
+            activeEnergyKilocalories: original.activeEnergyKilocalories, distanceMetres: 5_400)
+        accepted.health.queued = [outing]
+        accepted.health.reread = [outing]
+        await accepted.store.start()
+        await accepted.store.setEnabled(true)
+        let awardID = CardioWorkoutScoring.awardID(for: outing)
+        #expect(accepted.store.acceptedRandomEventAwardIDs == [awardID])
+        let evidence = try await accepted.store.randomEventEvidence(since: outing.start)
+        #expect(evidence.first?.workout.distanceMetres == 5_400)
+        #expect(evidence.first?.awardID == awardID)
+
+        let conflicted = Harness()
+        defer { conflicted.tearDown() }
+        conflicted.health.queued = [outing]
+        conflicted.health.reread = [outing]
+        conflicted.submissions.fail(with: .conflict)
+        await conflicted.store.start()
+        await conflicted.store.setEnabled(true)
+        #expect(conflicted.store.acceptedRandomEventAwardIDs.isEmpty)
+        #expect(try await conflicted.store.randomEventEvidence(since: outing.start).isEmpty)
+    }
+}

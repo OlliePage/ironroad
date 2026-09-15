@@ -1,0 +1,395 @@
+{
+  "date": "2026-09-15",
+  "owner": "roadwarden_assets subagent, roadwarden-native worktree",
+  "source_copy_budget_bytes": 41943040,
+  "source_copy_bytes": 8975536,
+  "total_delivered_bytes": 22299865,
+  "originals_unchanged": true,
+  "registration": "See assets.md; no final rig approval claimed",
+  "entries": [
+    {
+      "name": "RoadwardenRoad",
+      "file": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenRoad.imageset/RoadwardenRoad.png",
+      "source": "/Users/olliepage/Developer/ironroad/research/art/random_events/Ironroad-Random-Events/art/ir-re-roadwarden-road-v01.png",
+      "role": "Clean full environment reference",
+      "status": "runtime_candidate",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "mode": "RGB",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "opaque",
+      "alpha_range": null,
+      "alpha_bounds_pixels": null,
+      "pivot_normalized_top_left": [
+        0.5,
+        0.5
+      ],
+      "bytes": 3006589,
+      "sha256": "4439c9f39dbdf5d2dacbaf75b660dabef48a68e1404753ce96449cf0d4b4f813",
+      "integration": "Bundled native candidate",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Supplied original; byte-identical copy"
+    },
+    {
+      "name": "RoadwardenCharacter",
+      "file": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCharacter.imageset/RoadwardenCharacter.png",
+      "source": "/Users/olliepage/.codex/generated_images/01a0a408-ff2a-7012-be9c-e6b0376ef3c5/exec-ca7a1c3b-a00b-45a4-9e9a-503bbca46d52.png",
+      "role": "Full figure cutout, cleaned contour",
+      "status": "runtime_candidate",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "straight PNG alpha",
+      "alpha_range": [
+        0,
+        254
+      ],
+      "alpha_bounds_pixels": [
+        177,
+        17,
+        1010,
+        1496
+      ],
+      "pivot_normalized_top_left": [
+        0.51,
+        0.94
+      ],
+      "bytes": 2218754,
+      "sha256": "7094f497067a591523ff6069068daec7fc6452635626446b1d1b0dab3c76b1a5",
+      "integration": "Bundled native candidate",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Built-in image_gen"
+    },
+    {
+      "name": "RoadwardenFarewell",
+      "file": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenFarewell.imageset/RoadwardenFarewell.png",
+      "source": "/Users/olliepage/Developer/ironroad/research/art/random_events/Ironroad-Random-Events/art/ir-re-roadwarden-farewell-v01.png",
+      "role": "Opaque farewell reference plate; no rig",
+      "status": "runtime_candidate",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "mode": "RGB",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "opaque",
+      "alpha_range": null,
+      "alpha_bounds_pixels": null,
+      "pivot_normalized_top_left": [
+        0.5,
+        0.5
+      ],
+      "bytes": 2937222,
+      "sha256": "2a8c57780c6cbf2750d1d58dc4af52190e98025c46267ca0136902c025c7451d",
+      "integration": "Bundled native candidate",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Supplied original; byte-identical copy"
+    },
+    {
+      "name": "RoadwardenBoots",
+      "file": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenBoots.imageset/RoadwardenBoots.png",
+      "source": "/Users/olliepage/Developer/ironroad/research/art/random_events/Ironroad-Random-Events/art/ir-re-roadwarden-boots-v01.png",
+      "role": "Paired cosmetic reward",
+      "status": "runtime_candidate",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "straight PNG alpha",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "alpha_bounds_pixels": [
+        0,
+        21,
+        1240,
+        1254
+      ],
+      "pivot_normalized_top_left": [
+        0.5,
+        0.89
+      ],
+      "bytes": 1894110,
+      "sha256": "c8035e21b9a8af9110fe9947c64dfa319ca7b171200e5fb9a767b6ad7637db3c",
+      "integration": "Bundled native candidate",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Supplied original; byte-identical copy"
+    },
+    {
+      "name": "RoadwardenLamp",
+      "file": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLamp.imageset/RoadwardenLamp.png",
+      "source": "/Users/olliepage/Developer/ironroad/research/art/random_events/Ironroad-Random-Events/art/ir-re-shared-greater-lamp-v01.png",
+      "role": "Greater lamp reward",
+      "status": "runtime_candidate",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "straight PNG alpha",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "alpha_bounds_pixels": [
+        0,
+        21,
+        1228,
+        1228
+      ],
+      "pivot_normalized_top_left": [
+        0.5,
+        0.76
+      ],
+      "bytes": 1137615,
+      "sha256": "843acf855a60d0ebfb177b8cc261522b6900929fd51c0defc342dd53d1300350",
+      "integration": "Bundled native candidate",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Supplied original; byte-identical copy"
+    },
+    {
+      "name": "RoadwardenCasketBase",
+      "file": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBase.imageset/RoadwardenCasketBase.png",
+      "source": "/Users/olliepage/.codex/generated_images/01a0a408-ff2a-7012-be9c-e6b0376ef3c5/exec-2243a115-c971-4e78-8fb7-a61a5d384fec.png",
+      "role": "Separated stationary base with painted-through latch",
+      "status": "runtime_candidate",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "straight PNG alpha",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "alpha_bounds_pixels": [
+        0,
+        49,
+        1198,
+        1243
+      ],
+      "pivot_normalized_top_left": [
+        0.5,
+        0.94
+      ],
+      "bytes": 1303768,
+      "sha256": "5b6ab8a308e6098115c0ef849cf04200ad05451edbce1db061eb6b2fd7436896",
+      "integration": "Bundled native candidate",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Built-in image_gen"
+    },
+    {
+      "name": "RoadwardenCasketLid",
+      "file": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketLid.imageset/RoadwardenCasketLid.png",
+      "source": "/Users/olliepage/.codex/generated_images/01a0a408-ff2a-7012-be9c-e6b0376ef3c5/exec-542c0478-17c3-4cd8-a15f-7039dc0de9a6.png",
+      "role": "Separated closed lid; provisional registration",
+      "status": "runtime_candidate",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "straight PNG alpha",
+      "alpha_range": [
+        0,
+        255
+      ],
+      "alpha_bounds_pixels": [
+        67,
+        208,
+        1209,
+        1198
+      ],
+      "pivot_normalized_top_left": [
+        0.64,
+        0.47
+      ],
+      "bytes": 1042652,
+      "sha256": "73f816a62e2e6a30dde42532fcf151a0975965a4e5bc97cfeee6e431eff2c7c8",
+      "integration": "Bundled native candidate",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Built-in image_gen"
+    },
+    {
+      "name": "RoadwardenBody",
+      "file": "design/reviews/2026-09-15-roadwarden/art-candidates/RoadwardenBody.png",
+      "source": "/Users/olliepage/.codex/generated_images/01a0a408-ff2a-7012-be9c-e6b0376ef3c5/exec-98794b0e-86b6-49d2-b0bc-b3db28af3f06.png",
+      "role": "Unregistered animation/parallax layer",
+      "status": "reference",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "straight PNG alpha",
+      "alpha_range": [
+        0,
+        254
+      ],
+      "alpha_bounds_pixels": [
+        73,
+        17,
+        1010,
+        1519
+      ],
+      "pivot_normalized_top_left": [
+        0.5,
+        0.5
+      ],
+      "bytes": 1985179,
+      "sha256": "7cf82f211ed79cabf0f0c17150654a04b605170596c61d6f742e8c115d49f1f1",
+      "integration": "Review only; not bundled",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Built-in image_gen"
+    },
+    {
+      "name": "RoadwardenCloak",
+      "file": "design/reviews/2026-09-15-roadwarden/art-candidates/RoadwardenCloak.png",
+      "source": "/Users/olliepage/.codex/generated_images/01a0a408-ff2a-7012-be9c-e6b0376ef3c5/exec-9b87f4a7-985c-40a3-8938-9988acd999cc.png",
+      "role": "Unregistered animation/parallax layer",
+      "status": "reference",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "straight PNG alpha",
+      "alpha_range": [
+        0,
+        254
+      ],
+      "alpha_bounds_pixels": [
+        65,
+        30,
+        1023,
+        1464
+      ],
+      "pivot_normalized_top_left": [
+        0.5,
+        0.5
+      ],
+      "bytes": 1618287,
+      "sha256": "d3eae8046427d145d5d913bae17f030a60f334aa3a399d7b684aaea0aecf4cc5",
+      "integration": "Review only; not bundled",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Built-in image_gen"
+    },
+    {
+      "name": "RoadwardenArm",
+      "file": "design/reviews/2026-09-15-roadwarden/art-candidates/RoadwardenArm.png",
+      "source": "/Users/olliepage/.codex/generated_images/01a0a408-ff2a-7012-be9c-e6b0376ef3c5/exec-6ff153d3-2baa-435b-9cc8-76d8f014008d.png",
+      "role": "Unregistered animation/parallax layer",
+      "status": "reference",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "straight PNG alpha",
+      "alpha_range": [
+        0,
+        254
+      ],
+      "alpha_bounds_pixels": [
+        257,
+        37,
+        915,
+        1152
+      ],
+      "pivot_normalized_top_left": [
+        0.5,
+        0.5
+      ],
+      "bytes": 887368,
+      "sha256": "9d2924c176e797d8b743ac19765d40901b3df790c446c17963fb59c008892940",
+      "integration": "Review only; not bundled",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Built-in image_gen"
+    },
+    {
+      "name": "RoadwardenRoadBackground",
+      "file": "design/reviews/2026-09-15-roadwarden/art-candidates/RoadwardenRoadBackground.png",
+      "source": "/Users/olliepage/.codex/generated_images/01a0a408-ff2a-7012-be9c-e6b0376ef3c5/exec-eef7ece0-306d-40b4-ae62-4433425430e7.png",
+      "role": "Unregistered animation/parallax layer",
+      "status": "reference",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "mode": "RGB",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "opaque",
+      "alpha_range": null,
+      "alpha_bounds_pixels": null,
+      "pivot_normalized_top_left": [
+        0.5,
+        0.5
+      ],
+      "bytes": 2886126,
+      "sha256": "b54da0e53e9c92a4d30f0c446b84bedf4a902f1445338e14192d5cfd8aeb892d",
+      "integration": "Review only; not bundled",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Built-in image_gen"
+    },
+    {
+      "name": "RoadwardenForeground",
+      "file": "design/reviews/2026-09-15-roadwarden/art-candidates/RoadwardenForeground.png",
+      "source": "/Users/olliepage/.codex/generated_images/01a0a408-ff2a-7012-be9c-e6b0376ef3c5/exec-16307df6-0b90-4268-92a6-594c1e8e8f23.png",
+      "role": "Unregistered animation/parallax layer",
+      "status": "reference",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "mode": "RGBA",
+      "embedded_icc_profile": false,
+      "intended_colour_space": "sRGB (source has no embedded profile; final profile assignment pending)",
+      "alpha_type": "straight PNG alpha",
+      "alpha_range": [
+        0,
+        254
+      ],
+      "alpha_bounds_pixels": [
+        0,
+        37,
+        950,
+        1536
+      ],
+      "pivot_normalized_top_left": [
+        0.5,
+        0.5
+      ],
+      "bytes": 1382195,
+      "sha256": "bb4cfe74314e009050aa36cb65d1b045bdc2f8324a7547e86ccf2eeed5d9a7e5",
+      "integration": "Review only; not bundled",
+      "approval": "Pending composite and device review",
+      "generation_tool": "Built-in image_gen"
+    }
+  ]
+}

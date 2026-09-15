@@ -1,5 +1,11 @@
 # Ironroad
 
+<img src="design/branding/exports/iron-road-icon-256.png" alt="Iron Road app icon" width="128" height="128">
+
+[Approved icon and brand assets](design/branding/index.html) · [Asset notes](design/branding/README.md)
+
+[Watch design, visual master and completion tracker](design/concepts/watch/README.md)
+
 An iPhone and Apple Watch game whose only input is the training you already do.
 You finish a workout in your logging app; before you have left the gym your phone
 tells you Chest is now level 61. Fifteen skills on a RuneScape level curve. A
@@ -7,7 +13,7 @@ character whose body is a pure function of those levels. A world generated from
 what you actually trained, so a swimmer's Ironroad does not look like a lifter's.
 And a game you play on rest days: loot, fights, pets, quests, a shop, a road to walk.
 
-It never tells you what to train. It has no streaks. It has no sync button. Levels
+It never tells you what to train. It has no streaks. Workout import is automatic. Levels
 fall if you stop, and come back faster when you return, because that is what
 bodies do. The gym is the game controller, and the game is the receipt.
 
@@ -92,9 +98,9 @@ on a private repository and this is a hobby project that should cost nothing,
 so its push/pull_request triggers are off by decision (Ollie, 2026-09-06) and
 the file is reference material, not a gate. The gates are local and free.
 `./scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4 toolchain is the
-Linux gate a contributor actually runs. The current local baseline is 1269
-Swift tests across 159 suites (Linux), plus the iPhone and Watch unit tests
-and seven iPhone UI smoke tests.
+Linux gate a contributor actually runs. Record the executed test counts and
+revision in the current work order; the iPhone and Watch suites are separate
+signed Simulator gates.
 
 On a filesystem that disallows git lockfile operations (some network and
 container mounts), pass `--scratch-path` somewhere local:
@@ -127,13 +133,15 @@ override only the webhook-secret check locally.
 |---|---|---|
 | `HEVY_API_KEY` | *required* | Hevy Pro API key, from `hevy.com/settings?developer` |
 | `HEVY_WEBHOOK_SECRET` | *required* | Exact authorization header value configured alongside the webhook URL in Hevy |
-| `BODY_MASS_KG` | *required* | The owner's body mass in kilograms, used to resolve bodyweight exercise loads. Read through `bodyMassKilograms(for:)`, which is the seam where a per-user store replaces this single value. |
+| `BODY_MASS_KG` | *required* | Positive configured fallback when no dated reading precedes a workout. The shared dated provider resolves both bodyweight loads and relative strength. |
 | `READ_API_KEY` | *required* | Separate credential sent by the app to authenticated read endpoints |
-| `APP_WRITE_API_KEY` | *required* | iPhone-only credential accepted by bounded Energy-XP finalisation and equipment-slot mutation routes |
+| `APP_WRITE_API_KEY` | *required* | iPhone-only credential for body-mass readings, Energy finalisation and existing app mutations |
 | `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable and seen receipts |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
 | `FAILED_INGEST_RETRY_INTERVAL_SECONDS` | `300` | How often failed post-acknowledgement workout jobs are retried; accepted range 30–86,400 seconds |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | Server-clock window for complete phone evidence before neutral `1.00x` finalisation; accepted range 60–604,800 seconds |
+| `WORKOUT_XP_FINALIZATION_POLICY` | `energyEvidence` | Exact values `energyEvidence` or `immediateNeutral`. New workouts either await phone evidence/the existing deadline, or commit neutral 1× XP and their outcome immediately. Persisted policies and earlier pending deadlines never change on a mode switch. |
+| `IRONROAD_IMPORT_INTERVAL_SECONDS` | `300` | Completed-workout discovery through the durable ingest queue; 30–86,400 seconds, or `0` to disable. QA defaults to manual discovery. |
 | `IRONROAD_RECONCILE_INTERVAL_SECONDS` | `21600` | How often `WorkoutReconciliationService` pages `/v1/workouts/events` looking for edits and deletions the webhook missed; accepted range 300–604,800 seconds, or `0` to disable the service outright |
 | `PORT` | `8080` | Fly.io sets this |
 | `HOST` | `0.0.0.0` | Loopback would be unreachable from outside a container |
@@ -154,6 +162,29 @@ override only the webhook-secret check locally.
 `GET /health` reports liveness only, deliberately: a health check that also
 pinged Hevy would take the receiver out of rotation during a Hevy outage,
 which is the opposite of what should happen.
+
+The workout-only phone experience has **Stats, Workouts and Settings**, with
+one active refresh owner and scoped cached progress. The reviewed Fly config
+selects `immediateNeutral` and five-minute missed-workout discovery for the next
+deploy. It does not change the running server until that deploy. One recent
+workout may bootstrap a new connection; ordinary recovery then follows the
+persisted connection boundary. `GET /sync` distinguishes source contact,
+completed discovery and successful scoring from the phone's last refresh.
+
+`GET /body-mass` reads the current dated average; app-write-authenticated
+`POST /body-mass` saves a stable reading and its affected scoring projection in
+one transaction. Retry the identical ID and body after an unknown response.
+The preceding seven-day window falls back to the latest older reading, then
+configured mass. Dates use RFC3339 milliseconds. Manual phone entry is the first
+slice; HealthKit body-mass collection remains a later task.
+
+Schema-2 receipts separate the workout's raw XP from actual current Stats
+changes, including collateral skills. Only current level increases celebrate.
+An edit, deletion, weigh-in or explicit rescore that changes levels adds a
+neutral correction to the same inbox. Existing schema-1 receipt identity, copy
+and seen state remain intact. See the [integration work order](docs/superpowers/plans/2026-09-09-workout-slice-integration.md)
+for current build evidence and the [production runbook](docs/operations/production-runbook.md)
+for snapshot, migration and named-rescore steps.
 
 `GET /skills` returns all fifteen skills in fixed grid order, including
 untrained skills at level 1. It exposes personal training history and therefore
@@ -481,18 +512,16 @@ curl -X POST -H "Authorization: $APP_WRITE_API_KEY" \
 ### Clue scrolls
 
 A scored session may also drop a clue scroll (`it-quests`): a generated
-micro-challenge with no expiry (decision 20; the seven-day clock and the
-perished state below are as built and are being removed), drawn from one more
-unit roll after
+micro-challenge with no expiry (decision 20), drawn from one more unit roll after
 the session table's own, against the same unmodified `baseWorkoutXP` every
 other roll reads (uncommon: 10 % cap at 1,250 XP, **Assumption**). A win while
-the user already holds `ClueScrollRules.maximumActiveScrolls` (**3**,
-**Assumption**) unexpired, uncompleted scrolls is skipped and logged, so
+the user already holds `ClueScrollRules.maximumActiveScrolls` (**1**, decision 20)
+uncompleted scrolls is skipped and logged, so
 scrolls never pile up unread. One of four templates is drawn — `sets_on_skill`
 ("Log *n* scored sets for *Skill* in one sitting"), `untrained_skills` ("One
 sitting touching *k* skills you have not trained in the last 30 days"),
 `volume_on_skill` ("Move *v* kg for *Skill* in one sitting") and
-`sessions_in_window` ("Log *n* sessions before this scroll perishes") — each
+`sessions_since_issue` ("Log *n* sittings") — each
 judgeable from `workout_set`, `workout_set_xp` and `workout_log` alone; the
 spec's hike example needs HealthKit and cardio XP, neither of which exists
 yet, so it is out of scope. A template with no eligible parameters for the
@@ -503,27 +532,29 @@ retried ingest reproduces the identical scroll and `UNIQUE (user_id, source,
 source_ref)` makes a second write a no-op regardless.
 
 Under decision 20 one scroll is open at a time, no new scroll drops while one
-is live, and scrolls live in their own container.
+is live, and scrolls live in their own container outside the bag. Migration
+`v29-scroll-rules` preserves every existing scroll, including previously
+expired ones and accounts already holding more than one. Those accounts finish
+their saved scrolls before another can issue. The bag's intended 28-slot
+capacity is not currently enforced by server grants, drops or purchases.
 
 Every active scroll is judged against every later scored workout's trace, in
 the same transaction as that workout's own award, after `session_drop` is
-written. A workout at or before a scroll's `expiresAt` can complete it (a
-closed interval); after, never; a scroll can never be completed by the very
-workout that issued it. Completion pays **2** (**Assumption**) fragments of a
+written. Workouts predating issuance and the workout that issued the scroll
+cannot complete it. There is no upper time bound. Completion pays **2**
+(**Assumption**) fragments of a
 set chosen by the scroll's own stream, credited into `session_drop` for the
 completing workout — the same bundle the user already opens from that
 workout row, the spec's casket — summing into any fragment of the same set
 that workout also rolled from the ordinary session table.
 
-`GET /quests` (read key) lists every scroll: `active`, `completed` and
-`perished` (not completed, past expiry — a perished scroll is shown, never
-deleted), each `{id, template, conditionText, skill?, target, progress,
-issuedAt, expiresAt, daysRemaining, completedAt?, completedWorkoutID?,
-reward}`. `progress` for an active or perished scroll is computed live — the
-best session in `[issuedAt, min(now, expiresAt)]` — not merely whatever it
-was worth the last time a workout was judged against it. `completed` and
-`perished` are bounded at **50** entries, newest first; `active` is not,
-bounded already by the cap above. Nothing here pushes: a completed scroll
+`GET /quests` (read key) returns `active` and `completed`, each
+`{id, template, conditionText, skill?, skills?, target, progress, issuedAt,
+completedAt?, completedWorkoutID?, reward}`. Active progress is computed from
+the best session in `[issuedAt, now]`, or the session count for
+`sessions_since_issue`; the issuing workout is excluded. Completed progress
+stays at the earned target. `completed` is bounded at **50** entries, newest
+first; `active` retains every incomplete legacy scroll. Nothing here pushes: a completed scroll
 reaching the phone as a level-up-style notification needs a new version of
 the versioned, immutable workout outcome content, not a change here.
 
@@ -697,6 +728,40 @@ and resets Atrophy's grace, with no separate code path. It carries no set
 trace, so it does not move Move Points, and it writes no Energy debit or
 outcome, so no push follows it.
 
+**Cardio from Apple Health (`pr-cardio`).** The phone is the first client of
+this route. `HealthKitWorkoutClient` reads workouts recorded in Health
+through an anchored query from the moment the connection is enabled (a
+fortnight back, mirroring decision 7's window — assumption A5), and for each
+one fetches its heart-rate samples with a predicate bounded strictly by that
+workout's start and end. The bands' denominator (`pr-cardio-maximum-heart-rate`)
+is the highest rate *held* for thirty seconds inside any workout recorded in
+the trailing year, read the same bounded way and never a single spike from
+anywhere in Health (the first live award read a band low for exactly that
+reason); the age formula is the fallback, and a figure set by hand under
+Settings › Workouts from Health takes precedence. The page shows the figure in
+use, its source, and the last award's minutes, points, median and minutes per
+band, so a session can be checked against what Fitness showed. Awards already
+recorded stand: there is no correction route for a derived award yet.
+`CardioWorkoutScoring` in
+`IronroadCore` turns the samples into time-in-band (each reading stands for
+the time until the next, capped at two minutes so a hole in the record is
+never paid), scores MyZone points at the scoring version's rate (50 a point
+under v2, decision 28, flat — cardio never takes `P`), splits endurance from
+conditioning on the duration-weighted median (walks and hikes are always
+endurance), and only when a workout has no heart-rate reading at all falls
+back to kilocalories against the server's seven-day body mass (decision 16:
+a fallback, never a second method, and such a session lands in endurance).
+The award id is `derived-<the workout's own Health UUID>`, so a re-read or a
+retry is a `duplicate`, never a second session; `occurredAt` is the
+workout's end. `CardioAwardStore` keeps one protected document per server
+scope with the exact request bytes in an outbox, submits them with the
+app-write key, and treats a `409` as history winning. Raw samples are held
+in memory only while a workout is scored. Strength workouts recorded on the
+Watch are deliberately not scored here — Hevy already scores that session —
+and yoga, mobility and cool-downs wait for `pr-flex-prayer`. The modality
+map that also feeds muscle groups is `pr-cardio-attribution`, not yet
+built.
+
 ### Completed workout outcomes and notifications
 
 Completed Hevy workouts now produce a server-authoritative outcome only after
@@ -856,10 +921,12 @@ webhook idempotency and the rolling e1RM state needed during ingest. Store
 protocols remain in `IronroadServer` and GRDB stays isolated in
 `IronroadPersistence`, keeping a later CloudKit move contained.
 
-**Bodyweight loads use configured body mass.** Plain bodyweight movements use
-`BODY_MASS_KG`, weighted variants add logged weight, and assisted variants
-subtract assistance. Non-positive results and unfamiliar exercise types are
-reported but never guessed at, because a bad append is permanent.
+**Bodyweight loads use dated body mass.** Plain bodyweight movements use the
+resolved historical mass, weighted variants add logged weight, and assisted
+variants subtract assistance. Scoring v2 also applies the square root of
+e1RM/body mass to lifting XP. The stamped formula and historical inputs drive
+replay; non-positive loads, missing adaptation and unfamiliar exercise types
+are reported rather than guessed.
 The live Hevy strings are `bodyweight_weighted` and `bodyweight_assisted`;
 the reversed spellings are deliberately not accepted.
 

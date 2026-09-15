@@ -22,14 +22,18 @@ This file is the authority on **mechanics, formulas and constants**. The Claude
 Design bundle in `design/` is the authority on **appearance**. Where they
 disagree, the spec wins on behaviour and the design wins on appearance.
 
-The grill decisions record is binding and wins over every passage below it
-names as superseded, until that passage is corrected. Four product design
-documents extend this spec besides it and, where they contradict it,
-supersede it. Each says so explicitly and records what it changed and why:
+The grill decisions record is binding except where a later accepted amendment
+explicitly supersedes a named decision. The product records below extend this
+spec and declare their own scope and status. Proposed records do not become
+binding merely by appearing in this table:
 
 | Document | Extends |
 |---|---|
 | `docs/product/2026-09-08-intent-only-combat.md` | **Binding.** Amends decision 36: no predicted enemy damage, actual splats after resolution, true Max Hit in the bestiary; no RNG or balance change. |
+| `docs/product/2026-09-10-kinetics-forging.md` | Accepted next-version rate: **4,000 eligible workout XP per Kinetic**, pooled across skills, skill XP retained and remainder carried forward. Fixed over progression; earning and forging join the tighter workout loop. Supersedes illustrative forge rates and older conversion proposals for this design; runtime implementation remains pending. |
+| `docs/product/2026-09-10-equipment-led-progression-and-loot.md` | Accepted next-version direction: lower early XP, substantial equipment-led growth, real random workout loot with gear feedback, skill equip requirements, no guaranteed pets/upgrades, and later fight/boss loot. Explicitly supersedes the conflicting portions of decisions 27/32 and the small-boost/pre-gear-only/guaranteed-drop passages. Numerical tuning and runtime changes are not shipped; registered v1/v2 and existing progress are preserved. |
+| `docs/product/2026-09-10-personal-record-xp-bonus.md` | Requested personal-best XP bump, supported Hevy API investigation and proposed detection/bonus work. Public API has no documented PR marker; local computation needs an independent history baseline. Amount, metric contract and implementation remain open. |
+| `docs/product/2026-09-08-workout-only-first-slice.md` | Incremental workout loop in the existing app: immediate neutral Energy when explicitly selected, shared Stats/history, independent Watch use, preserved progress and historical policy; lifting S1/S2 still gates release. Supersedes only the Energy latency and broader ship-order requirements for this slice. |
 | `docs/product/2026-09-06-grill-session-decisions.md` | Thirty-seven decisions from the three 6 September grill sessions. **Binding**; wins over every passage below it names as superseded, until that passage is corrected. |
 | `docs/product/2026-09-02-energy-and-sleep-recovery.md` | The Energy resource, sleep restoration, and the pre-workout multiplier applied to completed-workout XP. Approved and implemented. |
 | `docs/product/2026-09-02-world-map-and-journey-progression.md` | The world map, Move Points, bosses, death, combat statistics and skill-gated shortcuts. **Proposed, not binding.** |
@@ -73,6 +77,10 @@ Anything beyond level 99 is out of scope. Skills cap there and stay there.
 
 ## Lifting XP
 
+> The formulas below are the unchanged registered v2 behavior. The
+> [equipment-led progression amendment](docs/product/2026-09-10-equipment-led-progression-and-loot.md)
+> defines the next calibration task; it does not rewrite historical awards.
+
 Estimated 1RM per exercise, Epley:
 
 ```
@@ -107,9 +115,10 @@ readings (decision 35).
 the curve: enough help at level 95 means far too much at level 50, and enough at
 level 50 leaves the late game a wall. A quadratic is nearly flat early and rises
 steeply late, which is where the problem is. The coefficient is 9, not 4
-(decision 27); see *Level-scaled set XP* below for the arc it produces: a
-five-day lifter reaches 80 at 1.1 years, 90 at 2.5, 95 at 3.6 and 99 at 5.0.
-The coefficient is the constant to tune; the shape is not.
+(decision 27). Its historical pacing estimates were 80 at 1.1 years, 90 at 2.5,
+95 at 3.6 and 99 at 5.0 for a five-day lifter. On September 9, Ollie
+[accepted the current formula and deferred pacing calibration](docs/operations/2026-09-09-xp-calibration-deferred.md).
+Those estimates are not slice acceptance targets; the formula above is unchanged.
 
 `P` is evaluated against the level at that moment, under the scoring version
 stamped on the workout; a replay reproduces it exactly (see *Architecture*).
@@ -122,6 +131,16 @@ level 92 still lands 57% of the way to 99. The late game is still the hard part.
 **Drop sets** score normally on their actual load. They're hard; the formula shouldn't punish the lighter weight.
 
 **Failure sets** get a 1.15× multiplier.
+
+**Timed holds** (Hevy `duration` templates whose muscle groups map: plank, side
+and reverse plank, hollow rock, L-sit, dead hang, wall sit) score as bodyweight
+sets from scoring version 3: the load is body mass and the repetitions are the
+hold's seconds divided by three, so the rolling best, intensity, warm-up cap,
+failure multiplier, `P` and `S` all apply unchanged. A 41-second plank pays
+about what 14 push-ups pay. Distance, step and floor work logged in Hevy is
+never lifting XP; it is cardio's, from Health. Versions 1 and 2 skip holds, so
+their stamped workouts replay as before
+([design](docs/superpowers/specs/2026-09-14-timed-holds-design.md)).
 
 Session XP for a muscle group is the sum of its attributed set XP.
 
@@ -385,7 +404,7 @@ three-times-a-week specialist's 2.3 years to 99 (*Level-scaled set XP*,
 below). It was round one's own original table, modelling that specialist
 case and presenting it as the general arc, that understated the real
 five-day-lifter timeline by roughly a factor of five; recomputing it
-correctly is what produced this dead arc, which decision 27 then corrects to
+correctly is what produced this dead arc, which decision 27 then estimated at
 1.1, 2.5 and 5.0 years. The base constant and `P`'s coefficient were
 recalibrated for exactly this reason.
 
@@ -397,7 +416,9 @@ scaling would have bought weeks against years.
 
 ### Level-scaled set XP
 
-**Binding.** `k` remains open to calibration; the mechanism does not.
+**Binding.** Retain the current formula for this slice. Pacing calibration is
+deferred by the [September 9 owner decision](docs/operations/2026-09-09-xp-calibration-deferred.md);
+later tuning must follow the scoring-version contract.
 
 Apply one multiplier to set XP, scaled by the level of the skill receiving it:
 
@@ -411,7 +432,8 @@ setXP = reps × 250 × I^2.5 × P × S
 is evaluated against the level at that moment, under the scoring version
 stamped on the workout; a replay reproduces it exactly (see *Architecture*).
 
-For a five-day lifter hitting each muscle 1.4 times a week:
+Historical decision-27 estimates for a five-day lifter hitting each muscle
+1.4 times a week, retained for comparison rather than as current release targets:
 
 | Level | Years |
 |---:|---:|
@@ -420,7 +442,9 @@ For a five-day lifter hitting each muscle 1.4 times a week:
 | 95 | 3.6 |
 | 99 | 5.0 |
 
-A specialist training one muscle three times a week reaches 99 in 2.3 years.
+The historical specialist estimate was 99 in 2.3 years at three sessions per
+week. The linked September 9 decision records the actual current-formula fixture
+outputs and the earlier failed estimate; it does not claim these estimates were met.
 
 **Why quadratic and not linear.** A linear `P` cannot serve both ends of the
 curve. Tuned to fix the late game it inflates the early game; tuned for the
@@ -610,6 +634,11 @@ which is the drop table's decision rather than this one's.
 
 ### Permanent boosts stay small
 
+> **Future-design restriction superseded on 2026-09-10.** The
+> [equipment-led amendment](docs/product/2026-09-10-equipment-led-progression-and-loot.md)
+> makes substantial permanent equipment progression part of the next version.
+> The Barbell description below remains a record of shipped behavior.
+
 Permanent, always-on XP boosts remain the *minor* case. The shipped Ironbound
 Barbell grants **+5% Chest XP** on barbell chest exercises while equipped,
 applied to the immutable per-set trace before the Energy multiplier so every
@@ -628,6 +657,12 @@ than progression.
 No consecutive-day streaks. A streak mechanic is an anti-rest-day mechanic, and it contradicts the decay design, which already handles "keep showing up" properly.
 
 ## Drops
+
+> **Next-version amendment, 2026-09-10:** equipment may improve subsequent
+> workout loot odds; pet and Whetstone guarantee constructions are superseded.
+> The [new mechanics record](docs/product/2026-09-10-equipment-led-progression-and-loot.md)
+> names the exact changes and open calibration decisions. The rules below
+> remain the historical/live implementation until a versioned replacement ships.
 
 Every logged session rolls a loot table. The roll's quality scales with session XP, which is the mechanic that makes the whole thing safe: a junk session rolls a junk table, so there's no way to farm drops by logging fifteen trivial workouts a day. Under decision 27 every real session clears the 1,250 XP cap, so the odds are effectively flat; re-basing the cap is open.
 
@@ -649,6 +684,8 @@ drop chance, other Chest implements, custom exercises or other skills.
 **Preservation potion** (uncommon). Pauses decay on one skill for 3 days. Insurance against a holiday, and the drop you'll be glad of in December.
 
 **Clue scroll** (uncommon). A generated micro-challenge with no expiry (decision 20) — "three sets above 85% on any horizontal push", "a hike with 400 m of ascent", "a session touching four muscle groups you haven't trained this month". Reward is cosmetic. One scroll is open at a time, and no new scroll drops while one is live. This is the quest system, but earned rather than prescribed, so the app never nags.
+
+**Random events** (designed 2026-09-14, not shipped). Old-school RuneScape's random events, as visitors: a stranger themed on one skill or a small group of them arrives on its own, roughly every three weeks, sets one challenge whose target is read from your *current* level in that skill, is judged from what you then actually do, and pays a graded lamp with a chance of its own cosmetic. Six visitors: the Floating Llama (Prayer, one long sitting), the Roadwarden (Endurance, a distance or 5 km inside a time), the Stoker (Conditioning), the Quarryman (a lifting group's volume or efforts), the Ironbelly (Core efforts or holds) and the Willow (Flexibility). A level-50 challenge suits a level-50 player and walls a level-20 one; that is the point, since the lamp it guards pays a share of the next level. One live at a time, on its own count; it leaves silently after fourteen days. Every figure is an assumption in [the amendment](docs/product/2026-09-14-random-events.md), which is binding on the shape; the ladders, cadence, departure and names are Ollie's to move. The pure rules live in `IronroadCore` (`RandomEvents.swift`); the server path, on-device Health judging and the phone card are separate roadmap nodes.
 
 **Skill pet** (ultra rare). One per skill, fifteen total. Rather than a flat rate — which is what makes RuneScape's pets broken, since someone can hit 200m XP and never see one — the chance rises with progress and reaches certainty at 99.
 
@@ -718,7 +755,7 @@ Nothing interlocks. Every item is independently applicable, and if you want to s
 
 Two consequences of that principle:
 
-- **No per-item hold caps.** Nothing caps how many lamps or potions you may hold; the bag's 28 slots are the only limit, and lamps stack.
+- **No per-item hold caps.** Nothing caps how many lamps or potions you may hold. The intended bag limit is 28 slots and lamps stack; the current server does not enforce capacity on grants, drops or purchases. A clue scroll is a bag item and takes one slot (Ollie, 2026-09-14; [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)).
 - **No expiry on resources.** A lamp that expires can't be saved for the right moment. Clue scrolls have no expiry either (decision 20).
 
 The freedom is close to free, because the two mechanics that need honest numbers — the pet curve and the neglect bonus — both read earned XP, which lamps and potions never touch.
@@ -753,13 +790,13 @@ Drops are opened, not revealed. A session's drop sits unopened on its row until 
 
 **Bag.** 28 slots, like OSRS. Everything you hold lives here: lamps, potions, cosmetic fragments. Lamps stack rather than taking a slot each. Items are used from the bag and nowhere else — spending a lamp means opening the bag, tapping it, and choosing a skill, rather than triggering it from the skill detail screen.
 
-A full bag blocks new drops. You drop something to make room, as in OSRS — nothing is held in escrow.
+The intended capacity rule is that a full bag blocks new drops and something must be dropped to make room, with nothing held in escrow. This capacity check is not implemented yet; the current server accepts grants, drops and purchases without a bag-capacity limit. A clue scroll is an item in the bag like any other and takes one slot; tapping it opens the clue on screen (Ollie, 2026-09-14, as in OSRS).
 
 **Decided (decision 3):** lamps never merge. A stack is distinct lamps applied one at a time; a batch-spend control applies several sequentially under one confirmation.
 
 Tabbed alongside the bag: pets, collection log, quests.
 
-**Quests tab.** Where clue scrolls live, so they never occupy a bag slot. The one open scroll shows its condition and countable progress; scrolls live in their own container, never in the bag; there is no expiry and no perished state (decision 20). Completion is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open.
+**Quests tab.** The random-event visitor's notice board (see *Random events* under *Drops*), and nothing else. The clue scroll lives in the bag and opens from there (Ollie, 2026-09-14, [amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)); decision 20's no-expiry and one-open-at-a-time rules stand, its container clause is withdrawn. Completion of a scroll or a visit is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open.
 
 **Pets tab.** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
 
@@ -772,6 +809,11 @@ Tabbed alongside the bag: pets, collection log, quests.
 **iPhone widget.** Medium size: 6-tile subset — total level plus the five lowest skills.
 
 **Watch complication.** Customisable — pick which skill it shows, or total level, or lowest skill. Not fixed to lowest, which would flicker between skills week to week as you train them. During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, provisional, silent (decision 25).
+
+**September 13 first release:** Ollie requested independently selectable **Fitness**,
+**Energy** and **Kinetics** complications. Their current facts, supported slots,
+refresh and setup contract is in [the complication amendment](docs/product/2026-09-13-watch-complications.md).
+The selected-skill/total-level/lowest-skill picker above remains a later extension.
 
 ## Build order
 
@@ -836,7 +878,7 @@ raw Health data on-device, and submit an idempotent derived award to the server.
 >
 > **Screen 4b — Collection Log.** The RuneScape collection log reimagined for training. Left rail or top segmented control of muscle-group categories, each showing a filled/total count (e.g. "Back 23/61"). Main area is a grid of exercise slots: filled entries show the exercise name and a small tier indicator (1 / 10 / 100 sessions); unfilled entries are greyed placeholders. Include an overall completion percentage. One entry shown in detail: sessions logged, best estimated 1RM, lifetime volume, date first logged. Also show a small strength-standards strip with earned and unearned badges (bodyweight bench, 1.5× squat, 2× deadlift). Filter control: all / obtained / missing.
 >
-> **Screen 4c — Pets, Quests, Diaries.** Three sibling tabs. Pets: a fifteen-slot grid where each obtained pet is an illustrated creature presented like a Pokémon card — art inside a decorative border, with the skill it belongs to named; unobtained slots are silhouettes. Design two example creatures fully. Quests: a list of active clue scrolls with condition, days remaining and countable progress, plus one shown as perished. Diaries: seven domains with four tiers each, all tiers visible and unlocked, tasks ticking automatically.
+> **Screen 4c — Pets, Quests, Diaries.** Three sibling tabs. Pets: a fifteen-slot grid where each obtained pet is an illustrated creature presented like a Pokémon card — art inside a decorative border, with the skill it belongs to named; unobtained slots are silhouettes. Design two example creatures fully. Quests: the one open clue scroll with its condition and countable progress, plus a completed scroll and its casket. There is no expiry or perished state. Diaries: seven domains with four tiers each, all tiers visible and unlocked, tasks ticking automatically.
 >
 > **Screen 5 — Widgets and notifications.** An iPhone medium widget (total level + five lowest skills) and a watchOS circular complication showing a single skill icon and level, with a picker for which skill it tracks. Also design the level-up moment in three places: the push notification on the lock screen, the banner if the app is open, and the in-app level-up card shown next time you open the app.
 >

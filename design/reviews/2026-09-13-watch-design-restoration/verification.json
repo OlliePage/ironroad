@@ -1,0 +1,68 @@
+{
+  "date": "2026-09-13",
+  "integrationCommit": "c71efd1",
+  "sourceSHA256": {
+    "Apps/watchOS/IronroadWatchApp.swift": "1dc56dfc9355668c95a07e1b07642815d31d70705f3d0a1bcb70747cd239263e",
+    "Apps/watchOS/WatchSkillGridScreen.swift": "d22e106758e781481926f62c5609c2ba12d8d361edbb9aed8e2648b1b7ac9545",
+    "Apps/watchOS/WatchWorkoutDashboard.swift": "119af8a13ef3c2113cf0f2443ad742b61dbe0bf333f4a1f5329c9f46d8ce71d0",
+    "Apps/watchOS/WatchHoneycombLauncher.swift": "e4ec4ea9ab162ea28ca4313505594bc97e688fb857845fb5fa793ab8f0bec595"
+  },
+  "swift": {
+    "tests": 2099,
+    "suites": 241,
+    "result": "passed",
+    "log": "/tmp/ironroad-watch-design-restoration-final-swift.log"
+  },
+  "release": {
+    "scheme": "Ironroad",
+    "platform": "iOS Simulator, including embedded Watch and notification extensions",
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "result": "passed",
+    "log": "/tmp/ironroad-watch-design-restoration-final-release.log"
+  },
+  "browser": {
+    "screens": 16,
+    "stateCases": 112,
+    "pageErrors": 0,
+    "record": "browser-check.json"
+  },
+  "artwork": {
+    "sourceHashesMatched": 3,
+    "nativeExportHashesMatched": 9,
+    "heartExportRelocation": "Apps/Shared/SkillAssets.xcassets/WatchHitPoints.imageset"
+  },
+  "limits": [
+    "Native captures inject isolated DEBUG read fixtures; they are not live account data.",
+    "Physical gesture, VoiceOver and phone-away checks remain separate."
+  ],
+  "nativeWatch": {
+    "tests": 77,
+    "suites": 7,
+    "result": "passed",
+    "log": "/tmp/ironroad-watch-design-restoration-verified-tests.log",
+    "resultBundle": "/tmp/ironroad-watch-design-restoration-verified-tests.xcresult"
+  },
+  "projectGeneration": {
+    "result": "passed",
+    "controls": 5
+  },
+  "localDocumentLinks": {
+    "checked": 83,
+    "missing": 0
+  },
+  "nativeCaptures": {
+    "count": 8,
+    "sizes": [
+      "40mm",
+      "46mm"
+    ],
+    "inputTextSizes": [
+      "system default",
+      "xxxLarge"
+    ],
+    "visualReview": "Both launcher sizes retain hexagons and a compact resource island. Both larger-text Skills headers display the full total level."
+  }
+}

@@ -1,6 +1,6 @@
 # Approved visual standard
 
-Version 1.0.0 · 2026-09-08 · USER decisions AD-016, AD-018 and AD-019.
+Version 1.0.0 · 2026-09-08 · USER decisions AD-025, AD-027 and AD-028.
 
 This is the appearance and live-presentation amendment to the character,
 world and art-pipeline contracts. Read it before changing a character, map,

@@ -192,6 +192,14 @@ public struct SQLiteFightStore: FightStore, Sendable {
         }
     }
 
+    public func hasOpenFight(for user: UserID) async throws -> Bool? {
+        try await database.writer.read { db in
+            try Bool.fetchOne(db,
+                sql: "SELECT EXISTS(SELECT 1 FROM fight WHERE user_id = ? AND submitted_at IS NULL)",
+                arguments: [user.rawValue])
+        }
+    }
+
     public func records(for user: UserID) async throws -> [SpeciesRecordCounts] {
         try await database.writer.read { db in
             let rows = try Row.fetchAll(

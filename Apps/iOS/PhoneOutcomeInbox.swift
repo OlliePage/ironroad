@@ -5,6 +5,8 @@ protocol PhoneWorkoutOutcomeAPI: Sendable {
     func unseenOutcomes(limit: Int) async throws -> WorkoutOutcomeListPayload
     func outcome(eventID: String) async throws -> WorkoutOutcomePayload
     func markSeen(eventID: String) async throws -> WorkoutOutcomePayload
+    func inboxItem(eventID: String) async throws -> ProgressionInboxItem
+    func markItemSeen(eventID: String) async throws -> ProgressionInboxItem
     func notificationPreferences() async throws -> NotificationPreferencesPayload
     func replaceNotificationPreferences(
         _ preferences: NotificationPreferenceSet,
@@ -26,6 +28,16 @@ protocol PhoneWorkoutOutcomeAPI: Sendable {
     ) async throws -> DevicePushDisableResult
 }
 
+extension PhoneWorkoutOutcomeAPI {
+    func inboxItem(eventID: String) async throws -> ProgressionInboxItem {
+        .outcome(try await outcome(eventID: eventID))
+    }
+
+    func markItemSeen(eventID: String) async throws -> ProgressionInboxItem {
+        .outcome(try await markSeen(eventID: eventID))
+    }
+}
+
 extension WorkoutOutcomeClient: PhoneWorkoutOutcomeAPI {}
 
 enum PhoneOutcomeLaunchRule: Sendable, Equatable {
@@ -37,26 +49,60 @@ enum PhoneOutcomeLaunchRule: Sendable, Equatable {
 
 enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
     case canonical(WorkoutOutcomePayload)
+    case correction(CorrectionOutcomePayload)
     case connectionRequired(eventID: String, envelope: CachedNotificationEnvelope?)
     case unavailable(eventID: String, envelope: CachedNotificationEnvelope?)
 
     var id: String {
         switch self {
         case .canonical(let outcome): outcome.id
+        case .correction(let correction): correction.id
         case .connectionRequired(let eventID, _), .unavailable(let eventID, _):
             eventID
+        }
+    }
+
+    var item: ProgressionInboxItem? {
+        switch self {
+        case .canonical(let outcome): .outcome(outcome)
+        case .correction(let correction): .correction(correction)
+        case .connectionRequired, .unavailable: nil
+        }
+    }
+
+    init(item: ProgressionInboxItem) {
+        switch item {
+        case .outcome(let outcome): self = .canonical(outcome)
+        case .correction(let correction): self = .correction(correction)
         }
     }
 }
 
 enum PhoneOutcomeBannerContent: Identifiable, Sendable, Equatable {
     case canonical(WorkoutOutcomePayload)
+    case correction(CorrectionOutcomePayload)
     case connectionRequired(eventID: String, envelope: CachedNotificationEnvelope)
 
     var id: String {
         switch self {
         case .canonical(let outcome): outcome.id
+        case .correction(let correction): correction.id
         case .connectionRequired(let eventID, _): eventID
+        }
+    }
+
+    var item: ProgressionInboxItem? {
+        switch self {
+        case .canonical(let outcome): .outcome(outcome)
+        case .correction(let correction): .correction(correction)
+        case .connectionRequired: nil
+        }
+    }
+
+    init(item: ProgressionInboxItem) {
+        switch item {
+        case .outcome(let outcome): self = .canonical(outcome)
+        case .correction(let correction): self = .correction(correction)
         }
     }
 }
@@ -66,36 +112,227 @@ enum PhoneOutcomeDeliveryOrigin: Sendable, Equatable {
     case response
 }
 
+struct PhoneOutcomeConnectionIdentity: Sendable, Equatable {
+    let readScope: String
+    let configurationVersion: Int
+
+    static let isolated = Self(readScope: "isolated", configurationVersion: 0)
+
+    @MainActor
+    static func current(_ settings: ConnectionSettings, version: Int? = nil) -> Self {
+        Self(
+            readScope: RecoveryEnergyScopeIdentity.make(
+                baseURL: settings.configuration?.url,
+                readKey: settings.configuration?.key ?? ""
+            ),
+            configurationVersion: version ?? settings.configurationVersion
+        )
+    }
+}
+
+struct PhoneOutcomePresentationIdentity: Sendable, Equatable, Hashable {
+    let readScope: String
+    let configurationVersion: Int
+    let generation: Int
+}
+
+struct PhoneRenderedOutcome: Sendable {
+    let item: ProgressionInboxItem
+    let identity: PhoneOutcomePresentationIdentity
+
+    init(item: ProgressionInboxItem, identity: PhoneOutcomePresentationIdentity) {
+        self.item = item
+        self.identity = identity
+    }
+
+    init(outcome: WorkoutOutcomePayload, identity: PhoneOutcomePresentationIdentity) {
+        self.init(item: .outcome(outcome), identity: identity)
+    }
+}
+
+/// Cancellation can arrive off the main actor. Joining a later live request and
+/// cancelling its original caller's operation must be one locked decision.
+private final class PhoneOutcomeRequestCancellation: @unchecked Sendable {
+    private let lock = NSLock()
+    private var hasJoinedCaller = false
+
+    func join(to task: Task<Void, Never>) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !task.isCancelled else { return false }
+        hasJoinedCaller = true
+        return true
+    }
+
+    func cancelUnlessJoined(_ task: Task<Void, Never>) {
+        lock.lock()
+        defer { lock.unlock() }
+        if !hasJoinedCaller { task.cancel() }
+    }
+}
+
 @MainActor
 final class PhoneOutcomeInbox: ObservableObject {
     typealias ClientProvider = @MainActor () -> (any PhoneWorkoutOutcomeAPI)?
+    typealias IdentityProvider = @MainActor () -> PhoneOutcomeConnectionIdentity
 
-    @Published private(set) var outcomes: [WorkoutOutcomePayload] = []
+    @Published private(set) var notificationHistory = PhoneNotificationArchive.Document()
+    @Published private(set) var notificationHistoryError: String?
+    @Published private(set) var canUndoClear = false
+    private var notificationHistoryLoaded = false
+    private let notificationArchive: PhoneNotificationArchive
+    private var clearedSnapshot: PhoneNotificationArchive.Document?
+    var notifications: [ProgressionInboxItem] { notificationHistory.entries }
+    var unreadNotificationCount: Int {
+        notifications.filter { !notificationHistory.readIDs.contains($0.id) }.count
+    }
+
+    @Published private(set) var items: [ProgressionInboxItem] = []
+    var outcomes: [WorkoutOutcomePayload] { items.compactMap(\.workoutOutcome) }
     @Published private(set) var unseenCount = 0
     @Published private(set) var hasMore = false
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var receiptSyncMessage: String?
+    @Published private(set) var canonicalRevision = 0
+    @Published private(set) var pendingForgeIDs: Set<String> = []
     @Published private(set) var launchRule: PhoneOutcomeLaunchRule = .none
-    @Published var presentedDetail: PhoneOutcomeDetail?
-    @Published var banner: PhoneOutcomeBannerContent?
-    @Published var isShowingInbox = false
+    @Published var presentedDetail: PhoneOutcomeDetail? {
+        didSet {
+            guard !isResetting else { return }
+            if presentedDetail != nil { suspendBanner() } else { advanceBanner() }
+        }
+    }
+    @Published private(set) var banner: PhoneOutcomeBannerContent?
+    @Published var isShowingInbox = false {
+        didSet {
+            guard !isResetting else { return }
+            if isShowingInbox { suspendBanner() } else { advanceBanner() }
+        }
+    }
 
+    var presentationIdentity: PhoneOutcomePresentationIdentity {
+        .init(readScope: activeIdentity.readScope,
+              configurationVersion: activeIdentity.configurationVersion,
+              generation: operationGeneration)
+    }
+
+    private struct Fetch {
+        let token: Int
+        var opensDetail: Bool
+        let task: Task<Void, Never>
+        let cancellation: PhoneOutcomeRequestCancellation
+    }
+    private struct Refresh {
+        let token: Int
+        let task: Task<Void, Never>
+        let cancellation: PhoneOutcomeRequestCancellation
+    }
     private var clientProvider: ClientProvider
+    private var identityProvider: IdentityProvider
+    private var activeIdentity: PhoneOutcomeConnectionIdentity
+    private var operationGeneration = 0
+    private var nextRequestID = 0
+    private var activeRefresh: Refresh?
+    private var refreshQueued = false
+    private var launchEvaluationRequested = false
+    private var launchBacklog = false
+    private var isResetting = false
     private let envelopeStore: CachedNotificationEnvelopeStore
-    private var inFlightEventIDs: Set<String> = []
-    private var foregroundEventIDs: Set<String> = []
-    private var receiptEventIDs: Set<String> = []
+    private let receiptPersistence: any PhoneOutcomeReceiptPersisting
+    private var receiptsLoaded = false
+    private var pendingReceiptIDs: Set<String> = []
+    private var pendingByScope: [String: Set<String>] = [:]
+    private var renderedEventIDs: Set<String> = []
+    private var receiptRequests: [String: Int] = [:]
+    private var fetches: [String: Fetch] = [:]
+    private var canonicalByID: [String: ProgressionInboxItem] = [:]
+    private var queuedBanners: [PhoneOutcomeBannerContent] = []
+    private var lastPage: WorkoutOutcomeListPayload?
 
     init(
         clientProvider: @escaping ClientProvider = { nil },
-        envelopeStore: CachedNotificationEnvelopeStore = .init()
+        identityProvider: @escaping IdentityProvider = { .isolated },
+        envelopeStore: CachedNotificationEnvelopeStore = .init(),
+        receiptPersistence: any PhoneOutcomeReceiptPersisting = MemoryPhoneOutcomeReceiptPersistence(),
+        notificationArchive: PhoneNotificationArchive = .init()
     ) {
         self.clientProvider = clientProvider
+        self.identityProvider = identityProvider
+        activeIdentity = identityProvider()
         self.envelopeStore = envelopeStore
+        self.receiptPersistence = receiptPersistence
+        self.notificationArchive = notificationArchive
+        loadNotificationHistory()
+        _ = loadReceipts()
     }
 
-    func configure(clientProvider: @escaping ClientProvider) {
+    func configure(
+        clientProvider: @escaping ClientProvider,
+        identityProvider: @escaping IdentityProvider = { .isolated }
+    ) {
         self.clientProvider = clientProvider
+        self.identityProvider = identityProvider
+        invalidate(connection: identityProvider())
+    }
+
+    func connectionDidChange(_ identity: PhoneOutcomeConnectionIdentity) {
+        guard identity != activeIdentity else { return }
+        invalidate(connection: identity)
+    }
+
+    private func invalidate(connection: PhoneOutcomeConnectionIdentity) {
+        isResetting = true
+        defer { isResetting = false }
+        pendingByScope[activeIdentity.readScope] = pendingReceiptIDs
+        let scopeChanged = connection.readScope != activeIdentity.readScope
+        operationGeneration &+= 1
+        activeIdentity = connection
+        loadNotificationHistory()
+        pendingReceiptIDs = pendingByScope[connection.readScope] ?? []
+        if scopeChanged {
+            renderedEventIDs = pendingReceiptIDs
+            canonicalByID = [:]
+            pendingForgeIDs = []
+        }
+        receiptsLoaded = false
+        receiptSyncMessage = nil
+        _ = loadReceipts()
+        items = []
+        lastPage = nil
+        unseenCount = 0
+        hasMore = false
+        isLoading = false
+        errorMessage = nil
+        launchRule = .none
+        launchEvaluationRequested = true
+        launchBacklog = false
+        presentedDetail = nil
+        banner = nil
+        isShowingInbox = false
+        queuedBanners = []
+        activeRefresh?.task.cancel()
+        activeRefresh = nil
+        refreshQueued = false
+        for fetch in fetches.values { fetch.task.cancel() }
+        fetches = [:]
+        receiptRequests = [:]
+        envelopeStore.removeAll()
+    }
+
+    private func operationIdentity() -> PhoneOutcomePresentationIdentity {
+        connectionDidChange(identityProvider())
+        return presentationIdentity
+    }
+
+    private func isCurrent(_ identity: PhoneOutcomePresentationIdentity) -> Bool {
+        !Task.isCancelled && identity == presentationIdentity
+            && activeIdentity == identityProvider()
+    }
+
+    private func requestID() -> Int {
+        nextRequestID &+= 1
+        return nextRequestID
     }
 
     static func launchRule(for unseenCount: Int) -> PhoneOutcomeLaunchRule {
@@ -108,45 +345,291 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     func refresh(evaluateLaunchRule: Bool = false) async {
-        guard let client = clientProvider() else {
-            errorMessage = WorkoutOutcomeClientError.readNotConfigured.localizedDescription
-            isLoading = false
+        guard !Task.isCancelled else { return }
+        let identity = operationIdentity()
+        if !notificationHistoryLoaded { loadNotificationHistory() }
+        launchEvaluationRequested = launchEvaluationRequested || evaluateLaunchRule
+        if let activeRefresh, activeRefresh.cancellation.join(to: activeRefresh.task) {
+            refreshQueued = true
             return
         }
+        let request = requestID()
+        let cancellation = PhoneOutcomeRequestCancellation()
+        let operation = Task<Void, Never> { @MainActor [weak self] in
+            guard let self else { return }
+            await self.performRefresh(identity: identity, request: request)
+        }
+        activeRefresh = .init(token: request, task: operation, cancellation: cancellation)
         isLoading = true
-        defer { isLoading = false }
-        do {
-            let page = try await client.unseenOutcomes(limit: 20)
-            outcomes = page.outcomes.sorted {
+        await withTaskCancellationHandler {
+            await operation.value
+        } onCancel: {
+            cancellation.cancelUnlessJoined(operation)
+        }
+    }
+
+    private func performRefresh(identity: PhoneOutcomePresentationIdentity, request: Int) async {
+        defer {
+            if activeRefresh?.token == request {
+                activeRefresh = nil
+                isLoading = false
+            }
+        }
+        // One requested pass plus one coalesced follow-up. A moving feed or
+        // persistently failing receipt cannot hold a foreground refresh forever.
+        for _ in 0..<2 {
+            guard isCurrent(identity), activeRefresh?.token == request else { return }
+            refreshQueued = false
+            pendingReceiptIDs.formUnion(notificationHistory.pendingAcknowledgementIDs)
+            renderedEventIDs.formUnion(notificationHistory.readIDs)
+            renderedEventIDs.formUnion(notificationHistory.clearedIDs)
+            await retryReceipts(identity: identity)
+            guard isCurrent(identity), activeRefresh?.token == request else { return }
+            guard let client = clientProvider() else {
+                errorMessage = WorkoutOutcomeClientError.readNotConfigured.localizedDescription
+                return
+            }
+            do {
+                let page = try await client.unseenOutcomes(limit: 20)
+                guard isCurrent(identity), activeRefresh?.token == request else { return }
+                let evaluatesLaunch = launchEvaluationRequested
+                lastPage = page
+                for outcome in page.items {
+                    accept(outcome, automaticallyPresent: !evaluatesLaunch && !launchBacklog)
+                }
+                publishPage()
+                errorMessage = nil
+                if evaluatesLaunch { evaluateLaunch() }
+                if unseenCount == 0 { launchBacklog = false }
+            } catch {
+                guard isCurrent(identity), activeRefresh?.token == request else { return }
+                errorMessage = Self.message(for: error)
+            }
+            guard refreshQueued else { break }
+        }
+    }
+
+    private func publishPage() {
+        guard let page = lastPage else { return }
+        items = page.items
+            .map { canonicalByID[$0.id] ?? $0 }
+            .filter { !renderedEventIDs.contains($0.id) }
+            .sorted {
                 if $0.finalizedAt == $1.finalizedAt { return $0.id < $1.id }
                 return $0.finalizedAt < $1.finalizedAt
             }
-            unseenCount = page.unseenCount
-            hasMore = page.hasMore
-            errorMessage = nil
-            guard evaluateLaunchRule else { return }
-            launchRule = Self.launchRule(for: page.unseenCount)
-            if launchRule == .presentOnlyOutcome, let only = outcomes.first {
-                presentedDetail = .canonical(only)
-            } else if case .openInbox = launchRule {
-                isShowingInbox = true
-            }
-        } catch {
-            errorMessage = Self.message(for: error)
+        let suppressedInPage = page.items.count - items.count
+        unseenCount = max(items.count, page.unseenCount - suppressedInPage)
+        hasMore = page.hasMore
+        if case .waiting = launchRule {
+            launchRule = unseenCount > 0 ? .waiting(count: unseenCount) : .none
         }
+    }
+
+    private func evaluateLaunch() {
+        guard banner == nil, presentedDetail == nil, !isShowingInbox else { return }
+        launchEvaluationRequested = false
+        launchRule = Self.launchRule(for: unseenCount)
+        switch launchRule {
+        case .presentOnlyOutcome:
+            if let only = items.first { open(only) }
+        case .openInbox:
+            launchBacklog = true
+            isShowingInbox = true
+        case .none, .waiting: break
+        }
+    }
+
+    private func accept(_ outcome: ProgressionInboxItem, automaticallyPresent: Bool) {
+        let previous = canonicalByID[outcome.id]
+        // An earlier request can finish after the server upgrades this stable
+        // event ID. Its valid legacy receipt must not replace the newer facts.
+        if let previous {
+            guard Self.sameKind(previous, outcome) else { return }
+            if case .outcome(let old) = previous, case .outcome(let new) = outcome,
+               new.schemaVersion < old.schemaVersion { return }
+        }
+        let isNew = previous == nil
+        let updatesProgression = previous.map { Self.changedFacts($0, outcome) } ?? false
+        canonicalByID[outcome.id] = outcome
+        retainNotification(outcome)
+        if isNew || updatesProgression { canonicalRevision &+= 1 }
+        if isNew, outcome.seenAt == nil, (outcome.workoutOutcome?.kinetics?.eligibleUnits ?? 0) > 0 {
+            pendingForgeIDs.insert(outcome.id)
+        }
+        envelopeStore.discard(eventID: outcome.id)
+        if outcome.seenAt != nil { renderedEventIDs.insert(outcome.id) }
+        if let index = queuedBanners.firstIndex(where: { $0.id == outcome.id }) {
+            if case .connectionRequired = queuedBanners[index] {
+                queuedBanners[index] = .init(item: outcome)
+            } else if updatesProgression {
+                queuedBanners[index] = .init(item: outcome)
+            }
+        }
+        if case .connectionRequired = banner, banner?.id == outcome.id {
+            banner = .init(item: outcome)
+        } else if updatesProgression, banner?.id == outcome.id {
+            banner = .init(item: outcome)
+        }
+        if case .connectionRequired = presentedDetail, presentedDetail?.id == outcome.id {
+            presentedDetail = .init(item: outcome)
+        } else if updatesProgression, presentedDetail?.id == outcome.id {
+            presentedDetail = .init(item: outcome)
+        }
+        if isNew && automaticallyPresent && !notificationHistory.readIDs.contains(outcome.id)
+            && !notificationHistory.clearedIDs.contains(outcome.id) {
+            enqueue(.init(item: outcome))
+        }
+    }
+
+    private static func sameKind(_ lhs: ProgressionInboxItem, _ rhs: ProgressionInboxItem) -> Bool {
+        switch (lhs, rhs) {
+        case (.outcome, .outcome), (.correction, .correction): true
+        default: false
+        }
+    }
+
+    private static func changedFacts(_ lhs: ProgressionInboxItem, _ rhs: ProgressionInboxItem) -> Bool {
+        switch (lhs, rhs) {
+        case (.outcome(let old), .outcome(let new)):
+            old.schemaVersion != new.schemaVersion || old.progression != new.progression || old.kinetics != new.kinetics
+        case (.correction(let old), .correction(let new)):
+            old.cause != new.cause || old.sourceWorkoutID != new.sourceWorkoutID
+                || old.occurredAt != new.occurredAt || old.finalizedAt != new.finalizedAt
+                || old.skills != new.skills || old.presentation != new.presentation
+        default: true
+        }
+    }
+
+    func finishForge(_ eventID: String, identity: PhoneOutcomePresentationIdentity) {
+        guard isCurrent(identity) else { return }
+        pendingForgeIDs.remove(eventID)
     }
 
     func openOldest() {
-        guard let oldest = outcomes.first else {
-            isShowingInbox = true
-            return
-        }
-        presentedDetail = .canonical(oldest)
-        launchRule = .none
+        guard let oldest = items.first else { openInbox(); return }
+        open(oldest)
     }
 
     func open(_ outcome: WorkoutOutcomePayload) {
-        presentedDetail = .canonical(outcome)
+        open(.outcome(outcome))
+    }
+
+    /// Seen receipts remain in this canonical store after leaving the unseen
+    /// page. Refuse ambiguous or retired matches instead of guessing an ID.
+    func canonicalWorkout(
+        for workoutID: String,
+        connection: PhoneOutcomeConnectionIdentity
+    ) -> WorkoutOutcomePayload? {
+        guard connection == activeIdentity, activeIdentity == identityProvider() else { return nil }
+        let matches = canonicalByID.values.compactMap(\.workoutOutcome)
+            .filter { $0.workoutID == workoutID }
+        return matches.count == 1 ? matches[0] : nil
+    }
+
+    func open(_ outcome: WorkoutOutcomePayload, identity: PhoneOutcomePresentationIdentity) {
+        guard isCurrent(identity) else { return }
+        open(outcome)
+    }
+
+    func open(_ outcome: ProgressionInboxItem) {
+        guard canonicalByID[outcome.id] == outcome else { return }
+        launchRule = .none
+        queuedBanners.removeAll { $0.id == outcome.id }
+        presentedDetail = .init(item: outcome)
+    }
+
+    private func loadNotificationHistory() {
+        notificationHistory = .init()
+        clearedSnapshot = nil
+        canUndoClear = false
+        notificationHistoryLoaded = false
+        notificationHistoryError = nil
+        do {
+            notificationHistory = try notificationArchive.load(scope: activeIdentity.readScope)
+            notificationHistoryLoaded = true
+        }
+        catch { notificationHistoryError = "Notifications couldn't be loaded. Try again shortly." }
+    }
+
+    @discardableResult
+    private func saveNotificationHistory(_ next: PhoneNotificationArchive.Document) -> Bool {
+        guard notificationHistoryLoaded, activeIdentity == identityProvider() else { return false }
+        do {
+            try notificationArchive.save(next, scope: activeIdentity.readScope)
+            notificationHistory = next
+            notificationHistoryError = nil
+            return true
+        } catch {
+            notificationHistoryError = "Notifications couldn't be saved. Try again shortly."
+            return false
+        }
+    }
+
+    private func retainNotification(_ item: ProgressionInboxItem) {
+        guard !notificationHistory.clearedIDs.contains(item.id) else { return }
+        var next = notificationHistory
+        if let index = next.entries.firstIndex(where: { $0.id == item.id }) {
+            next.entries[index] = item
+        } else { next.entries.append(item) }
+        next.entries.sort {
+            $0.finalizedAt == $1.finalizedAt ? $0.id < $1.id : $0.finalizedAt > $1.finalizedAt
+        }
+        if next != notificationHistory { saveNotificationHistory(next) }
+    }
+
+    func markAllNotificationsRead() {
+        var next = notificationHistory
+        next.readIDs.formUnion(next.entries.map(\.id))
+        next.pendingAcknowledgementIDs.formUnion(next.entries.filter { $0.seenAt == nil }.map(\.id))
+        if saveNotificationHistory(next) { acknowledgeTrayActions() }
+    }
+
+    func clearNotifications() {
+        let previous = notificationHistory
+        var next = previous
+        next.clearedIDs.formUnion(next.entries.map(\.id))
+        next.pendingAcknowledgementIDs.formUnion(next.entries.filter { $0.seenAt == nil }.map(\.id))
+        next.entries = []
+        if saveNotificationHistory(next) {
+            clearedSnapshot = previous
+            canUndoClear = !previous.entries.isEmpty
+            acknowledgeTrayActions()
+        }
+    }
+
+    private func acknowledgeTrayActions() {
+        let ids = notificationHistory.readIDs.union(notificationHistory.clearedIDs)
+        queuedBanners.removeAll { ids.contains($0.id) }
+        if let banner, ids.contains(banner.id) { self.banner = nil }
+        renderedEventIDs.formUnion(ids)
+        launchRule = .none
+        publishPage()
+        // Explicit tray actions acknowledge delivery; the durable archive remains separate.
+        Task { await refresh() }
+    }
+
+    func undoClearNotifications() {
+        guard let previous = clearedSnapshot else { return }
+        var next = notificationHistory
+        let restoredIDs = Set(previous.entries.map(\.id))
+        next.clearedIDs.subtract(restoredIDs)
+        next.readIDs.formUnion(previous.readIDs)
+        next.entries.append(contentsOf: previous.entries.filter { old in
+            !next.entries.contains(where: { $0.id == old.id })
+        })
+        next.entries.sort { $0.finalizedAt > $1.finalizedAt }
+        if saveNotificationHistory(next) { clearedSnapshot = nil; canUndoClear = false }
+    }
+
+    func openNotification(_ item: ProgressionInboxItem) {
+        guard activeIdentity == identityProvider(), notifications.contains(where: { $0.id == item.id }) else { return }
+        var next = notificationHistory
+        next.readIDs.insert(item.id)
+        guard saveNotificationHistory(next) else { return }
+        // The tray retains a canonical receipt even after the delivery queue has drained.
+        canonicalByID[item.id] = canonicalByID[item.id] ?? item
+        open(canonicalByID[item.id] ?? item)
     }
 
     func openInbox() {
@@ -159,95 +642,245 @@ final class PhoneOutcomeInbox: ObservableObject {
         origin: PhoneOutcomeDeliveryOrigin,
         receivedAt: Date = Date()
     ) async {
+        guard !Task.isCancelled else { return }
+        let identity = operationIdentity()
         let metadata = PhoneNotificationMetadata.parse(userInfo)
-        if let envelope = PhoneNotificationMetadata.alertEnvelope(
-            from: userInfo,
-            receivedAt: receivedAt
-        ) {
+        if let envelope = PhoneNotificationMetadata.alertEnvelope(from: userInfo, receivedAt: receivedAt) {
             envelopeStore.capture(envelope)
         }
-        guard metadata.hasValidWorkoutOutcomeRoute,
-              let eventID = metadata.eventID else {
-            launchRule = .none
-            isShowingInbox = true
+        guard metadata.hasValidWorkoutOutcomeRoute, let eventID = metadata.eventID else {
+            openInbox()
             return
         }
-
-        if origin == .foreground,
-           foregroundEventIDs.contains(eventID) || inFlightEventIDs.contains(eventID) {
-            return
+        if var existing = fetches[eventID], !existing.task.isCancelled {
+            if origin == .foreground { return }
+            if existing.cancellation.join(to: existing.task) {
+                existing.opensDetail = true
+                fetches[eventID] = existing
+                return
+            }
         }
-        if origin == .foreground { foregroundEventIDs.insert(eventID) }
-        inFlightEventIDs.insert(eventID)
-        defer { inFlightEventIDs.remove(eventID) }
-
+        if origin == .foreground, canonicalByID[eventID] != nil { return }
         guard let client = clientProvider() else {
             presentFailure(eventID: eventID, origin: origin, notFound: false)
             return
         }
-        do {
-            let outcome = try await client.outcome(eventID: eventID)
-            envelopeStore.discard(eventID: eventID)
-            if origin == .foreground {
-                banner = .canonical(outcome)
-            } else {
-                presentedDetail = .canonical(outcome)
-            }
-        } catch {
-            presentFailure(
-                eventID: eventID,
-                origin: origin,
-                notFound: (error as? WorkoutOutcomeClientError) == .notFound
-            )
+        let request = requestID()
+        let cancellation = PhoneOutcomeRequestCancellation()
+        let operation = Task<Void, Never> { @MainActor [weak self] in
+            guard let self else { return }
+            await self.performFetch(eventID: eventID, client: client, identity: identity, request: request)
+        }
+        fetches[eventID] = .init(token: request, opensDetail: origin == .response,
+                                 task: operation, cancellation: cancellation)
+        await withTaskCancellationHandler {
+            await operation.value
+        } onCancel: {
+            cancellation.cancelUnlessJoined(operation)
         }
     }
 
-    /// Called by a factual banner or reveal after its stored presentation has
-    /// entered the view hierarchy. Offline envelopes never call this method.
-    func didRenderCanonical(_ outcome: WorkoutOutcomePayload) async {
-        guard outcome.seenAt == nil,
-              receiptEventIDs.insert(outcome.id).inserted,
-              let client = clientProvider() else { return }
-        do {
-            _ = try await client.markSeen(eventID: outcome.id)
-            outcomes.removeAll { $0.id == outcome.id }
-            unseenCount = max(0, unseenCount - 1)
-            hasMore = unseenCount > outcomes.count
-            errorMessage = nil
-        } catch {
-            receiptEventIDs.remove(outcome.id)
-            errorMessage = Self.message(for: error)
+    private func performFetch(
+        eventID: String, client: any PhoneWorkoutOutcomeAPI,
+        identity: PhoneOutcomePresentationIdentity, request: Int
+    ) async {
+        defer {
+            if fetches[eventID]?.token == request { fetches.removeValue(forKey: eventID) }
         }
+        do {
+            let outcome = try await client.inboxItem(eventID: eventID)
+            guard isCurrent(identity), fetches[eventID]?.token == request else { return }
+            let opensDetail = fetches[eventID]?.opensDetail == true
+            accept(outcome, automaticallyPresent: !opensDetail)
+            if opensDetail, let canonical = canonicalByID[eventID] { open(canonical) }
+        } catch {
+            guard isCurrent(identity), fetches[eventID]?.token == request else { return }
+            presentFailure(eventID: eventID,
+                           origin: fetches[eventID]?.opensDetail == true ? .response : .foreground,
+                           notFound: (error as? WorkoutOutcomeClientError) == .notFound)
+        }
+    }
+
+    func didRenderCanonical(_ rendered: PhoneRenderedOutcome) async {
+        let outcome = rendered.item
+        guard isCurrent(rendered.identity), outcome.seenAt == nil,
+              canonicalByID[outcome.id] == outcome,
+              (banner?.item == outcome || presentedDetail?.item == outcome),
+              !renderedEventIDs.contains(outcome.id) else { return }
+        retainNotification(outcome)
+        guard notificationHistory.clearedIDs.contains(outcome.id)
+                || notificationHistory.entries.contains(where: { $0.id == outcome.id }) else {
+            receiptSyncMessage = "Notifications need sync. Their history couldn't be saved yet."
+            return
+        }
+        renderedEventIDs.insert(outcome.id)
+        pendingReceiptIDs.insert(outcome.id)
+        pendingByScope[activeIdentity.readScope] = pendingReceiptIDs
+        publishPage()
+        guard persistReceipts() else { return }
+        let succeeded = await sendReceipt(outcome.id, identity: rendered.identity)
+        if succeeded, isCurrent(rendered.identity), hasMore { await refresh() }
+    }
+
+    private func loadReceipts() -> Bool {
+        guard !receiptsLoaded else { return true }
+        do {
+            pendingReceiptIDs.formUnion(try receiptPersistence.load(scope: activeIdentity.readScope))
+            renderedEventIDs.formUnion(pendingReceiptIDs)
+            pendingByScope[activeIdentity.readScope] = pendingReceiptIDs
+            receiptsLoaded = true
+            return true
+        } catch {
+            receiptSyncMessage = "Workout receipts need sync. " + Self.message(for: error)
+            return false
+        }
+    }
+
+    private func persistReceipts() -> Bool {
+        guard loadReceipts() else { return false }
+        do {
+            try receiptPersistence.save(pendingReceiptIDs, scope: activeIdentity.readScope)
+            return true
+        } catch {
+            receiptSyncMessage = "Workout receipts need sync. " + Self.message(for: error)
+            return false
+        }
+    }
+
+    private func retryReceipts(identity: PhoneOutcomePresentationIdentity) async {
+        guard isCurrent(identity), loadReceipts() else { return }
+        guard !pendingReceiptIDs.isEmpty else {
+            receiptSyncMessage = nil
+            return
+        }
+        guard persistReceipts() else { return }
+        for eventID in pendingReceiptIDs.sorted() {
+            guard isCurrent(identity) else { return }
+            _ = await sendReceipt(eventID, identity: identity)
+        }
+    }
+
+    @discardableResult
+    private func sendReceipt(_ eventID: String, identity: PhoneOutcomePresentationIdentity) async -> Bool {
+        guard isCurrent(identity), pendingReceiptIDs.contains(eventID),
+              receiptRequests[eventID] == nil else { return false }
+        guard let client = clientProvider() else {
+            receiptSyncMessage = "Workout receipts need sync. "
+                + WorkoutOutcomeClientError.readNotConfigured.localizedDescription
+            return false
+        }
+        let request = requestID()
+        receiptRequests[eventID] = request
+        defer {
+            if receiptRequests[eventID] == request { receiptRequests.removeValue(forKey: eventID) }
+        }
+        do {
+            let seen = try await client.markItemSeen(eventID: eventID)
+            guard isCurrent(identity) else { return false }
+            guard seen.id == eventID, seen.seenAt != nil else {
+                throw WorkoutOutcomeClientError.malformedResponse
+            }
+            // A retry after migration can be the first read of the upgraded
+            // receipt. Its Stats facts are valid even if local retry cleanup
+            // later fails; the stable event ID remains the write identity.
+            let previous = canonicalByID[eventID]
+            if let previous, !Self.sameKind(previous, seen) {
+                throw WorkoutOutcomeClientError.malformedResponse
+            }
+            if previous.map({ Self.changedFacts($0, seen) }) ?? true {
+                accept(seen, automaticallyPresent: false)
+            } else {
+                // Keep the current presentation stable, but reopening the
+                // cached receipt must know it has already been acknowledged.
+                canonicalByID[eventID] = seen
+            }
+            let remaining = pendingReceiptIDs.subtracting([eventID])
+            try receiptPersistence.save(remaining, scope: activeIdentity.readScope)
+            pendingReceiptIDs = remaining
+            pendingByScope[activeIdentity.readScope] = remaining
+            if notificationHistory.pendingAcknowledgementIDs.contains(eventID) {
+                var next = notificationHistory
+                next.pendingAcknowledgementIDs.remove(eventID)
+                saveNotificationHistory(next)
+            }
+            if remaining.isEmpty { receiptSyncMessage = nil }
+            return true
+        } catch {
+            guard isCurrent(identity) else { return false }
+            receiptSyncMessage = "Workout receipts need sync. " + Self.message(for: error)
+            return false
+        }
+    }
+
+    private func enqueue(_ content: PhoneOutcomeBannerContent) {
+        guard !renderedEventIDs.contains(content.id) else { return }
+        if banner?.id == content.id { banner = content; return }
+        if presentedDetail?.id == content.id { return }
+        queuedBanners.removeAll { $0.id == content.id }
+        queuedBanners.append(content)
+        advanceBanner()
+    }
+
+    private static func date(for content: PhoneOutcomeBannerContent) -> Date {
+        switch content {
+        case .canonical(let outcome): outcome.finalizedAt
+        case .correction(let correction): correction.finalizedAt
+        case .connectionRequired(_, let envelope): envelope.receivedAt
+        }
+    }
+
+    private func suspendBanner() {
+        guard let current = banner else { return }
+        banner = nil
+        if presentedDetail?.id != current.id, !renderedEventIDs.contains(current.id) {
+            queuedBanners.insert(current, at: 0)
+        }
+    }
+
+    private func advanceBanner() {
+        guard !isResetting, banner == nil, presentedDetail == nil, !isShowingInbox else { return }
+        queuedBanners.removeAll { renderedEventIDs.contains($0.id) }
+        guard !queuedBanners.isEmpty else {
+            if launchEvaluationRequested, lastPage != nil { evaluateLaunch() }
+            return
+        }
+        // Recovery can replace an envelope's arrival date with an older
+        // canonical finalization date. Order at consumption after every edit.
+        queuedBanners.sort {
+            let lhs = Self.date(for: $0), rhs = Self.date(for: $1)
+            return lhs == rhs ? $0.id < $1.id : lhs < rhs
+        }
+        banner = queuedBanners.removeFirst()
     }
 
     func dismissBanner(eventID: String) {
         guard banner?.id == eventID else { return }
         banner = nil
+        advanceBanner()
     }
 
     func selectBanner() {
-        guard let banner else { return }
-        switch banner {
-        case .canonical(let outcome):
-            presentedDetail = .canonical(outcome)
-        case .connectionRequired(let eventID, let envelope):
-            presentedDetail = .connectionRequired(
-                eventID: eventID,
-                envelope: envelope
-            )
+        guard let current = banner else { return }
+        // Acknowledging a rendered banner keeps its visible content stable.
+        // Opening it must use the saved seen receipt, so the forge cannot replay.
+        if let item = current.item, let saved = canonicalByID[current.id],
+           !Self.changedFacts(item, saved) {
+            open(saved)
+            return
         }
-        self.banner = nil
+        switch current {
+        case .canonical(let outcome): open(outcome)
+        case .correction(let correction): open(.correction(correction))
+        case .connectionRequired(let eventID, let envelope):
+            presentedDetail = .connectionRequired(eventID: eventID, envelope: envelope)
+        }
     }
 
-    private func presentFailure(
-        eventID: String,
-        origin: PhoneOutcomeDeliveryOrigin,
-        notFound: Bool
-    ) {
+    private func presentFailure(eventID: String, origin: PhoneOutcomeDeliveryOrigin, notFound: Bool) {
         let envelope = envelopeStore.envelope(for: eventID)
         if origin == .foreground, let envelope {
-            banner = .connectionRequired(eventID: eventID, envelope: envelope)
-        } else {
+            enqueue(.connectionRequired(eventID: eventID, envelope: envelope))
+        } else if origin == .response || presentedDetail == nil {
             presentedDetail = notFound
                 ? .unavailable(eventID: eventID, envelope: envelope)
                 : .connectionRequired(eventID: eventID, envelope: envelope)
@@ -255,8 +888,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     private static func message(for error: Error) -> String {
-        if let localized = error as? LocalizedError,
-           let description = localized.errorDescription {
+        if let localized = error as? LocalizedError, let description = localized.errorDescription {
             return description
         }
         return "Couldn't load workout outcomes."

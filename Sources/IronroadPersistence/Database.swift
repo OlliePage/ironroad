@@ -1434,6 +1434,346 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // S1's raw stream: what ingest already wrote, plus a version and the
+        // per-exercise attribution and unit rolls a replay needs to
+        // reproduce it exactly (Decision 2 of
+        // `.superpowers/sdd/2026-09-07-scoring-version-and-projection`).
+        //
+        // No `ALTER TABLE … ADD COLUMN … CHECK`, the construct
+        // `MigrationPortabilityTests` rejects (v7 and v10's shipped defect):
+        // each of the three new columns is a plain `ADD COLUMN`, its own SQL
+        // literal, with no CHECK in the same string; `projection_run.reason`
+        // is the only new CHECK, and it lives in that table's own
+        // `CREATE TABLE`.
+        //
+        // `workout_exercise_attribution` is deliberately **not** backfilled.
+        // A first attempt derived it from `workout_set_xp`'s own ratios, but
+        // review found every candidate formula misrecovers real shapes
+        // `MuscleGroupAttribution` produces: an unmapped primary with mapped
+        // secondaries (every share 0.33, so `xp / MAX(xp)` backfills every
+        // one at 1.0 — three times what ingest paid), and a primary and
+        // secondary collapsing onto one skill (share 1.33, so `xp /
+        // MAX(xp)` backfills it at 1.0 and shorts a co-secondary by about a
+        // quarter). `xp / SUM(xp)` is no better — it was the version this
+        // shipped with first, and it fails those same shapes differently.
+        // There is no formula that recovers absolute, un-normalised shares
+        // from their own already-summed XP, so the backfill can only ever
+        // approximate, and approximating here means a replay of an old
+        // workout would pay different XP than the workout actually earned —
+        // "nothing is ever taken from training that actually happened" cuts
+        // both ways.
+        //
+        // So a workout that predates this migration simply has no
+        // `workout_exercise_attribution` rows, and that absence is itself
+        // meaningful: it marks the workout **frozen**. The projection
+        // (Tasks 3 and 4) reads a frozen workout's per-skill XP straight
+        // from its `workout_set_xp` rows as recorded, rather than
+        // recomputing it from attribution and today's constants, while
+        // still folding its sets into the rolling-best state (e1RM needs no
+        // attribution). That is exact rather than approximate, and it is
+        // what "the stamped version wins" already means for a `v1` workout
+        // replayed under a `v1`-vs-`v2` boundary: it replays as it was
+        // scored. A Hevy edit re-ingests the workout (Task 6) and writes
+        // real attribution rows then, making it recomputable from that
+        // point on. `session_drop_roll` and `projection_run` also start
+        // empty, for the ordinary reason: no roll was ever persisted before
+        // this migration, and no replay has ever run.
+        migrator.registerMigration("v23-scoring-version") { db in
+            try db.execute(sql: """
+                ALTER TABLE workout_log
+                ADD COLUMN scoring_version INTEGER NOT NULL DEFAULT 1
+                """)
+            try db.execute(sql: """
+                ALTER TABLE workout_log
+                ADD COLUMN deleted_at DOUBLE
+                """)
+            try db.execute(sql: """
+                ALTER TABLE derived_award
+                ADD COLUMN scoring_version INTEGER NOT NULL DEFAULT 1
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE workout_exercise_attribution (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    exercise_index INTEGER NOT NULL,
+                    skill TEXT NOT NULL,
+                    share DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, workout_id, exercise_index, skill),
+                    FOREIGN KEY (workout_id, exercise_index)
+                        REFERENCES workout_exercise (workout_id, exercise_index)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+
+            // No FOREIGN KEY to `workout_log` here, deliberately: the plan's
+            // Decision 2 DDL for this table names none (unlike
+            // `workout_exercise_attribution`, above), so this migration
+            // follows it literally rather than adding one on a hunch.
+            try db.execute(sql: """
+                CREATE TABLE session_drop_roll (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    entry_index INTEGER NOT NULL,
+                    roll DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    PRIMARY KEY (user_id, workout_id, entry_index)
+                )
+                """)
+
+            try db.execute(sql: """
+                CREATE TABLE projection_run (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    reason TEXT NOT NULL CHECK (reason IN (
+                        'hevy_edit', 'hevy_delete', 'weigh_in', 'rescore', 'dev_replay'
+                    )),
+                    from_workout_id TEXT,
+                    started_at DOUBLE NOT NULL,
+                    finished_at DOUBLE NOT NULL,
+                    workouts_replayed INTEGER NOT NULL,
+                    levels_changed_json TEXT NOT NULL
+                )
+                """)
+        }
+
+        // v23–v32 are reserved by the grill workstreams. W1 owns v33;
+        // S1 repair owns v34, workout import v35, per-skill notices v36,
+        // and unstarted accounts v37+.
+        // Plain ADD COLUMN remains portable to production's Jammy SQLite.
+        migrator.registerMigration("v33-workout-xp-policy") { db in
+            try db.execute(sql: """
+                ALTER TABLE recovery_energy_xp_outcome
+                ADD COLUMN finalization_policy TEXT NOT NULL DEFAULT 'energyEvidence'
+                """)
+        }
+
+        // Decision 20 deleted the scroll clock. `expires_at` is NOT NULL with
+        // a CHECK, so it cannot be relaxed in place: the table is rebuilt and
+        // every row copied. No row is dropped — a scroll that had "perished"
+        // under the old rule simply becomes live again, because nothing is
+        // ever taken away from training that actually happened. This card
+        // (`it-scroll-rules`) owns `v29`. Register it after the already-merged
+        // v33 so existing W1 databases can upgrade too; reserved identifiers
+        // do not require migrations to land in numerical order.
+        migrator.registerMigration("v29-scroll-rules") { db in
+            try db.execute(sql: "ALTER TABLE clue_scroll RENAME TO clue_scroll_v21")
+            try db.execute(sql: """
+                CREATE TABLE clue_scroll (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    source TEXT NOT NULL CHECK (source IN ('session', 'event')),
+                    source_ref TEXT NOT NULL,
+                    template TEXT NOT NULL,
+                    params_json TEXT NOT NULL,
+                    condition_text TEXT NOT NULL,
+                    skill TEXT,
+                    target INTEGER NOT NULL CHECK (target > 0),
+                    issued_at DOUBLE NOT NULL,
+                    completed_at DOUBLE,
+                    completed_workout_id TEXT,
+                    reward_json TEXT NOT NULL,
+                    roll DOUBLE CHECK (roll IS NULL OR (roll >= 0 AND roll < 1)),
+                    chance DOUBLE CHECK (chance IS NULL OR (chance > 0 AND chance <= 1)),
+                    UNIQUE (user_id, source, source_ref)
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO clue_scroll (
+                    id, user_id, source, source_ref, template, params_json,
+                    condition_text, skill, target, issued_at, completed_at,
+                    completed_workout_id, reward_json, roll, chance
+                )
+                SELECT
+                    id, user_id, source, source_ref,
+                    CASE template WHEN 'sessions_in_window' THEN 'sessions_since_issue'
+                                  ELSE template END,
+                    params_json,
+                    CASE WHEN template = 'sessions_in_window'
+                              AND condition_text = 'Log ' || target || ' sittings before this scroll perishes'
+                         THEN 'Log ' || target || ' sittings'
+                         ELSE condition_text END,
+                    skill, target, issued_at,
+                    completed_at, completed_workout_id, reward_json, roll, chance
+                FROM clue_scroll_v21
+                """)
+            try db.execute(sql: "DROP TABLE clue_scroll_v21")
+            try db.execute(sql: """
+                CREATE INDEX idx_clue_scroll_user_issued
+                ON clue_scroll (user_id, issued_at)
+                """)
+        }
+
+        // S1-R provenance cannot be backfilled from display weight or XP
+        // ratios. Missing inputs remain explicitly frozen/unknown.
+        migrator.registerMigration("v34-scoring-replay-inputs", foreignKeyChecks: .deferred) { db in
+            try migrateWorkoutOutcomeSnapshots(in: db)
+            try db.execute(sql: """
+                CREATE TABLE workout_scoring_input (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    input_json TEXT NOT NULL,
+                    source_revision INTEGER NOT NULL DEFAULT 1 CHECK (source_revision >= 1),
+                    PRIMARY KEY (user_id, workout_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE workout_base_award (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    base_xp_before_p DOUBLE,
+                    unmodified_base_xp DOUBLE,
+                    PRIMARY KEY (user_id, workout_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE workout_revision_application (
+                    user_id TEXT NOT NULL,
+                    cause_key TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    applied_at DOUBLE NOT NULL,
+                    projection_run_id INTEGER,
+                    input_before_json TEXT,
+                    PRIMARY KEY (user_id, cause_key)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE scoring_rescore_operation (
+                    user_id TEXT NOT NULL,
+                    operation_id TEXT NOT NULL,
+                    target_scoring_version INTEGER NOT NULL,
+                    projection_run_id INTEGER NOT NULL,
+                    PRIMARY KEY (user_id, operation_id)
+                )
+                """)
+            // Preserve the original v23 ledger. Delayed Energy and late
+            // imports are explicit causes, never mislabelled as rescores.
+            try db.execute(sql: """
+                CREATE TABLE projection_run_repaired (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    reason TEXT NOT NULL CHECK (reason IN (
+                        'hevy_edit', 'hevy_delete', 'weigh_in', 'rescore', 'dev_replay',
+                        'hevy_import', 'energy_finalized', 'derived_award', 'decay_evaluation'
+                    )),
+                    from_workout_id TEXT,
+                    started_at DOUBLE NOT NULL,
+                    finished_at DOUBLE NOT NULL,
+                    workouts_replayed INTEGER NOT NULL,
+                    levels_changed_json TEXT NOT NULL
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO projection_run_repaired
+                    SELECT * FROM projection_run;
+                DROP TABLE projection_run;
+                ALTER TABLE projection_run_repaired RENAME TO projection_run;
+                """)
+        }
+
+        migrator.registerMigration("v24-correction-event") { db in
+            try migrateCorrectionOutcomes(in: db)
+        }
+
+        // Register after v34: that migration rebuilds projection_run, and
+        // this new table retains a foreign key to the original audit ID.
+        // Migration identifiers express ownership, not numerical ordering.
+        migrator.registerMigration("v25-body-mass") { db in
+            try db.execute(sql: """
+                CREATE TABLE body_mass_reading (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    reading_id TEXT NOT NULL,
+                    kilograms DOUBLE NOT NULL CHECK (kilograms > 0),
+                    measured_at DOUBLE NOT NULL,
+                    source TEXT NOT NULL CHECK (source IN ('healthkit', 'manual')),
+                    received_at DOUBLE NOT NULL,
+                    projection_run_id INTEGER REFERENCES projection_run (id),
+                    UNIQUE (user_id, reading_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_body_mass_user_measured
+                ON body_mass_reading (user_id, measured_at DESC, reading_id DESC)
+                """)
+        }
+
+        migrator.registerMigration("v35-workout-import-recovery") { db in
+            try db.execute(sql: """
+                CREATE TABLE workout_import_state (
+                    user_id TEXT PRIMARY KEY NOT NULL,
+                    connected_at DOUBLE NOT NULL,
+                    bootstrap_completed_at DOUBLE,
+                    bootstrap_workout_id TEXT,
+                    candidate_workout_id TEXT,
+                    candidate_ended_at DOUBLE,
+                    next_page INTEGER NOT NULL DEFAULT 1 CHECK (next_page >= 1),
+                    scan_fingerprint TEXT,
+                    previous_bootstrap_fingerprint TEXT,
+                    bootstrap_ready INTEGER NOT NULL DEFAULT 0 CHECK (bootstrap_ready IN (0, 1)),
+                    last_source_contact_at DOUBLE,
+                    last_completed_source_check_at DOUBLE,
+                    failure_code TEXT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE workout_import_queue (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    ended_at DOUBLE NOT NULL,
+                    discovered_at DOUBLE NOT NULL,
+                    submitted_at DOUBLE,
+                    PRIMARY KEY (user_id, workout_id),
+                    FOREIGN KEY (user_id) REFERENCES workout_import_state (user_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_workout_import_queue_order
+                ON workout_import_queue (user_id, ended_at, workout_id)
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_ingest_user_state
+                ON ingest (user_id, state, since, workout_id)
+                """)
+        }
+
+
+        migrator.registerMigration("v36-per-skill-level-up-notifications") { db in
+            try migratePerSkillLevelUpNotifications(in: db)
+        }
+
+        // Kinetics owns v37; the unstarted F1 account range moves to v38+.
+        migrator.registerMigration("v37-kinetics-forge") { db in
+            try db.execute(sql: """
+                CREATE TABLE kinetics_policy (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    enabled_at REAL NOT NULL
+                );
+                CREATE TABLE kinetics_forge (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    current_units INTEGER NOT NULL CHECK (current_units >= 0),
+                    eligible_units INTEGER NOT NULL CHECK (eligible_units >= 0),
+                    forged INTEGER NOT NULL CHECK (forged >= 0),
+                    remainder_before INTEGER NOT NULL CHECK (remainder_before >= 0 AND remainder_before < 4000000),
+                    remainder_after INTEGER NOT NULL CHECK (remainder_after >= 0 AND remainder_after < 4000000),
+                    balance_after INTEGER NOT NULL CHECK (balance_after >= forged),
+                    PRIMARY KEY (user_id, workout_id)
+                );
+                """)
+            try db.execute(sql: "INSERT INTO kinetics_policy (id, enabled_at) VALUES (1, ?)",
+                           arguments: [Date().timeIntervalSince1970])
+        }
+
+        // Fitness congratulations share the per-skill notice pipeline, so the
+        // notice table's subject column must accept 'fitness' (a rebuild, as
+        // SQLite cannot widen a CHECK). The F1 account range moves to v39+.
+        migrator.registerMigration("v38-fitness-level-notices", foreignKeyChecks: .deferred) { db in
+            try migrateFitnessLevelNotices(in: db)
+        }
+        migrator.registerMigration("v39-random-events") { db in
+            try migrateRandomEvents(in: db)
+        }
         return migrator
     }
 }

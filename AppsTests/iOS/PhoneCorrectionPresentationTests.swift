@@ -1,0 +1,99 @@
+import IronroadCore
+import SwiftUI
+import XCTest
+@testable import Ironroad
+
+@MainActor
+final class PhoneCorrectionPresentationTests: XCTestCase {
+    func testConstructedCorrectionCannotAcknowledgeAReplacementScope() async throws {
+        let correction = try phoneCorrectionFixture()
+        let server = MixedInboxHTTPServer(items: [.correction(correction)])
+        let client = server.client()
+        let inbox = PhoneOutcomeInbox(clientProvider: { client })
+        await inbox.handle(userInfo: phonePushPayload(eventID: correction.id), origin: .response)
+        let old = PhoneWorkoutOutcomeScreen(detail: .correction(correction), inbox: inbox,
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false)
+        inbox.configure(clientProvider: { client }, identityProvider: {
+            .init(readScope: "replacement-correction-presentation", configurationVersion: 1)
+        })
+        await inbox.handle(userInfo: phonePushPayload(eventID: correction.id), origin: .response)
+        let host = try WorkoutViewHost(old)
+        defer { host.close() }
+        // Asserting that nothing was acknowledged leaves no condition to wait on,
+        // so this one stays a fixed window rather than a poll.
+        try await Task.sleep(for: .milliseconds(250))
+        let ids = await server.acknowledgedIDs()
+        XCTAssertTrue(ids.isEmpty)
+        XCTAssertEqual(inbox.presentedDetail, .correction(correction))
+    }
+
+    func testCorrectionDetailShowsStoredSignedFactsWithoutReveal() async throws {
+        let correction = try phoneCorrectionFixture()
+        let server = MixedInboxHTTPServer(items: [.correction(correction)])
+        let client = server.client()
+        let inbox = PhoneOutcomeInbox(clientProvider: { client })
+        await inbox.handle(userInfo: phonePushPayload(eventID: correction.id), origin: .response)
+        let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .correction(correction), inbox: inbox,
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+        defer { host.close() }
+        let rendered = try await host.renderedText(test: self, name: "neutral-correction-detail", until: showsCorrection)
+        let text = rendered.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
+        XCTAssertTrue(showsCorrection(text), text)
+        XCTAssertTrue(text.contains("level 3 → 2") && text.contains("174 → 83"), text)
+        XCTAssertNotNil(text.range(of: "[−-]91", options: .regularExpression), text)
+        XCTAssertNotNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
+        for absent in ["skip", "workout xp", "reward", "energy"] { XCTAssertFalse(text.contains(absent), text) }
+        let ids = await acknowledgedIDs(on: server, count: 1)
+        XCTAssertEqual(ids, [correction.id])
+    }
+
+    func testCorrectionBannerRendersAndAcknowledgesStoredCopy() async throws {
+        let correction = try phoneCorrectionFixture()
+        let server = MixedInboxHTTPServer(items: [.correction(correction)])
+        let client = server.client()
+        let inbox = PhoneOutcomeInbox(clientProvider: { client })
+        await inbox.handle(userInfo: phonePushPayload(eventID: correction.id), origin: .foreground)
+        let host = try WorkoutViewHost(PhoneOutcomeBanner(content: .correction(correction), renderIdentity: inbox.presentationIdentity,
+            open: { inbox.selectBanner() }, dismiss: { inbox.dismissBanner(eventID: correction.id) },
+            didRenderCanonical: { await inbox.didRenderCanonical($0) }))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "neutral-correction-banner", until: showsCorrection)
+        XCTAssertTrue(showsCorrection(text), text)
+        let ids = await acknowledgedIDs(on: server, count: 1)
+        XCTAssertEqual(ids, [correction.id])
+    }
+
+    func testCorrectionOnlyInboxRendersItsCanonicalRow() async throws {
+        let correction = try phoneCorrectionFixture()
+        let server = MixedInboxHTTPServer(items: [.correction(correction)])
+        let client = server.client()
+        let inbox = PhoneOutcomeInbox(clientProvider: { client })
+        await inbox.refresh()
+        let host = try WorkoutViewHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true, topInset: 0, availableHeight: 700)
+            .onAppear { inbox.openInbox() })
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "correction-only-inbox", until: showsCorrection)
+        XCTAssertTrue(showsCorrection(text), text)
+        XCTAssertFalse(text.contains("no unseen"), text)
+        let ids = await server.acknowledgedIDs()
+        XCTAssertTrue(ids.isEmpty)
+    }
+
+    /// The server's acknowledgements once at least `count` have landed, or whatever
+    /// has landed when `timeout` passes; the caller's assertion reports the shortfall.
+    private func acknowledgedIDs(on server: MixedInboxHTTPServer, count: Int,
+                                 timeout: Duration = .seconds(5)) async -> [String] {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: timeout)
+        while true {
+            let ids = await server.acknowledgedIDs()
+            if ids.count >= count || clock.now >= deadline { return ids }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+    }
+}
+
+/// The stored correction copy every hosted surface must render.
+private func showsCorrection(_ text: String) -> Bool {
+    text.contains("stats updated") && text.contains("log entry was edited")
+}

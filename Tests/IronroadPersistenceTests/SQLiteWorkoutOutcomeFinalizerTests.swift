@@ -12,6 +12,169 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
     private let end = Date(timeIntervalSince1970: 10_600)
     private let committedAt = Date(timeIntervalSince1970: 20_000)
 
+    @Test("Receipt uses decayed totals and stored muscle memory without changing Energy trace XP", arguments: [50, 20, 100])
+    func outcomeIncludesStoredMuscleMemory(balance: Int) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let xpStore = SQLiteSkillXPStore(database: database)
+        try await xpStore.append(workoutID: "peak", xpBySkill: [.chest: 1_000],
+            kind: .earned, occurredAt: start.addingTimeInterval(-100), for: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES ('owner', 'chest', '1970-01-01', 500, 9000)
+                """)
+        }
+        // A different account's much larger total must not enter either snapshot.
+        let other = try UserID("other-person")
+        try await xpStore.append(workoutID: "other-peak", xpBySkill: [.chest: 20_000],
+            kind: .earned, occurredAt: start, for: other)
+        let before = try await xpStore.totals(for: .owner)
+        let eventID = "evt_11111111111111111111111111111111"
+        let chestXP = 340.09717950828417
+        let tricepsXP = 112.23206923773378
+        try await score(database: database, workoutID: "return", eventID: eventID,
+            xpBySkill: [.chest: chestXP, .triceps: tricepsXP])
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { committedAt })
+        let pending = try await challenge(workoutID: "return", store: store)
+        guard case .applied(let energy) = try await store.apply(
+            attestation(challenge: pending, balance: balance), for: .owner
+        ) else { Issue.record("Evidence was not applied"); return }
+        let after = try await xpStore.totals(for: .owner)
+        let outcome = try await database.writer.read { db in
+            try #require(try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db))
+        }
+        let rational = energy.multiplier.value
+        #expect(abs(energy.baseXP - (chestXP + tricepsXP)) < 1e-8)
+        #expect(abs(energy.awardedXP - (chestXP + tricepsXP) * rational) < 1e-8)
+        #expect(abs(outcome.totalXP - (chestXP + tricepsXP + 234.5) * rational) < 1e-8)
+        for award in outcome.skillAwards {
+            let previous = try #require(before.first { $0.skill == award.skill })
+            let current = try #require(after.first { $0.skill == award.skill })
+            #expect(abs(award.totalXPBefore - previous.total) < 1e-8)
+            #expect(abs(award.totalXPAfter - current.total) < 1e-8)
+            #expect(award.levelBefore == previous.level)
+            #expect(award.levelAfter == current.level)
+        }
+        #expect(outcome.totalLevelBefore == before.reduce(0) { $0 + $1.level })
+        #expect(outcome.totalLevelAfter == after.reduce(0) { $0 + $1.level })
+        if balance == 50 {
+            #expect(outcome.presentation.title == "5 levels gained!")
+            #expect(outcome.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 686 XP earned.")
+        }
+        let history = try #require(try await SQLiteWorkoutHistoryStore(database: database)
+            .workout(id: "return", for: .owner))
+        #expect(abs(history.totalXP - energy.awardedXP) < 1e-8)
+    }
+
+    @Test("A grant sharing the workout ID remains in before totals")
+    func outcomeRetainsGrantedXP() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "same-id",
+            xpBySkill: [.chest: 1_000], kind: .granted, occurredAt: start, for: .owner)
+        let eventID = "evt_11111111111111111111111111111111"
+        try await score(database: database, workoutID: "same-id", eventID: eventID,
+            xpBySkill: [.chest: 120])
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { committedAt })
+        let pending = try await challenge(workoutID: "same-id", store: store)
+        _ = try await store.apply(attestation(challenge: pending, balance: 50), for: .owner)
+        try await database.writer.read { db in
+            let result = try #require(try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db))
+            #expect(result.skillAwards.first?.totalXPBefore == 1_000)
+            #expect(result.skillAwards.first?.totalXPAfter == 1_120)
+        }
+    }
+
+    @Test("Reversed terminalisation preserves both independently stored muscle-memory bonuses")
+    func reversedTerminalisationPreservesStoredBonuses() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let xpStore = SQLiteSkillXPStore(database: database)
+        try await xpStore.append(workoutID: "peak", xpBySkill: [.chest: 1_000],
+            kind: .earned, occurredAt: start.addingTimeInterval(-100), for: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES ('owner', 'chest', '1970-01-01', 500, 9000)
+                """)
+        }
+        let firstID = "evt_11111111111111111111111111111111"
+        let secondID = "evt_22222222222222222222222222222222"
+        try await score(database: database, workoutID: "first", eventID: firstID, xpBySkill: [.chest: 400])
+        try await score(database: database, workoutID: "second", eventID: secondID, xpBySkill: [.chest: 400])
+        let bonusBefore = try await database.writer.read { db in
+            try Double.fetchAll(db, sql: "SELECT xp_bonus FROM muscle_memory_event ORDER BY workout_id")
+        }
+        #expect(bonusBefore == [234.5, 234.5])
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { committedAt })
+        for id in ["second", "first"] {
+            let pending = try await challenge(workoutID: id, store: store)
+            _ = try await store.apply(attestation(challenge: pending, balance: 50), for: .owner)
+        }
+        try await database.writer.read { db in
+            let first = try #require(try readStoredWorkoutOutcome(eventID: firstID, for: .owner, from: db)).skillAwards[0]
+            let second = try #require(try readStoredWorkoutOutcome(eventID: secondID, for: .owner, from: db)).skillAwards[0]
+            #expect(second.totalXPBefore == 500)
+            #expect(second.xpAwarded == 634.5)
+            #expect(second.totalXPAfter == 1134.5)
+            #expect(first.totalXPBefore == second.totalXPAfter)
+            #expect(first.xpAwarded == 634.5)
+            #expect(first.totalXPAfter == 1769)
+            let bonusAfter = try Double.fetchAll(db, sql: "SELECT xp_bonus FROM muscle_memory_event ORDER BY workout_id")
+            #expect(bonusAfter == bonusBefore)
+        }
+    }
+
+    @Test("Inconsistent clamped progression rolls terminalisation back")
+    func inconsistentProgressionRollsBack() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let eventID = "evt_11111111111111111111111111111111"
+        try await score(database: database, workoutID: "inconsistent", eventID: eventID,
+            xpBySkill: [.chest: 120])
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES ('owner', 'chest', '1970-01-01', 1000, 9000)
+                """)
+        }
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { committedAt })
+        let pending = try await challenge(workoutID: "inconsistent", store: store)
+        await #expect(throws: SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: "inconsistent")) {
+            try await store.apply(attestation(challenge: pending, balance: 50), for: .owner)
+        }
+        #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.count == 1)
+        try await database.writer.read { db in
+            let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM event_receipt")
+            #expect(count == 0)
+        }
+    }
+
+    @Test("Nonfinite decay on an unawarded skill cannot be hidden by clamped totals", arguments: [false, true])
+    func nonfiniteUnawardedSkillRollsBack(useTimeout: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await score(database: database, workoutID: "valid-chest",
+            eventID: "evt_11111111111111111111111111111111", xpBySkill: [.chest: 120])
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES ('owner', 'prayer', '1970-01-01', ?, 9000)
+                """, arguments: [Double.infinity])
+        }
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { committedAt })
+        let pending = try await challenge(workoutID: "valid-chest", store: store)
+        let deadline = try #require(pending.deadlineAt)
+        await #expect(throws: SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: "valid-chest")) {
+            if useTimeout {
+                _ = try await store.finalizeExpired(at: deadline, limit: 50)
+            } else {
+                _ = try await store.apply(attestation(challenge: pending, balance: 50), for: .owner)
+            }
+        }
+        #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.count == 1)
+        try await database.writer.read { db in
+            let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM event_receipt")
+            #expect(count == 0)
+        }
+    }
+
     @Test("Complete evidence atomically writes Energy, outcome, copy, receipt, and delivery")
     func testCompleteEvidenceAtomicallyFinalizesEnergyOutcomePresentationReceiptAndDeliveries() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -56,26 +219,27 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(outcome.totalXP == 132)
             #expect(outcome.skillAwards.map(\.skill) == [.chest])
             #expect(outcome.skillAwards.first?.xpAwarded == 132)
-            #expect(outcome.presentation.contentVersion == 1)
+            #expect(outcome.presentation.contentVersion == 2)
             #expect(outcome.presentation.category == .levelUp)
             #expect(outcome.seenAt == nil)
             #expect(outcome.reward == nil)
 
             let counts = try [
                 "game_event_skill_award", "game_event_presentation",
-                "event_receipt", "push_delivery"
+                "event_receipt", "push_delivery", "workout_level_up_notice", "level_up_push_delivery"
             ].map { table in
                 try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)") ?? -1
             }
-            #expect(counts == [1, 1, 1, 1])
+            #expect(counts == [1, 1, 1, 0, 1, 1])
             let delivery = try #require(
-                try Row.fetchOne(db, sql: "SELECT * FROM push_delivery")
+                try Row.fetchOne(db, sql: "SELECT * FROM level_up_push_delivery")
             )
             #expect(delivery["delivery_id"] as String == "delivery-complete")
             #expect(delivery["event_id"] as String == eventID)
             #expect(delivery["registration_revision"] as Int == 1)
             #expect(delivery["apns_id"] as String == apnsID.uuidString.lowercased())
-            #expect(delivery["collapse_id"] as String == eventID)
+            #expect(delivery["notification_id"] as String == eventID + ".level.chest")
+            #expect(delivery["collapse_id"] as String == eventID + ".level.chest")
             #expect(delivery["state"] as String == "pending")
             #expect(delivery["attempts"] as Int == 0)
             #expect(delivery["expires_at"] as Double
@@ -186,7 +350,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 )
                 #expect(outcome.energyXP.multiplier == testCase.1)
                 #expect(isClose(outcome.totalXP, testCase.2))
-                #expect(outcome.presentation.body.contains("+\(testCase.3) XP"))
+                #expect(outcome.presentation.body.contains("\(testCase.3) XP earned"))
                 #expect(outcome.totalLevelBefore == Skill.allCases.count)
                 #expect(outcome.totalLevelAfter == Skill.allCases.count
                     + outcome.skillAwards.reduce(0) {
@@ -196,7 +360,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 if index == 0 {
                     #expect(outcome.presentation.title == "4 levels gained!")
                     #expect(outcome.presentation.body
-                        == "Chest 1 → 4 · Triceps 1 → 2 · +497 XP.")
+                        == "Chest 1 → 4 · Triceps 1 → 2 · 497 XP earned.")
                 }
             }
         }
@@ -282,13 +446,14 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 )
                 let deliveryCount = try Int.fetchOne(
                     db,
-                    sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?",
+                    sql: "SELECT COUNT(*) FROM level_up_push_delivery WHERE event_id = ?",
                     arguments: [eventID]
                 )
                 #expect(state == "terminal")
                 #expect(presentationCount == 1)
                 #expect(receiptCount == 1)
                 #expect(deliveryCount == 1)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
             }
         }
     }
@@ -349,10 +514,11 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(outcome.reward == nil)
             let deliveryCount = try Int.fetchOne(
                 db,
-                sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?",
+                sql: "SELECT COUNT(*) FROM level_up_push_delivery WHERE event_id = ?",
                 arguments: [eventID]
             )
             #expect(deliveryCount == 1)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
         }
     }
 
@@ -631,12 +797,13 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             )
             let deliveryCount = try Int.fetchOne(
                 db,
-                sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?",
+                sql: "SELECT COUNT(*) FROM level_up_push_delivery WHERE event_id = ?",
                 arguments: [eventID]
             )
             #expect(outcome.presentation == frozen)
-            #expect(outcome.presentation.contentVersion == 1)
+            #expect(outcome.presentation.contentVersion == 2)
             #expect(deliveryCount == 1)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
         }
     }
 
@@ -680,7 +847,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             ).presentation
         }
         #expect(after == before)
-        #expect(after.contentVersion == 1)
+        #expect(after.contentVersion == 2)
     }
 
     @Test("Push disabled still finalises a readable outcome without a delivery")
@@ -723,7 +890,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             ) == 1)
             #expect(try Int.fetchOne(
                 db,
-                sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?",
+                sql: "SELECT COUNT(*) FROM level_up_push_delivery WHERE event_id = ?",
                 arguments: [eventID]
             ) == 0)
             #expect(try Int.fetchOne(
@@ -894,8 +1061,8 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 arguments: [eventID]
             )
             let counts = try [
-                "game_event_skill_award", "game_event_presentation",
-                "event_receipt", "push_delivery"
+                "game_event_skill_award", "game_event_progression", "game_event_presentation",
+                "event_receipt", "push_delivery", "workout_level_up_notice", "level_up_push_delivery"
             ].map { table in
                 try Int.fetchOne(
                     db,
@@ -905,7 +1072,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             }
             #expect(energyStatus == "pending")
             #expect(eventState == "pending")
-            #expect(counts == [0, 0, 0, 0])
+            #expect(counts == [0, 0, 0, 0, 0, 0, 0])
         }
     }
 

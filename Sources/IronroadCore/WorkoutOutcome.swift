@@ -57,6 +57,39 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
     }
 }
 
+/// Effective current Stats at one causal transaction. These changes can be
+/// signed and include skills outside the newly awarded workout.
+public struct WorkoutOutcomeSkillProgression: Codable, Sendable, Equatable {
+    public let skill: Skill
+    public let totalXPBefore: Double
+    public let totalXPAfter: Double
+    public let levelBefore: Int
+    public let levelAfter: Int
+
+    public init(skill: Skill, totalXPBefore: Double, totalXPAfter: Double, levelBefore: Int, levelAfter: Int) {
+        self.skill = skill
+        self.totalXPBefore = totalXPBefore
+        self.totalXPAfter = totalXPAfter
+        self.levelBefore = levelBefore
+        self.levelAfter = levelAfter
+    }
+
+    public var xpChange: Double { totalXPAfter - totalXPBefore }
+    public var levelChange: Int { levelAfter - levelBefore }
+}
+
+public struct WorkoutOutcomeProgressionSnapshot: Codable, Sendable, Equatable {
+    public let asOf: Date
+    public let skills: [WorkoutOutcomeSkillProgression]
+
+    public init(asOf: Date, skills: [WorkoutOutcomeSkillProgression]) {
+        self.asOf = asOf
+        self.skills = skills
+    }
+
+    public var levelIncreases: [WorkoutOutcomeSkillProgression] { skills.filter { $0.levelChange > 0 } }
+}
+
 public enum WorkoutOutcomeReward: Sendable, Equatable, Codable {
     case sealed(dropID: String)
 
@@ -131,9 +164,11 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         case totalLevelBefore
         case totalLevelAfter
         case skillAwards
+        case progression
         case reward
         case presentation
         case seenAt
+        case kinetics
     }
 
     public let schemaVersion: Int
@@ -149,9 +184,12 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     public let totalLevelBefore: Int
     public let totalLevelAfter: Int
     public let skillAwards: [WorkoutOutcomeSkillAward]
+    /// Required in schema 2. Schema 1 retains its original award/delta identity.
+    public let progression: WorkoutOutcomeProgressionSnapshot?
     public let reward: WorkoutOutcomeReward?
     public let presentation: WorkoutOutcomePresentationPayload
     public let seenAt: Date?
+    public let kinetics: KineticsForgeReceipt?
 
     public init(
         schemaVersion: Int = 1,
@@ -169,7 +207,9 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         skillAwards: [WorkoutOutcomeSkillAward],
         reward: WorkoutOutcomeReward?,
         presentation: WorkoutOutcomePresentationPayload,
-        seenAt: Date?
+        seenAt: Date?,
+        progression: WorkoutOutcomeProgressionSnapshot? = nil,
+        kinetics: KineticsForgeReceipt? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -184,9 +224,11 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         self.totalLevelBefore = totalLevelBefore
         self.totalLevelAfter = totalLevelAfter
         self.skillAwards = skillAwards
+        self.progression = progression
         self.reward = reward
         self.presentation = presentation
         self.seenAt = seenAt
+        self.kinetics = kinetics
     }
 
     @discardableResult
@@ -210,9 +252,11 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         totalLevelBefore = try container.decode(Int.self, forKey: .totalLevelBefore)
         totalLevelAfter = try container.decode(Int.self, forKey: .totalLevelAfter)
         skillAwards = try container.decode([WorkoutOutcomeSkillAward].self, forKey: .skillAwards)
+        progression = try container.decodeIfPresent(WorkoutOutcomeProgressionSnapshot.self, forKey: .progression)
         reward = try container.decodeIfPresent(WorkoutOutcomeReward.self, forKey: .reward)
         presentation = try container.decode(WorkoutOutcomePresentationPayload.self, forKey: .presentation)
         seenAt = try container.decodeIfPresent(Date.self, forKey: .seenAt)
+        kinetics = try container.decodeIfPresent(KineticsForgeReceipt.self, forKey: .kinetics)
         try validateWorkoutOutcome(self)
     }
 
@@ -232,14 +276,19 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         try container.encode(totalLevelBefore, forKey: .totalLevelBefore)
         try container.encode(totalLevelAfter, forKey: .totalLevelAfter)
         try container.encode(skillAwards, forKey: .skillAwards)
+        try container.encodeIfPresent(progression, forKey: .progression)
         try container.encode(reward, forKey: .reward)
         try container.encode(presentation, forKey: .presentation)
         try container.encode(seenAt, forKey: .seenAt)
+        if encoder.userInfo[Kinetics.omitFromOutcomeEncoding] as? Bool != true {
+            try container.encodeIfPresent(kinetics, forKey: .kinetics)
+        }
     }
 }
 
 public func validateWorkoutOutcome(_ outcome: WorkoutOutcomePayload) throws {
-    guard outcome.schemaVersion == 1 else {
+    try outcome.kinetics?.validate()
+    guard (1...2).contains(outcome.schemaVersion) else {
         throw WorkoutOutcomeValidationError.unsupportedSchemaVersion(outcome.schemaVersion)
     }
     guard WorkoutOutcomeIdentifiers.isValidEventID(outcome.id) else {
@@ -267,8 +316,29 @@ public func validateWorkoutOutcome(_ outcome: WorkoutOutcomePayload) throws {
     let levelRange = Skill.allCases.count...(Skill.allCases.count * LevelCurve.maximumLevel)
     guard levelRange.contains(outcome.totalLevelBefore),
           levelRange.contains(outcome.totalLevelAfter),
-          outcome.totalLevelAfter >= outcome.totalLevelBefore else {
+          (outcome.schemaVersion == 2 || outcome.totalLevelAfter >= outcome.totalLevelBefore) else {
         throw WorkoutOutcomeValidationError.invalidLevel
+    }
+
+    if outcome.schemaVersion == 1 {
+        guard outcome.progression == nil else { throw WorkoutOutcomeValidationError.inconsistentTotals }
+    } else {
+        guard let snapshot = outcome.progression, snapshot.asOf == outcome.finalizedAt,
+              snapshot.skills.map(\.skill) == Skill.allCases else {
+            throw WorkoutOutcomeValidationError.inconsistentTotals
+        }
+        for row in snapshot.skills {
+            guard row.totalXPBefore.isFinite, row.totalXPBefore >= 0, row.totalXPBefore < Double(Int.max),
+                  row.totalXPAfter.isFinite, row.totalXPAfter >= 0, row.totalXPAfter < Double(Int.max),
+                  row.levelBefore == LevelCurve.level(forXP: Int(row.totalXPBefore.rounded(.down))),
+                  row.levelAfter == LevelCurve.level(forXP: Int(row.totalXPAfter.rounded(.down))) else {
+                throw WorkoutOutcomeValidationError.inconsistentSkillAward
+            }
+        }
+        guard snapshot.skills.reduce(0, { $0 + $1.levelBefore }) == outcome.totalLevelBefore,
+              snapshot.skills.reduce(0, { $0 + $1.levelAfter }) == outcome.totalLevelAfter else {
+            throw WorkoutOutcomeValidationError.inconsistentTotals
+        }
     }
 
     var previousOrdinal = -1
@@ -284,31 +354,41 @@ public func validateWorkoutOutcome(_ outcome: WorkoutOutcomePayload) throws {
         previousOrdinal = ordinal
         guard award.xpAwarded.isFinite, award.xpAwarded > 0,
               award.totalXPBefore.isFinite, award.totalXPBefore >= 0,
-              award.totalXPBefore <= Double(Int.max),
-              award.totalXPAfter.isFinite, award.totalXPAfter >= award.totalXPBefore,
-              award.totalXPAfter <= Double(Int.max) else {
+              award.totalXPBefore < Double(Int.max),
+              award.totalXPAfter.isFinite, award.totalXPAfter >= 0,
+              award.totalXPAfter < Double(Int.max) else {
             throw WorkoutOutcomeValidationError.invalidXP
         }
-        guard reconcilesOutcomeXP(award.totalXPAfter, award.totalXPBefore + award.xpAwarded),
-              award.levelBefore == LevelCurve.level(forXP: Int(award.totalXPBefore.rounded(.down))),
+        guard award.levelBefore == LevelCurve.level(forXP: Int(award.totalXPBefore.rounded(.down))),
               award.levelAfter == LevelCurve.level(forXP: Int(award.totalXPAfter.rounded(.down))),
-              award.levelAfter >= award.levelBefore else {
+              (outcome.schemaVersion == 2 ||
+                (award.totalXPAfter >= award.totalXPBefore && award.levelAfter >= award.levelBefore &&
+                 reconcilesOutcomeXP(award.totalXPAfter, award.totalXPBefore + award.xpAwarded))) else {
             throw WorkoutOutcomeValidationError.inconsistentSkillAward
+        }
+        if let snapshot = outcome.progression {
+            guard let row = snapshot.skills.first(where: { $0.skill == award.skill }),
+                  row.totalXPBefore == award.totalXPBefore, row.totalXPAfter == award.totalXPAfter,
+                  row.levelBefore == award.levelBefore, row.levelAfter == award.levelAfter else {
+                throw WorkoutOutcomeValidationError.inconsistentSkillAward
+            }
         }
         awardTotal += award.xpAwarded
         levelGain += award.levelAfter - award.levelBefore
     }
     guard reconcilesOutcomeXP(outcome.totalXP, awardTotal),
-          outcome.totalLevelAfter - outcome.totalLevelBefore == levelGain else {
+          (outcome.schemaVersion == 2 || outcome.totalLevelAfter - outcome.totalLevelBefore == levelGain) else {
         throw WorkoutOutcomeValidationError.inconsistentTotals
     }
 
     do {
         try outcome.presentation.validated()
+        guard outcome.presentation.category != .correction else { throw WorkoutOutcomeValidationError.inconsistentPresentation }
     } catch {
         throw WorkoutOutcomeValidationError.inconsistentPresentation
     }
-    let hasLevel = outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
+    let hasLevel = outcome.progression.map { !$0.levelIncreases.isEmpty }
+        ?? outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
     if outcome.presentation.category == .levelUp, !hasLevel {
         throw WorkoutOutcomeValidationError.inconsistentPresentation
     }

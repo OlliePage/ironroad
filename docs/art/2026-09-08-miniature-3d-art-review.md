@@ -17,7 +17,7 @@ traveller, with more of the surrounding route visible" — in the
 [96 pt-target movement mockup](../../design/concepts/character/2026-09-08-avatar-move-steps-96pt-iphone17pro-v2.png).
 This chooses the avatar/map balance, not the tighter Avatar-first alternative,
 an exact runtime camera constant, or a replacement character/world style anchor.
-Recorded in AD-016. The follow-on [fight review](2026-09-08-fight-art-review.md)
+Recorded in AD-025. The follow-on [fight review](2026-09-08-fight-art-review.md)
 carries this traveller's identity and kit into the separately specified battle
 treatment.
 

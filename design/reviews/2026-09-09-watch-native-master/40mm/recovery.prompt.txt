@@ -1,0 +1,11 @@
+Native capture, not an image generation.
+{
+  "screen": "recovery",
+  "device": "86522936-293B-4BEF-B09F-964B9EA1FBBF",
+  "size": "40mm",
+  "options": [],
+  "sha256": "598cad3e0f24bbf76f9f69bcda98f0b7eece4f076ffd6c086b6d9b673d7323b5",
+  "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures"
+}
+Launch: xcrun simctl launch 86522936-293B-4BEF-B09F-964B9EA1FBBF uk.co.ollie.ironroad.watch --watch-master-proof recovery
+Source: Apps/watchOS/WatchMasterProof.swift; shipping views and models.

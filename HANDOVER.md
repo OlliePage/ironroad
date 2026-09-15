@@ -20,9 +20,211 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**ROADWARDEN NATIVE CHECKPOINT — 2026-09-15.** The supplied art-pack encounter now has gated server persistence/rewards, on-device Health proof recovery, native presentation and Bag integration on `Codex/roadwarden-native`. Live activation remains off. The portable suite passes, but native execution/recording and production animation/asset qualification remain unfinished. Keep the implementation PR open. Read the [checkpoint and continuation](docs/operations/2026-09-15-roadwarden-native.md) before continuing; it lists exact evidence, platform/storage blockers and retained scratch. PR #93 is merged; its rules are the implementation's prerequisite.
+
+**RANDOM EVENTS — 2026-09-14.** Ollie asked for old-school RuneScape-style
+random events: a visitor themed on a skill sets a fitness challenge scaled to
+the player's real level and pays lamps or cosmetics. The design is
+[the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
+ladders, copy and six catalogue cosmetics are built and tested in
+`IronroadCore` under `it-random-events` (PR #93, merged).
+Nothing is on the server or a device beyond what Roadwarden native adds above.
+Every number is an assumption for Ollie to move, and five decisions are listed
+for him at the end of the amendment (departure after fourteen days or never,
+cadence, the ladders, the stretch pitch, the visitor names). Three follow-up
+nodes are filed as designed: `it-random-events-server`, `it-random-events-health`
+and `it-random-events-ui`.
+Ollie's presentation steer is recorded in the amendment: an arrival plays like
+a short *Dave the Diver* cutscene, then the visit sits as a static notice board
+on a backdrop themed to the skill. He also decided that **clue scrolls live in
+the bag**, as in OSRS, one slot, opened on tap; the Quests panel becomes the
+visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md);
+`it-quests-ui` is re-briefed by it and nothing on the server changes yet.
+
+**TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
+adapter skipped every Hevy `duration` template before reading a set; that was
+MVP scope, never a formula decision. Scoring version 3 scores a hold as a
+bodyweight set whose repetitions are its seconds divided by three (load is body
+mass; everything downstream unchanged). Plank, side and reverse plank, hollow
+rock, L-sit, dead hang and wall sit score; cardio-, full-body- and
+other-tagged `duration` templates still map to no skill and stay unscored;
+distance and step work stays cardio's. v1 and v2 replays are untouched. Read the
+[design](docs/superpowers/specs/2026-09-14-timed-holds-design.md), which carries
+the worked numbers and the rejected options. The September 14 session was
+ingested under v2 with its planks dropped from the stored scoring input, so no
+replay can recover them from the database. After the server is deployed, first
+check that every stored row is stamped 2 (`SELECT DISTINCT scoring_version FROM
+workout_log;` and the same for `derived_award`, on a snapshot); a `1` anywhere
+means the global rescore would strip that workout's Move Points
+(`SQLiteJourneyStore` keeps legacy Move Points only for rows still stamped 1),
+so stop and route it through the runbook's snapshot and rehearsal gates instead.
+If only `2` appears, run `ironroad-server rescore --to 3 --operation
+timed-holds-v3` (restamps and replays; nothing changes for a v2-stamped workout,
+because v3 equals v2 for every stored input) and then edit the session in Hevy
+(a note is enough) so reconciliation re-ingests it under v3. All three steps
+are Ollie's, under the runbook's production-mutation rules. The captured
+`full-body-a` fixture now reaches total level 168 at 80 kg (was 151), pinned in
+`CapturedFixtureTotalLevelTests` and the iOS acceptance test.
+
+**IRONROAD MIGRATION — 2026-09-13.** The project now lives at
+`~/Developer/ironroad`; all 35 checkouts and existing working edits were preserved.
+The repository scrub merged in PR #90. After explicit approval, the isolated
+pre-cutover cloud app was permanently removed at 22:18 UTC; its independently
+verified local database backup remains. Current production data and identities
+are unchanged. Read the [migration checklist](docs/operations/ironroad-rename-completion.md)
+and [retirement receipt](docs/operations/2026-09-13-legacy-deployment-retirement.md).
+Codex project reopening and a fresh unlocked-device version check remain separate.
+
+**LEVEL-UP NOTIFICATION FEEDBACK — 2026-09-14.** Ollie rejected the aggregate
+"46 levels gained!" push and in-app card as noise, rejected the paged black
+level-up dialog, and asked for a Fitness (combat) level congratulations. PR #92
+(`nt-level-up-feedback`): the server never sends the aggregate push beside
+per-skill notices (a forged Kinetics balance no longer reinstates it), Fitness
+joins the per-subject notice pipeline through `LevelUpSubject` and migration
+**v38-fitness-level-notices** (a notice-table rebuild; F1 moves to v39+), the
+phone receipt opens complete with a FITNESS LEVEL tile and no headline card,
+and tray rows name final levels instead of counting them. Read the
+[amendment](docs/product/2026-09-14-level-up-notification-feedback.md) and the
+[verification record](design/reviews/2026-09-14-level-up-feedback/README.md):
+package, native, Release and Linux gates pass, v38 was rehearsed on Linux SQLite
+against the 13 September production copy, and the real-workout phone acceptance
+passed once its runner was retargeted at the grouped Settings. **Not deployed:**
+deploy the server first (v38 must be live; take the runbook §2 snapshot and §3
+rehearsal), then `make update`.
+
+**CARDIO FROM APPLE HEALTH — 2026-09-14.** Ollie's Watch-recorded indoor cycle
+on 14 September earned nothing because no code read recorded workouts from
+Health: `pr-cardio` was still at the designed stage. `claude/vibrant-wright-vjn826`
+builds it. `CardioXP.sessionXP` now follows decision 16 (heart-rate minutes
+inside a recorded workout are the method; kilocalories are the fallback only
+when a workout has no heart-rate reading, never a `max`), and the new
+`CardioWorkoutScoring` in `IronroadCore` turns bounded samples into one
+`DerivedAwardRequest` per workout (id `derived-<Health UUID>`, `occurredAt` the
+workout's end, 50 a point under v2, median split, walks and hikes always
+endurance). On the phone `HealthKitWorkoutClient` (anchored workout query since
+activation, heart-rate query bounded strictly by each workout, trailing-year
+maximum as a statistics query, age formula as fallback, background delivery)
+feeds `CardioAwardStore` (protected per-scope document, byte-stable outbox,
+`POST /awards/derived` with the app-write key), with a "Workouts from Health"
+toggle under Settings › Your preferences and the Adventure Log naming a derived
+award as recorded in Health. Read the [S5 plan](docs/superpowers/plans/2026-09-07-cardio-on-device.md)
+for the design; Tasks 1 and 6 of it are what this branch delivers, without the
+ascent deletion (Task 1's) or the modality map, migration and widened route
+(Tasks 2 to 4, `pr-cardio-attribution`). **Verified on a Mac, 14 to 15
+September.** `./scripts/test.sh` passed with 2,127 tests in 244 suites, the
+five cardio suites among them, and `xcodebuild test` on the Ironroad scheme
+against an iPhone 17 Pro simulator passed on a clean bundle re-run:
+IronroadTests 75 XCTest cases and 306 swift-testing tests, 0 failures;
+IronroadUITests 36 tests, 5 skipped, 0 failures. The one failure seen on the
+way was an unrelated timing flake, `PhoneCorrectionPresentationTests.testCorrectionOnlyInboxRendersItsCanonicalRow`
+(a fixed sleep), which then passed three runs out of three in isolation.
+`scripts/regenerate-project.sh` regenerated `Ironroad.xcodeproj`, changing only
+the ids of the four hand-registered cardio files (commit `9542a818`).
+[PR #94](https://github.com/OlliePage/ironroad/pull/94) merged on 14 September
+at 22:56 UTC (merge commit `aaa9ef86`). `make update-phone` installed 0.1.0
+(1426) on the iPhone, which had to be unlocked for the install; the "app
+updated" push it sends afterwards failed with exit 1 and is a separate
+follow-up. Ollie turned on Settings › Your preferences › Workouts from Health
+and the phone posted two derived awards to production:
+`derived-bb0a6491-0246-4b4d-b015-ade0a42362a8`, "Interval effort", 1,292.46 XP
+for the 14 September indoor cycle (Conditioning is now level 10), and
+`derived-fed84a0e-6002-4523-89ca-4c3d42b2bc12`, "Steady-state effort", 165 XP
+for a 4 September workout. `pr-cardio` is `live` on master (roadmap commit
+`ab7f9a32`). **The first live award read a band low.** Ollie saw about 1,000 XP
+for ten hard minutes that Fitness had placed in higher zones. The cause is the
+bands' denominator: the first build took Health's single highest heart-rate
+reading of the year, which a sensor spike sets. `pr-cardio-maximum-heart-rate`
+(this branch) replaces it with the highest rate *held* for thirty seconds
+inside a recorded workout, adds a hand-set maximum under Settings › Workouts
+from Health, and shows the figure in use plus the last award's minutes,
+points, median and minutes per band. That award stands: there is no correction
+route for a derived award, so a wrong denominator can only be put right for
+later workouts. **Open with Ollie:** whether ten hard cardio minutes at 50 a
+point (1,500 to 2,000 XP to one skill, flat, no `P`) is worth enough beside a
+lifting set that carries `P` at his level — decision 28 pinned the career arcs
+rather than the per-session feel, and only he can move that rate, give cardio
+`P`, or switch the bands to heart-rate reserve. The Watch's own live figure
+(`sh-watch-live-cardio`) is untouched. **Gates on this branch, 15 September:** the
+Mac mini session that finished it has no full Xcode (only the command-line
+tools), so `./scripts/test.sh` ran and passed (2,140 tests in 245 suites,
+the six new `CardioMaximumHeartRateTests` among them, and the test that pins
+1,517.50 XP against a held 190 beside 1,011.67 against a 205 spike), but
+`CardioAwardStoreTests` and the Settings › Workouts from Health check on a
+phone are still owed to the Mac that carries Xcode, as PR #94's were: run
+them with the next `make update`, and read the maximum shown there with its
+source before trusting the next ride's band.
+
+**SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
+`make update-phone` update one device; `make update` still selects both. The flag
+form requires Make's separator: `make update -- --watch`. The updater validates
+the selected device's eligibility in every embedded profile. Build 1318's Watch
+failure was the new complication extension using an old wildcard profile without
+the Watch UDID, separate from earlier CoreDevice connection failures. Read the
+[diagnosis and TestFlight research](docs/operations/2026-09-13-watch-update-reliability.md).
+Physical qualification for this correction is recorded there when completed.
+
+**WATCH COMPLICATION ART — 2026-09-13.** The Watch is independently verified at
+**0.1.0 (1363)**, source `c358f3e1bdd9`, after PR #86 and a successful
+`make update-watch`. Apple accepted the version-update notice. Kinetics now fills
+the circular slot with a minted coin carrying the balance; its tinted/Always On
+engraving preserves the rim and number in alpha. Fitness and Energy use larger
+weapon/boot artwork and values without repeated names. Native Watch tests (91),
+shared Swift tests (2,099) and both Release compile gates pass. Physical appearance
+on Ollie’s tinted face still needs his review; do not treat native exports or a
+verified install as visual acceptance. The `sh-complication-art` node is merged,
+with deployment recorded separately. Read the [art release record](docs/operations/2026-09-13-watch-complication-art-release.md)
+and [native-size gallery](design/reviews/2026-09-13-watch-complication-art/index.html).
+
+Build 1341 had fixed the earlier Energy/Kinetics placeholders with bounded source
+bitmaps and renewed Watch-eligible signing. Ollie confirmed the values, then
+rejected its three-row presentation and opaque coin silhouette. That history is
+in the [functional release record](docs/operations/2026-09-13-watch-complication-release.md).
+
+**APP UPDATES — 2026-09-13.** Run `make update` from the project root
+(`~/Developer/ironroad`); the build checkout is managed internally. It installs
+merged master on the physical iPhone and Watch with simple `[INFO]` progress
+through both verified results. Raw logs are saved and recent command output is
+shown on errors; long commands report activity every 20 seconds. `make update-background`
+explicitly detaches; `make update-status` shows its receipt and `make update-check`
+compares installed builds with current master.
+Both Settings screens now include version/source identity. Read the
+[app update guide](docs/operations/app-updates.md) before changing the updater or
+using its managed checkout. This is separate from Fly deployment and preserves
+the existing app data and connection setup. Qualification evidence is recorded
+with the `pl-device-updater` roadmap node.
+Ollie explicitly rejected automatic launches during updates: install and verify
+silently, then send a separate native version-update push to each verified
+device. Never restore the old `devicectl process launch` step. Update notices are
+distinct from workout notifications and use existing physical registrations.
+
 For the **avatar** (the character contract, its pipeline and the road to the
 production character) read `docs/character/avatar-handover.md` instead; it has
 its own reading order, dragons and next items.
+
+**NATIVE WIKI REVIEW — 2026-09-13.** The approved ninth Wiki tab, compact
+A — Dark Panel Fitness guide and small centred Skills Total level footer are
+implemented on `codex/fitness-wiki-native`. Native review feedback adds inline
+next-level routes beside Home Fitness, clearer links to all skill routes, and
+a grouped Settings overview with consistent detail navigation and no cog dot.
+Equipment's native screen is
+unchanged and has no Fitness entry; Watch navigation is unchanged. Ollie asked
+to review actual app renders before proceeding: use the [native XCTest screenshot
+gallery and qualification record](design/reviews/2026-09-13-fitness-wiki-native/README.md),
+not the earlier HTML mockups. The captures use an isolated sample character.
+PR #88 is merged. Both physical devices are installed and independently verified
+at **0.1.0 (1382)**, source `d7c41eb664a74`; Apple accepted both update notices.
+The temporary coin samples are removed, leaving the real Kinetics stack and its
+saved slot. See the [release evidence](docs/operations/2026-09-13-fitness-wiki-release.md).
+
+**WATCH COMPLICATIONS — 2026-09-13.** The first WidgetKit extension offers Fitness,
+Energy and Kinetics in circular, rectangular, inline and corner slots. Read
+[the complication amendment](docs/product/2026-09-13-watch-complications.md) for
+data ownership and setup. Open Ironroad once after installing, then add a
+complication through the watch face's Edit screen. The Watch retains its original
+private Keychain group and shares only a read configuration and small display
+snapshot with the extension. The separate skill/total/lowest picker remains future
+work. [Verification](design/reviews/2026-09-13-watch-complications/README.md) distinguishes
+native builds and renders from manual watch-face acceptance.
 
 `ironroad-app-spec.md` in the repo root is the authority on mechanics, formulas
 and constants. `design/` holds the Claude Design bundle and is the authority on
@@ -30,24 +232,154 @@ appearance. Where they disagree, the spec wins on behaviour and the design wins
 on appearance. Read both before writing anything. They are current — do not go
 looking for newer versions.
 
+**UPCOMING PHONE SHELL — 2026-09-10.** The text-free closed gate and slim
+connected navigation frame are prepared on `codex/phone-gate-release` under
+`sh-phone-gate-release`. The release root shows the gate; Map returns to it,
+with no old chart or encounter entry. Other panels retain normal behavior.
+The border stops at the upper/lower tab rows; safe areas stay plain. Read
+[the implementation and simulator evidence](design/reviews/2026-09-10-phone-gate/README.md).
+This is a PR-stage app change, not a device install or a Kinetics implementation.
+
+**PHONE FEEDBACK — 2026-09-13.** `codex/phone-feedback` implements player-paced
+forging, native workout exclusion, compact skill history, the Inventory coin
+pouch, stable panels and a Watch-style resource island. Map is now visibly
+locked while the gate is closed. Read the [fourteen-item amendment](docs/product/2026-09-13-phone-feedback.md)
+and [verification captures](design/reviews/2026-09-13-phone-feedback/README.md).
+PR #74 is merged and the compatible DELETE route is live in **Fly v10**.
+The physical iPhone is installed and independently verified at **0.1.0 (1232)**,
+source `e9662b225e32`, including the heart's transparent appearance on the island.
+The Watch update remains pending after Apple connection-service failures; its
+last verified build is 1212. Production skills, XP, equipment and Kinetics are
+unchanged. See the [release record](docs/operations/2026-09-13-phone-feedback-release.md).
+
+**INVENTORY AND NOTIFICATIONS — 2026-09-13.** Ollie approved the redesigned
+28-slot bag, six coin/pouch stages (first pouch at 16, full at 60, overflowing at
+250), and the persistent top-right notification panel reached only from Home
+and Log. Native implementation merged in PR #76.
+Equipped items leave the bag; phone drag/swap positions persist and mirror to
+Watch as a read-only arrangement. The phone retains received notifications
+until explicit clear; delivery acknowledgements no longer delete tray history.
+See the [amendment](docs/product/2026-09-13-inventory-notifications.md) and
+[native verification](design/reviews/2026-09-13-inventory-notifications/README.md).
+Both iPhone and Watch are installed and independently verified at **0.1.0 (1268)**,
+source `4c8169ea4f43`, after Ollie's own `make update` completed. Apple accepted
+both update notices. This resolves the earlier Watch connection blocker. No backend
+deployment or progress mutation was needed. See the [release record](docs/operations/2026-09-13-inventory-notifications-release.md).
+
+**INVENTORY TOUCH FOLLOW-UP — 2026-09-13.**
+`codex/inventory-touch-review` implements direct finger dragging without
+pull-to-refresh, Skills reset on tab re-entry, enlarged phone coin art and six
+temporary review stacks. The overflowing pouch fits without cropping. All 2,099
+portable tests, 373 native unit/presentation tests and four UI scenarios pass.
+Physical thumb/finger and artwork acceptance remains Ollie's review after install.
+See the [verification and final capture](design/reviews/2026-09-13-inventory-touch/README.md).
+Ollie coordinates Colima cleanup; this session only inspected it and deleted nothing.
+
+**KINETICS RATE LOCKED — 2026-09-10.** The accepted design is **4,000 eligible
+workout XP per Kinetic**, pooled across skills, with skill XP retained and
+partial forge progress carried forward. Add earning/banking and the forge
+celebration to the tighter workout loop. Read
+[the conversion contract](docs/product/2026-09-10-kinetics-forging.md).
+Calibration must use this fixed rate, not the concept art's illustrative 100 XP.
+Runtime implementation merged in PR #70 and the backend is live as Fly v9: durable fixed-rate forging, phone celebration and Watch balance/reward. See [the release record](docs/operations/2026-09-10-kinetics-release.md) for deployment evidence. Both physical apps were installed and independently verified on September 11 at **0.1.0 (1212)**, source `767858a73585f`, through `make update` and `make update-check`. Apple accepted both version-update notices. See [the device release record](docs/operations/2026-09-11-kinetics-device-release.md).
+
+**NEXT PROGRESSION WORK — 2026-09-10.** Ollie approved lower early XP with
+substantial equipment-led growth, genuinely random workout loot (including
+gear → more XP → better future loot), skill equip requirements and no forced
+upgrades/pet guarantees. Regular fights and bosses also drop loot later;
+direct combat XP remains excluded and their XP-gear eligibility is still open.
+A new personal best should earn an XP bump; the supported Hevy API exposes no
+documented record marker, so the planned fallback needs a separate historical
+records baseline. Exact new numbers have not been selected.
+
+Read the [mechanics amendment](docs/product/2026-09-10-equipment-led-progression-and-loot.md),
+[programme/punch cards](docs/superpowers/plans/2026-09-10-equipment-led-progression.md),
+[E0 calibration work order](docs/superpowers/plans/2026-09-10-progression-calibration.md)
+and [personal-record investigation](docs/product/2026-09-10-personal-record-xp-bonus.md).
+The [context handover](docs/operations/2026-09-10-progression-context-handover.md)
+contains the original restart task and preserved live evidence. **E0 is now
+implemented on `Codex/progression-calibration` (15 September);** consult the
+[calibration delivery record](docs/analysis/2026-09-15-progression-calibration.md)
+for measured results; the [PR #96 merge review](docs/analysis/2026-09-15-pr96-merge-review.md)
+records the storage-blocked platform gates. The approved
+[visual extension](docs/analysis/2026-09-15-calibration-visual-report.md) adds browser
+curves and has 2,205 passing macOS tests plus two identical 448-career runs. No new
+runtime mechanics, PB bonus, deployment or device update has been made.
+Keep existing progress and the released scoring versions intact; review the E0 results
+before selecting the E1 runtime contract.
+
 ---
 
-> **OUTSTANDING — read before deploying.** Per `docs/operations/production-runbook.md`
-> §0, the cutover happened on 2026-09-03: production is now Fly app `ironroad`
-> at `ironroad.fly.dev`, serving `/data/ironroad.sqlite` on the `ironroad_data`
-> volume, cut over with an empty database rather than a migration of
-> `fitness-xp`'s data (that data was deliberately disposable — R&D, decided
-> 2026-09-02). The 2026-09-02 statement that production was still `fitness-xp`
-> is superseded by that date. This account is taken from the runbook's own
-> record, not independently reproved in this session — confirm the live app,
-> release and volume from the Fly dashboard before deploying. The old
-> `fitness-xp` app still exists as an untouched rollback; the runbook's
-> section 0 "Remaining operator steps" (re-point the Hevy webhook, re-pair
-> iPhone and Watch, eventually destroy `fitness-xp`) are not yet done.
+> **CURRENT RELEASE — 2026-09-09, after physical registration.** [PR #60](https://github.com/OlliePage/ironroad/pull/60)
+> merged at `8beeed06a5633fb9f04a7d16ee879241bbc3bc8d`. Fly release **v8** is now
+> live on `ironroad.fly.dev`, using the same Machine `7811d23eb2e278` and encrypted
+> `ironroad_data` volume `vol_re1edo289g9k26l4`; `/data/ironroad.sqlite` remains
+> canonical. The deployed image is
+> `registry.fly.io/ironroad@sha256:d8052b90e00ec1b74ac3c7f494cb7262e2b5fbaf34f5338ab80f519c6a0de1ba`.
+> Its health check passes, `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`,
+> `IRONROAD_IMPORT_INTERVAL_SECONDS=300`, and `PUSH_ENABLED=true` are verified in
+> `/tmp/ironroad-physical-rollout/fly-push-enabled.json`. Qualified runtime inputs
+> remain `9fd66fa`: macOS and pinned Linux each pass **2,080 tests / 238 suites**,
+> zero failures/skips. Physical iPhone and Watch apps are **installed**; Ollie confirms the phone is
+> fully connected to Prod after normal setup-code/Paste/Done entry. Automatic
+> Hevy recovery completed at 21:42 UTC: September 4 is recorded once and total
+> level is **126** (from 15), with one canonical result and nine level-up notices.
+> The live read/auth and stable copied-database checks pass. The physical
+> notification packaging defect is fixed at `3450c2c`; corrected apps are installed
+> and both devices have enabled sandbox registrations with their own exact topics.
+> Watch needed no manual credential entry. Delivery is enabled in live v8. A fresh
+> September 9 Hevy test awarded XP once (total 126 → 150), produced three skill
+> notices with six accepted APNs deliveries, and Ollie confirmed notifications on
+> both physical devices. Hevy deletion then restored total 126 through normal
+> reconciliation. The saved zero-weight sets were correctly skipped; the high
+> gain came from recorded 32 kg rows and bodyweight failure sets. See the
+> [live push and scoring investigation](docs/operations/2026-09-09-real-workout-push-proof.md).
+> The test arrived through periodic discovery, so the Hevy-origin webhook remains
+> unproved, alongside phone-away Watch use and detailed physical interaction checks.
+> The pre-deploy level-15/empty-history audit
+> is historical, not a post-deploy result. Hevy's subscription success does not
+> prove delivery. Its Authorization field must match Ironroad's complete deployed
+> literal header; the local `.env` value is not that authority. All client setup
+> belongs on iPhone and transfers automatically to Watch. See the current
+> [release record](docs/operations/2026-09-09-workout-slice-release.md).
+> The September 3 empty-database cutover and untouched pre-cutover app remain
+> historical context; no old-app retirement or production reset is implied.
 
 ---
 
 ## Multi-user seams
+
+**W1 workout XP policy (PR #55 merged 2026-09-09; included in live v7).**
+`WORKOUT_XP_FINALIZATION_POLICY` accepts `energyEvidence` (unchanged default) or
+`immediateNeutral`. Both server composition roots pass it to the score store;
+v33 persists it per workout. Immediate scores commit neutral 1/1 Energy and
+their readable outcome in the score transaction, without a phone request.
+Old pending evidence rows keep their challenge/deadline and timeout worker;
+terminal results never change on a mode switch. The wire status stays
+`neutralUnavailable`. Newly finalised receipts include stored muscle memory
+and use Stats' decayed totals; Energy payloads and set history keep their trace
+XP contract. W1 takes v33, S1 repairs take v34, import recovery takes v35, per-skill
+notifications take v36, Kinetics takes v37, the Fitness notice rebuild takes v38 and F1 starts at v39. The v23–v32 reservations remain unchanged, including S2 v25. Read
+the [W1 work order](docs/superpowers/plans/2026-09-08-immediate-workout-outcomes.md)
+for its original verification checkpoints. S1/S2 and the remaining first-slice
+implementation merged in PR #60; v7 now selects immediate neutral outcomes.
+Actual import/readback evidence remains in the release record.
+
+**W2 workout inbox (PR #56, 2026-09-09; original checkpoint).** The phone persists
+rendered/seen retry intent per connection, rejects superseded requests and queues
+canonical results without replacing the visible celebration. A new accepted
+outcome refreshes Stats in the existing root; the stored View levels action
+preserves an already-open Stats panel. That checkpoint's signed Simulator
+acceptance sent a real fixture through the local QA server, tapped Skip/View levels, matched total
+level 15 → 96 and confirmed the server receipt. See the
+[W2 work order](docs/superpowers/plans/2026-09-08-reliable-phone-outcome-inbox.md)
+for regression evidence and the
+[punch cards](docs/superpowers/plans/2026-09-08-workout-only-punch-cards.md)
+for W3's reliable workout services and later scoring/import/release work. The
+September 9 single-app correction below supersedes its alternate root. Physical
+VoiceOver traversal remains W8 operator evidence. The backend is now live in v7;
+the final phone and Watch builds are installed; physical behavior remains
+recorded separately in the release record.
 
 Rows, stores and routes are scoped by a `UserID`. `SingleOwnerUserResolver` in
 `Sources/IronroadServer/CurrentUser.swift` is the **only** place that decides
@@ -131,6 +463,177 @@ keys, webhook routing by secret, push tokens per user, deletion and a
 privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,
 `sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. The resolver stays
 the only place that decides identity.
+
+---
+
+## Workout-to-level first slice (2026-09-08; single-app correction September 9)
+
+Ollie asked to save the workout-to-level plan on master and start reviewed subagent
+implementation. `docs/product/2026-09-08-workout-only-first-slice.md` is the scoped
+contract: immediate neutral Energy for new workouts when selected,
+the same durable progress for the full game later, and a complete loop inside
+the existing Ironroad app. Ollie explicitly rejected an alternate app/mode.
+The September 9 Watch amendment below extends the original phone-first scope.
+The programme and punch cards are under `docs/superpowers/plans/2026-09-08-workout-only-*`.
+W1 and W2 are merged, with their original proof recorded above. PR #60 merged
+the remaining implementation at `8beeed06`: scoped Stats/history caches
+and refresh, missed-Hevy discovery, repaired versioned
+scoring/replay, dated mass and manual Settings entry, and neutral correction
+messages on phone/Watch. The seven original S1 findings and their repairs are
+archived in `2026-09-08-s1-review-repair.md`; no competing scoring fold was added.
+The [W7 work order](docs/superpowers/plans/2026-09-09-workout-slice-integration.md)
+is the integration work order; the
+[release record](docs/operations/2026-09-09-workout-slice-release.md) carries the
+latest evidence. Final `9fd66fa` macOS and pinned Linux gates each pass **2,080
+tests / 238 suites**, zero failures/skips; the accepted formula's real-fold tests
+run as regressions and pacing calibration is deferred. The latest phone follow-up
+passes **34 focused controls** and one configured HTTPS acceptance on `9fd66fa`:
+separate per-skill banners, captured workout import, Stats 15 → 151, manual
+82.4 kg, canonical navigation/seen, saved-result reopening and a deletion
+correction back to 15. The earlier Watch parity gate passes 72 tests / 6 suites,
+with 62 affected iPhone/Shared tests / 6 suites passing. Final signed Simulator
+Release and physical phone/embedded Watch products pass signature, entitlement,
+version and resource audits. Build and Simulator proof does not establish a
+physical install. Fly v7 is live and both physical products are now installed;
+automatic Watch adoption and actual Hevy recovery/readback remain pending in the
+release record.
+
+**Single-app correction (2026-09-09):** Ollie clarified that the workout loop
+is an agile increment within Ironroad. Remove the alternate Workouts root and
+Workouts/Journey picker. Preserve the accepted top/bottom stone rails, pillars,
+retained panels and game/gear/Energy access. The existing `PhoneRootScreen` now
+consumes one `PhoneWorkoutRefreshCoordinator`; Home, Skills, Adventure Log and
+Settings share its scoped data. Retain all saved progress, body mass, source
+recovery, notifications and connection services for the full game. Read the
+[single-app work order](docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md)
+for current evidence. Its initial `11f2fa7` checkpoint passed **115 affected phone
+checks** (94 hosted/model and 21 native), with zero failures/skips, plus 12 QA runner
+controls; the later `9fd66fa` follow-up and configured case are recorded above.
+Actual native phone captures are in `design/demos/unified-phone-workout-loop`. Older W3 instructions to construct
+an isolated shell are historical and must not be reintroduced.
+
+**Notification amendment (2026-09-09):** Ollie now requires the OSRS-style art on
+Watch, phone banners/inbox and push notifications, sized for each surface. Read
+`docs/superpowers/plans/2026-09-09-level-up-notification-channels.md`. Each raised skill now has one congratulations at its final recorded level, even
+for a large jump; different skills have separate notices and stable delivery IDs.
+Notification cards contain only the icon and message and use ordinary dismissal,
+with no Continue/Skip/page footer. The phone foreground banner dismisses one skill
+at a time; the Watch app scrolls separate cards above the full receipt. The full
+phone workout detail retains its own Continue/Skip navigation. Native notification
+scenes/extensions and the integrated Simulator acceptance are included in
+[merged PR #60](https://github.com/OlliePage/ironroad/pull/60). The APNs key has been
+provided and deployed with push disabled. Both physical apps are installed, but
+registrations, key scope
+and actual delivery still need proof. The live v8 server enables delivery after both registrations pass; no
+notification is called delivered from a Simulator capture.
+
+**Independent Watch amendment (2026-09-09):** the Watch must be useful without
+an iPhone connection during ordinary use. Direct server reads for
+Workouts/Stats/results, scoped offline state and no-push result recovery are
+implemented under `sh-watch-independent-workouts`. Earlier native 40 mm proof
+loaded Stats 151, real workout detail, canonical congratulations, unseen 1 → 0
+and retained state after relaunch with the companion shut down. Those earlier
+captures used manual Watch setup; that setup policy is superseded below.
+
+**Latest iPhone configuration and Watch parity correction (2026-09-09):**
+Ollie explicitly requires all connection entry on iPhone, automatically synced
+to Watch. `sh-watch-phone-parity` replaces the previous local-versus-optional-
+companion choice. The Watch retains a securely saved connection for independent
+direct reads, but iPhone saves, changes and clears become authoritative when
+delivered. Only endpoint/read/notification-write credentials belong on Watch;
+app-write, Hevy and provider secrets remain excluded. No Watch setup code, URL
+field, key entry or opt-in transfer button remains. Settings reports automatic
+sync and offers a supplemental retry. Read the
+[parity work order](docs/superpowers/plans/2026-09-09-watch-phone-parity.md)
+for current qualification and limits; prior ownership tests and screenshots
+are historical evidence, not the current interaction contract.
+
+**Watch style amendment (2026-09-09):** `sh-watch-workout-style` brings the native
+Connection, Workouts, source status, history and Results screens into a charcoal
+and bronze treatment with bundled pixel art. The earlier brown material pass
+is superseded. Semantic body text and native controls keep their scaling and behavior. The
+[style work order](docs/superpowers/plans/2026-09-09-watch-workout-style.md)
+distinguishes actual small-Watch captures from component sizing exports; this
+does not establish physical Watch installation or APNs delivery.
+
+**Accepted native Watch master (2026-09-09, PR #62):** Ollie approved
+the revised HTML master and asked to build it. `codex/watch-native-master` adds
+dark gold level-ups and notification cards, equipment-matched illustrated stills,
+a slim four-resource island, 28-space owned-equipment Inventory, connection-focused
+Settings, character Home and real quest/recovery/skill/history surfaces. This
+supersedes parchment on Watch while preserving canonical notice ownership and the
+settled pannable launcher. Read the
+[native implementation record](docs/product/2026-09-09-watch-native-implementation.md)
+and [58 native captures](design/reviews/2026-09-09-watch-native-master/index.html).
+The new read-authenticated `/watch/character` endpoint returns unknown current HP
+while a fight is open. No deployment or account writes happened. Equipment changes
+the still, but training-driven body growth remains open. Ollie accepted the corrected
+native gallery as “good enough, lets continue” (AD-018); complete Today/week XP
+and physical Watch acceptance are not claimed. Quests now read
+the existing authoritative clue payload; the separate phone battle Bag stays on
+iPhone. This does not change the phone's own visual treatment. PR #61's explicit
+APNs bundle metadata is retained in this integration. Current native acceptance
+and post-integration evidence live beside the gallery.
+
+**Watch physical acceptance follow-up (2026-09-09):** the designs and tracker
+are preserved on `master`; use the [permanent Watch design entry point](design/concepts/watch/README.md).
+The accepted normal build is installed on the phone and Watch Ultra. A missing
+Watch test-host framework search path was repaired in `project.yml`; all **77
+tests / 7 suites now pass on the physical Ultra**. Actual post-install Watch
+reads and a fresh companion exchange are recorded in the
+[physical acceptance record](docs/operations/2026-09-09-watch-visual-device-acceptance.md).
+Manual taps/Crown, physical accessibility and phone-away checks remain explicit
+operator gates. The new character/HP endpoint still needs compatible server
+deployment. Do not replace those boundaries with the older blanket claim that
+physical Watch tests cannot run.
+
+**Context reset / resume order:** pause after merging this qualified follow-up.
+Start from fetched `master`, then read the Watch design entry point, completion
+tracker and physical acceptance record linked above. Refresh Fly's actual release
+and deploy the compatible server under the production runbook before claiming
+the new HP read works (the live route currently returns 404). Finish the remaining
+operator checks without inferring success from unit tests. The next feature is
+the complete dated XP contract that unlocks both Today and weekly summaries;
+body growth, wider inventory stacks and next-unlock lookup remain separate.
+Do not reopen AD-018 or rebuild the existing screens as if they were missing.
+
+**Preserve the slotted Watch launcher:** Ollie's September 9 correction confirms
+the regular hexagon mould from `320a2e5` remains the accepted geometry. The
+workout home briefly bypassed it with four separate buttons; that is a regression,
+not a new accepted design. The latest parity correction removes the unapproved
+Journey tab and its second launcher. The honeycomb uses the phone's actual
+non-game destinations: Home, Skills, Adventure Log, Quests, Inventory, Worn
+Equipment and Settings. Results and Energy extend the grid above and below;
+cells do not shrink. Home shows the actual total skill level. A floating centre
+control appears after panning. **September 13 correction:** Ollie chose smaller
+launcher text to preserve this design. The root launcher caps Dynamic Type at
+`.xLarge`, retaining the honeycomb and compact resource island even when the
+system text size is larger. Destination screens retain the system text size.
+The [restoration record](docs/operations/2026-09-13-watch-design-restoration.md)
+traces the existing worktrees and records current verification. Inventory/equipment use recorded server ownership and worn state;
+Quests shares the phone's current locked availability. Map movement, spending
+Move Points, battles and their Bag remain on iPhone. The hub still owns direct
+reads, scoped caches and receipt recovery. Use the concepts for materials,
+not to replace the settled slotted geometry again.
+
+The accepted formula's generalist simulation reaches level 80 at 1.4247 years,
+outside the old 1.1±0.15-year estimate; 99 is 4.5616 years. **Ollie decided on
+September 9 to keep the formula and defer pacing calibration; the old estimate
+must not block this slice.** The historical failed runs remain recorded. Both
+real-fold tests now protect the accepted formula's recorded outputs, with no
+production constant change or skipped execution. See the
+[decision record](docs/operations/2026-09-09-xp-calibration-deferred.md).
+Ollie also authorised final verification, PR completion, Fly deployment, real
+Hevy ingestion, physical iPhone/Watch updates and real push checks.
+Fly v7 now selects immediate neutral outcomes and five-minute discovery; its
+actual import and device results belong in the release record. Push remained off
+in the initial v7 release. After both signed registrations passed, v8 enabled
+delivery; fresh-workout transport/visual proof is still separate.
+Prayer/cardio and game rendering remain outside this useful workout loop. Watch
+and APNs are tracked explicitly by the amendments. No production reset is
+authorised.
+Migration reservations are W1 v33, S1 repair v34, W6 import recovery v35, per-skill
+notifications v36, and the unstarted accounts range v37+. S2 retains v25; no applied identifier is rewritten.
 
 ---
 
@@ -384,8 +887,7 @@ cannot be exhaustive without the two new cases, and cannot be built on this
 toolchain — treat it the same as every other Xcode-gated change in this file.
 
 **Clue scrolls (`it-quests`).** A scored session may also drop a clue scroll:
-a generated micro-challenge with a seven-day expiry (superseded by decision
-20; as built, see below), drawn from one more unit
+a generated micro-challenge with no expiry (decision 20), drawn from one more unit
 roll after the session table's own, judged automatically against every later
 scored workout's trace inside that workout's own score commit, and rewarded
 through the same `session_drop` bundle the ordinary session table pays into —
@@ -394,20 +896,42 @@ deterministic (`SeededStream(seed: FNV1a64.hash(user), name:
 "clue:<sourceRef>")`), so a retried ingest reproduces the identical scroll,
 and `UNIQUE (user_id, source, source_ref)` (migration `v21-clue-scroll`) makes
 a second write a no-op regardless. All four templates —`sets_on_skill`,
-`untrained_skills`, `volume_on_skill`, `sessions_in_window` — are judgeable
+`untrained_skills`, `volume_on_skill`, `sessions_since_issue` — are judgeable
 from `workout_set`, `workout_set_xp` and `workout_log` alone; the spec's own
 hike example ("a hike with 400m of ascent") needs HealthKit and cardio XP,
 neither of which exists yet, so it stays out of scope until then. `GET
-/quests` is the Quests tab's only read: active, completed and perished
+/quests` is the Quests tab's only read: active and completed
 scrolls, with progress computed live from the trace rather than frozen at
 whatever it was worth the last time a workout happened to be judged against
-it. `sessions_in_window`'s own progress (both live, at read time, and at
+it. `sessions_since_issue`'s own progress (both live, at read time, and at
 judge time) counts any earned `xp_award` row in the window, including a
 zero-XP session — it is a session count, not an XP count, so a session that
 earned nothing still counts toward it.
 
-Decision 20 removes the expiry, the perished state and the three-scroll cap:
-one open at a time, in its own container; `it-scroll-rules`.
+`it-scroll-rules` implements decision 20: one open at a time, in its own
+container outside the bag, with no expiry or perished state. (On 2026-09-14
+Ollie moved the scroll into the bag as an item opened on tap, a phone-side
+change briefed on `it-quests-ui`; the server's container is unchanged so far.) Migration v29
+preserves all existing rows and earned rewards; old incomplete scrolls become
+live again, and accounts above the new cap keep every scroll. It follows the
+already-merged v33 registration so both v22 and W1 databases upgrade. Canonical
+legacy condition text also loses the expiry promise. Recovered workouts dated
+before issuance cannot complete a newer scroll. See the
+[queue audit](docs/roadmap/2026-09-09-active-work-audit.md) for review and gates.
+
+**Random events (`it-random-events`, rules only).** `RandomEvents.swift` in
+`IronroadCore` holds the six visitors, nine challenge templates, the eleven
+level ladders, deterministic arrival and generation
+(`SeededStream(seed: FNV1a64.hash(user), name: "event:<sourceRef>")`, one
+arrival draw then the theme draws, so a retried ingest reproduces the visit),
+the lamp-grade and cosmetic draws, `RandomEventSession.from(workout:)` (one
+effort per scored set, so a group challenge never double-counts a set that
+feeds two skills) and `RandomEventJudge`. A generator call takes the judging
+paths the caller has, so the server can offer the two lifting visitors before
+the phone can judge the four Health ones. Copy registers under `randomEvents`
+(quest tier) and `randomEventVisitors` (strict tier, since names and arrival
+lines reach notifications). No store, route, arrival draw in the score
+commit, push or screen exists yet; see the amendment's implementation road.
 
 **Assumptions the next session may want to revisit, per the plan.** Every
 number on `ClueScrollRules` (Decision 1–2): the odds shape and cap point
@@ -417,14 +941,11 @@ against real play — now code-configured in exactly one place
 `ServerComposition.build` and threaded into both `SQLiteStoreSet`'s stores
 and `ScoringWorkoutProcessor` so the roll's own chance and the store's
 cap/generation can never diverge; no environment variable exists for it yet.
-`ClueScrollRules.maximumActiveScrolls == 3`: unread scrolls stop accruing
-past this, rather than queuing. `rewardFragments == 2` fragments of a set
+`ClueScrollRules.maximumActiveScrolls == 1` is decision 20, not an assumption;
+it gates new issuance, never cancels existing scrolls. `rewardFragments == 2` fragments of a set
 chosen by the scroll's own stream (Decision 4): cosmetic, the spec only says
-a casket. The expiry boundary is **open at the end** everywhere (fixer pass
-L1 revised the original closed-interval reading): a scroll is active iff
-`expires_at > now`, and a workout completes an active scroll iff
-`occurred_at < expires_at` — landing exactly at `expiresAt` no longer
-completes it. Judging existing scrolls before issuing a new one from the
+a casket. An incomplete scroll remains live indefinitely; eligible workouts
+are dated at or after issuance. Judging existing scrolls before issuing a new one from the
 same commit (so a scroll can never complete itself) remains this
 implementer's reading of the plan, not literal plan text. The reward write's
 `roll = 0, chance = 1` pair (Decision 4 asked for "1.0 and 1.0", which
@@ -444,8 +965,8 @@ columns) for audit.
 versioned, immutable workout outcome content; "a completed clue scroll
 pushes like a level-up" needs a new content version and a phone-side
 presentation change, both left to whoever next touches outcome content. The
-Quests tab itself — reading `GET /quests`, showing condition text, days
-remaining and countable progress, and a casket-opening flow for a completed
+Quests tab itself — reading `GET /quests`, showing condition text and
+countable progress, and a casket-opening flow for a completed
 scroll — is unbuilt; nothing here touches `Apps/`.
 
 **Seam for the event node (Decision 7) — wired.** `SQLiteClueScrollStore
@@ -632,6 +1153,19 @@ instantly."
 
 ---
 
+## Accepted native tab panels — 2026-09-08
+
+Ollie accepted the full-height translucent tab concept and its parchment Map.
+`docs/product/2026-09-08-native-tab-overlays.md` records the native behaviour,
+scope and verification. The Map tab opens the chart; the uncovered journey has
+no selected tab. Settings shares the connected panel host. Skills and Inventory
+fill the well, and all panels retract into their source tab over 450 ms. Keep
+retained navigation, real item state, the chart's reveal rules and the fight's
+Map-to-Bag substitution when extending these surfaces. `sh-tab-overlays` tracks
+native integration separately from the accepted concept artefact.
+
+---
+
 ## How to work
 
 - **Ask before architectural decisions that aren't in the spec.** Propose options
@@ -711,17 +1245,26 @@ is authorised.
 
 ## Wave two, in flight
 
-Three cards from the grill workstreams are part-built on their own branches and are
-NOT merged: `s1-projection` (task 4 of 10), `g6-collections` (tasks 1 to 3 of 8) and
-`n1-digest` (task 1 of 5). Two of them carry commits that pass their suites but have
-never had a task review. Read
-`docs/superpowers/2026-09-08-wave-two-handover.md` before touching any of them: it names
-every branch, every unreviewed commit range, the open Move Points question that blocks
-S1's task 6, and the order to resume in.
+The original `s1-projection` checkpoint and its `codex/scoring-replay-repairs`
+continuation are preserved; their reviewed S1 work merged in PR #60. Do not
+restart either as a second S1.
+`n1-digest` is paused after its reviewed pure fold. G6's scroll half has now been
+reviewed and completed during queue cleanup; its separate movement-table half
+has not started. The current branch/status inventory is
+`docs/roadmap/2026-09-09-active-work-audit.md`. The historical record is
+`docs/superpowers/2026-09-08-wave-two-handover.md`: it names
+the branches, unreviewed ranges and then-open Move Points question at that
+checkpoint. Those historical S1 blockers are superseded by PR #60.
 
 ## Repo state
 
-**1775 Swift tests pass across 198 suites** (Linux toolchain, `./scripts/test.sh`,
+The current release is PR #60 / Fly v7, with **2,080 tests / 238 suites passing
+on each of macOS and pinned Linux at `9fd66fa`**. Read the release record above
+for signed Apple, exact-image and remaining physical evidence. The following
+paragraph records the **September 5 historical checkpoint**, not current tool
+availability or qualification.
+
+**1775 Swift tests passed across 198 suites** (Linux toolchain, `./scripts/test.sh`,
 2026-09-05), plus 35 iPhone unit tests, seven iPhone UI smoke tests, and 12
 Watch unit tests — the Apple-side counts are unchanged from the last Xcode
 run recorded below and were not re-run in this Linux session. The
@@ -814,10 +1357,10 @@ The v8-to-v9 migration test uses populated pending and terminal Energy rows and
 proves exact GRDB `DatabaseValue` equality for every scoped pre-v9 XP, workout
 history, Energy and equipment field. It also pins all seven tables' column
 metadata, PKs, FKs, defaults, nullability, checks, unique/index definitions and
-production-shaped unseen/outbox query plans. Because v9 is not deployed and
-the declared production baseline is v8, the corrected per-platform delivery
-constraint belongs in v9; treat that migration as immutable after its first
-authorised deployment.
+production-shaped unseen/outbox query plans. At this September 3 checkpoint,
+v9 was not deployed and the declared baseline was v8, so the corrected
+per-platform delivery constraint belonged in v9. Applied migrations are now
+immutable; this historical note is not permission to edit one.
 
 External evidence is deliberately absent: no Fly release/migration was made,
 no Apple App ID/profile or APNs secret was changed, no physical device/OS pair
@@ -881,17 +1424,17 @@ receive the neutral server fallback.
 
 **Superseded 2026-09-03** (per `docs/operations/production-runbook.md` §0):
 the description below is a 2026-09-02 snapshot of the app while it still
-carried the `fitness_xp_data` volume name and a scored `totalLevel: 96`. The
+used the pre-cutover encrypted volume and a scored `totalLevel: 96`. The
 cutover on 2026-09-03 replaced that volume with `ironroad_data` and started
 the database empty by deliberate decision — the old data was disposable R&D,
-not migrated — so a live check today would show `totalLevel: 1` until the
-webhook is re-pointed and a workout is scored again. Kept below as the
+not migrated. The later September 9 pre-deploy check found total level 15;
+current post-v7 readback belongs in the release record. Kept below as the
 historical record of the pre-cutover check, not as the current state.
 
-The production server was live at `https://ironroad.fly.dev` as Fly app
-`ironroad` in `lhr`. It was configured as one always-on `shared-cpu-1x` 256 MB
+The pre-cutover production server was live in `lhr`. It was configured as one
+always-on `shared-cpu-1x` 256 MB
 machine (`auto_stop_machines = "off"`, `min_machines_running = 1`) with an
-encrypted 1 GB `fitness_xp_data` volume mounted at `/data`. A live check on
+encrypted 1 GB pre-cutover volume mounted at `/data`. A live check on
 2026-09-02 returned `/health` 200, unauthenticated `/skills` and
 `/skills/biceps/ledger` 401, and an authorised fifteen-skill payload at
 `totalLevel: 96`. The authorised Biceps ledger returned the one real 784.22 XP
@@ -1007,8 +1550,10 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 3. **Comeback/neglect bonuses, bonus weekends** — the last needs the
    multiplier-stacking answer; the first two are not built for the reasons
    given under muscle memory above.
-4. **HealthKit reads for XP** — cardio, mindfulness and flexibility remain
-   unimplemented. Sleep read/reconciliation now exists locally only for Energy;
+4. **HealthKit reads for XP** — cardio is live (see *Cardio from Apple
+   Health* at the top; the maximum-heart-rate follow-up is on
+   `claude/vibrant-wright-vjn826`); mindfulness and flexibility remain
+   unimplemented. Sleep read/reconciliation exists locally only for Energy;
    it never feeds XP and still needs signed physical-device validation.
 5. Quests, diaries → widgets and complication last. The bag has its
    fight-time slice, the collection log its server read
@@ -1121,7 +1666,7 @@ groups are surfaced per-ingest via `Attribution.unmapped` rather than dropped
 silently, so the decision can be revisited on evidence.
 
 The iPhone and Watch grids share the supplied artwork in
-`Apps/Shared/SkillAssets.xcassets`; `Apps/Shared/SkillAssets.md` records the
+`Apps/Shared/SkillIcons.xcassets`; `Apps/Shared/SkillAssets.md` records the
 one-to-one source mapping and `scripts/extract-skill-logos.swift` regenerates
 the transparent, label-free assets. The screenshot composite at
 `design/SKILL LOGOS/Screenshot 2026-09-01 at 22.39.30.png` is the cell-lattice
@@ -1714,29 +2259,33 @@ Mac exactly as before.
   Hevy schema change; it reads `HEVY_API_KEY` from the environment and never
   prints it.
 - **The pre-Energy production build was live under this description as of
-  2026-09-02.** Fly app `ironroad` was configured in London with one
-  always-on 256 MB machine, the encrypted 1 GB `fitness_xp_data` volume, and
+  2026-09-02.** The pre-cutover app was configured in London with one
+  always-on 256 MB machine, the encrypted 1 GB pre-cutover volume, and
   `BODY_MASS_KG=109`. **Superseded 2026-09-03**: the runbook's cutover
   replaced that volume with `ironroad_data` and started the database empty;
-  see the OUTSTANDING banner above. Its original four values are installed as
-  Fly secrets; the new server binary will also require distinct
-  `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` values before an
-  authorised Energy/notification deployment.
-- **Register the Hevy webhook manually.** In Hevy developer settings, use
-  `https://ironroad.fly.dev/webhooks/hevy` and the exact
-  `HEVY_WEBHOOK_SECRET` value from the ignored local `.env`. The public API has
-  no endpoint for creating this subscription.
-- **Configure the phone if needed.** Set the server URL to
+  see the current release banner above. September 9 preflight confirmed the
+  required deployed secret names, including distinct `APP_WRITE_API_KEY` and
+  `NOTIFICATION_WRITE_API_KEY`; do not rotate them merely to install the client.
+- **Verify the existing Hevy subscription.** Ollie reports the correct URL,
+  `https://ironroad.fly.dev/webhooks/hevy`, and a successful subscription. The
+  complete deployed `HEVY_WEBHOOK_SECRET` is the literal Authorization header,
+  including its existing `Bearer ` prefix; do not add or strip it. The local
+  development `.env` token does not match Ironroad and must not be copied into
+  Hevy. Subscription success is not delivery proof. Use the implemented bounded
+  bootstrap/discovery and authenticated readback before considering any recovery
+  mutation; the public API has no subscription-creation endpoint.
+- **Physical apps installed; finish configuration proof.** Set the server URL to
   `https://ironroad.fly.dev` and enter the read, app-write and notification-write
-  credentials in a normally signed build. WatchConnectivity transfers only the
-  server URL, read key and notification-write key.
+  credentials in normal iPhone Settings in the signed build. WatchConnectivity
+  automatically transfers only the server URL, read key and notification-write
+  key; Watch has no manual credential-entry flow.
 - **WatchConnectivity still needs a paired physical-device check.** Immediate
   and durable transfer paths compile, but simulator builds cannot prove
   delivery between physical devices.
-- **Completed-workout notifications are implemented locally, not live.** The
-  additive Fly migration must first run with `PUSH_ENABLED=false`; Apple App ID
-  changes, APNs token-auth secrets, independently registered physical iPhone
-  and Watch builds, and a real closed-app workout proof remain operator-only
-  steps. Use `docs/operations/push-notifications.md`. Active-workout Live
+- **The notification backend is live with delivery enabled.** Fly v8 has
+  `PUSH_ENABLED=true`. The APNs key is deployed and both corrected physical apps
+  have enabled sandbox registrations. Actual provider/topic authorization and
+  a real closed-app device delivery remain unproved. Use
+  `docs/operations/push-notifications.md`. Active-workout Live
   Activities for lifting — intentionally unimplemented; the Watch shows live
   cardio XP during a Watch-recorded workout (decision 25).

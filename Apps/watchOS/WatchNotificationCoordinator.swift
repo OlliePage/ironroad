@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import IronroadCore
 import WatchKit
@@ -45,7 +46,7 @@ enum WatchNotificationRegistrationState: Sendable, Equatable {
         case .syncing: "Registering"
         case .registered: "Registered"
         case .disabled: "Disabled"
-        case .missingConfiguration: "Waiting for iPhone settings"
+        case .missingConfiguration: "Add this Watch's alerts key"
         case .unavailableBuild: "Unavailable in this build"
         case .retryRequired: "Needs retry"
         }
@@ -64,10 +65,20 @@ struct WatchNotificationEnvelope: Sendable, Equatable {
 
     let title: String
     let body: String
+    private let levelUpIcon: WorkoutOutcomeIconToken?
+
+    var fallbackIconToken: WorkoutOutcomeIconToken {
+        levelUpIcon ?? .adventureLog
+    }
 
     init(title: String, body: String) {
+        self.init(title: title, body: body, levelUpIcon: nil)
+    }
+
+    private init(title: String, body: String, levelUpIcon: WorkoutOutcomeIconToken?) {
         self.title = Self.bounded(title, bytes: Self.maximumTitleBytes)
         self.body = Self.bounded(body, bytes: Self.maximumBodyBytes)
+        self.levelUpIcon = levelUpIcon
     }
 
     static func from(_ userInfo: [AnyHashable: Any]) -> Self? {
@@ -79,7 +90,14 @@ struct WatchNotificationEnvelope: Sendable, Equatable {
         guard let fields = alert as? [String: Any] else { return nil }
         let title = fields["title"] as? String ?? ""
         let body = fields["body"] as? String ?? ""
-        return title.isEmpty && body.isEmpty ? nil : Self(title: title, body: body)
+        guard !title.isEmpty || !body.isEmpty else { return nil }
+        // Validate the original fields before bounding display copy, so an
+        // oversized/malformed notice cannot become valid through truncation.
+        // Only its local art hint survives; it supplies no canonical Stats.
+        let preview = LevelUpNotificationPreview.parse(
+            userInfo: userInfo, title: title, body: body,
+            categoryIdentifier: aps["category"] as? String ?? "")
+        return Self(title: title, body: body, levelUpIcon: preview?.subject.iconToken)
     }
 
     private static func bounded(_ value: String, bytes: Int) -> String {
@@ -93,25 +111,120 @@ struct WatchNotificationEnvelope: Sendable, Equatable {
     }
 }
 
+struct WatchOutcomeConnectionIdentity: Sendable, Equatable {
+    let readScope: String
+    let configurationVersion: Int
+
+    static let isolated = Self(readScope: "isolated", configurationVersion: 0)
+
+    @MainActor
+    static func current(_ settings: ConnectionSettings, version: Int? = nil) -> Self {
+        Self(
+            readScope: RecoveryEnergyScopeIdentity.make(
+                baseURL: settings.configuration?.url, readKey: settings.configuration?.key ?? ""
+            ),
+            configurationVersion: version ?? settings.configurationVersion
+        )
+    }
+}
+
+/// Captured when a response is accepted, then carried by the actual rendered view.
+/// Event IDs alone cannot distinguish the same ID on two different servers.
+struct WatchCanonicalPresentation: Identifiable, Sendable, Equatable {
+    let item: ProgressionInboxItem
+    let generation: Int
+    let id: UUID
+}
+
+enum WatchOutcomeDestination: Hashable {
+    case tab(ShellDestination), connection, results, energy, resources, recovery, journey, workout(String)
+    #if DEBUG
+    case proof(String)
+    #endif
+}
+
+struct WatchAcceptedResult {
+    let item: ProgressionInboxItem
+    let readScope: String
+}
+
+struct WatchRecoveryIdentity: Sendable, Equatable {
+    let presentation: WatchOutcomePresentation
+    let generation: Int
+    let presentationID: UUID
+}
+
+/// Durable retry intent contains event IDs and the hashed read scope only.
+/// The production singleton uses disk; injected coordinators default to memory.
+@MainActor
+struct WatchSeenReceiptStorage {
+    let load: (String) throws -> Set<String>
+    let save: (Set<String>, String) throws -> Void
+
+    static func disk(rootURL: URL? = nil) -> Self {
+        let cache = ReadSnapshotCache<[String]>(kind: "watch-seen-pending", rootURL: rootURL) { ids in
+            guard ids.count <= 1_000, Set(ids).count == ids.count,
+                  ids.allSatisfy(WorkoutOutcomeIdentifiers.isValidEventID) else {
+                throw WorkoutOutcomeClientError.malformedResponse
+            }
+        }
+        return .init(load: { Set(try cache.load(scope: $0)?.value ?? []) },
+                     save: { try cache.save($0.sorted(), at: Date(), scope: $1) })
+    }
+
+    static func memory() -> Self {
+        let memory = Memory()
+        return .init(load: { memory.values[$0] ?? [] }, save: { memory.values[$1] = $0 })
+    }
+
+    private final class Memory { var values: [String: Set<String>] = [:] }
+}
+
+/// A foreground duplicate can keep an accepted request alive even if its
+/// first caller is cancelled. Joining and cancellation are one atomic decision.
+private final class WatchOutcomeRequestCancellation: @unchecked Sendable {
+    private let lock = NSLock()
+    private var hasJoinedCaller = false
+
+    func join(to task: Task<Void, Never>) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !task.isCancelled else { return false }
+        hasJoinedCaller = true
+        return true
+    }
+
+    func cancelUnlessJoined(_ task: Task<Void, Never>) {
+        lock.lock()
+        defer { lock.unlock() }
+        if !hasJoinedCaller { task.cancel() }
+    }
+}
+
 enum WatchOutcomePresentation: Identifiable, Sendable, Equatable {
-    case canonical(WorkoutOutcomePayload)
+    case canonical(WatchCanonicalPresentation)
     case connectionRequired(eventID: String, envelope: WatchNotificationEnvelope?)
     case unavailable(eventID: String, envelope: WatchNotificationEnvelope?)
     case routeFallback
 
     var id: String {
         switch self {
-        case .canonical(let outcome): outcome.id
+        case .canonical(let presentation): presentation.id.uuidString
         case .connectionRequired(let eventID, _), .unavailable(let eventID, _):
             eventID
         case .routeFallback: "route-fallback"
         }
     }
+
+    var canonical: WatchCanonicalPresentation? {
+        guard case .canonical(let value) = self else { return nil }
+        return value
+    }
 }
 
 protocol WatchWorkoutOutcomeAPI: Sendable {
-    func outcome(eventID: String) async throws -> WorkoutOutcomePayload
-    func markSeen(eventID: String) async throws -> WorkoutOutcomePayload
+    func inboxItem(eventID: String) async throws -> ProgressionInboxItem
+    func markItemSeen(eventID: String) async throws -> ProgressionInboxItem
     func registerPush(
         installationID: String,
         platform: NotificationPushPlatform,
@@ -150,15 +263,16 @@ protocol WatchHapticPlaying: AnyObject {
 enum WatchNotificationCategories {
     struct Definition: Sendable, Equatable {
         let identifier: WorkoutOutcomeCategoryIdentifier
-        let actionIdentifier: WorkoutOutcomeActionIdentifier
+        let actionIdentifier: WorkoutOutcomeActionIdentifier?
         let actionTitle: String
     }
 
     static let phaseOne: [Definition] = [
         .init(identifier: .workoutSummary, actionIdentifier: .viewWorkout, actionTitle: "View"),
-        .init(identifier: .levelUp, actionIdentifier: .viewLevels, actionTitle: "Open"),
+        .init(identifier: .levelUp, actionIdentifier: nil, actionTitle: ""),
         .init(identifier: .rewardReady, actionIdentifier: .openLoot, actionTitle: "View"),
-        .init(identifier: .decayWarning, actionIdentifier: .viewSkill, actionTitle: "Open")
+        .init(identifier: .decayWarning, actionIdentifier: .viewSkill, actionTitle: "Open"),
+        .init(identifier: .correction, actionIdentifier: .viewLevels, actionTitle: "View levels")
     ]
 }
 
@@ -175,13 +289,13 @@ final class SystemWatchNotificationCenter: WatchNotificationCenterClient {
             WatchNotificationCategories.phaseOne.map { definition in
                 UNNotificationCategory(
                     identifier: definition.identifier.rawValue,
-                    actions: [
+                    actions: definition.actionIdentifier.map { action in [
                         UNNotificationAction(
-                            identifier: definition.actionIdentifier.rawValue,
+                            identifier: action.rawValue,
                             title: definition.actionTitle,
                             options: [.foreground]
                         )
-                    ],
+                    ] } ?? [],
                     intentIdentifiers: [],
                     options: []
                 )
@@ -249,6 +363,7 @@ enum WatchPushBuildEnvironment {
 @MainActor
 final class WatchNotificationCoordinator: ObservableObject {
     typealias ClientProvider = @MainActor () -> (any WatchWorkoutOutcomeAPI)?
+    typealias SettingsClientFactory = @MainActor (URL, String, String?) -> any WatchWorkoutOutcomeAPI
     typealias EnvironmentProvider = @MainActor () -> NotificationPushEnvironment?
 
     static let shared = WatchNotificationCoordinator(
@@ -259,7 +374,8 @@ final class WatchNotificationCoordinator: ObservableObject {
         environmentProvider: { WatchPushBuildEnvironment.current() },
         appVersion: Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
-        ) as? String ?? "0"
+        ) as? String ?? "0",
+        receiptStorage: .disk()
     )
 
     @Published private(set) var authorizationState:
@@ -267,7 +383,15 @@ final class WatchNotificationCoordinator: ObservableObject {
     @Published private(set) var registrationState:
         WatchNotificationRegistrationState = .idle
     @Published private(set) var statusMessage: String?
-    @Published var presentedOutcome: WatchOutcomePresentation?
+    @Published var presentedOutcome: WatchOutcomePresentation? {
+        didSet {
+            presentationID = UUID()
+            if presentedOutcome == nil { fetch?.task.cancel(); fetch = nil }
+        }
+    }
+    @Published private(set) var receiptSyncMessage: String?
+    @Published private(set) var fallbackFailure: WatchReadFailure?
+    @Published private(set) var acceptedResult: WatchAcceptedResult?
 
     private let center: any WatchNotificationCenterClient
     private let application: any WatchRemoteNotificationApplication
@@ -275,7 +399,16 @@ final class WatchNotificationCoordinator: ObservableObject {
     private let installation: NotificationInstallation
     private let environmentProvider: EnvironmentProvider
     private let appVersion: String
+    private let receiptStorage: WatchSeenReceiptStorage
     private var clientProvider: ClientProvider = { nil }
+    private var configurationObservation: AnyCancellable?
+    private var connection = WatchOutcomeConnectionIdentity.isolated
+    private var generation = 0
+    private var fetch: (id: UUID, eventID: String, task: Task<Void, Never>, cancellation: WatchOutcomeRequestCancellation)?
+    private var receipts: [String: (id: UUID, task: Task<ProgressionInboxItem, any Error>)] = [:]
+    private var pendingReceiptIDs: Set<String> = []
+    private var receiptsLoaded = false
+    private var presentationID = UUID()
     private var isConfigured = false
     private var foregroundEventIDs: Set<String> = []
     private var receiptEventIDs: Set<String> = []
@@ -294,7 +427,8 @@ final class WatchNotificationCoordinator: ObservableObject {
         haptics: any WatchHapticPlaying,
         installation: NotificationInstallation,
         environmentProvider: @escaping EnvironmentProvider,
-        appVersion: String
+        appVersion: String,
+        receiptStorage: WatchSeenReceiptStorage = .memory()
     ) {
         self.center = center
         self.application = application
@@ -302,41 +436,77 @@ final class WatchNotificationCoordinator: ObservableObject {
         self.installation = installation
         self.environmentProvider = environmentProvider
         self.appVersion = appVersion
+        self.receiptStorage = receiptStorage
     }
 
-    func configure(settings: ConnectionSettings) {
+    func configure(
+        settings: ConnectionSettings,
+        clientFactory: @escaping SettingsClientFactory = { url, key, notificationKey in
+            WorkoutOutcomeClient(baseURL: url, readKey: key, notificationWriteKey: notificationKey)
+        },
+        retryImmediately: Bool = true
+    ) {
         configure(clientProvider: { [weak settings] in
             guard let settings,
                   let read = settings.configuration else { return nil }
-            return WorkoutOutcomeClient(
-                baseURL: read.url,
-                readKey: read.key,
-                notificationWriteKey: settings.notificationWriteConfiguration?.key
-            )
-        })
+            return clientFactory(read.url, read.key, settings.notificationWriteConfiguration?.key)
+        }, retryImmediately: retryImmediately, connection: .current(settings))
+        configurationObservation = settings.$configurationVersion.dropFirst().sink {
+            [weak self, weak settings] version in
+            guard let self, let settings else { return }
+            // @Published emits before storing its new value. Saved fields are
+            // already coherent; use the emitted version at this boundary.
+            self.retireConnection(.current(settings, version: version))
+            Task { @MainActor [weak self] in await self?.retryPendingReceipts() }
+        }
     }
 
     func configure(
         clientProvider: @escaping ClientProvider,
-        retryImmediately: Bool = true
+        retryImmediately: Bool = true,
+        connection: WatchOutcomeConnectionIdentity = .isolated
     ) {
+        configurationObservation = nil
         self.clientProvider = clientProvider
+        retireConnection(connection)
         isConfigured = true
         let queued = pendingDeliveries
         pendingDeliveries.removeAll(keepingCapacity: false)
         guard retryImmediately || !queued.isEmpty else { return }
+        let expectedGeneration = generation
         Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self, self.generation == expectedGeneration else { return }
             if retryImmediately {
                 await self.refreshAuthorizationAndRegistration()
             }
             for delivery in queued {
+                guard self.generation == expectedGeneration else { return }
                 await self.receive(
                     userInfo: delivery.userInfo,
                     isForeground: delivery.isForeground
                 )
             }
         }
+    }
+
+    private func retireConnection(_ next: WatchOutcomeConnectionIdentity) {
+        generation &+= 1
+        fetch?.task.cancel()
+        fetch = nil
+        for receipt in receipts.values { receipt.task.cancel() }
+        receipts.removeAll()
+        receiptSyncMessage = nil
+        if next.readScope != connection.readScope || !isConfigured {
+            pendingReceiptIDs.removeAll()
+            receiptEventIDs.removeAll()
+            receiptsLoaded = false
+        }
+        connection = next
+        if next.readScope != "unconfigured" { _ = loadPendingReceipts() }
+        foregroundEventIDs.removeAll()
+        presentedOutcome = nil
+        acceptedResult = nil
+        fallbackFailure = nil
     }
 
     func prepareForLaunch() {
@@ -353,6 +523,7 @@ final class WatchNotificationCoordinator: ObservableObject {
                 application.registerForRemoteNotifications()
             }
             await synchronizeInstallation()
+            await retryPendingReceipts()
         } catch {
             registrationState = .retryRequired
             statusMessage = Self.message(for: error)
@@ -398,6 +569,7 @@ final class WatchNotificationCoordinator: ObservableObject {
         userInfo: [AnyHashable: Any],
         isForeground: Bool
     ) async {
+        guard !Task.isCancelled else { return }
         guard isConfigured else {
             if pendingDeliveries.count == 20 { pendingDeliveries.removeFirst() }
             pendingDeliveries.append(.init(
@@ -413,27 +585,101 @@ final class WatchNotificationCoordinator: ObservableObject {
                 == WorkoutOutcomePresentationRouteToken.workoutOutcome.rawValue,
               let eventID,
               WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
+            fetch?.task.cancel()
+            fetch = nil
             presentedOutcome = .routeFallback
             return
         }
-        if isForeground,
-           !foregroundEventIDs.insert(eventID).inserted { return }
+        await loadResult(eventID: eventID, envelope: WatchNotificationEnvelope.from(userInfo),
+                         isForeground: isForeground)
+    }
 
-        let envelope = WatchNotificationEnvelope.from(userInfo)
+    /// Native Results and explicit post-setup recovery share the push fetch path.
+    /// The initiating view captures its saved connection before scheduling this.
+    func openResult(eventID: String, envelope: WatchNotificationEnvelope? = nil,
+                    expectedConnection: WatchOutcomeConnectionIdentity? = nil) async {
+        guard !Task.isCancelled, WorkoutOutcomeIdentifiers.isValidEventID(eventID),
+              expectedConnection == nil || expectedConnection == connection else { return }
+        await loadResult(eventID: eventID, envelope: envelope, isForeground: false)
+    }
+
+    func recoveryIdentity(for presentation: WatchOutcomePresentation) -> WatchRecoveryIdentity? {
+        guard presentedOutcome == presentation else { return nil }
+        return .init(presentation: presentation, generation: generation, presentationID: presentationID)
+    }
+
+    func isCurrentRecovery(_ captured: WatchRecoveryIdentity) -> Bool {
+        captured.generation == generation && captured.presentationID == presentationID
+            && presentedOutcome == captured.presentation
+    }
+
+    func retry(_ captured: WatchRecoveryIdentity) async {
+        guard !Task.isCancelled, isCurrentRecovery(captured) else { return }
+        switch captured.presentation {
+        case .connectionRequired(let id, let envelope), .unavailable(let id, let envelope):
+            await loadResult(eventID: id, envelope: envelope, isForeground: false)
+        case .canonical, .routeFallback: return
+        }
+    }
+
+    private func loadResult(eventID: String, envelope: WatchNotificationEnvelope?,
+                            isForeground: Bool) async {
+        if isForeground, foregroundEventIDs.contains(eventID) { return }
+        if isForeground, let existing = fetch, existing.eventID == eventID,
+           existing.cancellation.join(to: existing.task) {
+            await existing.task.value
+            return
+        }
+
+        fetch?.task.cancel()
+        fetch = nil
+
+        fallbackFailure = nil
         guard let client = clientProvider() else {
+            fallbackFailure = .connectionRequired
             presentedOutcome = .connectionRequired(
                 eventID: eventID,
                 envelope: envelope
             )
             return
         }
+        let requestID = UUID()
+        let requestGeneration = generation
+        let cancellation = WatchOutcomeRequestCancellation()
+        let task = Task<Void, Never> { @MainActor [weak self] in
+            guard let self else { return }
+            await self.fetchItem(eventID: eventID, envelope: envelope, client: client,
+                                 requestID: requestID, requestGeneration: requestGeneration,
+                                 isForeground: isForeground)
+        }
+        fetch = (requestID, eventID, task, cancellation)
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            cancellation.cancelUnlessJoined(task)
+        }
+    }
+
+    private func fetchItem(
+        eventID: String, envelope: WatchNotificationEnvelope?, client: any WatchWorkoutOutcomeAPI,
+        requestID: UUID, requestGeneration: Int, isForeground: Bool
+    ) async {
+        defer { if fetch?.id == requestID { fetch = nil } }
+        guard acceptsFetch(requestID, generation: requestGeneration) else { return }
         do {
-            let outcome = try await client.outcome(eventID: eventID)
-            presentedOutcome = .canonical(outcome)
-            haptics.play(WatchOutcomeReducer.haptic(for: outcome))
+            let item = try await client.inboxItem(eventID: eventID)
+            guard acceptsFetch(requestID, generation: requestGeneration) else { return }
+            try Self.validate(item, eventID: eventID)
+            if isForeground { foregroundEventIDs.insert(eventID) }
+            presentedOutcome = .canonical(.init(item: item, generation: generation, id: UUID()))
+            acceptedResult = .init(item: item, readScope: connection.readScope)
+            haptics.play(WatchOutcomeFeedback.haptic(for: item))
         } catch let error as WorkoutOutcomeClientError where error == .notFound {
+            guard acceptsFetch(requestID, generation: requestGeneration) else { return }
             presentedOutcome = .unavailable(eventID: eventID, envelope: envelope)
         } catch {
+            guard acceptsFetch(requestID, generation: requestGeneration) else { return }
+            fallbackFailure = WatchReadFailure(error)
             presentedOutcome = .connectionRequired(
                 eventID: eventID,
                 envelope: envelope
@@ -441,15 +687,110 @@ final class WatchNotificationCoordinator: ObservableObject {
         }
     }
 
-    func didRenderCanonical(_ outcome: WorkoutOutcomePayload) async {
-        guard outcome.seenAt == nil,
-              receiptEventIDs.insert(outcome.id).inserted,
-              let client = clientProvider() else { return }
+    private func acceptsFetch(_ id: UUID, generation expected: Int) -> Bool {
+        !Task.isCancelled && generation == expected && fetch?.id == id
+    }
+
+    /// Render acknowledgement and stored actions carry the complete accepted
+    /// content as well as its scope and UUID. Old content cannot act on an update.
+    func isCurrentPresentation(_ presentation: WatchCanonicalPresentation) -> Bool {
+        presentation.generation == generation && presentedOutcome?.canonical == presentation
+    }
+
+    func didRenderCanonical(_ presentation: WatchCanonicalPresentation) async {
+        guard !Task.isCancelled, isCurrentPresentation(presentation),
+              presentation.item.seenAt == nil,
+              !receiptEventIDs.contains(presentation.item.id) else { return }
+        pendingReceiptIDs.insert(presentation.item.id)
+        await sendReceipt(eventID: presentation.item.id)
+    }
+
+    /// The app routes only actions from the presentation its view captured.
+    /// This check is synchronous with navigation, so a retired sheet cannot
+    /// send the newly configured Watch to an old result's destination.
+    func storedAction(for presentation: WatchCanonicalPresentation) -> WorkoutOutcomeActionIdentifier? {
+        guard isCurrentPresentation(presentation) else { return nil }
+        return presentation.item.presentation.actionIdentifier
+    }
+
+    func retryPendingReceipts() async {
+        guard !Task.isCancelled, loadPendingReceipts() else { return }
+        let expected = generation
+        for id in pendingReceiptIDs.sorted() {
+            guard !Task.isCancelled, generation == expected else { return }
+            await sendReceipt(eventID: id)
+        }
+    }
+
+    private func sendReceipt(eventID: String) async {
+        guard receipts[eventID] == nil, pendingReceiptIDs.contains(eventID) else { return }
+        guard loadPendingReceipts() else { return }
+        do { try receiptStorage.save(pendingReceiptIDs, connection.readScope) }
+        catch {
+            receiptSyncMessage = "Read status could not be saved on this Watch. Retry to sync it."
+            return
+        }
+        guard let client = clientProvider() else {
+            receiptSyncMessage = "Read status waiting for a connection."
+            return
+        }
+        let requestID = UUID()
+        let requestGeneration = generation
+        let task = Task {
+            try Task.checkCancellation()
+            return try await client.markItemSeen(eventID: eventID)
+        }
+        receipts[eventID] = (requestID, task)
+        defer { if receipts[eventID]?.id == requestID { receipts[eventID] = nil } }
         do {
-            _ = try await client.markSeen(eventID: outcome.id)
+            let item = try await task.value
+            guard generation == requestGeneration, receipts[eventID]?.id == requestID,
+                  !task.isCancelled else { return }
+            try Self.validate(item, eventID: eventID)
+            guard item.seenAt != nil else { throw WorkoutOutcomeClientError.malformedResponse }
+            var remaining = pendingReceiptIDs
+            remaining.remove(eventID)
+            // Do not retire memory ahead of disk: if this write fails after a
+            // successful POST, the same scoped ID remains safely retryable.
+            try receiptStorage.save(remaining, connection.readScope)
+            pendingReceiptIDs = remaining
+            receiptEventIDs.insert(eventID)
+            acceptedResult = .init(item: item, readScope: connection.readScope)
+            if pendingReceiptIDs.isEmpty { receiptSyncMessage = nil }
         } catch {
-            receiptEventIDs.remove(outcome.id)
-            statusMessage = Self.message(for: error)
+            guard generation == requestGeneration, receipts[eventID]?.id == requestID,
+                  !task.isCancelled else { return }
+            receiptSyncMessage = (error as? WorkoutOutcomeClientError) == .notificationWriteNotConfigured
+                ? "Add the alerts key in this Watch's Connection settings to sync your read status."
+                : "Read status waiting to sync."
+        }
+    }
+
+    /// A failed read leaves the old journal unknown. Merge it successfully
+    /// before any save, including a newly rendered result, so retry can never
+    /// replace durable A with only in-memory B.
+    private func loadPendingReceipts() -> Bool {
+        guard !receiptsLoaded else { return true }
+        guard connection.readScope != "unconfigured" else { return false }
+        do {
+            pendingReceiptIDs.formUnion(try receiptStorage.load(connection.readScope))
+            receiptsLoaded = true
+            if pendingReceiptIDs.isEmpty { receiptSyncMessage = nil }
+            return true
+        } catch {
+            receiptSyncMessage = "Saved read status could not be loaded. Retry to sync it."
+            return false
+        }
+    }
+
+    private static func validate(_ item: ProgressionInboxItem, eventID: String) throws {
+        guard item.id == eventID,
+              item.presentation.route == .workoutOutcome else {
+            throw WorkoutOutcomeClientError.malformedResponse
+        }
+        switch item {
+        case .outcome(let outcome): try outcome.validated()
+        case .correction(let correction): try correction.validated()
         }
     }
 
@@ -487,7 +828,7 @@ final class WatchNotificationCoordinator: ObservableObject {
                 }
                 guard let client = clientProvider() else {
                     registrationState = .missingConfiguration
-                    statusMessage = "Open Ironroad on iPhone and save notification settings."
+                    statusMessage = "Add an alerts key in this Watch's Connection settings."
                     return
                 }
                 registrationState = .syncing
@@ -524,7 +865,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             case .disable(let token, let expectedRevision):
                 guard let client = clientProvider() else {
                     registrationState = .missingConfiguration
-                    statusMessage = "Open Ironroad on iPhone and save notification settings."
+                    statusMessage = "Add an alerts key in this Watch's Connection settings."
                     return
                 }
                 registrationState = .syncing

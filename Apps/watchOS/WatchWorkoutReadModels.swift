@@ -1,0 +1,178 @@
+import Combine
+import Foundation
+import IronroadCore
+
+/// A validated last-successful Watch read. Ownership includes the complete saved
+/// configuration generation; disk identity excludes the notification-write key.
+@MainActor
+final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
+    @Published private(set) var value: Value?
+    @Published private(set) var isLoading = false
+    @Published private(set) var failure: WatchReadFailure?
+    @Published private(set) var lastSuccessfulUpdate: Date?
+    @Published private(set) var cacheError: String?
+    private let settings: ConnectionSettings
+    private let cache: ReadSnapshotCache<Value>
+    private let cacheContext: String
+    private let validate: @Sendable (Value) throws -> Void
+    private let request: @Sendable (URL, String) async throws -> Value
+    private let now: @Sendable () -> Date
+    private var identity: ReadRequestIdentity?
+    private var generation = 0
+    private var observation: AnyCancellable?
+
+    init(settings: ConnectionSettings, cache: ReadSnapshotCache<Value>, cacheContext: String = "",
+         validate: @escaping @Sendable (Value) throws -> Void,
+         now: @escaping @Sendable () -> Date = Date.init,
+         request: @escaping @Sendable (URL, String) async throws -> Value) {
+        self.settings = settings
+        self.cache = cache
+        self.cacheContext = cacheContext
+        self.validate = validate
+        self.request = request
+        self.now = now
+        configurationDidChange()
+        observation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
+            self?.configurationDidChange(version: version)
+        }
+    }
+
+    func refresh() async {
+        guard !Task.isCancelled else { return }
+        configurationDidChange()
+        guard let configuration = settings.configuration else {
+            failure = .connectionRequired
+            return
+        }
+        generation &+= 1
+        let owner = generation
+        let scope = ReadRequestIdentity.current(settings)
+        isLoading = true
+        defer { if owner == generation { isLoading = false } }
+        do {
+            let payload = try await request(configuration.url, configuration.key)
+            guard accepts(owner, scope) else { return }
+            try validate(payload)
+            value = payload
+            failure = nil
+            let date = now()
+            lastSuccessfulUpdate = date
+            do {
+                try cache.save(payload, at: date, scope: diskScope(scope))
+                cacheError = nil
+            } catch { cacheError = ReadSnapshotCacheError.cannotSave.localizedDescription }
+        } catch {
+            guard accepts(owner, scope) else { return }
+            failure = WatchReadFailure(error)
+        }
+    }
+
+    func cancelRefresh() { generation &+= 1; isLoading = false }
+
+    func configurationDidChange(version: Int? = nil) {
+        let next = ReadRequestIdentity.current(settings, version: version)
+        guard next != identity else { return }
+        let changesScope = next.scope != identity?.scope
+        identity = next
+        cancelRefresh()
+        guard changesScope else { return }
+        value = nil; failure = nil; lastSuccessfulUpdate = nil; cacheError = nil
+        guard next.scope != "unconfigured" else { return }
+        do {
+            if let saved = try cache.load(scope: diskScope(next)) {
+                try validate(saved.value)
+                value = saved.value
+                lastSuccessfulUpdate = saved.savedAt
+            }
+        } catch { cacheError = ReadSnapshotCacheError.unreadable.localizedDescription }
+    }
+
+    private func accepts(_ owner: Int, _ scope: ReadRequestIdentity) -> Bool {
+        !Task.isCancelled && generation == owner && identity == scope && scope == .current(settings)
+    }
+
+    private func diskScope(_ identity: ReadRequestIdentity) -> String {
+        cacheContext.isEmpty ? identity.scope : identity.scope + ":" + cacheContext
+    }
+}
+
+@MainActor
+final class WatchWorkoutListViewModel: ObservableObject {
+    var workouts: [WorkoutSummaryPayload] {
+        (read.value?.workouts ?? []).sorted {
+            if $0.endedAt != $1.endedAt { return $0.endedAt > $1.endedAt }
+            return $0.id > $1.id
+        }
+    }
+    var isLoading: Bool { read.isLoading }
+    var errorMessage: String? { read.failure?.message }
+    var hasLoadedOnce: Bool { read.value != nil }
+    var lastSuccessfulUpdate: Date? { read.lastSuccessfulUpdate }
+    var cacheError: String? { read.cacheError }
+    private let read: WatchScopedRead<WorkoutListPayload>
+    private var observation: AnyCancellable?
+
+    init(settings: ConnectionSettings, cache: ReadSnapshotCache<WorkoutListPayload> = .history(),
+         now: @escaping @Sendable () -> Date = Date.init,
+         request: @escaping @Sendable (URL, String) async throws -> WorkoutListPayload = {
+             try await SkillsAPIClient(baseURL: $0, readKey: $1).workouts()
+         }) {
+        read = .init(settings: settings, cache: cache, validate: ReadPayloadValidation.workouts,
+                     now: now, request: request)
+        observation = read.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+    }
+
+    func refresh() async { await read.refresh() }
+    func cancelRefresh() { read.cancelRefresh() }
+    func configurationDidChange(version: Int? = nil) { read.configurationDidChange(version: version) }
+}
+
+@MainActor
+final class WatchWorkoutDetailViewModel: ObservableObject {
+    var detail: WorkoutDetailPayload? { read.value }
+    var isLoading: Bool { read.isLoading }
+    var errorMessage: String? { read.failure?.message }
+    var lastSuccessfulUpdate: Date? { read.lastSuccessfulUpdate }
+    var cacheError: String? { read.cacheError }
+    private let read: WatchScopedRead<WorkoutDetailPayload>
+    private var observation: AnyCancellable?
+
+    init(workoutID: String, settings: ConnectionSettings, rootURL: URL? = nil,
+         request: @escaping @Sendable (URL, String, String) async throws -> WorkoutDetailPayload = {
+             try await SkillsAPIClient(baseURL: $0, readKey: $1).workout(id: $2)
+         }) {
+        let validate: @Sendable (WorkoutDetailPayload) throws -> Void = { value in
+            guard value.id == workoutID else { throw SkillsAPIError.malformedResponse }
+            try WatchWorkoutReadValidation.detail(value)
+        }
+        read = .init(settings: settings,
+            cache: .init(kind: "watch-workout", rootURL: rootURL, validate: validate),
+            cacheContext: "workout:" + workoutID, validate: validate,
+            request: { try await request($0, $1, workoutID) })
+        observation = read.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+    }
+
+    func refresh() async { await read.refresh() }
+    func cancelRefresh() { read.cancelRefresh() }
+    func configurationDidChange(version: Int? = nil) { read.configurationDidChange(version: version) }
+}
+
+enum WatchWorkoutReadValidation {
+    static func detail(_ value: WorkoutDetailPayload) throws {
+        let sets = value.exercises.flatMap(\.sets)
+        let totals = [value.totalXP] + value.exercises.map(\.totalXP) + sets.map(\.totalXP)
+        let awards = value.attributions + value.exercises.flatMap(\.attributions) + sets.flatMap(\.attributions)
+        let metrics = sets.flatMap { [$0.weightKilograms, $0.repetitions, $0.distanceMetres,
+                                     $0.durationSeconds, $0.rpe].compactMap { $0 } }
+        guard !value.id.isEmpty,
+              [value.startedAt, value.endedAt].compactMap({ $0 })
+                .allSatisfy({ $0.timeIntervalSinceReferenceDate.isFinite }),
+              totals.allSatisfy({ $0.isFinite && $0 >= 0 && $0 < Double(Int.max) }),
+              awards.allSatisfy({ $0.xp.isFinite && $0.xp >= 0 && $0.xp < Double(Int.max) }),
+              metrics.allSatisfy({ $0.isFinite && abs($0) < Double(Int.max) }),
+              Set(value.exercises.map(\.index)).count == value.exercises.count,
+              value.exercises.allSatisfy({ Set($0.sets.map(\.index)).count == $0.sets.count }) else {
+            throw SkillsAPIError.malformedResponse
+        }
+    }
+}

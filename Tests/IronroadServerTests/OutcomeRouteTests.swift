@@ -15,6 +15,31 @@ struct OutcomeRouteTests {
     private static let eventID = "evt_0123456789abcdef0123456789abcdef"
     private static let now = Date(timeIntervalSince1970: 3_000)
 
+    @Test("Kinetics is opt-in on list, detail and acknowledgement for installed legacy clients")
+    func kineticsWireCompatibility() async throws {
+        let forge = try Kinetics.forge(xp: Self.outcome().totalXP, bankedUnits: 3_600_000)
+        for enabled in [false, true] {
+            let store = InMemoryWorkoutOutcomeStore(outcomes: [Self.outcome(kinetics: forge)])
+            try await makeApplication(outcomes: store).test(.router) { client in
+                var headers: HTTPFields = [.authorization: Self.readKey]
+                if enabled { headers[.init("X-Ironroad-Kinetics")!] = "1" }
+                for uri in ["/outcomes?state=unseen", "/outcomes/\(Self.eventID)"] {
+                    try await client.execute(uri: uri, method: .get, headers: headers) { response in
+                        #expect(response.status == .ok)
+                        #expect(String(decoding: Data(buffer: response.body), as: UTF8.self).contains("\"kinetics\"") == enabled)
+                    }
+                }
+                headers[.authorization] = Self.notificationKey
+                headers[.contentType] = "application/json"
+                try await client.execute(uri: "/outcomes/\(Self.eventID)/seen", method: .post,
+                    headers: headers, body: ByteBuffer(data: Data(#"{"schemaVersion":1}"#.utf8))) { response in
+                    #expect(response.status == .ok)
+                    #expect(String(decoding: Data(buffer: response.body), as: UTF8.self).contains("\"kinetics\"") == enabled)
+                }
+            }
+        }
+    }
+
     @Test("List and direct outcome routes use the read key and canonical JSON codec")
     func readRoutesAndGoldenBytes() async throws {
         let outcome = Self.outcome()
@@ -203,7 +228,7 @@ struct OutcomeRouteTests {
         ))
     }
 
-    private static func outcome() -> WorkoutOutcomePayload {
+    private static func outcome(kinetics: KineticsForgeReceipt? = nil) -> WorkoutOutcomePayload {
         WorkoutOutcomePayload(
             id: eventID,
             source: .hevy,
@@ -241,7 +266,7 @@ struct OutcomeRouteTests {
                 actionTitle: "View levels",
                 route: .workoutOutcome
             ),
-            seenAt: nil
+            seenAt: nil, kinetics: kinetics
         )
     }
 }

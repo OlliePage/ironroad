@@ -250,7 +250,7 @@ every later generation of that subject is measured against and passed as
 by a `USER` decision-log row. The world's anchors on ratification day are the
 plates in `design/world/`. The current character and fight anchors, and the
 framing-only map reference, are pinned in `design/style/approved-visuals.json`
-under USER decisions AD-016/018/019. Their roles and supersession scope are in
+under USER decisions AD-025/018/019. Their roles and supersession scope are in
 `docs/art/visual-standard.md`; old plates do not override the live camera.
 
 **4.2 Palette.** A subject's palette is read from its anchor and named in
@@ -332,3 +332,30 @@ around it.
 | T-ART-07 | Required handovers, mesh/world contracts, art brief and app spec point to the current visual and intent-only standards. |
 
 What the validator cannot check is written in §1 and §6 so that a reader can.
+
+### Imported references and UI-shell reviews (2026-09-15 reconciliation)
+
+Concept sidecars distinguish `origin: generated`, `origin: user-provided` and
+`origin: capture`. Generated artwork still requires the original `prompt:`; a
+source receipt or an unavailable-prompt statement does not satisfy that gate.
+A user-supplied reference or browser/native capture has no generation prompt:
+its sidecar instead names an existing repository evidence file with `source:`
+and explains the capture/reference context. Existing untyped sidecars retain
+the generated-art requirement. Do not relabel generated artwork as a capture.
+
+A frame/background review uses `Class: ui-shell` and all seven UI-shell
+attributes in the critique rubric. This does not claim world, character or
+icon acceptance. The class preserves the actual scope of the native gate
+review; its original scores and acceptance limits remain unchanged.
+
+### Approved historical prompt exception — 15 September 2026
+
+Ollie explicitly approved a historical exception for exactly the eight images
+in `design/style/historical-prompt-exceptions.json`. Original prompt text is
+unavailable; this decision does not recover it or assert generation proof.
+Each entry pins the exact repository path, SHA-256 of the image and immutable
+source commit. The validator also fixes the eight allowed paths in code, rejects
+path escape and verifies approval metadata and all image hashes. A changed image,
+a new image or an expanded/malformed manifest cannot use this exception.
+Existing sidecars retain the missing-provenance statements and original content.
+All other generated artwork continues to require its original prompt.

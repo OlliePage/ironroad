@@ -13,7 +13,8 @@ struct MultiUserScopingTests {
         "ingest", "rolling_best", "xp_award", "xp_event",
         "workout_log", "workout_exercise", "workout_set", "workout_set_xp",
         "recovery_energy_workout_debit", "recovery_energy_xp_outcome",
-        "equipment_drop"
+        "equipment_drop",
+        "workout_exercise_attribution", "session_drop_roll", "projection_run"
     ]
 
     private func queue(upTo migration: String? = nil) throws -> DatabaseQueue {
@@ -490,11 +491,29 @@ struct MultiUserScopingTests {
             deliveryCreationEnabled: true, user: .owner
         )
 
-        let deliveredTo = try await database.writer.read { db in
-            try String.fetchAll(db, sql: "SELECT installation_id FROM push_delivery")
+        let stored = try await database.writer.read { db in
+            (
+                installations: try String.fetchAll(db, sql: "SELECT installation_id FROM level_up_push_delivery"),
+                deliveryOwners: try String.fetchAll(db, sql: "SELECT user_id FROM level_up_push_delivery"),
+                skills: try String.fetchAll(db, sql: "SELECT skill FROM workout_level_up_notice"),
+                noticeOwners: try String.fetchAll(db, sql: "SELECT user_id FROM workout_level_up_notice"),
+                aggregates: try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery"),
+                registrations: try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM device_push_registration WHERE enabled = 1")
+            )
         }
-        #expect(deliveredTo == ["dddddddd-dddd-dddd-dddd-dddddddddddd"],
-            "a push about owner's workout must not reach second's device")
+        #expect(stored.installations == ["dddddddd-dddd-dddd-dddd-dddddddddddd"],
+            "a skill notification about owner's workout must not reach second's device")
+        #expect(stored.deliveryOwners == ["owner"])
+        #expect(stored.skills == ["chest"] && stored.noticeOwners == ["owner"])
+        #expect(stored.aggregates == 0 && stored.registrations == 2)
+        let claims = try await SQLiteProgressionNotificationOutbox(database: database)
+            .claimDue(at: Date(timeIntervalSince1970: 20_000), limit: 20, leaseTTL: 30)
+        #expect(claims.count == 1)
+        let claim = try #require(claims.first)
+        #expect(claim.installationID == "dddddddd-dddd-dddd-dddd-dddddddddddd")
+        #expect(claim.eventID == "evt_e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0")
+        #expect(claim.levelUpNotification?.subject == .skill(.chest))
+        #expect(claim.levelUpNotification?.finalLevel == 2)
     }
 
     @Test("Finalizing a workout computes level progression from only that user's XP")

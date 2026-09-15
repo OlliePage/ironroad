@@ -1,0 +1,23 @@
+{
+  "mode": "built-in image_gen",
+  "source": "../app-icon-source.png",
+  "approvedSourceCommit": "1f1c574",
+  "approvedSourcePath": "design/concepts/branding/2026-09-08/revision-05/iron-road-rpg-icon-v5.png",
+  "prompts": [
+    {
+      "asset": "iron-road-maul-gold.png",
+      "useCase": "precise-object-edit",
+      "prompt": "Use case: precise-object-edit. Asset type: Iron Road companion brand emblem on true transparent alpha. Input image 1 is the OWNER-APPROVED Iron Road app icon and the exact source for the maul's identity and straight construction. Derive a standalone single-colour gold emblem of THAT SAME one-ended barbell maul: three thick circular iron weight plates at upper right, one continuous rigid straight shaft, brown-leather-style wrapped grip at lower left represented in gold shapes and negative cuts, and its attached wrist loop. Preserve the corrected common straight centreline through grip, steel bar, every plate hub and far loading sleeve. Every disc mounts perpendicularly on that one axis; the far sleeve is an exact continuation of the bar, never kinked. Preserve the realistic barbell proportions and relative plate sizes of the approved image. Simplify the rich surface detail into confident broad solid gold shapes and clear transparent negative spaces. One restrained warm parchment-gold colour approximately #D6BC7A, flat solid colour, crisp antialiased edges, no outline in another colour, no gradients or texture. This is the companion one-colour emblem, and must remain identifiable at small sizes. Centre the entire diagonal weapon in a square canvas with comfortable equal margins for circle crops; keep the complete leather loop visible, compact enough to fit naturally. No wordmark, letters, old monogram, road, stone, frame, shield, circle, background, ground shadow, mockup, caption or colour swatches. All empty space must be actual transparent alpha, never an opaque black/white canvas or a drawn checkerboard. Deliver exactly one isolated gold maul emblem.",
+      "result": "Discarded: opaque PNG with a drawn checkerboard rather than transparency."
+    },
+    {
+      "asset": "iron-road-maul-painted.png",
+      "useCase": "precise-object-edit",
+      "prompt": "Use case: precise-object-edit. Asset type: standalone painted Iron Road maul on true transparent alpha for brand lockups. Input image 1 is the OWNER-APPROVED Iron Road app icon; extract and isolate the MAUL ONLY while retaining its approved rich RPG-game material style. Keep the exact three heavy hammered dark iron plates, reflective blue-silver steel bar, layered brown leather wrapped handle, stitched leather wrist loop, scale and corrected straight proportions. There is ONE continuous rigid straight bar from the grip/pommel through the shaft, all plate hubs and far sleeve. Do not kink, curve, rotate independently or break this common axis. Keep the plate stack mounted square to the bar. Preserve recognisable substantial plate thickness and the same upper-right head, lower-left grip diagonal. Reframe only to centre the complete isolated weapon and wrist loop within a square with roughly 10 percent clear breathing room, suitable for a circle crop. Retain tactile high-detail materials and dramatic but readable lighting from the original. Remove ALL gold IRON ROAD lettering, silver icon frame, road, rocks, vegetation and background. Do not add or change the weapon, no alternate model, no extra plates on the handle end, no axe, no blade, no text. No floor, contact shadow, checkerboard or opaque backdrop. The object alone on actual transparent alpha. Deliver one high-resolution isolated painted maul.",
+      "result": "Discarded: opaque PNG with a drawn checkerboard rather than transparency."
+    }
+  ],
+  "approvedMasterSHA256": "105c9dd5942bb8b0e463d79741f3ba082867b8e3d3d7c2ea87cb6986a05caa58",
+  "outputFormat": "Opaque square PNGs. Companion images have charcoal backgrounds; no alpha is claimed.",
+  "historicalPromptNote": "On 2026-09-13 the retired monogram name in the first prompt was replaced with a descriptive phrase. Original verbatim prompt is preserved in Git history; no image was regenerated."
+}

@@ -1,0 +1,68 @@
+{
+  "review": "Five explicit user corrections; supersedes conflicting revision 01 visual choices",
+  "references": [
+    {
+      "path": "01-gold-celebration.png",
+      "sha256": "612b86fac938f3b612e4089f5c71298db3193df8b9935704d624390afece7ca6",
+      "source": "/var/folders/jm/gwfwbf5n3nz53plfbmlgb7c80000gn/T/codex-clipboard-oARxhX.png",
+      "width": 462,
+      "height": 526
+    },
+    {
+      "path": "02-rejected-parchment.png",
+      "sha256": "f1fc31318aaaf6df3b2b39f6025823a07c7ab01766e98d1c4a283b31abb1a51a",
+      "source": "/var/folders/jm/gwfwbf5n3nz53plfbmlgb7c80000gn/T/codex-clipboard-MjuZLg.png",
+      "width": 858,
+      "height": 658
+    },
+    {
+      "path": "03-paper-doll-equipment.png",
+      "sha256": "52c2531ed71a810f4e578a489d19761d36ab6db3624f95f1d93868395306c2ad",
+      "source": "/var/folders/jm/gwfwbf5n3nz53plfbmlgb7c80000gn/T/codex-clipboard-fxc8cz.png",
+      "width": 552,
+      "height": 592
+    },
+    {
+      "path": "04-rejected-equipment-portrait.png",
+      "sha256": "35db459e7df1f1e87885d40ac5bbc433ce829ba58e072301313b7e14e881b079",
+      "source": "/var/folders/jm/gwfwbf5n3nz53plfbmlgb7c80000gn/T/codex-clipboard-wEfAjc.png",
+      "width": 820,
+      "height": 876
+    },
+    {
+      "path": "05-rejected-large-island.png",
+      "sha256": "f9e3b6690ddc89dc600629c5119b13ddb1afc8676699a303dc9f53c9d5f66eba",
+      "source": "/var/folders/jm/gwfwbf5n3nz53plfbmlgb7c80000gn/T/codex-clipboard-Ibju3E.png",
+      "width": 1046,
+      "height": 1050
+    },
+    {
+      "path": "06-compact-resource-island.png",
+      "sha256": "e76a623c7e1a06e6bdab595b1de85964a654d2c270cf943249dd4bb1f24042ae",
+      "source": "/var/folders/jm/gwfwbf5n3nz53plfbmlgb7c80000gn/T/codex-clipboard-5FReEW.png",
+      "width": 1280,
+      "height": 370
+    },
+    {
+      "path": "07-rejected-inventory-card.png",
+      "sha256": "10c4c28df659f0d4d55e8c47ef6726d6044380efe26a3161a4c1abce50692ed6",
+      "source": "/var/folders/jm/gwfwbf5n3nz53plfbmlgb7c80000gn/T/codex-clipboard-evWQFJ.png",
+      "width": 1060,
+      "height": 1220
+    },
+    {
+      "path": "08-grid-reference.png",
+      "sha256": "ff684099c3e0877af8fd63cac831b632541c103ef769e23cfba8fdc827a12311",
+      "source": "/var/folders/jm/gwfwbf5n3nz53plfbmlgb7c80000gn/T/codex-clipboard-PLUEdn.png",
+      "width": 994,
+      "height": 1104
+    },
+    {
+      "path": "09-settings-correction.png",
+      "sha256": "6003fa61c318588792fdfd9c092be44ca5fed810fb9fdfab65c08c54e5f6a428",
+      "source": "/var/folders/jm/gwfwbf5n3nz53plfbmlgb7c80000gn/T/codex-clipboard-nallIw.png",
+      "width": 950,
+      "height": 1018
+    }
+  ]
+}

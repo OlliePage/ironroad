@@ -79,6 +79,12 @@ public enum CardioXP {
         case invalidHeartRate
         case invalidAscent
         case invalidConstants
+        /// A session that arrived with neither a heart-rate minute nor a
+        /// kilocalorie figure has nothing to score. Decision 16: recorded
+        /// workouts only, and the kilocalorie path is the fallback, so a
+        /// session with no evidence on either path is refused rather than
+        /// awarded a guess.
+        case noEvidence
     }
 
     // MARK: - MyZone bands
@@ -147,11 +153,11 @@ public enum CardioXP {
 
     // MARK: - Session XP
 
-    /// Which of the two paths paid out.
+    /// Which path paid out.
     ///
     /// Kept in the result rather than discarded because it is the fastest way
-    /// to see whether the low-intensity path is doing its job or quietly
-    /// dominating, and the workout log can show it.
+    /// to see whether the kilocalorie fallback is being reached at all, and
+    /// the workout log can show it.
     public enum Path: Sendable, Equatable {
         case myZoneEffortPoints
         case metMinutes
@@ -160,57 +166,79 @@ public enum CardioXP {
     public struct SessionAward: Sendable, Equatable {
         public let xp: Double
         public let path: Path
-        public let mepPathXP: Double
-        public let metMinutePathXP: Double
+        /// Total MyZone effort points. Zero on the kilocalorie path.
+        public let mepTotal: Double
+        /// MET-minutes. Zero on the heart-rate path, where kilocalories are
+        /// not consulted.
+        public let metMinutes: Double
 
-        public init(xp: Double, path: Path, mepPathXP: Double, metMinutePathXP: Double) {
+        public init(xp: Double, path: Path, mepTotal: Double, metMinutes: Double) {
             self.xp = xp
             self.path = path
-            self.mepPathXP = mepPathXP
-            self.metMinutePathXP = metMinutePathXP
+            self.mepTotal = mepTotal
+            self.metMinutes = metMinutes
         }
     }
 
-    /// Score a cardio session both ways and award the higher.
+    /// Score a cardio session.
     ///
     /// ```
-    /// MEP path     = MEP_total × 60
-    /// MET-min path = 480 × (activeEnergy_kcal / bodyMass_kg)
-    /// sessionXP    = max(MEP path, MET-min path)
+    /// MEP path     = MEP_total × mepScale                      (any heart-rate segment present)
+    /// MET-min path = xpPerMETMinute × 60 × kcal / bodyMass_kg   (no heart-rate segment at all)
     /// ```
     ///
-    /// The second path exists because MEPs are zero below 50% of max heart
-    /// rate, so a gentle walk would earn nothing — which is wrong, since real
-    /// aerobic base is built substantially by low-intensity volume. It also
-    /// captures pace, gradient and body mass without needing heart rate at
-    /// all, which is exactly what you want when heart rate is uninformative.
+    /// Decision 16 (`docs/product/2026-09-06-grill-session-decisions.md`):
+    /// heart-rate minutes inside a recorded workout are the method, and the
+    /// kilocalorie path is the fallback for a session that arrived without
+    /// heart-rate data — never a second method. With any heart-rate segment
+    /// present the kilocalorie figure is not consulted, even where it would
+    /// pay more; the `max` this replaced could only ever have chosen the
+    /// kilocalorie path when the heart-rate record was missing or wrong.
+    ///
+    /// The fallback still exists because a workout recorded on a chest
+    /// strap-less machine, or logged by hand, carries kilocalories and no
+    /// heart rate, and real aerobic base built on such a session should not
+    /// score nothing.
     public static func sessionXP(
-        mepTotal: Double,
-        activeEnergyKilocalories: Double,
-        bodyMassKilograms: Double,
+        heartRate segments: [HeartRateSegment],
+        maximumHeartRate: Double,
+        activeEnergyKilocalories: Double?,
+        bodyMassKilograms: Double?,
         constants: Constants = .default
     ) throws -> SessionAward {
         try validate(constants)
-        guard bodyMassKilograms.isFinite, bodyMassKilograms > 0 else {
-            throw Error.invalidBodyMass
+
+        if !segments.isEmpty {
+            let mep = try mepTotal(
+                segments: segments,
+                maximumHeartRate: maximumHeartRate,
+                constants: constants
+            )
+            return SessionAward(
+                xp: mep * constants.mepScale,
+                path: .myZoneEffortPoints,
+                mepTotal: mep,
+                metMinutes: 0
+            )
+        }
+
+        guard let activeEnergyKilocalories else {
+            throw Error.noEvidence
         }
         guard activeEnergyKilocalories.isFinite, activeEnergyKilocalories >= 0 else {
             throw Error.invalidEnergy
         }
-        guard mepTotal.isFinite, mepTotal >= 0 else {
-            throw Error.invalidHeartRate
+        guard let bodyMassKilograms, bodyMassKilograms.isFinite, bodyMassKilograms > 0 else {
+            throw Error.invalidBodyMass
         }
 
-        let mepPath = mepTotal * constants.mepScale
         let metMinutes = constants.metMinutesPerKilocaloriePerKilogram
             * activeEnergyKilocalories / bodyMassKilograms
-        let metPath = metMinutes * constants.xpPerMETMinute
-
         return SessionAward(
-            xp: max(mepPath, metPath),
-            path: mepPath >= metPath ? .myZoneEffortPoints : .metMinutes,
-            mepPathXP: mepPath,
-            metMinutePathXP: metPath
+            xp: metMinutes * constants.xpPerMETMinute,
+            path: .metMinutes,
+            mepTotal: 0,
+            metMinutes: metMinutes
         )
     }
 

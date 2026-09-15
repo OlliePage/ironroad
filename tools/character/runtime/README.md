@@ -6,15 +6,19 @@ It neither changes the glTF authoring contract nor replaces the bake pipeline.
 
 ## Rebuild the derived assets
 
-From the repository root, with Python 3.11 and the pinned OpenUSD wheel:
+Use the verified external workspace and an external Python environment with the
+pinned `tools/character/runtime/requirements.txt` (OpenUSD 26.5). The original
+proof used Python 3.11. New environments, cache and temporary exports belong
+under `/Volumes/2TB SSD_Storage/MacOffload`, per AGENTS.md; the former
+repository-local environment instructions are superseded by the 15 September
+storage decision. Configure the per-process temporary directory and uv cache
+explicitly, and exclude only the disposable environment from Time Machine.
 
-```sh
-uv venv .venv-runtime-proof --python 3.11
-uv pip install --python .venv-runtime-proof/bin/python -r tools/character/runtime/requirements.txt
-.venv-runtime-proof/bin/python tools/character/runtime/export_proof.py
-.venv-runtime-proof/bin/python -m unittest discover -s tools/character/runtime -p 'test_*.py' -v
-./scripts/regenerate-project.sh
-```
+Run `tools/character/runtime/export_proof.py` with that interpreter, then the
+`unittest` discovery suite in `tools/character/runtime`. Regenerate the project
+through `scripts/regenerate-project.sh` with the pinned XcodeGen 2.46.0.
+The exporter writes the tracked derivatives into this external worktree; the
+tests export into a test-owned temporary directory and remove it on completion.
 
 Commit all three USDZ files and `AvatarProofManifest.json` together. The manifest
 pins source hashes, converter hash, OpenUSD version, clip ranges, rig, growth keys,
