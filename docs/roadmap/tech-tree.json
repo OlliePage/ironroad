@@ -5415,16 +5415,21 @@
       "id": "pr-timed-holds",
       "area": "progression",
       "title": "Timed holds score as bodyweight work",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Hevy duration-type sets on templates whose muscle groups map (Plank, Side and Reverse Plank, Hollow Rock, L-Sit, Dead Hang, Wall Sit) score as bodyweight sets under scoring version 3: load is body mass and repetitions are hold seconds divided by 3, so the rolling best, intensity, warm-up cap, failure multiplier, P, S and Energy all apply unchanged. Distance, step and floor work stay cardio's. v1 and v2 replays still skip holds, so history reproduces; a named rescore to 3 plus a Hevy edit re-ingests a session whose plank was dropped at ingest.",
-      "session": "claude/bodyweight-exercise-xp-bug-ca4b09 — Scoring duration-type holds as bodyweight sets under v3 after a 41 s plank scored nothing on the phone (2026-09-14)",
       "depends": [
         "in-xp-engine",
         "in-scoring-version"
       ],
-      "evidence": [],
-      "updated": "2026-09-14"
+      "evidence": [
+        "Tests/IronroadPersistenceTests/CapturedFixtureTotalLevelTests.swift",
+        "Tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "docs/superpowers/specs/2026-09-14-timed-holds-design.md",
+        "ironroad-app-spec.md"
+      ],
+      "updated": "2026-09-15",
+      "branch": "claude/bodyweight-exercise-xp-bug-ca4b09"
     },
     {
       "id": "pr-cardio-maximum-heart-rate",
@@ -5794,7 +5799,7 @@
       "id": "qa-presentation-test-waits",
       "area": "quality",
       "title": "Presentation tests wait for the frame",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The iPhone presentation tests read the hosted view's OCR text after a fixed sleep. On a cold simulator the first frame and the 220 ms inbox animation outran the sleep and testCorrectionOnlyInboxRendersItsCanonicalRow failed on an empty string (2026-09-14, iPhone 17 Pro). WorkoutViewHost.renderedText(test:name:timeout:until:) polls the render until the expected text appears or five seconds pass and returns what it saw, and the correction tests use it; the two acknowledgement checks poll the test server instead of trusting the sleep. Five iterations of the suite passed on the iPhone 17 Pro simulator (20 tests, 0 failures). The same build found that PR #95's guard in CardioAwardPersistence.validated() used a trailing closure in a guard condition, which Swift 6.3 rejects; parenthesised here so master's iPhone target compiles again.",
       "depends": [
@@ -5802,10 +5807,10 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneCorrectionPresentationTests.swift",
-        "AppsTests/iOS/PhoneWorkoutPresentationTests.swift"
+        "AppsTests/iOS/PhoneWorkoutPresentationTests.swift",
+        "master 5c8c6237 (PR #98)"
       ],
-      "updated": "2026-09-15",
-      "branch": "claude/fervent-kalam-8b751b"
+      "updated": "2026-09-15"
     }
   ],
   "branches": [

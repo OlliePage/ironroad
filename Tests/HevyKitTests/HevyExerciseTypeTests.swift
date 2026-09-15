@@ -1,4 +1,5 @@
 import Testing
+import IronroadCore
 
 @testable import HevyKit
 
@@ -14,7 +15,7 @@ struct HevyExerciseTypeTests {
         ("bodyweight_reps", .bodyweightReps),
         ("bodyweight_weighted", .weightedBodyweight),
         ("bodyweight_assisted", .assistedBodyweight),
-        ("duration", .timeOrDistance),
+        ("duration", .timed),
         ("distance_duration", .timeOrDistance),
         ("steps_duration", .timeOrDistance),
         ("floors_duration", .timeOrDistance)
@@ -149,6 +150,27 @@ struct HevyExerciseTypeTests {
                 configuration: bodyweightConfiguration
             ) == .notLifting
         )
+    }
+
+    @Test("A timed hold works against body mass, whatever weight Hevy logged")
+    func timedHoldLoad() {
+        #expect(
+            resolveLoad(type: .timed, setWeightKilograms: nil, configuration: bodyweightConfiguration)
+                == .load(80)
+        )
+        #expect(
+            resolveLoad(type: .timed, setWeightKilograms: 20, configuration: bodyweightConfiguration)
+                == .load(80)
+        )
+        guard case .unscorable(let reason) = resolveLoad(
+            type: .timed,
+            setWeightKilograms: nil,
+            configuration: BodyweightConfiguration(bodyMassKilograms: 0)
+        ) else {
+            Issue.record("A zero body mass must not score a hold")
+            return
+        }
+        #expect(reason == IngestCopy.resolvedLoadNotPositive.message)
     }
 
     @Test("An unrecognised type is unscorable and names itself")

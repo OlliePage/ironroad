@@ -8,8 +8,9 @@ import Foundation
 /// tuning a constant for tomorrow never reaches back and rewrites a session
 /// that already happened. `ScoringVersion.v1` is today's shipped constants,
 /// verbatim, with the level multiplier switched off. `ScoringVersion.v2` is
-/// the grill's calibration. `ScoringVersion.v3` is v2 with the cardio bands
-/// on heart-rate reserve.
+/// the grill's calibration; `v3` adds timed holds; `v4` moves the cardio
+/// bands onto heart-rate reserve. `ScoringVersion.v3` is v2 plus timed holds, and
+/// is what new ingests stamp.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
     public let lifting: LiftingXP.Constants
@@ -84,10 +85,26 @@ public struct ScoringVersion: Sendable, Equatable {
         cardio: CardioXP.Constants(mepScale: 50, prayerXPPerMinute: 136)
     )
 
-    /// v2 with the cardio bands moved onto heart-rate reserve (decision 38,
-    /// 2026-09-15). Lifting, `P`, the strength term, decay and the prayer
-    /// rate are v2's exactly; only `cardio` differs, and within it only the
-    /// scale and the band table:
+    /// Version 2 plus timed holds: a set on a Hevy `duration` template
+    /// scores as a bodyweight set whose repetitions are its seconds divided
+    /// by three (`docs/superpowers/specs/2026-09-14-timed-holds-design.md`).
+    /// Every other constant is v2's, so a v2 workout re-scored under v3
+    /// produces the same XP unless its stored input carries a hold.
+    public static let v3 = ScoringVersion(
+        id: 3,
+        lifting: LiftingXP.Constants(workingSetScale: 250, holdSecondsPerRepetition: 3),
+        levelMultiplierCoefficient: v2.levelMultiplierCoefficient,
+        strengthExponent: v2.strengthExponent,
+        skillsTakingLevelMultiplier: v2.skillsTakingLevelMultiplier,
+        muscleMemory: v2.muscleMemory,
+        decay: v2.decay,
+        cardio: v2.cardio
+    )
+
+    /// v3 with the cardio bands moved onto heart-rate reserve (decision 38,
+    /// 2026-09-15). Lifting (timed holds included), `P`, the strength term,
+    /// decay and the prayer rate are v3's exactly; only `cardio` differs,
+    /// and within it only the scale and the band table:
     ///
     /// | Band | % of reserve | Points/min | MyZone's band at the same heart rate |
     /// |---|---|---|---|
@@ -105,18 +122,18 @@ public struct ScoringVersion: Sendable, Equatable {
     /// the top two bands as Ollie asked; the rightmost column is the
     /// working. The rate per point is unchanged at 50 (decision 28), so a
     /// steady run at three points a minute pays what it did and decision
-    /// 28's runner keeps her arc; hard intervals pay a quarter more and an
-    /// all-out band half more; a gentle walk in band one pays double,
+    /// 28's runner keeps the same arc; hard intervals pay a quarter more and
+    /// an all-out band half more; a gentle walk in band one pays double,
     /// because Fitness's zone one is wide. Every one of these numbers is
     /// the base Ollie asked to tune from, not a settled calibration.
-    public static let v3 = ScoringVersion(
-        id: 3,
-        lifting: v2.lifting,
-        levelMultiplierCoefficient: v2.levelMultiplierCoefficient,
-        strengthExponent: v2.strengthExponent,
-        skillsTakingLevelMultiplier: v2.skillsTakingLevelMultiplier,
-        muscleMemory: v2.muscleMemory,
-        decay: v2.decay,
+    public static let v4 = ScoringVersion(
+        id: 4,
+        lifting: v3.lifting,
+        levelMultiplierCoefficient: v3.levelMultiplierCoefficient,
+        strengthExponent: v3.strengthExponent,
+        skillsTakingLevelMultiplier: v3.skillsTakingLevelMultiplier,
+        muscleMemory: v3.muscleMemory,
+        decay: v3.decay,
         cardio: CardioXP.Constants(
             mepScale: 50,
             prayerXPPerMinute: 136,
@@ -127,9 +144,12 @@ public struct ScoringVersion: Sendable, Equatable {
         )
     )
 
-    /// Newly ingested workouts use v3: v2's approved lifting formula with
-    /// the cardio bands on heart-rate reserve. Computed, not stored, so
-    /// this is not mutable global state.
+    /// Newly ingested workouts use v4: the approved v2 formula plus timed
+    /// holds (v3) plus the cardio bands on heart-rate reserve. Its release
+    /// still requires S1/S2 integration and the explicit calibration ruling
+    /// recorded in the S2 work order; historical P-only calibration is not
+    /// evidence that the completed strength formula meets every old target.
+    /// Computed, not stored, so this is not mutable global state.
     ///
     /// `ScoringWorkoutProcessor` resolves this value once per workout and
     /// scores with *its* `lifting` constants, then stamps `scoring_version`
@@ -142,12 +162,13 @@ public struct ScoringVersion: Sendable, Equatable {
     /// phone stamps derived awards with the same id, which is why the
     /// server must carry a version before any phone scores under it:
     /// deploy first, install second.
-    public static var current: ScoringVersion { v3 }
+    public static var current: ScoringVersion { v4 }
 
     public static let registry: [Int: ScoringVersion] = [
         v1.id: v1,
         v2.id: v2,
-        v3.id: v3
+        v3.id: v3,
+        v4.id: v4
     ]
 
     public static func supported(id: Int) -> ScoringVersion? {

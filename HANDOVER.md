@@ -13,6 +13,31 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
+adapter skipped every Hevy `duration` template before reading a set; that was
+MVP scope, never a formula decision. Scoring version 3 scores a hold as a
+bodyweight set whose repetitions are its seconds divided by three (load is body
+mass; everything downstream unchanged). Plank, side and reverse plank, hollow
+rock, L-sit, dead hang and wall sit score; cardio-, full-body- and
+other-tagged `duration` templates still map to no skill and stay unscored;
+distance and step work stays cardio's. v1 and v2 replays are untouched. Read the
+[design](docs/superpowers/specs/2026-09-14-timed-holds-design.md), which carries
+the worked numbers and the rejected options. The September 14 session was
+ingested under v2 with its planks dropped from the stored scoring input, so no
+replay can recover them from the database. After the server is deployed, first
+check that every stored row is stamped 2 (`SELECT DISTINCT scoring_version FROM
+workout_log;` and the same for `derived_award`, on a snapshot); a `1` anywhere
+means the global rescore would strip that workout's Move Points
+(`SQLiteJourneyStore` keeps legacy Move Points only for rows still stamped 1),
+so stop and route it through the runbook's snapshot and rehearsal gates instead.
+If only `2` appears, run `ironroad-server rescore --to 3 --operation
+timed-holds-v3` (restamps and replays; nothing changes for a v2-stamped workout,
+because v3 equals v2 for every stored input) and then edit the session in Hevy
+(a note is enough) so reconciliation re-ingests it under v3. All three steps
+are Ollie's, under the runbook's production-mutation rules. The captured
+`full-body-a` fixture now reaches total level 168 at 80 kg (was 151), pinned in
+`CapturedFixtureTotalLevelTests` and the iOS acceptance test.
+
 **IRONROAD MIGRATION — 2026-09-13.** The project now lives at
 `~/Developer/ironroad`; all 35 checkouts and existing working edits were preserved.
 The repository scrub merged in PR #90. After explicit approval, the isolated

@@ -207,9 +207,9 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
               recordedAwardCount >= 0,
               workoutsByID.count <= 10_000,
               outboxByAwardID.count <= 1_000,
-              maximumHeartRateOverride.map {
+              maximumHeartRateOverride.map({
                   $0.isFinite && CardioAwardLocalDocument.manualMaximumRange.contains($0)
-              } ?? true
+              }) ?? true
         else {
             throw CardioAwardPersistenceError.invalidDocument
         }

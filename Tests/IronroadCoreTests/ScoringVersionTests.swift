@@ -65,6 +65,28 @@ struct ScoringVersionTests {
         #expect(v2.muscleMemory == MuscleMemory.Rules.default)
     }
 
+    @Test("v3 is v2 plus a three-second hold tempo")
+    func v3IsV2PlusHolds() {
+        let v2 = ScoringVersion.v2
+        let v3 = ScoringVersion.v3
+
+        #expect(v3.id == 3)
+        #expect(v3.lifting.holdSecondsPerRepetition == 3)
+        #expect(v2.lifting.holdSecondsPerRepetition == nil)
+        #expect(ScoringVersion.v1.lifting.holdSecondsPerRepetition == nil)
+
+        var v2LiftingWithHolds = v2.lifting
+        v2LiftingWithHolds.holdSecondsPerRepetition = 3
+        #expect(v3.lifting == v2LiftingWithHolds)
+
+        #expect(v3.levelMultiplierCoefficient == v2.levelMultiplierCoefficient)
+        #expect(v3.strengthExponent == v2.strengthExponent)
+        #expect(v3.skillsTakingLevelMultiplier == v2.skillsTakingLevelMultiplier)
+        #expect(v3.muscleMemory == v2.muscleMemory)
+        #expect(v3.decay == v2.decay)
+        #expect(v3.cardio == v2.cardio)
+    }
+
     @Test("The level multiplier's shape: P = 1 + coefficient × (level/99)²")
     func levelMultiplierShape() {
         let v2 = ScoringVersion.v2
@@ -85,21 +107,22 @@ struct ScoringVersionTests {
     func registryResolvesEveryVersionAndRefusesUnknown() {
         #expect(ScoringVersion.registry[ScoringVersion.v1.id] == ScoringVersion.v1)
         #expect(ScoringVersion.registry[ScoringVersion.v2.id] == ScoringVersion.v2)
+        #expect(ScoringVersion.registry[ScoringVersion.v3.id] == ScoringVersion.v3)
 
         #expect(ScoringVersion.supported(id: ScoringVersion.v1.id) == ScoringVersion.v1)
         #expect(ScoringVersion.supported(id: ScoringVersion.v2.id) == ScoringVersion.v2)
 
-        let unknownID = [ScoringVersion.v1.id, ScoringVersion.v2.id].max()! + 1
+        let unknownID = [ScoringVersion.v1.id, ScoringVersion.v2.id, ScoringVersion.v3.id].max()! + 1
         #expect(ScoringVersion.supported(id: unknownID) == nil)
         #expect(ScoringVersion.registry[unknownID] == nil)
     }
 
-    @Test("current is v2, the grill's calibration, now that the projection exists to score under it")
+    @Test("current is v3: the grill's calibration plus timed holds")
     func currentIsRegistered() {
-        // Task 3's Step 5: the branch stayed deployable at `v1` through
-        // Tasks 1–2 so the flip could wait for `Projection.replay` and its
-        // calibration (`CalibrationTests`) to land; both are in now.
-        #expect(ScoringVersion.current == ScoringVersion.v2)
+        // New ingests stamp `v3`: v2's base, P and S with the hold tempo
+        // switched on (2026-09-14). The earlier v1→v2 flip, which waited for
+        // `Projection.replay` and `CalibrationTests` to land, is history.
+        #expect(ScoringVersion.current == ScoringVersion.v3)
         #expect(ScoringVersion.supported(id: ScoringVersion.current.id) == ScoringVersion.current)
     }
 }

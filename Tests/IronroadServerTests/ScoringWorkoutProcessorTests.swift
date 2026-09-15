@@ -70,6 +70,48 @@ private func makeProcessor(
     )
 }
 
+private func plankTemplate() -> HevyExerciseTemplate {
+    HevyExerciseTemplate(
+        id: "t2",
+        title: "Plank",
+        type: "duration",
+        primaryMuscleGroup: .abdominals,
+        secondaryMuscleGroups: [],
+        isCustom: false
+    )
+}
+
+private func plankWorkout(id: String = "w2") -> HevyWorkout {
+    HevyWorkout(
+        id: id,
+        startTime: "2026-09-14T10:00:00Z",
+        exercises: [
+            HevyExercise(
+                title: "Plank",
+                exerciseTemplateID: "t2",
+                sets: [
+                    HevySet(type: .normal, durationSeconds: 51),
+                    HevySet(type: .normal, durationSeconds: 30),
+                    HevySet(type: .normal, durationSeconds: 31)
+                ]
+            )
+        ]
+    )
+}
+
+private func makePlankProcessor(
+    store: RecordingWorkoutScoreStore,
+    version: ScoringVersion = .current
+) -> ScoringWorkoutProcessor {
+    ScoringWorkoutProcessor(
+        fetchWorkout: { _ in plankWorkout() },
+        templates: StubTemplates(values: ["t2": plankTemplate()]),
+        scoreStore: store,
+        configuration: scoringConfiguration,
+        scoringVersion: version
+    )
+}
+
 @Suite("Scoring workout processor")
 struct ScoringWorkoutProcessorTests {
     @Test("A workout awards the attributed skills")
@@ -89,11 +131,11 @@ struct ScoringWorkoutProcessorTests {
     func scoresAtTheStampedVersionsBase() async throws {
         // S1-projection ruling B (2026-09-06): the processor takes its
         // lifting constants from the version it stamps
-        // (`ScoringVersion.current`, `.v2` as of Task 3's Step 5), not from
-        // an independent default, so a workout stamped `v2` is genuinely
-        // scored under `v2`'s constants rather than silently staying at
-        // `v1`'s base while claiming to be `v2`. A fresh account (level 1)
-        // has P(1) = 1 + 9(1/99)^2 under v2; v1 has no P.
+        // (`ScoringVersion.current`, `.v3` since 2026-09-14: v2's base, P and
+        // S plus timed holds), not from an independent default, so a workout
+        // stamped `v3` is genuinely scored under `v3`'s constants rather than
+        // silently staying at `v1`'s base while claiming to be `v3`. A fresh
+        // account (level 1) has P(1) = 1 + 9(1/99)^2 under v3; v1 has no P.
         let defaultStore = RecordingWorkoutScoreStore()
         try await makeProcessor(store: defaultStore).process(workoutID: "w1")
         let defaultChest = try #require(await defaultStore.commits.first?.xpBySkill[.chest])
@@ -108,10 +150,54 @@ struct ScoringWorkoutProcessorTests {
         ).process(workoutID: "w1")
         let v1Chest = try #require(await v1Store.commits.first?.xpBySkill[.chest])
 
-        #expect(ScoringVersion.current == .v2)
+        #expect(ScoringVersion.current == .v3)
         #expect(v1Chest > 0)
         let strength = sqrt((100 * (1 + 5.0 / 30)) / 80)
         #expect(abs(defaultChest - v1Chest * 2.5 * strength * (1 + 9 / pow(99.0, 2))) < 1e-9)
+    }
+
+    @Test("A timed hold scores core XP under the current version, with its duration in the drill-down")
+    func timedHoldScoresCore() async throws {
+        let store = RecordingWorkoutScoreStore()
+        try await makePlankProcessor(store: store).process(workoutID: "w2")
+
+        let commit = try #require(await store.commits.first)
+        #expect(Set(commit.xpBySkill.keys) == [.core])
+        let core = try #require(commit.xpBySkill[.core])
+
+        // The spec's worked example: 80 kg, first session, core at level 1.
+        let reps = [51.0, 30.0, 31.0].map { $0 / 3 }
+        let best = 80 * (1 + reps[0] / 30)
+        let p: Double = 1 + 9 / pow(99.0, 2)
+        let expected = reps.reduce(0.0) { total, r in
+            let strength = sqrt((80 * (1 + r / 30)) / 80)
+            return total + r * 250 * pow(80 / best, 2.5) * strength * p
+        }
+        #expect(abs(core - expected) < 1e-6)
+        #expect(abs((commit.rollingBests["t2"]?.peak ?? 0) - best) < 1e-9)
+
+        let sets = try #require(commit.workout?.exercises.first?.sets)
+        #expect(sets.map(\.durationSeconds) == [51, 30, 31])
+        #expect(sets.map(\.weightKilograms) == [nil, nil, nil])
+        #expect(sets.map(\.repetitions) == [nil, nil, nil])
+        #expect(sets.allSatisfy { $0.isScored })
+        #expect(sets.allSatisfy { $0.message == nil })
+        #expect(sets[0].totalXP > sets[1].totalXP)
+    }
+
+    @Test("A timed hold scores nothing under version 2 and the set says why")
+    func timedHoldUnscoredUnderV2() async throws {
+        let store = RecordingWorkoutScoreStore()
+        try await makePlankProcessor(store: store, version: .v2).process(workoutID: "w2")
+
+        let commit = try #require(await store.commits.first)
+        #expect(commit.xpBySkill.isEmpty)
+        #expect(commit.rollingBests["t2"] == nil)
+        let sets = try #require(commit.workout?.exercises.first?.sets)
+        #expect(sets.count == 3)
+        #expect(sets.allSatisfy { !$0.isScored })
+        #expect(sets.allSatisfy { $0.message == IngestCopy.timedOrMeasuredNotScored.message })
+        #expect(sets.map(\.durationSeconds) == [51, 30, 31])
     }
 
     @Test("The immutable workout drill-down comes from the scored set result")
