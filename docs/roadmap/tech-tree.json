@@ -4837,6 +4837,20 @@
       "blocker": "Ollie: reopen the project at ~/Developer/ironroad; Codex exposes no saved-project path setter and Computer Use access is denied."
     },
     {
+      "id": "qa-presentation-test-waits",
+      "area": "quality",
+      "title": "Presentation tests wait for the frame",
+      "status": "active",
+      "size": "S",
+      "summary": "The iPhone presentation tests read the hosted view's OCR text after a fixed sleep. On a cold simulator the first frame and the 220 ms inbox animation outrun the sleep and testCorrectionOnlyInboxRendersItsCanonicalRow fails on an empty string (seen 2026-09-14, iPhone 17 Pro). WorkoutViewHost gains a condition-based wait that polls the render until the expected text appears or a five-second deadline passes; the correction presentation tests use it instead of sleeping.",
+      "session": "claude/fervent-kalam-8b751b — replacing the fixed sleeps in PhoneCorrectionPresentationTests with a polling wait on WorkoutViewHost",
+      "depends": [
+        "qa-swift-suite"
+      ],
+      "evidence": [],
+      "updated": "2026-09-15"
+    },
+    {
       "id": "ch-body-uv-seams",
       "area": "character",
       "title": "Body UV seams without topology cracks",
