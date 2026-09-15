@@ -5208,7 +5208,7 @@
       "id": "it-progression-contracts",
       "area": "items",
       "title": "Shared progression equipment contracts",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
       "depends": [
@@ -5218,7 +5218,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-15",
+      "session": "claude/vibrant-wright-vjn826 — Record Ollie's 15 September rulings on gear (engine for the late gaps, four grades, workout-based pacing, best-ever level to wear, no fixed starting Kinetics) as decision 40 and in the equipment amendment; E1 entry gate"
     },
     {
       "id": "fi-progression-loot-sources",
