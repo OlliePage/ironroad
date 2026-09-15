@@ -5450,20 +5450,6 @@
       "updated": "2026-09-15"
     },
     {
-      "id": "pr-cardio-heart-rate-reserve",
-      "area": "progression",
-      "title": "Cardio bands on heart-rate reserve",
-      "status": "active",
-      "size": "M",
-      "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
-      "session": "claude/vibrant-wright-vjn826 — Scoring version 4: bands on heart-rate reserve at 30/60/70/80/90 paying 2/3/4/5/6, resting rate from Health with a hand-set override, Settings working; written without a toolchain, gates owed to the Mac",
-      "depends": [
-        "pr-cardio-maximum-heart-rate"
-      ],
-      "evidence": [],
-      "updated": "2026-09-15"
-    },
-    {
       "id": "sh-phone-gate-release",
       "area": "shell",
       "title": "Closed gate and connected phone frame",
@@ -5825,6 +5811,20 @@
         "AppsTests/iOS/PhoneWorkoutPresentationTests.swift",
         "master 5c8c6237 (PR #98)"
       ],
+      "updated": "2026-09-15"
+    },
+    {
+      "id": "pr-cardio-heart-rate-reserve",
+      "area": "progression",
+      "title": "Cardio bands on heart-rate reserve",
+      "status": "active",
+      "size": "M",
+      "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
+      "session": "claude/vibrant-wright-vjn826 — Scoring version 4: bands on heart-rate reserve at 30/60/70/80/90 paying 2/3/4/5/6, resting rate from Health with a hand-set override, Settings working; written without a toolchain, gates owed to the Mac",
+      "depends": [
+        "pr-cardio-maximum-heart-rate"
+      ],
+      "evidence": [],
       "updated": "2026-09-15"
     }
   ],
