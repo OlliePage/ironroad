@@ -13,6 +13,24 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**RANDOM EVENTS — 2026-09-14.** Ollie asked for old-school RuneScape-style
+random events: a visitor themed on a skill sets a fitness challenge scaled to
+the player's real level and pays lamps or cosmetics. The design is
+[the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
+ladders, copy and six catalogue cosmetics are built and tested in
+`IronroadCore` under `it-random-events` on `claude/friendly-cray-l2x0um`.
+Nothing is on the server or a device. Every number is an assumption for Ollie
+to move, and five decisions are listed for him at the end of the amendment
+(departure after fourteen days or never, cadence, the ladders, the stretch
+pitch, the visitor names). Three follow-up nodes are filed as designed:
+`it-random-events-server`, `it-random-events-health` and `it-random-events-ui`.
+Ollie's presentation steer is recorded in the amendment: an arrival plays like
+a short *Dave the Diver* cutscene, then the visit sits as a static notice board
+on a backdrop themed to the skill. He also decided that **clue scrolls live in
+the bag**, as in OSRS, one slot, opened on tap; the Quests panel becomes the
+visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md);
+`it-quests-ui` is re-briefed by it and nothing on the server changes yet.
+
 **TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
 adapter skipped every Hevy `duration` template before reading a set; that was
 MVP scope, never a formula decision. Scoring version 3 scores a hold as a
@@ -881,13 +899,29 @@ zero-XP session — it is a session count, not an XP count, so a session that
 earned nothing still counts toward it.
 
 `it-scroll-rules` implements decision 20: one open at a time, in its own
-container outside the bag, with no expiry or perished state. Migration v29
+container outside the bag, with no expiry or perished state. (On 2026-09-14
+Ollie moved the scroll into the bag as an item opened on tap, a phone-side
+change briefed on `it-quests-ui`; the server's container is unchanged so far.) Migration v29
 preserves all existing rows and earned rewards; old incomplete scrolls become
 live again, and accounts above the new cap keep every scroll. It follows the
 already-merged v33 registration so both v22 and W1 databases upgrade. Canonical
 legacy condition text also loses the expiry promise. Recovered workouts dated
 before issuance cannot complete a newer scroll. See the
 [queue audit](docs/roadmap/2026-09-09-active-work-audit.md) for review and gates.
+
+**Random events (`it-random-events`, rules only).** `RandomEvents.swift` in
+`IronroadCore` holds the six visitors, nine challenge templates, the eleven
+level ladders, deterministic arrival and generation
+(`SeededStream(seed: FNV1a64.hash(user), name: "event:<sourceRef>")`, one
+arrival draw then the theme draws, so a retried ingest reproduces the visit),
+the lamp-grade and cosmetic draws, `RandomEventSession.from(workout:)` (one
+effort per scored set, so a group challenge never double-counts a set that
+feeds two skills) and `RandomEventJudge`. A generator call takes the judging
+paths the caller has, so the server can offer the two lifting visitors before
+the phone can judge the four Health ones. Copy registers under `randomEvents`
+(quest tier) and `randomEventVisitors` (strict tier, since names and arrival
+lines reach notifications). No store, route, arrival draw in the score
+commit, push or screen exists yet; see the amendment's implementation road.
 
 **Assumptions the next session may want to revisit, per the plan.** Every
 number on `ClueScrollRules` (Decision 1–2): the odds shape and cap point

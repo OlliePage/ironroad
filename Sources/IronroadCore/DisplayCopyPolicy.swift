@@ -249,8 +249,14 @@ public enum DisplayCopyPolicy {
         public static let record: Set<String> = [
             "collectionLog", "strengthStandards", "movementTable",
         ]
-        /// Generated quests.
-        public static let quest: Set<String> = ["clueScrolls"]
+        /// Generated quests: clue scroll condition text, and a random-event
+        /// visitor's challenge text (`it-random-events`), which is the same
+        /// kind of sentence — a skill and a numeric target, never a movement,
+        /// a schedule or a session. A visitor's name and arrival line are
+        /// *not* here: they register under `randomEventVisitors`, an
+        /// instruction-tier context, because they also appear on
+        /// notifications.
+        public static let quest: Set<String> = ["clueScrolls", "randomEvents"]
 
         /// `context`'s tier: `.record` or `.quest` if named above,
         /// `.instruction` for everything else, including a context this
