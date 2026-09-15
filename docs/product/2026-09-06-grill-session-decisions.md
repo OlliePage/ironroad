@@ -418,8 +418,10 @@ order:
    take months to span. It is not a small bonus on top.
 2. **Grades.** There are grades of gear for early-, mid-, late- and end-game
    content. The strongest gear is unlocked late; what drops early is never
-   best in slot. End-game gear may be strong enough to reach 99 within about
-   twelve months of training if need be.
+   best in slot. End-game gear may be strong enough that a hardcore trainee,
+   five to seven solid hour-plus workouts a week, could reach 99 in about a
+   year; read in the unit that matters, that is roughly 260 to 365 hard
+   workouts' worth of effort under end-game gear, not a calendar promise.
 3. **The unit is the workout, not the calendar.** A first wearable item, even
    a cosmetic or a minor upgrade, arrives within the first few workouts; strong
    gear takes many. Every logged workout is a roll on the drop table, so
@@ -446,11 +448,20 @@ early workout XP is reduced so that acquired gear supplies career growth
 stands unless Ollie says otherwise; gear as the late-gap engine is consistent
 with it.
 
-**Still to select in E1, in workouts.** The training cadence against which
-"about twelve months" is read (five workouts a week makes it roughly 260
-workouts); the numeric strength of each grade; how many workouts, on average,
-the first minor item and the first mid-game item should take; and the loot
-basis rows the table already lists.
+**No assumed cadence (Ollie, same day).** Calibration must not assume a
+training schedule as if one user stood for fifty thousand; everyone trains
+differently, and it is a play style, exactly as one RuneScape player is
+tick-efficient while another kills monsters for fun in fashion gear. Results
+are therefore reported against workouts logged and the effort in them (the
+eligible XP a workout earned, the rolls it produced), never against weeks or
+years, and any population figure states its spread across play styles rather
+than a single schedule's median. The "about a year" above is illustrative for
+the hardcore end of that spread, not a target the maths is tuned to.
+
+**Still to select in E1, in workouts and effort.** The numeric strength of
+each grade; how many workouts, on average and in spread, the first minor item
+and the first mid-game item should take; and the loot basis rows the table
+already lists.
 
 ## What round three made false
 
