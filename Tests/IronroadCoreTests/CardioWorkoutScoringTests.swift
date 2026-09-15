@@ -100,11 +100,13 @@ struct CardioWorkoutSegmentTests {
         let segments = [
             CardioXP.HeartRateSegment(beatsPerMinute: 120, duration: 50 * 60)
         ] + Array(repeating: CardioXP.HeartRateSegment(beatsPerMinute: 180, duration: 6), count: 100)
-        let median = CardioWorkoutScoring.medianPercentOfMaximum(
-            segments: segments, maximumHeartRate: 200
+        let median = CardioWorkoutScoring.medianIntensityPercent(
+            segments: segments, reference: .init(maximumHeartRate: 200)
         )
         #expect(median == 60)
-        #expect(CardioWorkoutScoring.medianPercentOfMaximum(segments: [], maximumHeartRate: 200) == nil)
+        #expect(CardioWorkoutScoring.medianIntensityPercent(
+            segments: [], reference: .init(maximumHeartRate: 200)
+        ) == nil)
     }
 }
 
@@ -161,13 +163,15 @@ struct CardioMaximumHeartRateTests {
             CardioXP.HeartRateSegment(beatsPerMinute: 160, duration: 3 * 60),
             CardioXP.HeartRateSegment(beatsPerMinute: 180, duration: 2 * 60)
         ]
-        let bands = try #require(CardioWorkoutScoring.bandMinutes(segments: segments, maximumHeartRate: maxHR))
+        let bands = try #require(CardioWorkoutScoring.bandMinutes(
+            segments: segments, reference: .init(maximumHeartRate: maxHR)
+        ))
         #expect(bands == CardioWorkoutScoring.BandMinutes(
             belowBands: 1, band1: 10, band2: 10, band3: 5, band4: 3, band5: 2
         ))
         #expect(bands.total == 31)
         // The points these minutes earn agree with the breakdown.
-        let points = try CardioXP.mepTotal(segments: segments, maximumHeartRate: maxHR)
+        let points = try CardioXP.mepTotal(segments: segments, reference: .init(maximumHeartRate: maxHR))
         #expect(points == 10 + 20 + 15 + 12 + 8)
     }
 
@@ -212,6 +216,115 @@ struct CardioMaximumHeartRateTests {
     }
 }
 
+@Suite("Version 4: recorded workouts on the reserve scale")
+struct CardioWorkoutReserveScaleTests {
+
+    @Test("The 14 September ride under v4: the resting rate decides the band")
+    func indoorCycleOnReserve() throws {
+        // 607 seconds at 136 bpm against a held maximum of 190. Resting 50:
+        // 61.4 per cent of reserve, band two, three points a minute,
+        // 1,517.50 XP, conditioning (median in band two). Resting 60: 58.5
+        // per cent, band one, two points a minute, 1,011.67 XP, endurance.
+        let seconds = 607.0
+        let ride = RecordedCardioWorkout(
+            id: workoutID, activity: .cycling,
+            start: start, end: start.addingTimeInterval(seconds),
+            heartRateSamples: steady(136, minutes: seconds / 60),
+            activeEnergyKilocalories: 113
+        )
+        let fit = try CardioWorkoutScoring.score(
+            ride, bodyMassKilograms: 80, maximumHeartRate: 190, restingHeartRate: 50, version: .v4
+        )
+        #expect(fit.skill == .conditioning)
+        #expect(abs(fit.award.xp - 1_517.5) < 0.01)
+        #expect(fit.award.basis == .heartRateReserve)
+        #expect(fit.restingHeartRate == 50)
+        #expect(fit.medianIntensityPercent.map { abs($0 - 61.43) < 0.01 } == true)
+        let bands = try #require(fit.bandMinutes)
+        #expect(abs(bands.band2 - seconds / 60) < 0.001)
+
+        let average = try CardioWorkoutScoring.award(
+            for: ride, bodyMassKilograms: 80, maximumHeartRate: 190, restingHeartRate: 60, version: .v4
+        )
+        #expect(average.skill == .endurance)
+        #expect(average.xp == 1_011.67)
+        #expect(average.formulaVersion == 4)
+    }
+
+    @Test("No resting rate means the version's assumed 60, and the score says so")
+    func assumedRestingRateIsRecorded() throws {
+        let ride = workout(minutes: 30, samples: steady(136, minutes: 30))
+        let assumed = try CardioWorkoutScoring.score(
+            ride, bodyMassKilograms: 80, maximumHeartRate: 190, version: .v4
+        )
+        let stated = try CardioWorkoutScoring.score(
+            ride, bodyMassKilograms: 80, maximumHeartRate: 190, restingHeartRate: 60, version: .v4
+        )
+        #expect(assumed.restingHeartRate == 60)
+        #expect(assumed.award == stated.award)
+        #expect(assumed.bandMinutes == stated.bandMinutes)
+    }
+
+    @Test("Under v2 the resting rate is never consulted")
+    func versionTwoIgnoresRest() throws {
+        let ride = workout(minutes: 30, samples: steady(136, minutes: 30))
+        let without = try CardioWorkoutScoring.score(
+            ride, bodyMassKilograms: 80, maximumHeartRate: 190, version: .v2
+        )
+        let with = try CardioWorkoutScoring.score(
+            ride, bodyMassKilograms: 80, maximumHeartRate: 190, restingHeartRate: 40, version: .v2
+        )
+        #expect(without == with)
+        #expect(without.restingHeartRate == nil)
+        #expect(without.award.basis == .percentOfMaximum)
+    }
+
+    @Test("Minutes split across Fitness's zones on the reserve scale")
+    func bandMinutesOnReserve() throws {
+        // Against 190 and a resting rate of 50 (reserve 140): 90 is 29 per
+        // cent, below the floor; 100 is 36, band one; 145 is 68, band two;
+        // 155 is 75, band three; 165 is 82, band four; 178 is 91, band five.
+        let segments = [
+            CardioXP.HeartRateSegment(beatsPerMinute: 90, duration: 60),
+            CardioXP.HeartRateSegment(beatsPerMinute: 100, duration: 10 * 60),
+            CardioXP.HeartRateSegment(beatsPerMinute: 145, duration: 10 * 60),
+            CardioXP.HeartRateSegment(beatsPerMinute: 155, duration: 5 * 60),
+            CardioXP.HeartRateSegment(beatsPerMinute: 165, duration: 3 * 60),
+            CardioXP.HeartRateSegment(beatsPerMinute: 178, duration: 2 * 60)
+        ]
+        let against = CardioXP.HeartRateReference(maximumHeartRate: 190, restingHeartRate: 50)
+        let bands = try #require(CardioWorkoutScoring.bandMinutes(
+            segments: segments, reference: against, constants: ScoringVersion.v4.cardio
+        ))
+        #expect(bands == CardioWorkoutScoring.BandMinutes(
+            belowBands: 1, band1: 10, band2: 10, band3: 5, band4: 3, band5: 2
+        ))
+        // The points these minutes earn agree with the breakdown at
+        // 2/3/4/5/6 a minute.
+        let points = try CardioXP.mepTotal(
+            segments: segments, reference: against, constants: ScoringVersion.v4.cardio
+        )
+        #expect(abs(points - (20 + 30 + 20 + 15 + 12)) < 0.001)
+        // An unusable reference gives no breakdown rather than a wrong one.
+        #expect(CardioWorkoutScoring.bandMinutes(
+            segments: segments, reference: .init(maximumHeartRate: 190, restingHeartRate: 200),
+            constants: ScoringVersion.v4.cardio
+        ) == nil)
+    }
+
+    @Test("A kilocalorie award carries no basis and no resting rate")
+    func kilocalorieAwardHasNoScale() throws {
+        let session = workout(minutes: 30, samples: [], kilocalories: 240)
+        let score = try CardioWorkoutScoring.score(
+            session, bodyMassKilograms: 80, maximumHeartRate: 190, restingHeartRate: 50, version: .v4
+        )
+        #expect(score.award.path == .metMinutes)
+        #expect(score.award.basis == nil)
+        #expect(score.restingHeartRate == nil)
+        #expect(score.medianIntensityPercent == nil)
+    }
+}
+
 @Suite("Recorded workouts to awards")
 struct CardioWorkoutScoringTests {
 
@@ -229,7 +342,7 @@ struct CardioWorkoutScoringTests {
         #expect(abs(score.award.mepTotal - 60) < 0.001)
         #expect(abs(score.award.xp - 3_000) < 0.001)
         #expect(abs(score.scoredMinutes - 30) < 0.001)
-        #expect(score.medianPercentOfMaximum.map { abs($0 - 63.16) < 0.01 } == true)
+        #expect(score.medianIntensityPercent.map { abs($0 - 63.16) < 0.01 } == true)
     }
 
     @Test("Hard intervals score conditioning")
@@ -268,7 +381,7 @@ struct CardioWorkoutScoringTests {
         )
         #expect(score.award.path == .metMinutes)
         #expect(score.skill == .endurance)
-        #expect(score.medianPercentOfMaximum == nil)
+        #expect(score.medianIntensityPercent == nil)
         #expect(abs(score.award.xp - 1_440) < 0.001)   // 60 × 240 / 80 = 180 MET-min × 8
         #expect(score.scoredMinutes == 0)
     }
