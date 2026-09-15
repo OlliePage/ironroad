@@ -5096,9 +5096,9 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "E0 implemented in PR #96: two identical 99,840-career screens, 2,171 macOS tests, current-master integration verified. Lower-base fixtures miss the starting-coins target; no runtime values selected. Linux/Docker qualification remains before merge.",
+      "summary": "PR #96 reviewed: provenance and SSD helper fixes; 2,198 macOS tests pass. Two repeated 780-career checks match all previous results. Platform gates wait for internal free space >=20 GiB; no runtime values selected.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term"
@@ -5106,6 +5106,7 @@
       "evidence": [
         "Sources/HevyKit/HevyExerciseType.swift",
         "Sources/IronroadCore/LiftingXP.swift",
+        "docs/analysis/2026-09-15-pr96-merge-review.md",
         "docs/analysis/2026-09-15-progression-calibration.md",
         "docs/operations/2026-09-09-real-workout-push-proof.md",
         "docs/operations/2026-09-09-xp-calibration-deferred.md",
@@ -5115,7 +5116,7 @@
       ],
       "updated": "2026-09-15",
       "branch": "Codex/progression-calibration",
-      "session": "Codex/progression-calibration — Review PR #96, resolve master integration and complete Linux/Docker merge qualification"
+      "pauseReason": "PR #96 review fixes pass 2,198 macOS tests; 780 careers and 1,900 panels unchanged. Linux/Docker and fresh Release gates wait for the 20 GiB internal reserve; task VM stopped."
     },
     {
       "id": "pr-equipment-xp-plan",
