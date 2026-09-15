@@ -5096,7 +5096,7 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "PR #96 reviewed: provenance and SSD helper fixes; 2,198 macOS tests pass. Two repeated 780-career checks match all previous results. Platform gates wait for internal free space >=20 GiB; no runtime values selected.",
       "depends": [
@@ -5116,7 +5116,7 @@
       ],
       "updated": "2026-09-15",
       "branch": "Codex/progression-calibration",
-      "pauseReason": "PR #96 review fixes pass 2,198 macOS tests; 780 careers and 1,900 panels unchanged. Linux/Docker and fresh Release gates wait for the 20 GiB internal reserve; task VM stopped."
+      "session": "Codex/progression-calibration — Add approved visual simulation report with dense observational curves and Monte Carlo ranges"
     },
     {
       "id": "pr-equipment-xp-plan",
