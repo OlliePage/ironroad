@@ -33,8 +33,8 @@ so stop and route it through the runbook's snapshot and rehearsal gates instead.
 If only `2` appears, run `ironroad-server rescore --to 3 --operation
 timed-holds-v3` (restamps and replays; nothing changes for a v2-stamped workout,
 because v3 equals v2 for every stored input) and then edit the session in Hevy
-(a note is enough) so reconciliation re-ingests it under v3. Both steps are
-Ollie's, under the runbook's production-mutation rules. The captured
+(a note is enough) so reconciliation re-ingests it under v3. All three steps
+are Ollie's, under the runbook's production-mutation rules. The captured
 `full-body-a` fixture now reaches total level 168 at 80 kg (was 151), pinned in
 `CapturedFixtureTotalLevelTests` and the iOS acceptance test.
 

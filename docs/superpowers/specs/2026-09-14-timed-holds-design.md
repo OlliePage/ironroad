@@ -170,7 +170,8 @@ server is deployed, under the production runbook's mutation rules:
    same for `derived_award`. The global rescore restamps every row
    unconditionally, and `SQLiteJourneyStore` keeps a legacy workout's Move
    Points only while it is still stamped 1, so a `1` anywhere means the
-   rescore below would strip that workout's Move Points permanently. In that
+   rescore below would strip that workout's Move Points until a later named
+   rescore restored the stamp. In that
    case stop here and route the change through the runbook's snapshot and
    rehearsal gates; do not run step 1 on this claim alone.
 1. `ironroad-server rescore --to 3 --operation <name>` restamps every workout to
