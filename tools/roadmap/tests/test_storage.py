@@ -26,6 +26,34 @@ class SnapshotStorageTests(unittest.TestCase):
 
 
 class StoragePreflightTests(unittest.TestCase):
+    def setUp(self):
+        self.environment = patch.dict(os.environ)
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+        os.environ.pop("IRONROAD_ROADMAP_SCRATCH_ROOT", None)
+
+    def test_explicit_laptop_override_still_checks_space_and_writability(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(storage.sys, "platform", "darwin"):
+            destination = Path(directory) / "laptop-roadmap"
+            with patch.dict(os.environ, IRONROAD_ROADMAP_SCRATCH_ROOT=str(destination)), patch.object(storage, "volume_info") as disk_info:
+                with patch.object(storage.shutil, "disk_usage", return_value=SimpleNamespace(free=0)):
+                    with self.assertRaisesRegex(ValueError, "free bytes"):
+                        storage.scratch_root()
+                    self.assertFalse(destination.exists())
+                with patch.object(storage.os, "access", return_value=False):
+                    with self.assertRaisesRegex(ValueError, "not writable"):
+                        storage.scratch_root()
+                    self.assertFalse(destination.exists())
+                self.assertEqual(storage.scratch_root(), destination.resolve())
+                disk_info.assert_not_called()
+
+    def test_explicit_override_rejects_empty_and_relative_paths(self):
+        for value in ["", "relative"]:
+            with patch.dict(os.environ, IRONROAD_ROADMAP_SCRATCH_ROOT=value), patch.object(Path, "mkdir") as mkdir:
+                with self.assertRaisesRegex(ValueError, "absolute path"):
+                    storage.scratch_root()
+                mkdir.assert_not_called()
+
     def test_macos_refuses_missing_mount_before_writing(self):
         with patch.object(storage.sys, "platform", "darwin"), patch.object(Path, "is_mount", return_value=False), patch.object(Path, "mkdir") as mkdir:
             with self.assertRaisesRegex(ValueError, "not mounted"):

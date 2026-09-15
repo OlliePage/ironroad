@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-process roadmap scratch; macOS never falls back to internal storage."""
+"""Per-process roadmap scratch; explicit machine override, never silent fallback."""
 from __future__ import annotations
 
 import os
@@ -23,7 +23,14 @@ def volume_info() -> dict:
 
 
 def scratch_root() -> Path:
-    if sys.platform == "darwin":
+    # Ollie's laptop has no external SSD (2026-09-15). A caller may explicitly
+    # select storage authorised for that machine; the SSD remains the default.
+    override = os.environ.get("IRONROAD_ROADMAP_SCRATCH_ROOT")
+    if override is not None:
+        if not override or not Path(override).is_absolute():
+            raise ValueError("roadmap storage: IRONROAD_ROADMAP_SCRATCH_ROOT must be an absolute path")
+        destination = Path(override).resolve()
+    elif sys.platform == "darwin":
         if not VOLUME.is_mount():
             raise ValueError(f"roadmap storage: approved SSD is not mounted at {VOLUME}")
         info = volume_info()
