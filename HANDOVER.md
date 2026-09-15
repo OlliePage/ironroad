@@ -273,7 +273,9 @@ contains the original restart task and preserved live evidence. **E0 is now
 implemented on `Codex/progression-calibration` (15 September);** consult the
 [calibration delivery record](docs/analysis/2026-09-15-progression-calibration.md)
 for measured results; the [PR #96 merge review](docs/analysis/2026-09-15-pr96-merge-review.md)
-records 2,198 passing macOS tests and the storage-blocked platform gates. No new
+records the storage-blocked platform gates. The approved
+[visual extension](docs/analysis/2026-09-15-calibration-visual-report.md) adds browser
+curves and has 2,205 passing macOS tests plus two identical 448-career runs. No new
 runtime mechanics, PB bonus, deployment or device update has been made.
 Keep existing progress and the released scoring versions intact; review the E0 results
 before selecting the E1 runtime contract.

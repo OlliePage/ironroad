@@ -19,7 +19,15 @@ pairing, censoring of unreached milestones, manifest validation and offline
 isolation. It found no further demonstrated scoring defect. The coordinator
 reviewed the corrections and ran the full suite and actual CLI acceptance.
 
-## Fresh evidence
+## Visual extension after this review
+
+The user approved adding browser curves to this PR. The
+[visual verification record](2026-09-15-calibration-visual-report.md) records
+source `69f4e9a`, 2,205 passing tests, browser checks and two identical 448-career
+runs including HTML. The evidence below remains the earlier review checkpoint;
+it is not relabelled as the visual extension run. Platform gates remain pending.
+
+## Fresh evidence at the review checkpoint
 
 Code source: `f857401695e3a7017639a1b80312c9bec9d78fa3`. Later integration
 and handoff commits change roadmap/documentation only.

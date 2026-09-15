@@ -5096,7 +5096,7 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "PR #96 reviewed: provenance and SSD helper fixes; 2,198 macOS tests pass. Two repeated 780-career checks match all previous results. Platform gates wait for internal free space >=20 GiB; no runtime values selected.",
       "depends": [
@@ -5106,6 +5106,7 @@
       "evidence": [
         "Sources/HevyKit/HevyExerciseType.swift",
         "Sources/IronroadCore/LiftingXP.swift",
+        "docs/analysis/2026-09-15-calibration-visual-report.md",
         "docs/analysis/2026-09-15-pr96-merge-review.md",
         "docs/analysis/2026-09-15-progression-calibration.md",
         "docs/operations/2026-09-09-real-workout-push-proof.md",
@@ -5116,7 +5117,7 @@
       ],
       "updated": "2026-09-15",
       "branch": "Codex/progression-calibration",
-      "session": "Codex/progression-calibration — Add approved visual simulation report with dense observational curves and Monte Carlo ranges"
+      "pauseReason": "Interactive visual report verified: 2205 macOS tests and two identical 448-career runs. Linux, Docker and fresh Release server gates await internal disk reserve above 20 GiB."
     },
     {
       "id": "pr-equipment-xp-plan",
