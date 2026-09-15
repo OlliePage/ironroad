@@ -88,6 +88,14 @@ def claims(graph: dict | None, branch: str) -> list[dict]:
             and (n.get("session") or "").split(" — ", 1)[0] == branch]
 
 
+def checkpoints(graph: dict | None, branch: str) -> list[dict]:
+    """Nodes this branch has released to `branch` or `paused`: its own record on the graph."""
+    if not graph or not branch or branch in ("master", "HEAD"):
+        return []
+    return [n for n in graph.get("nodes", []) if n.get("status") in ("branch", "paused")
+            and n.get("branch") == branch]
+
+
 def is_work_path(rel: str) -> bool:
     rel = rel.replace(os.sep, "/")
     if rel in EXEMPT_FILES:
@@ -200,9 +208,12 @@ def mode_bash() -> None:
                 # work; refusing here only forces a cosmetic re-claim on every
                 # merge of master (seen on claude/vibrant-wright-vjn826,
                 # 2026-09-15). Accept when the base graph already holds this
-                # branch's active claim; deny only when no node was ever claimed.
+                # branch's active claim, or a node this branch released to
+                # `branch` or `paused` (a paused checkpoint pushed to master
+                # under rule 5 and merged back looked unclaimed, same branch,
+                # later that day); deny only when no node was ever claimed.
                 base_graph = graph_at(root, mb)
-                if not (base_graph and claims(base_graph, br)):
+                if not (base_graph and (claims(base_graph, br) or checkpoints(base_graph, br))):
                     deny(f"Roadmap contract: this branch changes {len(work)} work file(s) but {GRAPH_REL} has not moved "
                          f"since it left master. Claim or move the node this work is for ({CLAIM_CMD}; when done "
                          f"{RELEASE_CMD}), commit the graph and both built pages, then push.")
