@@ -147,7 +147,8 @@ struct SQLiteDerivedAwardStoreTests {
             Issue.record("Expected .duplicate, got \(second)")
             return
         }
-        #expect(abs(totals.earned - 1_250) < tolerance)
+        // The base 1,250 credited at P(1) under the current version (decision 39).
+        #expect(abs(totals.earned - 1_250 * ScoringVersion.current.levelMultiplier(forLevel: 1)) < tolerance)
 
         let rows = try xpEventRows(workoutID: request.awardID, in: database)
         #expect(rows.count == 1)
@@ -173,10 +174,11 @@ struct SQLiteDerivedAwardStoreTests {
         )
         #expect(second == .conflict)
 
-        // Nothing about the first record moved.
+        // Nothing about the first record moved: one event, the base 1,250
+        // credited at P(1) under the current version (decision 39).
         let rows = try xpEventRows(workoutID: request.awardID, in: database)
         #expect(rows.count == 1)
-        #expect(abs((rows.first?.xp ?? 0) - 1_250) < tolerance)
+        #expect(abs((rows.first?.xp ?? 0) - 1_250 * ScoringVersion.current.levelMultiplier(forLevel: 1)) < tolerance)
     }
 
     @Test("A decayed endurance skill regains under muscle memory")
@@ -207,9 +209,13 @@ struct SQLiteDerivedAwardStoreTests {
             Issue.record("Expected .recorded, got \(result)")
             return
         }
+        // The muscle-memory bonus reads the base; the credited progression
+        // carries P at the decayed level the skill held before the award
+        // (decision 39: endurance takes P under the current version).
         let expectedBonus = (MuscleMemory.Rules.default.multiplier - 1) * 1_000
+        let expectedProgression = 1_000 * ScoringVersion.current.levelMultiplier(forLevel: before.level)
         #expect(abs(after.muscleMemory - expectedBonus) < tolerance)
-        #expect(abs(after.total - (before.total + 1_000 + expectedBonus)) < tolerance)
+        #expect(abs(after.total - (before.total + expectedProgression + expectedBonus)) < tolerance)
     }
 
     @Test("Atrophy's grace resets: no new decay row the day after a derived award")
