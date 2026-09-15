@@ -5851,17 +5851,17 @@
       "id": "qa-pr49-record-preservation",
       "area": "quality",
       "title": "Preserve superseded Watch refresh evidence",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Preserve the unique September 8 device-refresh report and generator lesson before closing superseded PR49; retain the historical unconfirmed Watch outcome.",
       "depends": [
         "qa-roadmap-contract"
       ],
       "evidence": [
-        "docs/operations/2026-09-15-pr49-preservation.md"
+        "docs/operations/2026-09-15-pr49-preservation.md",
+        "https://github.com/OlliePage/ironroad/pull/103"
       ],
-      "updated": "2026-09-15",
-      "branch": "Codex/preserve-device-refresh-record"
+      "updated": "2026-09-15"
     }
   ],
   "branches": [
