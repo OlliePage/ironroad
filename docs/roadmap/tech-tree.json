@@ -5415,16 +5415,21 @@
       "id": "pr-timed-holds",
       "area": "progression",
       "title": "Timed holds score as bodyweight work",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Hevy duration-type sets on templates whose muscle groups map (Plank, Side and Reverse Plank, Hollow Rock, L-Sit, Dead Hang, Wall Sit) score as bodyweight sets under scoring version 3: load is body mass and repetitions are hold seconds divided by 3, so the rolling best, intensity, warm-up cap, failure multiplier, P, S and Energy all apply unchanged. Distance, step and floor work stay cardio's. v1 and v2 replays still skip holds, so history reproduces; a named rescore to 3 plus a Hevy edit re-ingests a session whose plank was dropped at ingest.",
-      "session": "claude/bodyweight-exercise-xp-bug-ca4b09 — Scoring duration-type holds as bodyweight sets under v3 after a 41 s plank scored nothing on the phone (2026-09-14)",
       "depends": [
         "in-xp-engine",
         "in-scoring-version"
       ],
-      "evidence": [],
-      "updated": "2026-09-14"
+      "evidence": [
+        "Tests/IronroadPersistenceTests/CapturedFixtureTotalLevelTests.swift",
+        "Tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "docs/superpowers/specs/2026-09-14-timed-holds-design.md",
+        "ironroad-app-spec.md"
+      ],
+      "updated": "2026-09-15",
+      "branch": "claude/bodyweight-exercise-xp-bug-ca4b09"
     },
     {
       "id": "pr-cardio-maximum-heart-rate",
