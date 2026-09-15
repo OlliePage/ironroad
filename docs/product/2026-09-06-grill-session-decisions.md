@@ -407,6 +407,51 @@ remain; the current visual standard defines accessible static alternatives.
 
 **Mechanics.** The phone still submits base XP; the server's `WorkoutScoring.grade` applies `P` to a derived award for every skill the stamped version lists, so the change is two skills added to v4's list and one rate constant. Prayer's and flexibility's rows are untouched. The offline calibration runner (`pr-xp-pacing-calibration`) should report the cardio-parity ratio and the years-to-99 figures above under v4 to confirm them; the flat rule, and `P` at 23 or 50 a point, are the alternatives it measures against.
 
+## 40. Gear is the engine across the late gaps; pacing is counted in workouts
+
+**Decided (Ollie, 2026-09-15),** answering the questions the E0 calibration
+left for the equipment contracts (E1, `it-progression-contracts`), in his own
+order:
+
+1. **Gear's role.** Gear is the engine that lets a player bridge the long gaps
+   in the late curve, where the experience to the next level would otherwise
+   take months to span. It is not a small bonus on top.
+2. **Grades.** There are grades of gear for early-, mid-, late- and end-game
+   content. The strongest gear is unlocked late; what drops early is never
+   best in slot. End-game gear may be strong enough to reach 99 within about
+   twelve months of training if need be.
+3. **The unit is the workout, not the calendar.** A first wearable item, even
+   a cosmetic or a minor upgrade, arrives within the first few workouts; strong
+   gear takes many. Every logged workout is a roll on the drop table, so
+   someone training seven days a week rolls seven times as often as someone
+   training once. Pacing, calibration and any promise about "when" are stated
+   in workouts logged, never in days; time is a nonsensical unit because a lot
+   or a little can be done in the same stretch of it.
+4. **Wearing gear follows best-ever level.** Requirements are judged on the
+   peak level a skill has held, so atrophy never strips equipment, and the
+   gear helps the rebuild alongside muscle memory. `ItemCatalog.canEquip`
+   currently reads current levels and must change.
+5. **No fixed starting reward.** The calibration's "five to ten starting
+   Kinetics" target is withdrawn. What a first workout banks depends on what
+   was done in it, at the unchanged 4,000 eligible XP per Kinetic (decision in
+   `pr-kinetics-conversion-contract`); asking for a fixed number is like asking
+   how many calories a first run should burn without knowing whether it was
+   an ultramarathon or a jog to the nearest lamp post.
+
+**What it settles.** Of the eight rows in the amendment's table of decisions
+calibration and contracts must resolve, this closes the current-versus-peak
+row (peak), the starting-reward part of the first row (no target), and the
+framing of tier requirements (grades, workout-counted). EP1's direction that
+early workout XP is reduced so that acquired gear supplies career growth
+stands unless Ollie says otherwise; gear as the late-gap engine is consistent
+with it.
+
+**Still to select in E1, in workouts.** The training cadence against which
+"about twelve months" is read (five workouts a week makes it roughly 260
+workouts); the numeric strength of each grade; how many workouts, on average,
+the first minor item and the first mid-game item should take; and the loot
+basis rows the table already lists.
+
 ## What round three made false
 
 | Passage | Status |

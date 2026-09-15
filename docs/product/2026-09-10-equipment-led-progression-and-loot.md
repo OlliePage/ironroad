@@ -41,9 +41,16 @@ deployed formula or any historical award.
 | EP7 | Luck can save substantial time. | Balance reports include rare fast careers and long dry tails. A five-year regular-training reference is a population comparison, not a promise to an individual. |
 | EP8 | This is the same Ironroad app, including a useful native Watch experience. | Existing Inventory, Worn Equipment, log/results and Skills share one server state and the established art/navigation. Configure on iPhone once; supported Watch reward actions subsequently work directly with the server. |
 | EP9 | Reward a new personal best with an XP bump, preferably using Hevy's own record signal. | The [personal-record investigation](2026-09-10-personal-record-xp-bonus.md) records the public API limitation, inexpensive local fallback and required history/calibration work. No bonus amount has been selected. |
+| EP10 | Gear is the engine that bridges the long late-curve gaps, where the XP to the next level would otherwise take months (Ollie, 2026-09-15; decision 40). | Calibration must show late levels closing under mid- and end-game loadouts; gear is not modelled as a small bonus. |
+| EP11 | Four grades of gear, for early-, mid-, late- and end-game content; the strongest unlocks late and early drops are never best in slot. End-game gear may be strong enough to reach 99 within about twelve months of training. | The catalogue and drop tables carry a grade per item; the twelve-month reading is pinned to a stated workout cadence in E1, not to calendar time alone. |
+| EP12 | Pacing is counted in workouts logged, never in calendar days: every completed workout is a roll. A first wearable, cosmetic or minor, arrives within the first few workouts; strong gear takes many. | Every calibration figure, report table and promise is stated in workouts (rolls), with the schedule that converted it from days made explicit. The E0 report's day counts are to be re-expressed in workouts before E1 selects constants. |
+| EP13 | Wearing gear follows best-ever (peak) level, so atrophy never strips equipment and gear helps the rebuild alongside muscle memory. | `ItemCatalog.canEquip` moves from current to peak level; server checks use the same rule; decay and corrections cannot unequip. |
+| EP14 | No fixed starting-Kinetics target. What a first workout banks depends on the work done, at the unchanged 4,000 eligible XP per Kinetic. | The "five to ten starting Kinetics" comparison in the E0 report is withdrawn as a target; starting-reward rows compare formula variants on identical workouts only. |
 
 No concrete starting rate, item tier, rarity weight, drop formula or new release
-target was agreed in this conversation. The first calibration card measures
+target was agreed in this conversation. On 15 September Ollie settled EP10 to
+EP14 above; grade magnitudes, the workout cadence behind "twelve months" and the
+loot basis remain for E1. The first calibration card measures
 candidate choices. Its experimental inputs must never be presented as approved
 game constants.
 
