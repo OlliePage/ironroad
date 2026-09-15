@@ -2183,7 +2183,7 @@
       "id": "ch-visual-standard",
       "area": "character",
       "title": "Approved visual standard and live-motion contract",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Promote the approved fight/character references, preserve the canonical mesh schema, reconcile renderer and handover authority, and make visual and motion acceptance requirements traceable and testable.",
       "depends": [
@@ -2193,10 +2193,11 @@
         "design/style/approved-visuals.json",
         "docs/art/visual-standard.md",
         "docs/product/2026-09-08-intent-only-combat.md",
+        "docs/roadmap/2026-09-15-pr48-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/pull/48",
         "tools/art/tests/test_validate_art.py"
       ],
-      "updated": "2026-09-08",
-      "branch": "codex/v-rising-art-concepts"
+      "updated": "2026-09-15"
     },
     {
       "id": "fi-design",
@@ -3939,7 +3940,7 @@
       "id": "qa-full-game-roadmap",
       "area": "quality",
       "title": "Full-game coverage and push-safe roadmap",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Audit full-game release coverage, attach missing acceptance gates, validate pushed snapshots outside Claude, and preserve concurrent roadmap changes when publishing verified master.",
       "depends": [
@@ -3948,12 +3949,13 @@
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md",
+        "docs/roadmap/2026-09-15-pr48-reconciliation.md",
+        "https://github.com/OlliePage/ironroad/pull/48",
         "tools/roadmap/git_hooks.py",
         "tools/roadmap/tests/test_push_safety.py"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true,
-      "branch": "codex/v-rising-art-concepts"
+      "updated": "2026-09-15",
+      "releaseRequired": true
     },
     {
       "id": "sh-skill-panel",
@@ -4431,7 +4433,7 @@
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
       "depends": [
@@ -4442,13 +4444,15 @@
       "evidence": [
         "design/reviews/2026-09-08-runtime-proof/README.md",
         "docs/character/2026-09-08-runtime-proof.md",
+        "docs/character/2026-09-15-pr50-reconciliation.md",
         "docs/roadmap/2026-09-08-full-game-audit.md",
+        "https://github.com/OlliePage/ironroad/pull/50",
         "tools/character/runtime/README.md"
       ],
       "updated": "2026-09-15",
       "releaseRequired": true,
       "branch": "codex/avatar-runtime-proof",
-      "session": "Codex/reconcile-avatar-proof — Reconcile PR50 DEBUG avatar proof against current app and refreshed PR48; rerun source and native gates"
+      "pauseReason": "Reconciled PR50 and conversion/source gates pass; independent integration review found no code blockers. Resume native Debug unit/UI tests and isolated-launch notification callback checks, then Release compile and proof-asset exclusion checks when the required iOS platform is available. Keep PR50 open until these current-branch gates pass."
     },
     {
       "id": "ch-brand-exploration",

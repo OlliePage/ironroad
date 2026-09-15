@@ -80,3 +80,16 @@ A diagnostic weak-reference misuse crashed the 3.12 inspection process before
 retrying with retained stage objects; OpenUSD wrote a 198-byte OS diagnostic to
 /var/folders/3v/2ghgtnzd08qf8mx7kdsdfxf80000gn/T/st_python.9472 despite TMPDIR.
 This is a small OS diagnostic exception, not relocated cache or source work.
+
+## Reviewed handoff and native gate pause
+
+Independent integration review reported no code blockers. Current native
+Debug unit/UI tests, avatar isolated-launch notification callbacks, and Release
+compile/resource-exclusion checks remain required before merging PR50. Previous
+phone evidence is historical. The required native platform gate is unavailable
+in this session; ch-runtime-proof is explicitly paused with its remote branch
+and resume instructions preserved. No native build is claimed.
+
+Current master 6816b17 includes merged PR48 and its merged visual/full-game
+roadmap statuses. PR50 is retargeted to master after a normal fast-forward
+update of its existing remote branch; no original commit history is rewritten.
