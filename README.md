@@ -733,8 +733,16 @@ this route. `HealthKitWorkoutClient` reads workouts recorded in Health
 through an anchored query from the moment the connection is enabled (a
 fortnight back, mirroring decision 7's window — assumption A5), and for each
 one fetches its heart-rate samples with a predicate bounded strictly by that
-workout's start and end; the only other heart-rate read is a single-number
-statistics query for the trailing-year maximum. `CardioWorkoutScoring` in
+workout's start and end. The bands' denominator (`pr-cardio-maximum-heart-rate`)
+is the highest rate *held* for thirty seconds inside any workout recorded in
+the trailing year, read the same bounded way and never a single spike from
+anywhere in Health (the first live award read a band low for exactly that
+reason); the age formula is the fallback, and a figure set by hand under
+Settings › Workouts from Health takes precedence. The page shows the figure in
+use, its source, and the last award's minutes, points, median and minutes per
+band, so a session can be checked against what Fitness showed. Awards already
+recorded stand: there is no correction route for a derived award yet.
+`CardioWorkoutScoring` in
 `IronroadCore` turns the samples into time-in-band (each reading stands for
 the time until the next, capped at two minutes so a hole in the record is
 never paid), scores MyZone points at the scoring version's rate (50 a point

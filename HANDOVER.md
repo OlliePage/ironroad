@@ -57,15 +57,32 @@ toggle under Settings › Your preferences and the Adventure Log naming a derive
 award as recorded in Health. Read the [S5 plan](docs/superpowers/plans/2026-09-07-cardio-on-device.md)
 for the design; Tasks 1 and 6 of it are what this branch delivers, without the
 ascent deletion (Task 1's) or the modality map, migration and widened route
-(Tasks 2 to 4, `pr-cardio-attribution`). **Unverified as written:** the web
-session that wrote it has no Swift toolchain and every download route for one
-is blocked by its network policy, so neither `./scripts/test.sh` nor
-`xcodebuild test` has run on this code. The node stays `active` until a Mac
-session runs both gates, regenerates the project if XcodeGen disagrees with the
-hand-registered files, installs the build, enables the toggle, and sees the
-14 September ride appear in the log as "Interval effort" or "Steady-state
-effort"; only then release it to `branch`, then `merged`. The Watch's own live
-figure (`sh-watch-live-cardio`) is untouched.
+(Tasks 2 to 4, `pr-cardio-attribution`). A Mac session ran both gates on the
+branch with no code change, PR #94 merged, and the 14 September ride scored on
+the phone and on production as "Interval effort" (build 1426), so `pr-cardio`
+is `live`. **The first live award read a band low.** Ollie saw about 1,000 XP
+for ten hard minutes that Fitness had placed in higher zones. The cause is the
+bands' denominator: the first build took Health's single highest heart-rate
+reading of the year, which a sensor spike sets. `pr-cardio-maximum-heart-rate`
+(this branch) replaces it with the highest rate *held* for thirty seconds
+inside a recorded workout, adds a hand-set maximum under Settings › Workouts
+from Health, and shows the figure in use plus the last award's minutes,
+points, median and minutes per band. That award stands: there is no correction
+route for a derived award, so a wrong denominator can only be put right for
+later workouts. **Open with Ollie:** whether ten hard cardio minutes at 50 a
+point (1,500 to 2,000 XP to one skill, flat, no `P`) is worth enough beside a
+lifting set that carries `P` at his level — decision 28 pinned the career arcs
+rather than the per-session feel, and only he can move that rate, give cardio
+`P`, or switch the bands to heart-rate reserve. The Watch's own live figure
+(`sh-watch-live-cardio`) is untouched. **Gates on this branch, 15 September:** the
+Mac mini session that finished it has no full Xcode (only the command-line
+tools), so `./scripts/test.sh` ran and passed (2,140 tests in 245 suites,
+the six new `CardioMaximumHeartRateTests` among them, and the test that pins
+1,517.50 XP against a held 190 beside 1,011.67 against a 205 spike), but
+`CardioAwardStoreTests` and the Settings › Workouts from Health check on a
+phone are still owed to the Mac that carries Xcode, as PR #94's were: run
+them with the next `make update`, and read the maximum shown there with its
+source before trusting the next ride's band.
 
 **SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
 `make update-phone` update one device; `make update` still selects both. The flag
@@ -1440,9 +1457,9 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
 3. **Comeback/neglect bonuses, bonus weekends** — the last needs the
    multiplier-stacking answer; the first two are not built for the reasons
    given under muscle memory above.
-4. **HealthKit reads for XP** — cardio is built on
-   `claude/vibrant-wright-vjn826` (see *Cardio from Apple Health* at the top)
-   but unverified by either gate; mindfulness and flexibility remain
+4. **HealthKit reads for XP** — cardio is live (see *Cardio from Apple
+   Health* at the top; the maximum-heart-rate follow-up is on
+   `claude/vibrant-wright-vjn826`); mindfulness and flexibility remain
    unimplemented. Sleep read/reconciliation exists locally only for Energy;
    it never feeds XP and still needs signed physical-device validation.
 5. Quests, diaries → widgets and complication last. The bag has its

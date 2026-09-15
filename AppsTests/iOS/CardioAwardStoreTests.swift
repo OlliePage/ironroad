@@ -273,6 +273,55 @@ struct CardioAwardStoreTests {
         #expect(harness.store.errorMessage?.contains("heart-rate history") == true)
     }
 
+    @Test("A maximum set by hand takes precedence over Health's, and the award carries its working")
+    func manualMaximumTakesPrecedence() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        // Health's figure, 205, puts 136 bpm at 66%: band two, endurance.
+        harness.health.maximum = 205
+        harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.store.maximumHeartRate == 205)
+        #expect(harness.store.maximumHeartRateSource == .recordedWorkouts)
+        let first = try APIJSONCoding.decode(
+            DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
+        )
+        #expect(first.skill == .endurance)
+        #expect(first.xp == 3_000)
+
+        // Set by hand to 190: the same effort is 71.6%, band three,
+        // conditioning, and the working is shown.
+        await harness.store.setMaximumHeartRateOverride(190)
+        #expect(harness.store.maximumHeartRate == 190)
+        #expect(harness.store.maximumHeartRateSource == .manual)
+        harness.health.queued = [ride(
+            id: "1c9e3b60-2a7f-4d3e-9b8c-5f2a1e7d4c30",
+            endingAt: harness.clock.now.addingTimeInterval(-300), beatsPerMinute: 136
+        )]
+        await harness.store.refresh()
+        let second = try APIJSONCoding.decode(
+            DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
+        )
+        #expect(second.skill == .conditioning)
+        #expect(second.xp == 4_500)
+        let last = try #require(harness.store.lastRecordedAward)
+        #expect(last.points.map { abs($0 - 90) < 0.001 } == true)
+        #expect(last.maximumHeartRate == 190)
+        #expect(last.scoredMinutes.map { abs($0 - 30) < 0.001 } == true)
+        #expect(last.bandMinutes.map { abs($0.band3 - 30) < 0.001 } == true)
+
+        // Out of range is refused and changes nothing.
+        await harness.store.setMaximumHeartRateOverride(50)
+        #expect(harness.store.maximumHeartRate == 190)
+        #expect(harness.store.errorMessage?.contains("between 100 and 230") == true)
+
+        // Lifting the override returns to Health's figure at once.
+        await harness.store.setMaximumHeartRateOverride(nil)
+        #expect(harness.store.maximumHeartRate == 205)
+        #expect(harness.store.maximumHeartRateSource == .recordedWorkouts)
+    }
+
     @Test("Turning the connection off forgets waiting workouts and keeps recorded ones")
     func disablingKeepsRecordedHistory() async throws {
         let harness = Harness()
