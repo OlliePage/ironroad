@@ -251,7 +251,7 @@ def test_ui_shell_review_has_its_own_complete_rubric(tmp_path):
     assert any('do not match' in b for b in va.check_reviews(root))
 
 
-def historical_fixture(root):
+def historical_fixture(root, monkeypatch):
     assets = []
     for name in va.HISTORICAL_PROMPT_PATHS:
         image = root / name
@@ -260,6 +260,7 @@ def historical_fixture(root):
         image.with_suffix('.prompt.txt').write_text('origin: generated\nprompt-status: unavailable\n')
         assets.append({'path': name, 'sha256': hashlib.sha256(image.read_bytes()).hexdigest(),
                        'sourceCommit': 'a' * 40})
+    monkeypatch.setattr(va, "HISTORICAL_PROMPT_PINS", {a["path"]: (a["sha256"], a["sourceCommit"]) for a in assets})
     manifest = {'version': 1, 'approvedOn': '2026-09-15', 'approvedBy': 'Ollie Page',
                 'reason': 'Original prompts missing from historical generation records.', 'assets': assets}
     path = root / va.HISTORICAL_PROMPT_MANIFEST
@@ -268,9 +269,9 @@ def historical_fixture(root):
     return path, manifest
 
 
-def test_historical_exception_is_exactly_eight_hash_pinned_images(tmp_path):
+def test_historical_exception_is_exactly_eight_hash_pinned_images(tmp_path, monkeypatch):
     root = make_tree(tmp_path)
-    historical_fixture(root)
+    historical_fixture(root, monkeypatch)
     assert len(va.HISTORICAL_PROMPT_PATHS) == 8
     assert va.check_concept_sidecars(root) == []
     image = root / sorted(va.HISTORICAL_PROMPT_PATHS)[0]
@@ -278,17 +279,17 @@ def test_historical_exception_is_exactly_eight_hash_pinned_images(tmp_path):
     assert any('hash' in b for b in va.check_concept_sidecars(root))
 
 
-def test_historical_exception_cannot_cover_new_missing_prompt(tmp_path):
+def test_historical_exception_cannot_cover_new_missing_prompt(tmp_path, monkeypatch):
     root = make_tree(tmp_path)
-    historical_fixture(root)
+    historical_fixture(root, monkeypatch)
     (root / 'design/concepts/new.png').write_bytes(b'new')
     assert any('new.png' in b for b in va.check_concept_sidecars(root))
 
 
 @pytest.mark.parametrize('change', ['traversal', 'extra', 'missing', 'source'])
-def test_historical_exception_rejects_invalid_scope(tmp_path, change):
+def test_historical_exception_rejects_invalid_scope(tmp_path, monkeypatch, change):
     root = make_tree(tmp_path)
-    path, manifest = historical_fixture(root)
+    path, manifest = historical_fixture(root, monkeypatch)
     if change == 'traversal':
         manifest['assets'][0]['path'] = '../outside.png'
     elif change == 'extra':
@@ -299,3 +300,13 @@ def test_historical_exception_rejects_invalid_scope(tmp_path, change):
         manifest['assets'][0]['sourceCommit'] = 'unknown'
     path.write_text(json.dumps(manifest))
     assert va.check_concept_sidecars(root)
+
+
+def test_historical_exception_rejects_image_and_manifest_hash_replacement(tmp_path, monkeypatch):
+    root = make_tree(tmp_path)
+    path, manifest = historical_fixture(root, monkeypatch)
+    asset = manifest['assets'][0]
+    (root / asset['path']).write_bytes(b'replacement-image')
+    asset['sha256'] = hashlib.sha256(b'replacement-image').hexdigest()
+    path.write_text(json.dumps(manifest))
+    assert any('pinned' in b for b in va.check_concept_sidecars(root))

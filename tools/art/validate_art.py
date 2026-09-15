@@ -22,16 +22,41 @@ OUT_HEADER = re.compile(r"^#\s*out:\s*(\S.*?)\s*$", re.MULTILINE)
 SCORE_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|(.*)$")
 RENDER_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 HISTORICAL_PROMPT_MANIFEST = "design/style/historical-prompt-exceptions.json"
-HISTORICAL_PROMPT_PATHS = frozenset({
-    "design/concepts/coin-pouch/coins-pile.png",
-    "design/concepts/coin-pouch/coins-three.png",
-    "design/concepts/coin-pouch/pouch-full.png",
-    "design/concepts/coin-pouch/pouch-light.png",
-    "design/concepts/coin-pouch/pouch-overflowing.png",
-    "design/concepts/coin-pouch/pouch-overflowing-v2.png",
-    "design/concepts/navigation/2026-09-08-tab-panels.png",
-    "design/concepts/navigation/2026-09-08-tab-panels-v2.png",
-})
+HISTORICAL_PROMPT_PINS = {
+    "design/concepts/coin-pouch/coins-pile.png": (
+        "f9364102d58abe3d80804531f83a89d785ba073a041c27da1e6047f72d0b31eb",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/coin-pouch/coins-three.png": (
+        "a68e4506e08ae3bb70905922c68a0bd4ec5217bb0ebd38fef70a96024b17c8d2",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/coin-pouch/pouch-full.png": (
+        "679749b3e9cfef1389854e6448e05e915ac2bb9d05cf9bf9c20a83bc170bcc88",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/coin-pouch/pouch-light.png": (
+        "b8c5788000184f7114580fca75eaefc0bfa418142cfabef129fefd569a1dfb78",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/coin-pouch/pouch-overflowing.png": (
+        "f7f065a13ac516f2626f17807301c3576a6e8f0e1a63a55c9c78e2fe776e771d",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/coin-pouch/pouch-overflowing-v2.png": (
+        "cc0aad1dc595ac61b79e18bee32fa0632f3669c0a6b67cf6162fbbb036dee1d6",
+        "243b2baa1a7963a7991602b3abe4c01a427bd24e",
+    ),
+    "design/concepts/navigation/2026-09-08-tab-panels.png": (
+        "ac3c2dd145e488b6176ef2387c526ee336ca96955c27a945611a8afac9570efc",
+        "07a9da1b959e3271d0d674004a2b49bedee9cd24",
+    ),
+    "design/concepts/navigation/2026-09-08-tab-panels-v2.png": (
+        "80b951664b9060b067b51635c2aa69f0920609a349755c14bb9d4f75cf5f7ec1",
+        "07a9da1b959e3271d0d674004a2b49bedee9cd24",
+    ),
+}
+HISTORICAL_PROMPT_PATHS = frozenset(HISTORICAL_PROMPT_PINS)
 VISUAL_MANIFEST = "design/style/approved-visuals.json"
 VISUAL_STANDARD = "docs/art/visual-standard.md"
 INTENT_STANDARD = "docs/product/2026-09-08-intent-only-combat.md"
@@ -66,6 +91,8 @@ def historical_prompt_exceptions(root: Path) -> tuple[set[str], list[str]]:
         if len(set(paths)) != 8 or set(paths) != HISTORICAL_PROMPT_PATHS:
             raise ValueError("historical paths differ from the approved eight-image scope")
         for asset in assets:
+            if (asset.get("sha256"), asset.get("sourceCommit")) != HISTORICAL_PROMPT_PINS[asset["path"]]:
+                raise ValueError(f"{asset['path']}: manifest differs from code-pinned historical content")
             image = (root / asset["path"]).resolve()
             if not image.is_relative_to(root.resolve()):
                 raise ValueError("historical image escapes repository")

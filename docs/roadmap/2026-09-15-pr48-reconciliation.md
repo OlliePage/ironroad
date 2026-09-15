@@ -52,7 +52,7 @@ No remote push, merge or page publication was performed by this agent.
 
 ## Validation
 
-54 targeted tests passed, including hash drift, unlisted images, invalid scope,
+55 targeted tests passed, including hash drift, unlisted images, invalid scope,
 missing source commits and path traversal rejection. Art validator passes.
 Roadmap build/check passes: 322 nodes
 and both pages current. git diff --check passes. No Swift/Xcode builds.
@@ -65,7 +65,8 @@ The pouch README records source image receipt filenames but not original
 prompts; the navigation sidecars contained `undefined`. Missing provenance is
 explicitly recorded, never reconstructed. The manifest records user approval,
 exact paths, image SHA-256 hashes and verified original source commits. The
-fixed eight-path allowlist rejects wider manifest scope or changed images. The three approved
+fixed eight-path/hash/source-commit mapping rejects wider manifest scope,
+changed images, or a changed image combined with a rewritten manifest hash. The three approved
 visual anchors pass their source-hash, prompt and decision checks.
 
 ## Storage receipt
