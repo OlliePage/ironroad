@@ -165,9 +165,13 @@ Read the [mechanics amendment](docs/product/2026-09-10-equipment-led-progression
 [E0 calibration work order](docs/superpowers/plans/2026-09-10-progression-calibration.md)
 and [personal-record investigation](docs/product/2026-09-10-personal-record-xp-bonus.md).
 The [context handover](docs/operations/2026-09-10-progression-context-handover.md)
-contains the exact restart task and preserved live evidence. **Begin E0 next;
-no new runtime mechanics, PB bonus, deployment or device update has been made
-by this planning archive.** Keep the live v2 formula and existing progress intact.
+contains the original restart task and preserved live evidence. **E0 is now
+implemented on `Codex/progression-calibration` (15 September);** consult the
+[calibration delivery record](docs/analysis/2026-09-15-progression-calibration.md)
+for the measured results and outstanding Linux/Docker qualification. No new
+runtime mechanics, PB bonus, deployment or device update has been made.
+Keep the live v2 formula and existing progress intact; review the E0 results
+before selecting the E1 runtime contract.
 
 ---
 

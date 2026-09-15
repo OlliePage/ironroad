@@ -23,6 +23,8 @@ and two registered-v2 controls. Each uses seeds 0 through 255 on the generalist,
 specialist and alternating real-workout schedules. Five additional generalist
 comparisons measure pre-gear loot quality, never equipping, delayed equipping
 and absence with current/peak requirements. That is 99,840 careers.
+The runner uses four independent career workers and writes results in seed
+order. Worker scheduling cannot change draw identities or report bytes.
 
 The CLI accepts only `--manifest <local-file>` and `--output <new-directory>`;
 `--help` describes those arguments. Run from the repository root. No URL,
