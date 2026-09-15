@@ -5096,7 +5096,7 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "E0 implemented in PR #96: two identical 99,840-career screens, 2,171 macOS tests, current-master integration verified. Lower-base fixtures miss the starting-coins target; no runtime values selected. Linux/Docker qualification remains before merge.",
       "depends": [
@@ -5115,7 +5115,7 @@
       ],
       "updated": "2026-09-15",
       "branch": "Codex/progression-calibration",
-      "pauseReason": "PR #96: E0 implementation, repeated full screen and current-master macOS gates pass; run required Swift 6.2.4 Linux suite and Docker image gate before merge."
+      "session": "Codex/progression-calibration — Review PR #96, resolve master integration and complete Linux/Docker merge qualification"
     },
     {
       "id": "pr-equipment-xp-plan",
