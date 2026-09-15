@@ -4,7 +4,8 @@
 
 Original PR source: e59f53b. Active claim: c1ab936, ch-runtime-proof on
 Codex/reconcile-avatar-proof. Integration parent: PR48 477d52f, including
-master 858f482. Later PR48 review fixes will be merged before handoff.
+master 858f482. Latest merged PR48 parent: fc7558c, including independent
+image/hash/source-commit pins (716fe21) and verified external publication storage.
 
 ## Reconciliation decisions
 
@@ -33,8 +34,8 @@ Baseline source import initially lacked pxr. Installed only usd-core 26.5 into
 the external run environment with Python 3.12.12; existing original README
 records Python 3.11. No runtime or source assets were regenerated in-place.
 
-59 art-validator, roadmap and project-generation tests pass before latest
-PR48 review fixes. Conversion fidelity: 5/5 pass under the original Python 3.11.14 + OpenUSD 26.5,
+Final integration gate: 67 tests and 3 subtests pass across art-validator,
+roadmap/storage/publication and project-generation checks. Conversion fidelity: 5/5 pass under the original Python 3.11.14 + OpenUSD 26.5,
 including exact output bytes and manifest reproduction. Python 3.12.12 passed
 4/5 but changed only generated normal offsets (at most 1.14e-13), failing the
 byte-equality gate. No committed output was rewritten; README now explicitly
@@ -57,7 +58,8 @@ Budget 2 GiB; measured scratch 225 MiB after dependency install (wheel 37.9 MiB)
 Internal free 29 GiB, external 913 GiB at install preflight; parent notified about
 internal warning threshold. Existing interpreter reused, automatic downloads off.
 No original-workspace input clone, new native toolchain or internal cache created.
-Logs: scratch/integration-tests.log, scratch/conversion-tests.log.
+Final logs: scratch/integration-tests-final.log and scratch/conversion-tests-py311.log.
+Earlier 3.12 failure logs remain as the version-drift evidence.
 Keep logs and this receipt through review; parent owns venv cleanup after native
 qualification. Review deadline 2026-09-29. No remote push/merge/publication.
 

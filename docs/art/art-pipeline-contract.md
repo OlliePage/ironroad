@@ -354,7 +354,8 @@ Ollie explicitly approved a historical exception for exactly the eight images
 in `design/style/historical-prompt-exceptions.json`. Original prompt text is
 unavailable; this decision does not recover it or assert generation proof.
 Each entry pins the exact repository path, SHA-256 of the image and immutable
-source commit. The validator also fixes the eight allowed paths in code, rejects
+source commit. The validator fixes the eight path/hash/source-commit tuples in code as well,
+so editing an image and its manifest cannot silently replace approved content. It rejects
 path escape and verifies approval metadata and all image hashes. A changed image,
 a new image or an expanded/malformed manifest cannot use this exception.
 Existing sidecars retain the missing-provenance statements and original content.

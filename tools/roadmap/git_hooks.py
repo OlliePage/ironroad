@@ -22,8 +22,10 @@ import sys
 import tempfile
 import time
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import roadmap_guard as guard
+import storage
 
 SCRIPT = Path(__file__).resolve()
 GRAPH = guard.GRAPH_REL
@@ -55,7 +57,7 @@ def parse_updates(text):
 
 def check_snapshot(root, sha):
     # Inspect the pushed object, not HEAD or a possibly dirty working tree.
-    with tempfile.TemporaryDirectory(prefix="ironroad-push-check-") as folder:
+    with tempfile.TemporaryDirectory(prefix="ironroad-push-check-", dir=storage.scratch_root()) as folder:
         snapshot = Path(folder)
         for name in SNAPSHOT_FILES:
             path = snapshot / name
@@ -63,7 +65,8 @@ def check_snapshot(root, sha):
             path.write_bytes(subprocess.check_output(
                 ["git", "-C", str(root), "show", f"{sha}:{name}"], stderr=subprocess.PIPE, timeout=15))
         result = subprocess.run([sys.executable, str(snapshot / SNAPSHOT_FILES[-1]), "--check"],
-                                capture_output=True, text=True, timeout=30)
+                                capture_output=True, text=True, timeout=30,
+                                env=dict(os.environ, TMPDIR=folder, PYTHONDONTWRITEBYTECODE="1"))
         if result.returncode:
             raise ValueError("pushed snapshot has an invalid graph or stale pages:\n" + result.stdout[-1200:])
         return json.loads((snapshot / GRAPH).read_text(encoding="utf-8"))

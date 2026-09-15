@@ -10,7 +10,7 @@
 # page from master as it stands on origin (after a fetch), never from the working
 # tree, and with the update log computed from git at publish time, so the page
 # always knows its own latest commit. The same history-bearing fragment is left
-# at .build/roadmap/tech-tree.html for republishing the Claude artifact mirror.
+# under validated roadmap scratch preview/ for the Claude artifact mirror.
 #
 # Locally: pushes over SSH with the developer's key.
 # In CI:   set ROADMAP_PAGES_DEPLOY_KEY (the deploy key's private half).
@@ -21,14 +21,18 @@
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+export PYTHONDONTWRITEBYTECODE=1
+# Validate storage before any temporary copy; settings affect this process only.
+scratch=$(python3 "$script_dir/storage.py")
+work=$(python3 "$script_dir/storage.py" create)
+export TMPDIR="$work"
+trap 'rm -rf "$work"' EXIT
 export GIT_TERMINAL_PROMPT=0
 # Never publish a stale tracking ref, or fall back to an unmerged HEAD.
 git -C "$root" fetch -q origin refs/heads/master:refs/remotes/origin/master
 src_ref=$(git -C "$root" rev-parse --verify refs/remotes/origin/master)
 sha=$(git -C "$root" rev-parse --short "$src_ref")
-
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 
 # Render from the published ref, not the working tree: extract the graph, the
 # template and the builder as they are at $src_ref, then build with history.
@@ -41,7 +45,9 @@ if [ -z "$repo" ]; then
 fi
 python3 "$work/src/tools/roadmap/build_tech_tree.py" --root "$root" --history "$src_ref" --out "$work/site" >/dev/null
 cp "$work/site/index.html" "$work/index.html"
-mkdir -p "$root/.build/roadmap" && cp "$work/site/tech-tree.html" "$root/.build/roadmap/tech-tree.html"
+preview="$scratch/preview/$src_ref"
+mkdir -p "$preview" && cp "$work/site/tech-tree.html" "$preview/tech-tree.html"
+echo "publish_pages: artifact preview at $preview/tech-tree.html"
 touch "$work/.nojekyll"
 printf 'User-agent: *\nDisallow: /\n' > "$work/robots.txt"
 
