@@ -125,11 +125,15 @@ consistent with resting 47 and maximum 183 or 184, which is *not* 220 − age fo
 Ollie, who is 33) score 31.6 points under the table, 1,580 XP at 50 a point.
 **Settled with Ollie, 15 September (decision 39):** cardio takes the level
 multiplier at its own level, at 35 a point, from v4; band one stays at two
-points; the split stays at band two. At equal levels ten hard minutes are
-worth about 1.2 of a working set; a five-hours-a-week runner reaches
-Endurance 99 in about a year, three interval sessions a week reach
+points; the split stays at band two. At equal levels the 14 September ride
+(31.6 points over 10.1 minutes) is worth about 1.2 of a working set; five
+hours a week at band two reach Conditioning 99 in about a year (the split is
+band two, so steady sessions credit Conditioning; Endurance takes band-one
+sessions and every walk and hike), three interval sessions a week reach
 Conditioning 99 in 3.4 years, two ten-minute rides a week in 14.5 (80 years
-flat); decision 28's arc pin is retired. The 14 September ride pays 1,062.25
+flat), five hours a week of band-one walking reach Endurance 99 in about
+1.6 years; decision 28's arc pin is retired. These are arithmetic from
+the constants, not career-simulator runs. The 14 September ride pays 1,062.25
 base XP at resting 50, the server applying `P`. `WorkoutScoring.grade`
 already multiplies derived awards for the skills a version lists, so the
 change is two skills in v4's list and one rate; `ProjectionTests` pins it.

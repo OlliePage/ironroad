@@ -5888,7 +5888,7 @@
       "id": "pr-cardio-heart-rate-reserve",
       "area": "progression",
       "title": "Cardio bands on heart-rate reserve",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
       "depends": [
@@ -5900,7 +5900,7 @@
       ],
       "updated": "2026-09-15",
       "branch": "claude/vibrant-wright-vjn826",
-      "pauseReason": "PR100 source checkpoint ade50cdf8f6763bcc4ca556812e1f0435d1fa872 remains unqualified for release. Native iOS 26.5 platform and simulator are unavailable. Pinned Linux Swift 6.2.4 qualification was interrupted by the storage watchdog at build step 1545/1615; tests did not run, no source error was reported, and the backend was stopped. Production image, Release iPhone/Watch/server and decision-39 v4 projection qualification remain incomplete. Resume Linux only with at least 24 GiB free internally plus memory headroom, retaining the 20.5 GiB storage watchdog; then complete image/Release/projection gates and native tests when the supported platform is available. Preserve historical data and deploy server v4 support before any future v4 phone installation."
+      "session": "claude/vibrant-wright-vjn826 — Fix the review finding on SQLiteTestRowSnapshot.optional (nil only for SQL NULL) and correct decision 39's skill labels; then back to paused with the same resume instructions"
     },
     {
       "id": "qa-pr49-record-preservation",
