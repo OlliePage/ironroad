@@ -24,10 +24,17 @@ distance and step work stays cardio's. v1 and v2 replays are untouched. Read the
 [design](docs/superpowers/specs/2026-09-14-timed-holds-design.md), which carries
 the worked numbers and the rejected options. The September 14 session was
 ingested under v2 with its planks dropped from the stored scoring input, so no
-replay can recover them from the database: after the server is deployed, run
-`ironroad-server rescore --to 3 --operation timed-holds-v3` (restamps and
-replays; nothing changes) and then edit the session in Hevy (a note is enough)
-so reconciliation re-ingests it under v3. Both steps are Ollie's. The captured
+replay can recover them from the database. After the server is deployed, first
+check that every stored row is stamped 2 (`SELECT DISTINCT scoring_version FROM
+workout_log;` and the same for `derived_award`, on a snapshot); a `1` anywhere
+means the global rescore would strip that workout's Move Points
+(`SQLiteJourneyStore` keeps legacy Move Points only for rows still stamped 1),
+so stop and route it through the runbook's snapshot and rehearsal gates instead.
+If only `2` appears, run `ironroad-server rescore --to 3 --operation
+timed-holds-v3` (restamps and replays; nothing changes for a v2-stamped workout,
+because v3 equals v2 for every stored input) and then edit the session in Hevy
+(a note is enough) so reconciliation re-ingests it under v3. Both steps are
+Ollie's, under the runbook's production-mutation rules. The captured
 `full-body-a` fixture now reaches total level 168 at 80 kg (was 151), pinned in
 `CapturedFixtureTotalLevelTests` and the iOS acceptance test.
 

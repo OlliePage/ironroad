@@ -131,11 +131,11 @@ struct ScoringWorkoutProcessorTests {
     func scoresAtTheStampedVersionsBase() async throws {
         // S1-projection ruling B (2026-09-06): the processor takes its
         // lifting constants from the version it stamps
-        // (`ScoringVersion.current`, `.v2` as of Task 3's Step 5), not from
-        // an independent default, so a workout stamped `v2` is genuinely
-        // scored under `v2`'s constants rather than silently staying at
-        // `v1`'s base while claiming to be `v2`. A fresh account (level 1)
-        // has P(1) = 1 + 9(1/99)^2 under v2; v1 has no P.
+        // (`ScoringVersion.current`, `.v3` since 2026-09-14: v2's base, P and
+        // S plus timed holds), not from an independent default, so a workout
+        // stamped `v3` is genuinely scored under `v3`'s constants rather than
+        // silently staying at `v1`'s base while claiming to be `v3`. A fresh
+        // account (level 1) has P(1) = 1 + 9(1/99)^2 under v3; v1 has no P.
         let defaultStore = RecordingWorkoutScoreStore()
         try await makeProcessor(store: defaultStore).process(workoutID: "w1")
         let defaultChest = try #require(await defaultStore.commits.first?.xpBySkill[.chest])

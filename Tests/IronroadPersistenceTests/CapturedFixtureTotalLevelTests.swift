@@ -46,8 +46,11 @@ struct CapturedFixtureTotalLevelTests {
         // reason: docs/operations/qa-rig.md). A `now` months later than the
         // workout's stamped date runs straight into Atrophy's decay grace
         // period on first commit and removes most of the just-earned XP,
-        // which is a real mechanic but not what this test is pinning.
-        let now = Date(timeIntervalSince1970: 1_788_281_000)
+        // which is a real mechanic but not what this test is pinning. The
+        // clock sits ten minutes after the workout's own end, so the 21-day
+        // grace cannot have started, and a fixture re-captured on another
+        // date keeps that property.
+        let now = try #require(workout.endDate).addingTimeInterval(600)
         let database = try IronroadDatabase.inMemory()
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },

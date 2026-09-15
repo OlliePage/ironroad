@@ -163,11 +163,19 @@ duration metric as soon as the server scores it.
 Stamped v1 and v2 workouts are untouched. Today's session was ingested under v2
 with the plank left out of its stored scoring input, so no replay under any
 version can recover it from the database alone; a re-ingest can, because it
-re-fetches the workout from Hevy. Two steps, both Ollie's to take once the
-server is deployed:
+re-fetches the workout from Hevy. Three steps, all Ollie's to take once the
+server is deployed, under the production runbook's mutation rules:
 
+0. On a snapshot, `SELECT DISTINCT scoring_version FROM workout_log;` and the
+   same for `derived_award`. The global rescore restamps every row
+   unconditionally, and `SQLiteJourneyStore` keeps a legacy workout's Move
+   Points only while it is still stamped 1, so a `1` anywhere means the
+   rescore below would strip that workout's Move Points permanently. In that
+   case stop here and route the change through the runbook's snapshot and
+   rehearsal gates; do not run step 1 on this claim alone.
 1. `ironroad-server rescore --to 3 --operation <name>` restamps every workout to
-   v3 and replays. Nothing changes: v3 equals v2 for every stored input.
+   v3 and replays. Nothing changes for a v2-stamped workout: v3 equals v2 for
+   every stored input.
 2. Edit the session in Hevy (a note is enough). Reconciliation re-ingests it
    under its new v3 stamp and the three planks score.
 

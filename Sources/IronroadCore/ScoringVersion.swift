@@ -8,7 +8,8 @@ import Foundation
 /// tuning a constant for tomorrow never reaches back and rewrites a session
 /// that already happened. `ScoringVersion.v1` is today's shipped constants,
 /// verbatim, with the level multiplier switched off. `ScoringVersion.v2` is
-/// the grill's calibration.
+/// the grill's calibration. `ScoringVersion.v3` is v2 plus timed holds, and
+/// is what new ingests stamp.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
     public let lifting: LiftingXP.Constants

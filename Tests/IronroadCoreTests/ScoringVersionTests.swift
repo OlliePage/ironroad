@@ -117,11 +117,11 @@ struct ScoringVersionTests {
         #expect(ScoringVersion.registry[unknownID] == nil)
     }
 
-    @Test("current is v2, the grill's calibration, now that the projection exists to score under it")
+    @Test("current is v3: the grill's calibration plus timed holds")
     func currentIsRegistered() {
-        // Task 3's Step 5: the branch stayed deployable at `v1` through
-        // Tasks 1–2 so the flip could wait for `Projection.replay` and its
-        // calibration (`CalibrationTests`) to land; both are in now.
+        // New ingests stamp `v3`: v2's base, P and S with the hold tempo
+        // switched on (2026-09-14). The earlier v1→v2 flip, which waited for
+        // `Projection.replay` and `CalibrationTests` to land, is history.
         #expect(ScoringVersion.current == ScoringVersion.v3)
         #expect(ScoringVersion.supported(id: ScoringVersion.current.id) == ScoringVersion.current)
     }

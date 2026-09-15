@@ -905,7 +905,8 @@ The selected UI case connects through real Settings, delivers the ordinary webho
 opens the canonical banner, taps parchment Continue then Skip, and follows the stored
 View levels action to current Stats in the existing eight-tab Ironroad shell.
 There is no experience selector or alternate app root. The captured fixture
-must reach total level 151 from 15. It opens stored workout history and its known
+must reach total level 168 from 15 (scoring version 3; it was 151 under v2). It
+opens stored workout history and its known
 canonical result, closes back to the retained workout detail, records manual
 82.4 kg through Settings and checks the real server readback. It then deletes the
 fixture through the authenticated QA revision path, proves repeated deletion is a
