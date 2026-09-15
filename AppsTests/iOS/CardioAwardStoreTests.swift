@@ -497,3 +497,56 @@ extension CardioAwardStoreTests {
         #expect(try await conflicted.store.randomEventEvidence(since: outing.start).isEmpty)
     }
 }
+
+
+@Suite("Cardio persistence median compatibility")
+struct CardioAwardMedianCompatibilityTests {
+    private let legacyRecord = Data(#"{"state":"recorded","activity":"cycling","start":0,"end":60,"updatedAt":60,"medianPercentOfMaximum":72,"maximumHeartRate":190}"#.utf8)
+    private let legacySummary = Data(#"{"awardID":"derived-old","skill":"endurance","xp":100,"occurredAt":60,"recordedAt":60,"duplicate":false,"medianPercentOfMaximum":72,"maximumHeartRate":190}"#.utf8)
+
+    @Test func historicalMedianSurvivesLoadAndSaveOnMaximumScale() throws {
+        let record = try JSONDecoder().decode(CardioAwardWorkoutRecord.self, from: legacyRecord)
+        let summary = try JSONDecoder().decode(CardioAwardRecordedSummary.self, from: legacySummary)
+        #expect(record.medianIntensityPercent == 72)
+        #expect(summary.medianIntensityPercent == 72)
+        // Settings treats nil as the historical maximum scale, never reserve.
+        #expect(record.intensityBasis == nil)
+        #expect(summary.intensityBasis == nil)
+        #expect(record.restingHeartRate == nil)
+        #expect(summary.restingHeartRate == nil)
+        let savedRecord = try JSONEncoder().encode(record)
+        let savedSummary = try JSONEncoder().encode(summary)
+        #expect(try JSONDecoder().decode(CardioAwardWorkoutRecord.self, from: savedRecord) == record)
+        #expect(try JSONDecoder().decode(CardioAwardRecordedSummary.self, from: savedSummary) == summary)
+        for data in [savedRecord, savedSummary] {
+            let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            #expect(object["medianPercentOfMaximum"] as? Double == 72)
+        }
+    }
+
+    @Test func reserveMedianRoundTripsWithItsExplicitScale() throws {
+        var record = try JSONDecoder().decode(CardioAwardWorkoutRecord.self, from: legacyRecord)
+        var summary = try JSONDecoder().decode(CardioAwardRecordedSummary.self, from: legacySummary)
+        record.medianIntensityPercent = 61
+        record.intensityBasis = .reserve
+        record.restingHeartRate = 50
+        summary.medianIntensityPercent = 61
+        summary.intensityBasis = .reserve
+        summary.restingHeartRate = 50
+        #expect(try JSONDecoder().decode(CardioAwardWorkoutRecord.self, from: JSONEncoder().encode(record)) == record)
+        #expect(try JSONDecoder().decode(CardioAwardRecordedSummary.self, from: JSONEncoder().encode(summary)) == summary)
+    }
+
+    @Test func documentsBeforeScoringDetailsStillDecode() throws {
+        for (index, data) in [legacyRecord, legacySummary].enumerated() {
+            var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            object.removeValue(forKey: "medianPercentOfMaximum")
+            let withoutMedian = try JSONSerialization.data(withJSONObject: object)
+            if index == 0 {
+                #expect(try JSONDecoder().decode(CardioAwardWorkoutRecord.self, from: withoutMedian).medianIntensityPercent == nil)
+            } else {
+                #expect(try JSONDecoder().decode(CardioAwardRecordedSummary.self, from: withoutMedian).medianIntensityPercent == nil)
+            }
+        }
+    }
+}

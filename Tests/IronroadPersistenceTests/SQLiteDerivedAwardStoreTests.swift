@@ -323,12 +323,15 @@ struct SQLiteDerivedAwardStoreTests {
             Issue.record("Expected .recorded for a distinct account, got \(result)")
             return
         }
-        #expect(abs(otherAfter.earned - otherRequest.xp) < tolerance)
+        // This overload stamps the current scoring version, independently of
+        // the client's formulaVersion. Each account starts at level one.
+        let levelOneMultiplier = ScoringVersion.current.levelMultiplier(forLevel: 1)
+        #expect(abs(otherAfter.earned - otherRequest.xp * levelOneMultiplier) < tolerance)
 
         // The owner's totals are unaffected by the other account's award.
         let ownerTotals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         let ownerEndurance = try #require(ownerTotals.first { $0.skill == .endurance })
-        #expect(abs(ownerEndurance.earned - ownerRequest.xp) < tolerance)
+        #expect(abs(ownerEndurance.earned - ownerRequest.xp * levelOneMultiplier) < tolerance)
     }
 
     @Test(
@@ -348,7 +351,9 @@ struct SQLiteDerivedAwardStoreTests {
                 .workout(id: request.awardID, for: .owner)
         )
         #expect(detail.title == "Steady-state effort")
-        #expect(abs(detail.totalXP - 900) < tolerance)
+        // Both read paths expose credited XP, including v4's P(1), not base XP.
+        let expectedEarned = request.xp * ScoringVersion.current.levelMultiplier(forLevel: 1)
+        #expect(abs(detail.totalXP - expectedEarned) < tolerance)
         #expect(detail.exercises == [])
         #expect(detail.detailsAvailable == false)
 
@@ -356,7 +361,7 @@ struct SQLiteDerivedAwardStoreTests {
             .entries(for: .endurance, awardLimit: 50, user: .owner)
         let entry = try #require(ledger.entries.first { $0.workoutID == request.awardID })
         #expect(entry.workoutTitle == "Steady-state effort")
-        #expect(abs(entry.xp - 900) < tolerance)
+        #expect(abs(entry.xp - expectedEarned) < tolerance)
         #expect(entry.detailsAvailable == false)
     }
 

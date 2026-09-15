@@ -41,6 +41,7 @@ private final class NoEventHealth: CardioHealthReading {
     func workouts(ids: Set<String>) async throws -> [RecordedCardioWorkout] { recorded.filter { ids.contains($0.id) } }
     func maximumHeartRate(inYearEnding end: Date) async throws -> Double? { nil }
     func ageInYears(at date: Date) throws -> Double? { nil }
+    func restingHeartRate(inDaysEnding end: Date, days: Int) async throws -> Double? { nil }
 }
 
 extension PhoneRandomEventStoreTests {
