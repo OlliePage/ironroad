@@ -269,9 +269,16 @@ Read the [mechanics amendment](docs/product/2026-09-10-equipment-led-progression
 [E0 calibration work order](docs/superpowers/plans/2026-09-10-progression-calibration.md)
 and [personal-record investigation](docs/product/2026-09-10-personal-record-xp-bonus.md).
 The [context handover](docs/operations/2026-09-10-progression-context-handover.md)
-contains the exact restart task and preserved live evidence. **Begin E0 next;
-no new runtime mechanics, PB bonus, deployment or device update has been made
-by this planning archive.** Keep the live v2 formula and existing progress intact.
+contains the original restart task and preserved live evidence. **E0 is now
+implemented on `Codex/progression-calibration` (15 September);** consult the
+[calibration delivery record](docs/analysis/2026-09-15-progression-calibration.md)
+for measured results; the [PR #96 merge review](docs/analysis/2026-09-15-pr96-merge-review.md)
+records the storage-blocked platform gates. The approved
+[visual extension](docs/analysis/2026-09-15-calibration-visual-report.md) adds browser
+curves and has 2,205 passing macOS tests plus two identical 448-career runs. No new
+runtime mechanics, PB bonus, deployment or device update has been made.
+Keep existing progress and the released scoring versions intact; review the E0 results
+before selecting the E1 runtime contract.
 
 ---
 
