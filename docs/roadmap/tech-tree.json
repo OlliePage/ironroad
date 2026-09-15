@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-08",
+    "asOf": "2026-09-15",
     "master": "25fb06b",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3817,7 +3817,7 @@
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
       "depends": [
@@ -3831,9 +3831,10 @@
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "tools/character/runtime/README.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-09-15",
       "releaseRequired": true,
-      "branch": "codex/avatar-runtime-proof"
+      "branch": "codex/avatar-runtime-proof",
+      "session": "Codex/reconcile-avatar-proof — Reconcile PR50 DEBUG avatar proof against current app and refreshed PR48; rerun source and native gates"
     },
     {
       "id": "wd-movement-markers",
