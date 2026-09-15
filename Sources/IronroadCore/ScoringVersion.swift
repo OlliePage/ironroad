@@ -8,7 +8,8 @@ import Foundation
 /// tuning a constant for tomorrow never reaches back and rewrites a session
 /// that already happened. `ScoringVersion.v1` is today's shipped constants,
 /// verbatim, with the level multiplier switched off. `ScoringVersion.v2` is
-/// the grill's calibration.
+/// the grill's calibration. `ScoringVersion.v3` is v2 with the cardio bands
+/// on heart-rate reserve.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
     public let lifting: LiftingXP.Constants
@@ -83,11 +84,52 @@ public struct ScoringVersion: Sendable, Equatable {
         cardio: CardioXP.Constants(mepScale: 50, prayerXPPerMinute: 136)
     )
 
-    /// Newly ingested workouts use the approved v2 formula. Its release
-    /// still requires S1/S2 integration and the explicit calibration ruling
-    /// recorded in the S2 work order; historical P-only calibration is not
-    /// evidence that the completed strength formula meets every old target.
-    /// Computed, not stored, so this is not mutable global state.
+    /// v2 with the cardio bands moved onto heart-rate reserve (decision 38,
+    /// 2026-09-15). Lifting, `P`, the strength term, decay and the prayer
+    /// rate are v2's exactly; only `cardio` differs, and within it only the
+    /// scale and the band table:
+    ///
+    /// | Band | % of reserve | Points/min | MyZone's band at the same heart rate |
+    /// |---|---|---|---|
+    /// | 1 | 30–59 | 2 | grey to green (1–3) |
+    /// | 2 | 60–69 | 3 | green (3) |
+    /// | 3 | 70–79 | 4 | yellow (4) |
+    /// | 4 | 80–89 | 5 | yellow to red (4) |
+    /// | 5 | 90+   | 6 | red (4) |
+    ///
+    /// Bands two to five are Fitness's zones two to five; band one's floor
+    /// is where MyZone's grey band starts for a typical resting and maximum
+    /// rate (50 per cent of maximum is about 30 per cent of reserve at rest
+    /// 55 and maximum 190). The points are MyZone's own, read off at the
+    /// heart rates each reserve band covers, and then made to rise through
+    /// the top two bands as Ollie asked; the rightmost column is the
+    /// working. The rate per point is unchanged at 50 (decision 28), so a
+    /// steady run at three points a minute pays what it did and decision
+    /// 28's runner keeps her arc; hard intervals pay a quarter more and an
+    /// all-out band half more; a gentle walk in band one pays double,
+    /// because Fitness's zone one is wide. Every one of these numbers is
+    /// the base Ollie asked to tune from, not a settled calibration.
+    public static let v3 = ScoringVersion(
+        id: 3,
+        lifting: v2.lifting,
+        levelMultiplierCoefficient: v2.levelMultiplierCoefficient,
+        strengthExponent: v2.strengthExponent,
+        skillsTakingLevelMultiplier: v2.skillsTakingLevelMultiplier,
+        muscleMemory: v2.muscleMemory,
+        decay: v2.decay,
+        cardio: CardioXP.Constants(
+            mepScale: 50,
+            prayerXPPerMinute: 136,
+            intensityBasis: .heartRateReserve,
+            bandLowerBoundsPercent: [30, 60, 70, 80, 90],
+            pointsPerMinuteByBand: [2, 3, 4, 5, 6],
+            conditioningFromBand: 2
+        )
+    )
+
+    /// Newly ingested workouts use v3: v2's approved lifting formula with
+    /// the cardio bands on heart-rate reserve. Computed, not stored, so
+    /// this is not mutable global state.
     ///
     /// `ScoringWorkoutProcessor` resolves this value once per workout and
     /// scores with *its* `lifting` constants, then stamps `scoring_version`
@@ -96,12 +138,16 @@ public struct ScoringVersion: Sendable, Equatable {
     /// 2026-09-06: before that fix, the processor scored with an
     /// independent `.default` regardless of this value, so a workout
     /// stamped `v2` could be scored at `v1`'s base — the stamp would have
-    /// been a lie a later replay would legitimately disagree with).
-    public static var current: ScoringVersion { v2 }
+    /// been a lie a later replay would legitimately disagree with). The
+    /// phone stamps derived awards with the same id, which is why the
+    /// server must carry a version before any phone scores under it:
+    /// deploy first, install second.
+    public static var current: ScoringVersion { v3 }
 
     public static let registry: [Int: ScoringVersion] = [
         v1.id: v1,
-        v2.id: v2
+        v2.id: v2,
+        v3.id: v3
     ]
 
     public static func supported(id: Int) -> ScoringVersion? {
