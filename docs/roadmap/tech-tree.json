@@ -4661,18 +4661,19 @@
       "id": "pl-workout-history-scoping",
       "area": "platform",
       "title": "Scope workout history for real accounts",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Close the explicit HANDOVER seam: writeWorkoutHistory stamps user_id on workout_log, workout_exercise and workout_set rather than using the owner default. Prove independent histories for two accounts and review read joins; notification scoping did not fix this.",
       "depends": [
         "pl-user-seams"
       ],
       "evidence": [
+        "docs/operations/2026-09-15-workout-history-scoping.md",
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
       "updated": "2026-09-15",
       "releaseRequired": true,
-      "session": "Codex/workout-history-scoping — Close remaining history read scoping gaps and prove separate accounts across writes, details, activity and removal"
+      "branch": "Codex/workout-history-scoping"
     },
     {
       "id": "qa-two-user-isolation",
