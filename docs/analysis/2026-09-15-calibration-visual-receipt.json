@@ -1,0 +1,240 @@
+{
+  "owner": "PR96 approved visual report 2026-09-15",
+  "createdAt": "2026-09-15T08:28:26.186175+00:00",
+  "source": "committed qa/calibration/equipment-xp-v1.json",
+  "derivedManifest": "/Users/olliepage/Developer/ironroad/.claude/worktrees/progression-calibration/.Codex/state/visual-preview-manifest.json",
+  "purpose": "Bounded actual preview:32 seeds,2 experiments,2 v2 controls,one schedule,full horizon;14groups448careers",
+  "destination": "/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad/pr96-qualification/visual-preview-a",
+  "copyBudgetBytes": 0,
+  "copies": [],
+  "state": "verified repeat",
+  "reviewDeadline": "2026-09-22",
+  "hold": "Retain pending platform gate; no prior artifacts removed",
+  "sourceRevision": "69f4e9a7bd093200a832eca4c105f0ebec7121ce",
+  "repeatDestination": "/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad/pr96-qualification/visual-preview-b",
+  "artifacts": {
+    "results.json": {
+      "bytes": 3422541,
+      "sha256": "4b3647fd46ce60f7e025b71abc369f5a29ee114be16b4c47b6bd9c15f629c64b"
+    },
+    "careers.csv": {
+      "bytes": 12026507,
+      "sha256": "3c192b891841d395e5b50a740641a60b91adf147de23ca82ff5b27b87b25e3a6"
+    },
+    "report.md": {
+      "bytes": 56051,
+      "sha256": "ac4fc562916bd74d1872e3f51986b3d27efcbaf362775b0300c9fafaeb896598"
+    },
+    "report.html": {
+      "bytes": 285336,
+      "sha256": "246c764f321a417b3dfdad8aff35d83d47e17a759ec024a92416ec03ae6aa1b4"
+    }
+  },
+  "measuredBytes": 31580870,
+  "manifest": {
+    "bases": [
+      5,
+      50
+    ],
+    "checkpointDays": [
+      7,
+      28,
+      84,
+      1825,
+      3650
+    ],
+    "dropDensities": [
+      1
+    ],
+    "eligibility": "current",
+    "energyMultiplier": 1,
+    "equipDelayWorkouts": 0,
+    "fixturePaths": [
+      "qa/fixtures/full-body-a.json",
+      "qa/fixtures/oli-and-chris.json",
+      "qa/fixtures/exercise-templates.json",
+      "qa/calibration/fixtures/2026-09-04-verified-workout.json",
+      "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json"
+    ],
+    "horizonDays": 3650,
+    "inheritedScoringVersion": 2,
+    "kineticsXPPerCoin": 4000,
+    "omittedSources": [
+      "lamps",
+      "potions",
+      "events",
+      "whetstones",
+      "combat",
+      "personal-record-career-bonuses"
+    ],
+    "qualityBasis": "gear-adjusted-before-energy-mm",
+    "qualityReference": {
+      "mass": 80,
+      "repetitions": 8,
+      "sets": 3,
+      "skill": "chest",
+      "weight": 32
+    },
+    "requirementLadders": [
+      [
+        5,
+        20,
+        40
+      ]
+    ],
+    "residualCoefficients": [
+      0
+    ],
+    "schedules": [
+      {
+        "fixtures": [],
+        "id": "generalist",
+        "intervalDays": 5
+      }
+    ],
+    "schemaVersion": 1,
+    "seeds": {
+      "lowerBound": 0,
+      "upperBound": 32
+    },
+    "sensitivities": {
+      "absenceEndDay": 407,
+      "absenceStartDay": 365,
+      "cardioMaximumHeartRate": 190,
+      "fixedGearFactors": [
+        1,
+        8
+      ],
+      "flexibilityMinutes": 10,
+      "modalities": [
+        {
+          "activeKilocalories": 280,
+          "attribution": {
+            "calves": 0.33,
+            "endurance": 1,
+            "glutes": 0.33,
+            "quads": 0.33
+          },
+          "id": "walking",
+          "segments": [
+            {
+              "heartRate": 100,
+              "minutes": 60
+            }
+          ]
+        },
+        {
+          "activeKilocalories": 600,
+          "attribution": {
+            "calves": 0.33,
+            "conditioning": 0.33,
+            "endurance": 1,
+            "hamstrings": 0.33,
+            "quads": 0.33
+          },
+          "id": "running-intervals",
+          "segments": [
+            {
+              "heartRate": 160,
+              "minutes": 35
+            },
+            {
+              "heartRate": 120,
+              "minutes": 5
+            },
+            {
+              "heartRate": 100,
+              "minutes": 5
+            }
+          ]
+        },
+        {
+          "activeKilocalories": 1400,
+          "attribution": {
+            "calves": 0.33,
+            "endurance": 1,
+            "glutes": 0.33,
+            "quads": 0.33
+          },
+          "id": "hiking",
+          "segments": [
+            {
+              "heartRate": 100,
+              "minutes": 180
+            },
+            {
+              "heartRate": 120,
+              "minutes": 60
+            }
+          ]
+        }
+      ],
+      "pbFractions": [
+        0,
+        0.05,
+        0.1
+      ],
+      "prayerMinutes": 10,
+      "secondsPerSet": 120,
+      "splitGroups": [
+        [
+          15
+        ],
+        [
+          8,
+          7
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "startingLevel": 40
+    },
+    "simulationVersion": "equipment-xp-v1",
+    "slotCount": 3,
+    "startUnixSeconds": 1700000000,
+    "tierFactors": [
+      2,
+      4,
+      8
+    ],
+    "tierRates": [
+      0.2,
+      0.05,
+      0.01
+    ],
+    "trajectory": {
+      "finalStrengthRatio": 1.5,
+      "growthDays": 730,
+      "initialStrengthRatio": 0.4,
+      "intensity": 0.84,
+      "mass": 80,
+      "sets": 5
+    }
+  },
+  "export": {
+    "path": "/Users/olliepage/Downloads/ironroad-xp.svg",
+    "bytes": 21813,
+    "sha256": "9557e1bcc5e6bae2ff1ffea653dedd59e973b02c74eb70a3baf168ddc732d248"
+  },
+  "previewServer": {
+    "bind": "127.0.0.1",
+    "port": 57571,
+    "owner": "PR96 visual QA",
+    "state": "retained for user preview"
+  }
+}

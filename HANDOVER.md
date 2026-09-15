@@ -13,7 +13,26 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
-**ROADWARDEN NATIVE CHECKPOINT — 2026-09-15.** The supplied art-pack encounter now has gated server persistence/rewards, on-device Health proof recovery, native presentation and Bag integration on `Codex/roadwarden-native`. Live activation remains off. The portable suite passes, but native execution/recording and production animation/asset qualification remain unfinished. Keep the implementation PR open. Read the [checkpoint and continuation](docs/operations/2026-09-15-roadwarden-native.md) before continuing; it lists exact evidence, platform/storage blockers and retained scratch. PR #93's rules are integrated locally as a prerequisite.
+**ROADWARDEN NATIVE CHECKPOINT — 2026-09-15.** The supplied art-pack encounter now has gated server persistence/rewards, on-device Health proof recovery, native presentation and Bag integration on `Codex/roadwarden-native`. Live activation remains off. The portable suite passes, but native execution/recording and production animation/asset qualification remain unfinished. Keep the implementation PR open. Read the [checkpoint and continuation](docs/operations/2026-09-15-roadwarden-native.md) before continuing; it lists exact evidence, platform/storage blockers and retained scratch. PR #93 is merged; its rules are the implementation's prerequisite.
+
+**RANDOM EVENTS — 2026-09-14.** Ollie asked for old-school RuneScape-style
+random events: a visitor themed on a skill sets a fitness challenge scaled to
+the player's real level and pays lamps or cosmetics. The design is
+[the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
+ladders, copy and six catalogue cosmetics are built and tested in
+`IronroadCore` under `it-random-events` (PR #93, merged).
+Nothing is on the server or a device beyond what Roadwarden native adds above.
+Every number is an assumption for Ollie to move, and five decisions are listed
+for him at the end of the amendment (departure after fourteen days or never,
+cadence, the ladders, the stretch pitch, the visitor names). Three follow-up
+nodes are filed as designed: `it-random-events-server`, `it-random-events-health`
+and `it-random-events-ui`.
+Ollie's presentation steer is recorded in the amendment: an arrival plays like
+a short *Dave the Diver* cutscene, then the visit sits as a static notice board
+on a backdrop themed to the skill. He also decided that **clue scrolls live in
+the bag**, as in OSRS, one slot, opened on tap; the Quests panel becomes the
+visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md);
+`it-quests-ui` is re-briefed by it and nothing on the server changes yet.
 
 **TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
 adapter skipped every Hevy `duration` template before reading a set; that was
@@ -39,24 +58,6 @@ because v3 equals v2 for every stored input) and then edit the session in Hevy
 are Ollie's, under the runbook's production-mutation rules. The captured
 `full-body-a` fixture now reaches total level 168 at 80 kg (was 151), pinned in
 `CapturedFixtureTotalLevelTests` and the iOS acceptance test.
-
-**RANDOM EVENTS — 2026-09-14.** Ollie asked for old-school RuneScape-style
-random events: a visitor themed on a skill sets a fitness challenge scaled to
-the player's real level and pays lamps or cosmetics. The design is
-[the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
-ladders, copy and six catalogue cosmetics are built and tested in
-`IronroadCore` under `it-random-events` on `claude/friendly-cray-l2x0um`.
-Nothing is on the server or a device. Every number is an assumption for Ollie
-to move, and five decisions are listed for him at the end of the amendment
-(departure after fourteen days or never, cadence, the ladders, the stretch
-pitch, the visitor names). Three follow-up nodes are filed as designed:
-`it-random-events-server`, `it-random-events-health` and `it-random-events-ui`.
-Ollie's presentation steer is recorded in the amendment: an arrival plays like
-a short *Dave the Diver* cutscene, then the visit sits as a static notice board
-on a backdrop themed to the skill. He also decided that **clue scrolls live in
-the bag**, as in OSRS, one slot, opened on tap; the Quests panel becomes the
-visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md);
-`it-quests-ui` is re-briefed by it and nothing on the server changes yet.
 
 **IRONROAD MIGRATION — 2026-09-13.** The project now lives at
 `~/Developer/ironroad`; all 35 checkouts and existing working edits were preserved.
@@ -289,9 +290,16 @@ Read the [mechanics amendment](docs/product/2026-09-10-equipment-led-progression
 [E0 calibration work order](docs/superpowers/plans/2026-09-10-progression-calibration.md)
 and [personal-record investigation](docs/product/2026-09-10-personal-record-xp-bonus.md).
 The [context handover](docs/operations/2026-09-10-progression-context-handover.md)
-contains the exact restart task and preserved live evidence. **Begin E0 next;
-no new runtime mechanics, PB bonus, deployment or device update has been made
-by this planning archive.** Keep the live v2 formula and existing progress intact.
+contains the original restart task and preserved live evidence. **E0 is now
+implemented on `Codex/progression-calibration` (15 September);** consult the
+[calibration delivery record](docs/analysis/2026-09-15-progression-calibration.md)
+for measured results; the [PR #96 merge review](docs/analysis/2026-09-15-pr96-merge-review.md)
+records the storage-blocked platform gates. The approved
+[visual extension](docs/analysis/2026-09-15-calibration-visual-report.md) adds browser
+curves and has 2,205 passing macOS tests plus two identical 448-career runs. No new
+runtime mechanics, PB bonus, deployment or device update has been made.
+Keep existing progress and the released scoring versions intact; review the E0 results
+before selecting the E1 runtime contract.
 
 ---
 

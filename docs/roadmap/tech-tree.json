@@ -5096,7 +5096,7 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "PR #96 reviewed: provenance and SSD helper fixes; 2,198 macOS tests pass. Two repeated 780-career checks match all previous results. Platform gates wait for internal free space >=20 GiB; no runtime values selected.",
       "depends": [
@@ -5106,6 +5106,7 @@
       "evidence": [
         "Sources/HevyKit/HevyExerciseType.swift",
         "Sources/IronroadCore/LiftingXP.swift",
+        "docs/analysis/2026-09-15-calibration-visual-report.md",
         "docs/analysis/2026-09-15-pr96-merge-review.md",
         "docs/analysis/2026-09-15-progression-calibration.md",
         "docs/operations/2026-09-09-real-workout-push-proof.md",
@@ -5116,7 +5117,7 @@
       ],
       "updated": "2026-09-15",
       "branch": "Codex/progression-calibration",
-      "session": "Codex/progression-calibration — Add approved visual simulation report with dense observational curves and Monte Carlo ranges"
+      "pauseReason": "Interactive visual report verified: 2205 macOS tests and two identical 448-career runs. Linux, Docker and fresh Release server gates await internal disk reserve above 20 GiB."
     },
     {
       "id": "pr-equipment-xp-plan",
@@ -5719,7 +5720,7 @@
       "id": "it-random-events",
       "area": "items",
       "title": "Random events",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "OSRS-style random events: a visitor themed on one skill or a skill group sets a challenge whose target is read from the player's real level in that skill, judged automatically from later traces and paid in a graded lamp with a chance of the visitor's own cosmetic. The pure rules, ladders and copy live in IronroadCore; the server issue/judge path, on-device Health judging and the phone card are their own nodes.",
       "depends": [
@@ -5732,8 +5733,7 @@
         "docs/product/2026-09-14-random-events.md",
         "https://github.com/OlliePage/ironroad/pull/93"
       ],
-      "updated": "2026-09-15",
-      "branch": "claude/friendly-cray-l2x0um"
+      "updated": "2026-09-15"
     },
     {
       "id": "it-random-events-server",
@@ -5787,7 +5787,7 @@
       "id": "it-roadwarden-native",
       "area": "items",
       "title": "Roadwarden native encounter",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "Roadwarden phone encounter using supplied art, automatic on-device outing judging, durable proof and inventory rewards, resumable presentation and native acceptance evidence.",
       "depends": [
@@ -5798,8 +5798,8 @@
         "docs/operations/2026-09-15-roadwarden-native.md"
       ],
       "updated": "2026-09-15",
-      "branch": "Codex/roadwarden-native",
-      "pauseReason": "Gated encounter, Health proof recovery and Bag rewards implemented; 2214 portable tests and native SDK source typecheck pass. Complete iOS platform setup, native recording, animation rig and asset qualification before activation."
+      "branch": "codex/roadwarden-native",
+      "session": "codex/roadwarden-native — resolving merge conflicts against master (now carrying PR #93) ahead of merging PR #101"
     },
     {
       "id": "qa-presentation-test-waits",
@@ -5825,7 +5825,7 @@
       "status": "active",
       "size": "M",
       "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
-      "session": "claude/vibrant-wright-vjn826 — Scoring version 4: bands on heart-rate reserve at 30/60/70/80/90 paying 2/3/4/5/6, resting rate from Health with a hand-set override, Settings working; written without a toolchain, gates owed to the Mac",
+      "session": "claude/vibrant-wright-vjn826 — Scoring version 4: bands on heart-rate reserve at 30/60/70/80/90 paying 2/3/4/5/6, resting rate from Health with a hand-set override, Settings working. Ollie ruled 15 Sept that the tilt towards volume is intended; the rate and P question is open, cardio taking P at 23 a point recommended. Written without a toolchain, gates owed to the Mac",
       "depends": [
         "pr-cardio-maximum-heart-rate"
       ],
