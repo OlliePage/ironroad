@@ -21,6 +21,17 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 OUT_HEADER = re.compile(r"^#\s*out:\s*(\S.*?)\s*$", re.MULTILINE)
 SCORE_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|(.*)$")
 RENDER_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+HISTORICAL_PROMPT_MANIFEST = "design/style/historical-prompt-exceptions.json"
+HISTORICAL_PROMPT_PATHS = frozenset({
+    "design/concepts/coin-pouch/coins-pile.png",
+    "design/concepts/coin-pouch/coins-three.png",
+    "design/concepts/coin-pouch/pouch-full.png",
+    "design/concepts/coin-pouch/pouch-light.png",
+    "design/concepts/coin-pouch/pouch-overflowing.png",
+    "design/concepts/coin-pouch/pouch-overflowing-v2.png",
+    "design/concepts/navigation/2026-09-08-tab-panels.png",
+    "design/concepts/navigation/2026-09-08-tab-panels-v2.png",
+})
 VISUAL_MANIFEST = "design/style/approved-visuals.json"
 VISUAL_STANDARD = "docs/art/visual-standard.md"
 INTENT_STANDARD = "docs/product/2026-09-08-intent-only-combat.md"
@@ -37,9 +48,39 @@ def _rel(root: Path, path: Path) -> str:
     return path.relative_to(root).as_posix()
 
 
+def historical_prompt_exceptions(root: Path) -> tuple[set[str], list[str]]:
+    """Only Ollie's eight approved historical images may lack original prompts."""
+    manifest = root / HISTORICAL_PROMPT_MANIFEST
+    if not manifest.exists():
+        return set(), []
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        if (data.get("version") != 1 or data.get("approvedOn") != "2026-09-15"
+                or data.get("approvedBy") != "Ollie Page"
+                or not isinstance(data.get("reason"), str) or not data["reason"].strip()):
+            raise ValueError("missing historical user approval")
+        assets = data.get("assets")
+        if not isinstance(assets, list) or len(assets) != 8:
+            raise ValueError("historical exception must contain exactly eight images")
+        paths = [asset["path"] for asset in assets]
+        if len(set(paths)) != 8 or set(paths) != HISTORICAL_PROMPT_PATHS:
+            raise ValueError("historical paths differ from the approved eight-image scope")
+        for asset in assets:
+            image = (root / asset["path"]).resolve()
+            if not image.is_relative_to(root.resolve()):
+                raise ValueError("historical image escapes repository")
+            if not re.fullmatch(r"[0-9a-f]{40}", asset.get("sourceCommit", "")):
+                raise ValueError("historical image lacks immutable source commit")
+            if hashlib.sha256(image.read_bytes()).hexdigest() != asset.get("sha256"):
+                raise ValueError(f"{asset['path']}: historical image hash differs")
+        return set(paths), []
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        return set(), [f"T-ART-01 {HISTORICAL_PROMPT_MANIFEST}: {exc}"]
+
+
 def check_concept_sidecars(root: Path) -> list[str]:
     """T-ART-01: every concept PNG has a prompt sidecar whose references exist."""
-    breaches: list[str] = []
+    historical, breaches = historical_prompt_exceptions(root)
     concepts = root / "design" / "concepts"
     if not concepts.exists():
         return breaches
@@ -54,7 +95,7 @@ def check_concept_sidecars(root: Path) -> list[str]:
         if origin and origin.group(1) in {"user-provided", "capture"}:
             if not source or not (root / source.group(1)).is_file():
                 breaches.append(f"T-ART-01 {_rel(root, sidecar)}: missing source evidence {source.group(1) if source else 'path'}")
-        elif not re.search(r"^prompt:\s*\S", text, re.MULTILINE | re.IGNORECASE):
+        elif _rel(root, png) not in historical and not re.search(r"^prompt:\s*\S", text, re.MULTILINE | re.IGNORECASE):
             breaches.append(f"T-ART-01 {_rel(root, sidecar)}: no 'prompt:' line")
         for m in re.finditer(r"^(?:image|reference)\s*\d*:\s*(\S.*?)\s*$", text, re.MULTILINE | re.IGNORECASE):
             ref = m.group(1)

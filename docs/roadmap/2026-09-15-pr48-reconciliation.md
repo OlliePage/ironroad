@@ -3,7 +3,12 @@
 ## Outcome
 
 Reconciled with master at ebb384cff1ca1e6160ea6f2d0ee0f79df3a40082.
-Not merge-ready: eight historical generated assets lack original prompts.
+The eight missing historical prompts are now covered by explicit user approval
+on 15 September 2026, limited to the exact eight unchanged image hashes.
+Original prompt evidence remains unavailable; no prompts were fabricated.
+Latest master reconciled: 858f482d800d6064e909191a1f8a20e0fb520102.
+Cardio qualification remains active and archival preservation remains merged.
+The preservation node now feeds go-master-truth.
 No remote push, merge or page publication was performed by this agent.
 
 ## Decisions
@@ -47,18 +52,20 @@ No remote push, merge or page publication was performed by this agent.
 
 ## Validation
 
-47 targeted tests passed, 1 failed: the real-repository art gate.
-Four new provenance/UI-shell tests passed. Roadmap build/check passes: 321 nodes
+54 targeted tests passed, including hash drift, unlisted images, invalid scope,
+missing source commits and path traversal rejection. Art validator passes.
+Roadmap build/check passes: 322 nodes
 and both pages current. git diff --check passes. No Swift/Xcode builds.
 Broader art tests require numpy/Blender and were outside the targeted check.
 
-Remaining T-ART-01 blockers: six coin-pouch images (coins-pile, coins-three,
+Approved historical T-ART-01 exceptions: six coin-pouch images (coins-pile, coins-three,
 pouch-full, pouch-light, pouch-overflowing, pouch-overflowing-v2) and two
 navigation boards (2026-09-08-tab-panels, 2026-09-08-tab-panels-v2).
 The pouch README records source image receipt filenames but not original
 prompts; the navigation sidecars contained `undefined`. Missing provenance is
-explicitly recorded, never reconstructed. Recover original session prompts or
-obtain an explicit historical exception before merge. The three approved
+explicitly recorded, never reconstructed. The manifest records user approval,
+exact paths, image SHA-256 hashes and verified original source commits. The
+fixed eight-path allowlist rejects wider manifest scope or changed images. The three approved
 visual anchors pass their source-hash, prompt and decision checks.
 
 ## Storage receipt
@@ -70,8 +77,26 @@ Verified SSD UUID: 74D12A56-7E2E-3D69-8DC7-16D8FA0AA851; writable.
 Measured scratch: 8.7 MiB. scratch/venv contains pytest dependencies and is
 excluded from Time Machine. uv cache is external Development/Cache/uv.
 Temporary roadmap fixtures are test-owned under scratch/tmp and auto-removed.
-Final logs: scratch/tests-final.log and scratch/art-final.log.
+Final logs: scratch/tests-approved-exception.log (54 passed). Earlier failing
+logs retained as evidence of the missing prompt check before approval.
 Internal free remained 33 GiB; external 920 to 918 GiB with concurrent jobs.
-No bulk copies or unique-source removals. Retain failure logs and venv until
-provenance resolved; review 2026-09-29. Parent owns cleanup after evidence
-preservation. No runtime dependency/cache install was performed internally.
+No bulk copies or unique-source removals. The explicit historical exception resolves the merge blocker; preserve the
+small logs/receipt and remove the rebuildable venv after parent acceptance.
+Review 2026-09-29. Parent owns cleanup after evidence preservation. No runtime dependency/cache install was performed internally.
+
+## PR #50 read-only merge preflight
+
+A git merge-tree check predicts eight conflicted paths; no #50 worktree was edited.
+- IronroadApp.swift: combine the DEBUG avatar-proof entry with the current forge
+  and other proof routing; do not replace current application startup.
+- IronroadAppDelegate.swift: preserve normal build-update notifications and the
+  DEBUG isolated-launch suppression, checking ordering explicitly.
+- SettingsScreen.swift: retain current scroll/layout and all settings; insert
+  the small DEBUG Avatar lab link without resurrecting the older Form layout.
+- project.pbxproj: regenerate through supported project tooling after preserving
+  current configuration and the proof's target/file requirements.
+- lessons-learned.md: retain both the later lessons and unique proof lessons.
+- roadmap graph and two generated pages: retain latest claims/releases, merge
+  proof evidence by node ID and rebuild pages.
+Raw preflight: scratch/pr50-merge-tree-current.txt. Swift/Xcode validation owed
+to the parent before any #50 merge; merge-tree cannot establish compilation.

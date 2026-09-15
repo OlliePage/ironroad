@@ -347,3 +347,15 @@ A frame/background review uses `Class: ui-shell` and all seven UI-shell
 attributes in the critique rubric. This does not claim world, character or
 icon acceptance. The class preserves the actual scope of the native gate
 review; its original scores and acceptance limits remain unchanged.
+
+### Approved historical prompt exception — 15 September 2026
+
+Ollie explicitly approved a historical exception for exactly the eight images
+in `design/style/historical-prompt-exceptions.json`. Original prompt text is
+unavailable; this decision does not recover it or assert generation proof.
+Each entry pins the exact repository path, SHA-256 of the image and immutable
+source commit. The validator also fixes the eight allowed paths in code, rejects
+path escape and verifies approval metadata and all image hashes. A changed image,
+a new image or an expanded/malformed manifest cannot use this exception.
+Existing sidecars retain the missing-provenance statements and original content.
+All other generated artwork continues to require its original prompt.
