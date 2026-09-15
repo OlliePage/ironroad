@@ -127,6 +127,39 @@ final class CardioAwardStore: ObservableObject {
         }
     }
 
+    struct RandomEventEvidence: Sendable {
+        let workout: RecordedCardioWorkout
+        let skill: Skill
+        let awardID: String
+    }
+
+    /// Returns only the classification already durably scored for this account.
+    /// Raw Health evidence is reread on demand and remains on this phone.
+    func randomEventEvidence(since arrival: Date) async throws -> [RandomEventEvidence] {
+        guard permitsWork, document.enabled, activeScope == currentScope else { return [] }
+        let scope = currentScope
+        let records = document.workoutsByID.filter {
+            $0.value.start >= arrival && $0.value.skill == .endurance
+                && ($0.value.state == .queued || $0.value.randomEventAwardAccepted == true)
+        }
+        let workouts = try await healthKit.workouts(ids: Set(records.keys))
+        guard permitsWork, activeScope == scope, currentScope == scope else { return [] }
+        return workouts.compactMap { workout in
+            guard let record = records[workout.id], let skill = record.skill,
+                  let awardID = record.awardID,
+                  awardID == CardioWorkoutScoring.awardID(for: workout),
+                  record.start == workout.start, record.end == workout.end else { return nil }
+            return RandomEventEvidence(workout: workout, skill: skill, awardID: awardID)
+        }
+    }
+
+    var acceptedRandomEventAwardIDs: Set<String> {
+        guard permitsWork, activeScope == currentScope else { return [] }
+        return Set(document.workoutsByID.values.compactMap {
+            $0.state == .recorded && $0.randomEventAwardAccepted == true ? $0.awardID : nil
+        })
+    }
+
     /// Retire a departing instance. A newly selected one constructs its own
     /// store; the old instance cannot revive if a late read completes.
     func suspend() { isSuspended = true }
@@ -604,6 +637,11 @@ final class CardioAwardStore: ObservableObject {
         if var record = scored {
             record.state = .recorded
             record.note = note
+            record.randomEventAwardAccepted = receipt.map {
+                $0.awardID == queued.request.awardID && $0.skill == queued.request.skill
+                    && $0.source == queued.request.source && $0.occurredAt == queued.request.occurredAt
+                    && $0.formulaVersion == queued.request.formulaVersion
+            } ?? false
             record.updatedAt = instant
             candidate.workoutsByID[workoutID] = record
         }

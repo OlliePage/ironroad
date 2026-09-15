@@ -60,6 +60,8 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
     public let heartRateSamples: [HeartRateSample]
     /// Active energy for the workout, when Health recorded it.
     public let activeEnergyKilocalories: Double?
+    /// Recorded workout distance, read locally from Health. Never part of an XP request.
+    public let distanceMetres: Double?
 
     public init(
         id: String,
@@ -67,7 +69,8 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
         start: Date,
         end: Date,
         heartRateSamples: [HeartRateSample],
-        activeEnergyKilocalories: Double?
+        activeEnergyKilocalories: Double?,
+        distanceMetres: Double? = nil
     ) {
         self.id = id
         self.activity = activity
@@ -75,6 +78,7 @@ public struct RecordedCardioWorkout: Sendable, Equatable {
         self.end = end
         self.heartRateSamples = heartRateSamples
         self.activeEnergyKilocalories = activeEnergyKilocalories
+        self.distanceMetres = distanceMetres
     }
 
     public var duration: TimeInterval { end.timeIntervalSince(start) }

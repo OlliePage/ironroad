@@ -14,6 +14,8 @@ import IronroadServer
 /// one under the same id.
 public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     private let database: IronroadDatabase
+    private let randomEventsEnabled: Bool
+    private let randomEventRules: RandomEventRules
     private let bodyMassResolver: ProjectionBodyMassResolver
     /// The muscle-memory rule an earned append pays under, exactly as
     /// `SQLiteSkillXPStore` and `SQLiteWorkoutScoreStore` take it.
@@ -22,9 +24,13 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     public init(
         database: IronroadDatabase,
         bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
-        muscleMemoryRules: MuscleMemory.Rules = .default
+        muscleMemoryRules: MuscleMemory.Rules = .default,
+        randomEventsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default
     ) {
         self.database = database
+        self.randomEventsEnabled = randomEventsEnabled
+        self.randomEventRules = randomEventRules
         self.bodyMassResolver = bodyMassResolver
         self.muscleMemoryRules = muscleMemoryRules
     }
@@ -155,6 +161,10 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             try forgeKinetics(workoutID: request.awardID,
                 xp: kineticsEligibleXP(workoutID: request.awardID, in: db, for: user),
                 occurredAt: request.occurredAt, in: db, for: user)
+            if randomEventsEnabled {
+                try issueRoadwardenAfterDerivedAward(request, receivedAt: receivedAt,
+                    rules: randomEventRules, in: db, for: user)
+            }
             return .recorded(try totals(for: request.skill, in: db, for: user))
         }
     }

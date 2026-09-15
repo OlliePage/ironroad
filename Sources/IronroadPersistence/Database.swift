@@ -1771,6 +1771,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v38-fitness-level-notices", foreignKeyChecks: .deferred) { db in
             try migrateFitnessLevelNotices(in: db)
         }
+        migrator.registerMigration("v39-random-events") { db in
+            try migrateRandomEvents(in: db)
+        }
         return migrator
     }
 }

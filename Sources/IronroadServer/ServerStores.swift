@@ -68,6 +68,7 @@ public struct ServerStores: Sendable {
     public let reconciliation: (any ReconciliationStore)?
     /// `GET /quests`. Same reason again: optional so a router built without
     /// it serves the route as 503.
+    public let randomEvents: (any RandomEventStore)?
     public let clueScrolls: (any ClueScrollStore)?
     /// `GET /health/report`. Same reason again: optional so a router built
     /// without it serves the route as 503, and so composition roots that
@@ -110,6 +111,7 @@ public struct ServerStores: Sendable {
         shop: (any ShopStore)? = nil,
         reconciliation: (any ReconciliationStore)? = nil,
         clueScrolls: (any ClueScrollStore)? = nil,
+        randomEvents: (any RandomEventStore)? = nil,
         monitoring: (any MonitoringStore)? = nil,
         workoutImport: (any WorkoutImportStore)? = nil,
         projection: (any ProjectionStore)? = nil,
@@ -126,6 +128,7 @@ public struct ServerStores: Sendable {
         self.sessionDrops = sessionDrops
         self.shop = shop
         self.reconciliation = reconciliation
+        self.randomEvents = randomEvents
         self.clueScrolls = clueScrolls
         self.monitoring = monitoring
         self.workoutImport = workoutImport

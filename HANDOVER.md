@@ -13,17 +13,20 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**ROADWARDEN NATIVE CHECKPOINT — 2026-09-15.** The supplied art-pack encounter now has gated server persistence/rewards, on-device Health proof recovery, native presentation and Bag integration on `Codex/roadwarden-native`. Live activation remains off. The portable suite passes, but native execution/recording and production animation/asset qualification remain unfinished. Keep the implementation PR open. Read the [checkpoint and continuation](docs/operations/2026-09-15-roadwarden-native.md) before continuing; it lists exact evidence, platform/storage blockers and retained scratch. PR #93 is merged; its rules are the implementation's prerequisite.
+
 **RANDOM EVENTS — 2026-09-14.** Ollie asked for old-school RuneScape-style
 random events: a visitor themed on a skill sets a fitness challenge scaled to
 the player's real level and pays lamps or cosmetics. The design is
 [the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
 ladders, copy and six catalogue cosmetics are built and tested in
-`IronroadCore` under `it-random-events` on `claude/friendly-cray-l2x0um`.
-Nothing is on the server or a device. Every number is an assumption for Ollie
-to move, and five decisions are listed for him at the end of the amendment
-(departure after fourteen days or never, cadence, the ladders, the stretch
-pitch, the visitor names). Three follow-up nodes are filed as designed:
-`it-random-events-server`, `it-random-events-health` and `it-random-events-ui`.
+`IronroadCore` under `it-random-events` (PR #93, merged).
+Nothing is on the server or a device beyond what Roadwarden native adds above.
+Every number is an assumption for Ollie to move, and five decisions are listed
+for him at the end of the amendment (departure after fourteen days or never,
+cadence, the ladders, the stretch pitch, the visitor names). Three follow-up
+nodes are filed as designed: `it-random-events-server`, `it-random-events-health`
+and `it-random-events-ui`.
 Ollie's presentation steer is recorded in the amendment: an arrival plays like
 a short *Dave the Diver* cutscene, then the visit sits as a static notice board
 on a backdrop themed to the skill. He also decided that **clue scrolls live in

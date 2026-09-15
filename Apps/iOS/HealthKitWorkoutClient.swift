@@ -323,6 +323,7 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         let start: Date
         let end: Date
         let activeEnergyKilocalories: Double?
+        let distanceMetres: Double?
     }
 
     private struct AnchoredWorkoutPage: Sendable {
@@ -349,7 +350,8 @@ final class HealthKitWorkoutClient: CardioHealthReading {
             activity: activity,
             start: workout.startDate,
             end: workout.endDate,
-            activeEnergyKilocalories: energy
+            activeEnergyKilocalories: energy,
+            distanceMetres: workout.totalDistance?.doubleValue(for: .meter())
         )
     }
 
@@ -361,7 +363,8 @@ final class HealthKitWorkoutClient: CardioHealthReading {
             start: stub.start,
             end: stub.end,
             heartRateSamples: samples,
-            activeEnergyKilocalories: stub.activeEnergyKilocalories
+            activeEnergyKilocalories: stub.activeEnergyKilocalories,
+            distanceMetres: stub.distanceMetres
         )
     }
 

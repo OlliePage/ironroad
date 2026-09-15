@@ -1,5 +1,6 @@
 import IronroadCore
 import SwiftUI
+import UIKit
 
 struct PhoneRootScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
@@ -11,6 +12,12 @@ struct PhoneRootScreen: View {
     @StateObject private var fight: PhoneFightCoordinator
     @StateObject private var workoutCoordinator: PhoneWorkoutRefreshCoordinator
     @StateObject private var cardioStore: CardioAwardStore
+    @StateObject private var randomEvents: PhoneRandomEventStore
+    @StateObject private var bagStore: PhoneBagStore
+    @State private var presentsRandomEvent = false
+    @State private var announcesRandomEvent = false
+    @State private var eventReturnDestination: ShellDestination?
+    @State private var keyboardVisible = false
     // The workout release exposes the closed world. Development previews are
     // explicit and are compiled out of Release builds.
     private static var previewsWorld: Bool {
@@ -95,14 +102,11 @@ struct PhoneRootScreen: View {
             _workoutCoordinator = StateObject(wrappedValue: PhoneWorkoutRefreshCoordinator(
                 settings: settings, inbox: notifications.inbox, skills: viewModel))
         }
-        if let cardioStore {
-            _cardioStore = StateObject(wrappedValue: cardioStore)
-        } else {
-            // Tests and previews construct the shell without one; the lazy
-            // factory keeps a single instance for the view's lifetime and it
-            // never starts unless live refreshes are on.
-            _cardioStore = StateObject(wrappedValue: CardioAwardStore(settings: settings))
-        }
+        let sharedCardioStore = cardioStore ?? CardioAwardStore(settings: settings)
+        _cardioStore = StateObject(wrappedValue: sharedCardioStore)
+        _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
+            settings: settings, cardioAwards: sharedCardioStore))
+        _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
@@ -317,7 +321,8 @@ struct PhoneRootScreen: View {
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
                    value: outcomeInbox.banner?.id)
-        .onChange(of: shell.openDestination) { old, _ in
+        .onChange(of: shell.openDestination) { old, destination in
+            if destination == .inventory, runsLiveRefreshes { Task { await bagStore.refresh() } }
             outcomeInbox.isShowingInbox = false
             if old == .settings, runsLiveRefreshes {
                 Task { await workoutCoordinator.refresh() }
@@ -338,6 +343,57 @@ struct PhoneRootScreen: View {
                 openAdventureLog: { openDestination(.adventureLog) }
             )
         }
+        .fullScreenCover(isPresented: $presentsRandomEvent, onDismiss: {
+            focusedTab = shell.openDestination
+        }) {
+            if let notice = randomEventNotice {
+                PhoneRandomEventEncounter(notice: notice,
+                    stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
+                    advance: advanceRandomEvent, skip: skipRandomEvent)
+            }
+        }
+        .overlay(alignment: .top) {
+            if announcesRandomEvent {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(RandomEventPresentationCopy.arrival).font(.headline)
+                    Text(RandomEventPresentationCopy.visitor).font(.subheadline)
+                }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(IronroadStyle.darkLabel).background(IronroadStyle.cream)
+                    .padding(16).accessibilityIdentifier("event.arrival-banner")
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardVisible = false
+        }
+        .task(id: randomEventPresentationKey) {
+            guard canPresentRandomEvent, randomEvents.presentationStage == "arrival" else { return }
+            announcesRandomEvent = true
+            defer { announcesRandomEvent = false }
+            do { try await Task.sleep(for: .milliseconds(700)) } catch { return }
+            guard canPresentRandomEvent, !Task.isCancelled else { return }
+            let eventID = randomEvents.currentEvent?.id
+            guard await randomEvents.setReturnDestination(shell.openDestination?.rawValue, eventID: eventID),
+                  canPresentRandomEvent, !Task.isCancelled else { return }
+            eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+            presentsRandomEvent = true
+        }
+        .onChange(of: randomEvents.currentEvent?.id) { _, id in
+            if id == nil { presentsRandomEvent = false }
+        }
+        .onChange(of: randomEvents.completionRevision) { _, _ in
+            Task { await equipmentModel.refresh(); await bagStore.refresh() }
+        }
+        .onChange(of: cardioStore.pendingWorkoutCount) { _, _ in
+            guard runsLiveRefreshes else { return }
+            Task { await randomEvents.refresh() }
+        }
+        .onChange(of: cardioStore.enabled) { _, _ in
+            guard runsLiveRefreshes else { return }
+            Task { await randomEvents.refresh() }
+        }
         .task(id: settings.configurationVersion) {
             guard runsLiveRefreshes else { return }
             // These services cannot delay or own workout progress refresh.
@@ -345,12 +401,18 @@ struct PhoneRootScreen: View {
             async let equipment: Void = equipmentModel.refresh()
             async let cardio: Void = cardioStore.start()
             _ = await (energy, equipment, cardio)
+            await randomEvents.refresh()
+            await bagStore.refresh()
         }
         .onAppear {
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
+            randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
+            bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, phase in
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
+            randomEvents.setActive(runsLiveRefreshes && phase == .active)
+            bagStore.setActive(runsLiveRefreshes && phase == .active)
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
                 sceneRefreshTask = Task {
@@ -360,6 +422,8 @@ struct PhoneRootScreen: View {
                     async let notifications: Void = notifications
                         .refreshAuthorizationAndRegistration()
                     _ = await (energy, equipment, cardio, notifications)
+                    await randomEvents.refresh()
+                    await bagStore.refresh()
                 }
             }
         }
@@ -413,10 +477,59 @@ struct PhoneRootScreen: View {
         .onChange(of: cardioStore.awardRevision) { _, _ in
             guard runsLiveRefreshes else { return }
             workoutCoordinator.progressionDidChange()
+            Task { await randomEvents.refresh() }
         }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.root")
+    }
+
+    private var randomEventNotice: RandomEventNotice? {
+        guard let event = randomEvents.currentEvent else { return nil }
+        return RandomEventNotice(challenge: event.conditionText, lampGrade: event.lampGrade,
+            bestMetres: randomEvents.bestMetres, targetMetres: event.params.target,
+            checking: randomEvents.checking,
+            verified: event.completedAt != nil && event.rewardWorkoutID != nil && !event.reward.isEmpty,
+            cosmeticAwarded: event.reward.contains { $0.itemID == "roadwarden_boots" },
+            cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt)
+    }
+
+    private var canPresentRandomEvent: Bool {
+        guard randomEvents.currentEvent != nil, !presentsRandomEvent else { return false }
+        return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
+            hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
+                || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
+                || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
+            destination: shell.openDestination)
+    }
+
+    private var randomEventPresentationKey: String {
+        "\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent)"
+    }
+
+    private func advanceRandomEvent() {
+        guard let notice = randomEventNotice else { return }
+        let stage = RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board
+        let next = stage.next(verified: notice.verified, hasCosmetic: notice.cosmeticAwarded)
+        let eventID = randomEvents.currentEvent?.id
+        let returnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+        Task {
+            guard await randomEvents.setPresentationStage(next.rawValue, eventID: eventID) else { return }
+            if next == .board {
+                presentsRandomEvent = false
+                openDestination(.quests)
+            } else if next == .finished {
+                presentsRandomEvent = false
+                if let destination = returnDestination { openDestination(destination) }
+                else { shell.dismiss() }
+                focusedTab = returnDestination
+            }
+        }
+    }
+
+    private func skipRandomEvent() {
+        // Skip bypasses decorative motion, never the challenge or an item receipt.
+        advanceRandomEvent()
     }
 
     private var workoutProgressRevision: Int {
@@ -554,11 +667,22 @@ struct PhoneRootScreen: View {
                 outcomeInbox: outcomeInbox
             )
         case .quests:
-            PhoneLockedDestinationScreen(destination: .quests)
+            PhoneRandomEventBoard(notice: randomEventNotice,
+                stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board) {
+                    guard randomEventNotice?.verified == true else { return }
+                    let destination = shell.openDestination
+                    Task {
+                        guard await randomEvents.setReturnDestination(destination?.rawValue,
+                            eventID: randomEvents.currentEvent?.id) else { return }
+                        eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+                        presentsRandomEvent = true
+                    }
+                }
         case .inventory:
             NavigationStack {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                    isActive: shell.openDestination == .inventory)
+                    isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading)
                     .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
