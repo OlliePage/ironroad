@@ -38,6 +38,11 @@ public enum WebhookRouter {
         collectionLog: (any CollectionLogStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         bodyMass: (any BodyMassStore)? = nil,
+        // `GET /decay/pause`, `POST /decay/pause` and `POST /decay/pause/end`.
+        // Optional for the same reason every other read/write set here is: a
+        // router built without it -- every composition before this
+        // workstream -- serves all three routes as 503.
+        decayPause: (any DecayPauseStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
         derivedAwardConstants: DerivedAwardConstants = .default,
         skillPets: (any SkillPetStore)? = nil,
@@ -1673,6 +1678,62 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func decayPauseUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                     message: "Decay pause is temporarily unavailable.")
+        }
+
+        router.get("/decay/pause") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                                message: "The supplied credential is not authorised for this route.")
+            }
+            guard let decayPause else { return decayPauseUnavailable() }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                return try await apiJSONResponse(.ok, decayPause.state(at: now(), for: user))
+            } catch {
+                logger.error("Could not read decay pause state")
+                return decayPauseUnavailable()
+            }
+        }
+
+        router.post("/decay/pause") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let decayPause else { return decayPauseUnavailable() }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                                message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                return try await apiJSONResponse(.ok, decayPause.start(at: now(), for: user))
+            } catch let error as DecayPauseError {
+                switch error {
+                case .allowanceExhausted:
+                    return apiError(.conflict, code: "allowance_exhausted",
+                                    message: "No pause allowance remains this year.")
+                }
+            } catch {
+                logger.error("Could not start a decay pause")
+                return decayPauseUnavailable()
+            }
+        }
+
+        router.post("/decay/pause/end") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let decayPause else { return decayPauseUnavailable() }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                                message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                return try await apiJSONResponse(.ok, decayPause.end(at: now(), for: user))
+            } catch {
+                logger.error("Could not end a decay pause")
+                return decayPauseUnavailable()
+            }
+        }
+
         // HealthKit XP for the four skills lifting never scores: the phone
         // computes it on-device (raw Health data never reaches here) and
         // submits the finished figure, idempotent on its own `awardID`.
@@ -2081,6 +2142,9 @@ private func derivedAwardInvalidReason(_ error: DerivedAwardValidationError) -> 
     case .invalidXP, .xpAboveMaximum: "xp"
     case .occurredInTheFuture: "occurredAt"
     case .invalidFormulaVersion: "formulaVersion"
+    // The reason names the offending field, as every case above does; the
+    // message tells the two `xp` ceilings apart.
+    case .xpAboveSourceMaximum: "xp"
     }
 }
 
@@ -2102,6 +2166,8 @@ private func derivedAwardInvalidMessage(_ error: DerivedAwardValidationError) ->
         "occurredAt is too far in the future."
     case .invalidFormulaVersion:
         "formulaVersion must be a positive integer."
+    case .xpAboveSourceMaximum:
+        "xp exceeds this source's per-award ceiling under the stamped formula version."
     }
 }
 

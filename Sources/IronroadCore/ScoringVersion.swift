@@ -9,8 +9,8 @@ import Foundation
 /// that already happened. `ScoringVersion.v1` is today's shipped constants,
 /// verbatim, with the level multiplier switched off. `ScoringVersion.v2` is
 /// the grill's calibration; `v3` adds timed holds; `v4` moves the cardio
-/// bands onto heart-rate reserve and gives cardio the level multiplier.
-/// New ingests stamp v4.
+/// bands onto heart-rate reserve and gives cardio the level multiplier; `v5`
+/// carries decision 8's prayer half-rate curve. New ingests stamp v5.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
     public let lifting: LiftingXP.Constants
@@ -150,12 +150,34 @@ public struct ScoringVersion: Sendable, Equatable {
         )
     )
 
-    /// Newly ingested workouts use v4: the approved v2 formula plus timed
-    /// holds (v3) plus the cardio bands on heart-rate reserve. Its release
-    /// still requires S1/S2 integration and the explicit calibration ruling
-    /// recorded in the S2 work order; historical P-only calibration is not
-    /// evidence that the completed strength formula meets every old target.
-    /// Computed, not stored, so this is not mutable global state.
+    /// v4 with decision 8's prayer half-rate curve
+    /// (`docs/superpowers/specs/2026-09-15-prayer-xp-design.md`): the first
+    /// `prayerDailyMinuteCap` minutes of a day count in full, the next
+    /// `prayerHalfRateMinutes` at half, nothing beyond that. Decision 5: v4
+    /// is on master and frozen, so the curve is a new version rather than an
+    /// amendment to v4's own table; every other constant is v4's exactly.
+    public static let v5 = ScoringVersion(
+        id: 5, lifting: v4.lifting, levelMultiplierCoefficient: v4.levelMultiplierCoefficient,
+        strengthExponent: v4.strengthExponent, skillsTakingLevelMultiplier: v4.skillsTakingLevelMultiplier,
+        muscleMemory: v4.muscleMemory, decay: v4.decay,
+        cardio: CardioXP.Constants(
+            mepScale: 35,
+            prayerXPPerMinute: 136,
+            prayerHalfRateMinutes: 30,
+            intensityBasis: .reserve,
+            bandLowerBoundsPercent: [30, 60, 70, 80, 90],
+            pointsPerMinuteByBand: [2, 3, 4, 5, 6],
+            conditioningFromBand: 2
+        )
+    )
+
+    /// Newly ingested workouts use v5: the approved v2 formula plus timed
+    /// holds (v3) plus the cardio bands on heart-rate reserve (v4) plus the
+    /// prayer half-rate curve (v5). Its release still requires S1/S2
+    /// integration and the explicit calibration ruling recorded in the S2
+    /// work order; historical P-only calibration is not evidence that the
+    /// completed strength formula meets every old target. Computed, not
+    /// stored, so this is not mutable global state.
     ///
     /// `ScoringWorkoutProcessor` resolves this value once per workout and
     /// scores with *its* `lifting` constants, then stamps `scoring_version`
@@ -168,13 +190,14 @@ public struct ScoringVersion: Sendable, Equatable {
     /// phone stamps derived awards with the same id, which is why the
     /// server must carry a version before any phone scores under it:
     /// deploy first, install second.
-    public static var current: ScoringVersion { v4 }
+    public static var current: ScoringVersion { v5 }
 
     public static let registry: [Int: ScoringVersion] = [
         v1.id: v1,
         v2.id: v2,
         v3.id: v3,
-        v4.id: v4
+        v4.id: v4,
+        v5.id: v5
     ]
 
     public static func supported(id: Int) -> ScoringVersion? {

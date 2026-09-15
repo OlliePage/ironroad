@@ -55,6 +55,12 @@ public enum CardioXP {
 
         public var prayerXPPerMinute: Double
         public var prayerDailyMinuteCap: Double
+        /// Minutes after `prayerDailyMinuteCap` that still earn, at half
+        /// rate. Zero (the shipped default, and every version through v4)
+        /// reproduces the old flat cap exactly: `prayerXP` adds
+        /// `0.5 × min(max(m − cap, 0), half)` credited minutes, and that
+        /// term is zero whenever `half` is zero.
+        public var prayerHalfRateMinutes: Double
 
         /// The scale the bands divide.
         public var intensityBasis: IntensityBasis
@@ -92,6 +98,7 @@ public enum CardioXP {
             flexibilityLongSessionMultiplier: Double = 1.5,
             prayerXPPerMinute: Double = 60,
             prayerDailyMinuteCap: Double = 60,
+            prayerHalfRateMinutes: Double = 0,
             intensityBasis: IntensityBasis = .percentOfMaximum,
             bandLowerBoundsPercent: [Double] = [50, 60, 70, 80, 90],
             pointsPerMinuteByBand: [Double] = [1, 2, 3, 4, 4],
@@ -109,6 +116,7 @@ public enum CardioXP {
             self.flexibilityLongSessionMultiplier = flexibilityLongSessionMultiplier
             self.prayerXPPerMinute = prayerXPPerMinute
             self.prayerDailyMinuteCap = prayerDailyMinuteCap
+            self.prayerHalfRateMinutes = prayerHalfRateMinutes
             self.intensityBasis = intensityBasis
             self.bandLowerBoundsPercent = bandLowerBoundsPercent
             self.pointsPerMinuteByBand = pointsPerMinuteByBand
@@ -439,7 +447,11 @@ public enum CardioXP {
     ///
     /// The daily cap is what stops a timer left running from becoming the
     /// dominant XP source, so it is applied to minutes before scoring rather
-    /// than to the XP afterwards.
+    /// than to the XP afterwards. Decision 8's curve: the first
+    /// `prayerDailyMinuteCap` minutes count in full, the next
+    /// `prayerHalfRateMinutes` at half, nothing beyond that. With
+    /// `prayerHalfRateMinutes` at its default of zero this is exactly the
+    /// old flat cap, so v1 to v4 are unchanged.
     public static func prayerXP(
         mindfulMinutes: Double,
         constants: Constants = .default
@@ -447,7 +459,9 @@ public enum CardioXP {
         try validate(constants)
         guard mindfulMinutes.isFinite, mindfulMinutes >= 0 else { throw Error.invalidDuration }
 
-        return min(mindfulMinutes, constants.prayerDailyMinuteCap) * constants.prayerXPPerMinute
+        let fullRate = min(mindfulMinutes, constants.prayerDailyMinuteCap)
+        let halfRate = 0.5 * min(max(mindfulMinutes - constants.prayerDailyMinuteCap, 0), constants.prayerHalfRateMinutes)
+        return (fullRate + halfRate) * constants.prayerXPPerMinute
     }
 
     // MARK: - Maximum heart rate
@@ -550,7 +564,9 @@ public enum CardioXP {
               constants.ascentSharePer100Metres >= 0,
               constants.ascentShareCap.isFinite,
               constants.ascentShareCap >= 0,
-              constants.ascentShareCap <= 1
+              constants.ascentShareCap <= 1,
+              constants.prayerHalfRateMinutes.isFinite,
+              constants.prayerHalfRateMinutes >= 0
         else {
             throw Error.invalidConstants
         }

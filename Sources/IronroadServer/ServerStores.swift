@@ -82,6 +82,10 @@ public struct ServerStores: Sendable {
     public let projection: (any ProjectionStore)?
     public let bodyMass: (any BodyMassStore)?
     public let bodyMassProvider: (any BodyMassProviding)?
+    /// `GET /decay/pause`, `POST /decay/pause` and `POST /decay/pause/end`.
+    /// Same reason again: optional so a router built without it serves all
+    /// three routes as 503.
+    public let decayPause: (any DecayPauseStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -116,11 +120,13 @@ public struct ServerStores: Sendable {
         workoutImport: (any WorkoutImportStore)? = nil,
         projection: (any ProjectionStore)? = nil,
         bodyMass: (any BodyMassStore)? = nil,
-        bodyMassProvider: (any BodyMassProviding)? = nil
+        bodyMassProvider: (any BodyMassProviding)? = nil,
+        decayPause: (any DecayPauseStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
         self.bodyMassProvider = bodyMassProvider
+        self.decayPause = decayPause
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards

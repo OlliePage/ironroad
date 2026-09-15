@@ -131,6 +131,30 @@ struct ScoringVersionTests {
         #expect(v3.cardio.pointsPerMinuteByBand == [1, 2, 3, 4, 4])
     }
 
+    @Test("v5 is v4 with decision 8's prayer half-rate curve, and nothing else moved")
+    func v5IsV4PlusThePrayerCurve() {
+        let v4 = ScoringVersion.v4
+        let v5 = ScoringVersion.v5
+
+        #expect(v5.id == 5)
+        #expect(v5.lifting == v4.lifting)
+        #expect(v5.levelMultiplierCoefficient == v4.levelMultiplierCoefficient)
+        #expect(v5.strengthExponent == v4.strengthExponent)
+        #expect(v5.skillsTakingLevelMultiplier == v4.skillsTakingLevelMultiplier)
+        #expect(v5.muscleMemory == v4.muscleMemory)
+        #expect(v5.decay == v4.decay)
+
+        #expect(v5.cardio.prayerHalfRateMinutes == 30)
+        #expect(v4.cardio.prayerHalfRateMinutes == 0)
+        var v4CardioWithHalfRate = v4.cardio
+        v4CardioWithHalfRate.prayerHalfRateMinutes = 30
+        #expect(v5.cardio == v4CardioWithHalfRate)
+
+        // v4 itself is untouched: the flat 60-minute cap it was registered
+        // with (decision 5).
+        #expect(v4.cardio.prayerHalfRateMinutes == 0)
+    }
+
     @Test("The level multiplier's shape: P = 1 + coefficient × (level/99)²")
     func levelMultiplierShape() {
         let v2 = ScoringVersion.v2
@@ -153,24 +177,27 @@ struct ScoringVersionTests {
         #expect(ScoringVersion.registry[ScoringVersion.v2.id] == ScoringVersion.v2)
         #expect(ScoringVersion.registry[ScoringVersion.v3.id] == ScoringVersion.v3)
         #expect(ScoringVersion.registry[ScoringVersion.v4.id] == ScoringVersion.v4)
+        #expect(ScoringVersion.registry[ScoringVersion.v5.id] == ScoringVersion.v5)
 
         #expect(ScoringVersion.supported(id: ScoringVersion.v1.id) == ScoringVersion.v1)
         #expect(ScoringVersion.supported(id: ScoringVersion.v2.id) == ScoringVersion.v2)
+        #expect(ScoringVersion.supported(id: ScoringVersion.v5.id) == ScoringVersion.v5)
 
         let unknownID = [
-            ScoringVersion.v1.id, ScoringVersion.v2.id, ScoringVersion.v3.id, ScoringVersion.v4.id
+            ScoringVersion.v1.id, ScoringVersion.v2.id, ScoringVersion.v3.id,
+            ScoringVersion.v4.id, ScoringVersion.v5.id
         ].max()! + 1
         #expect(ScoringVersion.supported(id: unknownID) == nil)
         #expect(ScoringVersion.registry[unknownID] == nil)
     }
 
-    @Test("current is v4: the grill's calibration, timed holds, and the cardio bands on reserve")
+    @Test("current is v5: the grill's calibration, timed holds, the cardio bands on reserve, and the prayer half-rate curve")
     func currentIsRegistered() {
-        // New ingests stamp `v4`: v3's base, P, S and hold tempo with the
-        // cardio bands measured on heart-rate reserve (decision 38). The
-        // phone stamps derived awards with the same id, so the server must
-        // carry v4 before a phone scores under it.
-        #expect(ScoringVersion.current == ScoringVersion.v4)
+        // New ingests stamp `v5`: v4's base, P, S, hold tempo and reserve
+        // bands, plus decision 8's prayer half-rate curve. The phone stamps
+        // derived awards with the same id, so the server must carry v5
+        // before a phone scores under it.
+        #expect(ScoringVersion.current == ScoringVersion.v5)
         #expect(ScoringVersion.supported(id: ScoringVersion.current.id) == ScoringVersion.current)
     }
 }

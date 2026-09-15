@@ -45,6 +45,15 @@ public enum Projection {
             fold = Fold(versions: versions)
         }
 
+        /// Atrophy's manual pause, as effective intervals
+        /// (`SkillDecay.effectiveIntervals`): stretches during which no
+        /// skill's decay clock advances. Set before folding so the
+        /// interleaved decay a later entry reads against honours them too.
+        public var decayPauses: [SkillDecay.PauseInterval] {
+            get { fold.decayPauses }
+            set { fold.decayPauses = newValue }
+        }
+
         /// Folds one source row. Entries must be supplied in non-decreasing
         /// `(occurredAt, id, typeOrder)` order; batch callers should use
         /// `Projection.replay`, which establishes that order itself. If this
@@ -143,7 +152,8 @@ public enum Projection {
     public static func replay(
         stream: [ProjectionEntry],
         versions: [Int: ScoringVersion],
-        evaluateDecayThrough: Date
+        evaluateDecayThrough: Date,
+        decayPauses: [SkillDecay.PauseInterval] = []
     ) throws -> ProjectionState {
         guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
         let sorted = stream.sorted { lhs, rhs in
@@ -151,6 +161,7 @@ public enum Projection {
         }
 
         var accumulator = Accumulator(versions: versions)
+        accumulator.decayPauses = decayPauses
 
         for entry in sorted {
             try accumulator.append(entry)
@@ -481,6 +492,8 @@ public struct ProjectionState: Sendable, Equatable {
 /// stream.
 private struct Fold {
     let versions: [Int: ScoringVersion]
+    /// Effective pause intervals (see `Projection.Accumulator.decayPauses`).
+    var decayPauses: [SkillDecay.PauseInterval] = []
 
     // Effective earned + granted determines the peak, independently of MM.
     var earnedXP: [Skill: Double] = [:]
@@ -686,10 +699,17 @@ private struct Fold {
         }
         let rules = version.decay.group(for: skill)
 
-        let elapsedDaysNow = max(0, upTo.timeIntervalSince(fedAt) / Self.secondsPerDay)
+        // Atrophy's manual pause: paused seconds come off elapsed time
+        // before the grace comparison and at every checkpoint below, the
+        // same arithmetic `SQLiteSkillDecayStore.evaluateOneSkill` applies,
+        // so the two still write byte-identical rows for the same history.
+        let pausedSecondsNow = SkillDecay.pausedSeconds(in: decayPauses, from: fedAt, to: upTo)
+        let elapsedDaysNow = max(0, (upTo.timeIntervalSince(fedAt) - pausedSecondsNow) / Self.secondsPerDay)
         guard elapsedDaysNow > rules.graceDays else { return }
 
-        let graceEndInstant = fedAt.addingTimeInterval(rules.graceDays * Self.secondsPerDay)
+        let graceEndInstant = SkillDecay.graceEndInstant(
+            lastFedAt: fedAt, graceDays: rules.graceDays, pausedIntervals: decayPauses
+        )
         let firstDayPastGrace = epochDay(graceEndInstant)
         let endDay = epochDay(upTo)
 
@@ -709,7 +729,8 @@ private struct Fold {
                 peakXP: peakXP,
                 lastFedAt: fedAt,
                 evaluatedAt: checkpoint,
-                rules: rules
+                rules: rules,
+                pausedSeconds: SkillDecay.pausedSeconds(in: decayPauses, from: fedAt, to: checkpoint)
             )
             decayEventRows.append(
                 ProjectedDecayEvent(skill: skill, evaluatedDay: day, xpRemoved: amount, occurredAt: checkpoint)

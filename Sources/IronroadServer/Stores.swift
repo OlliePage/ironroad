@@ -54,6 +54,24 @@ public protocol SkillDecayStore: Sendable {
     func decayedBySkill(for user: UserID) async throws -> [Skill: Double]
 }
 
+/// Atrophy's manual pause: one hold on every skill's decay clock at once,
+/// capped at the UTC calendar year's allowance
+/// (`docs/superpowers/specs/2026-09-15-decay-pause-design.md`). `state` and
+/// `end` never fail on their own account -- ending an inactive pause is a
+/// no-op that returns the current state; `start` is idempotent while a pause
+/// is already open, and throws `DecayPauseError.allowanceExhausted` only when
+/// starting a *new* one would have no allowance left, which the route maps
+/// to 409.
+public protocol DecayPauseStore: Sendable {
+    func state(at now: Date, for user: UserID) async throws -> DecayPauseStatePayload
+    func start(at now: Date, for user: UserID) async throws -> DecayPauseStatePayload
+    func end(at now: Date, for user: UserID) async throws -> DecayPauseStatePayload
+}
+
+public enum DecayPauseError: Error, Equatable, Sendable {
+    case allowanceExhausted
+}
+
 /// Per-exercise rolling e1RM, needed during server-side ingest.
 public protocol RollingBestStore: Sendable {
     func bests(

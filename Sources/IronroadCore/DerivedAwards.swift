@@ -173,6 +173,12 @@ public enum DerivedAwardValidationError: Error, Equatable {
     case xpAboveMaximum
     case occurredInTheFuture
     case invalidFormulaVersion
+    /// A `healthkit.mindful-minutes` award whose `xp` exceeds a full day's
+    /// ceiling under the stamped scoring version:
+    /// `prayerXPPerMinute × (prayerDailyMinuteCap + prayerHalfRateMinutes /
+    /// 2)`. A single session cannot legitimately exceed what a whole day of
+    /// decision 8's curve pays (`docs/superpowers/specs/2026-09-15-prayer-xp-design.md`).
+    case xpAboveSourceMaximum
 }
 
 /// Pure validation and copy for a derived award. No I/O, no stored clock.
@@ -221,6 +227,17 @@ public enum DerivedAwards {
         }
         guard request.formulaVersion > 0 else {
             throw .invalidFormulaVersion
+        }
+        if source.id == "healthkit.mindful-minutes" {
+            guard let version = ScoringVersion.supported(id: request.formulaVersion) else {
+                throw .invalidFormulaVersion
+            }
+            let cardio = version.cardio
+            let ceiling = cardio.prayerXPPerMinute
+                * (cardio.prayerDailyMinuteCap + cardio.prayerHalfRateMinutes / 2)
+            guard request.xp <= ceiling else {
+                throw .xpAboveSourceMaximum
+            }
         }
         return source
     }

@@ -105,11 +105,18 @@ public enum SkillDecay {
         peakXP: Double,
         lastFedAt: Date,
         evaluatedAt: Date,
-        rules: GroupRules
+        rules: GroupRules,
+        pausedSeconds: Double = 0
     ) -> Double {
         guard peakXP.isFinite, peakXP > 0 else { return 0 }
 
-        let elapsedSeconds = evaluatedAt.timeIntervalSince(lastFedAt)
+        // Non-finite or negative input is treated as "no pause" rather than
+        // trapped: this is a projection, not a boundary validator, and a
+        // stray NaN/negative must never make decay fall in reverse.
+        let safePausedSeconds = pausedSeconds.isFinite ? max(0, pausedSeconds) : 0
+        let effectiveEvaluatedAt = evaluatedAt.addingTimeInterval(-safePausedSeconds)
+
+        let elapsedSeconds = effectiveEvaluatedAt.timeIntervalSince(lastFedAt)
         let elapsedDays = max(0, elapsedSeconds / secondsPerDay)
         guard elapsedDays > rules.graceDays else { return peakXP }
 
@@ -140,12 +147,212 @@ public enum SkillDecay {
         peakXP: Double,
         lastFedAt: Date,
         evaluatedAt: Date,
-        rules: GroupRules
+        rules: GroupRules,
+        pausedSeconds: Double = 0
     ) -> Double {
         let target = projection(
-            peakXP: peakXP, lastFedAt: lastFedAt, evaluatedAt: evaluatedAt, rules: rules
+            peakXP: peakXP, lastFedAt: lastFedAt, evaluatedAt: evaluatedAt, rules: rules,
+            pausedSeconds: pausedSeconds
         )
         return max(0, currentTotal - target)
+    }
+
+    // MARK: - Pause
+
+    /// One stretch of wall-clock time during which no skill's decay clock
+    /// advances (the *Pause* toggle, `docs/superpowers/specs/2026-09-15-decay-pause-design.md`).
+    /// `end` is `nil` while the pause is still open; storage keeps it exactly
+    /// as the person left it, never truncated -- only `effectiveIntervals`
+    /// derives the truncated, evaluation-ready version.
+    public struct PauseInterval: Sendable, Equatable {
+        public let start: Date
+        public let end: Date?
+
+        public init(start: Date, end: Date?) {
+            self.start = start
+            self.end = end
+        }
+    }
+
+    /// The one tunable of Atrophy's *Pause*: how many seconds a person may
+    /// spend paused in one UTC calendar year.
+    public struct PauseRules: Sendable, Equatable {
+        public var allowanceSecondsPerYear: Double
+
+        public init(allowanceSecondsPerYear: Double = 28 * secondsPerDay) {
+            self.allowanceSecondsPerYear = allowanceSecondsPerYear
+        }
+
+        public static let `default` = PauseRules()
+    }
+
+    /// The proleptic-Gregorian day number of `date` since the epoch, in UTC.
+    /// Pure integer arithmetic (Howard Hinnant's `days_from_civil`/
+    /// `civil_from_days`) rather than `Calendar`/`TimeZone`, so a calendar
+    /// year boundary never depends on a container's tzdata being installed --
+    /// the same reasoning `SQLiteSkillDecayStore.epochDay` already applies to
+    /// day boundaries, extended here to year boundaries.
+    private static func epochDay(_ date: Date) -> Int {
+        Int((date.timeIntervalSince1970 / secondsPerDay).rounded(.down))
+    }
+
+    private static func civilYear(fromEpochDay day: Int) -> Int {
+        let z = day + 719_468
+        let era = (z >= 0 ? z : z - 146_096) / 146_097
+        let doe = z - era * 146_097 // [0, 146096]
+        let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365 // [0, 399]
+        let y = yoe + era * 400
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100) // [0, 365]
+        let mp = (5 * doy + 2) / 153 // [0, 11]
+        let month = mp + (mp < 10 ? 3 : -9) // [1, 12]
+        return y + (month <= 2 ? 1 : 0)
+    }
+
+    private static func epochDay(fromCivilYear year: Int, month: Int, day: Int) -> Int {
+        let y = month <= 2 ? year - 1 : year
+        let era = (y >= 0 ? y : y - 399) / 400
+        let yoe = y - era * 400 // [0, 399]
+        let mp = (month + 9) % 12 // [0, 11]
+        let doy = (153 * mp + 2) / 5 + day - 1 // [0, 365]
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy // [0, 146096]
+        return era * 146_097 + doe - 719_468
+    }
+
+    /// The UTC calendar year `date` falls in.
+    public static func utcYear(of date: Date) -> Int {
+        civilYear(fromEpochDay: epochDay(date))
+    }
+
+    /// Midnight UTC on 1 January of `year`.
+    private static func startOfUTCYear(_ year: Int) -> Date {
+        Date(timeIntervalSince1970: Double(epochDay(fromCivilYear: year, month: 1, day: 1)) * secondsPerDay)
+    }
+
+    /// Sorted, non-overlapping, closed at `now`, and truncated wherever the
+    /// UTC calendar year's allowance runs out. This is the only interval list
+    /// any evaluation may use.
+    ///
+    /// Every raw interval is first closed at `now` (an open one still being
+    /// lived through counts only up to the instant being evaluated) and
+    /// merged with any it touches or overlaps, then split at each UTC
+    /// year boundary it crosses -- so no one segment ever spans two years --
+    /// and finally walked in chronological order against a running per-year
+    /// budget: a segment that would push a year over its allowance is cut
+    /// short there, and the seconds after that cut are simply dropped from
+    /// that year, never carried into whatever segment starts the next one.
+    /// A segment in a later year always gets that year's own fresh budget,
+    /// regardless of how the previous year's ended -- exactly how a pause
+    /// that starts in December with only days left keeps going into January
+    /// on the new year's own allowance.
+    public static func effectiveIntervals(
+        _ raw: [PauseInterval], rules: PauseRules, now: Date
+    ) -> [PauseInterval] {
+        let closed: [(start: Date, end: Date)] = raw.compactMap { interval in
+            guard interval.start.timeIntervalSince1970.isFinite else { return nil }
+            let end = min(interval.end ?? now, now)
+            guard end.timeIntervalSince1970.isFinite, end > interval.start else { return nil }
+            return (start: interval.start, end: end)
+        }.sorted { $0.start < $1.start }
+
+        var merged: [(start: Date, end: Date)] = []
+        for interval in closed {
+            if let last = merged.last, interval.start <= last.end {
+                merged[merged.count - 1].end = max(last.end, interval.end)
+            } else {
+                merged.append(interval)
+            }
+        }
+
+        var segments: [(start: Date, end: Date, year: Int)] = []
+        for interval in merged {
+            var segmentStart = interval.start
+            while segmentStart < interval.end {
+                let year = utcYear(of: segmentStart)
+                let segmentEnd = min(interval.end, startOfUTCYear(year + 1))
+                segments.append((start: segmentStart, end: segmentEnd, year: year))
+                segmentStart = segmentEnd
+            }
+        }
+
+        var usedByYear: [Int: Double] = [:]
+        var effective: [(start: Date, end: Date)] = []
+        for segment in segments {
+            let used = usedByYear[segment.year] ?? 0
+            let remaining = max(0, rules.allowanceSecondsPerYear - used)
+            guard remaining > 0 else { continue }
+            let length = segment.end.timeIntervalSince(segment.start)
+            let allowed = min(remaining, length)
+            guard allowed > 0 else { continue }
+            let truncatedEnd = segment.start.addingTimeInterval(allowed)
+            usedByYear[segment.year] = used + allowed
+            if let last = effective.last, last.end == segment.start {
+                effective[effective.count - 1].end = truncatedEnd
+            } else {
+                effective.append((start: segment.start, end: truncatedEnd))
+            }
+        }
+
+        return effective.map { PauseInterval(start: $0.start, end: $0.end) }
+    }
+
+    /// Seconds of `intervals` (already effective) falling inside `start...end`.
+    public static func pausedSeconds(
+        in intervals: [PauseInterval], from start: Date, to end: Date
+    ) -> Double {
+        guard end > start else { return 0 }
+        var total = 0.0
+        for interval in intervals {
+            guard let intervalEnd = interval.end else { continue }
+            let overlapStart = max(interval.start, start)
+            let overlapEnd = min(intervalEnd, end)
+            guard overlapEnd > overlapStart else { continue }
+            total += overlapEnd.timeIntervalSince(overlapStart)
+        }
+        return total
+    }
+
+    /// Where grace ends for one skill's decay clock under `pausedIntervals`
+    /// (already effective: sorted, non-overlapping, closed): the earliest
+    /// wall-clock instant at which effective elapsed time since `lastFedAt`,
+    /// wall-clock time minus paused seconds, reaches `graceDays`. One
+    /// left-to-right pass: every paused stretch before the answer
+    /// contributes no effective time, so the cursor jumps over it; once the
+    /// remaining budget fits in the unpaused gap that follows, that gap's
+    /// start plus the remainder is the answer. The nightly SQLite store and
+    /// the projection fold both call this, so their first decayed day agrees.
+    public static func graceEndInstant(
+        lastFedAt: Date, graceDays: Double, pausedIntervals: [PauseInterval]
+    ) -> Date {
+        let target = graceDays * secondsPerDay
+        var cursor = lastFedAt
+        var elapsed = 0.0
+        for interval in pausedIntervals {
+            guard let intervalEnd = interval.end, intervalEnd > lastFedAt else { continue }
+            let start = max(interval.start, cursor)
+            guard start < intervalEnd else { continue }
+            let gap = start.timeIntervalSince(cursor)
+            if gap > 0 {
+                if elapsed + gap >= target {
+                    return cursor.addingTimeInterval(target - elapsed)
+                }
+                elapsed += gap
+                cursor = start
+            }
+            cursor = max(cursor, intervalEnd)
+        }
+        return cursor.addingTimeInterval(target - elapsed)
+    }
+
+    /// Allowance still unused in the UTC calendar year containing `date`,
+    /// given the effective intervals, never negative.
+    public static func remainingAllowanceSeconds(
+        in intervals: [PauseInterval], forYearContaining date: Date, rules: PauseRules
+    ) -> Double {
+        let year = utcYear(of: date)
+        let used = pausedSeconds(
+            in: intervals, from: startOfUTCYear(year), to: startOfUTCYear(year + 1)
+        )
+        return max(0, rules.allowanceSecondsPerYear - used)
     }
 
     /// `LevelCurve.level(forXP:)` takes `Int`; a huge-but-finite peak (a

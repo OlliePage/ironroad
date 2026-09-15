@@ -603,6 +603,39 @@ struct FlexibilityAndPrayerTests {
         #expect(abs(neededMinutesPerDay - 22.7) < 0.1)
     }
 
+    @Test("Under v4, prayerXP keeps the flat 60-minute cap: prayerHalfRateMinutes is still zero")
+    func prayerXPUnderV4IsUnchanged() throws {
+        let constants = ScoringVersion.v4.cardio
+        #expect(constants.prayerHalfRateMinutes == 0)
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 0, constants: constants) == 0)
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 30, constants: constants) == 30 * 136)
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 60, constants: constants) == 60 * 136)
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 75, constants: constants) == 60 * 136)
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 90, constants: constants) == 60 * 136)
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 120, constants: constants) == 60 * 136)
+    }
+
+    @Test("Under v5, prayerXP follows decision 8's curve at 0, 30, 60, 75, 90 and 120 minutes")
+    func prayerXPUnderV5FollowsTheCurve() throws {
+        let constants = ScoringVersion.v5.cardio
+        #expect(constants.prayerHalfRateMinutes == 30)
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 0, constants: constants) == 0)
+        // 30 minutes: entirely inside the full-rate cap.
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 30, constants: constants) == 30 * 136)
+        // 60 minutes: exactly the full-rate cap.
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 60, constants: constants) == 60 * 136)
+        // 75 minutes: 60 full-rate plus 15 minutes at half.
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 75, constants: constants) == (60 + 0.5 * 15) * 136)
+        // 90 minutes: 60 full-rate plus the entire 30-minute half-rate band.
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 90, constants: constants) == (60 + 0.5 * 30) * 136)
+        // 120 minutes: past the ceiling — the same as 90.
+        #expect(try CardioXP.prayerXP(mindfulMinutes: 120, constants: constants) == (60 + 0.5 * 30) * 136)
+        #expect(
+            try CardioXP.prayerXP(mindfulMinutes: 120, constants: constants)
+                == CardioXP.prayerXP(mindfulMinutes: 90, constants: constants)
+        )
+    }
+
     @Test("Zero minutes earns zero")
     func zeroMinutes() throws {
         #expect(try CardioXP.flexibilityXP(minutes: 0) == 0)
