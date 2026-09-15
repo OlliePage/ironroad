@@ -286,8 +286,10 @@ def mode_stop() -> None:
     changed = changed_paths(root, mb, None)
     work = {p for p in changed if is_work_path(p)}
     # Same rule as `bash` and `ci`: work that already moved the graph (a claim
-    # released with evidence and committed) is not unclaimed work.
-    if not work or claims(graph, br) or GRAPH_REL in changed:
+    # released with evidence and committed) is not unclaimed work, and neither
+    # is work whose node this branch has paused or released to `branch` and
+    # whose checkpoint master already carries (rule 5, merged back in).
+    if not work or claims(graph, br) or checkpoints(graph, br) or GRAPH_REL in changed:
         return
     sample = ", ".join(sorted(work)[:5]) + (" …" if len(work) > 5 else "")
     print(json.dumps({"decision": "block",
@@ -350,7 +352,8 @@ def mode_ci(argv: list[str]) -> int:
     mb = out if rc == 0 and out else base
     changed = changed_paths(root, mb, head)
     work = {p for p in changed if is_work_path(p)}
-    if work and GRAPH_REL not in changed:
+    base_graph = graph_at(root, mb)
+    if work and GRAPH_REL not in changed and not (claims(base_graph, br) or checkpoints(base_graph, br)):
         findings.append(f"{len(work)} work file(s) changed but {GRAPH_REL} did not: "
                         + ", ".join(sorted(work)[:8]))
     ok, out = run_check(root)
