@@ -31,6 +31,12 @@ private func hevySet(
     HevySet(type: type, weightKg: weight, reps: reps)
 }
 
+private let holdConstants = LiftingXP.Constants(holdSecondsPerRepetition: 3)
+
+private func holdSet(_ seconds: Double?, _ type: HevySetType? = .normal) -> HevySet {
+    HevySet(type: type, durationSeconds: seconds)
+}
+
 @Suite("Workout adapter")
 struct WorkoutAdapterTests {
 
@@ -231,29 +237,128 @@ struct WorkoutAdapterTests {
         #expect(result.skipped[0].reason.contains("template"))
     }
 
-    @Test("A duration exercise is skipped as not-lifting")
-    func durationExercise() {
+    @Test("A timed hold is skipped when the constants set no tempo")
+    func timedHoldWithoutTempoIsSkipped() {
         let workout = HevyWorkout(id: "w1", exercises: [
-            HevyExercise(
-                title: "Plank",
-                exerciseTemplateID: "t3",
-                sets: [hevySet(nil, nil)]
-            )
+            HevyExercise(title: "Plank", exerciseTemplateID: "t3", sets: [holdSet(41)])
         ])
         let result = WorkoutAdapter.adapt(
             workout: workout,
-            templates: [
-                "t3": exerciseTemplate(
-                    id: "t3",
-                    type: "duration",
-                    primary: .abdominals
-                )
-            ],
+            templates: ["t3": exerciseTemplate(id: "t3", type: "duration", primary: .abdominals)],
             configuration: adapterConfiguration
         )
 
         #expect(result.exercises.isEmpty)
         #expect(result.skipped.count == 1)
+        #expect(result.skipped[0].reason == IngestCopy.timedOrMeasuredNotScored.message)
+        #expect(result.skipped[0].sourceSetIndex == nil)
+    }
+
+    @Test("A timed hold scores as a bodyweight set of seconds over the tempo")
+    func timedHoldScoresAsBodyweightSet() throws {
+        let workout = HevyWorkout(id: "w1", exercises: [
+            HevyExercise(title: "Plank", exerciseTemplateID: "t3", sets: [
+                holdSet(51), holdSet(30), holdSet(31, .failure)
+            ])
+        ])
+        let result = WorkoutAdapter.adapt(
+            workout: workout,
+            templates: ["t3": exerciseTemplate(id: "t3", type: "duration", primary: .abdominals)],
+            configuration: adapterConfiguration,
+            lifting: holdConstants
+        )
+
+        #expect(result.skipped.isEmpty)
+        let exercise = try #require(result.exercises.first)
+        #expect(exercise.id == "t3")
+        #expect(exercise.attribution == [.init(skill: .core, share: 1)])
+        #expect(exercise.sets.map(\.weightKilograms) == [80, 80, 80])
+        #expect(exercise.sets.map(\.kind) == [.normal, .normal, .failure])
+        let reps = exercise.sets.map(\.repetitions)
+        #expect(reps.count == 3)
+        #expect(abs(reps[0] - 17) < 1e-12)
+        #expect(abs(reps[1] - 10) < 1e-12)
+        #expect(abs(reps[2] - 31.0 / 3) < 1e-12)
+        #expect(result.setSourcesByExerciseID["t3"]?.map(\.sourceSetIndex) == [0, 1, 2])
+    }
+
+    @Test("A hold without a valid time is skipped with its own reason")
+    func holdWithoutTimeIsSkipped() throws {
+        let workout = HevyWorkout(id: "w1", exercises: [
+            HevyExercise(title: "Plank", exerciseTemplateID: "t3", sets: [
+                holdSet(nil), holdSet(0), holdSet(40)
+            ])
+        ])
+        let result = WorkoutAdapter.adapt(
+            workout: workout,
+            templates: ["t3": exerciseTemplate(id: "t3", type: "duration", primary: .abdominals)],
+            configuration: adapterConfiguration,
+            lifting: holdConstants
+        )
+
+        let exercise = try #require(result.exercises.first)
+        #expect(exercise.sets.count == 1)
+        #expect(abs(exercise.sets[0].repetitions - 40.0 / 3) < 1e-12)
+        #expect(result.skipped.map(\.sourceSetIndex) == [0, 1])
+        #expect(result.skipped.allSatisfy { $0.reason == IngestCopy.missingOrInvalidHoldTime.message })
+        #expect(result.setSourcesByExerciseID["t3"]?.map(\.sourceSetIndex) == [2])
+    }
+
+    @Test("Distance work stays unscored under a hold tempo")
+    func distanceWorkStaysUnscored() {
+        let workout = HevyWorkout(id: "w1", exercises: [
+            HevyExercise(title: "Running", exerciseTemplateID: "t4", sets: [
+                HevySet(type: .normal, distanceMeters: 5000, durationSeconds: 1500)
+            ])
+        ])
+        let result = WorkoutAdapter.adapt(
+            workout: workout,
+            templates: ["t4": exerciseTemplate(id: "t4", type: "distance_duration", primary: .cardio)],
+            configuration: adapterConfiguration,
+            lifting: holdConstants
+        )
+
+        #expect(result.exercises.isEmpty)
+        #expect(result.skipped.map(\.reason) == [IngestCopy.timedOrMeasuredNotScored.message])
+    }
+
+    @Test("An unrecognised set type on a hold stays a marked, unscored row")
+    func unrecognisedHoldSetStaysMarked() throws {
+        let workout = HevyWorkout(id: "w1", exercises: [
+            HevyExercise(title: "Plank", exerciseTemplateID: "t3", sets: [
+                holdSet(40, .unknown("tempo")), holdSet(40)
+            ])
+        ])
+        let result = WorkoutAdapter.adapt(
+            workout: workout,
+            templates: ["t3": exerciseTemplate(id: "t3", type: "duration", primary: .abdominals)],
+            configuration: adapterConfiguration,
+            lifting: holdConstants
+        )
+
+        let exercise = try #require(result.exercises.first)
+        #expect(exercise.sets.count == 2)
+        #expect(exercise.sets[0].kind == .unrecognised("tempo"))
+        #expect(exercise.sets[0].repetitions == 0)
+        #expect(exercise.sets[1].kind == .normal)
+        #expect(result.skipped.isEmpty)
+    }
+
+    @Test("A hold on a template with no mapped muscle group scores nothing")
+    func holdWithoutMappedMuscleScoresNothing() {
+        let workout = HevyWorkout(id: "w1", exercises: [
+            HevyExercise(title: "Jump Rope", exerciseTemplateID: "t5", sets: [holdSet(600)])
+        ])
+        let result = WorkoutAdapter.adapt(
+            workout: workout,
+            templates: ["t5": exerciseTemplate(id: "t5", type: "duration", primary: .cardio)],
+            configuration: adapterConfiguration,
+            lifting: holdConstants
+        )
+
+        #expect(result.exercises.isEmpty)
+        #expect(result.skipped.map(\.reason) == [IngestCopy.noMuscleGroupMapping.message])
+        #expect(result.unmappedMuscleGroups == [.cardio])
     }
 
     @Test("An unrecognised exercise type is skipped once and reported")
