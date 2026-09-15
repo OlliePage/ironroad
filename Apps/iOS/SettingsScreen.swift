@@ -6,6 +6,7 @@ struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     private let energyStore: RecoveryEnergyStore?
     private let cardioStore: CardioAwardStore?
+    private let prayerStore: PrayerAwardStore?
     private let bodyMassStore: PhoneBodyMassStore?
     private let skillModel: SkillGridViewModel?
     private let syncStatus: PhoneWorkoutSyncStatusViewModel?
@@ -49,11 +50,13 @@ struct SettingsScreen: View {
         syncStatus: PhoneWorkoutSyncStatusViewModel? = nil,
         refreshWorkoutProgress: @escaping () async -> Void = {},
         onClose: (() -> Void)? = nil,
-        cardioStore: CardioAwardStore? = nil
+        cardioStore: CardioAwardStore? = nil,
+        prayerStore: PrayerAwardStore? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
         self.cardioStore = cardioStore
+        self.prayerStore = prayerStore
         self.bodyMassStore = bodyMassStore
         self.skillModel = skillModel
         self.syncStatus = syncStatus
@@ -152,6 +155,14 @@ struct SettingsScreen: View {
                             settingsLink("Workouts from Health", detail: "Apple Health & cardio XP", icon: "heart", id: "cardio") {
                                 PhoneSettingsPage(title: "Workouts from Health", identifier: "phone.settings.cardio.screen") {
                                     SettingsCardioSection(store: cardioStore)
+                                }
+                            }
+                            settingsDivider
+                        }
+                        if let prayerStore {
+                            settingsLink("Mindfulness from Health", detail: "Apple Health & Prayer XP", icon: "sparkles", id: "prayer") {
+                                PhoneSettingsPage(title: "Mindfulness from Health", identifier: "phone.settings.prayer.screen") {
+                                    SettingsPrayerSection(store: prayerStore)
                                 }
                             }
                             settingsDivider

@@ -147,6 +147,48 @@ final class HealthKitSleepClient {
         }
     }
 
+    /// The `start...end` of every sleep sample overlapping `interval` whose
+    /// value maps to `.asleep`, using the same value mapping `changes(after:
+    /// since:)` already has. A plain (non-anchored) sample query: this reads
+    /// history to exclude one mindful session's sleep overlap, not a change
+    /// feed, so it carries no anchor of its own and does not touch the
+    /// anchored query above.
+    func asleepIntervals(overlapping interval: DateInterval) async throws -> [DateInterval] {
+        guard isHealthDataAvailable else {
+            throw HealthKitSleepClientError.healthDataUnavailable
+        }
+        let sleepType = try requiredSleepType()
+        let predicate = HKQuery.predicateForSamples(
+            withStart: interval.start,
+            end: interval.end,
+            options: []
+        )
+
+        return try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<[DateInterval], Error>) in
+            let query = HKSampleQuery(
+                sampleType: sleepType,
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: nil
+            ) { _, samples, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                let intervals: [DateInterval] = (samples ?? []).compactMap { sample in
+                    guard let category = sample as? HKCategorySample,
+                          category.endDate >= category.startDate,
+                          Self.makeDescriptor(category)?.value == .asleep
+                    else { return nil }
+                    return DateInterval(start: category.startDate, end: category.endDate)
+                }
+                continuation.resume(returning: intervals)
+            }
+            healthStore.execute(query)
+        }
+    }
+
     private func requiredSleepType() throws -> HKCategoryType {
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else {
             throw HealthKitSleepClientError.sleepTypeUnavailable

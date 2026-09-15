@@ -2081,6 +2081,9 @@ private func derivedAwardInvalidReason(_ error: DerivedAwardValidationError) -> 
     case .invalidXP, .xpAboveMaximum: "xp"
     case .occurredInTheFuture: "occurredAt"
     case .invalidFormulaVersion: "formulaVersion"
+    // The reason names the offending field, as every case above does; the
+    // message tells the two `xp` ceilings apart.
+    case .xpAboveSourceMaximum: "xp"
     }
 }
 
@@ -2102,6 +2105,8 @@ private func derivedAwardInvalidMessage(_ error: DerivedAwardValidationError) ->
         "occurredAt is too far in the future."
     case .invalidFormulaVersion:
         "formulaVersion must be a positive integer."
+    case .xpAboveSourceMaximum:
+        "xp exceeds this source's per-award ceiling under the stamped formula version."
     }
 }
 
