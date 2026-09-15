@@ -30,17 +30,24 @@ public enum WorkoutOutcomePresentationRouteToken: String, Codable, Sendable, Equ
 public enum WorkoutOutcomeIconToken: Sendable, Equatable, Hashable, Codable {
     case adventureLog
     case skill(Skill)
+    /// The derived Fitness (combat) level's own artwork.
+    case fitness
 
     public var rawValue: String {
         switch self {
         case .adventureLog: "adventureLog"
         case .skill(let skill): "skill.\(skill.rawValue)"
+        case .fitness: "fitness"
         }
     }
 
     public init(rawValue: String) throws {
         if rawValue == "adventureLog" {
             self = .adventureLog
+            return
+        }
+        if rawValue == "fitness" {
+            self = .fitness
             return
         }
         guard rawValue.hasPrefix("skill."),
@@ -115,7 +122,7 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
         case .levelUp:
             guard categoryIdentifier == .levelUp,
                   actionIdentifier == .viewLevels,
-                  case .skill = iconToken else {
+                  iconToken != .adventureLog else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         case .rewardReady:

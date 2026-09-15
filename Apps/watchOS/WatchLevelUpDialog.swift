@@ -13,14 +13,14 @@ struct WatchLevelUpDialog: View {
             .padding(.horizontal, 4).padding(.vertical, 5)
             .frame(maxWidth: .infinity)
             .background(Color.black)
-            .accessibilityIdentifier("watch.outcome.level-up.\(gain.skill.rawValue)")
+            .accessibilityIdentifier("watch.outcome.level-up.\(gain.subject.rawValue)")
 
     }
 
     var facts: some View {
         VStack(spacing: 4) {
-            WatchLevelUpIllustration(skill: gain.skill)
-            Text(gain.skill.displayName)
+            WatchLevelUpIllustration(subject: gain.subject)
+            Text(gain.subject.displayName)
                 .font(IronroadStyle.gameFont(size: compact ? 17 : 19))
                 .foregroundStyle(WatchMasterStyle.cream)
             Text("Level Up!")
@@ -39,7 +39,7 @@ struct WatchLevelUpDialog: View {
 }
 
 struct WatchLevelUpIllustration: View {
-    let skill: Skill
+    let subject: LevelUpSubject
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool {
         #if DEBUG
@@ -61,7 +61,7 @@ struct WatchLevelUpIllustration: View {
                     .opacity(reduceMotion || illuminated ? 1 : 0.15)
                 Circle().fill(RadialGradient(colors: [WatchMasterStyle.gold.opacity(0.32), .clear],
                                             center: .center, startRadius: 0, endRadius: compact ? 31.5 : 43))
-                SkillIcon(skill: skill)
+                LevelUpSubjectIcon(subject: subject)
                     .frame(width: min(iconSide, compact ? 48 : 60), height: min(iconSide, compact ? 48 : 60))
                     .shadow(color: WatchMasterStyle.gold.opacity(0.3), radius: 8)
             }

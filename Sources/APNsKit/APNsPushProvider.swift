@@ -136,7 +136,7 @@ public struct APNsPushProvider: PushProvider, Sendable {
 
         let iconToken: String?
         if delivery.presentation.category == .levelUp,
-           case .skill = delivery.presentation.iconToken {
+           delivery.presentation.iconToken != .adventureLog {
             iconToken = delivery.presentation.iconToken.rawValue
         } else {
             iconToken = nil
@@ -145,7 +145,7 @@ public struct APNsPushProvider: PushProvider, Sendable {
             guard notice.eventID == delivery.eventID,
                   notice.notificationID == delivery.collapseID,
                   delivery.presentation.category == .levelUp,
-                  delivery.presentation.iconToken == .skill(notice.skill),
+                  delivery.presentation.iconToken == notice.subject.iconToken,
                   delivery.presentation.title == notice.title,
                   delivery.presentation.body == notice.body else {
                 throw APNsProviderRequestError.invalidDelivery

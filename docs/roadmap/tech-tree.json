@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-14",
+    "asOf": "2026-09-15",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -508,19 +508,20 @@
       "id": "pr-cardio",
       "area": "progression",
       "title": "Cardio XP from HealthKit",
-      "status": "branch",
+      "status": "live",
       "size": "L",
-      "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16.",
+      "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16. Built: CardioWorkoutScoring in IronroadCore turns a recorded workout's bounded heart-rate samples into one DerivedAwardRequest (id derived-<Health UUID>, occurredAt the workout's end); on the phone HealthKitWorkoutClient and CardioAwardStore read the last fortnight of recorded workouts behind Settings › Your preferences › Workouts from Health and post each award once to /awards/derived, and the Adventure Log names them as recorded in Health. The modality map, ascent deletion and widened route stay with pr-cardio-attribution.",
       "depends": [
         "pr-derived-awards"
       ],
       "evidence": [
         "AppsTests/iOS/CardioAwardStoreTests.swift",
+        "README.md#derived-awards",
         "Tests/IronroadCoreTests/CardioWorkoutScoringTests.swift",
-        "ironroad-app-spec.md#cardio-xp-myzone-bands"
+        "ironroad-app-spec.md#cardio-xp-myzone-bands",
+        "production award derived-bb0a6491-0246-4b4d-b015-ade0a42362a8 (Interval effort, 14 Sept 2026 indoor cycle, iPhone build 0.1.0 (1426))"
       ],
-      "updated": "2026-09-14",
-      "branch": "claude/vibrant-wright-vjn826"
+      "updated": "2026-09-15"
     },
     {
       "id": "pr-flex-prayer",
@@ -1298,17 +1299,18 @@
     {
       "id": "it-quests-ui",
       "area": "items",
-      "title": "The Quests tab",
+      "title": "The clue scroll in the bag",
       "status": "designed",
       "size": "M",
-      "summary": "Reads GET /quests: each scroll's condition, days remaining and countable progress, perished scrolls shown rather than deleted, and the casket-opening flow for a completed one.",
+      "summary": "Ollie (2026-09-14): a clue scroll is a bag item, as in OSRS: one slot, dragged like any other item, tapped to lay the clue open on screen with its countable progress, a casket in its slot when done. GET /quests stays the read; whether the phone folds it into the grid or the server exposes a bag row is this node's call. Decision 20's no-expiry and one-open rules stand; its container clause is withdrawn. The Quests panel is freed for the random-event visitor.",
       "depends": [
         "it-quests"
       ],
       "evidence": [
+        "docs/product/2026-09-14-clue-scrolls-in-the-bag.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-14"
     },
     {
       "id": "it-drop-reroll",
@@ -5031,9 +5033,9 @@
       "id": "nt-level-up-feedback",
       "area": "outcomes",
       "title": "Fitness level notices, no level-count summaries",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
-      "summary": "Ollie's 14 September feedback: no aggregate levels-gained push or in-app summary card, no paged black level-up dialog, and a Fitness (combat) level congratulations delivered through the same per-skill notice pipeline on push, phone and Watch.",
+      "summary": "Built from Ollie's 14 September feedback: the finalizer never creates the aggregate levels-gained push beside per-skill notices (a forged Kinetics balance no longer reinstates it); Fitness is a notice subject (LevelUpSubject, icon token fitness, identity <event>.level.fitness, drained after the skills) fed from the schema-2 current-Stats snapshot with HeadlineNumbers.fitnessLevel; migration v38-fitness-level-notices rebuilds workout_level_up_notice so its subject column accepts fitness, copying every notice and delivery (F1 moves to v39+); the paged phone dialog is deleted, a raised-level receipt opens complete with a FITNESS LEVEL tile and no headline card, tray rows name every final level, and the Watch card, notification scene, phone banner and both extensions render the weapon art. Verified 14 September: package, native, Release and Linux gates, v38 rehearsed on Linux SQLite against the 13 September production copy, and the real-workout phone acceptance. Deployment is separate: server first (v38 live), then make update.",
       "depends": [
         "nt-per-skill-level-up-delivery",
         "nt-phone-level-up-surfaces",
@@ -5041,10 +5043,10 @@
       ],
       "evidence": [
         "design/reviews/2026-09-14-level-up-feedback/README.md",
-        "docs/product/2026-09-14-level-up-notification-feedback.md"
+        "docs/product/2026-09-14-level-up-notification-feedback.md",
+        "master 387adc27 (PR #92)"
       ],
-      "updated": "2026-09-14",
-      "branch": "claude/beautiful-babbage-uljkgn"
+      "updated": "2026-09-15"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -5743,13 +5745,27 @@
       "title": "The visitor cutscene and notice board",
       "status": "designed",
       "size": "M",
-      "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board.",
+      "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board. The Quests panel is its home: the clue scroll lives in the bag (it-quests-ui), and between visits the panel shows the bare board.",
       "depends": [
         "it-random-events-server"
       ],
       "evidence": [
         "docs/product/2026-09-14-random-events.md"
       ],
+      "updated": "2026-09-14"
+    },
+    {
+      "id": "pr-cardio-maximum-heart-rate",
+      "area": "progression",
+      "title": "Maximum heart rate for the cardio bands",
+      "status": "active",
+      "size": "S",
+      "summary": "The bands' denominator is the highest heart rate held for at least thirty seconds inside a recorded workout in the trailing year, never a single spike from anywhere in Health; the age formula is the fallback; a figure set by hand in Settings takes precedence. The figure in use, its source, and the last award's minutes, points and median are shown beside the toggle. Raised by Ollie on 2026-09-14 when the first live award, about 1,000 XP for ten hard minutes, sat a band below what Fitness showed.",
+      "session": "claude/vibrant-wright-vjn826 — Sustained in-workout maximum, manual override, and scoring diagnostics on the Settings page",
+      "depends": [
+        "pr-cardio"
+      ],
+      "evidence": [],
       "updated": "2026-09-14"
     }
   ],

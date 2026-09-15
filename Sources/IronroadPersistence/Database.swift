@@ -1764,6 +1764,13 @@ public struct IronroadDatabase: Sendable {
             try db.execute(sql: "INSERT INTO kinetics_policy (id, enabled_at) VALUES (1, ?)",
                            arguments: [Date().timeIntervalSince1970])
         }
+
+        // Fitness congratulations share the per-skill notice pipeline, so the
+        // notice table's subject column must accept 'fitness' (a rebuild, as
+        // SQLite cannot widen a CHECK). The F1 account range moves to v39+.
+        migrator.registerMigration("v38-fitness-level-notices", foreignKeyChecks: .deferred) { db in
+            try migrateFitnessLevelNotices(in: db)
+        }
         return migrator
     }
 }

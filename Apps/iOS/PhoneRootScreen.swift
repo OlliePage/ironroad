@@ -10,6 +10,7 @@ struct PhoneRootScreen: View {
     @StateObject private var equipmentModel: PhoneEquipmentViewModel
     @StateObject private var fight: PhoneFightCoordinator
     @StateObject private var workoutCoordinator: PhoneWorkoutRefreshCoordinator
+    @StateObject private var cardioStore: CardioAwardStore
     // The workout release exposes the closed world. Development previews are
     // explicit and are compiled out of Release builds.
     private static var previewsWorld: Bool {
@@ -76,7 +77,8 @@ struct PhoneRootScreen: View {
         notifications: PhoneNotificationCoordinator,
         runsLiveRefreshes: Bool = true,
         workoutCoordinator: PhoneWorkoutRefreshCoordinator? = nil,
-        initialDestination: ShellDestination? = nil
+        initialDestination: ShellDestination? = nil,
+        cardioStore: CardioAwardStore? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -92,6 +94,14 @@ struct PhoneRootScreen: View {
             // update must retain the same history, receipt and body-mass owner.
             _workoutCoordinator = StateObject(wrappedValue: PhoneWorkoutRefreshCoordinator(
                 settings: settings, inbox: notifications.inbox, skills: viewModel))
+        }
+        if let cardioStore {
+            _cardioStore = StateObject(wrappedValue: cardioStore)
+        } else {
+            // Tests and previews construct the shell without one; the lazy
+            // factory keeps a single instance for the view's lifetime and it
+            // never starts unless live refreshes are on.
+            _cardioStore = StateObject(wrappedValue: CardioAwardStore(settings: settings))
         }
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
@@ -333,7 +343,8 @@ struct PhoneRootScreen: View {
             // These services cannot delay or own workout progress refresh.
             async let energy: Void = energyStore.start()
             async let equipment: Void = equipmentModel.refresh()
-            _ = await (energy, equipment)
+            async let cardio: Void = cardioStore.start()
+            _ = await (energy, equipment, cardio)
         }
         .onAppear {
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -345,9 +356,10 @@ struct PhoneRootScreen: View {
                 sceneRefreshTask = Task {
                     async let energy: Void = energyStore.refresh()
                     async let equipment: Void = equipmentModel.refresh()
+                    async let cardio: Void = cardioStore.refresh()
                     async let notifications: Void = notifications
                         .refreshAuthorizationAndRegistration()
-                    _ = await (energy, equipment, notifications)
+                    _ = await (energy, equipment, cardio, notifications)
                 }
             }
         }
@@ -396,6 +408,12 @@ struct PhoneRootScreen: View {
             guard runsLiveRefreshes else { return }
             workoutCoordinator.progressionDidChange()
         }
+        // A recorded cardio award moves skills and the Adventure Log exactly
+        // as an Energy finalisation does; join the same follow-up refresh.
+        .onChange(of: cardioStore.awardRevision) { _, _ in
+            guard runsLiveRefreshes else { return }
+            workoutCoordinator.progressionDidChange()
+        }
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("phone.root")
@@ -403,6 +421,7 @@ struct PhoneRootScreen: View {
 
     private var workoutProgressRevision: Int {
         outcomeInbox.canonicalRevision &+ energyStore.xpFinalizationRevision &+ bodyMass.mutationRevision
+            &+ cardioStore.awardRevision
     }
 
     private var outcomeSyncMessage: String? {
@@ -483,7 +502,8 @@ struct PhoneRootScreen: View {
                 refreshWorkoutProgress: { await workoutCoordinator.refresh() },
                 onClose: {
                     shell.dismiss()
-                }
+                },
+                cardioStore: cardioStore
             )
             .id(settingsPresentationID)
         case .home:
