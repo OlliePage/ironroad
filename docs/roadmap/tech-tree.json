@@ -5097,7 +5097,7 @@
       "title": "Calibrate progression pacing after real workout use",
       "status": "paused",
       "size": "M",
-      "summary": "E0 ready: offline shared-scoring, seeded gear/loot economy comparison; preserve v2 and measure early pacing, lucky/dry careers and personal-record bonus sensitivities before selecting runtime numbers.",
+      "summary": "E0 implemented in PR #96: two identical 99,840-career screens, 2,171 macOS tests, current-master integration verified. Lower-base fixtures miss the starting-coins target; no runtime values selected. Linux/Docker qualification remains before merge.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term"
