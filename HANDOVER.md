@@ -57,10 +57,27 @@ toggle under Settings › Your preferences and the Adventure Log naming a derive
 award as recorded in Health. Read the [S5 plan](docs/superpowers/plans/2026-09-07-cardio-on-device.md)
 for the design; Tasks 1 and 6 of it are what this branch delivers, without the
 ascent deletion (Task 1's) or the modality map, migration and widened route
-(Tasks 2 to 4, `pr-cardio-attribution`). A Mac session ran both gates on the
-branch with no code change, PR #94 merged, and the 14 September ride scored on
-the phone and on production as "Interval effort" (build 1426), so `pr-cardio`
-is `live`. **The first live award read a band low.** Ollie saw about 1,000 XP
+(Tasks 2 to 4, `pr-cardio-attribution`). **Verified on a Mac, 14 to 15
+September.** `./scripts/test.sh` passed with 2,127 tests in 244 suites, the
+five cardio suites among them, and `xcodebuild test` on the Ironroad scheme
+against an iPhone 17 Pro simulator passed on a clean bundle re-run:
+IronroadTests 75 XCTest cases and 306 swift-testing tests, 0 failures;
+IronroadUITests 36 tests, 5 skipped, 0 failures. The one failure seen on the
+way was an unrelated timing flake, `PhoneCorrectionPresentationTests.testCorrectionOnlyInboxRendersItsCanonicalRow`
+(a fixed sleep), which then passed three runs out of three in isolation.
+`scripts/regenerate-project.sh` regenerated `Ironroad.xcodeproj`, changing only
+the ids of the four hand-registered cardio files (commit `9542a818`).
+[PR #94](https://github.com/OlliePage/ironroad/pull/94) merged on 14 September
+at 22:56 UTC (merge commit `aaa9ef86`). `make update-phone` installed 0.1.0
+(1426) on the iPhone, which had to be unlocked for the install; the "app
+updated" push it sends afterwards failed with exit 1 and is a separate
+follow-up. Ollie turned on Settings › Your preferences › Workouts from Health
+and the phone posted two derived awards to production:
+`derived-bb0a6491-0246-4b4d-b015-ade0a42362a8`, "Interval effort", 1,292.46 XP
+for the 14 September indoor cycle (Conditioning is now level 10), and
+`derived-fed84a0e-6002-4523-89ca-4c3d42b2bc12`, "Steady-state effort", 165 XP
+for a 4 September workout. `pr-cardio` is `live` on master (roadmap commit
+`ab7f9a32`). **The first live award read a band low.** Ollie saw about 1,000 XP
 for ten hard minutes that Fitness had placed in higher zones. The cause is the
 bands' denominator: the first build took Health's single highest heart-rate
 reading of the year, which a sensor spike sets. `pr-cardio-maximum-heart-rate`
