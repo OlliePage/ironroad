@@ -5834,6 +5834,20 @@
       "updated": "2026-09-15"
     },
     {
+      "id": "qa-pr49-record-preservation",
+      "area": "quality",
+      "title": "Preserve superseded Watch refresh evidence",
+      "status": "active",
+      "size": "S",
+      "summary": "Preserve the unique September 8 device-refresh report and generator lesson before closing superseded PR49; retain the historical unconfirmed Watch outcome.",
+      "session": "Codex/preserve-device-refresh-record — Archive PR49 unique evidence on current master without reverting the integrated generator fix",
+      "depends": [
+        "qa-roadmap-contract"
+      ],
+      "evidence": [],
+      "updated": "2026-09-15"
+    },
+    {
       "id": "pr-cardio-heart-rate-reserve",
       "area": "progression",
       "title": "Cardio bands on heart-rate reserve",
