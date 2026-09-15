@@ -4665,13 +4665,14 @@
       "title": "Scope workout history for real accounts",
       "status": "branch",
       "size": "M",
-      "summary": "Close the explicit HANDOVER seam: writeWorkoutHistory stamps user_id on workout_log, workout_exercise and workout_set rather than using the owner default. Prove independent histories for two accounts and review read joins; notification scoping did not fix this.",
+      "summary": "Workout history and skill-ledger reads now scope trace rows, metadata and Energy joins by account; skill totals also scope earned and muscle-memory Energy effects. PR #104 passes 2,283 tests on macOS and pinned Linux. Global workout IDs remain unchanged; authentication and deployment are separate.",
       "depends": [
         "pl-user-seams"
       ],
       "evidence": [
         "docs/operations/2026-09-15-workout-history-scoping.md",
-        "docs/roadmap/2026-09-08-full-game-audit.md"
+        "docs/roadmap/2026-09-08-full-game-audit.md",
+        "https://github.com/OlliePage/ironroad/pull/104"
       ],
       "updated": "2026-09-15",
       "releaseRequired": true,
