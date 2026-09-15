@@ -102,7 +102,7 @@ public enum CalibrationSensitivities {
             for modality in m.sensitivities.modalities {
                 let base = try CardioXP.sessionXP(heartRate: modality.segments.map {
                     .init(beatsPerMinute: $0.heartRate, duration: $0.minutes * 60)
-                }, maximumHeartRate: m.sensitivities.cardioMaximumHeartRate,
+                }, reference: .init(maximumHeartRate: m.sensitivities.cardioMaximumHeartRate),
                     activeEnergyKilocalories: modality.activeKilocalories,
                     bodyMassKilograms: reference.mass, constants: c.version.cardio)
                 let attributed = Dictionary(uniqueKeysWithValues: modality.attribution.map { (Skill(rawValue: $0.key)!, base.xp * $0.value) })

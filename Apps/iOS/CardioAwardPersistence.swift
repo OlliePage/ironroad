@@ -93,6 +93,14 @@ enum CardioAwardWorkoutState: String, Codable, Sendable, Equatable {
 /// rate: samples are read, scored and forgotten; only the finished figure
 /// stays.
 struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case state, activity, start, end, awardID, skill, xp, note, updatedAt
+        case randomEventAwardAccepted, points, scoredMinutes
+        // Keep the shipped document key; intensityBasis identifies its scale.
+        case medianIntensityPercent = "medianPercentOfMaximum"
+        case maximumHeartRate, bandMinutes, intensityBasis, restingHeartRate
+    }
+
     var state: CardioAwardWorkoutState
     let activity: CardioActivity
     let start: Date
@@ -157,6 +165,14 @@ struct CardioAwardOutboxRequest: Codable, Sendable, Equatable {
 }
 
 struct CardioAwardRecordedSummary: Codable, Sendable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case awardID, skill, xp, occurredAt, recordedAt, duplicate
+        case points, scoredMinutes
+        // Keep the shipped document key; intensityBasis identifies its scale.
+        case medianIntensityPercent = "medianPercentOfMaximum"
+        case maximumHeartRate, bandMinutes, intensityBasis, restingHeartRate
+    }
+
     let awardID: String
     let skill: Skill
     let xp: Double
