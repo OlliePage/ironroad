@@ -5436,7 +5436,9 @@
         "pr-cardio"
       ],
       "evidence": [
-        "HANDOVER.md#cardio-from-apple-health"
+        "AppsTests/iOS/CardioAwardStoreTests.swift",
+        "HANDOVER.md#cardio-from-apple-health",
+        "Tests/IronroadCoreTests/CardioWorkoutScoringTests.swift"
       ],
       "updated": "2026-09-15",
       "branch": "claude/vibrant-wright-vjn826"
