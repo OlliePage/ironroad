@@ -5137,9 +5137,9 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "paused",
+      "status": "merged",
       "size": "M",
-      "summary": "PR #96 reviewed: provenance and SSD helper fixes; 2,198 macOS tests pass. Two repeated 780-career checks match all previous results. Platform gates wait for internal free space >=20 GiB; no runtime values selected.",
+      "summary": "PR #96 merged and platform-qualified at ea767311: 2,205 Linux Swift 6.2.4 tests pass, the Dockerfile image builds, and the fresh macOS Release server builds. Interactive offline calibration is verified; no runtime balance values selected or deployment performed.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term"
@@ -5154,11 +5154,10 @@
         "docs/operations/2026-09-09-xp-calibration-deferred.md",
         "docs/superpowers/plans/2026-09-10-progression-calibration.md",
         "https://github.com/OlliePage/ironroad/pull/63",
-        "https://github.com/OlliePage/ironroad/pull/96"
+        "https://github.com/OlliePage/ironroad/pull/96",
+        "https://github.com/OlliePage/ironroad/pull/96#issuecomment-5679023710"
       ],
-      "updated": "2026-09-15",
-      "branch": "Codex/progression-calibration",
-      "pauseReason": "Interactive visual report verified: 2205 macOS tests and two identical 448-career runs. Linux, Docker and fresh Release server gates await internal disk reserve above 20 GiB."
+      "updated": "2026-09-15"
     },
     {
       "id": "pr-equipment-xp-plan",
