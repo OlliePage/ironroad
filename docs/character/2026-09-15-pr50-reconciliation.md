@@ -43,7 +43,7 @@ requires Python 3.11. Both interpreter/dependency versions are recorded.
 Project regenerated successfully, graph 322 nodes/build current, diff whitespace
 clean. No Xcode build or native UI tests attempted: required platform components
 are still owed to the parent. Previous signed-phone evidence remains historical
-and does not qualify this newly integrated application. Runtime node stays active.
+and does not qualify this newly integrated application. Runtime node is now paused at the native gates, with resume instructions preserved.
 
 ## Storage receipt
 
@@ -93,3 +93,10 @@ and resume instructions preserved. No native build is claimed.
 Current master 6816b17 includes merged PR48 and its merged visual/full-game
 roadmap statuses. PR50 is retargeted to master after a normal fast-forward
 update of its existing remote branch; no original commit history is rewritten.
+
+Publication verified: master 741b6d3 contains the paused runtime node and merged
+visual/full-game nodes; the public mirror source.json records that exact master
+commit. PR50 is open against master, with its existing remote history preserved.
+The mirror was published through the supported HTTPS remote override using
+existing GitHub authentication after SSH key authentication failed. No global
+credential or Git configuration was changed.
