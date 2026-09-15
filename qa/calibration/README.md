@@ -18,6 +18,16 @@ Use the helper inside your worktree when testing an unmerged branch. The helper
 prints the command, runs from its own repository and reports the actual exit
 status. Output parents must exist; the CLI refuses to replace an existing run.
 
+Build and run from the same unchanged worktree using the helper's `swift run`
+command. Keep source files, `Package.resolved`, the manifest and fixtures
+unchanged until the run finishes. The runner fingerprints those inputs before
+calculation and checks them again before publishing; a detected change aborts
+the run and removes its unpublished output. It does not lock files or detect
+an edit that is reverted between checks, so an immutable worktree remains a
+prerequisite. `sourceRevision` identifies the checkout, not an embedded binary
+build identity: running an older prebuilt executable from a newer checkout
+does not establish reproducible source provenance.
+
 The default manifest, `equipment-xp-v1.json`, runs 48 experimental combinations
 and two registered-v2 controls. Each uses seeds 0 through 255 on the generalist,
 specialist and alternating real-workout schedules. Five additional generalist

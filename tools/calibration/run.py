@@ -32,7 +32,7 @@ def check_build_storage(directory):
             )
         info = execute(["diskutil", "info", "-plist", str(volume)], capture_output=True, check=True)
         state = plistlib.loads(info.stdout)
-        if state.get("VolumeUUID") != "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851" or not state.get("Mounted") or state.get("ReadOnlyVolume"):
+        if state.get("VolumeUUID") != "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851" or state.get("MountPoint") != str(volume) or state.get("ReadOnlyVolume"):
             raise SystemExit("The approved external build volume is unavailable or mismatched.")
         if shutil.disk_usage(volume).free < 20 * 1024**3:
             raise SystemExit("External free space is below the 20 GiB build reserve.")

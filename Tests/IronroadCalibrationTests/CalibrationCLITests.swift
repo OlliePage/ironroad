@@ -44,6 +44,86 @@ struct CalibrationCLITests {
         #expect(!FileManager.default.fileExists(atPath: invalidOutput.path))
     }
 
+    @Test(arguments: ["manifest.json", "qa/fixtures/full-body-a.json",
+                      "Sources/IronroadCore/ScoringVersion.swift", "Package.resolved"])
+    func changedInputsRefusePublication(changedPath: String) throws {
+        let fm = FileManager.default
+        let temporary = root.appendingPathComponent(".Codex/state/ironroad-provenance-test-\(UUID().uuidString)")
+        try fm.createDirectory(at: temporary, withIntermediateDirectories: true)
+        defer {
+            do {
+                try fm.removeItem(at: temporary)
+                print("Provenance fixture removed: \(temporary.path)")
+            } catch { Issue.record("Cannot remove provenance fixture \(temporary.path): \(error)") }
+        }
+        // Only inputs needed by the real fixture loader and one representative
+        // file per fingerprinted source directory; never copy a checkout/state root.
+        let paths = ["Package.swift", "Package.resolved",
+                     "Sources/IronroadCore/ScoringVersion.swift", "Sources/HevyKit/WorkoutAdapter.swift",
+                     "Sources/IronroadCalibration/CalibrationExecution.swift", "Sources/ironroad-calibrate/Entrypoint.swift",
+                     "qa/fixtures/full-body-a.json", "qa/fixtures/oli-and-chris.json", "qa/fixtures/exercise-templates.json",
+                     "qa/calibration/fixtures/2026-09-04-verified-workout.json",
+                     "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json"]
+        let files = try paths.map { ($0, try Data(contentsOf: root.appendingPathComponent($0))) }
+        let bytes = files.reduce(0) { $0 + $1.1.count }
+        try #require(bytes <= 1_000_000, "Provenance fixture must stay below its 1 MB copy budget")
+        for (path, data) in files {
+            let destination = temporary.appendingPathComponent(path)
+            try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: destination)
+        }
+        let receipt: [String: Any] = ["owner": "CalibrationCLITests.changedInputsRefusePublication",
+            "sources": paths.map { root.appendingPathComponent($0).path }, "destination": temporary.path,
+            "createdAt": Date().timeIntervalSince1970, "copiedBytes": bytes,
+            "purpose": "Regression for changed calibration input: \(changedPath)",
+            "state": "active test fixture", "reviewDeadline": "test return; defer removes fixture",
+            "preservationEvidence": "Original repository files remain untouched"]
+        try JSONSerialization.data(withJSONObject: receipt, options: [.sortedKeys])
+            .write(to: temporary.appendingPathComponent("fixture-receipt.json"))
+        print("Provenance fixture: \(temporary.path), copiedBytes=\(bytes), mutation=\(changedPath)")
+        let original = try Data(contentsOf: root.appendingPathComponent("qa/calibration/equipment-xp-v1.json"))
+        var object = try #require(JSONSerialization.jsonObject(with: original) as? [String: Any])
+        object["seeds"] = ["lowerBound": 0, "upperBound": 1]
+        object["bases"] = [10]
+        object["residualCoefficients"] = [0]
+        object["requirementLadders"] = [[5, 20, 40]]
+        object["dropDensities"] = [1]
+        object["horizonDays"] = 3
+        object["checkpointDays"] = [1, 3]
+        object["schedules"] = [["id": "generalist", "intervalDays": 5, "fixtures": []]]
+        var sensitivities = try #require(object["sensitivities"] as? [String: Any])
+        sensitivities["absenceStartDay"] = 1
+        sensitivities["absenceEndDay"] = 2
+        object["sensitivities"] = sensitivities
+        let manifest = temporary.appendingPathComponent("manifest.json")
+        try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]).write(to: manifest)
+        let output = temporary.appendingPathComponent("result")
+        var changed = false
+        var mutationError: (any Error)?
+        var runError: (any Error)?
+        do {
+            try CalibrationExecution.run(manifestURL: manifest, outputURL: output,
+                repositoryRoot: temporary, sourceRevision: "isolated-test-inputs") { _ in
+                guard !changed else { return }
+                changed = true
+                do {
+                    let target = temporary.appendingPathComponent(changedPath)
+                    var contents = try Data(contentsOf: target)
+                    // Whitespace preserves valid JSON/Swift while changing the
+                    // provenance bytes, so scoring itself cannot mask the defect.
+                    contents.append(Data("\n \n".utf8))
+                    try contents.write(to: target)
+                } catch { mutationError = error }
+            }
+        } catch { runError = error }
+        #expect(changed)
+        #expect(mutationError == nil)
+        #expect(runError.map { String(describing: $0).contains("changed during calibration") } == true,
+                Comment(rawValue: runError.map { String(describing: $0) } ?? "Run succeeded despite changed inputs"))
+        #expect(!fm.fileExists(atPath: output.path))
+        #expect(try fm.contentsOfDirectory(atPath: temporary.path).allSatisfy { !$0.hasPrefix(".result-staging-") })
+    }
+
     private func invoke(manifest: URL, output: URL) throws -> (status: Int32, error: String) {
         var executable: URL?
         let starts = [Bundle(for: CalibrationTestBundleToken.self).bundleURL,

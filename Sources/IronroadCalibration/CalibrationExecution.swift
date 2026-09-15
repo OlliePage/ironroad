@@ -10,11 +10,14 @@ public enum CalibrationExecution {
         guard !fm.fileExists(atPath: output.path) else {
             throw CalibrationError.invalid("Output already exists; choose a new directory: \(output.path)")
         }
-        let manifest = try CalibrationManifest.load(from: manifestURL)
+        // Decode the same bytes whose identity will appear in the report.
+        // Fingerprint every other input before fixture adaptation or careers.
+        let manifestData = try Data(contentsOf: manifestURL)
+        let manifest = try JSONDecoder().decode(CalibrationManifest.self, from: manifestData)
         let candidates = try manifest.candidates()
-        let fixtureHashes = try Dictionary(uniqueKeysWithValues: manifest.fixturePaths.map { relative in
-            (relative, SHA256.hexDigest(Array(try Data(contentsOf: repositoryRoot.appendingPathComponent(relative)))))
-        })
+        let manifestHash = SHA256.hexDigest(Array(manifestData))
+        let sourceFileHashes = try sourceHashes(root: repositoryRoot)
+        let fixtureHashes = try fileHashes(paths: manifest.fixturePaths, root: repositoryRoot)
         let adaptation = try ["full-body-a", "oli-and-chris", "2026-09-04-verified-workout", "2026-09-09-deleted-test-workout"].map {
             try CalibrationFixtures.load(named: $0, repositoryRoot: repositoryRoot).report
         }
@@ -64,8 +67,8 @@ public enum CalibrationExecution {
             panels += try CalibrationSensitivities.run(manifest: manifest, candidate: candidate, repositoryRoot: repositoryRoot)
         }
         let report = CalibrationReport(schemaVersion: 1, sourceRevision: sourceRevision,
-            sourceFilesSHA256: try sourceHashes(root: repositoryRoot),
-            manifestSHA256: SHA256.hexDigest(Array(try Data(contentsOf: manifestURL))), fixtureSHA256: fixtureHashes,
+            sourceFilesSHA256: sourceFileHashes,
+            manifestSHA256: manifestHash, fixtureSHA256: fixtureHashes,
             manifest: manifest, candidates: candidates, groups: groups, sensitivities: panels, adaptation: adaptation,
             notes: [
                 "The nine anonymous items are an illustrative economy with Chest requirements and effects on all attributed lifting skills; they are not approved equipment content.",
@@ -83,6 +86,13 @@ public enum CalibrationExecution {
         try CalibrationEncoding.json(report).write(to: staging.appendingPathComponent("results.json"))
         try Data(report.markdown().utf8).write(to: staging.appendingPathComponent("report.md"))
         try csv.synchronize()
+        // Refuse evidence assembled from changing inputs. The caller must still
+        // keep the checkout immutable: endpoint checks cannot detect edit/revert.
+        guard try SHA256.hexDigest(Array(Data(contentsOf: manifestURL))) == manifestHash,
+              try fileHashes(paths: manifest.fixturePaths, root: repositoryRoot) == fixtureHashes,
+              try sourceHashes(root: repositoryRoot) == sourceFileHashes else {
+            throw CalibrationError.invalid("Inputs changed during calibration; keep the worktree, manifest and fixtures unchanged and rerun")
+        }
         // Refuse races with an existing destination; never replace another run.
         guard !fm.fileExists(atPath: output.path) else { throw CalibrationError.invalid("Output appeared during the run") }
         try fm.moveItem(at: staging, to: output)
@@ -93,7 +103,7 @@ public enum CalibrationExecution {
     private static func csvEscape(_ value: String) -> String { "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
 
     private static func sourceHashes(root: URL) throws -> [String: String] {
-        var paths = ["Package.swift"]
+        var paths = ["Package.swift", "Package.resolved"]
         for directory in ["Sources/IronroadCore", "Sources/HevyKit", "Sources/IronroadCalibration", "Sources/ironroad-calibrate"] {
             let url = root.appendingPathComponent(directory)
             guard let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey]) else {
@@ -103,7 +113,11 @@ public enum CalibrationExecution {
                 paths.append(String(file.path.dropFirst(root.path.count + 1)))
             }
         }
-        return try Dictionary(uniqueKeysWithValues: paths.sorted().map {
+        return try fileHashes(paths: paths, root: root)
+    }
+
+    private static func fileHashes(paths: [String], root: URL) throws -> [String: String] {
+        try Dictionary(uniqueKeysWithValues: paths.sorted().map {
             ($0, SHA256.hexDigest(Array(try Data(contentsOf: root.appendingPathComponent($0)))))
         })
     }
