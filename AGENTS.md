@@ -10,7 +10,12 @@ and helper files inside its repository; do not create sibling checkouts or
 updater shortcuts directly under `~/Developer`.
 
 **Storage decision, 2026-09-15:** all new relocatable storage belongs on
-`/Volumes/2TB SSD_Storage/MacOffload`. New agent worktrees go under
+`/Volumes/2TB SSD_Storage/MacOffload`. This includes the primary Ironroad
+checkout (target `Development/Projects/ironroad`) and every existing worktree,
+not only new work. Active callers require a coordinated migration with content
+verification, Git repair and rollback; temporary holds must name the owner and
+next action. Old-path compatibility links may point to the external files.
+New agent worktrees go under
 `Development/Worktrees/ironroad/<topic>`; builds, dependencies, downloads,
 recordings and disposable outputs use external scratch/cache/download paths
 from the global storage policy. This replaces the earlier instruction to
