@@ -88,11 +88,19 @@ order:** the server must carry v4 before a phone scores under it
 before `make update-phone`. **Gates:** written in a web session with no Swift
 toolchain, as PR #94's and #95's were; `CardioXPTests` (two new suites),
 `CardioWorkoutScoringTests` (one), `ScoringVersionTests` (v4) and
-`CardioAwardStoreTests` (one) are unexecuted here. **Open with Ollie, the
-tuning:** band one at two points or one; the conditioning split at band two or
-at Fitness's zone three; whether the top bands rise further or the rate per
-point moves instead. His resting rate and Fitness's zone minutes for one ride
-are the inputs that settle it.
+`CardioAwardStoreTests` (one) are unexecuted here. **Settled with Ollie, 15
+September:** the table's tilt towards volume is intended (Endurance the volume
+skill, Conditioning the intensity skill, a runner with more hours reaches 99
+sooner); no steeper top, no duration taper. Fitness's zone minutes for the 14
+September ride (1:48 / 5:39 / 2:17 / 0:23 / 0:00 at edges 129/143/156/170,
+consistent with resting 47 and maximum 183 or 184, which is *not* 220 − age for
+Ollie, who is 33) score 31.6 points under the table, 1,580 XP at 50 a point.
+**Open with Ollie, the tuning:** band one at two points or one; the
+conditioning split at band two or at Fitness's zone three; and the rate and
+`P`, where the recommendation is cardio taking `P` at its own level at 23 a
+point (session parity with lifting at equal levels; supersedes decision 28's
+arc pin), against raising the flat rate to about 57, or `P` at 6.4 a point to
+keep the arc. Decision 38 carries the arithmetic.
 
 **CARDIO FROM APPLE HEALTH — 2026-09-14.** Ollie's Watch-recorded indoor cycle
 on 14 September earned nothing because no code read recorded workouts from
