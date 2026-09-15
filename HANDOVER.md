@@ -489,10 +489,14 @@ Both already receive the committing `UserID` as a parameter and thread it
 everywhere else they write; only these two inserts had been missed. Fixed
 alongside the five, since without them every workout's `game_event` and
 Energy rows were always `owner`'s regardless of who actually did it. The
-same gap remains open in `writeWorkoutHistory` (`workout_log`,
-`workout_exercise`, `workout_set`) - out of scope here because nothing this
-seam reads depends on it, but it is the same shape of bug and belongs to
-whoever next touches workout history.
+history writer now also stamps `user_id` on `workout_log`,
+`workout_exercise`, `workout_set` and `workout_set_xp`. The September 15
+`pl-workout-history-scoping` work closes the remaining read-side gaps:
+exercise counts, aggregate/set XP, skill-ledger metadata and Energy joins
+all use the requesting account. Skill totals also scope the Energy joins
+for earned XP and muscle memory. The database still has globally unique
+workout IDs; this does not add authentication or a composite-key migration.
+See [the account-isolation evidence](docs/operations/2026-09-15-workout-history-scoping.md).
 
 **Accounts are decided (decision 26) and need a technical design.** Friends
 see the grid and are ranked on total level. Authentication, per-user Hevy
