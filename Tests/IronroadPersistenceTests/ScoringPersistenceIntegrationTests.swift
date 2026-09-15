@@ -88,7 +88,7 @@ struct ScoringPersistenceIntegrationTests {
             })
             // S1-projection ruling B (2026-09-06): `ScoringWorkoutProcessor`
             // now scores with the constants of whichever version it stamps
-            // (`ScoringVersion.current`, `v2` as of Task 3's Step 5) instead
+            // (`ScoringVersion.current`, `v3` since 2026-09-14) instead
             // of an independent `.default` (`v1`'s), so the stamp always
             // describes how the row was actually scored. P now applies at the prior level,
             // using the same scorer as replay. These are pre-Energy values.

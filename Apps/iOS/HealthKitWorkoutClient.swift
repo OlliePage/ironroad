@@ -26,9 +26,10 @@ protocol CardioHealthReading: AnyObject {
     /// Re-read particular workouts, for one that arrived before its
     /// heart-rate series did.
     func workouts(ids: Set<String>) async throws -> [RecordedCardioWorkout]
-    /// The highest heart rate Health has seen in the twelve months ending
-    /// at `end`, or nil when it has none. The spec's maximum-heart-rate
-    /// input; a single statistic, never a sample series, and never scored.
+    /// The highest heart rate held for half a minute inside any workout
+    /// recorded in the twelve months ending at `end`, or nil when there is
+    /// none. The spec's maximum-heart-rate input: one number, reached from
+    /// samples bounded by each workout's own interval, and never scored.
     func maximumHeartRate(inYearEnding end: Date) async throws -> Double?
     /// The age-formula fallback's input, when Health knows a date of birth.
     func ageInYears(at date: Date) throws -> Double?
@@ -39,9 +40,9 @@ protocol CardioHealthReading: AnyObject {
 /// Decision 16: heart-rate minutes inside a workout recorded in Health are
 /// the only cardio evidence, and ambient heart rate never scores. Every
 /// heart-rate *sample* query this client makes is bounded by one workout's
-/// start and end (`boundedHeartRateSamples`); the one other heart-rate
-/// query, `maximumHeartRate(inYearEnding:)`, is a statistics query that
-/// answers a single maximum and returns no samples at all. Raw samples are
+/// start and end (`boundedHeartRateSamples`), including the reads
+/// `maximumHeartRate(inYearEnding:)` makes per recorded workout to answer
+/// one sustained maximum; nothing ambient is ever fetched. Raw samples are
 /// translated into `RecordedCardioWorkout` values here and go no further
 /// than `CardioAwardStore`'s in-memory scoring; nothing raw is persisted or
 /// sent.
@@ -221,27 +222,73 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         return workouts
     }
 
+    /// The highest heart rate held for half a minute inside any workout
+    /// recorded in the year ending at `end`, whatever the workout's kind.
+    ///
+    /// Not a statistics maximum over every heart-rate sample in Health:
+    /// that answered with single spikes (a slipped strap, a cadence lock, a
+    /// reading from another app) and put a year of sessions a band low.
+    /// Every sample read here is bounded by one recorded workout's
+    /// interval, and `CardioWorkoutScoring.sustainedMaximumHeartRate` only
+    /// believes a rate that was actually held.
     func maximumHeartRate(inYearEnding end: Date) async throws -> Double? {
         guard isHealthDataAvailable else {
             throw HealthKitWorkoutClientError.healthDataUnavailable
         }
         let start = Calendar(identifier: .gregorian).date(byAdding: .year, value: -1, to: end)
             ?? end.addingTimeInterval(-365 * 86_400)
+        var best: Double?
+        var unreadable = 0
+        var lastError: Error?
+        let stubs = try await workoutStubs(from: start, to: end)
+        for stub in stubs {
+            let workout: RecordedCardioWorkout
+            do {
+                workout = try await describe(stub)
+            } catch {
+                // One workout that will not read must not cost the year's
+                // figure: keep the others, and fail only when none could be
+                // read at all, so the store keeps its cached maximum rather
+                // than falling to the age formula on a partial failure.
+                unreadable += 1
+                lastError = error
+                continue
+            }
+            let segments = CardioWorkoutScoring.segments(for: workout)
+            if let held = CardioWorkoutScoring.sustainedMaximumHeartRate(segments: segments),
+               held > (best ?? 0) {
+                best = held
+            }
+        }
+        if best == nil, unreadable > 0, unreadable == stubs.count, let lastError {
+            throw lastError
+        }
+        return best
+    }
+
+    /// Every workout recorded in an interval, most recent first, of any
+    /// kind: a maximum is a maximum whether it was reached on a bike or in
+    /// a strength session. Bounded to the newest four hundred so a decade
+    /// of history cannot turn a daily read into a long one.
+    private func workoutStubs(from start: Date, to end: Date) async throws -> [WorkoutStub] {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
-        let unit = Self.beatsPerMinute
         return try await withCheckedThrowingContinuation { continuation in
-            let query = HKStatisticsQuery(
-                quantityType: HKQuantityType(.heartRate),
-                quantitySamplePredicate: predicate,
-                options: .discreteMax
-            ) { _, statistics, error in
+            let query = HKSampleQuery(
+                sampleType: HKObjectType.workoutType(),
+                predicate: predicate,
+                limit: 400,
+                sortDescriptors: [
+                    NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
+                ]
+            ) { _, samples, error in
                 if let error {
                     continuation.resume(throwing: error)
                     return
                 }
-                continuation.resume(
-                    returning: statistics?.maximumQuantity()?.doubleValue(for: unit)
-                )
+                continuation.resume(returning: (samples ?? []).compactMap { sample in
+                    guard let workout = sample as? HKWorkout else { return nil }
+                    return Self.stub(workout, includingUnscoredActivities: true)
+                })
             }
             healthStore.execute(query)
         }
@@ -284,8 +331,16 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         let anchorData: Data?
     }
 
-    private nonisolated static func stub(_ workout: HKWorkout) -> WorkoutStub? {
-        guard let activity = activity(for: workout.workoutActivityType) else { return nil }
+    /// `includingUnscoredActivities` admits workouts Ironroad never scores
+    /// (strength, yoga and the rest) as `.other`, for the maximum-heart-rate
+    /// read only; the scoring path never asks for them.
+    private nonisolated static func stub(
+        _ workout: HKWorkout,
+        includingUnscoredActivities: Bool = false
+    ) -> WorkoutStub? {
+        guard let activity = activity(for: workout.workoutActivityType)
+            ?? (includingUnscoredActivities ? CardioActivity.other : nil)
+        else { return nil }
         let energy = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
             .sumQuantity()?
             .doubleValue(for: .kilocalorie())

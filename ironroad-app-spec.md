@@ -124,6 +124,16 @@ level 92 still lands 57% of the way to 99. The late game is still the hard part.
 
 **Failure sets** get a 1.15× multiplier.
 
+**Timed holds** (Hevy `duration` templates whose muscle groups map: plank, side
+and reverse plank, hollow rock, L-sit, dead hang, wall sit) score as bodyweight
+sets from scoring version 3: the load is body mass and the repetitions are the
+hold's seconds divided by three, so the rolling best, intensity, warm-up cap,
+failure multiplier, `P` and `S` all apply unchanged. A 41-second plank pays
+about what 14 push-ups pay. Distance, step and floor work logged in Hevy is
+never lifting XP; it is cardio's, from Health. Versions 1 and 2 skip holds, so
+their stamped workouts replay as before
+([design](docs/superpowers/specs/2026-09-14-timed-holds-design.md)).
+
 Session XP for a muscle group is the sum of its attributed set XP.
 
 > **One multiplier is applied after this, and it is shipped.** The Energy

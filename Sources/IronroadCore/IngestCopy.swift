@@ -7,7 +7,8 @@ import Foundation
 /// .resolveLoad`, `LiftingXP` and `SQLiteWorkoutHistoryStore` all read from
 /// here now — so `DisplayCopyRegistry`'s "ingest" context can scan every one
 /// of them and a reviewer finds them all in one place. These are
-/// user-facing: shown in the workout detail.
+/// user-facing: shown in the workout detail. `missingOrInvalidHoldTime` is
+/// the timed-hold counterpart of `missingOrInvalidRepetitions`.
 ///
 /// `CaseIterable`, so `DisplayCopyRegistryTests.ingestCopyIsEnumerated` can
 /// assert every case is covered with no `@testable`-only bookkeeping. Four
@@ -25,6 +26,7 @@ public enum IngestCopy: String, Sendable, Equatable, CaseIterable {
     case unrecognisedExerciseType
     case noMuscleGroupMapping
     case missingOrInvalidRepetitions
+    case missingOrInvalidHoldTime
     case noPositiveWeightLogged
     case addedWeightInvalid
     case assistanceInvalid
@@ -53,6 +55,8 @@ public enum IngestCopy: String, Sendable, Equatable, CaseIterable {
             return "None of its muscle groups map to a skill."
         case .missingOrInvalidRepetitions:
             return "Missing or invalid repetitions. This effort hasn’t been scored."
+        case .missingOrInvalidHoldTime:
+            return "Missing or invalid hold time. This effort hasn’t been scored."
         case .noPositiveWeightLogged:
             return "No positive weight was logged for a weighted exercise."
         case .addedWeightInvalid:

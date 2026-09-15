@@ -657,7 +657,7 @@ struct ProjectionTests {
     @Test("An unknown scoring version throws rather than guessing a fallback")
     func unknownScoringVersionThrows() throws {
         let ex = exercise(id: "bench", sets: [normalSet(weight: 90, reps: 5)])
-        let unknownID = [ScoringVersion.v1.id, ScoringVersion.v2.id].max()! + 1
+        let unknownID = versions.keys.max()! + 1
         let entry = workout(id: "w1", occurredAt: epoch, scoringVersion: unknownID, exercises: [ex])
 
         #expect(throws: Projection.Error.unsupportedScoringVersion(unknownID)) {
