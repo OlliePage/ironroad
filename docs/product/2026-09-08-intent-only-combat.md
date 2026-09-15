@@ -1,6 +1,6 @@
 # Intent-only combat
 
-2026-09-08 · Binding USER decision: “yes adopt intent-only” (AD-019).
+2026-09-08 · Binding USER decision: “yes adopt intent-only” (AD-028).
 
 This amends decision 36's numeric telegraph, the fight art brief and any earlier
 exact-incoming-damage requirement. It changes presentation and bestiary

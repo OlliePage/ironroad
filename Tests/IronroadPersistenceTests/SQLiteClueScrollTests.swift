@@ -199,7 +199,7 @@ struct SQLiteClueScrollTests {
         #expect(try await Self.rowCount(database) == 1)
     }
 
-    @Test("grant refuses once the user already holds maximumActiveScrolls unexpired, uncompleted scrolls")
+    @Test("grant refuses once the user already holds maximumActiveScrolls uncompleted scrolls")
     func grantAppliesTheCap() async throws {
         let database = try IronroadDatabase.inMemory()
         var issued: [ClueScrollRecord?] = []
@@ -292,6 +292,29 @@ struct SQLiteClueScrollTests {
         #expect(refusedCount == 0)
     }
 
+    @Test("A second scroll never issues while one is live, however old the first is")
+    func capIsOneForever() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let firstOutcome = try await database.writer.write { db in
+            try issueClueScroll(
+                db: db, user: .owner, at: Self.occurredAt, source: .event, sourceRef: "forever:0",
+                rules: .default
+            )
+        }
+        #expect(firstOutcome.outcome == .issued(ref: "forever:0"))
+
+        let muchLater = Self.occurredAt.addingTimeInterval(365 * 86_400)
+        let secondOutcome = try await database.writer.write { db in
+            try issueClueScroll(
+                db: db, user: .owner, at: muchLater, source: .event, sourceRef: "forever:1",
+                rules: .default
+            )
+        }
+        #expect(secondOutcome.outcome == .capped)
+        #expect(secondOutcome.record == nil)
+        #expect(try await Self.rowCount(database) == 1)
+    }
+
     @Test("A capped clue-scroll win is reported as .capped by the store's own return value (fixer pass L2)")
     func cappedWinReturnsCappedOutcome() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -324,10 +347,71 @@ struct SQLiteClueScrollTests {
 
     // MARK: - Judge
 
+    @Test("A session-count scroll starts at zero and needs its target in later workouts")
+    func sessionCountExcludesIssuingWorkout() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let (ref, generated) = try Self.findSourceRef(for: .owner, templateID: .sessionsSinceIssue)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        try await Self.commit(
+            store, workout: Self.workout(id: ref, skill: .chest, at: Self.occurredAt),
+            at: Self.occurredAt, clueScrollRoll: 0.01
+        )
+        let reader = SQLiteClueScrollStore(database: database)
+        let issued = try await reader.quests(at: Self.occurredAt, for: .owner)
+        #expect(issued.active.first?.progress == 0)
+        for index in 1...generated.target {
+            let at = Self.occurredAt.addingTimeInterval(Double(index))
+            try await Self.commit(
+                store, workout: Self.workout(id: "later-\(index)", skill: .chest, at: at),
+                at: at, clueScrollRoll: nil
+            )
+            let quests = try await reader.quests(at: at, for: .owner)
+            if index < generated.target {
+                #expect(quests.active.first?.progress == index)
+                #expect(quests.completed.isEmpty)
+            } else {
+                #expect(quests.active.isEmpty)
+                #expect(quests.completed.first?.completedWorkoutID == "later-\(index)")
+            }
+        }
+    }
+
+    @Test("Recovered workouts cannot complete a scroll issued after they happened")
+    func recoveredWorkoutCannotCompleteFutureScroll() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await Self.insertRawScroll(
+            database, id: 1, sourceRef: "future-scroll", template: .setsOnSkill,
+            target: 1, skill: .chest, issuedAt: Self.occurredAt
+        )
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let earlier = Self.occurredAt.addingTimeInterval(-1)
+        try await Self.commit(
+            store, workout: Self.workout(id: "recovered-earlier", skill: .chest, at: earlier),
+            at: earlier, clueScrollRoll: nil
+        )
+        let quests = try await SQLiteClueScrollStore(database: database).quests(at: Self.occurredAt, for: .owner)
+        #expect(quests.active.map(\.id) == ["1"])
+        #expect(quests.completed.isEmpty)
+        let rewardCount = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop WHERE workout_id = 'recovered-earlier'")
+        }
+        #expect(rewardCount == 0)
+
+        // The same qualifying effort after issuance still completes and pays once.
+        let later = Self.occurredAt.addingTimeInterval(1)
+        try await Self.commit(
+            store, workout: Self.workout(id: "later", skill: .chest, at: later),
+            at: later, clueScrollRoll: nil
+        )
+        let completed = try await SQLiteClueScrollStore(database: database).quests(at: later, for: .owner)
+        #expect(completed.active.isEmpty)
+        #expect(completed.completed.map(\.completedWorkoutID) == ["later"])
+    }
+
     @Test("A scroll is judged complete by a later workout, and the reward sums into an existing session_drop row")
     func judgeCompletesAndSumsReward() async throws {
         let database = try IronroadDatabase.inMemory()
-        let (ref, generated) = try Self.findSourceRef(for: .owner, templateID: .sessionsInWindow)
+        let (ref, generated) = try Self.findSourceRef(for: .owner, templateID: .sessionsSinceIssue)
         let target = generated.target
 
         _ = try await database.writer.write { db in
@@ -431,100 +515,104 @@ struct SQLiteClueScrollTests {
         #expect((scroll?["completed_at"] as Double?) == nil)
     }
 
-    @Test("Expiry is open at the end everywhere: exactly at expiry is inactive, uncompleted and unblocking (fixer pass L1)")
-    func expiryBoundaryIsOpenAtTheEndEverywhere() async throws {
-        let database = try IronroadDatabase.inMemory()
-        let issuedAt = Self.occurredAt
-        let expiresAt = issuedAt.addingTimeInterval(7 * 86_400)
-        // `sets_on_skill` needs only the incoming session's own facts, not a
-        // second query against `xp_award` — the cleanest template for
-        // isolating the expiry boundary itself from any other machinery.
-        let satisfyingSession = ClueScrollSession(
-            scoredSetCountBySkill: [.chest: 10], volumeBySkill: [:]
-        )
+    // MARK: - Migration
 
-        // Site 1 — read: a scroll exactly at its own `expiresAt` reads as
-        // perished, never active, "now" being that same instant.
-        try await Self.insertRawScroll(
-            database, id: 101, sourceRef: "boundary", template: .sessionsInWindow, target: 3,
-            issuedAt: issuedAt, expiresAt: expiresAt
-        )
-        let clueScrolls = SQLiteClueScrollStore(database: database)
-        let atExpiry = try await clueScrolls.quests(at: expiresAt, for: .owner)
-        #expect(atExpiry.active.isEmpty)
-        #expect(atExpiry.perished.map(\.id) == ["101"])
+    @Test("Legacy scrolls survive from both the original schema and the already-merged W1 schema",
+          arguments: ["v22-journey-gather", "v33-workout-xp-policy"])
+    func legacyRowsSurviveTheMigration(baseline: String) throws {
+        let queue = try DatabaseQueue()
+        let migrator = IronroadDatabase.migrator
+        try migrator.migrate(queue, upTo: baseline)
 
-        // Site 2 — cap: that same scroll, exactly at its own expiry, does
-        // not count against `maximumActiveScrolls` — a fresh `grant` at
-        // that exact instant still succeeds even though one row exists.
-        let granted = try await database.writer.write { db in
-            try SQLiteClueScrollStore.grant(
-                db: db, user: .owner, at: expiresAt, source: .event, sourceRef: "boundary-cap"
+        let issuedAt = Self.occurredAt.addingTimeInterval(-30 * 86_400)
+        // Already in the past relative to `Self.occurredAt` under the old
+        // rule — this scroll had "perished" before the migration ever runs.
+        let pastExpiry = issuedAt.addingTimeInterval(7 * 86_400)
+        let paramsJSON = String(
+            decoding: try APIJSONCoding.encode(ClueScrollParameters(target: 3)), as: UTF8.self
+        )
+        let rewardJSON = String(
+            decoding: try APIJSONCoding.encode([
+                SessionDropItemPayload(itemID: FragmentSets.ironFrame.itemID.rawValue, quantity: 2)
+            ]),
+            as: UTF8.self
+        )
+        try queue.write { db in
+            try db.execute(
+                sql: """
+                    INSERT INTO clue_scroll (
+                        id, user_id, source, source_ref, template, params_json, condition_text,
+                        target, issued_at, expires_at, reward_json
+                    ) VALUES (99, 'owner', 'event', 'legacy:0', 'sessions_in_window', ?, 'Log 3 sittings before this scroll perishes',
+                              3, ?, ?, ?)
+                    """,
+                arguments: [paramsJSON, issuedAt.timeIntervalSince1970, pastExpiry.timeIntervalSince1970, rewardJSON]
             )
         }
-        #expect(granted != nil)
 
-        // Site 3 — judge: a satisfying workout landing exactly at expiry
-        // never completes the scroll; one landing a moment earlier still
-        // does.
-        try await Self.insertRawScroll(
-            database, id: 103, sourceRef: "judge-exact", template: .setsOnSkill, target: 10,
-            skill: .chest, issuedAt: issuedAt, expiresAt: expiresAt
-        )
-        // The reward write's `session_drop` row needs `workout_log`'s FK
-        // target to already exist, exactly as a real score commit would
-        // have provided it before reaching the judge step.
-        try await Self.insertWorkoutLogRow(database, workoutID: "w-exact", endedAt: expiresAt)
-        try await database.writer.write { db in
-            try judgeClueScrolls(
-                db: db, workoutID: "w-exact", occurredAt: expiresAt, session: satisfyingSession, for: .owner
-            )
-        }
-        let exactRow: Row? = try await database.writer.read { db in
-            try Row.fetchOne(db, sql: "SELECT completed_at FROM clue_scroll WHERE id = 103")
-        }
-        #expect((exactRow?["completed_at"] as Double?) == nil)
+        try migrator.migrate(queue)
 
-        try await Self.insertRawScroll(
-            database, id: 104, sourceRef: "judge-before", template: .setsOnSkill, target: 10,
-            skill: .chest, issuedAt: issuedAt, expiresAt: expiresAt
-        )
-        try await Self.insertWorkoutLogRow(
-            database, workoutID: "w-before", endedAt: expiresAt.addingTimeInterval(-1)
-        )
-        try await database.writer.write { db in
-            try judgeClueScrolls(
-                db: db, workoutID: "w-before", occurredAt: expiresAt.addingTimeInterval(-1),
-                session: satisfyingSession, for: .owner
+        let row = try queue.read { db in
+            try Row.fetchOne(db, sql: "SELECT template, completed_at FROM clue_scroll WHERE id = 99")
+        }
+        #expect(row?["template"] == "sessions_since_issue")
+        #expect((row?["completed_at"] as Double?) == nil)
+
+        let quests = try queue.read { db in
+            try readQuests(db: db, at: Self.occurredAt, for: .owner, rules: .default)
+        }
+        #expect(quests.active.map(\.id) == ["99"])
+        #expect(quests.active.first?.conditionText == "Log 3 sittings")
+    }
+
+    @Test("Migration preserves every earned scroll and completed reward across accounts, even above the new cap")
+    func migrationPreservesAllRowsAboveCap() throws {
+        let queue = try DatabaseQueue()
+        let migrator = IronroadDatabase.migrator
+        try migrator.migrate(queue, upTo: "v33-workout-xp-policy")
+        let params = String(decoding: try APIJSONCoding.encode(ClueScrollParameters(target: 3)), as: UTF8.self)
+        let reward = String(decoding: try APIJSONCoding.encode([
+            SessionDropItemPayload(itemID: FragmentSets.ironFrame.itemID.rawValue, quantity: 2)
+        ]), as: UTF8.self)
+        try queue.write { db in
+            for index in 0..<5 {
+                try db.execute(sql: """
+                    INSERT INTO clue_scroll (
+                        id, user_id, source, source_ref, template, params_json, condition_text,
+                        target, issued_at, expires_at, completed_at, completed_workout_id,
+                        reward_json, roll, chance
+                    ) VALUES (?, ?, 'session', ?, 'sessions_in_window', ?, 'recorded condition',
+                              3, 0, 604800, ?, ?, ?, 0.02, 0.1)
+                    """, arguments: [
+                        100 + index, index == 4 ? "other" : "owner", "legacy-\(index)", params,
+                        index == 3 ? 100.0 : nil, index == 3 ? "completed-workout" : nil, reward
+                    ])
+            }
+        }
+        let before = try queue.read { try Row.fetchAll($0, sql: "SELECT * FROM clue_scroll ORDER BY id") }
+        try migrator.migrate(queue)
+        let after = try queue.read { try Row.fetchAll($0, sql: "SELECT * FROM clue_scroll ORDER BY id") }
+        #expect(after.count == before.count)
+        for (old, new) in zip(before, after) {
+            for column in old.columnNames where column != "expires_at" && column != "template" {
+                #expect(new[column] as DatabaseValue == old[column] as DatabaseValue, "Changed \(column)")
+            }
+            #expect(new["template"] == "sessions_since_issue")
+        }
+        try queue.write { db in
+            let owner = try readQuests(db: db, at: Self.occurredAt, for: .owner, rules: .default)
+            #expect(owner.active.map(\.id).sorted() == ["100", "101", "102"])
+            #expect(owner.completed.map(\.id) == ["103"])
+            let other = try readQuests(db: db, at: Self.occurredAt, for: UserID("other"), rules: .default)
+            #expect(other.active.map(\.id) == ["104"])
+            let next = try SQLiteClueScrollStore.grant(
+                db: db, user: .owner, at: Self.occurredAt, source: .event, sourceRef: "new"
             )
+            #expect(next == nil)
         }
-        let beforeRow: Row? = try await database.writer.read { db in
-            try Row.fetchOne(db, sql: "SELECT completed_at FROM clue_scroll WHERE id = 104")
-        }
-        #expect((beforeRow?["completed_at"] as Double?) != nil)
     }
 
     // MARK: - Read
-
-    @Test("Perished scrolls are uncompleted and past expiry, and never show as active")
-    func perishedProjection() async throws {
-        let database = try IronroadDatabase.inMemory()
-        let now = Self.occurredAt
-        try await Self.insertRawScroll(
-            database, id: 1, sourceRef: "old", template: .sessionsInWindow, target: 3,
-            issuedAt: now.addingTimeInterval(-10 * 86_400), expiresAt: now.addingTimeInterval(-3 * 86_400)
-        )
-        try await Self.insertRawScroll(
-            database, id: 2, sourceRef: "fresh", template: .sessionsInWindow, target: 3,
-            issuedAt: now, expiresAt: now.addingTimeInterval(7 * 86_400)
-        )
-
-        let clueScrolls = SQLiteClueScrollStore(database: database)
-        let quests = try await clueScrolls.quests(at: now, for: .owner)
-        #expect(quests.perished.map(\.id) == ["1"])
-        #expect(quests.active.map(\.id) == ["2"])
-        #expect(quests.completed.isEmpty)
-    }
 
     @Test("Progress for sets_on_skill, volume_on_skill and untrained_skills reads the best session in the window")
     func progressPerTemplate() async throws {
@@ -533,16 +621,16 @@ struct SQLiteClueScrollTests {
 
         try await Self.insertRawScroll(
             database, id: 1, sourceRef: "s1", template: .setsOnSkill, target: 10,
-            skill: .chest, issuedAt: issuedAt, expiresAt: issuedAt.addingTimeInterval(7 * 86_400)
+            skill: .chest, issuedAt: issuedAt
         )
         try await Self.insertRawScroll(
             database, id: 2, sourceRef: "s2", template: .volumeOnSkill, target: 1_000,
-            skill: .back, issuedAt: issuedAt, expiresAt: issuedAt.addingTimeInterval(7 * 86_400)
+            skill: .back, issuedAt: issuedAt
         )
         try await Self.insertRawScroll(
             database, id: 3, sourceRef: "s3", template: .untrainedSkills, target: 2,
             params: ClueScrollParameters(skills: [.quads, .glutes], target: 2, windowDays: 30),
-            issuedAt: issuedAt, expiresAt: issuedAt.addingTimeInterval(7 * 86_400)
+            issuedAt: issuedAt
         )
 
         // A session inside the window: 6 scored chest sets, 500kg back
@@ -659,8 +747,7 @@ struct SQLiteClueScrollTests {
         target: Int,
         skill: Skill? = nil,
         params: ClueScrollParameters? = nil,
-        issuedAt: Date,
-        expiresAt: Date
+        issuedAt: Date
     ) async throws {
         let resolvedParams = params ?? ClueScrollParameters(skill: skill, target: target)
         let paramsJSON = String(decoding: try APIJSONCoding.encode(resolvedParams), as: UTF8.self)
@@ -675,12 +762,12 @@ struct SQLiteClueScrollTests {
                 sql: """
                     INSERT INTO clue_scroll (
                         id, user_id, source, source_ref, template, params_json, condition_text,
-                        skill, target, issued_at, expires_at, reward_json
-                    ) VALUES (?, 'owner', 'event', ?, ?, ?, 'test condition', ?, ?, ?, ?, ?)
+                        skill, target, issued_at, reward_json
+                    ) VALUES (?, 'owner', 'event', ?, ?, ?, 'test condition', ?, ?, ?, ?)
                     """,
                 arguments: [
                     id, sourceRef, template.rawValue, paramsJSON, skill?.rawValue, target,
-                    issuedAt.timeIntervalSince1970, expiresAt.timeIntervalSince1970, rewardJSON
+                    issuedAt.timeIntervalSince1970, rewardJSON
                 ]
             )
         }

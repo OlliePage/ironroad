@@ -132,6 +132,10 @@ public protocol ReconciliationStore: Sendable {
     /// pass after a failure) writes nothing new for it.
     func record(_ revisions: [WorkoutRevision], observedAt: Date, for user: UserID) async throws
 
+    /// Durable edits/deletions not yet committed by the causal writer. The
+    /// feed cursor may advance independently because these intents survive.
+    func pendingApplications(limit: Int, for user: UserID) async throws -> [PendingWorkoutRevision]
+
     /// Persists how far a completed pass read. Never called after a pass
     /// that ended on a Hevy error.
     func advanceCursor(to since: Date, lastPassAt: Date, for user: UserID) async throws
@@ -140,6 +144,23 @@ public protocol ReconciliationStore: Sendable {
     /// `ReconciliationConstants.maximumRevisionsListed`, each row joined
     /// with the workout's title and standing XP where they exist.
     func list(for user: UserID) async throws -> ReconciliationPayload
+}
+
+public struct PendingWorkoutRevision: Sendable, Equatable {
+    public let revisionID: Int64
+    public let workoutID: String
+    public let kind: WorkoutRevisionKind
+    public var causeKey: String { "hevy-revision:\(revisionID)" }
+
+    public init(revisionID: Int64, workoutID: String, kind: WorkoutRevisionKind) {
+        self.revisionID = revisionID
+        self.workoutID = workoutID
+        self.kind = kind
+    }
+}
+
+public extension ReconciliationStore {
+    func pendingApplications(limit: Int, for user: UserID) async throws -> [PendingWorkoutRevision] { [] }
 }
 
 /// A user's reconciliation progress. `since` is the next pass's starting
@@ -306,6 +327,7 @@ public enum ReconciliationPass {
 /// same reason: nothing behind `ReconciliationStore` is written or read for
 /// more than one user per call.
 public struct WorkoutReconciliationService: Service {
+    public typealias ApplyRevision = @Sendable (PendingWorkoutRevision, Date) async throws -> Void
     public typealias FetchEvents = @Sendable (
         _ since: Date,
         _ page: Int,
@@ -317,6 +339,7 @@ public struct WorkoutReconciliationService: Service {
     private let store: any ReconciliationStore
     private let user: UserID
     private let fetchEvents: FetchEvents
+    private let applyRevision: ApplyRevision?
     private let interval: Duration
     private let constants: ReconciliationConstants
     private let now: Clock
@@ -327,6 +350,7 @@ public struct WorkoutReconciliationService: Service {
         store: any ReconciliationStore,
         user: UserID,
         fetchEvents: @escaping FetchEvents,
+        applyRevision: ApplyRevision? = nil,
         interval: Duration,
         constants: ReconciliationConstants = .default,
         now: @escaping @Sendable () -> Date = Date.init,
@@ -336,6 +360,7 @@ public struct WorkoutReconciliationService: Service {
             store: store,
             user: user,
             fetchEvents: fetchEvents,
+            applyRevision: applyRevision,
             interval: interval,
             constants: constants,
             now: now,
@@ -351,6 +376,7 @@ public struct WorkoutReconciliationService: Service {
         store: any ReconciliationStore,
         user: UserID,
         fetchEvents: @escaping FetchEvents,
+        applyRevision: ApplyRevision? = nil,
         interval: Duration,
         constants: ReconciliationConstants = .default,
         now: @escaping Clock,
@@ -361,6 +387,7 @@ public struct WorkoutReconciliationService: Service {
         self.store = store
         self.user = user
         self.fetchEvents = fetchEvents
+        self.applyRevision = applyRevision
         self.interval = interval
         self.constants = constants
         self.now = now
@@ -386,8 +413,11 @@ public struct WorkoutReconciliationService: Service {
         }
     }
 
-    private func runOnePass() async {
+    func runOnePass() async {
         let instant = now()
+        // Previously recorded work is retried even when this feed request
+        // fails or its cursor has moved past the original source event.
+        let attempted = await applyPending(at: instant, excluding: [])
 
         let cursor: ReconciliationCursor?
         do {
@@ -456,6 +486,7 @@ public struct WorkoutReconciliationService: Service {
             if !revisions.isEmpty {
                 try await store.record(revisions, observedAt: instant, for: user)
             }
+            _ = await applyPending(at: instant, excluding: attempted)
 
             if exhausted {
                 // Ordering-independent: the feed's own order is never
@@ -503,5 +534,31 @@ public struct WorkoutReconciliationService: Service {
                 "error": .string(String(describing: error))
             ])
         }
+    }
+
+    private func applyPending(at instant: Date, excluding: Set<Int64>) async -> Set<Int64> {
+        guard let applyRevision else { return excluding }
+        var attempted = excluding
+        do {
+            let revisions = try await store.pendingApplications(limit: constants.maximumRevisionsListed, for: user)
+            for revision in revisions where !attempted.contains(revision.revisionID) {
+                guard !Task.isCancelled else { return attempted }
+                attempted.insert(revision.revisionID)
+                do {
+                    try await applyRevision(revision, instant)
+                } catch is CancellationError {
+                    return attempted
+                } catch {
+                    logger.warning("Recorded workout revision remains pending", metadata: [
+                        "workoutID": .string(revision.workoutID),
+                        "revisionID": .stringConvertible(revision.revisionID),
+                        "error": .string(String(describing: error))
+                    ])
+                }
+            }
+        } catch {
+            logger.error("Could not read pending workout revisions", metadata: ["error": .string(String(describing: error))])
+        }
+        return attempted
     }
 }

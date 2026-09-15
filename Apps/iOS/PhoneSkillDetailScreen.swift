@@ -12,18 +12,21 @@ struct PhoneSkillDetailScreen: View {
     @ObservedObject var skillGridViewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     let xpFinalizationRevision: Int
+    private let refreshSkills: @MainActor () async -> Void
     @StateObject private var ledgerModel: PhoneSkillLedgerViewModel
 
     init(
         snapshot: SkillSnapshot,
         skillGridViewModel: SkillGridViewModel,
         settings: ConnectionSettings,
-        xpFinalizationRevision: Int = 0
+        xpFinalizationRevision: Int = 0,
+        refreshSkills: (@MainActor () async -> Void)? = nil
     ) {
         initialSnapshot = snapshot
         self.skillGridViewModel = skillGridViewModel
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
+        self.refreshSkills = refreshSkills ?? { await skillGridViewModel.refresh() }
         _ledgerModel = StateObject(
             wrappedValue: PhoneSkillLedgerViewModel(
                 skill: snapshot.skill,
@@ -34,14 +37,13 @@ struct PhoneSkillDetailScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 VStack(spacing: 12) {
                     hero
-                    levelProgress
-                    activeEffects
                     xpLedger
+                    if !(ledgerModel.payload?.activeEffects.isEmpty ?? true) { activeEffects }
                 }
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 14)
@@ -49,7 +51,7 @@ struct PhoneSkillDetailScreen: View {
             }
             .scrollIndicators(.hidden)
             .refreshable {
-                await skillGridViewModel.refresh()
+                await refreshSkills()
                 await ledgerModel.refresh()
             }
         }
@@ -78,9 +80,9 @@ struct PhoneSkillDetailScreen: View {
     private var hero: some View {
         HStack(spacing: 16) {
             SkillIcon(skill: snapshot.skill)
-                .frame(width: 112, height: 112)
-                .padding(8)
-                .frame(width: 132, height: 132)
+                .frame(width: 44, height: 44)
+                .padding(6)
+                .frame(width: 56, height: 56)
                 .skillTileSurface(
                     colour: IronroadStyle.skillStone,
                     seed: snapshot.skill.designSeed &+ 2_100,
@@ -136,81 +138,6 @@ struct PhoneSkillDetailScreen: View {
         )
     }
 
-    private var levelProgress: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(snapshot.isAtMaximumLevel ? "MAX LEVEL" : "LEVEL PROGRESS")
-                    .font(IronroadStyle.gameFont(size: 17))
-                    .foregroundStyle(
-                        snapshot.isAtMaximumLevel
-                            ? IronroadStyle.levelUp
-                            : IronroadStyle.cream
-                    )
-
-                Spacer()
-
-                Text(progressLabel)
-                    .font(.system(size: 12, weight: .bold, design: .monospaced))
-                    .foregroundStyle(IronroadStyle.muted)
-            }
-
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Rectangle()
-                        .fill(IronroadStyle.inset)
-                    Rectangle()
-                        .fill(
-                            snapshot.isAtMaximumLevel
-                                ? IronroadStyle.levelUp
-                                : IronroadStyle.phoneProgress
-                        )
-                        .frame(width: proxy.size.width * clampedProgress)
-                }
-                .overlay {
-                    Rectangle()
-                        .stroke(IronroadStyle.phoneBevelDark, lineWidth: 1)
-                }
-            }
-            .frame(height: 10)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Level progress")
-            .accessibilityValue(progressAccessibilityValue)
-
-            if snapshot.isAtMaximumLevel {
-                Text("LEVEL 99 REACHED — XP CAN STILL ACCUMULATE IN THE LEDGER")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(IronroadStyle.muted)
-            } else {
-                HStack(spacing: 8) {
-                    PhoneSkillXPFact(
-                        label: "TOTAL XP",
-                        value: PhoneSkillXPFormat.text(snapshot.totalXP)
-                    )
-                    PhoneSkillXPFact(
-                        label: "NEXT LEVEL",
-                        value: PhoneSkillXPFormat.text(nextLevelXP)
-                    )
-                    PhoneSkillXPFact(
-                        label: "REMAINING",
-                        value: snapshot.xpToNextLevel.map {
-                            PhoneSkillXPFormat.text($0)
-                        } ?? "—"
-                    )
-                }
-            }
-        }
-        .padding(14)
-        .stoneSurface(
-            IronroadStyle.phoneWell,
-            border: IronroadStyle.phoneBronze,
-            cornerRadius: 4,
-            seed: snapshot.skill.designSeed &+ 2_200
-        )
-        .accessibilityIdentifier(
-            "phone.skill.\(snapshot.skill.rawValue).progress"
-        )
-    }
-
     private var activeEffects: some View {
         PhoneSkillActiveEffectsPanel(
             skill: snapshot.skill,
@@ -229,114 +156,10 @@ struct PhoneSkillDetailScreen: View {
     }
 
     private var xpLedger: some View {
-        NavigationLink {
-            PhoneSkillXPLedgerScreen(
-                snapshot: snapshot,
-                settings: settings,
-                viewModel: ledgerModel
-            )
-            .phoneShellNavigationDepth(
-                PhoneShellNavigationDepth.secondPush
-            )
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("XP LEDGER")
-                        .font(IronroadStyle.gameFont(size: 18))
-                        .foregroundStyle(IronroadStyle.cream)
-
-                    Spacer(minLength: 8)
-
-                    Text(ledgerActionLabel)
-                        .font(.system(size: 9, weight: .heavy))
-                        .tracking(0.55)
-                        .foregroundStyle(IronroadStyle.header)
-
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundStyle(IronroadStyle.figure)
-                        .accessibilityHidden(true)
-                }
-                .padding(.bottom, 10)
-
-                PhoneSkillLedgerRow(
-                    title: "Earned XP",
-                    explanation: "Scored from completed training",
-                    value: snapshot.earnedXP,
-                    colour: IronroadStyle.progress
-                )
-
-                Divider().overlay(IronroadStyle.phoneBronze.opacity(0.55))
-
-                PhoneSkillLedgerRow(
-                    title: "Granted XP",
-                    explanation: "Lamps, bonuses and explicit awards",
-                    value: snapshot.grantedXP,
-                    colour: IronroadStyle.levelUp
-                )
-
-                Divider().overlay(IronroadStyle.phoneBronze.opacity(0.55))
-
-                PhoneSkillLedgerRow(
-                    title: "Total XP",
-                    explanation: "The complete append-only balance",
-                    value: snapshot.totalXP,
-                    colour: IronroadStyle.figure,
-                    emphasised: true
-                )
-            }
-            .padding(14)
-            .stoneSurface(
-                IronroadStyle.phoneRail,
-                border: IronroadStyle.phoneBronze,
-                cornerRadius: 4,
-                seed: snapshot.skill.designSeed &+ 2_300
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName) XP ledger")
-        .accessibilityValue(
-            "\(PhoneSkillXPFormat.text(snapshot.earnedXP)) earned XP, "
-                + "\(PhoneSkillXPFormat.text(snapshot.grantedXP)) granted XP, "
-                + "\(PhoneSkillXPFormat.text(snapshot.totalXP)) total XP"
-        )
-        .accessibilityHint("Opens individual XP history for \(snapshot.skill.displayName)")
-        .accessibilityIdentifier(
-            "phone.skill.\(snapshot.skill.rawValue).xp-ledger"
-        )
+        PhoneSkillXPLedgerScreen(snapshot: snapshot, settings: settings, viewModel: ledgerModel)
+            .ledgerContent
     }
 
-    private var ledgerActionLabel: String {
-        guard let payload = ledgerModel.payload else {
-            return ledgerModel.isLoading ? "LOADING" : "VIEW HISTORY"
-        }
-        let count = payload.entries.count
-        return "\(count) \(count == 1 ? "ENTRY" : "ENTRIES")"
-    }
-
-    private var clampedProgress: Double {
-        snapshot.isAtMaximumLevel ? 1 : min(max(snapshot.progress, 0), 1)
-    }
-
-    private var progressLabel: String {
-        snapshot.isAtMaximumLevel
-            ? "COMPLETE"
-            : clampedProgress.formatted(.percent.precision(.fractionLength(0)))
-    }
-
-    private var progressAccessibilityValue: String {
-        snapshot.isAtMaximumLevel
-            ? "Maximum level reached"
-            : "\(progressLabel) to level \(snapshot.level + 1)"
-    }
-
-    private var nextLevelXP: Int {
-        LevelCurve.xp(
-            forLevel: min(snapshot.level + 1, LevelCurve.maximumLevel)
-        )
-    }
 }
 
 @MainActor
@@ -369,7 +192,7 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
         }
 
         guard let configuration = settings.configuration else {
-            errorMessage = SkillsAPIError.notConfigured.errorDescription
+            errorMessage = "Your training history isn't available yet. Check Settings."
             isLoading = false
             return
         }
@@ -391,8 +214,7 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
             errorMessage = nil
         } catch {
             guard generation == refreshGeneration else { return }
-            errorMessage = (error as? SkillsAPIError)?.errorDescription
-                ?? error.localizedDescription
+            errorMessage = "Training history couldn't be updated. Try again shortly."
         }
 
         if generation == refreshGeneration {
@@ -586,7 +408,7 @@ private struct PhoneSkillXPLedgerScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -620,7 +442,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                     .font(IronroadStyle.gameFont(size: 22))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
-                Text("APPEND-ONLY XP HISTORY")
+                Text("TRAINING HISTORY")
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.header)
@@ -652,10 +474,10 @@ private struct PhoneSkillXPLedgerScreen: View {
     }
 
     @ViewBuilder
-    private var ledgerContent: some View {
+    fileprivate var ledgerContent: some View {
         if viewModel.isLoading, viewModel.payload == nil {
             PhoneSkillLedgerMessagePanel(
-                title: "READING THE LEDGER...",
+                title: "LOADING TRAINING...",
                 message: "Loading each saved \(snapshot.skill.displayName) XP contribution.",
                 isLoading: true,
                 seed: snapshot.skill.designSeed &+ 2_610
@@ -663,7 +485,7 @@ private struct PhoneSkillXPLedgerScreen: View {
         } else if let payload = viewModel.payload {
             if let errorMessage = viewModel.errorMessage {
                 PhoneSkillLedgerMessagePanel(
-                    title: "SHOWING LAST LOADED LEDGER",
+                    title: "SAVED TRAINING",
                     message: errorMessage,
                     colour: IronroadStyle.lagging,
                     seed: snapshot.skill.designSeed &+ 2_611,
@@ -681,7 +503,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                 )
             } else {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("RECENT XP ENTRIES")
+                    Text("TRAINING HISTORY")
                         .font(IronroadStyle.gameFont(size: 18))
                         .foregroundStyle(IronroadStyle.figure)
                     Spacer()
@@ -705,7 +527,7 @@ private struct PhoneSkillXPLedgerScreen: View {
                                 sourceConfigurationVersion: sourceConfigurationVersion
                             )
                             .phoneShellNavigationDepth(
-                                PhoneShellNavigationDepth.thirdPush
+                                PhoneShellNavigationDepth.secondPush
                             )
                         } label: {
                             PhoneSkillLedgerEntryRow(
@@ -734,7 +556,7 @@ private struct PhoneSkillXPLedgerScreen: View {
             }
         } else if let errorMessage = viewModel.errorMessage {
             PhoneSkillLedgerMessagePanel(
-                title: "LEDGER UNAVAILABLE",
+                title: "HISTORY UNAVAILABLE",
                 message: errorMessage,
                 colour: IronroadStyle.lagging,
                 seed: snapshot.skill.designSeed &+ 2_614,
@@ -949,7 +771,7 @@ private struct PhoneSkillSetLedgerScreen: View {
 
     var body: some View {
         ZStack {
-            IronroadStyle.background.ignoresSafeArea()
+            PhoneDestinationBackground()
 
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -1764,7 +1586,7 @@ private enum PhoneSkillXPFormat {
                     )
                 }
             }
-            .background(IronroadStyle.background.ignoresSafeArea())
+            .background(PhoneDestinationBackground())
             .preferredColorScheme(.dark)
         }
     }

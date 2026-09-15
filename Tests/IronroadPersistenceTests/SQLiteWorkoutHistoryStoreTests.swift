@@ -117,7 +117,8 @@ struct SQLiteWorkoutHistoryStoreTests {
             multiplier: .init(numerator: 1, denominator: 1),
             formulaVersion: 1,
             baseXP: 133,
-            awardedXP: 133
+            awardedXP: 133,
+            finalizationPolicy: .energyEvidence
         )
         let expected = WorkoutDetailPayload(
             id: workout.id,

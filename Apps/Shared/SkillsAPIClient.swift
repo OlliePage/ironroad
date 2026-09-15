@@ -43,21 +43,23 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
 }
 
 struct SkillsAPIClient: Sendable {
+    typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
     private let baseURL: URL
     private let readKey: String
     private let appWriteKey: String?
-    private let session: URLSession
+    private let transport: Transport
 
     init(
         baseURL: URL,
         readKey: String,
         appWriteKey: String? = nil,
-        session: URLSession = .shared
+        session: URLSession = .shared,
+        transport: Transport? = nil
     ) {
         self.baseURL = baseURL
         self.readKey = readKey
         self.appWriteKey = appWriteKey
-        self.session = session
+        self.transport = transport ?? { try await session.data(for: $0) }
     }
 
     func skills() async throws -> SkillsPayload {
@@ -74,6 +76,10 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    func workoutSync() async throws -> WorkoutSyncPayload {
+        try await get(baseURL.appendingPathComponent("sync"), as: WorkoutSyncPayload.self)
+    }
+
     func workout(id: String) async throws -> WorkoutDetailPayload {
         try await get(
             baseURL
@@ -81,6 +87,23 @@ struct SkillsAPIClient: Sendable {
                 .appendingPathComponent(id),
             as: WorkoutDetailPayload.self
         )
+    }
+
+    func removeWorkout(id: String) async throws {
+        guard let appWriteKey, !appWriteKey.isEmpty else { throw SkillsAPIError.writeNotConfigured }
+        var request = URLRequest(url: baseURL.appendingPathComponent("workouts").appendingPathComponent(id))
+        request.httpMethod = "DELETE"
+        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 20
+        let response: URLResponse
+        do { (_, response) = try await transport(request) }
+        catch { throw SkillsAPIError.transport }
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        switch http.statusCode {
+        case 204: return
+        case 401, 403: throw SkillsAPIError.unauthorised
+        default: throw SkillsAPIError.server(status: http.statusCode)
+        }
     }
 
     func ledger(for skill: Skill) async throws -> SkillLedgerPayload {
@@ -149,6 +172,18 @@ struct SkillsAPIClient: Sendable {
         try await sendAPI(readRequest(path: ["fights", "records"]), as: CompendiumPayload.self)
     }
 
+    func watchCharacter() async throws -> WatchCharacterPayload {
+        try await sendAPI(readRequest(path: ["watch", "character"]), as: WatchCharacterPayload.self)
+    }
+
+    func watchJourney() async throws -> JourneyStatePayload {
+        try await sendAPI(readRequest(path: ["journey"]), as: JourneyStatePayload.self)
+    }
+
+    func watchQuests() async throws -> QuestsPayload {
+        try await sendAPI(readRequest(path: ["quests"]), as: QuestsPayload.self)
+    }
+
     func bag() async throws -> BagPayload {
         try await sendAPI(readRequest(path: ["bag"]), as: BagPayload.self)
     }
@@ -204,7 +239,7 @@ struct SkillsAPIClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            (data, response) = try await transport(request)
         } catch {
             throw SkillsAPIError.transport
         }
@@ -283,6 +318,27 @@ struct SkillsAPIClient: Sendable {
         return try outcome.validated()
     }
 
+    /// `POST /awards/derived`: one on-device award, sent with the exact
+    /// bytes the phone queued. A retry after a lost response is therefore
+    /// the same request and answers `"duplicate": true`, never a second
+    /// session; the route's `409` means the id already exists with a
+    /// different body and surfaces here as `.conflict`.
+    func submitDerivedAward(body: Data) async throws -> DerivedAwardReceiptPayload {
+        guard let appWriteKey,
+              !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw SkillsAPIError.writeNotConfigured }
+        var request = URLRequest(
+            url: baseURL.appendingPathComponent("awards").appendingPathComponent("derived")
+        )
+        request.httpMethod = "POST"
+        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 15
+        request.httpBody = body
+        return try await sendAPI(request, as: DerivedAwardReceiptPayload.self)
+    }
+
     private func get<Value: Decodable & Sendable>(
         _ url: URL,
         as type: Value.Type
@@ -305,7 +361,7 @@ struct SkillsAPIClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            (data, response) = try await transport(request)
         } catch {
             // Transport errors can include request descriptions. Do not retain
             // arbitrary provider text beside credential-bearing requests.

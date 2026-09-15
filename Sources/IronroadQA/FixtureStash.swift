@@ -196,6 +196,30 @@ public struct FixtureStash: Sendable {
         return try FixtureCodec.decodeWorkout(data)
     }
 
+    /// The discovery source used by the QA composition. ID ordering is
+    /// deliberate: the production API promises no chronological page order.
+    public func workouts(page: Int, pageSize: Int) throws -> HevyPage<HevyWorkout> {
+        guard page > 0, (1...10).contains(pageSize) else {
+            throw HevyError.badRequest(status: 400, body: "Invalid fixture page")
+        }
+        guard FileManager.default.fileExists(atPath: workoutsDirectory.path) else {
+            return HevyPage(page: page, pageCount: 0, items: [])
+        }
+        let files = try FileManager.default.contentsOfDirectory(
+            at: workoutsDirectory, includingPropertiesForKeys: nil
+        ).filter { $0.pathExtension == FixtureCodec.fileExtension }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        let pageCount = files.count / pageSize + (files.count % pageSize == 0 ? 0 : 1)
+        guard page <= pageCount else {
+            return HevyPage(page: page, pageCount: pageCount, items: [])
+        }
+        let start = (page - 1) * pageSize
+        let items = try files[start..<min(start + pageSize, files.count)].map {
+            try FixtureCodec.decodeWorkout(Data(contentsOf: $0))
+        }
+        return HevyPage(page: page, pageCount: pageCount, items: items)
+    }
+
     /// Stashes the account's exercise-template library, replacing any
     /// library already stashed.
     @discardableResult

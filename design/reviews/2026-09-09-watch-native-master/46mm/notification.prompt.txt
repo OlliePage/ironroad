@@ -1,0 +1,11 @@
+Native capture, not an image generation.
+{
+  "screen": "notification",
+  "device": "CDFC6E49-EDF2-410D-8AFC-80202B0A48F9",
+  "size": "46mm",
+  "options": [],
+  "sha256": "976ce88a5784e115b11765a41b1990e8fd9cc6b25c6bc0a20b536440431e1ddf",
+  "method": "Unaltered simctl screenshot of native app with injected DEBUG read fixtures"
+}
+Launch: xcrun simctl launch CDFC6E49-EDF2-410D-8AFC-80202B0A48F9 uk.co.ollie.ironroad.watch --watch-master-proof notification
+Source: Apps/watchOS/WatchMasterProof.swift; shipping views and models.

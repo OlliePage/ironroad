@@ -1,0 +1,26 @@
+{
+  "phase": "complete",
+  "revision": "d7c41eb664a7485a28a02e00649336675c9527e5",
+  "source": "merged master",
+  "buildNumber": "1382",
+  "version": "0.1.0",
+  "startedAt": "2026-09-13T21:00:50.271868+00:00",
+  "updatedAt": "2026-09-13T21:02:37.564868+00:00",
+  "devices": {
+    "iOS": {
+      "state": "installed and verified",
+      "build": "1382",
+      "version": "0.1.0",
+      "notice": "update notice accepted by Apple"
+    },
+    "watchOS": {
+      "state": "installed and verified",
+      "build": "1382",
+      "version": "0.1.0",
+      "notice": "update notice accepted by Apple"
+    }
+  },
+  "receiptPath": ".git/ironroad-updates/runs/20260913T210050Z-7a7f475f/receipt.json",
+  "receiptSHA256": "a845ef11b31229102b9af9856dca3302c61bed1b88430692d4b036e64db9fb6e",
+  "localEvidencePathNote": "The .git/ prefix denotes the shared Git directory returned by git rev-parse --path-format=absolute --git-common-dir, not a linked worktree administration directory. The original absolute prefix was replaced on 2026-09-13; the original receipt hash and historical evidence are unchanged."
+}

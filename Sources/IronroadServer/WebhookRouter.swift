@@ -37,6 +37,7 @@ public enum WebhookRouter {
         equipment: (any EquipmentStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
+        bodyMass: (any BodyMassStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
         derivedAwardConstants: DerivedAwardConstants = .default,
         skillPets: (any SkillPetStore)? = nil,
@@ -54,6 +55,7 @@ public enum WebhookRouter {
         workoutEnergyXP: (any WorkoutEnergyXPStore)? = nil,
         workoutEnergyXPConstants: WorkoutEnergyXPConstants = .default,
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
+        kinetics: (any KineticsStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
         fights: (any FightStore)? = nil,
@@ -73,6 +75,7 @@ public enum WebhookRouter {
         // projection here is: a router built without it — every composition
         // before `it-quests` — serves the route as 503.
         clueScrolls: (any ClueScrollStore)? = nil,
+        randomEvents: (any RandomEventStore)? = nil,
         // `GET /health/report`. Optional for the same reason every other
         // read projection here is: a router built without it — every
         // composition before `pl-monitoring` — serves the route as 503.
@@ -87,6 +90,8 @@ public enum WebhookRouter {
         // trusts the store's own `reconciliationIntervalSeconds` exactly as
         // it always has. `ServerComposition` passes the real value.
         reconciliationConfigured: Bool = true,
+        workoutImport: (any WorkoutImportStore)? = nil,
+        workoutImportConfigured: Bool = false,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -142,14 +147,38 @@ public enum WebhookRouter {
             appWriteAPIKey: appWriteAPIKey,
             notificationWriteAPIKey: notificationWriteAPIKey
         )
+        router.get("/sync") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                let payload: WorkoutSyncPayload
+                if let workoutImport {
+                    payload = try await workoutImport.status(configured: workoutImportConfigured, for: user)
+                } else {
+                    payload = WorkoutSyncPayload(configured: false)
+                }
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(payload)
+                return Response(status: .ok, headers: [.contentType: "application/json"], body: .init(byteBuffer: buffer))
+            } catch {
+                logger.error("Could not read workout sync status")
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         router.get("/skills") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return Response(status: .unauthorized)
             }
 
             let totals: [SkillTotals]
+            let wallet: KineticsWallet?
             do {
-                totals = try await xpStore.totals(for: try currentUser.user(origin: .apiRequest))
+                let user = try currentUser.user(origin: .apiRequest)
+                totals = try await xpStore.totals(for: user)
+                wallet = try await kinetics?.wallet(for: user)
             } catch {
                 logger.error("Could not read skill totals", metadata: [
                     "error": .string(String(describing: error))
@@ -158,7 +187,7 @@ public enum WebhookRouter {
             }
 
             var buffer = ByteBuffer()
-            try buffer.writeJSONEncodable(SkillsPayload(totals: totals))
+            try buffer.writeJSONEncodable(SkillsPayload(totals: totals, kinetics: wallet))
             return Response(
                 status: .ok,
                 headers: [.contentType: "application/json"],
@@ -252,6 +281,26 @@ public enum WebhookRouter {
                 logger.error("Could not read workout history", metadata: [
                     "error": .string(String(describing: error))
                 ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        router.delete("/workouts/:workoutID") { request, context -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let workoutHistory else { return Response(status: .serviceUnavailable) }
+            guard let id = context.parameters.get("workoutID"), !id.isEmpty,
+                  id.utf8.count <= workoutHistoryConstants.maximumWorkoutIDLength else {
+                return Response(status: .badRequest)
+            }
+            do {
+                guard try await workoutHistory.removeWorkout(id: id, for: currentUser.user(origin: .apiRequest)) else {
+                    return Response(status: .notFound)
+                }
+                return Response(status: .noContent)
+            } catch {
+                logger.error("Could not remove workout", metadata: ["error": .string(String(describing: error))])
                 return Response(status: .serviceUnavailable)
             }
         }
@@ -451,14 +500,75 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func eventFailure(_ error: Error) -> Response {
+            switch error as? RandomEventStoreError {
+            case .notFound:
+                return apiError(.notFound, code: "event_not_found", message: "This visitor could not be found.")
+            case .invalidEvidence:
+                return apiError(.badRequest, code: "event_invalid_evidence", message: "This proof does not match the visit.")
+            case .conflict:
+                return apiError(.conflict, code: "event_claim_conflict", message: "This visit already has a different proof.")
+            default:
+                return apiError(.serviceUnavailable, code: "service_unavailable", message: "Visitors are temporarily unavailable.")
+            }
+        }
+        router.get("/events") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "The supplied credential is not authorised for this route.")
+            }
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            do {
+                return try apiJSONResponse(.ok, try await randomEvents.events(at: now(),
+                    for: try currentUser.user(origin: .apiRequest)))
+            } catch { return eventFailure(error) }
+        }
+        router.post("/events/capability") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: ["roadwardenHealth"])
+                let user = try currentUser.user(origin: .apiRequest)
+                let date = now()
+                try await randomEvents.setCapability(capability, at: date, for: user)
+                return try apiJSONResponse(.ok, try await randomEvents.events(at: date, for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
+            } catch { return eventFailure(error) }
+        }
+        router.post("/events/:eventID/complete") { request, context -> Response in
+            guard appWriteAPIKey != nil, let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "The supplied credential is not authorised for this route.")
+            }
+            guard let rawID = context.parameters.get("eventID"), let eventID = Int64(rawID), eventID > 0 else {
+                return apiError(.badRequest, code: "invalid_request", message: "The visitor ID is invalid.")
+            }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let proof = try decodeExactJSON(RandomEventCompletionRequest.self, from: data,
+                    keys: ["awardID", "startedAt", "endedAt", "formulaVersion", "satisfied"])
+                return try apiJSONResponse(.ok, try await randomEvents.complete(eventID: eventID,
+                    request: proof, at: now(), for: try currentUser.user(origin: .apiRequest)))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
+            } catch { return eventFailure(error) }
+        }
+
         @Sendable func clueScrollsUnavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
                 message: "Quests are temporarily unavailable.")
         }
 
-        // `it-quests`'s read side: every active, completed and perished
-        // clue scroll. Nothing here issues or judges a scroll — that
-        // happens inside the score commit; this only reads what it wrote.
+        // `it-quests`'s read side: every active and completed clue scroll.
+        // Nothing here issues or judges a scroll — that happens inside the
+        // score commit; this only reads what it wrote.
         router.get("/quests") { request, _ -> Response in
             guard appAuthenticator.verify(
                 scope: .read, header: request.headers[.authorization]
@@ -906,7 +1016,7 @@ public enum WebhookRouter {
                             limit: limit,
                             for: try currentUser.user(origin: .apiRequest)
                         )
-                    )
+                    ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1"
                 )
             } catch {
                 logger.error("Could not read unseen workout outcomes")
@@ -933,14 +1043,14 @@ public enum WebhookRouter {
                     message: "The outcome service is temporarily unavailable.")
             }
             do {
-                guard let outcome = try await workoutOutcomes.outcome(
-                    eventID: eventID,
-                    for: try currentUser.user(origin: .apiRequest)
-                ) else {
-                    return apiError(.notFound, code: "outcome_not_found",
-                        message: "The workout outcome was not found.")
+                let user = try currentUser.user(origin: .apiRequest)
+                if let outcome = try await workoutOutcomes.outcome(eventID: eventID, for: user) {
+                    return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
                 }
-                return try apiJSONResponse(.ok, outcome)
+                if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
+                    return try apiJSONResponse(.ok, correction)
+                }
+                return apiError(.notFound, code: "outcome_not_found", message: "The outcome was not found.")
             } catch {
                 logger.error("Could not read workout outcome", metadata: [
                     "eventID": .string(eventID)
@@ -978,15 +1088,15 @@ public enum WebhookRouter {
                     keys: ["schemaVersion"]
                 )
                 guard seen.schemaVersion == 1 else { throw StrictJSONError.invalid }
-                guard let outcome = try await workoutOutcomes.markSeen(
-                    eventID: eventID,
-                    at: now(),
-                    for: try currentUser.user(origin: .apiRequest)
-                ) else {
-                    return apiError(.notFound, code: "outcome_not_found",
-                        message: "The workout outcome was not found.")
+                let user = try currentUser.user(origin: .apiRequest)
+                let seenAt = now()
+                if let outcome = try await workoutOutcomes.markSeen(eventID: eventID, at: seenAt, for: user) {
+                    return try apiJSONResponse(.ok, outcome, kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1")
                 }
-                return try apiJSONResponse(.ok, outcome)
+                if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
+                    return try apiJSONResponse(.ok, correction)
+                }
+                return apiError(.notFound, code: "outcome_not_found", message: "The outcome was not found.")
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
                     message: "The request body exceeds 8 KiB.")
@@ -1215,6 +1325,24 @@ public enum WebhookRouter {
         @Sendable func levels(for user: UserID) async throws -> [Skill: Int] {
             let totals = try await xpStore.totals(for: user)
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
+        }
+
+        router.get("/watch/character") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Read authentication required.")
+            }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                let values = try await levels(for: user)
+                let maximum = CombatStatistics.project(levelsBySkill: values).hitPoints
+                let openFight = try await fights?.hasOpenFight(for: user)
+                return try apiJSONResponse(.ok, WatchCharacterPayload(
+                    currentHitPoints: openFight == false ? maximum : nil,
+                    maximumHitPoints: maximum,
+                    combatLevel: HeadlineNumbers.fitnessLevel(levelsBySkill: values), sampledAt: now()))
+            } catch {
+                return apiError(.serviceUnavailable, code: "service_unavailable", message: "Character state is unavailable.")
+            }
         }
 
         router.post("/fights") { request, _ -> Response in
@@ -1487,6 +1615,64 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func bodyMassUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                     message: "Body-mass readings are temporarily unavailable.")
+        }
+
+        router.get("/body-mass") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                                message: "The supplied credential is not authorised for this route.")
+            }
+            guard let bodyMass else { return bodyMassUnavailable() }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                return try await apiJSONResponse(.ok, bodyMass.state(at: now(), for: user))
+            } catch {
+                logger.error("Could not read body-mass state")
+                return bodyMassUnavailable()
+            }
+        }
+
+        router.post("/body-mass") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let bodyMass else { return bodyMassUnavailable() }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                                message: "The supplied credential is not authorised for this route.")
+            }
+            let receivedAt = now()
+            do {
+                let data = try await collectBodyMassBody(request)
+                let reading = try decodeExactJSON(BodyMassReadingRequest.self, from: data,
+                                                 keys: ["readingID", "kilograms", "measuredAt", "source"])
+                try BodyMassReadings.validate(reading, now: receivedAt)
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await bodyMass.record(reading, receivedAt: receivedAt, for: user) {
+                case .recorded(let receipt), .duplicate(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .conflict:
+                    return apiError(.conflict, code: "body_mass_conflict",
+                                    message: "This reading id was already recorded with a different body.")
+                }
+            } catch let reason as BodyMassValidationError {
+                if reason == .invalidServerTime { return bodyMassUnavailable() }
+                return apiError(.badRequest, code: "body_mass_invalid",
+                                message: "The reading does not match the body-mass contract.", reason: reason.rawValue)
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                                message: "The request body exceeds 2 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "body_mass_invalid",
+                                message: "The reading does not match the body-mass contract.", reason: "invalid_request")
+            } catch {
+                // Do not attach a request body or an arbitrary persistence
+                // error description: those may contain a private reading.
+                logger.error("Could not record body-mass reading")
+                return bodyMassUnavailable()
+            }
+        }
+
         // HealthKit XP for the four skills lifting never scores: the phone
         // computes it on-device (raw Health data never reaches here) and
         // submits the finished figure, idempotent on its own `awardID`.
@@ -1535,7 +1721,8 @@ public enum WebhookRouter {
                     )
                 }
                 switch try await derivedAwards.record(
-                    award, source: source, receivedAt: receivedAt, for: user
+                    award, source: source, receivedAt: receivedAt,
+                    scoringVersion: ScoringVersion.current.id, for: user
                 ) {
                 case .recorded(let totals):
                     return try apiJSONResponse(.ok, receipt(duplicate: false, totals: totals))
@@ -1782,6 +1969,15 @@ private func collectFightBody(_ request: Request) async throws -> Data {
     }
 }
 
+private func collectBodyMassBody(_ request: Request) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(upTo: BodyMass.maximumBodyBytes)
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
 private func collectDerivedAwardBody(
     _ request: Request,
     constants: DerivedAwardConstants
@@ -2012,12 +2208,15 @@ private func isCanonicalInstallationID(_ value: String) -> Bool {
 
 private func apiJSONResponse<Value: Encodable>(
     _ status: HTTPResponse.Status,
-    _ value: Value
+    _ value: Value,
+    kinetics: Bool = true
 ) throws -> Response {
-    Response(
+    let encoder = APIJSONCoding.makeEncoder()
+    encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = !kinetics
+    return Response(
         status: status,
         headers: [.contentType: "application/json"],
-        body: .init(byteBuffer: ByteBuffer(data: try APIJSONCoding.encode(value)))
+        body: .init(byteBuffer: ByteBuffer(data: try encoder.encode(value)))
     )
 }
 

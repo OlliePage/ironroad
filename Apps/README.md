@@ -1,16 +1,32 @@
 # iPhone and watch apps
 
+For day-to-day physical-device updates, use `make update` and check progress with
+`make update-status`. It installs the latest merged master on the existing iPhone
+and Watch apps without opening Xcode. Both Settings screens show the version and
+source commit. See the [app update guide](../docs/operations/app-updates.md) for
+device requirements, logs and the distinction from Fly deployment.
+
 `Ironroad.xcodeproj` contains two runnable SwiftUI targets:
 
 - `Ironroad` — the companion iPhone app. Its preview and reference simulator
   are configured for iPhone 17 Pro.
 - `IronroadWatch` — the single-target watchOS app embedded in the iPhone app.
 
+Both targets use the approved rich **Iron Road** app icon from 8 September
+2026. The [brand kit](../design/branding/index.html) contains the source,
+downloadable size variants and matching companion emblems; export details are
+in [SkillAssets.md](Shared/SkillAssets.md#app-icon).
+
 Open the project in Xcode 26 or later, choose either shared scheme, select a
-matching simulator and press Run. The iPhone shell uses an OSRS-style frame:
-Skills, Quests, Inventory and Worn Equipment sit across the upper rail; Home,
-Adventure Log and the live/settings control sit across the lower rail; carved
-pillars join them around every destination. Open Settings from that lower-right
+matching simulator and press Run. The iPhone shell uses the accepted tab
+panels: Skills, Quests, Inventory and Worn Equipment across the upper rail;
+Map, Home, Adventure Log and Settings across the lower rail. Each opens a
+translucent, full-height panel connected to its own tab, revealing over 450 ms
+from the appropriate edge. Tap the same tab or the close button to return to
+the journey. Skills and Inventory fill their panels; Map opens the parchment
+terrain chart with native zoom, pan, position and landmark inspection. See
+[`native tab overlays`](../docs/product/2026-09-08-native-tab-overlays.md).
+Open Settings from the lower-right
 control and enter the deployed server's HTTPS URL, `READ_API_KEY`, the
 iPhone-only `APP_WRITE_API_KEY`, and the scoped `NOTIFICATION_WRITE_API_KEY`.
 The logically distinct values are stored atomically in one device-only iPhone
@@ -28,7 +44,7 @@ the app.
 
 Both skill grids use the fifteen supplied illustrations from
 `design/SKILL LOGOS`. Their label-free transparent derivatives live in the
-shared `SkillAssets.xcassets` catalogue, so iPhone, Watch and workout XP
+shared `SkillIcons.xcassets` catalogue, so iPhone, Watch and workout XP
 attribution always use the same art. `scripts/extract-skill-logos.swift`
 rebuilds those assets deterministically without modifying the source designs;
 the exact source-to-skill map and provenance are in `Apps/Shared/SkillAssets.md`.
@@ -55,9 +71,9 @@ Zero-XP and unscored sets remain visible with the server's reason. Granted XP
 and pre-migration awards remain clearly identified aggregate rows with no false
 drill-down affordance.
 
-The Skills footer contains a live Adventurer card with Total Level and Fitness
-Level. Its avatar is rendered as a permanent base plus independent equipment
-and future pet layers, and opens the dedicated Worn Equipment tab. Inventory
+The Skills footer shows Total Level and links to Worn Equipment. Its fifteen
+cells fill the available height; larger accessibility text reflows and scrolls.
+The avatar and equipment presentations remain driven by the existing models. Inventory
 and Worn Equipment read `GET /equipment`; the first slot can hold the unique
 common Ironbound Barbell after it drops from a terminal scored workout.
 Equipping it through the iPhone-only write route fills the weapon socket and
@@ -149,7 +165,7 @@ After changing app structure or capabilities, regenerate and run both compile
 gates:
 
 ```sh
-xcodegen generate
+scripts/regenerate-project.sh
 xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \

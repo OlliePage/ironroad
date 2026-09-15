@@ -21,4 +21,3 @@ Small panel labels: "CHARACTER DETAIL", "AT MAP DISTANCE", "MATCHING ASSETS".
 
 Candidate B: the most physically naturalistic version of the same human and world. Same composition, same ordinary traveller identity/kit, same camera, same miniature avatar size. Use subtler rounded anatomical transitions, lifelike skin tone variation and roughness, convincing eyes/ears/fingers, fabric weave and seams, fine leather creases and brushed/worn metal surfaces. Not glamour photography and not an idealised statue. The silhouette and shadows must still read at the specified small map scale. World uses realistic stone grain and foliage structure under diffuse sunny daylight with enough broad value separation to navigate. More detailed and soft than A, but definitely a 3D-rendered game world.
 Text (verbatim): title "B / NATURALISTIC". Footer "IRONROAD — VISUAL TARGET, NOT A GAME CAPTURE".
-

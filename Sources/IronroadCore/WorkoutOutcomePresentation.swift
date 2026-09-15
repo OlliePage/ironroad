@@ -5,6 +5,7 @@ public enum WorkoutOutcomePresentationCategory: String, Codable, Sendable, Equat
     case levelUp
     case rewardReady
     case decayWarning
+    case correction
 }
 
 public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatable {
@@ -12,6 +13,7 @@ public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatab
     case levelUp = "IRONROAD_LEVEL_UP_V1"
     case rewardReady = "IRONROAD_REWARD_READY_V1"
     case decayWarning = "IRONROAD_DECAY_WARNING_V1"
+    case correction = "IRONROAD_CORRECTION_V1"
 }
 
 public enum WorkoutOutcomeActionIdentifier: String, Codable, Sendable, Equatable {
@@ -28,17 +30,24 @@ public enum WorkoutOutcomePresentationRouteToken: String, Codable, Sendable, Equ
 public enum WorkoutOutcomeIconToken: Sendable, Equatable, Hashable, Codable {
     case adventureLog
     case skill(Skill)
+    /// The derived Fitness (combat) level's own artwork.
+    case fitness
 
     public var rawValue: String {
         switch self {
         case .adventureLog: "adventureLog"
         case .skill(let skill): "skill.\(skill.rawValue)"
+        case .fitness: "fitness"
         }
     }
 
     public init(rawValue: String) throws {
         if rawValue == "adventureLog" {
             self = .adventureLog
+            return
+        }
+        if rawValue == "fitness" {
+            self = .fitness
             return
         }
         guard rawValue.hasPrefix("skill."),
@@ -113,7 +122,7 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
         case .levelUp:
             guard categoryIdentifier == .levelUp,
                   actionIdentifier == .viewLevels,
-                  case .skill = iconToken else {
+                  iconToken != .adventureLog else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         case .rewardReady:
@@ -124,6 +133,10 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
         case .decayWarning:
             guard categoryIdentifier == .decayWarning,
                   actionIdentifier == .viewSkill else {
+                throw WorkoutOutcomeContentError.inconsistentPresentation
+            }
+        case .correction:
+            guard categoryIdentifier == .correction, actionIdentifier == .viewLevels else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         }

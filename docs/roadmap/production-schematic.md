@@ -69,6 +69,7 @@ alone: every mark carries its glyph and word.
 | `merged` | On `master` with tests, but not yet deployed or not yet proven on a device. | 85 % |
 | `branch` | Built and verified on a branch that is not `master`. | 60 % |
 | `active` | Being worked in a session now; partial. The node names the session. | 40 % |
+| `paused` | Partial work is preserved on a named branch; no session currently owns it. The node records the checkpoint and next step. | 40 % |
 | `designed` | An approved design or plan exists; no code. | 15 % |
 | `open` | A known gap with no design. | 0 % |
 | `blocked` | Waiting on a named decision or external action. The node names the blocker. | 0 % |
@@ -78,6 +79,12 @@ Completion for an area is the weighted mean of its nodes' percentages, with size
 S = 1, M = 2, L = 3 as weights and `out` nodes excluded. It is a reading aid, not a
 promise: an area at 60 % with three `blocked` nodes is further from done than one at 50 %
 with none.
+
+An active node counts a deliverable, not an agent. Several nodes may share a branch
+or one coordinated workstream. A stopped session becomes `paused`, keeping its
+partial-work credit and branch; it is neither complete nor an unstarted design.
+Use `claim.py <node-id> --release paused --branch <name> --reason "checkpoint; next step"`.
+Manual device/setup tasks are `blocked` until their named operator action resumes.
 
 ## 4. The contract, and what enforces it
 

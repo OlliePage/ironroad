@@ -6,7 +6,7 @@ Image 2: design/concepts/character/2026-09-08-v-rising-c-sculpted-clarity.png
 Target device geometry: iPhone 17 Pro screen, 1206 x 2622 portrait pixels, width:height 201:437.
 Device reference, not an image input: https://www.apple.com/iphone-17-pro/specs/
 Navigation reference: Apps/iOS/PhoneRootScreen.swift; Apps/Shared/Orchestration/ShellDestination.swift
-Framing continuation of AD-013; no art style or contract approval.
+Framing continuation of AD-022; no art style or contract approval.
 
 Prompt: Use case: compositing.
 Asset type: high-fidelity portrait Ironroad app-screen visual proposal, not a presentation board.
@@ -19,4 +19,3 @@ HUMAN SCALE IS CRITICAL: exactly ONE full-body human protagonist stands naturall
 Invariants: preserve the app shell's pixel illustrations and typography; make only the centre world physically rendered 3D. This deliberate UI/world contrast is part of the requested framing. No new glossy modern UI, floating controls, joystick, quest labels, minimap, health bars or invented numbers. No vampire/gothic theme, castle, cathedral, skulls, horror fog, oversize armour, cape, heroic anatomy exaggeration, chibi proportions, flat sprite character or photographic person pasted onto a painting.
 Output: one clean full-bleed tall portrait screen mockup at iPhone 17 Pro ratio. This is a static AI-generated concept, not an actual game capture; do not add a disclaimer inside the screen.
 Candidate-specific material direction: Retain candidate C's slightly stronger anatomical planes and deliberate separation of shoulders, arms and legs, simplified coherent surface texture and crisp material highlights, with readable bolder terrain and prop masses. Still a realistically proportioned HUMAN 3D mesh, never low-poly facets, cartoon or painted sprite.
-

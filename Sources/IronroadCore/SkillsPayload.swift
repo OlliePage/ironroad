@@ -77,9 +77,11 @@ public struct SkillPayload: Codable, Sendable, Equatable {
 public struct SkillsPayload: Codable, Sendable, Equatable {
     public let skills: [SkillPayload]
     public let totalLevel: Int
+    public let kinetics: KineticsWallet?
 
-    public init(skills: [SkillPayload], totalLevel: Int) {
+    public init(skills: [SkillPayload], totalLevel: Int, kinetics: KineticsWallet? = nil) {
         self.skills = skills
         self.totalLevel = totalLevel
+        self.kinetics = kinetics
     }
 }

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironroad on Apple Watch</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0c0d0b; color: #eee4c8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1080px; margin: auto; padding: 32px 22px 52px; }
+  h1 { font-size: clamp(25px, 5vw, 38px); font-weight: 650; margin: 0 0 12px; color: #d8b977; }
+  p { max-width: 740px; line-height: 1.55; margin: 10px 0; }
+  .muted, figcaption { color: #b7ae98; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 25px 0 18px; }
+  button { font: inherit; min-height: 44px; padding: 9px 15px; border: 1px solid #716044; border-radius: 5px; background: #242018; color: #eee4c8; cursor: pointer; }
+  button[aria-selected="true"] { background: #514029; color: #ffdc85; border-color: #caa46a; }
+  button:focus-visible { outline: 3px solid #ffe294; outline-offset: 3px; }
+  h2 { font-size: 19px; color: #d8b977; margin: 0 0 10px; }
+  .screens { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 28px; padding: 25px 0 12px; }
+  figure { margin: 0; max-width: 100%; }
+  img { display: block; width: auto; height: auto; max-width: min(100%, 396px); border-radius: 6px; border: 1px solid #413b2d; }
+  figcaption { font-size: 13px; line-height: 1.45; max-width: 396px; margin-top: 10px; }
+  footer { border-top: 1px solid #413b2d; margin-top: 25px; padding-top: 14px; font-size: 13px; line-height: 1.5; color: #aaa18b; }
+  @media (max-width: 420px) { main { padding: 24px 14px; } .screens { gap: 22px; } }
+</style>
+<main>
+  <h1>Ironroad on Apple Watch</h1>
+  <p>The Watch brings together the seven iPhone tabs for training and progress: Home, Skills, Adventure Log, Quests, Inventory, Worn Equipment and Settings. Results and Energy extend the original slotted honeycomb as two additional destinations.</p>
+  <p class="muted">Native captures use a 40 mm Watch Simulator and a local test server. Separately labelled component renders show wider and larger-text layouts using controlled fixtures.</p>
+  <nav role="tablist" aria-label="Watch screen review"></nav>
+  <section id="panel" role="tabpanel" aria-live="polite" tabindex="0">
+    <h2 id="heading"></h2>
+    <p id="description" class="muted"></p>
+    <div id="screens" class="screens"></div>
+  </section>
+  <footer>These are unmodified screenshots and production-component exports. Configure Ironroad on iPhone; the Watch receives the connection automatically. Gear changes and game actions stay on iPhone. Simulator captures do not establish physical-device or APNs delivery proof.</footer>
+</main>
+<script>
+  const views = [
+    { id: 'dashboard', title: 'Honeycomb home', description: 'Seven shared tabs keep their original slots. Pan vertically to reach Results and Energy, or tap the fixed Centre control to return to Home.', images: [
+      ['dashboard.png', 'Actual 40 mm Watch · current nine-destination launcher, Home centred'],
+      ['dashboard-panned.png', 'Actual 40 mm Watch · native pan'],
+      ['dashboard-recentred.png', 'Actual 40 mm Watch · Centre returns Home to the middle'],
+      ['dashboard-relaunch.png', 'Actual relaunch · saved iPhone configuration retained with the companion shut down']
+    ]},
+    { id: 'progress', title: 'Home and Skills', description: 'Home summarises real progress and the latest workout. Skills opens the current levels and their recorded XP; Home also has a visible Refresh action.', images: [
+      ['home.png', 'Actual Home destination'],
+      ['stats.png', 'Actual Skills destination'],
+      ['skill-detail.png', 'Actual Chest detail · current level and XP']
+    ]},
+    { id: 'history', title: 'Adventure Log and Results', description: 'Adventure Log keeps source status and imported workout history. Results opens the stored workout and correction messages.', images: [
+      ['history.png', 'Actual Adventure Log'],
+      ['results-stored.png', 'Actual Results screen · stored workout remains available after reading']
+    ]},
+    { id: 'gear', title: 'Inventory and Worn Equipment', description: 'Both tabs read the same server-owned inventory. Empty states reflect a successful read; owned items show their art, equipped state and effects. Equipment changes stay on iPhone.', images: [
+      ['inventory.png', 'Actual Inventory · local server contents'],
+      ['equipment.png', 'Actual Worn Equipment · local server contents'],
+      ['equipment-components-small.png', 'Owned item detail · production component at 162 pt · synthetic ownership and dates']
+    ]},
+    { id: 'quests', title: 'Quests', description: 'Quests matches the iPhone’s current availability: mechanics are not live yet. It does not imply an active daily or weekly quest feed.', images: [
+      ['quests-entry.png', 'Actual Quests destination · locked for now'],
+      ['quests.png', 'Actual availability explanation']
+    ]},
+    { id: 'connection', title: 'Settings', description: 'Set up Ironroad on iPhone. The paired Watch receives the saved connection automatically, then reads workout progress directly. Watch settings show sync status and the native notification controls.', images: [
+      ['connection.png', 'Actual read-only iPhone connection status'],
+      ['connection-phone-away.png', 'Actual explanation · automatic setup and workouts available away from iPhone'],
+      ['settings.png', 'Actual Watch Settings · native alert controls']
+    ]},
+    { id: 'energy', title: 'Energy', description: 'The existing Energy snapshot remains available as a secondary destination. Its state and history are read-only on Watch.', images: [
+      ['energy.png', 'Actual Energy snapshot']
+    ]},
+    { id: 'detail', title: 'Workout detail', description: 'Workout titles use the full card width, with metadata and XP on separate rows. Home and Adventure Log both open the same detail and stored-result route.', images: [
+      ['workout-detail.png', 'Actual recorded workout · opened from Home'],
+      ['workout-detail-xp.png', 'Actual workout XP and attribution'],
+      ['workout-view-result.png', 'Actual stored View result action · opened the canonical skill messages']
+    ]},
+    { id: 'congratulations', title: 'Congratulations', description: 'Separate parchment cards show each raised skill’s final level and its own icon. Dismiss the result using the Watch’s native control.', images: [
+      ['congratulations.png', 'Actual canonical Chest level 16 and Back level 29 messages · server confirmed the result was read']
+    ]},
+    { id: 'sizing', title: 'Sizing', description: 'Production components at small and wider Watch widths. These controlled fixtures demonstrate layout, rather than the current local account’s contents.', images: [
+      ['components-small.png', 'Workout components · 162 pt width'],
+      ['components-wide.png', 'Workout components · 198 pt width'],
+      ['equipment-components-wide.png', 'Owned item component · 198 pt width · synthetic ownership and dates']
+    ]},
+    { id: 'large', title: 'Large text', description: 'At larger text sizes, all nine destinations flow vertically with complete labels. Equipment details retain full-width wrapping for the item name and effects.', images: [
+      ['dashboard-large-text.png', 'Nine destinations · 162 pt width · accessibility component render'],
+      ['components-large-text.png', 'Workout components · 162 pt width · accessibility component render'],
+      ['equipment-components-large-text.png', 'Owned item detail · 162 pt width · accessibility component render, synthetic ownership and dates']
+    ]}
+  ];
+  const nav = document.querySelector('nav');
+  for (const view of views) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.id = `tab-${view.id}`;
+    button.setAttribute('role', 'tab'); button.setAttribute('aria-controls', 'panel');
+    button.textContent = view.title;
+    button.addEventListener('click', () => show(view));
+    nav.append(button);
+  }
+  nav.addEventListener('keydown', event => {
+    const buttons = [...nav.children]; const index = buttons.indexOf(document.activeElement);
+    if (index < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
+      : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next].focus(); show(views[next]);
+  });
+  function show(view) {
+    for (const button of nav.children) {
+      const selected = button.id === `tab-${view.id}`;
+      button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
+    }
+    document.querySelector('#panel').setAttribute('aria-labelledby', `tab-${view.id}`);
+    document.querySelector('#heading').textContent = view.title;
+    document.querySelector('#description').textContent = view.description;
+    document.querySelector('#screens').replaceChildren(...view.images.map(([src, caption]) => {
+      const figure = document.createElement('figure');
+      const image = document.createElement('img'); image.src = src; image.alt = caption;
+      const label = document.createElement('figcaption'); label.textContent = caption;
+      figure.append(image, label); return figure;
+    }));
+  }
+  show(views[0]);
+</script>
+</html>

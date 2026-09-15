@@ -21,4 +21,3 @@ Small panel labels: "CHARACTER DETAIL", "AT MAP DISTANCE", "MATCHING ASSETS".
 
 Candidate A: a realistic human game mesh with artistically simplified MICRODETAIL, smooth human anatomical forms, convincing face, continuous physically based shading and clean material separation. Strong readable facial/shoulder/hand/leg forms instead of noise. Natural skin, modest linen texture, broad rough iron highlights and supple leather. Match the dimensional presence of V Rising's miniature controllable player without taking its theme or costume. This is the recommended balance between human realism and clarity when small. All environment props have equally believable but economical form and surface detail.
 Text (verbatim): title "A / GAME REALISM". Footer "IRONROAD — VISUAL TARGET, NOT A GAME CAPTURE".
-

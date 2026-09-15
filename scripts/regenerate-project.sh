@@ -31,7 +31,7 @@ pbx="Ironroad.xcodeproj/project.pbxproj"
 if [ "$folder" != "ironroad" ]; then
   # The generated id for the folder reference; both its definition and the
   # Packages group's child entry carry it.
-  # XcodeGen quotes the name when it contains a hyphen ("fitscape-fightgates").
+  # XcodeGen quotes the name when it contains a hyphen ("ironroad-fightgates").
   id=$(grep -E "/\* ${folder} \*/ = \{isa = PBXFileReference; lastKnownFileType = folder; name = \"?${folder}\"?; path = \.;" "$pbx" \
        | sed -E 's/^[[:space:]]*([0-9A-F]{24}) .*/\1/' | head -1 || true)
   if [ -n "$id" ]; then
@@ -59,7 +59,29 @@ PY
   fi
 fi
 
+# XcodeGen 2.46.0 derives this scheme's BuildableName from the target name,
+# but project.yml deliberately sets PRODUCT_NAME to Ironroad on both apps.
+# Xcode repairs IronroadWatch.app -> Ironroad.app when it opens the scheme,
+# leaving a dirty shared scheme after every generation. Xcode 26.6 also
+# serialises its false/default-only scheme as version 1.3 without empty
+# argument lists. Match that representation without removing real arguments
+# or non-default flags, so the IDE and reproducibility gate agree.
+watch_scheme="Ironroad.xcodeproj/xcshareddata/xcschemes/IronroadWatch.xcscheme"
+python3 - "$watch_scheme" <<'PY'
+import re, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+text = text.replace('BuildableName = "IronroadWatch.app"', 'BuildableName = "Ironroad.app"')
+text = re.sub(r'\n      (?:runPostActionsOnFailure|onlyGenerateCoverageForSpecifiedTargets) = "NO">', '>', text)
+text = text.replace('      <CommandLineArguments>\n      </CommandLineArguments>\n', '')
+if not re.search(r'(?:runPostActionsOnFailure|onlyGenerateCoverageForSpecifiedTargets) = ', text):
+    text = text.replace('   version = "1.7">', '   version = "1.3">')
+path.write_text(text, encoding="utf-8")
+PY
+
 if [ "${1:-}" = "--check" ]; then
+  python3 -m unittest discover -s scripts/tests -p test_regenerate_project.py -q
   if git diff --quiet -- Ironroad.xcodeproj; then
     echo "regenerate-project: committed project is current"
   else

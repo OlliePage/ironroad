@@ -19,6 +19,15 @@ are actually shipping AI-made game art, and ratified the result as a
 contract. Everything below follows from that contract; read it before you
 touch anything.
 
+## Kinetics coin bag — 10 September 2026
+
+Ollie requires a small waist coin bag in close-up art and on the tunic avatar,
+with a recognisable place for stored Kinetics carried through every outfit.
+Coins can be traded intact or burned to act. Read the accepted lore and outfit
+continuity direction in [the Kinetics design library](../../design/concepts/kinetics/README.md#the-hero-carries-the-metal)
+and decision AD-019 before authoring or revising hero outfits. This records the
+art requirement; no existing avatar asset has been changed by the lore entry.
+
 ## Read first, in this order
 
 1. `docs/art/art-pipeline-contract.md` — binding. Six stages, each with a
@@ -44,7 +53,7 @@ touch anything.
 
 ## Current state (2026-09-08)
 
-The anchor is **chosen** (AD-018), with intent-only adopted (AD-019).
+The anchor is **chosen** (AD-027), with intent-only adopted (AD-028).
 `design/style/` now holds pinned character, fight and map-framing references.
 The mesh schema is unchanged; the production body and live-motion renderer
 are still work, not a result of approving a picture. Start with the visual

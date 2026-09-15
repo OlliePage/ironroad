@@ -38,12 +38,29 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
     let apnsIDGenerator: @Sendable () -> UUID
     let failpoint: SQLiteTerminalOutcomeFailpoint
 
+    init(
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        deliveryIDGenerator: @escaping @Sendable () -> String = {
+            "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        },
+        apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
+        failpoint: SQLiteTerminalOutcomeFailpoint = .none
+    ) {
+        self.content = content
+        self.deliveryCreationEnabled = deliveryCreationEnabled
+        self.deliveryIDGenerator = deliveryIDGenerator
+        self.apnsIDGenerator = apnsIDGenerator
+        self.failpoint = failpoint
+    }
+
     func finalizeWorkoutOutcome(
         workoutID: String,
         terminalEnergy: RecoveryEnergyXPOutcomePayload,
         finalizedAt: Date,
         for user: UserID,
-        in db: Database
+        in db: Database,
+        beforeTotals transactionBeforeTotals: [SkillTotals]? = nil
     ) throws -> WorkoutOutcomePayload? {
         if failpoint == .afterEnergyUpdate {
             throw SQLiteTerminalOutcomeInjectedFailure.afterEnergyUpdate
@@ -65,7 +82,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                        workout_id, workout_title, occurred_at, created_at, state
                 FROM game_event
                 WHERE source = 'hevy' AND source_workout_id = ?
-                  AND schema_version = 1 AND user_id = ?
+                  AND user_id = ?
                 """,
             arguments: [workoutID, user.rawValue]
         )
@@ -73,8 +90,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         switch (marker, shellRow) {
         case (nil, nil):
             return nil
-        case (1?, .some):
-            break
+        case (let version?, let row?) where (1...2).contains(version) && version == (row["schema_version"] as Int): break
         default:
             throw SQLiteWorkoutOutcomeFinalizerError.corruptEligibility(
                 workoutID: workoutID
@@ -93,9 +109,21 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             )
         }
 
+        let schemaVersion: Int = transactionBeforeTotals == nil ? 1 : 2
+        guard (shellRow["schema_version"] as Int) <= schemaVersion else {
+            throw SQLiteWorkoutOutcomeFinalizerError.corruptEligibility(workoutID: workoutID)
+        }
+        // Only unpublished pending shells are promoted. Their original ID,
+        // Energy decision/policy, challenge and deadline remain unchanged.
+        if schemaVersion == 2 {
+            try db.execute(sql: "UPDATE game_event SET schema_version = 2 WHERE event_id = ? AND user_id = ? AND state = 'pending'",
+                           arguments: [shellRow["event_id"] as String, user.rawValue])
+            try db.execute(sql: "UPDATE recovery_energy_xp_outcome SET event_schema_version = 2 WHERE workout_id = ? AND user_id = ?",
+                           arguments: [workoutID, user.rawValue])
+        }
         let shell = WorkoutEventShell(
             eventID: shellRow["event_id"],
-            schemaVersion: shellRow["schema_version"],
+            schemaVersion: schemaVersion,
             source: try storedSource(shellRow["source"], workoutID: workoutID),
             sourceWorkoutID: shellRow["source_workout_id"],
             workoutID: shellRow["workout_id"],
@@ -104,72 +132,74 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             createdAt: Date(timeIntervalSince1970: shellRow["created_at"])
         )
         guard WorkoutOutcomeIdentifiers.isValidEventID(shell.eventID),
-              shell.schemaVersion == 1,
+              (1...2).contains(shell.schemaVersion),
               finalizedAt >= shell.occurredAt else {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
                 workoutID: workoutID
             )
         }
 
-        let beforeTotals = try readEffectiveSkillTotals(
-            excludingWorkoutID: workoutID,
-            for: user,
-            from: db
+        let beforeTotals = try transactionBeforeTotals ?? readTotals(
+            in: db, for: user, excludingEarnedWorkoutID: workoutID
         )
-        let baseAwards = try readBaseEarnedXP(
-            workoutID: workoutID,
-            for: user,
-            from: db
-        )
+        let afterTotals = try readTotals(in: db, for: user)
+        guard beforeTotals.map(\.skill) == Skill.allCases, afterTotals.map(\.skill) == Skill.allCases else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: workoutID)
+        }
+        let baseAwards = try readBaseEarnedXP(workoutID: workoutID, for: user, from: db)
+        let bonusAwards = try readStoredMuscleMemoryXP(workoutID: workoutID, for: user, from: db)
         var awards: [WorkoutOutcomeSkillAward] = []
         var totalXP = 0.0
-        for skill in Skill.allCases {
+        var traceTotalXP = 0.0
+        var bonusTotalXP = 0.0
+        for (before, after) in zip(beforeTotals, afterTotals) {
+            let skill = before.skill
             let baseXP = baseAwards[skill] ?? 0
-            let awardedXP = terminalEnergy.multiplier.applying(to: baseXP)
-            let before = beforeTotals[skill] ?? 0
-            let after = before + awardedXP
-            guard baseXP.isFinite, baseXP >= 0,
+            let bonusXP = bonusAwards[skill] ?? 0
+            let awardedXP = terminalEnergy.multiplier.applying(to: baseXP + bonusXP)
+            let components = [before.earned, before.granted, before.decayed, before.muscleMemory,
+                              after.earned, after.granted, after.decayed, after.muscleMemory]
+            guard components.allSatisfy({ $0.isFinite && $0 >= 0 }),
+                  before.decayed <= before.earned + before.granted + before.muscleMemory + 1e-8,
+                  after.decayed <= after.earned + after.granted + after.muscleMemory + 1e-8,
+                  baseXP.isFinite, baseXP >= 0, bonusXP.isFinite, bonusXP >= 0,
+                  (baseXP + bonusXP).isFinite,
                   awardedXP.isFinite, awardedXP >= 0,
-                  before.isFinite, before >= 0, before <= Double(Int.max),
-                  after.isFinite, after >= before, after <= Double(Int.max) else {
-                throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
-                    workoutID: workoutID
-                )
+                  before.total.isFinite, before.total < Double(Int.max),
+                  after.total.isFinite, after.total < Double(Int.max),
+                  (schemaVersion == 2 || (after.total >= before.total &&
+                    WorkoutHistoryConstants.default.reconciles(after.total, before.total + awardedXP))) else {
+                throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: workoutID)
             }
+            traceTotalXP += terminalEnergy.multiplier.applying(to: baseXP)
+            bonusTotalXP += terminalEnergy.multiplier.applying(to: bonusXP)
             totalXP += awardedXP
             if awardedXP > 0 {
                 awards.append(WorkoutOutcomeSkillAward(
-                    skill: skill,
-                    xpAwarded: awardedXP,
-                    totalXPBefore: before,
-                    totalXPAfter: after,
-                    levelBefore: LevelCurve.level(
-                        forXP: Int(before.rounded(.down))
-                    ),
-                    levelAfter: LevelCurve.level(
-                        forXP: Int(after.rounded(.down))
-                    )
+                    skill: skill, xpAwarded: awardedXP,
+                    totalXPBefore: before.total, totalXPAfter: after.total,
+                    levelBefore: before.level, levelAfter: after.level
                 ))
             }
         }
-        guard totalXP.isFinite,
-              WorkoutHistoryConstants.default.reconciles(
-                  totalXP,
-                  terminalEnergy.awardedXP
-              ) else {
-            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
-                workoutID: workoutID
-            )
+        // Energy's public payload retains its immutable set-trace contract.
+        // The progression receipt also includes the already-priced bonus;
+        // never reprice muscle memory against terminalisation-time levels.
+        guard totalXP.isFinite, traceTotalXP.isFinite, bonusTotalXP.isFinite,
+              WorkoutHistoryConstants.default.reconciles(traceTotalXP, terminalEnergy.awardedXP),
+              WorkoutHistoryConstants.default.reconciles(totalXP, terminalEnergy.awardedXP + bonusTotalXP) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: workoutID)
         }
-
-        let totalLevelBefore = Skill.allCases.reduce(0) { partial, skill in
-            partial + LevelCurve.level(
-                forXP: Int((beforeTotals[skill] ?? 0).rounded(.down))
-            )
-        }
-        let totalLevelAfter = totalLevelBefore + awards.reduce(0) {
-            $0 + ($1.levelAfter - $1.levelBefore)
-        }
+        let forged = try forgeKinetics(workoutID: workoutID, xp: totalXP, occurredAt: shell.occurredAt, in: db, for: user)
+        let totalLevelBefore = beforeTotals.reduce(0) { $0 + $1.level }
+        let totalLevelAfter = afterTotals.reduce(0) { $0 + $1.level }
+        let progression: WorkoutOutcomeProgressionSnapshot? = schemaVersion == 2 ? .init(
+            asOf: finalizedAt,
+            skills: zip(beforeTotals, afterTotals).map { before, after in
+                .init(skill: before.skill, totalXPBefore: before.total, totalXPAfter: after.total,
+                      levelBefore: before.level, levelAfter: after.level)
+            }
+        ) : nil
         let energy = WorkoutOutcomeEnergyXP(
             status: terminalEnergy.status,
             tier: terminalEnergy.tier,
@@ -192,10 +222,12 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 workoutTitle: facts.shell.workoutTitle,
                 totalXP: facts.totalXP,
                 skillAwards: facts.skillAwards,
-                reward: facts.reward
+                reward: facts.reward,
+                progression: progression
             ),
             preferences: preferences,
-            content: content
+            content: schemaVersion == 2 && content is EnglishWorkoutOutcomeContentV1
+                ? EnglishWorkoutOutcomeContentV2() : content
         )
         guard presented.presentation.category == .workoutSummary
                 || presented.presentation.category == .levelUp else {
@@ -244,8 +276,8 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     INSERT INTO game_event_skill_award (
                         user_id, event_id, ordinal, skill, xp_awarded,
                         total_xp_before, total_xp_after,
-                        level_before, level_after
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        level_before, level_after, schema_version
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue,
@@ -256,9 +288,20 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     award.totalXPBefore,
                     award.totalXPAfter,
                     award.levelBefore,
-                    award.levelAfter
+                    award.levelAfter,
+                    schemaVersion
                 ]
             )
+        }
+        if let progression {
+            for (ordinal, row) in progression.skills.enumerated() {
+                try db.execute(sql: """
+                    INSERT INTO game_event_progression
+                        (user_id, event_id, ordinal, skill, as_of, total_xp_before, total_xp_after, level_before, level_after)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, arguments: [user.rawValue, shell.eventID, ordinal, row.skill.rawValue,
+                        progression.asOf.timeIntervalSince1970, row.totalXPBefore, row.totalXPAfter, row.levelBefore, row.levelAfter])
+            }
         }
         try trigger(.afterSkillRows)
 
@@ -278,7 +321,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 presentation.category.rawValue,
                 presentation.categoryIdentifier.rawValue,
                 presentation.title,
-                presentation.body,
+                presentation.body + (forged.map { " Forged \($0.forged) Kinetics." } ?? ""),
                 presentation.iconToken.rawValue,
                 presentation.actionIdentifier.rawValue,
                 presentation.actionTitle,
@@ -296,7 +339,21 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         )
         try trigger(.afterReceipt)
 
-        if deliveryCreationEnabled, presented.isPushEligible {
+        guard let stored = try readStoredWorkoutOutcome(eventID: shell.eventID, for: user, from: db) else {
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(workoutID: workoutID)
+        }
+        let levelNotices = try LevelUpNotificationContent.notices(for: stored)
+        try insertWorkoutLevelUpNotices(levelNotices, finalizedAt: finalizedAt,
+            deliveryCreationEnabled: deliveryCreationEnabled && preferences.levelUps,
+            deliveryIDGenerator: deliveryIDGenerator, apnsIDGenerator: apnsIDGenerator, in: db, for: user)
+
+        // Per-subject notices replace the aggregate whenever level-ups are
+        // selected. The aggregate counts levels ("46 levels gained!"), which
+        // Ollie rejected as noise on 14 September, so a forged Kinetics
+        // balance no longer reinstates it beside the congratulations; the
+        // forge is still celebrated when the result opens. Otherwise preserve
+        // the existing summary/reward preferences.
+        if levelNotices.isEmpty || !preferences.levelUps, deliveryCreationEnabled, presented.isPushEligible {
             // Only this user's own registered devices: a push about one
             // account's workout must never reach another account's phone.
             let registrations = try Row.fetchAll(
@@ -341,15 +398,6 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         }
         try trigger(.afterDeliveries)
 
-        guard let stored = try readStoredWorkoutOutcome(
-            eventID: shell.eventID,
-            for: user,
-            from: db
-        ) else {
-            throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
-                workoutID: workoutID
-            )
-        }
         return stored
     }
 
@@ -374,37 +422,22 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
     }
 }
 
-private func readEffectiveSkillTotals(
-    excludingWorkoutID workoutID: String,
+private func readStoredMuscleMemoryXP(
+    workoutID: String,
     for user: UserID,
     from db: Database
 ) throws -> [Skill: Double] {
-    let rows = try Row.fetchAll(
-        db,
-        sql: """
-            SELECT event.skill,
-                   SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
-            FROM xp_event event
-            LEFT JOIN recovery_energy_xp_outcome outcome
-              ON outcome.workout_id = event.workout_id
-            WHERE event.user_id = ? AND event.workout_id <> ?
-            GROUP BY event.skill
-            """,
-        arguments: [user.rawValue, workoutID]
-    )
-    return try rows.reduce(into: [:]) { totals, row in
+    let rows = try Row.fetchAll(db, sql: """
+        SELECT skill, SUM(xp_bonus) AS total
+        FROM muscle_memory_event
+        WHERE user_id = ? AND workout_id = ?
+        GROUP BY skill
+        """, arguments: [user.rawValue, workoutID])
+    return try rows.reduce(into: [:]) { result, row in
         guard let skill = Skill(rawValue: row["skill"] as String) else {
-            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
-                workoutID: workoutID
-            )
+            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: workoutID)
         }
-        let total: Double = row["total"]
-        guard total.isFinite, total >= 0, total <= Double(Int.max) else {
-            throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(
-                workoutID: workoutID
-            )
-        }
-        totals[skill] = total
+        result[skill] = row["total"] as Double
     }
 }
 
@@ -548,9 +581,9 @@ func readStoredWorkoutOutcome(
             SELECT skill, xp_awarded, total_xp_before, total_xp_after,
                    level_before, level_after
             FROM game_event_skill_award
-            WHERE event_id = ? ORDER BY ordinal ASC
+            WHERE event_id = ? AND user_id = ? ORDER BY ordinal ASC
             """,
-        arguments: [eventID]
+        arguments: [eventID, user.rawValue]
     )
     let awards = try awardRows.map { awardRow in
         guard let skill = Skill(rawValue: awardRow["skill"] as String) else {
@@ -569,6 +602,24 @@ func readStoredWorkoutOutcome(
     }
     let finalizedAt: Double = row["finalized_at"]
     let seenAt: Double? = row["seen_at"]
+    let snapshotRows = try Row.fetchAll(db, sql: """
+        SELECT skill, as_of, total_xp_before, total_xp_after, level_before, level_after
+        FROM game_event_progression WHERE event_id = ? AND user_id = ? ORDER BY ordinal
+        """, arguments: [eventID, user.rawValue])
+    let progression: WorkoutOutcomeProgressionSnapshot?
+    if snapshotRows.isEmpty {
+        progression = nil
+    } else {
+        let skills = try snapshotRows.map { snapshot -> WorkoutOutcomeSkillProgression in
+            guard let skill = Skill(rawValue: snapshot["skill"] as String),
+                  (snapshot["as_of"] as Double) == finalizedAt else {
+                throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: row["source_workout_id"])
+            }
+            return .init(skill: skill, totalXPBefore: snapshot["total_xp_before"], totalXPAfter: snapshot["total_xp_after"],
+                         levelBefore: snapshot["level_before"], levelAfter: snapshot["level_after"])
+        }
+        progression = .init(asOf: Date(timeIntervalSince1970: finalizedAt), skills: skills)
+    }
     let outcome = WorkoutOutcomePayload(
         schemaVersion: row["schema_version"],
         id: row["event_id"],
@@ -600,7 +651,9 @@ func readStoredWorkoutOutcome(
             actionTitle: row["action_title"],
             route: route
         ),
-        seenAt: seenAt.map(Date.init(timeIntervalSince1970:))
+        seenAt: seenAt.map(Date.init(timeIntervalSince1970:)),
+        progression: progression,
+        kinetics: try readKineticsReceipt(workoutID: row["source_workout_id"], in: db, for: user)
     )
     do {
         return try outcome.validated()

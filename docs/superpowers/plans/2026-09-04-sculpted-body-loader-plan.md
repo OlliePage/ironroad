@@ -1,11 +1,15 @@
 # Plan C: the sculpted-body loader (P2)
 
+> Workspace paths below are relative to the main repository root. They name the
+> original character-contract checkout; verify its availability before resuming.
+> Historical test evidence is unchanged by this path normalisation.
+
 **Punch card:** P2. **Contract:** `docs/character/character-contract.md` §1.5
 (conversions, quantisation), §2.5 (skeleton), §2.7 (regions from the dominant
 joint), §3.1–§3.3, §3.4.4 (support), §3.4.6 (the corrective gate, sculpted
 rule), §3.4.7, §11.3 (the source file), Appendix B, §13.20, §13.21.
 **Branch:** `avatar-p1-texcoords` in the worktree
-`/Users/ollie/Developer/fitscape/.claude/worktrees/character-contract`.
+`.claude/worktrees/character-contract`.
 
 ## What this delivers
 
@@ -30,7 +34,7 @@ the implementer does neither.
   build/verify`, `tests/test_conformance.py` or `tests/test_validate_smoke.py`.
 - Do not touch `tools/character/ironroad_bake/` or `tests_bake/` (another
   agent's), nor `Apps/`, `Sources/`, `Tests/`.
-- Python: `/Users/ollie/Developer/fitscape/.claude/worktrees/character-contract/.venv/bin/python`;
+- Python: `.claude/worktrees/character-contract/.venv/bin/python`;
   module tests from inside `tools/character`:
   `../../.venv/bin/python -m pytest tests/test_body_build.py -q -p no:cacheprovider`
   and the whole module suite at the end (excluding the two files above).

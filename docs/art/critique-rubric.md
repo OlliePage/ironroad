@@ -111,3 +111,19 @@ Give the critic session exactly this, and nothing about the history:
 > sentence of evidence per score that names what in the image earned it.
 > Write the sheet to `critique.md` in the format the rubric gives. Do not
 > guess which set is newer and do not favour either.
+
+## UI shell
+
+For native frames and backgrounds only. Inspect captured device-scale output;
+this does not assess terrain, character anatomy or icon acceptance. Score
+0–10 using the same anchors as the existing review; preserve scoped omissions.
+
+| # | Attribute | Inspect |
+|---|---|---|
+| 1 | Style consistency | Matches the selected shell direction |
+| 2 | Palette and value | Readable, coherent palette and values |
+| 3 | Device-scale detail | Detail survives the device viewport |
+| 4 | Lighting consistency | Consistent shading across the frame |
+| 5 | Edges/seams/integration | Rails align without gaps or protrusions |
+| 6 | Consistent game identity | Frame and app artwork belong together |
+| 7 | UI legibility | Labels and controls remain readable |

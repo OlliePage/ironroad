@@ -213,3 +213,39 @@ def test_blend_files_in_untracked_tree(tmp_path):
 
 def test_real_repository_passes():
     assert va.validate(REPO) == []
+
+
+@pytest.mark.parametrize('origin', ['user-provided', 'capture'])
+def test_non_generated_concept_requires_existing_source(tmp_path, origin):
+    root = make_tree(tmp_path)
+    folder = root / 'design/concepts'
+    folder.mkdir(parents=True)
+    (folder / 'reference.png').write_bytes(b'png')
+    (folder / 'reference.prompt.txt').write_text(f'origin: {origin}\nsource: evidence.md\n')
+    assert any('evidence.md' in b for b in va.check_concept_sidecars(root))
+    (root / 'evidence.md').write_text('Recorded capture or supplied reference origin.')
+    assert va.check_concept_sidecars(root) == []
+
+
+def test_generated_concept_cannot_replace_prompt_with_source(tmp_path):
+    root = make_tree(tmp_path)
+    folder = root / 'design/concepts'
+    folder.mkdir(parents=True)
+    (folder / 'art.png').write_bytes(b'png')
+    (folder / 'art.prompt.txt').write_text('origin: generated\nsource: evidence.md\nprompt-status: unavailable\n')
+    (root / 'evidence.md').write_text('Source image receipt exists, original prompt lost.')
+    assert any("no 'prompt:'" in b for b in va.check_concept_sidecars(root))
+
+
+def test_ui_shell_review_has_its_own_complete_rubric(tmp_path):
+    root = make_tree(tmp_path)
+    rubric = root / 'docs/art/critique-rubric.md'
+    rubric.write_text(RUBRIC + '\n## UI shell\n| 1 | UI legibility |\n')
+    folder = root / 'design/reviews/shell'
+    folder.mkdir(parents=True)
+    (folder / 'screen.png').write_bytes(b'png')
+    critique = folder / 'critique.md'
+    critique.write_text('Class: ui-shell\n| 1 | UI legibility | 8 |\n')
+    assert va.check_reviews(root) == []
+    critique.write_text('Class: ui-shell\n')
+    assert any('do not match' in b for b in va.check_reviews(root))

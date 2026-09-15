@@ -1,0 +1,33 @@
+{
+  "backend": {
+    "release": 9,
+    "mergedCommit": "aab30a3e2283f530d9f2c0ceb8667d47ff12c440",
+    "image": "sha256:37beb47d095e2e2173660352b649fba84fa109ff7abaf8d094522731c03886e3"
+  },
+  "database": {
+    "migrationCount": 31,
+    "integrity": "ok",
+    "foreignKeyViolations": 0,
+    "forgingRows": 0,
+    "cutoverUTC": "2026-09-10T22:51:24.547723+00:00"
+  },
+  "readback": {
+    "at": "2026-09-10T22:52:06.314432+00:00",
+    "totalLevel": 126,
+    "kinetics": {
+      "remainderUnits": 0,
+      "balance": 0
+    },
+    "xpUnchanged": true,
+    "workoutsUnchanged": true,
+    "queued": 0,
+    "processing": 0,
+    "failed": 0
+  },
+  "physical": {
+    "installed": false,
+    "attemptedBuild": 1201,
+    "run": "20260910T225252Z-9e126cf3",
+    "blocker": "Watch locked/not recently unlocked; developer mode status unknown"
+  }
+}

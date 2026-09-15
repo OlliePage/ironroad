@@ -1,0 +1,77 @@
+# PR #48 reconciliation — 15 September 2026
+
+## Outcome
+
+Reconciled with master at ebb384cff1ca1e6160ea6f2d0ee0f79df3a40082.
+Not merge-ready: eight historical generated assets lack original prompts.
+No remote push, merge or page publication was performed by this agent.
+
+## Decisions
+
+- Preserved current storage rules, later mechanics and acceptance requirements,
+  adding visual/intent authority and its specification row without replacing docs.
+- AGENTS.md/CLAUDE.md remain identical. Master missing-receipt handling in
+  merge_graph.py is preserved. No Swift/native application changes against the
+  merged master. All original #48 graph nodes already existed on master.
+- Preserved every master graph node, status, session, branch and evidence list.
+  Connected newer feature chains to existing release goals; documented
+  exemptions for owner-only tools and historical review artefacts.
+- Regenerated both pages with the combined template and strict coverage validator.
+- Kept master decision IDs AD-001..021; renumbered seven PR additions AD-022..028
+  and their references, preserving later Watch and pouch references.
+- Added source-backed user-provided/capture provenance categories. Generated
+  artwork still requires an actual original prompt; unavailable does not pass.
+- Added a UI-shell rubric matching the seven attributes in the existing
+  phone-gate critique. Its recorded scores and limited scope remain unchanged.
+
+## Coverage changes
+
+| Node | Added goal dependencies or exemption rationale |
+|---|---|
+| go-server-current | in-missed-workout-recovery, in-unopened-drop-replay, en-workout-only-xp |
+| go-devices | pl-workout-slice-release, pl-watch-visual-device-acceptance, nt-level-up-feedback, pl-kinetics-device-release, pl-phone-feedback-release, sh-inventory-notifications-release, sh-watch-honeycomb-text-fit, sh-complication-art |
+| go-progression | pr-equipment-xp-plan, pl-equipment-progression-release, pr-personal-record-bonus, pr-kinetics-conversion-contract, pr-timed-holds, pr-cardio-heart-rate-reserve |
+| go-game-loop | sh-unified-phone-app, ch-kinetics-pouch-lore, sh-fitness-wiki-native |
+| go-collections | fi-progression-loot-sources, it-random-events-health, it-random-events-ui, it-roadwarden-native-acceptance |
+| go-companions | sh-watch-workout-style, sh-watch-character-home, sh-watch-equipment-art, sh-watch-clue-card, sh-watch-recovery-summary, sh-watch-activity-trends, sh-watch-next-unlock, sh-watch-inventory-grid, sh-complication-skill-picker |
+| pl-device-updater | Owner-only device installation tooling; release and physical-device acceptance are tracked separately by pl-watch-visual-device-acceptance. |
+| pl-device-updater-layout | Owner-only updater layout, not a distributed game capability. |
+| pl-device-updater-root-command | Owner-only updater entrypoint, not a distributed game capability. |
+| pl-device-updater-terminal | Owner-only updater terminal behaviour, not a distributed game capability. |
+| pl-device-updater-readable | Owner-only updater output formatting, not a distributed game capability. |
+| sh-kinetics-forge-concept | Review concept only; shipped forging is covered by pr-kinetics-workout-release and pl-kinetics-device-release. |
+| sh-coin-pouch-review | Historical inventory artwork review; native delivery is covered by sh-inventory-notifications-release. |
+| pl-device-update-selection | Owner-only device selection controls; game complication release is tracked separately. |
+| pl-ironroad-workspace-move | Local owner workspace migration; storage policy remains binding, but this is not a distributed game release capability. |
+| pl-legacy-deployment-retirement | Historical retirement of the obsolete owner deployment; current production readiness is tracked by go-server-current. |
+
+## Validation
+
+47 targeted tests passed, 1 failed: the real-repository art gate.
+Four new provenance/UI-shell tests passed. Roadmap build/check passes: 321 nodes
+and both pages current. git diff --check passes. No Swift/Xcode builds.
+Broader art tests require numpy/Blender and were outside the targeted check.
+
+Remaining T-ART-01 blockers: six coin-pouch images (coins-pile, coins-three,
+pouch-full, pouch-light, pouch-overflowing, pouch-overflowing-v2) and two
+navigation boards (2026-09-08-tab-panels, 2026-09-08-tab-panels-v2).
+The pouch README records source image receipt filenames but not original
+prompts; the navigation sidecars contained `undefined`. Missing provenance is
+explicitly recorded, never reconstructed. Recover original session prompts or
+obtain an explicit historical exception before merge. The three approved
+visual anchors pass their source-hash, prompt and decision checks.
+
+## Storage receipt
+
+Owner: Codex /root/visual_reconcile. Budget: 2 GiB.
+Workspace: /Volumes/2TB SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr48-reconcile
+Scratch: /Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad/pr48-reconcile
+Verified SSD UUID: 74D12A56-7E2E-3D69-8DC7-16D8FA0AA851; writable.
+Measured scratch: 8.7 MiB. scratch/venv contains pytest dependencies and is
+excluded from Time Machine. uv cache is external Development/Cache/uv.
+Temporary roadmap fixtures are test-owned under scratch/tmp and auto-removed.
+Final logs: scratch/tests-final.log and scratch/art-final.log.
+Internal free remained 33 GiB; external 920 to 918 GiB with concurrent jobs.
+No bulk copies or unique-source removals. Retain failure logs and venv until
+provenance resolved; review 2026-09-29. Parent owns cleanup after evidence
+preservation. No runtime dependency/cache install was performed internally.

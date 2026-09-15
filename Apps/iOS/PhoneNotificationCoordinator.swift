@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import IronroadCore
 import UIKit
@@ -84,6 +85,11 @@ enum PhoneNotificationCategories {
             identifier: .decayWarning,
             actionIdentifier: .viewSkill,
             actionTitle: "Open"
+        ),
+        .init(
+            identifier: .correction,
+            actionIdentifier: .viewLevels,
+            actionTitle: "Open"
         )
     ]
 }
@@ -129,7 +135,11 @@ final class SystemPhoneNotificationCenter: PhoneNotificationCenterClient {
     }
 
     func registerPhaseOneCategories() {
-        let categories = PhoneNotificationCategories.phaseOne.map {
+        center.setNotificationCategories(Self.categories())
+    }
+
+    static func categories() -> Set<UNNotificationCategory> {
+        Set(PhoneNotificationCategories.phaseOne.map {
             let action = UNNotificationAction(
                 identifier: $0.actionIdentifier.rawValue,
                 title: $0.actionTitle,
@@ -137,12 +147,11 @@ final class SystemPhoneNotificationCenter: PhoneNotificationCenterClient {
             )
             return UNNotificationCategory(
                 identifier: $0.identifier.rawValue,
-                actions: [action],
+                actions: $0.identifier == .levelUp ? [] : [action],
                 intentIdentifiers: [],
                 options: []
             )
-        }
-        center.setNotificationCategories(Set(categories))
+        })
     }
 
     func authorizationState() async -> PhoneNotificationAuthorizationState {
@@ -183,7 +192,9 @@ final class PhoneNotificationCoordinator: ObservableObject {
         environmentProvider: { PhonePushBuildEnvironment.current() },
         appVersion: Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
-        ) as? String ?? "0"
+        ) as? String ?? "0",
+        inbox: PhoneOutcomeInbox(receiptPersistence: PhoneOutcomeReceiptPersistence(),
+            notificationArchive: .persistent())
     )
 
     @Published private(set) var authorizationState:
@@ -206,6 +217,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
     private let appVersion: String
     private var clientProvider: ClientProvider = { nil }
     private var isConfigured = false
+    private var configurationObservation: AnyCancellable?
     private var pendingDeliveries: [PendingDelivery] = []
     private var isSynchronizing = false
     private var synchronizationRequested = false
@@ -243,15 +255,29 @@ final class PhoneNotificationCoordinator: ObservableObject {
                 appWriteKey: settings.writeConfiguration?.key
             )
         }
-        configure(clientProvider: provider)
+        configure(
+            clientProvider: provider,
+            identityProvider: { [weak settings] in
+                settings.map { .current($0) } ?? .isolated
+            }
+        )
+        configurationObservation = settings.$configurationVersion.dropFirst().sink {
+            [weak self, weak settings] version in
+            guard let settings else { return }
+            // @Published emits before assigning its stored value. The fields
+            // are already saved, so use the emitted version synchronously.
+            self?.inbox.connectionDidChange(.current(settings, version: version))
+        }
     }
 
     func configure(
         clientProvider: @escaping ClientProvider,
-        retryImmediately: Bool = true
+        retryImmediately: Bool = true,
+        identityProvider: @escaping PhoneOutcomeInbox.IdentityProvider = { .isolated }
     ) {
+        configurationObservation = nil
         self.clientProvider = clientProvider
-        inbox.configure(clientProvider: clientProvider)
+        inbox.configure(clientProvider: clientProvider, identityProvider: identityProvider)
         isConfigured = true
 
         let queued = pendingDeliveries

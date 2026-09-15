@@ -15,7 +15,7 @@ struct ScoringPersistenceIntegrationTests {
         let eventID = "evt_0123456789abcdef0123456789abcdef"
         let committedAt = Date(timeIntervalSince1970: 1_788_270_100)
         let scoreStore = SQLiteWorkoutScoreStore(
-            database: database,
+            database: database, bodyMassResolver: { _, _, _ in 80 },
             now: { committedAt },
             user: .owner,
             eventIDGenerator: { eventID }
@@ -73,7 +73,7 @@ struct ScoringPersistenceIntegrationTests {
             .flatMap(\.attributions).reduce(0) { $0 + $1.xp } > 0)
 
         let workoutEndDate = try #require(workout.endDate)
-        try await database.writer.read { db in
+        try await database.writer.read { (db: Database) throws -> Void in
             let baseXP = try Row.fetchAll(
                 db,
                 sql: """
@@ -83,11 +83,21 @@ struct ScoringPersistenceIntegrationTests {
                     """,
                 arguments: ["realistic-bench-workout"]
             )
-            let bySkill = Dictionary(uniqueKeysWithValues: baseXP.map {
+            let bySkill: [String: Double] = Dictionary(uniqueKeysWithValues: baseXP.map {
                 ($0["skill"] as String, $0["xp"] as Double)
             })
-            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - 340.09717950828417) < 1e-10)
-            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - 112.23206923773378) < 1e-10)
+            // S1-projection ruling B (2026-09-06): `ScoringWorkoutProcessor`
+            // now scores with the constants of whichever version it stamps
+            // (`ScoringVersion.current`, `v3` since 2026-09-14) instead
+            // of an independent `.default` (`v1`'s), so the stamp always
+            // describes how the row was actually scored. P now applies at the prior level,
+            // using the same scorer as replay. These are pre-Energy values.
+            let strength: Double = sqrt((100 * (1 + 5.0 / 30)) / 80)
+            let progression: Double = 1 + 9 / pow(99.0, 2)
+            let expectedChest = 850.2429487707104 * strength * progression
+            let expectedTriceps = 280.58017309433444 * strength * progression
+            #expect(abs((bySkill[Skill.chest.rawValue] ?? 0) - expectedChest) < 1e-10)
+            #expect(abs((bySkill[Skill.triceps.rawValue] ?? 0) - expectedTriceps) < 1e-10)
 
             let fetchedShell = try Row.fetchOne(
                 db,
@@ -117,6 +127,49 @@ struct ScoringPersistenceIntegrationTests {
                 db,
                 sql: "SELECT COUNT(*) FROM game_event WHERE state = 'terminal'"
             ) == 0)
+
+            // `v23-scoring-version`: what the real processor, through the
+            // real `SQLiteWorkoutScoreStore`, actually persists — not a
+            // hand-built fixture. `session_drop_roll` carries all nine
+            // rolls this commit drew (the seven `SessionDropTable
+            // .default.entries` rolls, the fragment pick, then the
+            // clue-scroll roll), win or lose, in entry order, regardless of
+            // this test's unscripted `dropRoll()`.
+            let rollRows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT entry_index, roll FROM session_drop_roll
+                    WHERE workout_id = ? ORDER BY entry_index
+                    """,
+                arguments: ["realistic-bench-workout"]
+            )
+            #expect(rollRows.map { $0["entry_index"] as Int } == Array(0..<9))
+            #expect(rollRows.allSatisfy {
+                let roll = $0["roll"] as Double
+                return roll.isFinite && (0..<1).contains(roll)
+            })
+
+            // `workout_exercise_attribution` carries the fixture template's
+            // muscle groups (chest primary, triceps secondary) with
+            // absolute shares, exactly as `MuscleGroupAttribution.Constants
+            // .default` computed them — 1.0 for the primary, 0.33 for the
+            // secondary, not a normalised split of the two.
+            let attributionRows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT exercise_index, skill, share
+                    FROM workout_exercise_attribution
+                    WHERE workout_id = ?
+                    ORDER BY skill
+                    """,
+                arguments: ["realistic-bench-workout"]
+            )
+            #expect(attributionRows.allSatisfy { $0["exercise_index"] as Int == 0 })
+            let sharesBySkill = Dictionary(uniqueKeysWithValues: attributionRows.map {
+                ($0["skill"] as String, $0["share"] as Double)
+            })
+            #expect(sharesBySkill[Skill.chest.rawValue] == 1.0)
+            #expect(sharesBySkill[Skill.triceps.rawValue] == 0.33)
         }
 
         let debitStore = SQLiteRecoveryEnergyWorkoutDebitStore(database: database)
@@ -156,7 +209,7 @@ struct ScoringPersistenceIntegrationTests {
         }
 
         let energyXPStore = SQLiteRecoveryEnergyXPStore(
-            database: database,
+            database: database, bodyMassResolver: { _, _, _ in 80 },
             now: { committedAt.addingTimeInterval(1) },
             deliveryCreationEnabled: true
         )
@@ -246,38 +299,46 @@ struct ScoringPersistenceIntegrationTests {
                 arguments: [eventID]
             ) == 1)
 
-            let deliveries = try Row.fetchAll(
-                db,
-                sql: """
-                    SELECT delivery.event_id, delivery.platform,
-                           delivery.registration_revision,
-                           registration.environment, registration.topic,
-                           presentation.title, presentation.body
-                    FROM push_delivery delivery
-                    JOIN device_push_registration registration
-                      ON registration.installation_id = delivery.installation_id
-                     AND registration.platform = delivery.platform
-                     AND registration.revision = delivery.registration_revision
-                    JOIN game_event_presentation presentation
-                      ON presentation.event_id = delivery.event_id
-                    WHERE delivery.event_id = ?
-                    ORDER BY delivery.platform
-                    """,
-                arguments: [eventID]
-            )
-            #expect(deliveries.count == 2)
-            #expect(deliveries.map { $0["platform"] as String }
-                == ["ios", "watchos"])
-            #expect(deliveries.map { $0["topic"] as String }
-                == ["uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"])
-            #expect(deliveries.allSatisfy {
-                ($0["event_id"] as String) == eventID
-                    && ($0["registration_revision"] as Int) == 1
-                    && ($0["environment"] as String) == "sandbox"
-                    && ($0["title"] as String) == "4 levels gained!"
-                    && ($0["body"] as String)
-                        == "Chest 1 → 4 · Triceps 1 → 2 · +497 XP."
-            })
+            // The parent keeps its frozen aggregate receipt while transport
+            // uses one final-level notice per increased skill and own device.
+            let canonical = try #require(try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db))
+            #expect(canonical.presentation.title == "11 levels gained!")
+            #expect(canonical.presentation.body == "Chest 1 → 9 · Triceps 1 → 4 · 1,503 XP earned.")
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
+            let deliveries = try Row.fetchAll(db, sql: """
+                SELECT delivery.event_id, delivery.notification_id, delivery.platform,
+                    delivery.registration_revision, registration.environment, registration.topic,
+                    notice.skill, notice.final_level, notice.presentation_json
+                FROM level_up_push_delivery delivery
+                JOIN device_push_registration registration
+                  ON registration.installation_id = delivery.installation_id
+                 AND registration.platform = delivery.platform
+                 AND registration.revision = delivery.registration_revision
+                 AND registration.user_id = delivery.user_id
+                JOIN workout_level_up_notice notice
+                  ON notice.notification_id = delivery.notification_id
+                 AND notice.event_id = delivery.event_id AND notice.user_id = delivery.user_id
+                WHERE delivery.event_id = ? AND delivery.user_id = 'owner'
+                ORDER BY notice.skill, delivery.platform
+                """, arguments: [eventID])
+            #expect(deliveries.count == 4)
+            #expect(deliveries.map { $0["platform"] as String } == ["ios", "watchos", "ios", "watchos"])
+            #expect(deliveries.map { $0["topic"] as String } == [
+                "uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch",
+                "uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"])
+            #expect(deliveries.map { $0["final_level"] as Int } == [9, 9, 4, 4])
+            for delivery in deliveries {
+                let skill = try #require(Skill(rawValue: delivery["skill"]))
+                let presentation = try JSONDecoder().decode(WorkoutOutcomePresentationPayload.self,
+                    from: Data((delivery["presentation_json"] as String).utf8))
+                #expect((delivery["event_id"] as String) == eventID)
+                #expect((delivery["notification_id"] as String) == eventID + ".level." + skill.rawValue)
+                #expect((delivery["registration_revision"] as Int) == 1)
+                #expect((delivery["environment"] as String) == "sandbox")
+                #expect(presentation.title == "Congratulations!")
+                #expect(presentation.body == "Your \(skill.displayName) level is now \(delivery["final_level"] as Int).")
+                #expect(presentation.iconToken == .skill(skill))
+            }
         }
     }
 
@@ -314,7 +375,7 @@ struct ScoringPersistenceIntegrationTests {
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),
-            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             dropRoll: { 0 }
         )
@@ -365,7 +426,7 @@ struct ScoringPersistenceIntegrationTests {
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),
-            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             dropRoll: { 0 }
         )
@@ -398,7 +459,7 @@ struct ScoringPersistenceIntegrationTests {
         let occurredAt = Date(timeIntervalSince1970: 1_788_270_000)
         let eventID = "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         let store = SQLiteWorkoutScoreStore(
-            database: database,
+            database: database, bodyMassResolver: { _, _, _ in 80 },
             now: { Date(timeIntervalSince1970: 1_788_270_100) },
             user: .owner,
             eventIDGenerator: { eventID }
@@ -475,7 +536,7 @@ struct ScoringPersistenceIntegrationTests {
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: [:]),
-            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80)
         )
 
@@ -523,7 +584,7 @@ struct ScoringPersistenceIntegrationTests {
                 sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
             )]
         )
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner)
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),

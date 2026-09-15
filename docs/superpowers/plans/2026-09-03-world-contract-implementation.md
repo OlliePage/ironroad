@@ -1,5 +1,9 @@
 # World contract — reference implementation plan
 
+> Workspace paths below are relative to the main repository root. They name the
+> original character-contract checkout; verify its availability before resuming.
+> Historical test evidence is unchanged by this path normalisation.
+
 **Date:** 2026-09-03 · **Contract:** `docs/world/world-contract.md` v1.0.0,
 generator 1.0.0 (revised after review — read the contract, not memory of it).
 
@@ -15,7 +19,7 @@ disagreement is reported.
 
 As the character plan: Python 3.11, numpy only (no scipy needed), pytest;
 absolute paths inside the worktree
-`/Users/ollie/Developer/fitscape/.claude/worktrees/character-contract/`; no
+`.claude/worktrees/character-contract/`; no
 network; no randomness other than the contract's streams; no timestamps except
 the clock inputs the contract names, and those are passed in, never read from
 the system. Run tests with `.venv/bin/python -m pytest tools/world/tests -q`.

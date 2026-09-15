@@ -1,5 +1,18 @@
 # Ironroad notification surface concepts
 
+**Historical concepts, superseded on 9 September 2026.** The current
+[notification contract](../../docs/superpowers/plans/2026-09-09-level-up-notification-channels.md)
+uses one congratulations per raised skill at its final recorded level, with
+that skill's icon and native notification dismissal. Combined level summaries
+and notification Continue/Skip controls below are not the accepted design.
+The [independent Watch work](../../docs/superpowers/plans/2026-09-09-independent-watch-workouts.md)
+also replaces iPhone-directed recovery with native Watch connection and results.
+The HTML boards remain concept history; use the current work orders and actual
+app captures for implementation and review. The three raster exports retained
+the retired brand and were removed from the current tree on 13 September 2026.
+Git history preserves those original images; they were not edited into new
+screenshots or presented as current evidence.
+
 These boards turn the reference images into a production-shaped notification
 system that uses Ironroad's existing stone, gold, pixel-art, app icon, and
 RuneScape-inspired type. The UI is deterministic HTML/CSS and reuses checked-in
@@ -83,11 +96,9 @@ the new catalogue.
 
 - `notification-surfaces.html` — all three boards; add
   `?board=level-up`, `?board=live`, or `?board=push` for one 1600×1000 artboard.
-- `01-level-up-moments.png` — in-app level-up hierarchy.
-- `02-live-activity-widgets.png` — current completion-first notification
-  pipeline, the Live Activity deferral gate, and the widget family.
-- `03-push-banner-catalogue.png` — native push examples and in-app status
-  banner variants.
+- Original raster exports are preserved in Git history before the
+  13 September 2026 brand cleanup. Open the corresponding HTML board above
+  for the maintained concept presentation.
 
 ## Platform fit
 

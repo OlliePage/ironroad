@@ -6,28 +6,46 @@ Developer account change, secret rotation, or physical-device installation.
 Those steps are labelled **OPERATOR TODO** and require a separate authorised
 maintenance window.
 
-Per `docs/operations/production-runbook.md` §0, the cutover to Fly app
-`ironroad` happened on 2026-09-03 — superseding the earlier state where
-production still ran as `fitness-xp` with the legacy database filename — but
-that account is the runbook's own record, not independently reproved in this
-session; confirm the live app and release from the Fly dashboard before
-using any `ironroad` app/URL command below. The commands below describe that
-post-cutover target; they are not themselves evidence that the notification
-release has been deployed on top of it. Complete section 0's remaining
-operator steps (re-point the Hevy webhook, re-pair iPhone and Watch) before
-relying on any `ironroad.fly.dev` response being a real workout history.
+**Current release, 2026-09-09 21:32 UTC:** PR #60 is merged at `8beeed06` and Fly
+**v7** is live on the same canonical Ironroad Machine/volume. The exact image and
+health/configuration receipt are recorded in
+[production runbook §0](production-runbook.md#0-ironroad-is-deployed-these-operator-steps-remain)
+and `/tmp/ironroad-physical-rollout/fly-deployment.json`. Immediate neutral XP and
+300-second discovery are selected; **push remains disabled**. The APNs key is
+deployed with push disabled, and both physical apps are installed. Registrations,
+key scope and actual delivery remain unproved. Hevy recovery and
+post-deploy readback are still being checked. Follow the
+[current release record](2026-09-09-workout-slice-release.md), not historical
+Simulator or pre-deploy observations, for those results. Configure the connection
+only on iPhone; saves, changes and clears transfer automatically to Watch, which
+then reads the server directly.
+
+**Subsequent v8 release:** delivery is now enabled after both corrected physical
+apps registered in sandbox on their exact topics. The image, volume and stored
+September 4 result are retained. Real fresh-workout APNs delivery remains pending;
+no historical delivery rows were fabricated. Use the release record for evidence.
 
 The production boundary is deliberate:
 
-- Hevy tells the server only when a workout has ended. Ironroad does not poll
-  Hevy and has no active-workout Live Activity.
-- A scored workout remains private while Recovery Energy is pending. The
-  terminal Energy transaction freezes final XP, level transitions, content,
-  receipt, and (when enabled) one delivery intent per active registration.
+- Completed Hevy workouts arrive by webhook or the workout slice's durable
+  missed-workout discovery. There is no active-workout Live Activity.
+- Each workout retains its saved XP policy. `immediateNeutral` finalizes on
+  scoring; `energyEvidence` remains private while evidence is pending. The
+  terminal transaction freezes one canonical receipt and, for each skill that
+  actually increased, one final-level congratulations notice. When enabled, each
+  notice has its own delivery per active registration. A 1→30 jump produces only
+  the level-30 message; another skill gets a distinct notification.
+- Schema-2 workout receipts distinguish raw XP from signed current Stats
+  changes. Corrections from edits, deletions, dated mass or named rescoring
+  share the existing inbox and seen boundary, with neutral “Stats updated”
+  copy. They obey the level-notification preference and delivery-creation gate.
 - APNs is transport, not authority. iPhone and Watch fetch the outcome by its
   event ID, deduplicate that ID, and acknowledge it only after canonical facts
   render.
-- `PUSH_ENABLED=false` is the safe default in `fly.toml`.
+- Initial migration ran with `PUSH_ENABLED=false`. After the two physical
+  registrations passed, the canonical `fly.toml` was changed to `true` for the
+  authorised delivery release. New/local server configuration still defaults
+  to off; follow the release record for the actual live state.
 
 Apple's current token-auth overview is
 [Establishing a token-based connection to APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns).
@@ -42,7 +60,7 @@ push delivery is disabled:
 | Name | Holder | Scope |
 |---|---|---|
 | `READ_API_KEY` | iPhone and Watch | Authenticated reads only |
-| `APP_WRITE_API_KEY` | iPhone only | Energy finalisation, equipment, and notification preferences |
+| `APP_WRITE_API_KEY` | iPhone only | Body-mass readings, Energy finalisation, equipment, and notification preferences |
 | `NOTIFICATION_WRITE_API_KEY` | iPhone and Watch | Push registration/disable and seen receipts only |
 
 Only `NOTIFICATION_WRITE_API_KEY` may accompany `READ_API_KEY` in the
@@ -91,6 +109,10 @@ environment-scoped key is installed.
    repo already declares the Push Notifications entitlement independently for
    each target; the iPhone target's existing HealthKit entitlements must remain
    present.
+   Include the phone's embedded `IronroadNotificationService` and
+   `IronroadNotificationContent` products with matching team, version and
+   provisioning. They bundle the fifteen skill icons; the content extension also
+   carries the pixel font. Neither extension holds connection credentials.
 3. Connect and trust a physical iPhone and its paired Apple Watch. Select the
    phone as the run destination and allow Xcode to create/install fresh
    automatic development profiles after the capability change. A profile
@@ -98,6 +120,9 @@ environment-scoped key is installed.
 4. Install a normal Debug build and its embedded Watch app. Do not use a
    `CODE_SIGNING_ALLOWED=NO` artifact: unsigned compile gates cannot prove
    Keychain or push entitlements.
+   After installation, configure Ironroad on iPhone and verify automatic Watch
+   transfer below. Apple controls provisioning and notification routing between
+   paired devices; later Watch server reads do not require a nearby iPhone.
 5. Inspect the final signed products locally; do not retain the full profile
    output in tickets or logs:
 
@@ -113,6 +138,11 @@ environment-scoped key is installed.
    Watch output does not acquire HealthKit.
 
 ## 2. OPERATOR TODO — create and stage credentials without echo
+
+For the September 9 workout-slice candidate, all six existing application secret
+names are already deployed. Preserve those credentials; stage only the three
+missing APNs values unless a separate rotation is authorised. The full bootstrap
+recipe below is for a deployment that still needs its application write keys.
 
 Create or download one APNs token-auth `.p8` key only through the Apple
 Developer portal. Record its Key ID and the Team ID in the password manager.
@@ -242,7 +272,9 @@ launch the app first, resolve each booted device's literal UDID with
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
   Apps/Fixtures/Notifications/workout-summary.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
-  Apps/Fixtures/Notifications/multi-level-bench.apns
+  Apps/Fixtures/Notifications/chest-level-30.apns
+xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
+  Apps/Fixtures/Notifications/triceps-level-2.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
   Apps/Fixtures/Notifications/zero-xp.apns
 xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
@@ -251,54 +283,210 @@ xcrun simctl push '<iphone-udid>' uk.co.ollie.ironroad \
   Apps/Fixtures/Notifications/unknown-event.apns
 ```
 
-The checked-in fixtures name the iPhone bundle, but the explicit bundle
-argument to `simctl push` selects the Watch target for these commands:
+The Watch fixtures omit the iPhone-only mutable-content flag:
 
 ```sh
 xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
-  Apps/Fixtures/Notifications/multi-level-bench.apns
+  Apps/Fixtures/Notifications/chest-level-30-watch.apns
+xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
+  Apps/Fixtures/Notifications/triceps-level-2-watch.apns
 xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
   Apps/Fixtures/Notifications/malformed-metadata.apns
 ```
 
-Capture both Watch results: the bench fixture must route to its exact stored
-outcome, while malformed metadata must open the safe inbox fallback without
-acknowledging an injected event identifier.
+Capture Chest and Triceps as separate messages. Both route to the same canonical
+workout event, while their notification/collapse identities differ. The old
+`multi-level-bench` fixtures remain legacy plain-text fallback controls. Malformed
+metadata must open the safe inbox without acknowledging an injected event ID.
 
 Valid metadata routes by event ID and fetches canonical server facts when the
 fixture ID exists. Unknown or offline events show bounded fallback copy.
 Malformed metadata opens the safe inbox and must not write a seen receipt.
-With iPhone foregrounded, the system banner is suppressed and one in-app stone
-banner is queued.
+With iPhone foregrounded, the system banner is suppressed and canonical skill
+messages queue in parchment banners. Dismissing the current banner exposes the
+next skill. There are no Continue/Skip/action rows on notification cards, and the
+native level-up category registers no custom action. Ordinary system tap opens
+the canonical result; ordinary dismissal cannot create a receipt. The Watch app
+shows separate scrollable cards above the complete receipt, with native sheet X.
 
-## 5. OPERATOR TODO — additive migration with push disabled
+The strict native preview requires `level_up_version: 1`, a whitelisted
+`icon_token`, integer `final_level` in 1…99 and
+`notification_id = event_id + ".level." + skill`. It never updates Stats or seen
+state. iOS adds local attachment art in its service extension and parchment in its
+content extension; Watch uses its category notification scene. Apple owns compact
+chrome and paired-device routing, so inspect actual screenshots rather than
+counting a successful `simctl push` as proof that art appeared.
 
-Follow `docs/operations/production-runbook.md` for snapshot, migration
-rehearsal, one-Machine topology, deploy, and rollback discipline. Before the
-deploy, confirm `fly.toml` still has `PUSH_ENABLED = "false"` and that
-`APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` are staged.
+### Phone inbox recovery (W2 client)
 
-Deploy the additive schema and outcome routes. Keep all APNs delivery off.
-Verify:
+Launch, resume and an explicit inbox refresh can discover terminal outcomes even
+when push is disabled or notification permission is denied. The W2 client queues
+canonical results without replacing a visible banner or detail. A new canonical
+result also refreshes the current root's Stats. The integrated single app owns
+the active refresh cadence and shared Stats/history services in its existing shell.
+
+The client records a pending seen receipt on disk after canonical content
+renders, before sending its acknowledgement. If the request fails, a later
+refresh retries it even after the view disappears or the app restarts. This
+does not award XP again or require another celebration. The inbox reports receipt
+sync failures separately from outcome-read failures, including when rows are
+already visible. A full first page whose receipts cannot be sent is a backlog,
+not evidence that there are no later outcomes.
+
+Pending receipt IDs belong to the saved endpoint/read-key scope. Repairing only
+the notification-write key keeps that scope and retries through the new client
+on refresh. Changing the endpoint or read key clears visible state and isolates
+the old scope's pending receipts; they must never be sent to the new connection.
+Late requests and old view callbacks cannot acknowledge the new scope's events.
+
+If local receipt storage is unreadable or cannot be written, retain the file and
+report the error. Do not delete it as a routine retry step. An unpersisted render
+may be shown again after a crash; the server still retains its unseen result.
+These are client recovery semantics, with no new key, entitlement or deployment
+step. Simulator evidence does not replace the physical APNs proof below.
+
+#### Repeatable local QA outcome acceptance
+
+`IronroadWorkoutOutcomeAcceptanceTests.testRealWorkoutSkipAndStoredLevelActionReachStats`
+exercises the real Settings setup-code flow, webhook, canonical outcome, Skip,
+stored View levels action and server seen receipt. It deliberately leaves Stats
+open before the workout arrives, so the action must preserve that destination.
+
+1. Use a **dedicated disposable iPhone Simulator with no personal Ironroad
+   profile**, and build from a checkout without `Secrets/worlds.json` (the built
+   app must contain no `BundledWorlds.json`). The test launches the normal app
+   before saving its QA connection. Keep Reduce Motion off for this Skip proof.
+   Follow the [QA rig walkthrough](qa-rig.md#walkthrough) for fresh credentials,
+   localhost TLS and trusting the certificate on that Simulator's literal UDID.
+   Use a fresh disposable `QA_DATA_DIR`; keep its `qa.env` private instead of
+   printing it. Set `QA_SERVER_URL` to its HTTPS loopback address and start
+   `ironroad-qa-server` with `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`
+   and `PUSH_ENABLED=false`. No personal or Fly server belongs in this test.
+2. Prepare the committed `qa/fixtures/full-body-a.json` through the existing
+   [QA stash routes](qa-rig.md#the-dev-routes). Read `GET /dev/clock`; copy the
+   workout with a fresh lowercase UUID, set `end_time` to that QA instant in
+   whole-second ISO 8601, and shift `start_time` to preserve its duration. Keep
+   every other field unchanged, as `FixtureReplay.rewrite` does. Save the new
+   ID as `W2_WORKOUT_ID`. `PUT /dev/hevy/exercise-templates` with the committed
+   `qa/fixtures/exercise-templates.json` array, then `POST /dev/hevy/workouts`
+   with the copied workout document; both must return 200. These routes use
+   `Authorization: <HEVY_WEBHOOK_SECRET>` verbatim. Stash only: `ironroad-qa send`
+   also fires the webhook, which this test must fire itself after Settings saves.
+3. With the read key, confirm `/skills` starts at total level 15 and
+   `/outcomes?state=unseen&limit=20` returns no rows and `unseenCount: 0`.
+   A previous accepted workout needs a fresh disposable database and fixture
+   before another run; acknowledging its outcome does not restore this baseline.
+
+Set `W2_PHONE_UDID` to the dedicated Simulator and run the following from the
+repository root, using that rig's generated `qa.env` without key overrides.
+The existing production [setup-code generator](../../tools/connection/setup_code.py)
+produces the same `IRONROAD1.` format the app accepts; its output is captured
+directly into the runner environment. All seven variables below are required.
+Xcode forwards them after removing `TEST_RUNNER_`; an unconfigured test skips,
+and partial configuration fails.
+
+```sh
+set +x
+umask 077
+. "$QA_DATA_DIR/qa.env"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_URL="$QA_SERVER_URL"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_READ_KEY="$READ_API_KEY"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_WRITE_KEY="$APP_WRITE_API_KEY"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_NOTIFICATION_WRITE_KEY="$NOTIFICATION_WRITE_API_KEY"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_WEBHOOK_SECRET="$HEVY_WEBHOOK_SECRET"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_WORKOUT_ID="$W2_WORKOUT_ID"
+export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_SETUP_CODE="$(python3 tools/connection/setup_code.py \
+  --env "$QA_DATA_DIR/qa.env" --url "$QA_SERVER_URL")"
+W2_ACCEPTANCE_ARTIFACTS="$(mktemp -d /tmp/ironroad-outcome-acceptance.XXXXXX)"
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
+  -destination "platform=iOS Simulator,id=$W2_PHONE_UDID" \
+  -derivedDataPath "$W2_ACCEPTANCE_ARTIFACTS/DerivedData" \
+  -resultBundlePath "$W2_ACCEPTANCE_ARTIFACTS/Outcome.xcresult" \
+  -parallel-testing-enabled NO -jobs 2 \
+  -only-testing:IronroadUITests/IronroadWorkoutOutcomeAcceptanceTests/testRealWorkoutSkipAndStoredLevelActionReachStats \
+  test > "$W2_ACCEPTANCE_ARTIFACTS/runner.log" 2>&1
+```
+
+Use the signed Simulator test build; an unsigned compile is not this proof.
+Require an executed pass, not a skipped test. The test sends
+`POST /webhooks/hevy` with `{"workoutId":"<stashed-id>"}`, checks one terminal
+outcome with positive XP and stored `VIEW_LEVELS`, resumes the app, taps Skip
+and View levels, matches Stats to the canonical total, and waits for `seenAt`.
+It attaches the outcome and Stats screens plus redacted hierarchies.
+
+Keep the runner log and result bundle inside the private directory. XCTest's
+`Type` events can contain the entire setup code even though Settings screenshot
+and hierarchy attachments are suppressed. Do not print raw logs or share the
+bundle; extract reviewed, credential-free evidence only. This local pass proves
+the actual screen interactions. **W8 OPERATOR TODO:** physical VoiceOver traversal
+of totals and stored actions remains unproved. W9 owns physical APNs delivery.
+
+## 5. Additive migration with push disabled; verify live results
+
+The v7 deployment is complete with push disabled; its authenticated data checks
+are still being recorded. Do not redeploy just to repeat this checklist. For a
+future update, follow `docs/operations/production-runbook.md` for snapshot,
+migration rehearsal, one-Machine topology, deploy and rollback discipline.
+For an initial migration or deliberately muted maintenance window, deploy with
+`PUSH_ENABLED=false` explicitly; do not assume the canonical configuration is
+still muted after the successful registration gate. Preserve the required
+`APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` secrets.
+
+After the authorised deployment, keep all APNs delivery off while verifying:
 
 1. `/health` is 200 and `scripts/verify-notifications.sh` passes.
 2. Existing total level, workout history, Energy, and equipment match the
    pre-deploy snapshot.
-3. A controlled new webhook creates one pending event shell together with its
-   base score, but no public outcome, presentation, receipt, or delivery.
-4. Matching Energy evidence (or the bounded deadline service) produces one
-   terminal outcome and one unseen receipt.
-5. Because push is disabled, it produces zero `push_delivery` rows.
+3. Under `immediateNeutral`, a controlled new webhook commits one terminal
+   outcome and unseen receipt in the scoring transaction. Under `energyEvidence`,
+   the pending shell stays private until matching evidence or its deadline.
+4. Each raised skill has one frozen `workout_level_up_notice`; XP and the parent
+   `game_event`/`event_receipt` remain singular. Zero-level outcomes keep their
+   ordinary summary behavior. v36 preserves existing legacy deliveries without
+   retroactively expanding them.
+5. Push disabled produces no new rows in `push_delivery`,
+   `level_up_push_delivery` or `correction_push_delivery`.
 
 Do not enable push until these assertions and the snapshot-backed rollback
 point are recorded.
 
 ## 6. OPERATOR TODO — enable sandbox APNs and register both devices
 
+### Connect the Watch before enabling delivery
+
+Automatic iPhone configuration and independent Watch reads have passed signed
+Simulator checks. Physical proof remains separately recorded in the release
+record. The [current parity contract](../superpowers/plans/2026-09-09-watch-phone-parity.md)
+supersedes manual Watch entry and optional configuration ownership.
+Saving a production client credential remains a **PRODUCTION MUTATION** under
+the authorised maintenance window in `production-runbook.md`; a disposable local
+QA profile can exercise the same controls without changing production.
+
+1. On iPhone, open Ironroad **Settings**, enter or paste the intended connection
+   and save it. The permanent origin for this release is
+   `https://ironroad.fly.dev`. Preserve the deployed read, app-write and
+   notification-write keys; never place Hevy or APNs provider keys in the app.
+2. Open the paired Watch app. Verify automatic adoption of the iPhone connection
+   and successful direct Stats/history reads. No manual Watch strings, setup code
+   or opt-in transfer action is required. Only read and notification-write access
+   crosses to Watch; app-write access stays on iPhone.
+3. Verify phone changes and clears transfer automatically when connectivity is
+   available. A temporary transport outage retains the last delivered saved
+   connection; it is not evidence that a new change has arrived.
+4. With the iPhone away, refresh on Watch and reopen a stored workout result.
+   Confirm fresh direct reads and canonical facts. Initial configuration transfer
+   requires the pair; ordinary Watch use does not require a nearby phone.
+
+### Allow alerts and verify registration
+
 Apply the APNs secrets from section 2, then set `PUSH_ENABLED=true` only in the
 authorised window. Confirm the installed Debug builds report sandbox and these
-two exact topics. In Settings, explain the benefit before tapping Enable;
-permission is user-initiated and must not be prompted repeatedly after denial.
+two exact topics. On Watch, open **Settings → Notifications**, tap **Enable
+alerts** and allow the system request. If registration needs attention, check the
+iPhone connection and its automatic Watch transfer, then use **Retry
+registration**. Permission is user-initiated; after denial, change it in system notification settings instead of repeatedly
+prompting. Server reads remain usable with alerts disabled. The iPhone follows
+its own Settings permission and registration flow.
 
 Verify two active redacted registration rows without selecting installation
 IDs or token blobs:
@@ -309,9 +497,11 @@ fly ssh console --app ironroad --command \
 ```
 
 Expected topics are exactly `uk.co.ollie.ironroad` and
-`uk.co.ollie.ironroad.watch`, both in `sandbox`. The Watch application context
-must decode to field names `serverURL`, `readKey`, and
-`notificationWriteKey`. Inspect field presence locally (or stop at a debugger
+`uk.co.ollie.ironroad.watch`, both in `sandbox`. A Watch-only proof requires its
+own row; a phone registration is not a prerequisite for Watch server reads or
+registration. The automatic iPhone configuration context's
+credential fields are `serverURL`, `readKey`, and `notificationWriteKey`.
+Inspect field presence locally (or stop at a debugger
 before decode); record only the names. Prove `appWriteKey` and any token field
 are absent. The automated boundary is also pinned by
 `NotificationInstallationTests.testWatchNotificationProfileExcludesAppWriteKeyAndTokens`.
@@ -329,12 +519,23 @@ fly logs --app ironroad --no-tail \
 Inspect only allowlisted columns in SQLite. Never use `SELECT *` on
 `device_push_registration`, because its `token` column is secret.
 
+Inspect all three queues: `push_delivery` contains ordinary/legacy workout
+messages, `level_up_push_delivery` contains new per-skill congratulations, and
+`correction_push_delivery` contains neutral corrections. Monitoring's dead-letter
+signal includes all three. The per-skill queue freezes its independent APNs ID,
+collapse ID and preview at creation; retries do not recalculate copy from current
+Stats. Disabling level-up preferences preserves independently enabled summary
+fallback; it never sends both paths for the same new workout.
+
 ```sh
 fly ssh console --app ironroad --command \
   "sqlite3 -readonly /data/ironroad.sqlite \"SELECT event_id, platform, state, attempts, provider_status, failure_kind, failure_reason, datetime(created_at, 'unixepoch') AS created_utc, datetime(completed_at, 'unixepoch') AS completed_utc FROM push_delivery ORDER BY created_at DESC LIMIT 20;\""
 
 fly ssh console --app ironroad --command \
   "sqlite3 -readonly /data/ironroad.sqlite \"SELECT event_id, platform, attempts, provider_status, failure_kind, failure_reason, datetime(completed_at, 'unixepoch') AS completed_utc FROM push_delivery WHERE state = 'dead_letter' ORDER BY completed_at DESC LIMIT 20;\""
+
+fly ssh console --app ironroad --command \
+  "sqlite3 -readonly /data/ironroad.sqlite \"SELECT notification_id, platform, state, attempts, provider_status, failure_kind, failure_reason, datetime(created_at, 'unixepoch') AS created_utc FROM level_up_push_delivery ORDER BY created_at DESC LIMIT 20;\""
 ```
 
 `failure_reason` is a bounded internal classification such as
@@ -346,12 +547,16 @@ or selected field contains a credential-shaped value or token-like hex.
 With normally signed builds on the physical pair and both apps closed:
 
 1. Finish one real workout in Hevy and record its workout ID privately.
-2. Confirm there is no alert while its Energy result is pending.
-3. Allow phone evidence or the configured neutral deadline to terminalise it.
-4. Observe one logical system alert on the device Apple chooses.
-5. Confirm the alert and reveal use terminal effective XP/levels and frozen
-   content, with no loot claim.
-6. Tap it and confirm the exact outcome and workout drill-down.
+2. Confirm the stored XP policy: immediate neutral finalises without a phone;
+   evidence-policy workouts remain private until evidence or their deadline.
+3. Compare stored notices to the actually raised skills: one final-level message
+   each, even when one skill crosses many levels, with distinct notification IDs.
+4. Observe each delivered skill message on the device Apple chooses. Check both
+   registrations separately; visual timing and paired routing belong to the OS.
+5. Inspect compact/expanded phone and Watch art at their actual sizes. Cards show
+   only that skill's icon, congratulations and final level, without custom controls.
+6. Use ordinary dismissal, then tap another notice and confirm the exact canonical
+   outcome and workout drill-down. Dismissal alone must not mark an unseen result.
 7. Confirm the receipt becomes seen once on both clients.
 8. Replay both Hevy webhook and Energy submission; prove no second award,
    event, presentation, receipt, or per-registration delivery appears.
@@ -362,6 +567,30 @@ Record the Fly release/migration, device and OS versions, event ID, redacted
 delivery states, before/after total level, and screenshots of the system alert,
 iPhone reveal, and Watch reveal. Never capture keys or tokens.
 
+### Additional OPERATOR TODO — Watch without the iPhone connection
+
+After the authorised installation/setup above, give Watch its own working Wi-Fi
+or cellular connection and turn the iPhone off for this proof. Do not unpair or
+change Apple provisioning. Record the network and phone-power conditions.
+
+1. First save the connection in normal iPhone Settings and verify automatic
+   Watch adoption while the pair can communicate. Then turn the phone off and
+   open Stats, Workouts and Results on Watch. Relaunch Watch and repeat; never
+   enter a setup code, URL or credential on Watch.
+2. With alerts disabled, verify Refresh still discovers a newly imported workout
+   and its actual Stats. Distinguish the Watch's successful read from the displayed
+   server Hevy-check/import times.
+3. Briefly disconnect Watch networking: saved Stats/workouts must remain labelled
+   as saved data. Restore its connection and retry successfully.
+4. After enabling/registering Watch alerts in section 6, finish a controlled real
+   workout and inspect the separate skill messages. Use ordinary system tap to
+   open the canonical result; if a connection fails, use its native **Connection**
+   or **Retry** action and recover on Watch.
+
+Keep read/relaunch/offline evidence separate from physical APNs evidence. Apple
+owns routing and delivery timing; neither a Simulator push nor a successful read
+proves physical delivery. All four checks remain pending for this candidate.
+
 ## 9. Rotation and invalidation
 
 ### Application credentials
@@ -371,8 +600,10 @@ Generate `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` independently with
 
 - Rotate `APP_WRITE_API_KEY` on Fly, restart, then update the iPhone promptly.
   Watch must remain unchanged because it never holds that credential.
-- Rotate `NOTIFICATION_WRITE_API_KEY` on Fly, restart, update the iPhone, and
-  allow the versioned WatchConnectivity context to replace it on Watch.
+- Rotate `NOTIFICATION_WRITE_API_KEY` on Fly, restart, and save the new value
+  only in iPhone Settings. Verify its versioned configuration arrives
+  automatically on Watch. The older local-owned/opt-in setup policy is
+  superseded; there is no native Watch key-edit flow.
   Registration and seen writes will fail safely during the short handoff;
   outcome reads and XP continue.
 - Run `scripts/verify-notifications.sh` with the new values. Do not retire the

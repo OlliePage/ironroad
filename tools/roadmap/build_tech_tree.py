@@ -79,6 +79,11 @@ def validate(tree: dict) -> list[str]:
             findings.append(f"{nid}: an active node must name its session")
         if status == "branch" and not node.get("branch"):
             findings.append(f"{nid}: a branch node must name its branch")
+        if status == "paused":
+            if not node.get("branch") or not node.get("pauseReason"):
+                findings.append(f"{nid}: a paused node must name its preserved branch and next step")
+            if node.get("session"):
+                findings.append(f"{nid}: a paused node cannot retain an active session claim")
         if node.get("area") == "goal" and not node.get("gate"):
             findings.append(f"{nid}: only gates may sit in the goal lane")
 

@@ -1,0 +1,3 @@
+origin: generated
+source: design/concepts/coin-pouch/README.md
+prompt-status: unavailable in the committed record; source image receipts and intended artwork are recorded in the README. This is not generation-prompt proof and remains a validation blocker.

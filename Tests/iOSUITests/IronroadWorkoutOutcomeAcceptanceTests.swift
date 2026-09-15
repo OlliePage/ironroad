@@ -1,0 +1,659 @@
+import Foundation
+import XCTest
+
+/// Real phone UI against a disposable, HTTPS loopback QA server. The runner
+/// stashes templates and one uniquely identified workout before this test;
+/// the test fires its ordinary webhook only after Settings is connected.
+/// Runner precondition: use a dedicated disposable simulator with no personal
+/// Ironroad profile, and build without bundled Secrets/worlds.json. This is a
+/// normal app launch before Settings saves the QA profile; otherwise it may
+/// contact an existing or bundled world before the test selects local QA.
+/// Prefix these variables with TEST_RUNNER_ when invoking xcodebuild:
+/// IRONROAD_OUTCOME_ACCEPTANCE_URL, _READ_KEY, _WRITE_KEY,
+/// _NOTIFICATION_WRITE_KEY, _WEBHOOK_SECRET, _WORKOUT_ID and _SETUP_CODE.
+/// No application fixture mode, push delivery or Hevy connection is involved.
+@MainActor
+final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var configuration: Configuration!
+    private var isConfiguringConnection = true
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        configuration = try Configuration(environment: ProcessInfo.processInfo.environment)
+        let initial = try await unseenOutcomes()
+        guard initial.unseenCount == 0, initial.outcomes.isEmpty else {
+            throw AcceptanceFailure.requiresEmptyDisposableInbox
+        }
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-demo-skills"]
+        app.launch()
+        try pointAppAtLocalServer()
+    }
+
+    override func tearDown() async throws {
+        if (testRun?.totalFailureCount ?? 0) > 0, app != nil {
+            capture("Failed workout outcome interaction")
+        }
+        app?.terminate()
+        app = nil
+        configuration = nil
+    }
+
+    func testRealWorkoutSkipAndStoredLevelActionReachStats() async throws {
+        button("phone.navigation.skills").tap()
+        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 10),
+                      "The disposable server's initial Stats must load before the workout arrives.")
+        let bottomRailY = button("phone.navigation.home").frame.minY
+
+        // Keep the app away while the webhook is processed: no banner can
+        // render and acknowledge the result before we capture its stored facts.
+        XCUIDevice.shared.press(.home)
+        try await fireStashedWorkoutWebhook()
+        let outcome = try await waitForTerminalOutcome()
+        XCTAssertEqual(outcome.presentation.actionIdentifier, "VIEW_LEVELS",
+                       "Use a real first-workout fixture that crosses a skill level.")
+        XCTAssertGreaterThan(outcome.totalXP, 0)
+        XCTAssertEqual(outcome.totalLevelAfter, 168,
+                       "The captured full-body-a fixture at the runner's 80 kg default must produce total level 168. See CapturedFixtureTotalLevelTests.")
+        let gains = (outcome.progression?.skills ?? outcome.skillAwards)
+            .filter { $0.levelAfter > $0.levelBefore }
+        let raised = gains.count
+        XCTAssertGreaterThan(raised, 1, "This captured workout must exercise several level-up banners.")
+        let finalLevelMessages = gains.map { "Your \($0.skill.capitalized) level is now \($0.levelAfter)." }
+
+        // The shared shell discovers the workout on scene activation and its
+        // active refresh cadence, independent of push permission.
+        app.activate()
+        let banner = element("phone.outcome.banner")
+        XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        let openBanner = button("phone.outcome.banner.open")
+        XCTAssertTrue(openBanner.waitForExistence(timeout: 5))
+        XCTAssertTrue(openBanner.label.contains("Congratulations!"))
+        let firstMessage = try XCTUnwrap(finalLevelMessages.first { openBanner.label.contains($0) })
+        XCTAssertEqual(finalLevelMessages.filter { openBanner.label.contains($0) }.count, 1,
+                       "A congratulations banner names exactly one skill's recorded final level.")
+        XCTAssertFalse(button("phone.outcome.banner.continue").exists)
+        XCTAssertFalse(button("phone.outcome.banner.action").exists)
+        try requireAppWideTopBanner(banner, above: element("phone.skills.screen"))
+        XCTAssertEqual(button("phone.navigation.home").frame.minY, bottomRailY, accuracy: 1,
+                       "A notification must overlay the app without moving its navigation.")
+        capture("First skill final-level congratulations banner")
+        // The notification belongs to the app, independent of which retained
+        // destination is open. The bottom rail remains usable below it.
+        button("phone.navigation.home").tap()
+        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(openBanner.label.contains(firstMessage))
+        try requireAppWideTopBanner(banner, above: element("phone.home.screen"))
+        capture("App-wide congratulations over Home")
+        button("phone.outcome.banner.dismiss").tap()
+        let nextBanner = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND NOT (label CONTAINS %@)",
+            "phone.outcome.banner.open", firstMessage)).firstMatch
+        XCTAssertTrue(nextBanner.waitForExistence(timeout: 5))
+        XCTAssertEqual(finalLevelMessages.filter { nextBanner.label.contains($0) }.count, 1,
+                       "Dismissing one notification exposes the next skill's separate congratulations.")
+        capture("Dismissing one skill exposes the next congratulations banner")
+        nextBanner.tap()
+        if let receipt = outcome.kinetics {
+            XCTAssertEqual(receipt.forged, Int64(outcome.totalXP * 1000) / 4_000_000)
+            XCTAssertTrue(element("phone.forge.screen").waitForExistence(timeout: 5))
+            capture("Canonical workout XP forges Kinetics")
+            let continueForge = button("phone.forge.advance")
+            XCTAssertTrue(continueForge.waitForExistence(timeout: 12))
+            capture("Forge completed with durable balance and carry")
+            continueForge.tap()
+            continueForge.tap()
+            continueForge.tap()
+        } else {
+            XCTFail("The post-cutover workout must contain its forging receipt")
+        }
+
+        // These are the actual stored increases, not a client-generated XP
+        // fixture. Since 14 September the complete receipt follows the forge
+        // directly: no paged dialog, no level-count headline, a Fitness tile.
+        let dialog = element("phone.outcome.level-up.dialog")
+        let action = button("phone.outcome.action")
+        XCTAssertTrue(action.waitForExistence(timeout: 5), "The detailed receipt must follow the forge directly.")
+        XCTAssertFalse(dialog.exists, "The paged level-up dialog was removed.")
+        XCTAssertFalse(button("phone.outcome.level-up.continue").exists)
+        XCTAssertFalse(button("phone.outcome.skip").exists, "A raised-level receipt opens complete.")
+        XCTAssertFalse(app.staticTexts[outcome.presentation.title].exists,
+                       "The stored level-count headline must not appear on the receipt.")
+        XCTAssertTrue(element("phone.outcome.fitness-level").exists)
+        capture("Complete canonical receipt with the Fitness tile")
+
+        let display = app.frame
+        func actionIsVisible() -> Bool {
+            action.isHittable && display.contains(CGPoint(x: action.frame.midX, y: action.frame.midY))
+        }
+        for _ in 0..<8 where !actionIsVisible() { element("phone.outcome.detail").swipeUp() }
+        guard actionIsVisible() else { throw AcceptanceFailure.storedActionWasNotReachable }
+        XCTAssertTrue(action.isHittable, "The real stored action must receive a touch.")
+        XCTAssertEqual(action.label, outcome.presentation.actionTitle)
+        XCTAssertTrue(app.staticTexts[outcome.workoutTitle].firstMatch.exists)
+        capture("Skipped canonical workout facts and stored action")
+
+        action.tap()
+        XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
+        let stats = element("phone.skills.screen")
+        XCTAssertTrue(stats.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("phone.root").exists)
+        XCTAssertTrue(element("phone.shell.overlay").exists, "View levels must preserve or open the Stats panel.")
+        XCTAssertTrue(stats.isHittable, "The stored View levels action must open the Stats destination.")
+        XCTAssertTrue(app.staticTexts["Total level: \(outcome.totalLevelAfter)"].waitForExistence(timeout: 10),
+                      "Stats must display the terminal outcome's total level.")
+        capture("Stored level action opened current Stats")
+        try await waitForSeenReceipt(eventID: outcome.id)
+
+        button("phone.navigation.adventure-log").tap()
+        let history = element("phone.adventure-log.screen")
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        // Home retains its latest-workout card behind this panel. Query the
+        // visible Log destination so the same title cannot select that card.
+        let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
+        // Read/source status shares the retained panel with real history.
+        // Reach its accepted row through the ordinary scrolling surface.
+        for _ in 0..<8 where !row.exists || !row.isHittable { history.swipeUp() }
+        XCTAssertTrue(row.exists && row.isHittable,
+                      "The accepted workout must be reachable in the refreshed Adventure Log.")
+        capture("Accepted workout in Adventure Log")
+        row.tap()
+        XCTAssertTrue(button("phone.panel.back").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["XP GAINED"].waitForExistence(timeout: 10))
+        capture("Accepted workout has reachable stored detail")
+
+        let viewResult = button("phone.workout.view-result")
+        XCTAssertTrue(viewResult.waitForExistence(timeout: 10))
+        XCTAssertTrue(viewResult.isHittable)
+        viewResult.tap()
+        let reopenedResult = element("phone.outcome.detail")
+        XCTAssertTrue(reopenedResult.waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.outcome.fitness-level").waitForExistence(timeout: 5),
+                      "Saved workout detail must open its known canonical receipt, including after it was seen.")
+        XCTAssertFalse(dialog.exists)
+        XCTAssertFalse(app.staticTexts[outcome.presentation.title].exists)
+        XCTAssertTrue(reopenedResult.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@ AND label CONTAINS %@", "TOTAL LEVEL",
+            "\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)")).firstMatch.exists)
+        for _ in 0..<8 where !actionIsVisible() { reopenedResult.swipeUp() }
+        XCTAssertTrue(actionIsVisible())
+        XCTAssertTrue(reopenedResult.staticTexts[outcome.workoutTitle].exists)
+        XCTAssertEqual(action.label, outcome.presentation.actionTitle)
+        capture("Saved workout detail reopened its known canonical result")
+        let closeResult = reopenedResult.buttons["Close"].firstMatch
+        XCTAssertTrue(closeResult.isHittable)
+        closeResult.tap()
+        XCTAssertTrue(reopenedResult.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(button("phone.panel.back").waitForExistence(timeout: 5))
+        XCTAssertTrue(viewResult.isHittable, "Closing the result must return to the retained workout detail.")
+        button("phone.panel.back").tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        button("phone.navigation.skills").tap()
+        XCTAssertTrue(stats.isHittable)
+        try await verifyManualWeighIn()
+        try await verifyCorrectionAfterDeletion()
+    }
+
+    func testNativeSwipeRemovesRealWorkoutAndCorrectsProgress() async throws {
+        button("phone.navigation.adventure-log").tap()
+        let history = element("phone.adventure-log.screen")
+        guard history.waitForExistence(timeout: 10) else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        XCUIDevice.shared.press(.home)
+        try await fireStashedWorkoutWebhook()
+        let outcome = try await waitForTerminalOutcome()
+        XCTAssertGreaterThan(outcome.totalXP, 0)
+        app.activate()
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        let row = history.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", outcome.workoutTitle)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        dismissForegroundBanners()
+        button("phone.navigation.skills").tap()
+        button("phone.skills.chest").tap()
+        XCTAssertTrue(app.staticTexts["TRAINING HISTORY"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["LEVELS REMAINING"].exists)
+        capture("Real training history directly below the compact skill level")
+        button("phone.panel.back").tap()
+        button("phone.navigation.adventure-log").tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !row.isHittable { history.swipeUp() }
+        row.swipeLeft()
+        let remove = button("phone.workout.delete." + configuration.workoutID)
+        XCTAssertTrue(remove.waitForExistence(timeout: 5))
+        XCTAssertTrue(remove.isHittable)
+        capture("Native workout swipe reveals Delete")
+        remove.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["NO WORKOUTS YET"].waitForExistence(timeout: 10))
+        capture("Removed workout leaves the Adventure Log")
+        dismissForegroundBanners()
+        button("phone.navigation.skills").tap()
+        XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 15))
+        capture("Removal corrects the live Skills total")
+
+        var request = URLRequest(url: endpoint("/workouts/" + configuration.workoutID))
+        request.httpMethod = "DELETE"
+        request.setValue(configuration.writeKey, forHTTPHeaderField: "Authorization")
+        _ = try await data(for: request, expectedStatus: 204)
+        let ids = try await read(RemovalHistory.self, from: endpoint("/workouts"))
+        XCTAssertTrue(ids.workouts.isEmpty, "Retrying removal must leave the workout excluded.")
+
+        var revision = URLRequest(url: endpoint("/dev/projection/revision"))
+        revision.httpMethod = "POST"
+        revision.setValue(configuration.webhookSecret, forHTTPHeaderField: "Authorization")
+        revision.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        revision.httpBody = try JSONSerialization.data(withJSONObject: [
+            "workoutID": configuration.workoutID, "revisionID": "after-user-removal", "kind": "updated"
+        ])
+        _ = try await data(for: revision)
+        let afterSync = try await read(RemovalHistory.self, from: endpoint("/workouts"))
+        XCTAssertTrue(afterSync.workouts.isEmpty)
+    }
+
+    private struct RemovalHistory: Decodable {
+        struct Row: Decodable { let id: String }
+        let workouts: [Row]
+    }
+
+    private func dismissForegroundBanners() {
+        // Notifications sit over the upper rail; dismiss them before using it.
+        for _ in 0..<20 {
+            let dismiss = button("phone.outcome.banner.dismiss")
+            guard dismiss.waitForExistence(timeout: 1) else { break }
+            dismiss.tap()
+        }
+    }
+
+    private func requireAppWideTopBanner(_ banner: XCUIElement, above content: XCUIElement) throws {
+        let topTab = button("phone.navigation.skills")
+        // A conventional foreground notification floats above the top rail;
+        // anchoring below it makes the notice look like Skills-panel content.
+        // The connected shell's AX bounds extend up through its source tab;
+        // compare the actual destination content rather than that decoration.
+        guard topTab.exists, !topTab.frame.isEmpty, content.exists, !content.frame.isEmpty,
+              !banner.frame.isEmpty, app.frame.contains(banner.frame),
+              banner.frame.minY <= topTab.frame.minY + 12,
+              banner.frame.minY < content.frame.minY else {
+            throw AcceptanceFailure.bannerWasNotAtAppTop
+        }
+    }
+
+    private func verifyManualWeighIn() async throws {
+        button("phone.navigation.settings").tap()
+        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
+        let bodyWeight = button("phone.settings.body-mass")
+        // Settings may retain the lower Keys scroll position used at setup.
+        // Body weight is near the top, above the connection controls.
+        let settingsForm = element("phone.settings.screen")
+        func bodyWeightIsVisible() -> Bool {
+            bodyWeight.exists && !bodyWeight.frame.isEmpty
+                && settingsForm.frame.contains(bodyWeight.frame)
+        }
+        for _ in 0..<10 where !bodyWeightIsVisible() {
+            let start = settingsForm.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.45))
+            let end = settingsForm.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.80))
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
+        guard bodyWeightIsVisible(), bodyWeight.isEnabled else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        // The retained panel's AX snapshot can report its Close button over
+        // the entire panel, making this visible row report isHittable=false.
+        // Touch the bounded row itself and require the actual destination and
+        // real server mutation below; visibility alone is not acceptance.
+        let hitState = XCTAttachment(string: "Body weight isHittable: \(bodyWeight.isHittable); frame: \(bodyWeight.frame)")
+        hitState.name = "Body weight touch precondition"
+        hitState.lifetime = .keepAlways
+        add(hitState)
+        bodyWeight.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let form = element("phone.body-mass.screen")
+        XCTAssertTrue(form.waitForExistence(timeout: 5))
+        let kilograms = app.textFields["phone.body-mass.kilograms"].firstMatch
+        XCTAssertTrue(kilograms.waitForExistence(timeout: 5))
+        kilograms.tap()
+        if let existing = kilograms.value as? String, !existing.isEmpty,
+           existing != kilograms.placeholderValue {
+            kilograms.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        }
+        kilograms.typeText("82.4")
+        let done = button("phone.body-mass.keyboard-done")
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
+        let save = button("phone.body-mass.save")
+        for _ in 0..<8 where !save.isHittable { form.swipeUp() }
+        XCTAssertTrue(save.isHittable)
+        save.tap()
+        let status = element("phone.body-mass.save-status")
+        // Confirmation is inserted above the current average. The retained
+        // Form preserves its scroll position, so reveal that new first row.
+        for _ in 0..<8 where !status.exists {
+            let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.45))
+            let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.80))
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
+        guard status.waitForExistence(timeout: 15) else {
+            throw AcceptanceFailure.weightConfirmationWasNotReachable
+        }
+        XCTAssertEqual(status.label, "Weight recorded.")
+        let state = try await read(BodyMassState.self, from: endpoint("/body-mass"))
+        XCTAssertEqual(state.averageKilograms, 82.4, accuracy: 0.0001)
+        XCTAssertEqual(state.latest?.kilograms, 82.4)
+        XCTAssertEqual(state.latest?.source, "manual")
+        XCTAssertTrue(element("phone.body-mass.average").label.contains("82.4"))
+        // The result group also contains the confirmed receipt. Assert the
+        // visible state and unlocked form, rather than absence of its container.
+        XCTAssertFalse(app.staticTexts["Waiting for confirmation"].exists)
+        XCTAssertFalse(button("phone.body-mass.retry").exists)
+        XCTAssertTrue(kilograms.isEnabled)
+        capture("Manual weight confirmed by the real server")
+        button("phone.panel.back").tap()
+        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 5))
+        // The overview has no close button: its own tab dismisses the panel.
+        button("phone.navigation.settings").tap()
+        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
+        button("phone.navigation.skills").tap()
+        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))
+    }
+
+    private func verifyCorrectionAfterDeletion() async throws {
+        // The same authenticated QA domain path is used by source
+        // reconciliation. A correction must be observed through the normal
+        // phone refresh, rendered neutrally, and acknowledged by that render.
+        XCUIDevice.shared.press(.home)
+        func delete() async throws -> Bool {
+            var request = URLRequest(url: endpoint("/dev/projection/revision"))
+            request.httpMethod = "POST"
+            request.setValue(configuration.webhookSecret, forHTTPHeaderField: "Authorization")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: [
+                "workoutID": configuration.workoutID,
+                "revisionID": "phone-acceptance-delete", "kind": "deleted"
+            ])
+            return try JSONDecoder().decode(RevisionReceipt.self, from: await data(for: request)).applied
+        }
+        let applied = try await delete()
+        XCTAssertTrue(applied)
+        let repeated = try await delete()
+        XCTAssertFalse(repeated, "Repeating the source cause must not create another correction.")
+        let page = try await read(CorrectionList.self, from: endpoint("/outcomes", query: [
+            .init(name: "state", value: "unseen"), .init(name: "limit", value: "20")
+        ]))
+        let correction = try XCTUnwrap(page.items.compactMap(\.correction).first)
+        XCTAssertEqual(page.unseenCount, 1)
+        XCTAssertEqual(correction.cause, "hevy_delete")
+        XCTAssertEqual(correction.sourceWorkoutID, configuration.workoutID)
+        XCTAssertEqual(correction.presentation.title, "Stats updated")
+        XCTAssertEqual(correction.presentation.actionIdentifier, "VIEW_LEVELS")
+
+        app.activate()
+        let banner = element("phone.outcome.banner")
+        XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        let openBanner = button("phone.outcome.banner.open")
+        XCTAssertTrue(openBanner.label.contains(correction.presentation.title))
+        openBanner.tap()
+        XCTAssertTrue(element("phone.outcome.detail").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Skip"].exists, "A correction must not play a workout reward reveal.")
+        XCTAssertFalse(element("phone.outcome.level-up.dialog").exists)
+        XCTAssertFalse(button("phone.outcome.level-up.continue").exists)
+        XCTAssertTrue(app.staticTexts["Stats updated"].firstMatch.exists)
+        let action = button("phone.outcome.action")
+        for _ in 0..<8 where !action.isHittable { element("phone.outcome.detail").swipeUp() }
+        XCTAssertTrue(action.isHittable)
+        XCTAssertEqual(action.label, correction.presentation.actionTitle)
+        capture("Real deletion correction and stored level action")
+        action.tap()
+        XCTAssertTrue(element("phone.outcome.detail").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Total level: 15"].waitForExistence(timeout: 10))
+        capture("Correction opened current Stats after deletion")
+        try await waitForSeenReceipt(eventID: correction.id)
+    }
+
+    private func pointAppAtLocalServer() throws {
+        let settings = button("phone.navigation.settings")
+        guard settings.waitForExistence(timeout: 10) else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        settings.tap()
+        let overview = element("phone.settings.screen")
+        guard overview.waitForExistence(timeout: 5) else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        // The grouped Settings overview (13 September) keeps the connection
+        // form on its own page; Save there closes the whole panel.
+        let connection = button("phone.settings.connection")
+        try revealConnectionControl(connection, in: overview)
+        connection.tap()
+        let screen = element("phone.settings.connection.screen")
+        guard screen.waitForExistence(timeout: 5) else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+        // Use the same initially empty setup field and Return action as the
+        // existing UI smoke test. Only disposable local credentials are used;
+        // keep the runner log private and suppress Settings attachments.
+        let disclosure = button("phone.settings.keys-disclosure")
+        try revealConnectionControl(disclosure, in: screen)
+        disclosure.tap()
+        let code = app.textFields["phone.settings.setup-code"].firstMatch
+        try revealConnectionControl(code, in: screen)
+        code.tap()
+        code.typeText(configuration.setupCode + "\n")
+        let server = app.textFields["phone.settings.server-url"].firstMatch
+        try revealConnectionControl(server, in: screen, scrollUp: false)
+        let exactURL = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", configuration.baseURL.absoluteString), object: server)
+        guard XCTWaiter.wait(for: [exactURL], timeout: 5) == .completed else {
+            throw AcceptanceFailure.setupCodeDidNotFillExpectedServer
+        }
+        // The Form only materialises visible rows; Save is its last section.
+        let save = button("phone.settings.save")
+        try revealConnectionControl(save, in: screen)
+        save.tap()
+        // The shell retains visited Settings offscreen; successful dismissal
+        // removes the overlay and makes that retained screen untappable.
+        guard element("phone.shell.overlay").waitForNonExistence(timeout: 5),
+              !screen.isHittable else {
+            throw AcceptanceFailure.connectionProfileDidNotSave
+        }
+        isConfiguringConnection = false
+    }
+
+    private func revealConnectionControl(_ control: XCUIElement, in form: XCUIElement, scrollUp: Bool = true) throws {
+        for _ in 0..<10 where !control.exists || !control.isHittable {
+            let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.80 : 0.45))
+            let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.45 : 0.80))
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
+        guard control.exists && control.isHittable else {
+            throw AcceptanceFailure.requiredConnectionControlUnavailable
+        }
+    }
+
+    private func fireStashedWorkoutWebhook() async throws {
+        var request = URLRequest(url: endpoint(configuration.webhookPath))
+        request.httpMethod = "POST"
+        request.setValue(configuration.webhookSecret, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["workoutId": configuration.workoutID])
+        _ = try await data(for: request)
+    }
+
+    private func unseenOutcomes() async throws -> OutcomeList {
+        let url = endpoint("/outcomes", query: [
+            .init(name: "state", value: "unseen"), .init(name: "limit", value: "20")
+        ])
+        return try await read(OutcomeList.self, from: url)
+    }
+
+    private func waitForTerminalOutcome() async throws -> Outcome {
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline {
+            let page = try await unseenOutcomes()
+            if let outcome = page.outcomes.first(where: { $0.sourceWorkoutID == configuration.workoutID }) {
+                XCTAssertEqual(page.unseenCount, 1)
+                XCTAssertEqual(page.outcomes.count, 1)
+                return outcome
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw AcceptanceFailure.terminalOutcomeTimedOut
+    }
+
+    private func waitForSeenReceipt(eventID: String) async throws {
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            let outcome = try await read(SeenReceipt.self, from: endpoint("/outcomes/" + eventID))
+            if outcome.seenAt != nil { return }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw AcceptanceFailure.seenReceiptTimedOut
+    }
+
+    private func read<Value: Decodable>(_ type: Value.Type, from url: URL) async throws -> Value {
+        var request = URLRequest(url: url)
+        request.setValue(configuration.readKey, forHTTPHeaderField: "Authorization")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
+        return try JSONDecoder().decode(type, from: await data(for: request))
+    }
+
+    private func data(for request: URLRequest, expectedStatus: Int = 200) async throws -> Data {
+        var request = request
+        request.timeoutInterval = 15
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let response = response as? HTTPURLResponse, response.statusCode == expectedStatus else {
+            throw AcceptanceFailure.requestRejected
+        }
+        return data
+    }
+
+    private func endpoint(_ path: String, query: [URLQueryItem] = []) -> URL {
+        var components = URLComponents(url: configuration.baseURL, resolvingAgainstBaseURL: false)!
+        components.path = path
+        components.queryItems = query.isEmpty ? nil : query
+        return components.url!
+    }
+
+    private func capture(_ name: String) {
+        // Connection setup carries credentials; never attach that screen or
+        // its hierarchy, including when setup fails before saving the profile.
+        guard !isConfiguringConnection, let app, let configuration else { return }
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        var hierarchy = app.debugDescription
+        for credential in configuration.credentials { hierarchy = hierarchy.replacingOccurrences(of: credential, with: "<redacted>") }
+        let tree = XCTAttachment(string: hierarchy)
+        tree.name = name + " hierarchy"
+        tree.lifetime = .keepAlways
+        add(tree)
+    }
+
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func button(_ identifier: String) -> XCUIElement {
+        app.buttons.matching(identifier: identifier).firstMatch
+    }
+
+    private struct Configuration {
+        let baseURL: URL
+        let readKey: String
+        let writeKey: String
+        let notificationWriteKey: String
+        let webhookSecret: String
+        let workoutID: String
+        let webhookPath: String
+        let setupCode: String
+        var credentials: [String] { [readKey, writeKey, notificationWriteKey, webhookSecret, setupCode] }
+
+        init(environment: [String: String]) throws {
+            let prefix = "IRONROAD_OUTCOME_ACCEPTANCE_"
+            let required = ["URL", "READ_KEY", "WRITE_KEY", "NOTIFICATION_WRITE_KEY", "WEBHOOK_SECRET", "WORKOUT_ID", "SETUP_CODE"]
+            if required.allSatisfy({ environment[prefix + $0] == nil }) {
+                throw XCTSkip("Set the IRONROAD_OUTCOME_ACCEPTANCE_* local QA variables to run outcome acceptance.")
+            }
+            guard required.allSatisfy({ !(environment[prefix + $0] ?? "").isEmpty }),
+                  let url = URL(string: environment[prefix + "URL"]!), url.scheme == "https",
+                  ["localhost", "127.0.0.1", "[::1]", "::1"].contains(url.host ?? "") else {
+                throw AcceptanceFailure.requiresCompleteLocalConfiguration
+            }
+            baseURL = url
+            readKey = environment[prefix + "READ_KEY"]!
+            writeKey = environment[prefix + "WRITE_KEY"]!
+            notificationWriteKey = environment[prefix + "NOTIFICATION_WRITE_KEY"]!
+            webhookSecret = environment[prefix + "WEBHOOK_SECRET"]!
+            workoutID = environment[prefix + "WORKOUT_ID"]!
+            webhookPath = environment[prefix + "WEBHOOK_PATH"] ?? "/webhooks/hevy"
+            setupCode = environment[prefix + "SETUP_CODE"]!
+        }
+    }
+
+    private struct OutcomeList: Decodable {
+        let outcomes: [Outcome]
+        let unseenCount: Int
+    }
+
+    private struct RevisionReceipt: Decodable { let applied: Bool }
+    private struct BodyMassState: Decodable {
+        struct Latest: Decodable { let kilograms: Double; let source: String }
+        let averageKilograms: Double
+        let latest: Latest?
+    }
+    private struct SeenReceipt: Decodable { let seenAt: String? }
+    private struct CorrectionList: Decodable {
+        struct Item: Decodable { let kind: String; let correction: Correction? }
+        let items: [Item]
+        let unseenCount: Int
+    }
+    private struct Correction: Decodable {
+        let id: String
+        let cause: String
+        let sourceWorkoutID: String?
+        let presentation: Presentation
+    }
+
+    private struct Outcome: Decodable {
+        struct Forge: Decodable { let forged: Int64; let remainderAfter: Int64 }
+        let kinetics: Forge?
+        struct SkillLevels: Decodable { let skill: String; let levelBefore: Int; let levelAfter: Int }
+        struct Progression: Decodable { let skills: [SkillLevels] }
+        let id: String
+        let sourceWorkoutID: String
+        let workoutTitle: String
+        let totalXP: Double
+        let totalLevelBefore: Int
+        let totalLevelAfter: Int
+        let skillAwards: [SkillLevels]
+        let progression: Progression?
+        let presentation: Presentation
+        let seenAt: String?
+    }
+
+    private struct Presentation: Decodable {
+        let title: String
+        let actionIdentifier: String
+        let actionTitle: String
+    }
+
+    private enum AcceptanceFailure: Error {
+        case bannerWasNotAtAppTop
+        case weightConfirmationWasNotReachable
+        case skipWasNotReachable
+        case skipDidNotRevealFacts
+        case storedActionWasNotReachable
+        case requiresCompleteLocalConfiguration
+        case requiresEmptyDisposableInbox
+        case requiredConnectionControlUnavailable
+        case setupCodeDidNotFillExpectedServer
+        case connectionProfileDidNotSave
+        case requestRejected
+        case terminalOutcomeTimedOut
+        case seenReceiptTimedOut
+    }
+}

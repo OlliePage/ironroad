@@ -77,7 +77,9 @@ public enum DisplayCopyRegistry {
     /// prayers, items and cards (reusing `FightSurfaceStyle.allDisplayStrings()`
     /// rather than re-enumerating the fight registries a second time),
     /// `EnglishWorkoutOutcomeContentV1`'s rendered copy, a sample of every
-    /// clue-scroll template's condition text, the gather tables, the
+    /// clue-scroll template's condition text, a sample of every random-event
+    /// template's condition text plus the visitors' names and arrival lines,
+    /// the gather tables, the
     /// fragment sets, every strength standard's title and requirement text,
     /// every derived-award source's title, `IngestCopy`'s messages, and the
     /// equipment catalogue's item names, lore and a sample of its
@@ -113,8 +115,23 @@ public enum DisplayCopyRegistry {
         registerLocked(context: "outcomeContent") {
             outcomeContentStrings()
         }
+        registerLocked(context: "correctionContent") {
+            let changes = Skill.allCases.map {
+                WorkoutOutcomeSkillProgression(skill: $0, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
+            }
+            return CorrectionCause.allCases.flatMap { cause -> [String] in
+                guard let content = try? CorrectionContentV1.make(cause: cause, skills: changes) else { return [] }
+                return [content.title, content.body, content.actionTitle]
+            }
+        }
         registerLocked(context: "clueScrolls") {
             clueScrollStrings()
+        }
+        registerLocked(context: "randomEvents") {
+            randomEventStrings()
+        }
+        registerLocked(context: "randomEventVisitors") {
+            RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine] } + [RandomEventVisitors.stretchLine]
         }
         registerLocked(context: "gatherTables") {
             GatherTables.all.values.map(\.name).sorted()
@@ -191,10 +208,31 @@ public enum DisplayCopyRegistry {
             (.setsOnSkill, ClueScrollParameters(skill: .chest, target: 10)),
             (.untrainedSkills, ClueScrollParameters(skills: [.back, .quads], target: 2, windowDays: 30)),
             (.volumeOnSkill, ClueScrollParameters(skill: .shoulders, target: 1_100)),
-            (.sessionsInWindow, ClueScrollParameters(target: 3))
+            (.sessionsSinceIssue, ClueScrollParameters(target: 3))
         ]
         return cases.map { id, params in
             ClueScrollTemplates.template(for: id).conditionText(params: params)
+        }
+    }
+
+    /// One instance of every random-event template's condition text, so the
+    /// quest-tier scan sees each sentence shape (`it-random-events`). The
+    /// visitors' names, arrival lines and the stretch line register
+    /// separately under `randomEventVisitors`, judged at the strict tier.
+    private static func randomEventStrings() -> [String] {
+        let cases: [(RandomEventTemplateID, RandomEventParameters)] = [
+            (.mindfulSitting, RandomEventParameters(skill: .prayer, target: 20)),
+            (.distanceOuting, RandomEventParameters(skill: .endurance, target: 7_500)),
+            (.pacedDistance, RandomEventParameters(skill: .endurance, target: 5_000, limitMinutes: 28)),
+            (.conditioningOuting, RandomEventParameters(skill: .conditioning, target: 20)),
+            (.flexibilityOuting, RandomEventParameters(skill: .flexibility, target: 30)),
+            (.volumeOnSkill, RandomEventParameters(skill: .chest, target: 4_800)),
+            (.effortsOnSkill, RandomEventParameters(skill: .core, target: 10)),
+            (.effortsAcrossGroup, RandomEventParameters(skills: RandomEventLiftingGroup.lower.skills, target: 22)),
+            (.coreHold, RandomEventParameters(skill: .core, target: 240))
+        ]
+        return cases.map { id, params in
+            RandomEventTemplates.template(for: id).conditionText(params: params)
         }
     }
 

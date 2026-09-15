@@ -1,5 +1,9 @@
 # Plan B: the app shows the baked character (S3, S1, S4, demo S2)
 
+> Workspace paths below are relative to the main repository root. They name the
+> original character-contract checkout; verify its availability before resuming.
+> Historical test evidence is unchanged by this path normalisation.
+
 **Design:** `docs/superpowers/specs/2026-09-04-avatar-demo-path-design.md`
 (read it first). **Contract:** `docs/character/character-contract.md` §2.11,
 §8.6, §9.1–§9.6. **Python reference:** `tools/character/ironroad_character/appearance.py`
@@ -63,7 +67,7 @@ committed fingerprints (`assets/character/*/*.manifest.json` `"fingerprint"`)
 and `sha256(assets/character/profiles/journey.json)` if that file exists (it
 is being written by plan A; if absent, use a fixed placeholder sha and say so
 in the file under `"notes"`). Run it with the worktree venv
-`/Users/ollie/Developer/fitscape/.claude/worktrees/character-contract/.venv/bin/python`
+`.claude/worktrees/character-contract/.venv/bin/python`
 and commit the JSON.
 
 ## Task 2 — `Sources/IronroadCore/Avatar/`

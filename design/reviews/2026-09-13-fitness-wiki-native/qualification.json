@@ -1,0 +1,312 @@
+{
+  "runtimeSource": "2b1dac4",
+  "portableTests": 2102,
+  "portableSuites": 242,
+  "nativeUnitPresentationTests": 373,
+  "uiLatestResults": {
+    "passed": 30,
+    "failed": 0,
+    "skipped": 5
+  },
+  "uiScenarios": {
+    "IronroadClosedGateTests testGateReplacesPlayableWorldAndMapIsLocked": "passed",
+    "IronroadClosedGateTests testReleasePanelsRemainReachableAndSkillsResets": "passed",
+    "IronroadFightAcceptanceTests testFightToTheEndingThisLedgerEarns": "skipped",
+    "IronroadFightAcceptanceTests testFleeingReturnsToTheMapWithTheDenStillThere": "skipped",
+    "IronroadInventoryNotificationTests testDragPersistsThroughRelaunchAndPouchStageChange": "passed",
+    "IronroadInventoryNotificationTests testEquippedWeaponIsAbsentAndBellOnlyLivesOnHomeAndLog": "passed",
+    "IronroadInventoryNotificationTests testImmediateFingerDragMovesVerticallySwapsAndCancelsOutsideGrid": "passed",
+    "IronroadInventoryNotificationTests testReturningToSkillsTabOpensOverviewAfterVisitingAnotherTab": "passed",
+    "IronroadNativeReviewTests testCompactPhoneLayout": "passed",
+    "IronroadNativeReviewTests testFullAppScreenTour": "passed",
+    "IronroadNotificationSurfaceAcceptanceTests testSeparateSkillBannersExpandParchmentAndOpenApp": "skipped",
+    "IronroadPhoneFeedbackTests testForgeRemainsInteractiveAfterTheOldAutomaticDeadline": "passed",
+    "IronroadUISmokeTests testABadSetupCodeSaysWhatIsWrong": "passed",
+    "IronroadUISmokeTests testAvatarIsPresentOnTheMap": "passed",
+    "IronroadUISmokeTests testDemoFightShowsTheHandAndSwapsMapForBag": "passed",
+    "IronroadUISmokeTests testGridsUseThePanelHeightAndAllSkillsRemainReachable": "passed",
+    "IronroadUISmokeTests testMapOpensAChartFromBothAnotherPanelAndTheWorldMap": "passed",
+    "IronroadUISmokeTests testNavigationButtonTogglesBackToTheMap": "passed",
+    "IronroadUISmokeTests testOneSetupCodeFillsInEverything": "passed",
+    "IronroadUISmokeTests testParchmentZoomLandmarksAndRetainedView": "passed",
+    "IronroadUISmokeTests testPrimaryShellNavigation": "passed",
+    "IronroadUISmokeTests testRapidToggleDoesNotLetAnOldCloseHideTheReopenedPanel": "passed",
+    "IronroadUISmokeTests testSettingsNeverPassesItsPlaceholderOffAsAValue": "passed",
+    "IronroadUISmokeTests testSettingsPicksAServerByNameInsteadOfTyping": "passed",
+    "IronroadUISmokeTests testSkillsReturnsToOverviewWhenReopened": "passed",
+    "IronroadUISmokeTests testSkillTilesDoNotDenominateInTheLevelCap": "passed",
+    "IronroadUISmokeTests testSwitchingBetweenOverlaysKeepsOneOpen": "passed",
+    "IronroadUISmokeTests testTappingTheDenUnderTheAvatarReachesTheFight": "passed",
+    "IronroadUISmokeTests testWorldMapStaysAvailableAfterClosingThePanel": "passed",
+    "IronroadWorkoutLoopTests testBodyWeightRemainsReachableWithoutAConnection": "passed",
+    "IronroadWorkoutLoopTests testDiagnosticsBelongInSettingsAndSkillsStayImmersive": "passed",
+    "IronroadWorkoutLoopTests testEmptyWorkoutLoopUsesTheSameNineTabShell": "passed",
+    "IronroadWorkoutLoopTests testNotificationTrayIsReachableFromHomeAndLogAtZero": "passed",
+    "IronroadWorkoutOutcomeAcceptanceTests testNativeSwipeRemovesRealWorkoutAndCorrectsProgress": "skipped",
+    "IronroadWorkoutOutcomeAcceptanceTests testRealWorkoutSkipAndStoredLevelActionReachStats": "skipped"
+  },
+  "runs": {
+    "full": {
+      "result": "Failed",
+      "passedTests": 400,
+      "failedTests": 3,
+      "skippedTests": 5,
+      "totalTestCount": 408
+    },
+    "ui-followup": {
+      "result": "Failed",
+      "passedTests": 6,
+      "failedTests": 3,
+      "skippedTests": 0,
+      "totalTestCount": 9
+    },
+    "final": {
+      "result": "Passed",
+      "passedTests": 4,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "totalTestCount": 4
+    }
+  },
+  "compactRun": {
+    "devicesAndConfigurations": [
+      {
+        "device": {
+          "architecture": "arm64",
+          "deviceId": "061487DD-5B51-4669-87D9-E06C62A0605C",
+          "deviceName": "iPhone 17e",
+          "modelName": "iPhone 17e",
+          "osBuildNumber": "23F77",
+          "osVersion": "26.5",
+          "platform": "iOS Simulator"
+        },
+        "expectedFailures": 0,
+        "failedTests": 0,
+        "passedTests": 1,
+        "skippedTests": 0,
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ],
+    "environmentDescription": "Ironroad \u00b7 Built with macOS 26.6.2",
+    "expectedFailures": 0,
+    "failedTests": 0,
+    "finishTime": 1789327963.053,
+    "passedTests": 1,
+    "result": "Passed",
+    "skippedTests": 0,
+    "startTime": 1789327721.728,
+    "statistics": [],
+    "testFailures": [],
+    "title": "Test - Ironroad",
+    "topInsights": [],
+    "totalTestCount": 1
+  },
+  "reviewRefinements": {
+    "runtimeSource": "12e4af4",
+    "fitnessGuideTests": {
+      "passed": 4,
+      "log": "/tmp/ironroad-fitness-wiki-native/fitness-routes.log"
+    },
+    "latestUIScenarios": {
+      "IronroadNativeReviewTests testFullAppScreenTour": "passed",
+      "IronroadUISmokeTests testABadSetupCodeSaysWhatIsWrong": "passed",
+      "IronroadUISmokeTests testOneSetupCodeFillsInEverything": "passed",
+      "IronroadUISmokeTests testSettingsNeverPassesItsPlaceholderOffAsAValue": "passed",
+      "IronroadUISmokeTests testSettingsPicksAServerByNameInsteadOfTyping": "passed",
+      "IronroadWorkoutLoopTests testBodyWeightRemainsReachableWithoutAConnection": "passed",
+      "IronroadWorkoutLoopTests testDiagnosticsBelongInSettingsAndSkillsStayImmersive": "passed",
+      "IronroadWorkoutLoopTests testEmptyWorkoutLoopUsesTheSameNineTabShell": "passed",
+      "IronroadWorkoutLoopTests testNotificationTrayIsReachableFromHomeAndLogAtZero": "passed",
+      "IronroadNativeReviewTests testCompactPhoneLayout": "passed"
+    },
+    "runs": {
+      "refinements.xcresult": {
+        "devicesAndConfigurations": [
+          {
+            "device": {
+              "architecture": "arm64",
+              "deviceId": "F5EC0DFF-571C-491D-BF6F-2BF2EE033666",
+              "deviceName": "Ironroad Phone Feedback",
+              "modelName": "iPhone 17 Pro",
+              "osBuildNumber": "23F77",
+              "osVersion": "26.5",
+              "platform": "iOS Simulator"
+            },
+            "expectedFailures": 0,
+            "failedTests": 2,
+            "passedTests": 7,
+            "skippedTests": 0,
+            "testPlanConfiguration": {
+              "configurationId": "1",
+              "configurationName": "Test Scheme Action"
+            }
+          }
+        ],
+        "environmentDescription": "Ironroad \u00b7 Built with macOS 26.6.2",
+        "expectedFailures": 0,
+        "failedTests": 2,
+        "finishTime": 1789330551.228,
+        "passedTests": 7,
+        "result": "Failed",
+        "skippedTests": 0,
+        "startTime": 1789330338.817,
+        "statistics": [],
+        "testFailures": [
+          {
+            "failureText": "Failed to tap \"phone.panel.back\" Button: No matches found for Elements matching predicate '\"phone.panel.back\" IN identifiers' from input {(\n    Button, identifier: 'phone.navigation.skills', label: 'Skills',\n    Button, identifier: 'phone.navigation.quests', label: 'Quests',\n    Button, identifier: 'phone.navigation.inventory', label: 'Inventory',\n    Button, identifier: 'phone.navigation.worn-equipment', label: 'Worn Equipment',\n    Button, identifier: 'phone.navigation.wiki', label: 'Wiki',\n    Button, identifier: 'phone.navigation.map', label: 'Map', Disabled,\n    Button, identifier: 'phone.navigation.home', label: 'Home',\n    Button, identifier: 'phone.navigation.adventure-log', label: 'Adventure Log',\n    Button, identifier: 'phone.navigation.settings', label: 'Settings', value: Selected, Selected,\n    Button, identifier: 'phone.resources.WatchHitPoints', label: 'Hitpoints, \u2014',\n    Button, identifier: 'phone.resources.EquipmentWeapon', label: 'Fitness level, 1',\n    Button, identifier: 'phone.resources.RecoveryEnergyBoot', label: 'Energy, \u2014',\n    Button, identifier: 'phone.resources.KineticCoin', label: 'Kinetics, \u2014',\n    Button, identifier: 'phone.body-mass.screen', label: 'Back',\n    Button, identifier: 'phone.skills.fitness', label: 'Fitness level 1',\n    Button, identifier: 'phone.skills.chest', label: 'Chest, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.back', label: 'Back, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.shoulders', label: 'Shoulders, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.biceps', label: 'Biceps, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.triceps', label: 'Triceps, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.forearms', label: 'Forearms, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.quads', label: 'Quads, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.hamstrings', label: 'Hamstrings, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.glutes', label: 'Glutes, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.calves', label: 'Calves, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.core', label: 'Core, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.endurance', label: 'Endurance, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.conditioning', label: 'Conditioning, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.flexibility', label: 'Flexibility, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.skills.prayer', label: 'Prayer, level 1', value: 0 per cent to next...,\n    Button, identifier: 'phone.body-mass.save', label: 'Record weight', Disabled,\n    Button, identifier: 'phone.body-mass.read-status', label: 'Retry', Disabled,\n    Button, label: 'Date and Time Picker', value: 21:14, 13 Sep 2026,\n    Button, label: '13 Sep 2026',\n    Button, label: '21:14'\n)}\nPossibly caused by runtime issues:\nAutomation type mismatch: computed Button from legacy attributes vs TextField from modern attribute. Input attributes and values: {\n    \"XC_kAXXCAttributeAutomationType\" = 49;\n    \"XC_kAXXCAttributeElementBaseType\" = \"_UIDatePickerCompactTimeLabel\";\n    \"XC_kAXXCAttributeElementType\" = \"_UIDatePickerCompactTimeLabel\";\n    \"XC_kAXXCAttributeTraits\" = 146028888065;\n}\nSee test report attachments for more detail.",
+            "targetName": "IronroadUITests",
+            "testIdentifier": 6,
+            "testIdentifierString": "IronroadWorkoutLoopTests/testBodyWeightRemainsReachableWithoutAConnection()",
+            "testIdentifierURL": "test://com.apple.xcode/Ironroad/IronroadUITests/IronroadWorkoutLoopTests/testBodyWeightRemainsReachableWithoutAConnection",
+            "testName": "testBodyWeightRemainsReachableWithoutAConnection()"
+          },
+          {
+            "failureText": "XCTAssertTrue failed",
+            "targetName": "IronroadUITests",
+            "testIdentifier": 1,
+            "testIdentifierString": "IronroadNativeReviewTests/testFullAppScreenTour()",
+            "testIdentifierURL": "test://com.apple.xcode/Ironroad/IronroadUITests/IronroadNativeReviewTests/testFullAppScreenTour",
+            "testName": "testFullAppScreenTour()"
+          }
+        ],
+        "title": "Test - Ironroad",
+        "topInsights": [],
+        "totalTestCount": 9
+      },
+      "refinements-final.xcresult": {
+        "devicesAndConfigurations": [
+          {
+            "device": {
+              "architecture": "arm64",
+              "deviceId": "F5EC0DFF-571C-491D-BF6F-2BF2EE033666",
+              "deviceName": "Ironroad Phone Feedback",
+              "modelName": "iPhone 17 Pro",
+              "osBuildNumber": "23F77",
+              "osVersion": "26.5",
+              "platform": "iOS Simulator"
+            },
+            "expectedFailures": 0,
+            "failedTests": 0,
+            "passedTests": 6,
+            "skippedTests": 0,
+            "testPlanConfiguration": {
+              "configurationId": "1",
+              "configurationName": "Test Scheme Action"
+            }
+          }
+        ],
+        "environmentDescription": "Ironroad \u00b7 Built with macOS 26.6.2",
+        "expectedFailures": 0,
+        "failedTests": 0,
+        "finishTime": 1789331202.053,
+        "passedTests": 6,
+        "result": "Passed",
+        "skippedTests": 0,
+        "startTime": 1789331002.539,
+        "statistics": [],
+        "testFailures": [],
+        "title": "Test - Ironroad",
+        "topInsights": [],
+        "totalTestCount": 6
+      },
+      "refinements-compact.xcresult": {
+        "devicesAndConfigurations": [
+          {
+            "device": {
+              "architecture": "arm64",
+              "deviceId": "061487DD-5B51-4669-87D9-E06C62A0605C",
+              "deviceName": "iPhone 17e",
+              "modelName": "iPhone 17e",
+              "osBuildNumber": "23F77",
+              "osVersion": "26.5",
+              "platform": "iOS Simulator"
+            },
+            "expectedFailures": 0,
+            "failedTests": 0,
+            "passedTests": 1,
+            "skippedTests": 0,
+            "testPlanConfiguration": {
+              "configurationId": "1",
+              "configurationName": "Test Scheme Action"
+            }
+          }
+        ],
+        "environmentDescription": "Ironroad \u00b7 Built with macOS 26.6.2",
+        "expectedFailures": 0,
+        "failedTests": 0,
+        "finishTime": 1789331358.573,
+        "passedTests": 1,
+        "result": "Passed",
+        "skippedTests": 0,
+        "startTime": 1789331228.901,
+        "statistics": [],
+        "testFailures": [],
+        "title": "Test - Ironroad",
+        "topInsights": [],
+        "totalTestCount": 1
+      }
+    },
+    "screenshots": 28,
+    "notes": "The 2,102 portable and 373 native unit/presentation counts above are the earlier full qualification, not reruns for this view-only follow-up. The first refinement run exposed a missing child accessibility identifier and a Body weight header/back overlap; both are fixed in the final native captures."
+  },
+  "approvedRelease": {
+    "portableTests": 2103,
+    "portableSuites": 242,
+    "nativeUnitPresentationTests": 372,
+    "releaseUIScenarios": 6,
+    "runtimeSource": "de3d9dd",
+    "integrationSource": "580f784786f39bebc2e280648ea1a9ef9dadfa7d",
+    "resultBundle": "/tmp/ironroad-fitness-wiki-native/release.xcresult",
+    "summary": {
+      "devicesAndConfigurations": [
+        {
+          "device": {
+            "architecture": "arm64",
+            "deviceId": "F5EC0DFF-571C-491D-BF6F-2BF2EE033666",
+            "deviceName": "Ironroad Phone Feedback",
+            "modelName": "iPhone 17 Pro",
+            "osBuildNumber": "23F77",
+            "osVersion": "26.5",
+            "platform": "iOS Simulator"
+          },
+          "expectedFailures": 0,
+          "failedTests": 0,
+          "passedTests": 380,
+          "skippedTests": 0,
+          "testPlanConfiguration": {
+            "configurationId": "1",
+            "configurationName": "Test Scheme Action"
+          }
+        }
+      ],
+      "environmentDescription": "Ironroad \u00b7 Built with macOS 26.6.2",
+      "expectedFailures": 0,
+      "failedTests": 0,
+      "finishTime": 1789332856.175,
+      "passedTests": 378,
+      "result": "Passed",
+      "skippedTests": 0,
+      "startTime": 1789332478.893,
+      "statistics": [
+        {
+          "subtitle": "4 test runs",
+          "title": "2 tests ran with dynamic parameters"
+        }
+      ],
+      "testFailures": [],
+      "title": "Test - Ironroad",
+      "topInsights": [
+        {
+          "category": "Longest Test Runs",
+          "impact": "33% of duration",
+          "text": "8 longest test runs with outlier durations exceeding 4.98s (three standard deviations)"
+        }
+      ],
+      "totalTestCount": 378
+    },
+    "notes": "Latest master Watch complication changes were integrated after the native test build; both platform compile gates cover the final integration. Phone inventory is the changed screenshot."
+  }
+}

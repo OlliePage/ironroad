@@ -97,7 +97,11 @@ extension RecoveryEnergyLedgerEntry {
 
 extension RecoveryEnergyXPOutcomePayload {
     var headline: String {
-        switch status {
+        if finalizationPolicy == .immediateNeutral {
+            if status == .pending { return "WORKOUT XP PROCESSING" }
+            if status == .neutralUnavailable { return "WORKOUT XP RECORDED" }
+        }
+        return switch status {
         case .pending: "ENERGY XP PENDING"
         case .neutralUnavailable: "ENERGY UNAVAILABLE · BASE XP"
         case .applied:
@@ -122,6 +126,10 @@ extension RecoveryEnergyXPOutcomePayload {
     }
 
     var explanation: String {
+        if finalizationPolicy == .immediateNeutral {
+            if status == .pending { return "Your workout is being processed." }
+            if status == .neutralUnavailable { return "XP was added when this workout arrived." }
+        }
         switch status {
         case .pending:
             return "Base XP is safe while the iPhone verifies pre-workout Energy."
@@ -131,6 +139,13 @@ extension RecoveryEnergyXPOutcomePayload {
             let balance = preWorkoutBalance ?? 0
             return "Started at \(balance)/100 Energy · \(Self.xp(baseXP)) → \(Self.xp(awardedXP)) XP"
         }
+    }
+
+    var pendingHistoryExplanation: String? {
+        guard status == .pending else { return nil }
+        return finalizationPolicy == .immediateNeutral
+            ? "Your workout is being processed."
+            : "Base XP is recorded while Energy finalisation is pending."
     }
 
     private static func xp(_ value: Double) -> String {

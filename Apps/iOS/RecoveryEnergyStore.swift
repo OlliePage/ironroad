@@ -27,6 +27,8 @@ final class RecoveryEnergyStore: ObservableObject {
     private let persistence: RecoveryEnergyPersistence
     private let healthKit: HealthKitSleepClient
     private let now: @Sendable () -> Date
+    private let permitsRefresh: @MainActor () -> Bool
+    private var isSuspended = false
 
     private var document: RecoveryEnergyLocalDocument
     private var activeScope: String?
@@ -39,13 +41,15 @@ final class RecoveryEnergyStore: ObservableObject {
         settings: ConnectionSettings,
         persistence: RecoveryEnergyPersistence = RecoveryEnergyPersistence(),
         healthKit: HealthKitSleepClient = .shared,
-        now: @escaping @Sendable () -> Date = Date.init
+        now: @escaping @Sendable () -> Date = Date.init,
+        permitsRefresh: @escaping @MainActor () -> Bool = { true }
     ) {
         let instant = now()
         self.settings = settings
         self.persistence = persistence
         self.healthKit = healthKit
         self.now = now
+        self.permitsRefresh = permitsRefresh
         document = RecoveryEnergyLocalDocument(activationAt: instant)
         deviceSnapshot = settings.recoveryEnergySnapshot
 
@@ -60,7 +64,16 @@ final class RecoveryEnergyStore: ObservableObject {
         Array(deviceSnapshot.entries.reversed())
     }
 
+    /// Retire a departing Journey instance. A newly selected Journey constructs
+    /// its own store; the old instance cannot revive if a late read completes.
+    func suspend() { isSuspended = true }
+
+    private var permitsWork: Bool {
+        !isSuspended && permitsRefresh() && !Task.isCancelled
+    }
+
     func start() async {
+        guard permitsWork else { return }
         guard !hasStarted else {
             await refresh()
             return
@@ -69,11 +82,13 @@ final class RecoveryEnergyStore: ObservableObject {
 
         await acquireOperation()
         defer { releaseOperation() }
+        guard permitsWork else { return }
         guard await switchScopeIfNeeded(force: true) else { return }
         await runRefreshLoop()
     }
 
     func refresh() async {
+        guard permitsWork else { return }
         if isRefreshing {
             refreshOrchestration.queue(.concurrentRequest)
             return
@@ -81,12 +96,15 @@ final class RecoveryEnergyStore: ObservableObject {
 
         await acquireOperation()
         defer { releaseOperation() }
+        guard permitsWork else { return }
         await runRefreshLoop()
     }
 
     func setSleepRecoveryEnabled(_ enabled: Bool) async {
+        guard permitsWork else { return }
         await acquireOperation()
         defer { releaseOperation() }
+        guard permitsWork else { return }
         guard await switchScopeIfNeeded() else { return }
         let previouslyEnabled = document.sleepRecoveryEnabled
         guard enabled != document.sleepRecoveryEnabled else {
@@ -152,30 +170,37 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private func runRefreshLoop() async {
+        guard permitsWork else { return }
         isRefreshing = true
         defer { isRefreshing = false }
         repeat {
             refreshOrchestration.beginPass()
             await performRefresh()
-        } while refreshOrchestration.refreshQueued
+        } while permitsWork && refreshOrchestration.refreshQueued
     }
 
     private func performRefresh() async {
+        guard permitsWork else { return }
         let refreshIdentity = RecoveryEnergyRefreshOrchestration.Identity(
             scope: currentScope,
             configurationVersion: settings.configurationVersion
         )
         guard await switchScopeIfNeeded() else { return }
+        guard permitsWork else { return }
         let presentationIsDurable = await synchronizeSleepPresentationState()
+        guard permitsWork else { return }
         let passiveRecoveryThrough = now()
         let passiveRecoveryIsDurable = await materialisePassiveRecovery(
             through: passiveRecoveryThrough
         )
+        guard permitsWork else { return }
         let workoutFeedIsComplete = await refreshWorkoutDebits()
+        guard permitsWork else { return }
         var healthEvidenceIsComplete = true
         if document.sleepRecoveryEnabled {
             healthEvidenceIsComplete = await refreshHealthKit()
         }
+        guard permitsWork else { return }
         if presentationIsDurable,
            passiveRecoveryIsDurable,
            workoutFeedIsComplete,
@@ -185,7 +210,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 passiveRecoveryThrough: passiveRecoveryThrough
             )
         }
-        guard !refreshOrchestration.queueIfIdentityDrifted(
+        guard permitsWork, !refreshOrchestration.queueIfIdentityDrifted(
             refreshIdentity: refreshIdentity,
             activeScope: activeScope,
             currentScope: currentScope,
@@ -197,6 +222,7 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private func switchScopeIfNeeded(force: Bool = false) async -> Bool {
+        guard permitsWork else { return false }
         let scope = currentScope
         guard force || activeScope != scope else { return true }
 
@@ -205,7 +231,9 @@ final class RecoveryEnergyStore: ObservableObject {
         // server or HealthKit events into the previously active document.
         activeScope = nil
         do {
-            switch try await persistence.load(scope: scope) {
+            let stored = try await persistence.load(scope: scope)
+            guard permitsWork else { return false }
+            switch stored {
             case .loaded(let stored):
                 document = stored
                 errorMessage = nil
@@ -220,6 +248,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 document = replacement
                 errorMessage = "Energy restarted at 100 because its saved data couldn't be read. The invalid file was preserved."
             }
+            guard permitsWork else { return false }
             guard scope == currentScope else {
                 refreshOrchestration.queue(.scopeDrift)
                 return false
@@ -278,11 +307,13 @@ final class RecoveryEnergyStore: ObservableObject {
                 try await commit(candidate)
             }
         } catch {
+            guard permitsWork else { return false }
             activeScope = nil
             errorMessage = "Energy couldn't open its protected local store."
             publishCurrentDocument(at: now())
             return false
         }
+        guard permitsWork else { return false }
         sleepRecoveryEnabled = document.sleepRecoveryEnabled
         HealthKitSleepClient.setRecoveryEnabledPreference(
             document.sleepRecoveryEnabled
@@ -292,6 +323,7 @@ final class RecoveryEnergyStore: ObservableObject {
         } else {
             await healthKit.stopObserving()
         }
+        guard permitsWork else { return false }
         guard activeScope == currentScope else {
             activeScope = nil
             refreshOrchestration.queue(.scopeDrift)
@@ -328,11 +360,12 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private func refreshWorkoutDebits() async -> Bool {
-        guard let configuration = settings.configuration else { return false }
+        guard permitsWork, let configuration = settings.configuration else { return false }
 
         do {
             var hasMore = true
             while hasMore {
+                guard permitsWork else { return false }
                 let requestedCursor = document.workoutCursor
                 let page = try await SkillsAPIClient(
                     baseURL: configuration.url,
@@ -370,6 +403,7 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private func refreshHealthKit() async -> Bool {
+        guard permitsWork else { return false }
         guard document.sleepRecoveryEnabled else { return true }
         guard healthKit.isHealthDataAvailable else {
             var candidate = document
@@ -727,13 +761,16 @@ final class RecoveryEnergyStore: ObservableObject {
         workoutID: String,
         using client: SkillsAPIClient
     ) async throws -> XPSubmissionDisposition {
+        guard permitsWork else { throw CancellationError() }
         guard let queuedRequest = document.xpAttestationOutboxByWorkoutID?[workoutID]
         else { return .missing }
 
         let outcome: RecoveryEnergyXPOutcomePayload
         do {
             outcome = try await client.applyRecoveryEnergyXP(queuedRequest)
+            guard permitsWork else { throw CancellationError() }
         } catch let error as SkillsAPIError {
+            guard permitsWork else { throw CancellationError() }
             switch error {
             case .stale:
                 // This exact claim cannot become current. Remove it only after
@@ -872,7 +909,7 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private func handleHealthKitChange() async {
-        guard document.sleepRecoveryEnabled else { return }
+        guard permitsWork, document.sleepRecoveryEnabled else { return }
         // Enter through the same serialized refresh path as foreground and
         // pull-to-refresh work. An observer callback can arrive while a server
         // scope or file write is suspended.
@@ -882,7 +919,8 @@ final class RecoveryEnergyStore: ObservableObject {
     private func refreshIdentityHasDrifted(
         _ refreshIdentity: RecoveryEnergyRefreshOrchestration.Identity
     ) -> Bool {
-        refreshOrchestration.queueIfIdentityDrifted(
+        guard permitsWork else { return true }
+        return refreshOrchestration.queueIfIdentityDrifted(
             refreshIdentity: refreshIdentity,
             activeScope: activeScope,
             currentScope: currentScope,
@@ -891,6 +929,7 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private func commit(_ candidate: RecoveryEnergyLocalDocument) async throws {
+        guard permitsWork else { throw CancellationError() }
         guard let activeScope,
               activeScope == currentScope else {
             refreshOrchestration.queue(.scopeDrift)
@@ -902,6 +941,7 @@ final class RecoveryEnergyStore: ObservableObject {
         // The complete document is durably replaced before published state or
         // the feed cursor moves in memory.
         try await persistence.save(candidate, scope: activeScope)
+        guard permitsWork else { throw CancellationError() }
         document = candidate
         sleepRecoveryEnabled = candidate.sleepRecoveryEnabled
         publishCurrentDocument(at: now())
@@ -918,6 +958,7 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private func publishCurrentDocument(at instant: Date) {
+        guard permitsWork else { return }
         let snapshot: RecoveryEnergySnapshot
         do {
             snapshot = try RecoveryEnergyLedger.replay(document.events)

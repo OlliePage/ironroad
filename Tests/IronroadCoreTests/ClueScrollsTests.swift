@@ -52,10 +52,6 @@ struct ClueScrollRulesTests {
         #expect(throws: ClueScrollRules.ValidationError.invalidMaximumActiveScrolls) { try bad.validate() }
 
         bad = ClueScrollRules.default
-        bad.expiryDays = -1
-        #expect(throws: ClueScrollRules.ValidationError.invalidExpiryDays) { try bad.validate() }
-
-        bad = ClueScrollRules.default
         bad.historyDays = 0
         #expect(throws: ClueScrollRules.ValidationError.invalidHistoryDays) { try bad.validate() }
 
@@ -96,6 +92,19 @@ struct ClueScrollRulesTests {
         bad.rewardFragments = 0
         #expect(throws: ClueScrollRules.ValidationError.invalidRewardFragments) { try bad.validate() }
     }
+
+    @Test("One scroll at a time, and no expiry to configure")
+    func oneAtATimeAndNoClock() {
+        let rules = ClueScrollRules.default
+        #expect(rules.maximumActiveScrolls == 1)
+    }
+
+    @Test("validate() still refuses a cap below one")
+    func validateRefusesZeroCap() {
+        var rules = ClueScrollRules.default
+        rules.maximumActiveScrolls = 0
+        #expect(throws: (any Error).self) { try rules.validate() }
+    }
 }
 
 @Suite("Clue scroll templates")
@@ -103,8 +112,15 @@ struct ClueScrollTemplatesTests {
     @Test("The registry holds the plan's four templates, in table order")
     func registryOrder() {
         #expect(ClueScrollTemplates.all.map(\.id) == [
-            .setsOnSkill, .untrainedSkills, .volumeOnSkill, .sessionsInWindow
+            .setsOnSkill, .untrainedSkills, .volumeOnSkill, .sessionsSinceIssue
         ])
+    }
+
+    @Test("The fourth template counts sessions since the scroll was issued")
+    func fourthTemplateIsSinceIssue() {
+        #expect(ClueScrollTemplateID.sessionsSinceIssue.rawValue == "sessions_since_issue")
+        #expect(ClueScrollTemplateID(rawValue: "sessions_in_window") == nil)
+        #expect(ClueScrollTemplateID.allCases.count == 4)
     }
 
     @Test("sets_on_skill is eligible only with lifting history, and draws within setsRange")
@@ -241,9 +257,9 @@ struct ClueScrollTemplatesTests {
         #expect(oddParams?.target == 1_050)
     }
 
-    @Test("sessions_in_window is always eligible and draws within sessionsRange")
-    func sessionsInWindowAlwaysEligible() {
-        let template = ClueScrollTemplates.template(for: .sessionsInWindow)
+    @Test("sessions_since_issue is always eligible and draws within sessionsRange")
+    func sessionsSinceIssueAlwaysEligible() {
+        let template = ClueScrollTemplates.template(for: .sessionsSinceIssue)
         #expect(template.eligible(history: history(), rules: .default))
         var stream = SeededStream(seed: 9, name: "test")
         for _ in 0..<20 {
@@ -258,7 +274,7 @@ struct ClueScrollTemplatesTests {
             (.setsOnSkill, ClueScrollParameters(skill: .chest, target: 10)),
             (.untrainedSkills, ClueScrollParameters(skills: [.back, .quads], target: 2, windowDays: 30)),
             (.volumeOnSkill, ClueScrollParameters(skill: .shoulders, target: 1_100)),
-            (.sessionsInWindow, ClueScrollParameters(target: 3))
+            (.sessionsSinceIssue, ClueScrollParameters(target: 3))
         ]
         for (id, params) in cases {
             let template = ClueScrollTemplates.template(for: id)
@@ -300,18 +316,18 @@ struct ClueScrollGeneratorTests {
         #expect(sawADifference)
     }
 
-    @Test("A blank history is never left with no scroll: sessions_in_window is the only always-eligible template")
+    @Test("A blank history is never left with no scroll: sessions_since_issue is the only always-eligible template")
     func blankHistoryStillGenerates() {
         // No lifting history at all: `sets_on_skill` and `volume_on_skill`
         // are both ineligible (neither has a skill to draw), and — fixer
         // pass L6 — so is `untrained_skills` now, for a brand-new account
-        // with nothing ever lifted: only `sessions_in_window` always is. A
+        // with nothing ever lifted: only `sessions_since_issue` always is. A
         // scroll is always generated, and it is always that one.
         for seed in UInt64(0)..<50 {
             let generated = ClueScrollGenerator.generate(
                 seed: seed, sourceRef: "w1", history: history(sessionCount: 0)
             )
-            #expect(generated?.templateID == .sessionsInWindow)
+            #expect(generated?.templateID == .sessionsSinceIssue)
         }
     }
 
@@ -334,7 +350,7 @@ struct ClueScrollJudgeTests {
         ClueScrollRecord(
             id: 1, source: .session, sourceRef: "w1", templateID: templateID, params: params,
             conditionText: "", target: target, issuedAt: Date(timeIntervalSince1970: 0),
-            expiresAt: Date(timeIntervalSince1970: 604_800), completedAt: nil,
+            completedAt: nil,
             completedWorkoutID: nil, rewardItemID: FragmentSets.ironFrame.itemID, rewardQuantity: 2
         )
     }
@@ -365,9 +381,9 @@ struct ClueScrollJudgeTests {
         #expect(ClueScrollJudge.evaluate(scroll: scroll, session: session, sessionsInWindow: 0) == 999)
     }
 
-    @Test("sessions_in_window progress is whatever the caller counted")
-    func sessionsInWindow() {
-        let scroll = record(templateID: .sessionsInWindow, params: ClueScrollParameters(target: 3), target: 3)
+    @Test("sessions_since_issue progress is whatever the caller counted")
+    func sessionsSinceIssue() {
+        let scroll = record(templateID: .sessionsSinceIssue, params: ClueScrollParameters(target: 3), target: 3)
         let session = ClueScrollSession(scoredSetCountBySkill: [:], volumeBySkill: [:])
         #expect(ClueScrollJudge.evaluate(scroll: scroll, session: session, sessionsInWindow: 2) == 2)
         #expect(ClueScrollJudge.evaluate(scroll: scroll, session: session, sessionsInWindow: 3) == 3)

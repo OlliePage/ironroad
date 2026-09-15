@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Semantic depth within one retained phone-shell destination tree.
 ///
-/// The overlay is partial at its root and becomes full-screen after the first
-/// push. Names keep the view call sites tied to navigation structure rather
+/// Every depth stays inside the attached, full-height overlay.
+/// Names keep the view call sites tied to navigation structure rather
 /// than scattering depth literals through individual screens.
 enum PhoneShellNavigationDepth {
     static let root = 1
@@ -33,9 +33,38 @@ struct PhoneShellNavigationDepthPreferenceKey: PreferenceKey {
 
 extension View {
     func phoneShellNavigationDepth(_ depth: Int) -> some View {
-        preference(
-            key: PhoneShellNavigationDepthPreferenceKey.self,
-            value: depth
-        )
+        modifier(PhonePanelNavigation(depth: depth))
+            .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: depth)
+    }
+}
+
+/// Back belongs to the panel content, with the same material as its destination.
+private struct PhonePanelNavigation: ViewModifier {
+    let depth: Int
+    @Environment(\.isPhoneShellOverlay) private var isOverlay
+    @Environment(\.dismiss) private var dismiss
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isOverlay && depth > PhoneShellNavigationDepth.root {
+            content
+                .containerBackground(.clear, for: .navigation)
+                .toolbar(.hidden, for: .navigationBar)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    HStack {
+                        Button { dismiss() } label: {
+                            Label("Back", systemImage: "chevron.left")
+                                .font(IronroadStyle.gameFont(size: 18))
+                                .frame(minWidth: 64, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(IronroadStyle.figure)
+                        .accessibilityIdentifier("phone.panel.back")
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12)
+                }
+        } else { content }
     }
 }

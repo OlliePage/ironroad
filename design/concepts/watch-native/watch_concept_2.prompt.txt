@@ -1,0 +1,3 @@
+origin: user-provided
+source: design/concepts/watch-native/README.md
+context: Reference supplied by Ollie; original generation provenance is not asserted.

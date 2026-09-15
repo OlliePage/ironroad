@@ -21,6 +21,9 @@ struct FightRouteTests {
         private(set) var opened: [(SpeciesID, UInt64, Date)] = []
         private(set) var submitted: [(Int64, [FightPlay], String)] = []
         var submission: FightSubmission = .rejected(.notFound)
+        var openState: Bool?
+        func setOpenState(_ value: Bool?) { openState = value }
+        func hasOpenFight(for user: UserID) async throws -> Bool? { openState }
 
         func setSubmission(_ value: FightSubmission) { submission = value }
 
@@ -69,6 +72,28 @@ struct FightRouteTests {
 
     private static func decode<Value: Decodable>(_ buffer: ByteBuffer, as type: Value.Type) throws -> Value {
         try APIJSONCoding.decode(type, from: Data(buffer.readableBytesView))
+    }
+
+    @Test("Watch character read authenticates and never guesses HP during an unresolved fight")
+    func watchCharacter() async throws {
+        let store = RecordingFightStore()
+        try await makeApplication(fights: store).test(.router) { client in
+            try await client.execute(uri: "/watch/character", method: .get) { response in
+                #expect(response.status == .unauthorized)
+            }
+            for state in [Optional(false), Optional(true), nil] {
+                await store.setOpenState(state)
+                try await client.execute(uri: "/watch/character", method: .get,
+                    headers: [.authorization: Self.readKey]) { response in
+                    #expect(response.status == .ok)
+                    let value = try Self.decode(response.body, as: WatchCharacterPayload.self)
+                    #expect(value.combatLevel == 1)
+                    #expect(value.maximumHitPoints == CombatStatistics.project(levelsBySkill: [:]).hitPoints)
+                    #expect(value.currentHitPoints == (state == false ? value.maximumHitPoints : nil))
+                    #expect(value.sampledAt == Self.instant)
+                }
+            }
+        }
     }
 
     @Test("Opening needs the write key, issues the seed and snapshots the inputs")

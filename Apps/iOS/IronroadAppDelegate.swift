@@ -22,6 +22,7 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         PhoneNotificationCoordinator.shared.prepareForLaunch()
         Task { @MainActor in
             await HealthKitSleepClient.shared.resumeBackgroundObservationIfEnabled()
+            await HealthKitWorkoutClient.shared.resumeBackgroundObservationIfEnabled()
             await PhoneNotificationCoordinator.shared
                 .refreshAuthorizationAndRegistration()
         }
@@ -53,6 +54,10 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             UNNotificationPresentationOptions
         ) -> Void
     ) {
+        if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
+            completionHandler([.banner, .list])
+            return
+        }
         let userInfo = notification.request.content.userInfo
         // Decide suppression immediately; event fetching must not hold Apple's
         // delegate completion deadline open for a network round trip.
@@ -71,6 +76,12 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         guard response.actionIdentifier != UNNotificationDismissActionIdentifier else {
+            completionHandler()
+            return
+        }
+        // Tapping an update opens the app normally, without a workout lookup,
+        // inbox fallback or seen receipt for a nonexistent workout event.
+        if response.notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
             completionHandler()
             return
         }

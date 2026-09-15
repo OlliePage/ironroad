@@ -14,7 +14,7 @@ struct SkillIcon: View {
     }
 }
 
-private extension Skill {
+extension Skill {
     var assetName: String {
         switch self {
         case .chest: "SkillChest"
@@ -32,6 +32,32 @@ private extension Skill {
         case .conditioning: "SkillConditioning"
         case .flexibility: "SkillFlexibility"
         case .prayer: "SkillPrayer"
+        }
+    }
+}
+
+/// Artwork for a level-up subject: the skill's pixel illustration, or the
+/// Fitness headline's weapon, the same art the Fitness guide and the Watch
+/// complication already use for that level.
+struct LevelUpSubjectIcon: View {
+    let subject: LevelUpSubject
+
+    var body: some View {
+        Image(subject.assetName)
+            .resizable()
+            .interpolation(.none)
+            .antialiased(false)
+            .aspectRatio(contentMode: .fit)
+            .accessibilityHidden(true)
+    }
+}
+
+extension LevelUpSubject {
+    /// Lives in `SkillIcons.xcassets` so both notification extensions bundle it.
+    var assetName: String {
+        switch self {
+        case .skill(let skill): skill.assetName
+        case .fitness: "HeadlineFitness"
         }
     }
 }

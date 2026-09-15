@@ -49,7 +49,12 @@ def check_concept_sidecars(root: Path) -> list[str]:
             breaches.append(f"T-ART-01 {_rel(root, png)}: no {sidecar.name} sidecar")
             continue
         text = sidecar.read_text(encoding="utf-8")
-        if not re.search(r"^prompt:\s*\S", text, re.MULTILINE | re.IGNORECASE):
+        origin = re.search(r"^origin:\s*(user-provided|capture|generated)\s*$", text, re.MULTILINE)
+        source = re.search(r"^source:\s*(\S.*?)\s*$", text, re.MULTILINE)
+        if origin and origin.group(1) in {"user-provided", "capture"}:
+            if not source or not (root / source.group(1)).is_file():
+                breaches.append(f"T-ART-01 {_rel(root, sidecar)}: missing source evidence {source.group(1) if source else 'path'}")
+        elif not re.search(r"^prompt:\s*\S", text, re.MULTILINE | re.IGNORECASE):
             breaches.append(f"T-ART-01 {_rel(root, sidecar)}: no 'prompt:' line")
         for m in re.finditer(r"^(?:image|reference)\s*\d*:\s*(\S.*?)\s*$", text, re.MULTILINE | re.IGNORECASE):
             ref = m.group(1)
@@ -150,7 +155,7 @@ def parse_score_sheet(text: str) -> list[tuple[int, str, list[int]]]:
 
 def rubric_attributes(root: Path, cls: str) -> list[str]:
     rubric = (root / "docs" / "art" / "critique-rubric.md").read_text(encoding="utf-8")
-    headings = {"character": "## Character", "world": "## World", "icon": "## Icon"}
+    headings = {"character": "## Character", "world": "## World", "icon": "## Icon", "ui-shell": "## UI shell"}
     start = rubric.find(headings[cls])
     if start < 0:
         return []
@@ -176,9 +181,9 @@ def check_reviews(root: Path) -> list[str]:
         if not renders:
             breaches.append(f"T-ART-04 {_rel(root, folder)}: critique without an in-game render")
         text = critique.read_text(encoding="utf-8")
-        m = re.search(r"^Class:\s*(character|world|icon)\b", text, re.MULTILINE | re.IGNORECASE)
+        m = re.search(r"^Class:\s*(character|world|icon|ui-shell)\b", text, re.MULTILINE | re.IGNORECASE)
         if not m:
-            breaches.append(f"T-ART-04 {_rel(root, critique)}: no 'Class:' line naming character, world or icon")
+            breaches.append(f"T-ART-04 {_rel(root, critique)}: no 'Class:' line naming character, world, icon or ui-shell")
             continue
         expected = rubric_attributes(root, m.group(1).lower())
         rows = parse_score_sheet(text)

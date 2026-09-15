@@ -73,7 +73,8 @@ public enum WorkoutAdapter {
         workout: HevyWorkout,
         templates: [String: HevyExerciseTemplate],
         configuration: BodyweightConfiguration,
-        attributionConstants: MuscleGroupAttribution.Constants = .default
+        attributionConstants: MuscleGroupAttribution.Constants = .default,
+        lifting: LiftingXP.Constants = .default
     ) -> AdaptedWorkout {
         var setsByTemplateID: [String: [LiftingXP.Set]] = [:]
         var templateOrder: [String] = []
@@ -132,6 +133,19 @@ public enum WorkoutAdapter {
                 continue
             }
 
+            // A timed hold scores only under a version that sets a tempo.
+            // Earlier versions skip it exactly as they always did, so their
+            // stamped workouts replay unchanged (decision 5).
+            if type == .timed, lifting.holdSecondsPerRepetition == nil {
+                skipped.append(SkippedExercise(
+                    exerciseTitle: title,
+                    templateID: templateID,
+                    reason: IngestCopy.timedOrMeasuredNotScored.message,
+                    sourceExerciseIndex: sourceExerciseIndex
+                ))
+                continue
+            }
+
             let attributed = MuscleGroupAttribution.attribution(
                 for: template,
                 constants: attributionConstants
@@ -171,15 +185,34 @@ public enum WorkoutAdapter {
                     continue
                 }
 
-                guard let reps = set.reps, reps.isFinite, reps > 0 else {
-                    skipped.append(SkippedExercise(
-                        exerciseTitle: title,
-                        templateID: templateID,
-                        reason: IngestCopy.missingOrInvalidRepetitions.message,
-                        sourceExerciseIndex: sourceExerciseIndex,
-                        sourceSetIndex: sourceSetIndex
-                    ))
-                    continue
+                let reps: Double
+                if type == .timed, let tempo = lifting.holdSecondsPerRepetition {
+                    guard let held = LiftingXP.holdRepetitions(
+                        durationSeconds: set.durationSeconds,
+                        secondsPerRepetition: tempo
+                    ) else {
+                        skipped.append(SkippedExercise(
+                            exerciseTitle: title,
+                            templateID: templateID,
+                            reason: IngestCopy.missingOrInvalidHoldTime.message,
+                            sourceExerciseIndex: sourceExerciseIndex,
+                            sourceSetIndex: sourceSetIndex
+                        ))
+                        continue
+                    }
+                    reps = held
+                } else {
+                    guard let logged = set.reps, logged.isFinite, logged > 0 else {
+                        skipped.append(SkippedExercise(
+                            exerciseTitle: title,
+                            templateID: templateID,
+                            reason: IngestCopy.missingOrInvalidRepetitions.message,
+                            sourceExerciseIndex: sourceExerciseIndex,
+                            sourceSetIndex: sourceSetIndex
+                        ))
+                        continue
+                    }
+                    reps = logged
                 }
 
                 switch resolveLoad(

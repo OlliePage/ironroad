@@ -82,6 +82,12 @@ public enum HoneycombMould {
 
 /// The responsive dimensions consumed directly by the Watch launcher.
 public struct WatchHoneycombMetrics: Sendable, Equatable {
+    public enum Position: CaseIterable, Hashable, Sendable {
+        case topLeading, topTrailing, middleLeading, centre, middleTrailing
+        case bottomLeading, bottomTrailing, secondaryTop, secondaryBottom
+    }
+
+    public let includesSecondaryCells: Bool
     public let canvasWidth: Double
     public let canvasHeight: Double
     public let tileWidth: Double
@@ -104,7 +110,9 @@ public struct WatchHoneycombMetrics: Sendable, Equatable {
     public let statusBottomInset: Double
     public let statusTop: Double
 
-    public init(canvasWidth: Double, canvasHeight: Double) {
+    public init(canvasWidth: Double, canvasHeight: Double,
+                includesSecondaryCells: Bool = false) {
+        self.includesSecondaryCells = includesSecondaryCells
         guard canvasWidth.isFinite, canvasWidth > 0,
               canvasHeight.isFinite, canvasHeight > 0
         else {
@@ -155,7 +163,7 @@ public struct WatchHoneycombMetrics: Sendable, Equatable {
 
         let neighbourDistance = tileWidth + gap
         clusterWidth = 2 * neighbourDistance + tileWidth
-        clusterHeight = HoneycombMould.rootThree * neighbourDistance
+        clusterHeight = (includesSecondaryCells ? 2 : 1) * HoneycombMould.rootThree * neighbourDistance
             + tileHeight
 
         // Padding lets every outer tile's centre reach the viewport centre,
@@ -183,5 +191,19 @@ public struct WatchHoneycombMetrics: Sendable, Equatable {
             gap: gap,
             direction: direction
         )
+    }
+
+    public func offset(for position: Position) -> HoneycombMould.Point {
+        switch position {
+        case .centre: .init(x: 0, y: 0)
+        case .topLeading: offset(for: HoneycombMould.FaceDirection.topLeading)
+        case .topTrailing: offset(for: HoneycombMould.FaceDirection.topTrailing)
+        case .middleLeading: offset(for: HoneycombMould.FaceDirection.leading)
+        case .middleTrailing: offset(for: HoneycombMould.FaceDirection.trailing)
+        case .bottomLeading: offset(for: HoneycombMould.FaceDirection.bottomLeading)
+        case .bottomTrailing: offset(for: HoneycombMould.FaceDirection.bottomTrailing)
+        case .secondaryTop: .init(x: 0, y: -HoneycombMould.rootThree * (tileWidth + gap))
+        case .secondaryBottom: .init(x: 0, y: HoneycombMould.rootThree * (tileWidth + gap))
+        }
     }
 }

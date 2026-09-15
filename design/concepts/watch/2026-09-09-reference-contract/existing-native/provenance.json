@@ -1,0 +1,74 @@
+[
+  {
+    "path": "congratulations.png",
+    "sha256": "e01fbecaf0de2303e34db41ad8e83978d86247a39403f7219d63c019ae36a819",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/congratulations.png"
+  },
+  {
+    "path": "dashboard-recentred.png",
+    "sha256": "66570fb2c9d721d82fd4f2f0be01f840002e30cf6adb8d3b2cfeed3a55f34c2d",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/dashboard-recentred.png"
+  },
+  {
+    "path": "energy.png",
+    "sha256": "9aeb7f808a92c25e878935f5c016c248974744bffc9bc5786fd642316f5e7adc",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/energy.png"
+  },
+  {
+    "path": "equipment.png",
+    "sha256": "922a1bae6c4e9b27a366995725ce52747a6fa3cb049341e3b54a2108e1962f4b",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/equipment.png"
+  },
+  {
+    "path": "history.png",
+    "sha256": "009c867979ad29d81eac61d710828d6b5140c08f75d1284d732afef587ebc4bc",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/history.png"
+  },
+  {
+    "path": "home.png",
+    "sha256": "d5e8e4cf64800b2aae426708f1798addd4a2d43f56916778f7f28df0e21b7639",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/home.png"
+  },
+  {
+    "path": "inventory.png",
+    "sha256": "ba347587197a424084464d9b46ca43e82c600f0689bd39badacf14ed36a47037",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/inventory.png"
+  },
+  {
+    "path": "quests.png",
+    "sha256": "afd4d1d4c017977048c270ffeb6912999667542702f2324193db35493d99b64e",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/quests.png"
+  },
+  {
+    "path": "settings.png",
+    "sha256": "3607d4bdeb318053eed73c276cef6ab015642c310b257a37b3e7dc9b31c38e1f",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/settings.png"
+  },
+  {
+    "path": "skill-detail.png",
+    "sha256": "b161ac1943ae25ceeb047abbf0272024784a29fdb3c2be2f030216817579b076",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/skill-detail.png"
+  },
+  {
+    "path": "stats.png",
+    "sha256": "5a37162e29e83bcda6236dc19a8e9667ae88871fe2758d66113bfd192448d84b",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/stats.png"
+  },
+  {
+    "path": "workout-detail-xp.png",
+    "sha256": "ba0e03e99c9610256ba7a09b792372d68851ceb1daeb25768ac6c8a91ca39777",
+    "sourceCommit": "bb043bb",
+    "sourcePath": "design/demos/watch-workout-style/workout-detail-xp.png"
+  }
+]
