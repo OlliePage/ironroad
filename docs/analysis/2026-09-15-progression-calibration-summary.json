@@ -1,0 +1,5511 @@
+{
+  "careerCount": 99840,
+  "fixtureSHA256": {
+    "qa/calibration/fixtures/2026-09-04-verified-workout.json": "c10123c7da12f01e446915d70af64a24444097b7c773dac88ac8ecccd5b56f49",
+    "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json": "dd0376d9559eba53a43779ddab931053abfdd5d7365b9096b0829e556e7c0b47",
+    "qa/fixtures/exercise-templates.json": "e14790da248eb2aca8ffd3a26ab30d63a6e5ce16a2b1984d68069e2b3097cc2f",
+    "qa/fixtures/full-body-a.json": "947b119ad9e9f6b9092a47aada3574e345b129b96754bad0fe13b5f959639095",
+    "qa/fixtures/oli-and-chris.json": "787c167032a699900ea4f94b5229323e1e321e465af7a895720760bce1282758"
+  },
+  "groupCount": 390,
+  "illustrativePairedComparisons": [
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 1475,
+        "p50": 1750,
+        "p90": 2280,
+        "p99": 2685,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "pairedChest99Days": null,
+      "pairedYear10ChestXP": null,
+      "variant": "primary"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 1550,
+        "p50": 1945,
+        "p90": 2630,
+        "p99": 3290,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "pairedChest99Days": {
+        "completePairs": 256,
+        "p10": 0,
+        "p50": 95,
+        "p90": 715,
+        "p99": 1335,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -8320489.259888038,
+        "p50": -1116755.4067761265,
+        "p90": -1009.647518157959,
+        "p99": 0,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "pre-gear-quality"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": null,
+        "p50": null,
+        "p90": null,
+        "p99": null,
+        "population": 256,
+        "unreachedFraction": 1
+      },
+      "pairedChest99Days": {
+        "completePairs": 0,
+        "p10": null,
+        "p50": null,
+        "p90": null,
+        "p99": null,
+        "population": 256,
+        "unpairedFraction": 1
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -38183015.94861607,
+        "p50": -35019174.24405796,
+        "p90": -28838838.55241746,
+        "p99": -23956110.594245758,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "never-equip"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 1480,
+        "p50": 1755,
+        "p90": 2285,
+        "p99": 2690,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "pairedChest99Days": {
+        "completePairs": 256,
+        "p10": 0,
+        "p50": 5,
+        "p90": 5,
+        "p99": 10,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -52430.03544265404,
+        "p50": -46385.39680592716,
+        "p90": -36392.54220703244,
+        "p99": -21902.872343875468,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "delayed-equip"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 1510,
+        "p50": 1770,
+        "p90": 2305,
+        "p99": 2710,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "pairedChest99Days": {
+        "completePairs": 256,
+        "p10": 5,
+        "p50": 15,
+        "p90": 60,
+        "p99": 385,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -701161.8491538316,
+        "p50": -193712.60303236544,
+        "p90": -96510.93022606522,
+        "p99": -48258.08299745619,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "absence-current"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 1510,
+        "p50": 1770,
+        "p90": 2305,
+        "p99": 2710,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "pairedChest99Days": {
+        "completePairs": 256,
+        "p10": 5,
+        "p50": 15,
+        "p90": 60,
+        "p99": 385,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -701161.8491538316,
+        "p50": -193712.60303236544,
+        "p90": -96510.93022606522,
+        "p99": -48258.08299745619,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "absence-peak"
+    },
+    {
+      "candidate": "b5.0-p0.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 1600,
+        "p50": 1800,
+        "p90": 2305,
+        "p99": 2730,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "pairedChest99Days": null,
+      "pairedYear10ChestXP": null,
+      "variant": "primary"
+    },
+    {
+      "candidate": "b5.0-p0.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 1645,
+        "p50": 1990,
+        "p90": 2710,
+        "p99": 3340,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "pairedChest99Days": {
+        "completePairs": 256,
+        "p10": 0,
+        "p50": 70,
+        "p90": 675,
+        "p99": 1270,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -7769457.356097236,
+        "p50": -848354.1815719903,
+        "p90": 0,
+        "p99": 0,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "pre-gear-quality"
+    },
+    {
+      "candidate": "b5.0-p0.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": null,
+        "p50": null,
+        "p90": null,
+        "p99": null,
+        "population": 256,
+        "unreachedFraction": 1
+      },
+      "pairedChest99Days": {
+        "completePairs": 0,
+        "p10": null,
+        "p50": null,
+        "p90": null,
+        "p99": null,
+        "population": 256,
+        "unpairedFraction": 1
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -36718708.036512226,
+        "p50": -34441391.60611264,
+        "p90": -28572841.39200582,
+        "p99": -23622763.11774391,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "never-equip"
+    },
+    {
+      "candidate": "b5.0-p0.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 1605,
+        "p50": 1800,
+        "p90": 2310,
+        "p99": 2735,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "pairedChest99Days": {
+        "completePairs": 256,
+        "p10": 0,
+        "p50": 5,
+        "p90": 5,
+        "p99": 5,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -51502.32456095889,
+        "p50": -42075.94148162007,
+        "p90": -2498.0160331502557,
+        "p99": 0,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "delayed-equip"
+    },
+    {
+      "candidate": "b5.0-p0.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 1640,
+        "p50": 1830,
+        "p90": 2325,
+        "p99": 2780,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "pairedChest99Days": {
+        "completePairs": 256,
+        "p10": 5,
+        "p50": 15,
+        "p90": 40,
+        "p99": 375,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -441970.0300941169,
+        "p50": -206519.25529572368,
+        "p90": -97287.99331592023,
+        "p99": -48277.81686824188,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "absence-current"
+    },
+    {
+      "candidate": "b5.0-p0.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 1635,
+        "p50": 1830,
+        "p90": 2325,
+        "p99": 2775,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "pairedChest99Days": {
+        "completePairs": 256,
+        "p10": 5,
+        "p50": 15,
+        "p90": 40,
+        "p99": 375,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -424496.3360225111,
+        "p50": -190198.069325611,
+        "p90": -95338.95032568648,
+        "p99": -48277.81686824188,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "absence-peak"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 1665,
+        "p50": 2255,
+        "p90": 3045,
+        "p99": 3550,
+        "population": 256,
+        "unreachedFraction": 0.0078125
+      },
+      "pairedChest99Days": null,
+      "pairedYear10ChestXP": null,
+      "variant": "primary"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 1915,
+        "p50": 2685,
+        "p90": 3630,
+        "p99": null,
+        "population": 256,
+        "unreachedFraction": 0.09765625
+      },
+      "pairedChest99Days": {
+        "completePairs": 231,
+        "p10": 0,
+        "p50": 180,
+        "p90": 1015,
+        "p99": 1595,
+        "population": 256,
+        "unpairedFraction": 0.09765625
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -14398486.95268817,
+        "p50": -2664855.086744584,
+        "p90": -18873.832294072956,
+        "p99": 0,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "pre-gear-quality"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": null,
+        "p50": null,
+        "p90": null,
+        "p99": null,
+        "population": 256,
+        "unreachedFraction": 1
+      },
+      "pairedChest99Days": {
+        "completePairs": 0,
+        "p10": null,
+        "p50": null,
+        "p90": null,
+        "p99": null,
+        "population": 256,
+        "unpairedFraction": 1
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -35987792.81261967,
+        "p50": -29169333.25577963,
+        "p90": -18662067.7425548,
+        "p99": -13650483.80959035,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "never-equip"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 1670,
+        "p50": 2260,
+        "p90": 3050,
+        "p99": 3550,
+        "population": 256,
+        "unreachedFraction": 0.0078125
+      },
+      "pairedChest99Days": {
+        "completePairs": 254,
+        "p10": 0,
+        "p50": 5,
+        "p90": 5,
+        "p99": 5,
+        "population": 256,
+        "unpairedFraction": 0.0078125
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -55477.856985509396,
+        "p50": -51528.73525353894,
+        "p90": -41294.56233102083,
+        "p99": -23277.838030999526,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "delayed-equip"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 1720,
+        "p50": 2290,
+        "p90": 3075,
+        "p99": null,
+        "population": 256,
+        "unreachedFraction": 0.01171875
+      },
+      "pairedChest99Days": {
+        "completePairs": 253,
+        "p10": 0,
+        "p50": 10,
+        "p90": 55,
+        "p99": 980,
+        "population": 256,
+        "unpairedFraction": 0.01171875
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -725886.9317363501,
+        "p50": -96765.98314015009,
+        "p90": -25050.621126538143,
+        "p99": -24064.015945140272,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "absence-current"
+    },
+    {
+      "candidate": "b5.0-p0.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 1720,
+        "p50": 2290,
+        "p90": 3075,
+        "p99": null,
+        "population": 256,
+        "unreachedFraction": 0.01171875
+      },
+      "pairedChest99Days": {
+        "completePairs": 253,
+        "p10": 0,
+        "p50": 10,
+        "p90": 55,
+        "p99": 980,
+        "population": 256,
+        "unpairedFraction": 0.01171875
+      },
+      "pairedYear10ChestXP": {
+        "completePairs": 256,
+        "p10": -725886.9317363501,
+        "p50": -96762.57141261734,
+        "p90": -24872.56051246822,
+        "p99": -24064.015945140272,
+        "population": 256,
+        "unpairedFraction": 0
+      },
+      "variant": "absence-peak"
+    }
+  ],
+  "illustrativeSensitivities": [
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Fifteen identical sets; fixed loadout, chronological P, no acquired rewards. Both ladders permit this illustrative 8x loadout at level40.",
+      "panel": "splitting",
+      "scenario": "groups15-gear1.0",
+      "values": {
+        "adjustedBaseXP": 236.51384161924167,
+        "chanceAtLeastOneWin": 0.5032896714040203,
+        "durationMinutes": 30,
+        "earnedXP": 236.51384161924167,
+        "expectedEntryWins": 0.65,
+        "gearFactor": 1,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 236.513,
+        "movePoints": 0,
+        "qualityReference": 47.30276832384833,
+        "sets": 15,
+        "unmodifiedBaseXP": 236.51384161924167
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Fifteen identical sets; fixed loadout, chronological P, no acquired rewards. Both ladders permit this illustrative 8x loadout at level40.",
+      "panel": "splitting",
+      "scenario": "groups8_7-gear1.0",
+      "values": {
+        "adjustedBaseXP": 236.51384161924167,
+        "chanceAtLeastOneWin": 0.6942545909798391,
+        "durationMinutes": 30,
+        "earnedXP": 236.51384161924167,
+        "expectedEntryWins": 1.1132727272727276,
+        "gearFactor": 1,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 236.513,
+        "movePoints": 0,
+        "qualityReference": 47.30276832384833,
+        "sets": 15,
+        "unmodifiedBaseXP": 236.51384161924167
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Fifteen identical sets; fixed loadout, chronological P, no acquired rewards. Both ladders permit this illustrative 8x loadout at level40.",
+      "panel": "splitting",
+      "scenario": "groups1_1_1_1_1_1_1_1_1_1_1_1_1_1_1-gear1.0",
+      "values": {
+        "adjustedBaseXP": 236.51384161924167,
+        "chanceAtLeastOneWin": 0.949555638702399,
+        "durationMinutes": 30,
+        "earnedXP": 236.51384161924167,
+        "expectedEntryWins": 2.925,
+        "gearFactor": 1,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 236.505,
+        "movePoints": 0,
+        "qualityReference": 47.30276832384833,
+        "sets": 15,
+        "unmodifiedBaseXP": 236.51384161924167
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Recorded elapsed time alone contributes no lifting XP.",
+      "panel": "work-and-idle",
+      "scenario": "15-sets-30-minutes-gear1.0",
+      "values": {
+        "adjustedBaseXP": 236.51384161924167,
+        "chanceAtLeastOneWin": 0.5032896714040203,
+        "durationMinutes": 30,
+        "earnedXP": 236.51384161924167,
+        "expectedEntryWins": 0.65,
+        "gearFactor": 1,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 236.513,
+        "movePoints": 0,
+        "qualityReference": 47.30276832384833,
+        "sets": 15,
+        "unmodifiedBaseXP": 236.51384161924167
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Recorded elapsed time alone contributes no lifting XP.",
+      "panel": "work-and-idle",
+      "scenario": "30-sets-60-minutes-gear1.0",
+      "values": {
+        "adjustedBaseXP": 473.02768323848335,
+        "chanceAtLeastOneWin": 0.5365095897179829,
+        "durationMinutes": 60,
+        "earnedXP": 473.02768323848335,
+        "expectedEntryWins": 0.7090909090909091,
+        "gearFactor": 1,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 473.027,
+        "movePoints": 0,
+        "qualityReference": 47.30276832384833,
+        "sets": 30,
+        "unmodifiedBaseXP": 473.02768323848335
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Recorded elapsed time alone contributes no lifting XP.",
+      "panel": "work-and-idle",
+      "scenario": "15-sets-60-minutes-gear1.0",
+      "values": {
+        "adjustedBaseXP": 236.51384161924167,
+        "chanceAtLeastOneWin": 0.5032896714040203,
+        "durationMinutes": 60,
+        "earnedXP": 236.51384161924167,
+        "expectedEntryWins": 0.65,
+        "gearFactor": 1,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 236.513,
+        "movePoints": 0,
+        "qualityReference": 47.30276832384833,
+        "sets": 15,
+        "unmodifiedBaseXP": 236.51384161924167
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.0-gear1.0-categories1",
+      "values": {
+        "baseEarnedXP": 47.30276832384833,
+        "bonusXP": 0,
+        "chanceWithBonus": 0.3344041313143574,
+        "chanceWithoutBonus": 0.3344041313143574,
+        "earnedXP": 47.30276832384833,
+        "expectedWinsWithBonus": 0.39,
+        "expectedWinsWithoutBonus": 0.39,
+        "gearFactor": 1,
+        "kinetics": 0,
+        "level": 1,
+        "qualityWithBonus": 47.30276832384833,
+        "qualityWithoutBonus": 47.30276832384833,
+        "recordCategories": 1
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.0-gear1.0-categories4",
+      "values": {
+        "baseEarnedXP": 47.30276832384833,
+        "bonusXP": 0,
+        "chanceWithBonus": 0.3344041313143574,
+        "chanceWithoutBonus": 0.3344041313143574,
+        "earnedXP": 47.30276832384833,
+        "expectedWinsWithBonus": 0.39,
+        "expectedWinsWithoutBonus": 0.39,
+        "gearFactor": 1,
+        "kinetics": 0,
+        "level": 1,
+        "qualityWithBonus": 47.30276832384833,
+        "qualityWithoutBonus": 47.30276832384833,
+        "recordCategories": 4
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.05-gear1.0-categories1",
+      "values": {
+        "baseEarnedXP": 47.30276832384833,
+        "bonusXP": 2.365138416192417,
+        "chanceWithBonus": 0.34128096649192974,
+        "chanceWithoutBonus": 0.3344041313143574,
+        "earnedXP": 49.66790674004075,
+        "expectedWinsWithBonus": 0.39951219512195124,
+        "expectedWinsWithoutBonus": 0.39,
+        "gearFactor": 1,
+        "kinetics": 0,
+        "level": 1,
+        "qualityWithBonus": 49.66790674004075,
+        "qualityWithoutBonus": 47.30276832384833,
+        "recordCategories": 1
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.05-gear1.0-categories4",
+      "values": {
+        "baseEarnedXP": 47.30276832384833,
+        "bonusXP": 2.365138416192417,
+        "chanceWithBonus": 0.34128096649192974,
+        "chanceWithoutBonus": 0.3344041313143574,
+        "earnedXP": 49.66790674004075,
+        "expectedWinsWithBonus": 0.39951219512195124,
+        "expectedWinsWithoutBonus": 0.39,
+        "gearFactor": 1,
+        "kinetics": 0,
+        "level": 1,
+        "qualityWithBonus": 49.66790674004075,
+        "qualityWithoutBonus": 47.30276832384833,
+        "recordCategories": 4
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.1-gear1.0-categories1",
+      "values": {
+        "baseEarnedXP": 47.30276832384833,
+        "bonusXP": 4.730276832384834,
+        "chanceWithBonus": 0.34777843804484465,
+        "chanceWithoutBonus": 0.3344041313143574,
+        "earnedXP": 52.033045156233165,
+        "expectedWinsWithBonus": 0.4085714285714287,
+        "expectedWinsWithoutBonus": 0.39,
+        "gearFactor": 1,
+        "kinetics": 0,
+        "level": 1,
+        "qualityWithBonus": 52.033045156233165,
+        "qualityWithoutBonus": 47.30276832384833,
+        "recordCategories": 1
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.1-gear1.0-categories4",
+      "values": {
+        "baseEarnedXP": 47.30276832384833,
+        "bonusXP": 4.730276832384834,
+        "chanceWithBonus": 0.34777843804484465,
+        "chanceWithoutBonus": 0.3344041313143574,
+        "earnedXP": 52.033045156233165,
+        "expectedWinsWithBonus": 0.4085714285714287,
+        "expectedWinsWithoutBonus": 0.39,
+        "gearFactor": 1,
+        "kinetics": 0,
+        "level": 1,
+        "qualityWithBonus": 52.033045156233165,
+        "qualityWithoutBonus": 47.30276832384833,
+        "recordCategories": 4
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Fifteen identical sets; fixed loadout, chronological P, no acquired rewards. Both ladders permit this illustrative 8x loadout at level40.",
+      "panel": "splitting",
+      "scenario": "groups15-gear8.0",
+      "values": {
+        "adjustedBaseXP": 1892.1107329539334,
+        "chanceAtLeastOneWin": 0.5642282917648609,
+        "durationMinutes": 30,
+        "earnedXP": 1892.1107329539334,
+        "expectedEntryWins": 0.7609756097560976,
+        "gearFactor": 8,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 1892.11,
+        "movePoints": 2,
+        "qualityReference": 47.30276832384833,
+        "sets": 15,
+        "unmodifiedBaseXP": 236.51384161924167
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Fifteen identical sets; fixed loadout, chronological P, no acquired rewards. Both ladders permit this illustrative 8x loadout at level40.",
+      "panel": "splitting",
+      "scenario": "groups8_7-gear8.0",
+      "values": {
+        "adjustedBaseXP": 1892.1107329539334,
+        "chanceAtLeastOneWin": 0.8016368678935918,
+        "durationMinutes": 30,
+        "earnedXP": 1892.1107329539334,
+        "expectedEntryWins": 1.4854136099165194,
+        "gearFactor": 8,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 1892.11,
+        "movePoints": 2,
+        "qualityReference": 47.30276832384833,
+        "sets": 15,
+        "unmodifiedBaseXP": 236.51384161924167
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Fifteen identical sets; fixed loadout, chronological P, no acquired rewards. Both ladders permit this illustrative 8x loadout at level40.",
+      "panel": "splitting",
+      "scenario": "groups1_1_1_1_1_1_1_1_1_1_1_1_1_1_1-gear8.0",
+      "values": {
+        "adjustedBaseXP": 1892.1107329539334,
+        "chanceAtLeastOneWin": 0.9998847811386141,
+        "durationMinutes": 30,
+        "earnedXP": 1892.1107329539334,
+        "expectedEntryWins": 8.509090909090911,
+        "gearFactor": 8,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 1892.1,
+        "movePoints": 0,
+        "qualityReference": 47.30276832384833,
+        "sets": 15,
+        "unmodifiedBaseXP": 236.51384161924167
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Recorded elapsed time alone contributes no lifting XP.",
+      "panel": "work-and-idle",
+      "scenario": "15-sets-30-minutes-gear8.0",
+      "values": {
+        "adjustedBaseXP": 1892.1107329539334,
+        "chanceAtLeastOneWin": 0.5642282917648609,
+        "durationMinutes": 30,
+        "earnedXP": 1892.1107329539334,
+        "expectedEntryWins": 0.7609756097560976,
+        "gearFactor": 8,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 1892.11,
+        "movePoints": 2,
+        "qualityReference": 47.30276832384833,
+        "sets": 15,
+        "unmodifiedBaseXP": 236.51384161924167
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Recorded elapsed time alone contributes no lifting XP.",
+      "panel": "work-and-idle",
+      "scenario": "30-sets-60-minutes-gear8.0",
+      "values": {
+        "adjustedBaseXP": 3784.221465907867,
+        "chanceAtLeastOneWin": 0.5691062643037899,
+        "durationMinutes": 60,
+        "earnedXP": 3784.221465907867,
+        "expectedEntryWins": 0.7703703703703703,
+        "gearFactor": 8,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 3784.221,
+        "movePoints": 4,
+        "qualityReference": 47.30276832384833,
+        "sets": 30,
+        "unmodifiedBaseXP": 473.02768323848335
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Recorded elapsed time alone contributes no lifting XP.",
+      "panel": "work-and-idle",
+      "scenario": "15-sets-60-minutes-gear8.0",
+      "values": {
+        "adjustedBaseXP": 1892.1107329539334,
+        "chanceAtLeastOneWin": 0.5642282917648609,
+        "durationMinutes": 60,
+        "earnedXP": 1892.1107329539334,
+        "expectedEntryWins": 0.7609756097560976,
+        "gearFactor": 8,
+        "initialLevel": 40,
+        "kinetics": 0,
+        "kineticsRemainderXP": 1892.11,
+        "movePoints": 2,
+        "qualityReference": 47.30276832384833,
+        "sets": 15,
+        "unmodifiedBaseXP": 236.51384161924167
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.0-gear8.0-categories1",
+      "values": {
+        "baseEarnedXP": 378.42214659078667,
+        "bonusXP": 0,
+        "chanceWithBonus": 0.5278255413205797,
+        "chanceWithoutBonus": 0.5278255413205797,
+        "earnedXP": 378.42214659078667,
+        "expectedWinsWithBonus": 0.6933333333333332,
+        "expectedWinsWithoutBonus": 0.6933333333333332,
+        "gearFactor": 8,
+        "kinetics": 0,
+        "level": 40,
+        "qualityWithBonus": 378.42214659078667,
+        "qualityWithoutBonus": 378.42214659078667,
+        "recordCategories": 1
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.0-gear8.0-categories4",
+      "values": {
+        "baseEarnedXP": 378.42214659078667,
+        "bonusXP": 0,
+        "chanceWithBonus": 0.5278255413205797,
+        "chanceWithoutBonus": 0.5278255413205797,
+        "earnedXP": 378.42214659078667,
+        "expectedWinsWithBonus": 0.6933333333333332,
+        "expectedWinsWithoutBonus": 0.6933333333333332,
+        "gearFactor": 8,
+        "kinetics": 0,
+        "level": 40,
+        "qualityWithBonus": 378.42214659078667,
+        "qualityWithoutBonus": 378.42214659078667,
+        "recordCategories": 4
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.05-gear8.0-categories1",
+      "values": {
+        "baseEarnedXP": 378.42214659078667,
+        "bonusXP": 18.921107329539335,
+        "chanceWithBonus": 0.5298692391344381,
+        "chanceWithoutBonus": 0.5278255413205797,
+        "earnedXP": 397.343253920326,
+        "expectedWinsWithBonus": 0.6970212765957448,
+        "expectedWinsWithoutBonus": 0.6933333333333332,
+        "gearFactor": 8,
+        "kinetics": 0,
+        "level": 40,
+        "qualityWithBonus": 397.343253920326,
+        "qualityWithoutBonus": 378.42214659078667,
+        "recordCategories": 1
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.05-gear8.0-categories4",
+      "values": {
+        "baseEarnedXP": 378.42214659078667,
+        "bonusXP": 18.921107329539335,
+        "chanceWithBonus": 0.5298692391344381,
+        "chanceWithoutBonus": 0.5278255413205797,
+        "earnedXP": 397.343253920326,
+        "expectedWinsWithBonus": 0.6970212765957448,
+        "expectedWinsWithoutBonus": 0.6933333333333332,
+        "gearFactor": 8,
+        "kinetics": 0,
+        "level": 40,
+        "qualityWithBonus": 397.343253920326,
+        "qualityWithoutBonus": 378.42214659078667,
+        "recordCategories": 4
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.1-gear8.0-categories1",
+      "values": {
+        "baseEarnedXP": 378.42214659078667,
+        "bonusXP": 37.84221465907867,
+        "chanceWithBonus": 0.5317400305883303,
+        "chanceWithoutBonus": 0.5278255413205797,
+        "earnedXP": 416.2643612498653,
+        "expectedWinsWithBonus": 0.7004081632653062,
+        "expectedWinsWithoutBonus": 0.6933333333333332,
+        "gearFactor": 8,
+        "kinetics": 0,
+        "level": 40,
+        "qualityWithBonus": 416.2643612498653,
+        "qualityWithoutBonus": 378.42214659078667,
+        "recordCategories": 1
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "One externally specified exercise event, bonus after gear/P before neutral Energy. Four record categories still pay one exercise bonus; detection and career frequency are not modeled.",
+      "panel": "synthetic-personal-record",
+      "scenario": "pb0.1-gear8.0-categories4",
+      "values": {
+        "baseEarnedXP": 378.42214659078667,
+        "bonusXP": 37.84221465907867,
+        "chanceWithBonus": 0.5317400305883303,
+        "chanceWithoutBonus": 0.5278255413205797,
+        "earnedXP": 416.2643612498653,
+        "expectedWinsWithBonus": 0.7004081632653062,
+        "expectedWinsWithoutBonus": 0.6933333333333332,
+        "gearFactor": 8,
+        "kinetics": 0,
+        "level": 40,
+        "qualityWithBonus": 416.2643612498653,
+        "qualityWithoutBonus": 378.42214659078667,
+        "recordCategories": 4
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Synthetic Health inputs, zero ascent. Shared registered cardio scorer with explicit version constants. Muscle shares are the spec's experimental manifest map; the pinned master has no runtime modality map.",
+      "panel": "modality",
+      "scenario": "walking-level1",
+      "values": {
+        "calvesXP": 990,
+        "earnedXP": 5970,
+        "enduranceXP": 3000,
+        "glutesXP": 990,
+        "mepScale": 50,
+        "minutes": 60,
+        "movePoints": 6,
+        "quadsXP": 990,
+        "unattributedBaseXP": 3000
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Synthetic Health inputs, zero ascent. Shared registered cardio scorer with explicit version constants. Muscle shares are the spec's experimental manifest map; the pinned master has no runtime modality map.",
+      "panel": "modality",
+      "scenario": "running-intervals-level1",
+      "values": {
+        "calvesXP": 2557.5,
+        "conditioningXP": 2557.5,
+        "earnedXP": 17980,
+        "enduranceXP": 7750,
+        "hamstringsXP": 2557.5,
+        "mepScale": 50,
+        "minutes": 45,
+        "movePoints": 18,
+        "quadsXP": 2557.5,
+        "unattributedBaseXP": 7750
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Synthetic Health inputs, zero ascent. Shared registered cardio scorer with explicit version constants. Muscle shares are the spec's experimental manifest map; the pinned master has no runtime modality map.",
+      "panel": "modality",
+      "scenario": "hiking-level1",
+      "values": {
+        "calvesXP": 4950,
+        "earnedXP": 29850,
+        "enduranceXP": 15000,
+        "glutesXP": 4950,
+        "mepScale": 50,
+        "minutes": 240,
+        "movePoints": 30,
+        "quadsXP": 4950,
+        "unattributedBaseXP": 15000
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Registered v2 constants explicitly supplied. Flexibility rate25 is the code baseline, not a newly approved release rate.",
+      "panel": "modality",
+      "scenario": "prayer-level1",
+      "values": {
+        "earnedXP": 1360,
+        "minutes": 10,
+        "movePoints": 1,
+        "unmodifiedBaseXP": 1360
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Registered v2 constants explicitly supplied. Flexibility rate25 is the code baseline, not a newly approved release rate.",
+      "panel": "modality",
+      "scenario": "flexibility-level1",
+      "values": {
+        "earnedXP": 250,
+        "minutes": 10,
+        "movePoints": 0,
+        "unmodifiedBaseXP": 250
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Synthetic Health inputs, zero ascent. Shared registered cardio scorer with explicit version constants. Muscle shares are the spec's experimental manifest map; the pinned master has no runtime modality map.",
+      "panel": "modality",
+      "scenario": "walking-level30",
+      "values": {
+        "calvesXP": 990,
+        "earnedXP": 5970,
+        "enduranceXP": 3000,
+        "glutesXP": 990,
+        "mepScale": 50,
+        "minutes": 60,
+        "movePoints": 6,
+        "quadsXP": 990,
+        "unattributedBaseXP": 3000
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Synthetic Health inputs, zero ascent. Shared registered cardio scorer with explicit version constants. Muscle shares are the spec's experimental manifest map; the pinned master has no runtime modality map.",
+      "panel": "modality",
+      "scenario": "running-intervals-level30",
+      "values": {
+        "calvesXP": 2557.5,
+        "conditioningXP": 2557.5,
+        "earnedXP": 17980,
+        "enduranceXP": 7750,
+        "hamstringsXP": 2557.5,
+        "mepScale": 50,
+        "minutes": 45,
+        "movePoints": 18,
+        "quadsXP": 2557.5,
+        "unattributedBaseXP": 7750
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Synthetic Health inputs, zero ascent. Shared registered cardio scorer with explicit version constants. Muscle shares are the spec's experimental manifest map; the pinned master has no runtime modality map.",
+      "panel": "modality",
+      "scenario": "hiking-level30",
+      "values": {
+        "calvesXP": 4950,
+        "earnedXP": 29850,
+        "enduranceXP": 15000,
+        "glutesXP": 4950,
+        "mepScale": 50,
+        "minutes": 240,
+        "movePoints": 30,
+        "quadsXP": 4950,
+        "unattributedBaseXP": 15000
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Registered v2 constants explicitly supplied. Flexibility rate25 is the code baseline, not a newly approved release rate.",
+      "panel": "modality",
+      "scenario": "prayer-level30",
+      "values": {
+        "earnedXP": 1360,
+        "minutes": 10,
+        "movePoints": 1,
+        "unmodifiedBaseXP": 1360
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "Registered v2 constants explicitly supplied. Flexibility rate25 is the code baseline, not a newly approved release rate.",
+      "panel": "modality",
+      "scenario": "flexibility-level30",
+      "values": {
+        "earnedXP": 250,
+        "minutes": 10,
+        "movePoints": 0,
+        "unmodifiedBaseXP": 250
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "database-reconstructed; raw fixtures use synthetic80kg, archived September inputs retain recorded109kg and stored before totals. Deleted September9 is offline evidence only.",
+      "panel": "real-workout",
+      "scenario": "2026-09-04-verified-workout",
+      "values": {
+        "backXP": 124.47625628540028,
+        "bicepsXP": 5.19701341103671,
+        "bodyMass": 109,
+        "chestXP": 153.6748719834642,
+        "earnedXP": 520.1682909495546,
+        "forearmsXP": 5.19701341103671,
+        "glutesXP": 78.4323616563436,
+        "hamstringsXP": 25.882679346593385,
+        "kinetics": 0,
+        "minutes": 65.78333333333333,
+        "quadsXP": 25.882679346593385,
+        "shouldersXP": 50.71270775454319,
+        "tricepsXP": 50.71270775454319
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "database-reconstructed; raw fixtures use synthetic80kg, archived September inputs retain recorded109kg and stored before totals. Deleted September9 is offline evidence only.",
+      "panel": "real-workout",
+      "scenario": "2026-09-09-deleted-test-workout",
+      "values": {
+        "backXP": 140.2599209684542,
+        "bicepsXP": 12.873842051785164,
+        "bodyMass": 109,
+        "earnedXP": 187.9350967943671,
+        "forearmsXP": 34.801333774127734,
+        "kinetics": 0,
+        "minutes": 0.35
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "raw-hevy-fixture; raw fixtures use synthetic80kg, archived September inputs retain recorded109kg and stored before totals. Deleted September9 is offline evidence only.",
+      "panel": "real-workout",
+      "scenario": "full-body-a",
+      "values": {
+        "backXP": 243.06987182681593,
+        "bicepsXP": 42.36150136435527,
+        "bodyMass": 80,
+        "chestXP": 61.9474559045114,
+        "earnedXP": 661.9520038957459,
+        "forearmsXP": 42.36150136435527,
+        "glutesXP": 50.78019074329315,
+        "hamstringsXP": 99.73768935098218,
+        "kinetics": 0,
+        "minutes": 74.71666666666667,
+        "quadsXP": 80.80847244445509,
+        "shouldersXP": 20.44266044848877,
+        "tricepsXP": 20.44266044848877
+      }
+    },
+    {
+      "candidateID": "b5.0-p0.0-l5_20_40-d1.0",
+      "note": "raw-hevy-fixture; raw fixtures use synthetic80kg, archived September inputs retain recorded109kg and stored before totals. Deleted September9 is offline evidence only.",
+      "panel": "real-workout",
+      "scenario": "oli-and-chris",
+      "values": {
+        "backXP": 182.41431533889758,
+        "bicepsXP": 15.616216811000175,
+        "bodyMass": 80,
+        "chestXP": 128.54128136030005,
+        "coreXP": 28.885492531987577,
+        "earnedXP": 606.1611782555794,
+        "forearmsXP": 15.616216811000175,
+        "glutesXP": 90.51229500276854,
+        "hamstringsXP": 29.86905735091362,
+        "kinetics": 0,
+        "minutes": 66.38333333333334,
+        "quadsXP": 29.86905735091362,
+        "shouldersXP": 42.41862284889902,
+        "tricepsXP": 42.41862284889902
+      }
+    }
+  ],
+  "manifestSHA256": "31f576957a4e0139ef5a12d4c669647bcf9e6a86591f3813451bc376c25f0570",
+  "note": "Illustrative rows are not selected runtime constants. Full outputs remain in the recorded run directories.",
+  "outputFiles": {
+    "careers.csv": {
+      "bytes": 2726994971,
+      "sha256": "b17ccf72efbab13579895c638298fb111774a3f94906ad897e4a4b921b5df251"
+    },
+    "report.md": {
+      "bytes": 668442,
+      "sha256": "c9dba005795379d1dc9452548eae953122f30057173b2e3b0c2eaa1d08b93df3"
+    },
+    "results.json": {
+      "bytes": 85130721,
+      "sha256": "bd034539e6d6f20807b29ab505a11c3e7a4cf8a5d3424b59ec268a113d9ab855"
+    }
+  },
+  "primaryComparisons": [
+    {
+      "base": 5,
+      "candidate": "b5.0-p0.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 1665,
+        "p50": 2255,
+        "p90": 3045,
+        "p99": 3550,
+        "population": 256,
+        "unreachedFraction": 0.0078125
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 661.9520038957459,
+      "firstSyntheticXP": 58.429231040635806,
+      "firstUsableUpgradeDays": {
+        "p10": 35,
+        "p50": 35,
+        "p90": 75,
+        "p99": 140,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 858.6666666666708,
+        "p50": 1080.3333333333376,
+        "p90": 1446.6666666666597,
+        "p99": 1731.333333333317,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 30,
+          "p50": 30,
+          "p90": 30,
+          "p99": 30,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 85,
+          "p50": 115,
+          "p90": 165,
+          "p99": 225,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 170,
+          "p50": 225,
+          "p90": 295,
+          "p99": 365,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 94
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p0.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 1475,
+        "p50": 1750,
+        "p90": 2280,
+        "p99": 2685,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 661.9520038957459,
+      "firstSyntheticXP": 58.429231040635806,
+      "firstUsableUpgradeDays": {
+        "p10": 35,
+        "p50": 35,
+        "p90": 35,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 788.6666666666695,
+        "p50": 886.6666666666708,
+        "p90": 1096.6666666666708,
+        "p99": 1299.666666666664,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 30,
+          "p50": 30,
+          "p90": 30,
+          "p99": 30,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 75,
+          "p50": 85,
+          "p90": 115,
+          "p99": 145,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 135,
+          "p50": 170,
+          "p90": 215,
+          "p99": 250,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p0.0-l5_20_40-d2.0",
+      "chest99Days": {
+        "p10": 1400,
+        "p50": 1510,
+        "p90": 1795,
+        "p99": 2190,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 661.9520038957459,
+      "firstSyntheticXP": 58.429231040635806,
+      "firstUsableUpgradeDays": {
+        "p10": 35,
+        "p50": 35,
+        "p90": 35,
+        "p99": 35,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 756.0000000000027,
+        "p50": 800.3333333333361,
+        "p90": 900.6666666666708,
+        "p99": 1061.6666666666722,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 30,
+          "p50": 30,
+          "p90": 30,
+          "p99": 30,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 75,
+          "p50": 75,
+          "p90": 85,
+          "p99": 95,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 115,
+          "p50": 130,
+          "p90": 160,
+          "p99": 200,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p0.0-l10_30_60-d0.5",
+      "chest99Days": {
+        "p10": 1795,
+        "p50": 2275,
+        "p90": 3065,
+        "p99": null,
+        "population": 256,
+        "unreachedFraction": 0.01171875
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 661.9520038957459,
+      "firstSyntheticXP": 58.429231040635806,
+      "firstUsableUpgradeDays": {
+        "p10": 95,
+        "p50": 95,
+        "p90": 95,
+        "p99": 140,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 919.3333333333388,
+        "p50": 1103.6666666666708,
+        "p90": 1460.6666666666583,
+        "p99": 1745.333333333317,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 90,
+          "p50": 90,
+          "p90": 90,
+          "p99": 90,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 205,
+          "p50": 225,
+          "p90": 285,
+          "p99": 345,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 480,
+          "p50": 550,
+          "p90": 690,
+          "p99": 910,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 93
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p0.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 1600,
+        "p50": 1800,
+        "p90": 2305,
+        "p99": 2730,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 661.9520038957459,
+      "firstSyntheticXP": 58.429231040635806,
+      "firstUsableUpgradeDays": {
+        "p10": 95,
+        "p50": 95,
+        "p90": 95,
+        "p99": 95,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 80,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 851.6666666666708,
+        "p50": 912.3333333333388,
+        "p90": 1110.6666666666708,
+        "p99": 1311.3333333333305,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 90,
+          "p50": 90,
+          "p90": 90,
+          "p99": 90,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 205,
+          "p50": 205,
+          "p90": 220,
+          "p99": 260,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 465,
+          "p50": 475,
+          "p90": 540,
+          "p99": 660,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p0.0-l10_30_60-d2.0",
+      "chest99Days": {
+        "p10": 1595,
+        "p50": 1610,
+        "p90": 1860,
+        "p99": 2215,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 661.9520038957459,
+      "firstSyntheticXP": 58.429231040635806,
+      "firstUsableUpgradeDays": {
+        "p10": 95,
+        "p50": 95,
+        "p90": 95,
+        "p99": 95,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 25,
+        "p99": 35,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 851.6666666666708,
+        "p50": 851.6666666666708,
+        "p90": 931.0000000000056,
+        "p99": 1078.0000000000055,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 90,
+          "p50": 90,
+          "p90": 90,
+          "p99": 90,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 205,
+          "p50": 205,
+          "p90": 205,
+          "p99": 215,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 465,
+          "p50": 465,
+          "p90": 470,
+          "p99": 515,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p1.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 1170,
+        "p50": 1670,
+        "p90": 2275,
+        "p99": 2780,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 662.0195431268339,
+      "firstSyntheticXP": 58.43519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 35,
+        "p50": 35,
+        "p90": 75,
+        "p99": 140,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 623,
+        "p50": 847.0000000000041,
+        "p90": 1115.3333333333376,
+        "p99": 1332.3333333333305,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 30,
+          "p50": 30,
+          "p90": 30,
+          "p99": 30,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 85,
+          "p50": 115,
+          "p90": 165,
+          "p99": 220,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 160,
+          "p50": 215,
+          "p90": 290,
+          "p99": 345,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p1.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 980,
+        "p50": 1250,
+        "p90": 1705,
+        "p99": 2025,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 662.0195431268339,
+      "firstSyntheticXP": 58.43519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 35,
+        "p50": 35,
+        "p90": 35,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 541.333333333332,
+        "p50": 653.3333333333334,
+        "p90": 863.3333333333375,
+        "p99": 987.0000000000056,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 30,
+          "p50": 30,
+          "p90": 30,
+          "p99": 30,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 75,
+          "p50": 85,
+          "p90": 115,
+          "p99": 140,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 130,
+          "p50": 160,
+          "p90": 205,
+          "p99": 240,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p1.0-l5_20_40-d2.0",
+      "chest99Days": {
+        "p10": 905,
+        "p50": 1010,
+        "p90": 1290,
+        "p99": 1675,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 662.0195431268339,
+      "firstSyntheticXP": 58.43519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 35,
+        "p50": 35,
+        "p90": 35,
+        "p99": 35,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 503.99999999999864,
+        "p50": 555.333333333332,
+        "p90": 667.3333333333347,
+        "p99": 830.6666666666695,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 30,
+          "p50": 30,
+          "p90": 30,
+          "p99": 30,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 75,
+          "p50": 75,
+          "p90": 85,
+          "p99": 95,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 115,
+          "p50": 125,
+          "p90": 155,
+          "p99": 195,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p1.0-l10_30_60-d0.5",
+      "chest99Days": {
+        "p10": 1275,
+        "p50": 1740,
+        "p90": 2345,
+        "p99": 2865,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 662.0195431268339,
+      "firstSyntheticXP": 58.43519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 95,
+        "p50": 95,
+        "p90": 95,
+        "p99": 140,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 672.0000000000014,
+        "p50": 872.6666666666708,
+        "p90": 1136.333333333336,
+        "p99": 1353.3333333333292,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 90,
+          "p50": 90,
+          "p90": 90,
+          "p99": 90,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 200,
+          "p50": 220,
+          "p90": 280,
+          "p99": 335,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 430,
+          "p50": 505,
+          "p90": 630,
+          "p99": 835,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p1.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 1075,
+        "p50": 1295,
+        "p90": 1760,
+        "p99": 2035,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 662.0195431268339,
+      "firstSyntheticXP": 58.43519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 95,
+        "p50": 95,
+        "p90": 95,
+        "p99": 95,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 80,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 595,
+        "p50": 674.3333333333347,
+        "p90": 872.6666666666708,
+        "p99": 1005.6666666666736,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 90,
+          "p50": 90,
+          "p90": 90,
+          "p99": 90,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 200,
+          "p50": 200,
+          "p90": 215,
+          "p99": 255,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 410,
+          "p50": 420,
+          "p90": 490,
+          "p99": 585,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 5,
+      "candidate": "b5.0-p1.0-l10_30_60-d2.0",
+      "chest99Days": {
+        "p10": 1065,
+        "p50": 1090,
+        "p90": 1350,
+        "p99": 1710,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 662.0195431268339,
+      "firstSyntheticXP": 58.43519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 95,
+        "p50": 95,
+        "p90": 95,
+        "p99": 95,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 25,
+        "p99": 35,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 595,
+        "p50": 599.6666666666666,
+        "p90": 695.3333333333347,
+        "p99": 844.6666666666708,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 90,
+          "p50": 90,
+          "p90": 90,
+          "p99": 90,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 200,
+          "p50": 200,
+          "p90": 200,
+          "p99": 210,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 410,
+          "p50": 410,
+          "p90": 420,
+          "p99": 465,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p0.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 1100,
+        "p50": 1570,
+        "p90": 2150,
+        "p99": 2715,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1323.9040077914917,
+      "firstSyntheticXP": 116.85846208127161,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 25,
+        "p90": 75,
+        "p99": 140,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 588,
+        "p50": 800.3333333333361,
+        "p90": 1052.333333333339,
+        "p99": 1313.666666666664,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 60,
+          "p50": 80,
+          "p90": 115,
+          "p99": 155,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 120,
+          "p50": 160,
+          "p90": 220,
+          "p99": 275,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p0.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 895,
+        "p50": 1185,
+        "p90": 1585,
+        "p99": 1905,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1323.9040077914917,
+      "firstSyntheticXP": 116.85846208127161,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 35,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 494.66666666666526,
+        "p50": 616,
+        "p90": 816.6666666666695,
+        "p99": 938.0000000000056,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 45,
+          "p50": 60,
+          "p90": 80,
+          "p99": 100,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 90,
+          "p50": 115,
+          "p90": 150,
+          "p99": 185,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p0.0-l5_20_40-d2.0",
+      "chest99Days": {
+        "p10": 825,
+        "p50": 940,
+        "p90": 1220,
+        "p99": 1525,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1323.9040077914917,
+      "firstSyntheticXP": 116.85846208127161,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 20,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 459.66666666666526,
+        "p50": 515.6666666666653,
+        "p90": 632.3333333333334,
+        "p99": 798.0000000000027,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 40,
+          "p50": 45,
+          "p90": 55,
+          "p99": 65,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 70,
+          "p50": 90,
+          "p90": 110,
+          "p99": 130,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p0.0-l10_30_60-d0.5",
+      "chest99Days": {
+        "p10": 1155,
+        "p50": 1595,
+        "p90": 2160,
+        "p99": 2790,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1323.9040077914917,
+      "firstSyntheticXP": 116.85846208127161,
+      "firstUsableUpgradeDays": {
+        "p10": 50,
+        "p50": 50,
+        "p90": 75,
+        "p99": 140,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 609,
+        "p50": 816.6666666666695,
+        "p90": 1064.0000000000055,
+        "p99": 1318.3333333333305,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 45,
+          "p50": 45,
+          "p90": 45,
+          "p99": 45,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 110,
+          "p50": 145,
+          "p90": 195,
+          "p99": 275,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 305,
+          "p50": 400,
+          "p90": 495,
+          "p99": 640,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p0.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 945,
+        "p50": 1200,
+        "p90": 1615,
+        "p99": 1925,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1323.9040077914917,
+      "firstSyntheticXP": 116.85846208127161,
+      "firstUsableUpgradeDays": {
+        "p10": 50,
+        "p50": 50,
+        "p90": 50,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 524.9999999999986,
+        "p50": 625.3333333333334,
+        "p90": 828.3333333333361,
+        "p99": 940.3333333333388,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 45,
+          "p50": 45,
+          "p90": 45,
+          "p99": 45,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 110,
+          "p50": 115,
+          "p90": 140,
+          "p99": 180,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 265,
+          "p50": 300,
+          "p90": 385,
+          "p99": 420,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p0.0-l10_30_60-d2.0",
+      "chest99Days": {
+        "p10": 900,
+        "p50": 975,
+        "p90": 1255,
+        "p99": 1585,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1323.9040077914917,
+      "firstSyntheticXP": 116.85846208127161,
+      "firstUsableUpgradeDays": {
+        "p10": 50,
+        "p50": 50,
+        "p90": 50,
+        "p99": 50,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 501.66666666666526,
+        "p50": 536.6666666666653,
+        "p90": 646.3333333333334,
+        "p99": 802.6666666666695,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 45,
+          "p50": 45,
+          "p90": 45,
+          "p99": 45,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 110,
+          "p50": 110,
+          "p90": 115,
+          "p99": 130,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 260,
+          "p50": 260,
+          "p90": 295,
+          "p99": 350,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p1.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 845,
+        "p50": 1150,
+        "p90": 1610,
+        "p99": 2250,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1324.0390862536678,
+      "firstSyntheticXP": 116.87038519749254,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 25,
+        "p90": 70,
+        "p99": 140,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 445.66666666666526,
+        "p50": 604.3333333333334,
+        "p90": 823.6666666666695,
+        "p99": 1075.6666666666722,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 60,
+          "p50": 75,
+          "p90": 115,
+          "p99": 155,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 115,
+          "p50": 150,
+          "p90": 215,
+          "p99": 270,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p1.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 645,
+        "p50": 910,
+        "p90": 1185,
+        "p99": 1465,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1324.0390862536678,
+      "firstSyntheticXP": 116.87038519749254,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 35,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 340.6666666666667,
+        "p50": 480.66666666666526,
+        "p90": 613.6666666666666,
+        "p99": 714.0000000000014,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 45,
+          "p50": 60,
+          "p90": 75,
+          "p99": 100,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 85,
+          "p50": 115,
+          "p90": 145,
+          "p99": 175,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p1.0-l5_20_40-d2.0",
+      "chest99Days": {
+        "p10": 570,
+        "p50": 690,
+        "p90": 940,
+        "p99": 1175,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1324.0390862536678,
+      "firstSyntheticXP": 116.87038519749254,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 20,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 301,
+        "p50": 366.3333333333333,
+        "p90": 492.33333333333195,
+        "p99": 611.3333333333334,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 40,
+          "p50": 45,
+          "p90": 55,
+          "p99": 65,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 65,
+          "p50": 85,
+          "p90": 105,
+          "p99": 125,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p1.0-l10_30_60-d0.5",
+      "chest99Days": {
+        "p10": 895,
+        "p50": 1165,
+        "p90": 1645,
+        "p99": 2250,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1324.0390862536678,
+      "firstSyntheticXP": 116.87038519749254,
+      "firstUsableUpgradeDays": {
+        "p10": 50,
+        "p50": 50,
+        "p90": 70,
+        "p99": 140,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 468.99999999999864,
+        "p50": 620.6666666666666,
+        "p90": 837.6666666666708,
+        "p99": 1075.6666666666722,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 45,
+          "p50": 45,
+          "p90": 45,
+          "p99": 45,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 110,
+          "p50": 145,
+          "p90": 190,
+          "p99": 270,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 275,
+          "p50": 360,
+          "p90": 450,
+          "p99": 570,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p1.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 685,
+        "p50": 945,
+        "p90": 1240,
+        "p99": 1485,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1324.0390862536678,
+      "firstSyntheticXP": 116.87038519749254,
+      "firstUsableUpgradeDays": {
+        "p10": 50,
+        "p50": 50,
+        "p90": 50,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 366.3333333333333,
+        "p50": 487.66666666666526,
+        "p90": 623,
+        "p99": 721.0000000000014,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 45,
+          "p50": 45,
+          "p90": 45,
+          "p99": 45,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 105,
+          "p50": 110,
+          "p90": 140,
+          "p99": 175,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 235,
+          "p50": 270,
+          "p90": 345,
+          "p99": 385,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 10,
+      "candidate": "b10.0-p1.0-l10_30_60-d2.0",
+      "chest99Days": {
+        "p10": 630,
+        "p50": 725,
+        "p90": 960,
+        "p99": 1180,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 1324.0390862536678,
+      "firstSyntheticXP": 116.87038519749254,
+      "firstUsableUpgradeDays": {
+        "p10": 50,
+        "p50": 50,
+        "p90": 50,
+        "p99": 50,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 338.3333333333333,
+        "p50": 385,
+        "p90": 513.333333333332,
+        "p99": 613.6666666666666,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 45,
+          "p50": 45,
+          "p90": 45,
+          "p99": 45,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 105,
+          "p50": 105,
+          "p90": 110,
+          "p99": 125,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 225,
+          "p50": 230,
+          "p90": 265,
+          "p99": 320,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p0.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 710,
+        "p50": 1000,
+        "p90": 1360,
+        "p99": 1935,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3309.7600194787287,
+      "firstSyntheticXP": 292.14615520317903,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 25,
+        "p90": 75,
+        "p99": 115,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 382.6666666666667,
+        "p50": 522.6666666666653,
+        "p90": 704.666666666668,
+        "p99": 954.3333333333388,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 30,
+          "p50": 45,
+          "p90": 70,
+          "p99": 70,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 70,
+          "p50": 105,
+          "p90": 155,
+          "p99": 210,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p0.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 540,
+        "p50": 755,
+        "p90": 1050,
+        "p99": 1260,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3309.7600194787287,
+      "firstSyntheticXP": 292.14615520317903,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 10,
+        "p90": 35,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 280,
+        "p50": 405.99999999999864,
+        "p90": 534.333333333332,
+        "p99": 646.3333333333334,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 25,
+          "p50": 35,
+          "p90": 45,
+          "p99": 60,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 50,
+          "p50": 75,
+          "p90": 100,
+          "p99": 120,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p0.0-l5_20_40-d2.0",
+      "chest99Days": {
+        "p10": 455,
+        "p50": 580,
+        "p90": 770,
+        "p99": 1030,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3309.7600194787287,
+      "firstSyntheticXP": 292.14615520317903,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 10,
+        "p90": 20,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 15,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 233.33333333333334,
+        "p50": 301,
+        "p90": 412.99999999999864,
+        "p99": 527.333333333332,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 20,
+          "p50": 25,
+          "p90": 35,
+          "p99": 45,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 40,
+          "p50": 55,
+          "p90": 70,
+          "p99": 85,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p0.0-l10_30_60-d0.5",
+      "chest99Days": {
+        "p10": 750,
+        "p50": 1010,
+        "p90": 1370,
+        "p99": 1935,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3309.7600194787287,
+      "firstSyntheticXP": 292.14615520317903,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 25,
+        "p90": 75,
+        "p99": 140,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 394.3333333333333,
+        "p50": 524.9999999999986,
+        "p90": 704.666666666668,
+        "p99": 954.3333333333388,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 65,
+          "p50": 85,
+          "p90": 125,
+          "p99": 165,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 185,
+          "p50": 250,
+          "p90": 340,
+          "p99": 465,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p0.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 560,
+        "p50": 770,
+        "p90": 1065,
+        "p99": 1260,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3309.7600194787287,
+      "firstSyntheticXP": 292.14615520317903,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 35,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 291.6666666666667,
+        "p50": 410.66666666666526,
+        "p90": 538.9999999999986,
+        "p99": 648.6666666666666,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 50,
+          "p50": 65,
+          "p90": 85,
+          "p99": 110,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 140,
+          "p50": 185,
+          "p90": 245,
+          "p99": 290,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p0.0-l10_30_60-d2.0",
+      "chest99Days": {
+        "p10": 480,
+        "p50": 600,
+        "p90": 785,
+        "p99": 1030,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3309.7600194787287,
+      "firstSyntheticXP": 292.14615520317903,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 20,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 247.33333333333334,
+        "p50": 308,
+        "p90": 422.33333333333195,
+        "p99": 527.333333333332,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 45,
+          "p50": 50,
+          "p90": 60,
+          "p99": 70,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 115,
+          "p50": 135,
+          "p90": 180,
+          "p99": 220,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p1.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 555,
+        "p50": 785,
+        "p90": 1075,
+        "p99": 1335,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3310.097715634171,
+      "firstSyntheticXP": 292.17596299373133,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 25,
+        "p90": 70,
+        "p99": 115,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 275.3333333333333,
+        "p50": 410.66666666666526,
+        "p90": 564.6666666666653,
+        "p99": 714.0000000000014,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 30,
+          "p50": 45,
+          "p90": 70,
+          "p99": 70,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 70,
+          "p50": 100,
+          "p90": 150,
+          "p99": 200,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p1.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 415,
+        "p50": 580,
+        "p90": 800,
+        "p99": 1000,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3310.097715634171,
+      "firstSyntheticXP": 292.17596299373133,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 10,
+        "p90": 35,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 205.33333333333334,
+        "p50": 296.3333333333333,
+        "p90": 426.99999999999864,
+        "p99": 510.99999999999864,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 25,
+          "p50": 35,
+          "p90": 45,
+          "p99": 60,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 50,
+          "p50": 70,
+          "p90": 95,
+          "p99": 115,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p1.0-l5_20_40-d2.0",
+      "chest99Days": {
+        "p10": 320,
+        "p50": 455,
+        "p90": 585,
+        "p99": 800,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3310.097715634171,
+      "firstSyntheticXP": 292.17596299373133,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 10,
+        "p90": 20,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 15,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 158.66666666666666,
+        "p50": 226.33333333333334,
+        "p90": 301,
+        "p99": 417.66666666666526,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 20,
+          "p50": 25,
+          "p90": 35,
+          "p99": 45,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 40,
+          "p50": 50,
+          "p90": 65,
+          "p99": 80,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p1.0-l10_30_60-d0.5",
+      "chest99Days": {
+        "p10": 570,
+        "p50": 795,
+        "p90": 1110,
+        "p99": 1335,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3310.097715634171,
+      "firstSyntheticXP": 292.17596299373133,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 25,
+        "p90": 70,
+        "p99": 140,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 291.6666666666667,
+        "p50": 419.99999999999864,
+        "p90": 566.9999999999986,
+        "p99": 714.0000000000014,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 60,
+          "p50": 80,
+          "p90": 120,
+          "p99": 165,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 170,
+          "p50": 230,
+          "p90": 310,
+          "p99": 410,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p1.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 425,
+        "p50": 585,
+        "p90": 810,
+        "p99": 1000,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3310.097715634171,
+      "firstSyntheticXP": 292.17596299373133,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 35,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 217,
+        "p50": 305.6666666666667,
+        "p90": 429.33333333333195,
+        "p99": 510.99999999999864,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 45,
+          "p50": 60,
+          "p90": 80,
+          "p99": 110,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 125,
+          "p50": 170,
+          "p90": 220,
+          "p99": 255,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 25,
+      "candidate": "b25.0-p1.0-l10_30_60-d2.0",
+      "chest99Days": {
+        "p10": 340,
+        "p50": 475,
+        "p90": 605,
+        "p99": 800,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 0,
+      "firstMixedXP": 3310.097715634171,
+      "firstSyntheticXP": 292.17596299373133,
+      "firstUsableUpgradeDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 20,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 20,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 170.33333333333334,
+        "p50": 238,
+        "p90": 305.6666666666667,
+        "p99": 419.99999999999864,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 15,
+          "p50": 15,
+          "p90": 15,
+          "p99": 15,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 40,
+          "p50": 50,
+          "p90": 60,
+          "p99": 70,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 100,
+          "p50": 125,
+          "p90": 160,
+          "p99": 200,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p0.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 520,
+        "p50": 745,
+        "p90": 1025,
+        "p99": 1230,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6619.5200389574575,
+      "firstSyntheticXP": 584.2923104063581,
+      "firstUsableUpgradeDays": {
+        "p10": 5,
+        "p50": 25,
+        "p90": 55,
+        "p99": 115,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 266,
+        "p50": 389.6666666666667,
+        "p90": 538.9999999999986,
+        "p99": 672.0000000000014,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 0,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 20,
+          "p50": 30,
+          "p90": 35,
+          "p99": 35,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 50,
+          "p50": 80,
+          "p90": 125,
+          "p99": 165,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p0.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 395,
+        "p50": 550,
+        "p90": 765,
+        "p99": 970,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6619.5200389574575,
+      "firstSyntheticXP": 584.2923104063581,
+      "firstUsableUpgradeDays": {
+        "p10": 5,
+        "p50": 10,
+        "p90": 35,
+        "p99": 45,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 50,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 198.33333333333334,
+        "p50": 282.3333333333333,
+        "p90": 403.66666666666526,
+        "p99": 494.66666666666526,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 0,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 15,
+          "p50": 20,
+          "p90": 35,
+          "p99": 35,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 35,
+          "p50": 55,
+          "p90": 75,
+          "p99": 100,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p0.0-l5_20_40-d2.0",
+      "chest99Days": {
+        "p10": 300,
+        "p50": 430,
+        "p90": 560,
+        "p99": 755,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6619.5200389574575,
+      "firstSyntheticXP": 584.2923104063581,
+      "firstUsableUpgradeDays": {
+        "p10": 5,
+        "p50": 5,
+        "p90": 20,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 15,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 147,
+        "p50": 212.33333333333334,
+        "p90": 287,
+        "p99": 389.6666666666667,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 0,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 10,
+          "p50": 15,
+          "p90": 25,
+          "p99": 30,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 30,
+          "p50": 35,
+          "p90": 50,
+          "p99": 65,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p0.0-l10_30_60-d0.5",
+      "chest99Days": {
+        "p10": 530,
+        "p50": 750,
+        "p90": 1045,
+        "p99": 1230,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6619.5200389574575,
+      "firstSyntheticXP": 584.2923104063581,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 25,
+        "p90": 75,
+        "p99": 115,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 100,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 270.6666666666667,
+        "p50": 398.99999999999864,
+        "p90": 541.333333333332,
+        "p99": 672.0000000000014,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 35,
+          "p50": 60,
+          "p90": 85,
+          "p99": 105,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 135,
+          "p50": 180,
+          "p90": 255,
+          "p99": 310,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p0.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 400,
+        "p50": 555,
+        "p90": 765,
+        "p99": 970,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6619.5200389574575,
+      "firstSyntheticXP": 584.2923104063581,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 10,
+        "p90": 35,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 198.33333333333334,
+        "p50": 282.3333333333333,
+        "p90": 405.99999999999864,
+        "p99": 494.66666666666526,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 30,
+          "p50": 40,
+          "p90": 60,
+          "p99": 75,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 95,
+          "p50": 130,
+          "p90": 180,
+          "p99": 210,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p0.0-l10_30_60-d2.0",
+      "chest99Days": {
+        "p10": 305,
+        "p50": 435,
+        "p90": 560,
+        "p99": 760,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6619.5200389574575,
+      "firstSyntheticXP": 584.2923104063581,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 10,
+        "p90": 20,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 15,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 0,
+      "specialistChest99Days": {
+        "p10": 151.66666666666666,
+        "p50": 217,
+        "p90": 287,
+        "p99": 389.6666666666667,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 25,
+          "p50": 30,
+          "p90": 45,
+          "p99": 55,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 70,
+          "p50": 95,
+          "p90": 120,
+          "p99": 155,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p1.0-l5_20_40-d0.5",
+      "chest99Days": {
+        "p10": 410,
+        "p50": 580,
+        "p90": 815,
+        "p99": 905,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6620.195431268342,
+      "firstSyntheticXP": 584.3519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 5,
+        "p50": 25,
+        "p90": 55,
+        "p99": 115,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 95,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 203,
+        "p50": 301,
+        "p90": 424.66666666666526,
+        "p99": 492.33333333333195,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 0,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 20,
+          "p50": 30,
+          "p90": 35,
+          "p99": 35,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 45,
+          "p50": 75,
+          "p90": 115,
+          "p99": 165,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p1.0-l5_20_40-d1.0",
+      "chest99Days": {
+        "p10": 300,
+        "p50": 435,
+        "p90": 585,
+        "p99": 750,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6620.195431268342,
+      "firstSyntheticXP": 584.3519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 5,
+        "p50": 10,
+        "p90": 35,
+        "p99": 45,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 50,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 147,
+        "p50": 217,
+        "p90": 298.6666666666667,
+        "p99": 394.3333333333333,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 0,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 15,
+          "p50": 20,
+          "p90": 35,
+          "p99": 35,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 35,
+          "p50": 55,
+          "p90": 70,
+          "p99": 95,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p1.0-l5_20_40-d2.0",
+      "chest99Days": {
+        "p10": 225,
+        "p50": 315,
+        "p90": 435,
+        "p99": 545,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6620.195431268342,
+      "firstSyntheticXP": 584.3519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 5,
+        "p50": 5,
+        "p90": 20,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 15,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 107.33333333333333,
+        "p50": 156.33333333333334,
+        "p90": 214.66666666666666,
+        "p99": 294,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 0,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 10,
+          "p50": 15,
+          "p90": 25,
+          "p99": 30,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 25,
+          "p50": 35,
+          "p90": 50,
+          "p99": 65,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p1.0-l10_30_60-d0.5",
+      "chest99Days": {
+        "p10": 415,
+        "p50": 585,
+        "p90": 820,
+        "p99": 905,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 0.5,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 15,
+        "p90": 50,
+        "p99": 105,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6620.195431268342,
+      "firstSyntheticXP": 584.3519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 25,
+        "p90": 70,
+        "p99": 115,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 60,
+        "p50": 75,
+        "p90": 95,
+        "p99": 125,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 207.66666666666666,
+        "p50": 301,
+        "p90": 429.33333333333195,
+        "p99": 492.33333333333195,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 35,
+          "p50": 55,
+          "p90": 80,
+          "p99": 100,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 120,
+          "p50": 165,
+          "p90": 230,
+          "p99": 280,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p1.0-l10_30_60-d1.0",
+      "chest99Days": {
+        "p10": 310,
+        "p50": 440,
+        "p90": 585,
+        "p99": 755,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 1,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 5,
+        "p90": 20,
+        "p99": 40,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6620.195431268342,
+      "firstSyntheticXP": 584.3519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 10,
+        "p90": 35,
+        "p99": 55,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 35,
+        "p50": 40,
+        "p90": 55,
+        "p99": 70,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 154,
+        "p50": 219.33333333333334,
+        "p90": 298.6666666666667,
+        "p99": 394.3333333333333,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 30,
+          "p50": 40,
+          "p90": 60,
+          "p99": 75,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 85,
+          "p50": 120,
+          "p90": 160,
+          "p99": 185,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 50,
+      "candidate": "b50.0-p1.0-l10_30_60-d2.0",
+      "chest99Days": {
+        "p10": 225,
+        "p50": 325,
+        "p90": 440,
+        "p99": 545,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": null,
+      "density": 2,
+      "finalMultipliers": {
+        "p10": 512,
+        "p50": 512,
+        "p90": 512,
+        "p99": 512,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 0,
+        "p90": 10,
+        "p99": 15,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 1,
+      "firstMixedXP": 6620.195431268342,
+      "firstSyntheticXP": 584.3519259874627,
+      "firstUsableUpgradeDays": {
+        "p10": 10,
+        "p50": 10,
+        "p90": 20,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 15,
+        "p50": 20,
+        "p90": 25,
+        "p99": 30,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 1,
+      "specialistChest99Days": {
+        "p10": 109.66666666666667,
+        "p50": 158.66666666666666,
+        "p90": 214.66666666666666,
+        "p99": 294,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {
+        "tier-0": {
+          "p10": 5,
+          "p50": 5,
+          "p90": 5,
+          "p99": 5,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-1": {
+          "p10": 20,
+          "p50": 30,
+          "p90": 40,
+          "p99": 55,
+          "population": 256,
+          "unreachedFraction": 0
+        },
+        "tier-2": {
+          "p10": 65,
+          "p50": 85,
+          "p90": 110,
+          "p99": 135,
+          "population": 256,
+          "unreachedFraction": 0
+        }
+      },
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 250,
+      "candidate": "registered-v2",
+      "chest99Days": {
+        "p10": 1665,
+        "p50": 1665,
+        "p90": 1665,
+        "p99": 1665,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": "registered-v2",
+      "density": 0,
+      "finalMultipliers": {
+        "p10": 1,
+        "p50": 1,
+        "p90": 1,
+        "p99": 1,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": null,
+        "p50": null,
+        "p90": null,
+        "p99": null,
+        "population": 256,
+        "unreachedFraction": 1
+      },
+      "firstMixedCoins": 8,
+      "firstMixedXP": 33127.992848777,
+      "firstSyntheticXP": 2924.1442531814982,
+      "firstUsableUpgradeDays": {
+        "p10": null,
+        "p50": null,
+        "p90": null,
+        "p99": null,
+        "population": 256,
+        "unreachedFraction": 1
+      },
+      "longestDryDays": {
+        "p10": 3650,
+        "p50": 3650,
+        "p90": 3650,
+        "p99": 3650,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 9,
+      "specialistChest99Days": {
+        "p10": 879.6666666666708,
+        "p50": 879.6666666666708,
+        "p90": 879.6666666666708,
+        "p99": 879.6666666666708,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {},
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    },
+    {
+      "base": 250,
+      "candidate": "registered-v2-barbell",
+      "chest99Days": {
+        "p10": 1595,
+        "p50": 1595,
+        "p90": 1595,
+        "p99": 1595,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "control": "registered-v2-barbell",
+      "density": 0,
+      "finalMultipliers": {
+        "p10": 1.05,
+        "p50": 1.05,
+        "p90": 1.05,
+        "p99": 1.05,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstItemDays": {
+        "p10": 0,
+        "p50": 10,
+        "p90": 40,
+        "p99": 75,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "firstMixedCoins": 8,
+      "firstMixedXP": 33127.992848777,
+      "firstSyntheticXP": 2924.1442531814982,
+      "firstUsableUpgradeDays": {
+        "p10": 5,
+        "p50": 15,
+        "p90": 45,
+        "p99": 80,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "longestDryDays": {
+        "p10": 3610,
+        "p50": 3640,
+        "p90": 3650,
+        "p99": 3650,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "residualCoefficient": 9,
+      "specialistChest99Days": {
+        "p10": 847.0000000000041,
+        "p50": 847.0000000000041,
+        "p90": 849.3333333333375,
+        "p99": 849.3333333333375,
+        "population": 256,
+        "unreachedFraction": 0
+      },
+      "tierEligibilityDays": {},
+      "year10ChestLevel": 99,
+      "year5ChestLevel": 99
+    }
+  ],
+  "sourceRevision": "fd22169ec99544b5ae1aee9462412e818be9dc36"
+}
