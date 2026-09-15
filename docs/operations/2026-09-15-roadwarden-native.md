@@ -2,7 +2,7 @@
 
 ## Status
 
-The server, on-device proof coordinator, native encounter views and bag read path are implemented on `codex/roadwarden-native`. **This is an unfinished, gated implementation checkpoint, not a production release.** Live activation remains off. Nothing was deployed or installed on a device.
+The server, on-device proof coordinator, native encounter views and bag read path are implemented on `Codex/roadwarden-native`. **This is an unfinished, gated implementation checkpoint, not a production release.** Live activation remains off. Nothing was deployed or installed on a device.
 
 The [implementation brief](../product/2026-09-15-roadwarden-implementation-brief.md) is preserved verbatim. The original art pack remains unchanged in the primary checkout. PR #93 remains open; its core rules were integrated locally at `fee550b` as this work's prerequisite. The remote PR was not merged.
 

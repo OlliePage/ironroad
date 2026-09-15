@@ -13,7 +13,7 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
-**ROADWARDEN NATIVE CHECKPOINT — 2026-09-15.** The supplied art-pack encounter now has gated server persistence/rewards, on-device Health proof recovery, native presentation and Bag integration on `codex/roadwarden-native`. Live activation remains off. The portable suite passes, but native execution/recording and production animation/asset qualification remain unfinished. Keep the implementation PR open. Read the [checkpoint and continuation](docs/operations/2026-09-15-roadwarden-native.md) before continuing; it lists exact evidence, platform/storage blockers and retained scratch. PR #93's rules are integrated locally as a prerequisite.
+**ROADWARDEN NATIVE CHECKPOINT — 2026-09-15.** The supplied art-pack encounter now has gated server persistence/rewards, on-device Health proof recovery, native presentation and Bag integration on `Codex/roadwarden-native`. Live activation remains off. The portable suite passes, but native execution/recording and production animation/asset qualification remain unfinished. Keep the implementation PR open. Read the [checkpoint and continuation](docs/operations/2026-09-15-roadwarden-native.md) before continuing; it lists exact evidence, platform/storage blockers and retained scratch. PR #93's rules are integrated locally as a prerequisite.
 
 **TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
 adapter skipped every Hevy `duration` template before reading a set; that was
