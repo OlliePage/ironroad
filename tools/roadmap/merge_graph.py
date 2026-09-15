@@ -26,6 +26,7 @@ concurrent addition. Use the roadmap-only commit's source receipt instead.
 """
     def git(*args):
         return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+    ancestry = git("merge-base", ours, theirs)
     records = git("log", "--format=%H%x00%B%x00", "--first-parent", theirs, "--", GRAPH).split("\0")
     for index in range(0, len(records) - 1, 2):
         receipt, body = records[index].strip(), records[index + 1]
@@ -44,8 +45,15 @@ concurrent addition. Use the roadmap-only commit's source receipt instead.
                                   capture_output=True).returncode == 0
         paths = set(git("diff-tree", "--no-commit-id", "--name-only", "-r", receipt).splitlines())
         if ancestor and paths and paths <= {GRAPH, "docs/roadmap/index.html", "docs/roadmap/tech-tree.html"}:
-            return source
-    return git("merge-base", ours, theirs)
+            # When master has been merged into the branch since this
+            # publication, the ancestry base descends from the roadmap-only
+            # copy and so already carries the published snapshot plus
+            # everything master received after it (other sessions' releases
+            # of the same node included); it is the newer common state.
+            superseded = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", receipt, ancestry],
+                                        capture_output=True).returncode == 0
+            return ancestry if superseded else source
+    return ancestry
 
 
 def merge(base, ours, theirs, path="graph"):
