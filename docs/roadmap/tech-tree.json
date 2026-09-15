@@ -5787,7 +5787,7 @@
       "id": "it-roadwarden-native",
       "area": "items",
       "title": "Roadwarden native encounter",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "summary": "Roadwarden phone encounter using supplied art, automatic on-device outing judging, durable proof and inventory rewards, resumable presentation and native acceptance evidence.",
       "depends": [
@@ -5795,11 +5795,26 @@
         "pr-cardio"
       ],
       "evidence": [
+        "design/reviews/2026-09-15-roadwarden/assets.md",
+        "docs/operations/2026-09-15-roadwarden-native.md",
+        "https://github.com/OlliePage/ironroad/pull/101"
+      ],
+      "updated": "2026-09-15"
+    },
+    {
+      "id": "it-roadwarden-native-acceptance",
+      "area": "items",
+      "title": "Roadwarden native acceptance gates",
+      "status": "designed",
+      "size": "M",
+      "summary": "Native iOS build proof (an eligible iOS destination is not yet installed), presentation recording against the sixteen supplied references, animation rig assembly (cloak/arm/parallax, farewell staff transfer, casket hinge registration), sRGB asset export at 48/96/144px, accessibility verification (narrow phones, maximum Dynamic Type, VoiceOver, Reduce Motion, safe areas, background interruption), and the pinned Linux/Docker qualification gate. All deferred by the 2026-09-15 checkpoint; live activation stays off until these close.",
+      "depends": [
+        "it-roadwarden-native"
+      ],
+      "evidence": [
         "docs/operations/2026-09-15-roadwarden-native.md"
       ],
-      "updated": "2026-09-15",
-      "branch": "codex/roadwarden-native",
-      "session": "codex/roadwarden-native — resolving merge conflicts against master (now carrying PR #93) ahead of merging PR #101"
+      "updated": "2026-09-15"
     },
     {
       "id": "qa-presentation-test-waits",
