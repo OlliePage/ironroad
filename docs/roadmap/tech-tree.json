@@ -937,7 +937,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -948,9 +948,9 @@
         "ironroad-app-spec.md#notifications",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "n1-digest",
-      "pauseReason": "Reviewed pure fold is preserved on n1-digest. Resume tasks 2–5: copy, reserved v32 migration, persistence and wiring, after the existing workout workstream."
+      "updated": "2026-09-16",
+      "branch": "Codex/weekly-decay-digest",
+      "session": "Codex/weekly-decay-digest — Resume preserved weekly digest; adapt to current projection, decay pauses, notification outbox and QA clock"
     },
     {
       "id": "nt-rollback",
