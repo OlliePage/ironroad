@@ -3601,7 +3601,8 @@
         "sh-watch-activity-trends",
         "sh-watch-next-unlock",
         "sh-watch-inventory-grid",
-        "sh-complication-skill-picker"
+        "sh-complication-skill-picker",
+        "sh-cardio-workout-details"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5716,6 +5717,20 @@
       "session": "Codex/watch-inventory-parity — Fix occupied slot sizing and add Watch inventory dragging",
       "depends": [
         "sh-inventory-notifications-release"
+      ],
+      "evidence": [],
+      "updated": "2026-09-16"
+    },
+    {
+      "id": "sh-cardio-workout-details",
+      "area": "shell",
+      "title": "Cardio workout details on phone and Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
+      "session": "Codex/cardio-workout-details — Restore descriptive cardio history and local Health details on phone and paired Watch",
+      "depends": [
+        "pr-cardio"
       ],
       "evidence": [],
       "updated": "2026-09-16"
