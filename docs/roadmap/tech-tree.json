@@ -5711,7 +5711,7 @@
       "id": "sh-watch-inventory-parity",
       "area": "shell",
       "title": "Watch inventory shape and drag parity",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Uniform Watch inventory slots and persistent move/swap gestures with companion arrangement synchronisation.",
       "depends": [
@@ -5720,8 +5720,7 @@
       "evidence": [
         "docs/operations/2026-09-16-watch-inventory-parity.md"
       ],
-      "updated": "2026-09-16",
-      "branch": "Codex/watch-inventory-parity"
+      "updated": "2026-09-16"
     },
     {
       "id": "sh-cardio-workout-details",
