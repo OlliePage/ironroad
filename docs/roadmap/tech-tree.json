@@ -3425,7 +3425,8 @@
         "pl-phone-feedback-release",
         "sh-inventory-notifications-release",
         "sh-watch-honeycomb-text-fit",
-        "sh-complication-art"
+        "sh-complication-art",
+        "sh-watch-inventory-parity"
       ],
       "evidence": [],
       "updated": "2026-09-06"
