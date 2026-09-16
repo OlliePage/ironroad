@@ -5706,6 +5706,20 @@
       "updated": "2026-09-13"
     },
     {
+      "id": "sh-watch-inventory-parity",
+      "area": "shell",
+      "title": "Watch inventory shape and drag parity",
+      "status": "active",
+      "size": "M",
+      "summary": "Uniform Watch inventory slots and persistent move/swap gestures with companion arrangement synchronisation.",
+      "session": "Codex/watch-inventory-parity — Fix occupied slot sizing and add Watch inventory dragging",
+      "depends": [
+        "sh-inventory-notifications-release"
+      ],
+      "evidence": [],
+      "updated": "2026-09-16"
+    },
+    {
       "id": "pl-device-update-selection",
       "area": "platform",
       "title": "Device-specific updates and Watch provisioning",
