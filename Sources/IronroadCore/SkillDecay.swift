@@ -179,7 +179,7 @@ public enum SkillDecay {
     public struct PauseRules: Sendable, Equatable {
         public var allowanceSecondsPerYear: Double
 
-        public init(allowanceSecondsPerYear: Double = 28 * secondsPerDay) {
+        public init(allowanceSecondsPerYear: Double = 28 * 86_400) {
             self.allowanceSecondsPerYear = allowanceSecondsPerYear
         }
 

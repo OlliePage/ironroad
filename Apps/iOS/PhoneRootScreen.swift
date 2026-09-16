@@ -327,7 +327,14 @@ struct PhoneRootScreen: View {
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
                    value: outcomeInbox.banner?.id)
         .onChange(of: shell.openDestination) { old, destination in
-            if destination == .inventory, runsLiveRefreshes { Task { await bagStore.refresh() } }
+            if destination == .inventory, runsLiveRefreshes {
+                Task {
+                    async let bag: Void = bagStore.refresh()
+                    async let equipment: Void = equipmentModel.refresh()
+                    async let skills: Void = viewModel.refresh()
+                    _ = await (bag, equipment, skills)
+                }
+            }
             outcomeInbox.isShowingInbox = false
             if old == .settings, runsLiveRefreshes {
                 Task { await workoutCoordinator.refresh() }
