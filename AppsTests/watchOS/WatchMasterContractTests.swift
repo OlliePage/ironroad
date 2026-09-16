@@ -1,6 +1,7 @@
 import Foundation
 import IronroadCore
 import Testing
+import SwiftUI
 @testable import Ironroad
 
 @MainActor
@@ -67,5 +68,106 @@ struct WatchMasterContractTests {
         #expect(ServerWorld.world(matching: "https://ironroad-dev.fly.dev") == .dev)
         #expect(ServerWorld.world(matching: "https://ironroad-dev.fly.dev.example.org") == nil)
         #expect(ServerWorld.world(matching: "https://ironroad.fly.dev") == .production)
+    }
+}
+
+@MainActor
+@Suite("Watch inventory slot geometry")
+struct WatchInventoryLayoutTests {
+    @Test("Coins, equipment and empty slots keep the same outer geometry at every text size")
+    func uniformGeometry() throws {
+        let item = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell,
+            sourceWorkoutID: "fixture", acquiredAt: Date(), isEquipped: false)
+        for large in [false, true] {
+            for width in [CGFloat(40), 60, 94] {
+                for balance: Int64? in [nil, 1, 19, 250, Int64.max] {
+                    let renderer = ImageRenderer(content: WatchInventoryCell(item: nil, balance: balance,
+                        index: 0, large: large).frame(width: width))
+                    let image = try #require(renderer.cgImage)
+                    #expect(image.width == Int(width))
+                    #expect(image.height == (large ? 64 : 48))
+                }
+                let renderer = ImageRenderer(content: WatchInventoryCell(item: item, balance: nil,
+                    index: 0, large: large).frame(width: width))
+                let image = try #require(renderer.cgImage)
+                #expect(image.width == Int(width))
+                #expect(image.height == (large ? 64 : 48))
+            }
+        }
+    }
+}
+
+@MainActor
+@Suite("Watch inventory companion synchronization")
+struct WatchInventorySyncTests {
+    @Test func offlineMovesSurviveReplayAndRestartButNeverCrossConnectionEpochs() throws {
+        let suite = "WatchInventorySyncTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var storedProfile: Data?
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil },
+            watchProfileLoader: { _ in .missing }, watchProfileWriter: { storedProfile = $0; return 0 })
+        var bag = InventoryArrangement()
+        bag.reconcile(availableIDs: ["kinetics", "weapon"])
+        let snapshot = RecoveryEnergyDeviceSnapshot.initial()
+        func context(generation: Int64, revision: Int64, bag: InventoryArrangement) -> WatchConnectionTransfer {
+            .init(configuration: .init(serverURL: "https://inventory-fixture.invalid", readKey: "account-a",
+                notificationWriteKey: "", connectivityGeneration: generation), snapshot: snapshot,
+                inventory: .init(revision: revision, arrangement: bag))
+        }
+        let original = context(generation: 1, revision: 8, bag: bag)
+        #expect(settings.applyTransferredContext(original))
+        bag.move("kinetics", to: 27)
+        settings.saveInventoryArrangement(bag)
+        #expect(settings.inventoryTransfer.writer == .watch)
+        #expect(settings.inventoryTransfer.revision == 9)
+        #expect(settings.applyTransferredContext(original))
+        #expect(settings.inventoryArrangement == bag)
+        let restored = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: true, bundledCredentials: { _ in nil },
+            watchProfileLoader: { _ in storedProfile.map { .found($0) } ?? .missing },
+            watchProfileWriter: { storedProfile = $0; return 0 })
+        #expect(restored.inventoryArrangement == bag)
+        let outgoing = try #require(restored.savedInventoryWatchApplicationContext)
+        let outgoingData = try #require(outgoing["watchInventoryArrangement"] as? Data)
+        let envelope = try JSONDecoder().decode(InventoryArrangementWatchTransfer.self, from: outgoingData)
+        #expect(envelope.companionGeneration == 1)
+        #expect(envelope.inventory.arrangement == bag)
+        // Returning to the same account under a fresh connection generation
+        // must accept the phone's current layout, even at a lower revision.
+        var resetBag = InventoryArrangement()
+        resetBag.reconcile(availableIDs: ["kinetics", "weapon"])
+        let fresh = context(generation: 2, revision: 1, bag: resetBag)
+        #expect(restored.applyTransferredContext(fresh))
+        #expect(restored.inventoryArrangement == resetBag)
+        #expect(restored.savedInventoryWatchApplicationContext == nil)
+        #expect(!restored.applyTransferredContext(original))
+        #expect(restored.inventoryArrangement == resetBag)
+    }
+
+    @Test func phoneWinsConcurrentRevisionAndDuplicateDeliveryDoesNotPublishAgain() throws {
+        let suite = "WatchInventorySyncTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil },
+            watchProfileLoader: { _ in .missing }, watchProfileWriter: { _ in 0 })
+        var bag = InventoryArrangement()
+        bag.reconcile(availableIDs: ["kinetics"])
+        var transfer = WatchConnectionTransfer(configuration: .init(serverURL: "https://inventory-fixture.invalid",
+            readKey: "account-a", notificationWriteKey: "", connectivityGeneration: 4), snapshot: .initial(),
+            inventory: .init(revision: 1, arrangement: bag))
+        #expect(settings.applyTransferredContext(transfer))
+        bag.move("kinetics", to: 27)
+        settings.saveInventoryArrangement(bag)
+        bag.move("kinetics", to: 12)
+        transfer.inventory = .init(revision: 2, arrangement: bag, writer: .phone)
+        #expect(settings.applyTransferredContext(transfer))
+        #expect(settings.inventoryArrangement == bag)
+        let revision = settings.inventoryArrangementRevision
+        #expect(settings.applyTransferredContext(transfer))
+        #expect(settings.inventoryArrangementRevision == revision)
+        #expect(settings.savedInventoryWatchApplicationContext == nil)
     }
 }

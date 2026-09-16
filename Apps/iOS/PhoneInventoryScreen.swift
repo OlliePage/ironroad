@@ -95,11 +95,21 @@ struct PhoneInventoryScreen: View {
                     .toolbar { Button("Done") { showsOverflow = false }.frame(minWidth: 44, minHeight: 44) }
             }
         }
+        .onChange(of: settings.inventoryArrangementRevision) { _, _ in
+            cancelDrag()
+            accessibleMoveID = nil
+            // Companion order can be newer than this screen's last item read.
+            // Applying it must not infer deletions from older local facts.
+            arrangement = settings.inventoryArrangement
+            arrangementScope = scope
+        }
         .onChange(of: bagReady) { _, _ in reconcile() }
         .onChange(of: bagIsLoading) { _, loading in if !loading { reconcile() } }
         .onChange(of: availableIDs, initial: true) { _, _ in reconcile() }
+        .onChange(of: skills.isLoading) { _, loading in if !loading { reconcile() } }
         .onChange(of: viewModel.hasLoadedOnce) { _, _ in reconcile() }
         .onChange(of: viewModel.isLoading) { _, loading in if !loading { reconcile() } }
+        .onChange(of: viewModel.isUpdating) { _, updating in if !updating { reconcile() } }
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
         .onChange(of: isActive) { _, active in if !active { cancelDrag(); accessibleMoveID = nil } }
         .onChange(of: settings.configurationVersion) { _, _ in
@@ -199,7 +209,12 @@ struct PhoneInventoryScreen: View {
         if !sameScope { cancelDrag() }
         var canonical = settings.inventoryArrangement
         // A refresh has not established item absence until both reads succeed.
-        if skills.kinetics != nil, viewModel.inventoryReady, !viewModel.isLoading, bagReady, !bagIsLoading {
+        if skills.kinetics != nil, !skills.isLoading, skills.errorMessage == nil,
+           viewModel.inventoryReady, !viewModel.isLoading, !viewModel.isUpdating, viewModel.errorMessage == nil,
+           bagReady, !bagIsLoading,
+           InventoryReadFreshness.canReconcile(companionAcceptedAt: settings.inventoryCompanionAcceptedAt,
+               equipmentReadStartedAt: viewModel.lastSuccessfulReadStartedAt,
+               skillsReadStartedAt: skills.lastSuccessfulReadStartedAt) {
             canonical.reconcile(availableIDs: availableIDs)
             settings.saveInventoryArrangement(canonical)
         }

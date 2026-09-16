@@ -492,6 +492,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
     private var phoneConnectivityNeedsRetry = false
     private let phoneSyncRetryDelay: @Sendable () async throws -> Void
     private let watchProfileLoader: (Bool) -> KeychainDataLoadResult
+    private let phoneProfileWriter: ((Data) -> OSStatus)?
     /// False for the preview/smoke profile, which must not read or write the
     /// device's real remembered worlds: a UI test would otherwise pre-fill
     /// from whatever an earlier run happened to leave in the Keychain.
@@ -517,6 +518,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             = { BundledWorlds.credentials(for: $0) },
         watchProfileLoader: ((Bool) -> KeychainDataLoadResult)? = nil,
         watchProfileWriter: ((Data) -> OSStatus)? = nil,
+        phoneProfileWriter: ((Data) -> OSStatus)? = nil,
         phoneSyncRetryDelay: @escaping @Sendable () async throws -> Void = {
             try await Task.sleep(for: .seconds(3))
         }
@@ -527,6 +529,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             let loadWatchProfile = watchProfileLoader ?? { _ in .missing }
         #endif
         self.watchProfileLoader = loadWatchProfile
+        self.phoneProfileWriter = phoneProfileWriter
         self.phoneSyncRetryDelay = phoneSyncRetryDelay
         let legacyServerURLString = loadsStoredValues
             ? defaults.string(forKey: Keys.serverURL) ?? ""
@@ -889,7 +892,19 @@ final class ConnectionSettings: NSObject, ObservableObject {
     }
 
     private var inventoryStorageKey: String {
-        "ironroad.inventoryArrangement." + ReadRequestIdentity.current(self).scope
+        let key = "ironroad.inventoryArrangement." + ReadRequestIdentity.current(self).scope
+        #if os(watchOS)
+            // Epoch-specific storage also protects against a process death
+            // between committing new credentials and applying their inventory.
+            let generation = watchConnectionOwnership?.profile.iPhoneConfiguration?.connectivityGeneration ?? 0
+            return key + ".companion-\(generation)"
+        #else
+            return key
+        #endif
+    }
+
+    private var savedInventoryScope: String {
+        RecoveryEnergyScopeIdentity.make(baseURL: URL(string: persistedServerURLString), readKey: persistedReadKey)
     }
 
     var inventoryTransfer: InventoryArrangementTransfer { inventoryTransfer(forKey: inventoryStorageKey) }
@@ -903,19 +918,80 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
     var inventoryArrangement: InventoryArrangement { inventoryTransfer.arrangement }
 
+    /// Remains across local moves and relaunches until fresh reads can establish
+    /// absence. A successful read must have started after this local receipt.
+    var inventoryCompanionAcceptedAt: Date? {
+        defaults.object(forKey: "ironroad.inventoryCompanionAcceptedAt." + ReadRequestIdentity.current(self).scope) as? Date
+    }
+
     func saveInventoryArrangement(_ arrangement: InventoryArrangement) {
         guard arrangement.isValid, arrangement != inventoryArrangement else { return }
         let previous = inventoryTransfer
-        let next = InventoryArrangementTransfer(revision: previous.revision + 1, arrangement: arrangement)
+        guard previous.revision < Int64.max - 1 else { return }
+        #if os(watchOS)
+            let writer = InventoryArrangementTransfer.Writer.watch
+        #else
+            let writer = InventoryArrangementTransfer.Writer.phone
+        #endif
+        let next = InventoryArrangementTransfer(revision: previous.revision + 1, arrangement: arrangement, writer: writer)
         storeInventoryTransfer(next)
-        sendConfigurationToWatch()
+        #if os(watchOS)
+            sendInventoryToPhone()
+        #else
+            sendConfigurationToWatch()
+        #endif
     }
 
-    private func storeInventoryTransfer(_ transfer: InventoryArrangementTransfer) {
+    private func storeInventoryTransfer(_ transfer: InventoryArrangementTransfer, forKey key: String? = nil) {
         guard transfer.isValid, let data = try? JSONEncoder().encode(transfer) else { return }
-        defaults.set(data, forKey: inventoryStorageKey)
+        defaults.set(data, forKey: key ?? inventoryStorageKey)
         inventoryArrangementRevision &+= 1
     }
+
+    #if os(iOS)
+        /// Compare with committed fields, never editable Settings drafts. The
+        /// reverse channel can only update the saved account's presentation.
+        @discardableResult
+        func applyInventoryTransferFromWatch(_ transfer: InventoryArrangementWatchTransfer) -> Bool {
+            guard hasPersistedConnectionProfile,
+                  transfer.matches(scope: savedInventoryScope, companionGeneration: persistedConnectivityGeneration)
+            else { return false }
+            let key = "ironroad.inventoryArrangement." + savedInventoryScope
+            let current = inventoryTransfer(forKey: key)
+            guard transfer.inventory.isNewer(than: current) else {
+                // A concurrent phone move wins revision ties. Re-send once in
+                // response to this delivery; receiving on Watch never echoes.
+                if current.isNewer(than: transfer.inventory) { sendConfigurationToWatch() }
+                return false
+            }
+            defaults.set(Date(), forKey: "ironroad.inventoryCompanionAcceptedAt." + savedInventoryScope)
+            storeInventoryTransfer(transfer.inventory, forKey: key)
+            sendConfigurationToWatch()
+            return true
+        }
+    #endif
+
+    #if os(watchOS)
+        var savedInventoryWatchApplicationContext: [String: Any]? {
+            guard watchConnectionOwnership?.hasPersistedProfile == true,
+                  let companion = watchConnectionOwnership?.profile.iPhoneConfiguration,
+                  companion.isUsable, persistenceErrorMessage == nil,
+                  ReadRequestIdentity.current(self).scope == savedInventoryScope,
+                  inventoryTransfer.writer == .watch else { return nil }
+            let transfer = InventoryArrangementWatchTransfer(scope: savedInventoryScope,
+                companionGeneration: companion.connectivityGeneration, inventory: inventoryTransfer)
+            guard transfer.isValid, let data = try? JSONEncoder().encode(transfer) else { return nil }
+            return ["watchInventoryArrangement": data]
+        }
+
+        private func sendInventoryToPhone() {
+            guard let session = connectivitySession, session.activationState == .activated,
+                  let context = savedInventoryWatchApplicationContext else { return }
+            do { try session.updateApplicationContext(context) }
+            catch { /* The persisted layout is retried on activation/reachability. */ }
+            if session.isReachable { session.sendMessage(context, replyHandler: nil, errorHandler: nil) }
+        }
+    #endif
 
     /// Publishes the iPhone-owned, privacy-bounded Energy projection through
     /// the same complete WatchConnectivity context as connection settings.
@@ -1136,7 +1212,11 @@ final class ConnectionSettings: NSObject, ObservableObject {
             || persistedNotificationWriteKey != notificationKey
             || persistedConnectivityGeneration != nextConnectivityGeneration
         if profileChanged {
-            let status = Self.storeData(profileData, account: profileAccount)
+            #if os(iOS)
+                let status = phoneProfileWriter?(profileData) ?? Self.storeData(profileData, account: profileAccount)
+            #else
+                let status = Self.storeData(profileData, account: profileAccount)
+            #endif
             guard status == errSecSuccess else {
                 persistenceErrorMessage = Self.keychainErrorMessage(for: status)
                 return false
@@ -1179,8 +1259,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 if let inventory = transfer.inventory,
                    inventory.isValid,
                    transfer.configuration == watchConnectionOwnership?.profile.iPhoneConfiguration,
-                   inventory.revision >= inventoryTransfer.revision,
-                   inventory != inventoryTransfer {
+                   inventory.isNewer(than: inventoryTransfer) {
                     storeInventoryTransfer(inventory)
                 }
                 watchConnectionSyncMessage = nil
@@ -1229,6 +1308,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 if session.activationState == .notActivated { session.activate() }
                 return
             }
+            sendInventoryToPhone()
             guard session.isReachable else {
                 watchConnectionSyncMessage = "Open Ironroad on your iPhone. Settings will sync when it is available."
                 return
@@ -1752,7 +1832,13 @@ extension ConnectionSettings: WCSessionDelegate {
     }
 
     private nonisolated func receive(applicationContext: [String: Any]) {
-        #if os(watchOS)
+        #if os(iOS)
+            guard applicationContext.count == 1,
+                  let data = applicationContext["watchInventoryArrangement"] as? Data,
+                  let transfer = try? JSONDecoder().decode(InventoryArrangementWatchTransfer.self, from: data),
+                  transfer.isValid else { return }
+            Task { @MainActor [weak self] in self?.applyInventoryTransferFromWatch(transfer) }
+        #elseif os(watchOS)
             guard let transfer = WatchConnectionTransfer.parse(applicationContext) else { return }
 
             Task { @MainActor [weak self] in
