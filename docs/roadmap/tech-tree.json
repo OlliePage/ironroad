@@ -937,7 +937,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -948,9 +948,9 @@
         "ironroad-app-spec.md#notifications",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "n1-digest",
-      "pauseReason": "Reviewed pure fold is preserved on n1-digest. Resume tasks 2–5: copy, reserved v32 migration, persistence and wiring, after the existing workout workstream."
+      "updated": "2026-09-16",
+      "branch": "Codex/weekly-decay-digest",
+      "session": "Codex/weekly-decay-digest — Resume preserved weekly digest; adapt to current projection, decay pauses, notification outbox and QA clock"
     },
     {
       "id": "nt-rollback",
@@ -3601,7 +3601,8 @@
         "sh-watch-activity-trends",
         "sh-watch-next-unlock",
         "sh-watch-inventory-grid",
-        "sh-complication-skill-picker"
+        "sh-complication-skill-picker",
+        "sh-cardio-workout-details"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5721,6 +5722,20 @@
       ],
       "updated": "2026-09-16",
       "branch": "Codex/watch-inventory-parity"
+    },
+    {
+      "id": "sh-cardio-workout-details",
+      "area": "shell",
+      "title": "Cardio workout details on phone and Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
+      "session": "Codex/cardio-workout-details — Restore descriptive cardio history and local Health details on phone and paired Watch",
+      "depends": [
+        "pr-cardio"
+      ],
+      "evidence": [],
+      "updated": "2026-09-16"
     },
     {
       "id": "pl-device-update-selection",
