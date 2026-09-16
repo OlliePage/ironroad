@@ -19,6 +19,67 @@ private func peakXP(forLevel level: Int) -> Double {
 @Suite("SQLite skill decay store")
 struct SQLiteSkillDecayStoreTests {
 
+    @Test("Legacy decay uses only its account's Energy outcome", arguments: [false, true], [false, true])
+    func energyOutcomeIsAccountScoped(sameAccount: Bool, pending: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let otherUser = try UserID("other-user")
+        let outcomeUser = sameAccount ? UserID.owner : otherUser
+        try await SQLiteSkillXPStore(database: database).append(
+            workoutID: "shared-id", xpBySkill: [.chest: 100_000],
+            kind: .earned, occurredAt: dayZero, for: .owner
+        )
+
+        // The legacy schema keys workout parents globally, but scopes XP
+        // events and Energy outcomes independently. Its foreign keys permit
+        // this mismatch; public append does not support a second same-ID award.
+        // No raw scoring input is seeded, so evaluate uses the legacy path.
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO workout_log (workout_id, user_id, title, started_at, ended_at)
+                VALUES ('shared-id', ?, 'Legacy workout', ?, ?)
+                """, arguments: [outcomeUser.rawValue, dayZero.timeIntervalSince1970, dayZero.timeIntervalSince1970])
+            try db.execute(sql: """
+                INSERT INTO recovery_energy_workout_debit
+                    (workout_id, user_id, started_at, occurred_at, title, cost, formula_version)
+                VALUES ('shared-id', ?, ?, ?, 'Legacy workout', 10, 1)
+                """, arguments: [outcomeUser.rawValue, dayZero.timeIntervalSince1970, dayZero.timeIntervalSince1970])
+            try db.execute(sql: """
+                INSERT INTO recovery_energy_xp_outcome
+                    (workout_id, user_id, challenge, status, deadline_at, multiplier_numerator,
+                     multiplier_denominator, formula_version, evidence_version, issued_energy_rules_version)
+                VALUES ('shared-id', ?, 'decay-scope', 'pending', ?, 1, 1, 1, 1, 1)
+                """, arguments: [outcomeUser.rawValue, dayZero.timeIntervalSince1970 + 3_600])
+            if !pending {
+                try db.execute(sql: """
+                    UPDATE recovery_energy_xp_outcome
+                    SET status = 'applied', pre_workout_balance = 0, tier = 'exhausted',
+                        multiplier_numerator = 1, multiplier_denominator = 4,
+                        energy_rules_version = 1, store_instance_id = 'legacy-phone',
+                        ledger_revision = 1, workout_cursor = 1, computed_at = ?,
+                        evidence_status = 'complete', finalized_at = ?
+                    WHERE workout_id = 'shared-id' AND user_id = ?
+                    """, arguments: [dayZero.timeIntervalSince1970, dayZero.timeIntervalSince1970, outcomeUser.rawValue])
+            }
+            #expect(try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+        }
+
+        // One day of grace, then one half-life, with the floor at level 1:
+        // exactly half the eligible peak is removed. A local pending outcome
+        // holds progression at zero; an absent local outcome is neutral.
+        let rules = SkillDecay.Rules(lifting: .init(graceDays: 1, halfLifeDays: 1, floorLevelsBelowPeak: 99))
+        let store = SQLiteSkillDecayStore(database: database, rules: rules)
+        let checkpoint = dayZero.addingTimeInterval(2 * secondsPerDay)
+        let expectedRemoved = sameAccount ? (pending ? 0.0 : 12_500.0) : 50_000.0
+        let batch = try await store.evaluate(at: checkpoint, for: .owner)
+        #expect(abs(batch.totalXPRemoved - expectedRemoved) < 0.001)
+        let totals = try await store.decayedBySkill(for: .owner)
+        #expect(abs((totals[.chest] ?? 0) - expectedRemoved) < 0.001)
+        #expect(try await store.decayedBySkill(for: otherUser).isEmpty)
+        let repeated = try await store.evaluate(at: checkpoint, for: .owner)
+        #expect(repeated.appendedRowCount == 0)
+        #expect(repeated.totalXPRemoved == 0)
+    }
+
     @Test("Two evaluations on the same day append once")
     func twoEvaluationsSameDayAppendOnce() async throws {
         let database = try IronroadDatabase.inMemory()
