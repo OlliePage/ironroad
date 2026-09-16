@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-15",
+    "asOf": "2026-09-16",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -5907,6 +5907,20 @@
         "https://github.com/OlliePage/ironroad/pull/100"
       ],
       "updated": "2026-09-15"
+    },
+    {
+      "id": "pr-decay-account-isolation",
+      "area": "progression",
+      "title": "Account-scoped legacy XP decay",
+      "status": "active",
+      "size": "S",
+      "summary": "Prevent another account’s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
+      "session": "Codex/decay-account-isolation — Keep legacy XP decay scoped to the account when workout IDs collide; prove it with SQLite regression tests",
+      "depends": [
+        "pr-decay"
+      ],
+      "evidence": [],
+      "updated": "2026-09-16"
     },
     {
       "id": "qa-pr49-record-preservation",
