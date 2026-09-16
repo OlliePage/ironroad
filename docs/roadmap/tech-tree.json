@@ -5913,15 +5913,17 @@
       "id": "pr-decay-account-isolation",
       "area": "progression",
       "title": "Account-scoped legacy XP decay",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Prevent another account’s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
-      "session": "Codex/decay-account-isolation — Keep legacy XP decay scoped to the account when workout IDs collide; prove it with SQLite regression tests",
       "depends": [
         "pr-decay"
       ],
-      "evidence": [],
-      "updated": "2026-09-16"
+      "evidence": [
+        "docs/operations/2026-09-16-decay-account-isolation.md"
+      ],
+      "updated": "2026-09-16",
+      "branch": "Codex/decay-account-isolation"
     },
     {
       "id": "qa-pr49-record-preservation",
