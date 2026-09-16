@@ -1,8 +1,8 @@
 # Legacy decay account isolation — 16 September 2026
 
 The legacy decay evaluator must use an Energy outcome only when its account
-matches the XP event. A foreign pending outcome currently suppresses decay;
-a foreign finalized outcome changes the peak from which decay is calculated.
+matches the XP event. Previously, a foreign pending outcome suppressed decay;
+a foreign finalized outcome changed the peak from which decay was calculated.
 
 ## Scope and implementation
 
@@ -96,7 +96,7 @@ No deletion is authorized by the review date alone.
 
 ## Roadmap publication
 
-The claim reached master and the public Pages mirror using the supported
+The claim and branch release reached master and the public Pages mirror using the supported
 HTTPS remote override after default SSH authentication failed. The generated
 Claude artifact preview is retained under external roadmap scratch; no callable
 Claude artifact publisher is available in this session, so that separate mirror
