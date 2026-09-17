@@ -5826,7 +5826,7 @@
       "id": "pl-device-updater-watch-delivery",
       "area": "platform",
       "title": "Let the iPhone deliver the Watch app during updates",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The Mac-to-Watch developer tunnel drops often. A paired update installs the phone over USB, waits a bounded time for the phone to deliver the embedded Watch app, and installs directly only if the Watch is still behind.",
       "depends": [
@@ -5838,8 +5838,7 @@
         "scripts/update_apps.py"
       ],
       "updated": "2026-09-17",
-      "releaseExemption": "Owner-only updater install route, not a distributed game capability.",
-      "branch": "fix/updater-phone-delivers-watch"
+      "releaseExemption": "Owner-only updater install route, not a distributed game capability."
     },
     {
       "id": "it-random-events",
