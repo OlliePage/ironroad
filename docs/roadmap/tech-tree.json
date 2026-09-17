@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-16",
+    "asOf": "2026-09-17",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -5803,6 +5803,25 @@
       ],
       "updated": "2026-09-13",
       "releaseExemption": "Historical retirement of the obsolete owner deployment; current production readiness is tracked by go-server-current."
+    },
+    {
+      "id": "pl-project-regen-decay-prayer",
+      "area": "platform",
+      "title": "Regenerate the Xcode project for decay pause and prayer XP",
+      "status": "branch",
+      "size": "S",
+      "summary": "PR 105 merged nine Swift files without regenerating Ironroad.xcodeproj, so regenerate-project.sh --check failed and make update stopped before building.",
+      "depends": [
+        "pr-pause",
+        "pr-flex-prayer"
+      ],
+      "evidence": [
+        "Ironroad.xcodeproj/project.pbxproj",
+        "scripts/regenerate-project.sh"
+      ],
+      "updated": "2026-09-17",
+      "branch": "fix/regenerate-project-decay-prayer",
+      "releaseExemption": "Build repair for already-merged work; the deliverables it unblocks (pr-pause, pr-flex-prayer) carry the release path."
     },
     {
       "id": "it-random-events",
