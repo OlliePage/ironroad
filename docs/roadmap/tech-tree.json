@@ -5808,7 +5808,7 @@
       "id": "pl-project-regen-decay-prayer",
       "area": "platform",
       "title": "Regenerate the Xcode project for decay pause and prayer XP",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "PR 105 merged nine Swift files without regenerating Ironroad.xcodeproj, so regenerate-project.sh --check failed and make update stopped before building.",
       "depends": [
@@ -5820,7 +5820,6 @@
         "scripts/regenerate-project.sh"
       ],
       "updated": "2026-09-17",
-      "branch": "fix/regenerate-project-decay-prayer",
       "releaseExemption": "Build repair for already-merged work; the deliverables it unblocks (pr-pause, pr-flex-prayer) carry the release path."
     },
     {
