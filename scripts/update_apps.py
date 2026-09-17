@@ -342,9 +342,12 @@ def audit_device_profiles(products, udids, reader=None):
 
 
 class Updater:
-    def __init__(self, directory, run_directory, status, root=ROOT, execute=command):
+    def __init__(self, directory, run_directory, status, root=ROOT, execute=command,
+                 clock=time.monotonic, sleep=time.sleep):
         self.directory, self.run_directory, self.status = directory, run_directory, status
         self.root, self.execute = root, execute
+        self.clock, self.sleep = clock, sleep
+        self.delivery_timeout, self.delivery_interval = 300, 20
 
     def phase(self, value, **fields):
         previous = self.status.get("phase")
@@ -411,12 +414,42 @@ class Updater:
         atomic_json(path, ledger)
         return "update notice accepted by Apple"
 
+    def _wait_for_watch_delivery(self, identifier, target, announce=True):
+        """Poll for the iPhone's embedded Watch app landing on its own.
+
+        The direct Mac→Watch tunnel install is the flaky path; the phone
+        already embeds the Watch app and iOS delivers it independently once
+        the phone install lands. Tolerates a flaky read (`UpdateError`) and
+        keeps polling; only a timeout or a matching read ends the wait.
+        """
+        if self.delivery_timeout <= 0:
+            return None
+        if announce:
+            minutes = self.delivery_timeout / 60
+            minutes_text = f"{minutes:.0f}" if minutes == int(minutes) else f"{minutes:.1f}"
+            logger.info("Apple Watch: waiting up to %s min for the iPhone to deliver %s (%s)…",
+                        minutes_text, target["version"], target["build"])
+        deadline = self.clock() + self.delivery_timeout
+        attempt = 0
+        while self.clock() < deadline:
+            attempt += 1
+            try:
+                reading = self.installed("watchOS", identifier, f"watchOS-delivery-{attempt}")
+            except UpdateError:
+                reading = None
+            if reading == target:
+                return reading
+            self.sleep(self.delivery_interval)
+        return None
+
     def install_pair(self, devices, products, version, build_number, force=False):
         failures = []
         self.phase("installing")
+        paired = "iOS" in devices and "watchOS" in devices
         for platform, identifier in devices.items():
             state = self.status["devices"][platform]
             label = DEVICE_NAMES[platform]
+            target = {"version": version, "build": build_number}
             try:
                 logger.info("%s: checking installed version…", label)
                 try:
@@ -426,28 +459,67 @@ class Updater:
                     # must not prevent an already audited app from installing.
                     before = None
                     logger.warning("%s: version check unavailable; attempting the verified build installation…", label)
-                if force or before != {"version": version, "build": build_number}:
-                    state["state"] = "installing"
-                    self.phase("installing")
-                    logger.info("%s: installing %s (%s)…", label, version, build_number)
-                    self.device_result(["device", "install", "app", "--device", identifier, products[platform]],
-                                       f"{platform}-install")
+                needs_install = force or before != target
+                delivered, route = None, None
+                # The phone's package embeds the Watch app; once the phone
+                # install verifies, iOS usually delivers it to the Watch on
+                # its own within a few minutes. Prefer that over the flaky
+                # direct Mac→Watch tunnel install when it is plausible.
+                attempt_wait = (needs_install and platform == "watchOS" and paired and not force
+                               and self.delivery_timeout > 0
+                               and self.status["devices"]["iOS"]["state"].startswith("installed and verified"))
+                if attempt_wait:
+                    delivered = self._wait_for_watch_delivery(identifier, target)
+                    if delivered is None:
+                        logger.warning("%s: iPhone has not delivered it yet; installing directly…", label)
+                    else:
+                        route = "delivered by iPhone"
+                if delivered is None:
+                    if needs_install:
+                        state["state"] = "installing"
+                        self.phase("installing")
+                        logger.info("%s: installing %s (%s)…", label, version, build_number)
+                        try:
+                            self.device_result(["device", "install", "app", "--device", identifier, products[platform]],
+                                               f"{platform}-install")
+                        except UpdateError as error:
+                            # A coordinated install already scoped to another
+                            # process means the phone is delivering right now;
+                            # give it the same bounded chance before failing.
+                            if (platform == "watchOS" and self.delivery_timeout > 0
+                                    and "coordinated install exists" in str(error)):
+                                logger.warning("%s: a coordinated install is already underway; "
+                                              "waiting for the iPhone to finish delivering…", label)
+                                delivered = self._wait_for_watch_delivery(identifier, target, announce=False)
+                                if delivered is None:
+                                    raise
+                                route = "delivered by iPhone"
+                            else:
+                                raise
+                        if delivered is None:
+                            logger.info("%s: verifying installed version…", label)
+                            if platform == "watchOS":
+                                route = "direct install"
+                    else:
+                        logger.info("%s: already up to date; confirming the version…", label)
+                if delivered is not None:
+                    after = delivered
                 else:
-                    logger.info("%s: already up to date; confirming the version…", label)
-                if force or before != {"version": version, "build": build_number}:
-                    logger.info("%s: verifying installed version…", label)
-                try:
-                    after = self.installed(platform, identifier, f"{platform}-after")
-                except UpdateError:
-                    # Retry the idempotent read once, never the installation.
-                    # No notice or success is recorded without a matching read.
-                    logger.warning("%s: connection interrupted; retrying installed-version verification once…", label)
-                    after = self.installed(platform, identifier, f"{platform}-after-retry")
-                if after != {"version": version, "build": build_number}:
-                    raise UpdateError("Installed version did not match the built product.")
+                    try:
+                        after = self.installed(platform, identifier, f"{platform}-after")
+                    except UpdateError:
+                        # Retry the idempotent read once, never the installation.
+                        # No notice or success is recorded without a matching read.
+                        logger.warning("%s: connection interrupted; retrying installed-version verification once…", label)
+                        after = self.installed(platform, identifier, f"{platform}-after-retry")
+                    if after != target:
+                        raise UpdateError("Installed version did not match the built product.")
                 state.update(after, state="installed and verified")
+                if route:
+                    state["route"] = route
                 self.phase("installing")
-                logger.info("%s: installed and verified — %s (%s)", label, version, build_number)
+                logger.info("%s: installed and verified — %s (%s)%s", label, version, build_number,
+                           ", delivered by iPhone" if route == "delivered by iPhone" else "")
                 state["notice"] = self.send_notice(platform, identifier, version, build_number)
             except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 state["error"] = str(error)
@@ -462,6 +534,7 @@ class Updater:
 
     def run(self, args):
         self.status["only"] = args.only
+        self.delivery_timeout = getattr(args, "watch_delivery_wait", 300)
         platforms = {"phone": ("iOS",), "watch": ("watchOS",), None: tuple(BUNDLES)}[args.only]
         self.phase("fetching")
         self.execute(["git", "-C", self.root, "fetch", "origin", "refs/heads/master:refs/remotes/origin/master"])
@@ -550,6 +623,9 @@ def main(argv=None):
     parser.add_argument("--only", choices=("phone", "watch"), help="Update/check only this device; defaults to both.")
     parser.add_argument("--revision", help="Developer verification only: build an explicit committed SHA instead of master.")
     parser.add_argument("--build-only", action="store_true", help="Build/audit selected apps without device eligibility checks or installation.")
+    parser.add_argument("--watch-delivery-wait", type=int, default=300, metavar="SECONDS",
+                        help="Seconds to wait for the iPhone to deliver its embedded Watch app before "
+                             "falling back to a direct install; 0 disables the wait (default: 300).")
     parser.add_argument("--worker-directory", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--lock-fd", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -578,6 +654,8 @@ def main(argv=None):
                             child_args.extend([flag, value])
                     if args.build_only:
                         child_args.append("--build-only")
+                    if args.watch_delivery_wait != 300:
+                        child_args.extend(["--watch-delivery-wait", str(args.watch_delivery_wait)])
                     with (run_directory / "update.log").open("a") as log:
                         subprocess.Popen(child_args, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                          start_new_session=True, pass_fds=(lock.fileno(),))
