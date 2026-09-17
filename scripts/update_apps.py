@@ -482,20 +482,19 @@ class Updater:
                         try:
                             self.device_result(["device", "install", "app", "--device", identifier, products[platform]],
                                                f"{platform}-install")
-                        except UpdateError as error:
-                            # A coordinated install already scoped to another
-                            # process means the phone is delivering right now;
-                            # give it the same bounded chance before failing.
-                            if (platform == "watchOS" and self.delivery_timeout > 0
-                                    and "coordinated install exists" in str(error)):
-                                logger.warning("%s: a coordinated install is already underway; "
-                                              "waiting for the iPhone to finish delivering…", label)
-                                delivered = self._wait_for_watch_delivery(identifier, target, announce=False)
-                                if delivered is None:
-                                    raise
-                                route = "delivered by iPhone"
-                            else:
+                        except UpdateError:
+                            # The direct install often fails because the phone
+                            # is mid-delivery ("a coordinated install exists")
+                            # or the tunnel dropped. The device's reason is only
+                            # in the run log, so give the iPhone one more
+                            # bounded chance whenever the wait applied.
+                            if not attempt_wait:
                                 raise
+                            logger.warning("%s: direct install failed; giving the iPhone one more chance to deliver…", label)
+                            delivered = self._wait_for_watch_delivery(identifier, target, announce=False)
+                            if delivered is None:
+                                raise
+                            route = "delivered by iPhone"
                         if delivered is None:
                             logger.info("%s: verifying installed version…", label)
                             if platform == "watchOS":

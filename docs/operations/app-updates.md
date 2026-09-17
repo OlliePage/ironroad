@@ -116,16 +116,18 @@ continues to mean `https://ironroad.fly.dev`.
 A paired update always installs the iPhone app first, over USB or its
 established wireless connection. That phone package embeds the Watch app, and
 iOS normally delivers it to the paired Watch on its own within a few minutes,
-without any direct Mac→Watch install. This requires Watch app › General ›
-Automatic App Install to be on for Ironroad on the iPhone; it usually is by
-default.
+without any direct Mac→Watch install. This needs Automatic App Install on in
+the iPhone's Watch app (My Watch › General).
 
 Once the phone install verifies, `make update` waits up to 5 minutes for the
 Watch to report the matching build before it falls back to the direct
 Mac→Watch tunnel install. That direct route uses a Wi‑Fi developer tunnel to
 the Watch and times out or conflicts with an in-progress iPhone delivery far
 more often than the phone-delivered route does, so preferring delivery first
-avoids most of those failures. If the Watch is already on the target build
+avoids most of those failures. If the direct install then fails, for example
+because the iPhone started delivering at the same moment, the updater waits
+once more before reporting the Watch as not verified. It never retries the
+direct install itself. If the Watch is already on the target build
 when the run starts, or only the Watch is selected, it skips this wait as
 before. The receipt records which route actually installed the Watch app:
 `"route": "delivered by iPhone"` or `"route": "direct install"`.

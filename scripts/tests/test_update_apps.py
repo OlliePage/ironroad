@@ -497,51 +497,60 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("watchOS-install", [call.args[1] for call in action.call_args_list])
         self.assertEqual(updater.status["devices"]["watchOS"]["route"], "direct install")
 
-    def test_coordinated_install_conflict_treated_as_iphone_delivering(self):
+    def test_failed_direct_watch_install_gives_iphone_one_more_delivery_chance(self):
+        # command() only raises "xcrun failed with exit 1; see the run log." —
+        # the device's reason (e.g. a coordinated install already underway)
+        # never reaches the exception, so the retry must not depend on it.
         target = {"version": "0.1.0", "build": "100"}
-        for matches in (True, False):
-            with self.subTest(matches=matches):
+        for second_wait_matches in (True, False):
+            with self.subTest(second_wait_matches=second_wait_matches):
                 updater = self.updater()
                 devices = {"iOS": "phone", "watchOS": "watch"}
                 products = {"iOS": "Phone.app", "watchOS": "Watch.app"}
-                updater.sleep = Mock()
-                updater.clock = Mock(side_effect=[0, 1, 2, 300])
+                now = [0]
+                updater.clock = lambda: now[0]
+                updater.sleep = Mock(side_effect=lambda seconds: now.__setitem__(0, now[0] + seconds))
+                install_failed = []
 
                 def installed(platform, identifier, name):
                     if platform == "iOS":
-                        # The iPhone fails this run so the pre-emptive wait
-                        # never triggers; only the coordinated-install
-                        # fallback (point 7) is under test here.
-                        return {"version": "0.1.0", "build": "1"}
-                    if name == "watchOS-before":
-                        return None
-                    if name.startswith("watchOS-delivery-"):
-                        return target if matches else {"version": "0.1.0", "build": "1"}
-                    if name == "watchOS-after":
                         return target
+                    if name == "watchOS-before":
+                        return {"version": "0.1.0", "build": "1"}
+                    if name.startswith("watchOS-delivery-"):
+                        if install_failed and second_wait_matches:
+                            return target
+                        return {"version": "0.1.0", "build": "1"}
                     raise AssertionError(f"unexpected installed() call: {name}")
 
                 def device_result(arguments, name):
-                    if name == "iOS-install":
-                        raise up.UpdateError("iPhone disconnected")
                     if name == "watchOS-install":
-                        raise up.UpdateError("A coordinated install exists for this identity, "
-                                             "but it's scoped to a different process.")
-                    return {}
+                        install_failed.append(name)
+                        raise up.UpdateError("xcrun failed with exit 1; see the run log.")
+                    raise AssertionError(f"unexpected device command: {name}")
 
                 with patch.object(updater, "installed", side_effect=installed), \
                         patch.object(updater, "device_result", side_effect=device_result):
-                    # The iPhone also fails in this fixture (so the pre-emptive
-                    # wait never fires); install_pair still raises overall for
-                    # iOS, but the Watch's own state/route is what's under test.
-                    with self.assertRaisesRegex(up.UpdateError, "incomplete for"):
+                    if second_wait_matches:
                         updater.install_pair(devices, products, "0.1.0", "100")
-                    if matches:
                         self.assertEqual(updater.status["devices"]["watchOS"]["state"], "installed and verified")
                         self.assertEqual(updater.status["devices"]["watchOS"]["route"], "delivered by iPhone")
                     else:
-                        self.assertIn("coordinated install exists", updater.status["devices"]["watchOS"]["error"])
+                        with self.assertRaisesRegex(up.UpdateError, "incomplete for watchOS"):
+                            updater.install_pair(devices, products, "0.1.0", "100")
                         self.assertEqual(updater.status["devices"]["watchOS"]["state"], "not verified")
+                        self.assertIn("xcrun failed", updater.status["devices"]["watchOS"]["error"])
+                self.assertEqual(install_failed, ["watchOS-install"])  # Never retries the install itself.
+
+    def test_failed_direct_watch_install_without_verified_iphone_fails_immediately(self):
+        updater = self.updater()
+        updater.sleep = Mock()
+        with patch.object(updater, "installed", return_value=None) as read, \
+                patch.object(updater, "device_result", side_effect=up.UpdateError("xcrun failed with exit 1; see the run log.")):
+            with self.assertRaises(up.UpdateError):
+                updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
+        self.assertFalse(any(call.args[-1].startswith("watchOS-delivery-") for call in read.call_args_list))
+        updater.sleep.assert_not_called()
 
     def test_watch_delivery_wait_flag_parses_with_zero_disabling_it(self):
         with patch.object(up, "state_directory", return_value=self.directory), \
