@@ -5747,18 +5747,18 @@
       "id": "sh-power-forge-feedback",
       "area": "shell",
       "title": "Power level and workout reward presentation",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
-      "summary": "Approved seven-primary/eight-ancillary skill groups and 70/30 Power (sample 21), realistic three-strike forge, whole-number XP and skill reward cards; native, portable and Linux gates qualified.",
+      "summary": "Approved 70/30 weighted Power (sample 21), realistic three-strike forge, whole-number XP and skill reward cards. Original phone/Watch Skills layouts retained with no visible Primary/Ancillary groups. Native, portable, Linux and Release gates qualified.",
       "depends": [
         "sh-fitness-wiki-native",
         "nt-level-up-feedback"
       ],
       "evidence": [
-        "design/reviews/2026-09-19-power-forge-feedback/README.md"
+        "design/reviews/2026-09-19-power-forge-feedback/README.md",
+        "https://github.com/OlliePage/ironroad/pull/110"
       ],
-      "updated": "2026-09-19",
-      "branch": "codex/power-forge-feedback"
+      "updated": "2026-09-19"
     },
     {
       "id": "pl-device-update-selection",

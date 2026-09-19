@@ -22,7 +22,9 @@ final class IronroadPhoneFeedbackTests: XCTestCase {
         let forge = XCTAttachment(screenshot: app.screenshot())
         forge.name = "Player-paced forge"; forge.lifetime = .keepAlways; add(forge)
         advance.tap()
-        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Continue"), object: advance)], timeout: 5)
+        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "View rewards"), object: advance)], timeout: 5)
+        let reveal = XCTAttachment(screenshot: app.screenshot())
+        reveal.name = "Minted coin reveal"; reveal.lifetime = .keepAlways; add(reveal)
         advance.tap()
         XCTAssertTrue(advance.waitForNonExistence(timeout: 5))
     }

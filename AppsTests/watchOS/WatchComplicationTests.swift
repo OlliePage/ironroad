@@ -31,7 +31,7 @@ struct WatchComplicationTests {
     }
     private func cache(_ root: URL) -> ReadSnapshotCache<SkillsPayload> { .skills(rootURL: root) }
 
-    @Test("Fitness follows the shared weighted formula; Kinetics is banked coins")
+    @Test("Power follows the shared weighted average; Kinetics is banked coins")
     func canonicalFacts() throws {
         let stats = try WatchComplicationReading.stats(payload(), at: date)
         #expect(stats[.fitness]?.value == 30)
@@ -40,6 +40,18 @@ struct WatchComplicationTests {
         #expect(stats[.kinetics]?.progress == 0.5)
         #expect(stats[.energy] == nil)
         #expect(try WatchComplicationReading.stats(payload(wallet: nil), at: date)[.kinetics] == nil)
+    }
+
+    @Test("Old Fitness and equal-mean Power snapshots stay absent when offline", arguments: [nil, 1] as [Int?])
+    func legacyFitnessCache(_ version: Int?) async throws {
+        var legacy = context(readings: [.fitness: .init(value: 8, progress: 8.0 / 99, updatedAt: date)])
+        legacy.powerFormulaVersion = version
+        let stored = try JSONDecoder().decode(WatchComplicationContext.self, from: JSONEncoder().encode(legacy))
+        #expect(stored.powerFormulaVersion == version)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let reader = WatchComplicationReader(load: { stored }, request: { _, _ in throw URLError(.notConnectedToInternet) }, cache: cache(root))
+        #expect(await reader.reading(for: .fitness, at: date) == nil)
     }
 
     @Test("Unknown readings stay absent; Energy zero is a real value and never fetched from skills")
