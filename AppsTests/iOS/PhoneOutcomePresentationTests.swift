@@ -7,6 +7,45 @@ import XCTest
 
 @MainActor
 final class PhoneOutcomePresentationTests: XCTestCase {
+    func testGroupedPowerSkillsReview() async throws {
+        let outcome = try powerRewardReviewFixture()
+        let rows = try XCTUnwrap(outcome.progression).skills
+        let payload = SkillsPayload(skills: rows.map { row in
+            .init(skill: row.skill.rawValue, displayName: row.skill.displayName,
+                  level: row.levelAfter, earnedXP: row.totalXPAfter, grantedXP: 0,
+                  totalXP: row.totalXPAfter, xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: Int(row.totalXPAfter)), progress: 0)
+        }, totalLevel: 280)
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://power-review.invalid"
+        settings.readKey = "isolated-review"
+        let cacheRoot = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: cacheRoot) }
+        let model = SkillGridViewModel(settings: settings, cache: .skills(rootURL: cacheRoot),
+            request: { _, _ in payload })
+        await model.refresh()
+        XCTAssertEqual(model.fitnessLevel, 21)
+        XCTAssertEqual(model.totalLevel, 280)
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+        for (name, size): (String, DynamicTypeSize) in [("regular", .large), ("large-text", .accessibility1)] {
+            let host = try PhoneOutcomeTestHost(NavigationStack {
+                PhoneSkillGridScreen(viewModel: model, settings: settings)
+                    .padding(.horizontal, 14).navigationTitle("Skills")
+            }.environment(\.dynamicTypeSize, size))
+            defer { host.close() }
+            try await settle()
+            let top = try host.renderedText(test: self, name: "grouped-skills-\(name)-top")
+            XCTAssertTrue(top.contains("primary") && top.contains("power"), top)
+            let scroll = try XCTUnwrap(scrollView(host.window))
+            scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+            try await settle()
+            let bottom = try host.renderedText(test: self, name: "grouped-skills-\(name)-bottom")
+            XCTAssertTrue(bottom.contains("prayer") && bottom.contains("280"), bottom)
+        }
+    }
+
     func testPowerRewardReview() async throws {
         let outcome = try powerRewardReviewFixture()
         let inbox = PhoneOutcomeInbox(clientProvider: { nil })

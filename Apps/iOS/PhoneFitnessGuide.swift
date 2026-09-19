@@ -43,6 +43,8 @@ struct PhoneFitnessGuide: View {
                 }
             }
             Divider().overlay(IronroadStyle.phoneBronze.opacity(0.5))
+            Text("70% primary · 30% ancillary")
+                .font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.cream)
             if guide.nextLevel == nil {
                 Text("You have reached the highest Power level.")
                     .font(IronroadStyle.gameFont(size: 15))

@@ -7,24 +7,22 @@
 > below, not mesh/generator schemas or combat balance. Read them before visual
 > work; run `python3 tools/art/validate_art.py` before handing it off.
 
-**POWER AND WORKOUT REWARDS — 2026-09-19.** Ollie chose the rounded average
-of all fifteen skills for the renamed Power headline (total 280 → Power 19).
-`codex/power-forge-feedback` implements that headline and future notice copy,
-whole-number receipt XP, skill level reward cards with optional detailed facts,
-and a contained XP-to-molten-metal-to-coins forge. Ollie approved the recap, Power and final three-strike forge on 19 September.
-The smaller hammer progressively forms a realistic molten lump into a puck,
-round blank and stamped coin. The finished pose holds.
-Combat v1 keeps its existing weighted input separately; XP and Kinetics are
-unchanged. Stable `fitness` wire/storage identifiers and frozen old notification
-copy remain compatible. See [the amendment](docs/product/2026-09-19-power-and-workout-rewards.md)
-and [qualification](design/reviews/2026-09-19-power-forge-feedback/README.md).
-**Latest steer:** after visual approval, Ollie requested a primary/ancillary
-split and a weighted Power proposal. Ollie placed Core in ancillary and
-Endurance/Conditioning in primary: seven primary skills and eight ancillary.
-The candidate is 70% primary average plus 30% ancillary average, producing
-Power 21 for his screenshot (19 → 21 across the workout).
-It is a proposal awaiting his decision; the branch still uses the equal mean.
-Keep the node active and hold PR publication while the formula is discussed.
+**POWER AND WORKOUT REWARDS — 2026-09-19.** Ollie approved a 70/30 Power
+headline: seven primary skills (Chest, Back, Quads, Hamstrings, Glutes, Endurance,
+Conditioning) and eight ancillary (Shoulders, Biceps, Triceps, Forearms, Calves,
+Core, Flexibility, Prayer). Average within each group, combine, then round once.
+His total-280 profile is Power 21; the workout shows 19 → 21. This replaces the
+initial equal-mean draft. Phone and Watch Skills display those fixed sections;
+the next-level guide, recap, complications and future notices use the same maths.
+`codex/power-forge-feedback` also implements whole-number receipt XP, skill reward
+cards with optional recorded details, and the approved three-strike forge: XP
+forms a realistic molten lump, then the hammer forms a puck, blank and stamped
+coin. The finished pose holds for the player. Combat v1 keeps its existing
+weighted input; XP, Kinetics and decay are unchanged. Stable `fitness` identifiers
+and frozen historical notification copy stay compatible. Complication formula
+version 2 prevents old headline-only readings appearing under the new formula.
+See [the amendment](docs/product/2026-09-19-power-and-workout-rewards.md) and
+[qualification](design/reviews/2026-09-19-power-forge-feedback/README.md).
 This is branch work, not a production deployment or physical-device install.
 
 Paste this, or point Claude at it: *"Read HANDOVER.md, docs/lessons-learned.md

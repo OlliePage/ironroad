@@ -146,7 +146,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testBannerSequenceEndsWithTheFitnessCongratulations() async throws {
-        // Chest alone to level 60 lifts Power from 1 to 5.
+        // Chest alone to level 60 lifts weighted Power from 1 to 7.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
         let sequence = PhoneLevelUpSequence()
         let host = try WorkoutViewHost(PhoneOutcomeBanner(content: .canonical(outcome),
@@ -168,7 +168,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertEqual(fitness.gain.subject, .fitness)
         XCTAssertEqual(fitness.number, 2)
         let second = try host.renderedText(test: self, name: "phone-banner-sequence-2-fitness-2")
-        XCTAssertTrue(second.contains("your power level is now 5"), second)
+        XCTAssertTrue(second.contains("your power level is now 7"), second)
         XCTAssertFalse(second.contains("chest") || second.contains("xp"), second)
         XCTAssertTrue(sequence.dismissNotice(fitness), "Fitness is the last notice.")
         XCTAssertNil(sequence.currentPage)

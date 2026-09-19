@@ -11,8 +11,8 @@ struct FitnessLevelGuideTests {
         #expect(HeadlineNumbers.totalLevel(levelsBySkill: levels) == 191)
         #expect(guide.currentLevel == 13)
         #expect(guide.nextLevel == 14)
-        #expect(guide.routes.prefix(3).map(\.skill) == [.chest, .back, .shoulders])
-        #expect(guide.routes.prefix(3).map(\.gain) == [12, 12, 12])
+        #expect(guide.routes.prefix(3).map(\.skill) == [.chest, .back, .quads])
+        #expect(guide.routes.prefix(3).map(\.gain) == [4, 4, 4])
     }
 
     @Test func everyAdviceIsSufficientAndMinimal() {

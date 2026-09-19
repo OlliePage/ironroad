@@ -74,12 +74,12 @@ struct PhoneLevelUpSequenceTests {
 
     @Test("A raised Fitness level follows the skills as its own final page, from the snapshot only")
     func fitnessGainFollowsSkills() throws {
-        // Chest alone to level 60 lifts Power from 1 to 5.
+        // Chest alone to level 60 lifts weighted Power from 1 to 7.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
         let gains = PhoneLevelUpSequence.gains(in: .outcome(outcome))
-        #expect(gains == [.init(subject: .skill(.chest), before: 1, after: 60), .init(subject: .fitness, before: 1, after: 5)])
+        #expect(gains == [.init(subject: .skill(.chest), before: 1, after: 60), .init(subject: .fitness, before: 1, after: 7)])
         #expect(gains.last?.congratulations == "Congratulations, you just advanced a Power level.")
-        #expect(gains.last?.newLevel == "Your Power level is now 5.")
+        #expect(gains.last?.newLevel == "Your Power level is now 7.")
         let sequence = PhoneLevelUpSequence()
         sequence.activate(outcome, identity: identity)
         let first = try #require(sequence.currentPage)

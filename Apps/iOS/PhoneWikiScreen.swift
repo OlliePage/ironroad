@@ -80,14 +80,18 @@ struct PhoneWikiScreen: View {
 
     private var fitnessArticle: some View {
         VStack(alignment: .leading, spacing: 14) {
-            paragraph("Power is the rounded average of all fifteen skill levels. Every skill counts equally, including skills still at level 1. Total level adds the same fifteen levels together.")
+            paragraph("Power combines your primary and ancillary skills. Primary skills contribute 70%; ancillary skills contribute 30%. Every skill counts, including skills still at level 1. Total level adds all fifteen levels together.")
             HStack {
                 number("Total level", skills.totalLevel)
                 Divider()
                 number("Power level", skills.fitnessLevel)
             }.frame(height: 62)
             heading("How your Power is calculated")
-            paragraph("Add all fifteen levels, divide by 15, then round to the nearest whole number. For example, a total level of 280 gives Power 19. Your lowest skill has the same weight as every other skill.")
+            ForEach(Skill.PowerGroup.allCases, id: \.self) { group in
+                heading("\(group.displayName) · \(group.sharePercent)%")
+                paragraph(group.skills.map(\.displayName).joined(separator: ", "))
+            }
+            paragraph("Average the levels within each group. Multiply the primary average by 70% and the ancillary average by 30%, add them, then round once to the nearest whole number. Each primary skill has about 2.67 times the influence of an ancillary skill. If every skill is level 40, Power is 40.")
             paragraph("Power ranges from 1 to 99. It describes your skill progression; it does not change the XP you earn or your combat stats.")
             let guide = FitnessLevelGuide(levelsBySkill: levels)
             if let next = guide.nextLevel {

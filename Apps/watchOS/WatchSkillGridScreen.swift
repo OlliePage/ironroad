@@ -500,24 +500,31 @@ struct WatchSkillGridScreen: View {
                 VStack(spacing: 6) {
                     header
 
-                    LazyVGrid(columns: columns, spacing: 5) {
-                        ForEach(viewModel.snapshots) { snapshot in
-                            NavigationLink {
-                                WatchSkillDetailScreen(snapshot: snapshot)
-                            } label: {
-                                WatchSkillTile(snapshot: snapshot)
+                    ForEach(Skill.PowerGroup.allCases, id: \.self) { group in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(group.displayName) · \(group.sharePercent)%")
+                                .font(IronroadStyle.gameFont(size: 14))
+                                .foregroundStyle(WatchMasterStyle.gold)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityLabel("\(group.displayName), \(group.sharePercent) percent of Power")
+                                .accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier("watch.skills.group.\(group.rawValue)")
+                            LazyVGrid(columns: columns, spacing: 5) {
+                                ForEach(viewModel.snapshots.filter { $0.skill.powerGroup == group }) { snapshot in
+                                    NavigationLink {
+                                        WatchSkillDetailScreen(snapshot: snapshot)
+                                    } label: {
+                                        WatchSkillTile(snapshot: snapshot)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityHint("Opens \(snapshot.skill.displayName) progress and XP ledger")
+                                    .accessibilityIdentifier("watch.skills.\(snapshot.skill.rawValue)")
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(
-                                "Opens \(snapshot.skill.displayName) progress and XP ledger"
-                            )
-                            .accessibilityIdentifier(
-                                "watch.skills.\(snapshot.skill.rawValue)"
-                            )
                         }
+                        .padding(4)
+                        .background(WatchMasterStyle.background)
                     }
-                    .padding(4)
-                    .background(WatchMasterStyle.background)
 
                     statusLine
                 }

@@ -238,12 +238,12 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let store = SQLiteWorkoutScoreStore(database: database,
             workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
             deliveryCreationEnabled: true)
-        // Chest alone to level 60 lifts Power from 1 to 5.
+        // Chest alone to level 60 lifts weighted Power from 1 to 7.
         try await score(database: database, id: "fitness",
             xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 60))], store: store)
         let result = try #require(try await outcome(database: database, id: "fitness"))
         #expect(result.progression != nil, "Fitness needs the complete schema-2 snapshot")
-        #expect(result.progression?.fitnessLevelChange == WorkoutOutcomeFitnessLevelChange(before: 1, after: 5))
+        #expect(result.progression?.fitnessLevelChange == WorkoutOutcomeFitnessLevelChange(before: 1, after: 7))
         #expect(try LevelUpNotificationContent.notices(for: result).map(\.subject) == [.skill(.chest), .fitness])
         let snapshot = try await scoreSnapshot(database: database)
         #expect(snapshot["workout_level_up_notice"]?.count == 2)
@@ -257,8 +257,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(fitness.presentation.iconToken == .fitness)
         #expect(fitness.presentation.category == .levelUp)
         #expect(fitness.presentation.title == "Congratulations!")
-        #expect(fitness.presentation.body == "Your Power level is now 5.")
-        #expect(fitness.levelUpNotification?.finalLevel == 5)
+        #expect(fitness.presentation.body == "Your Power level is now 7.")
+        #expect(fitness.levelUpNotification?.finalLevel == 7)
     }
 
     @Test("Forged Kinetics no longer reinstate the level-count aggregate push beside the skill notices")

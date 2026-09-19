@@ -14,14 +14,20 @@ public enum HeadlineNumbers {
         }
     }
 
-    /// Power is the nearest whole-number mean of all fifteen skills. Missing
-    /// skills start at one; clamp before summing so malformed inputs cannot overflow.
+    /// Version two replaces the review build's equal mean with the approved
+    /// primary/ancillary weighting. Cached headline-only readings carry this version.
+    public static let powerFormulaVersion = 2
+
+    /// 70% of the seven primary skills' mean plus 30% of the eight ancillary
+    /// skills' mean. Integer weights 8:3 give those shares without intermediate
+    /// rounding. Missing skills start at one; clamp before arithmetic.
     public static func powerLevel(levelsBySkill: [Skill: Int]) -> Int {
         let sum = Skill.allCases.reduce(0) {
-            $0 + min(LevelCurve.maximumLevel, max(LevelCurve.minimumLevel,
+            $0 + $1.powerGroup.levelWeight * min(LevelCurve.maximumLevel, max(LevelCurve.minimumLevel,
                 levelsBySkill[$1] ?? LevelCurve.minimumLevel))
         }
-        return (sum + Skill.allCases.count / 2) / Skill.allCases.count
+        let weight = Skill.allCases.reduce(0) { $0 + $1.powerGroup.levelWeight }
+        return (sum + weight / 2) / weight
     }
 
     /// Compatibility name for existing clients and receipt helpers. The public

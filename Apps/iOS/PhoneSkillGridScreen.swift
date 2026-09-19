@@ -12,9 +12,11 @@ struct PhoneSkillGridScreen: View {
     var body: some View {
         GeometryReader { proxy in
             let columnCount = dynamicType.isAccessibilitySize ? 2 : 3
-            let rowCount = max(1, (viewModel.snapshots.count + columnCount - 1) / columnCount)
-            let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 64,
-                (proxy.size.height - 72 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+            let rowCount = Skill.PowerGroup.allCases.reduce(0) {
+                $0 + ($1.skills.count + columnCount - 1) / columnCount
+            }
+            let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 88,
+                (proxy.size.height - 134 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
                     Button(action: showFitnessGuide) {
@@ -24,21 +26,38 @@ struct PhoneSkillGridScreen: View {
                     }.buttonStyle(.plain).fitnessAnchor("skills")
                         .accessibilityHint("Shows the levels needed for your next Power level")
                         .accessibilityIdentifier("phone.skills.fitness")
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
-                        ForEach(viewModel.snapshots) { snapshot in
-                            NavigationLink {
-                                PhoneSkillDetailScreen(
-                                    snapshot: snapshot, skillGridViewModel: viewModel,
-                                    settings: settings, xpFinalizationRevision: xpFinalizationRevision,
-                                    refreshSkills: refreshAction
-                                )
-                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-                            } label: {
-                                PhoneSkillTile(snapshot: snapshot, height: rowHeight)
+                    VStack(spacing: 14) {
+                        ForEach(Skill.PowerGroup.allCases, id: \.self) { group in
+                            VStack(spacing: 6) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(group.displayName.uppercased())
+                                        .font(IronroadStyle.gameFont(size: 16))
+                                    Spacer(minLength: 8)
+                                    Text("\(group.sharePercent)% OF POWER")
+                                        .font(IronroadStyle.gameFont(size: 12))
+                                }
+                                .foregroundStyle(IronroadStyle.header)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier("phone.skills.group.\(group.rawValue)")
+                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
+                                    ForEach(viewModel.snapshots.filter { $0.skill.powerGroup == group }) { snapshot in
+                                        NavigationLink {
+                                            PhoneSkillDetailScreen(
+                                                snapshot: snapshot, skillGridViewModel: viewModel,
+                                                settings: settings, xpFinalizationRevision: xpFinalizationRevision,
+                                                refreshSkills: refreshAction
+                                            )
+                                            .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                                        } label: {
+                                            PhoneSkillTile(snapshot: snapshot, height: rowHeight)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityHint("Opens \(snapshot.skill.displayName) training history")
+                                        .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
+                                    }
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityHint("Opens \(snapshot.skill.displayName) training history")
-                            .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
                         }
                     }
                     .accessibilityIdentifier("phone.skills.grid")

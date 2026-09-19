@@ -82,7 +82,7 @@ struct WatchComplicationReading: Codable, Equatable, Sendable {
 /// three small display facts; no app-write key, notification key or sleep data.
 struct WatchComplicationContext: Codable, Equatable, Sendable {
     var schemaVersion = 1
-    var powerFormulaVersion: Int? = 1
+    var powerFormulaVersion: Int? = HeadlineNumbers.powerFormulaVersion
     let generation: UUID
     let scope: String
     let serverURL: URL
@@ -110,7 +110,7 @@ struct WatchComplicationReader: Sendable {
         guard let context = load(), context.isValid else { return nil }
         // Energy is owned by iPhone's ledger. Never estimate restoration here.
         if metric == .energy { return context.readings[.energy] }
-        var fallback = metric == .fitness && context.powerFormulaVersion != 1 ? nil : context.readings[metric]
+        var fallback = metric == .fitness && context.powerFormulaVersion != HeadlineNumbers.powerFormulaVersion ? nil : context.readings[metric]
         if let record = try? cache.load(scope: context.scope),
            record.savedAt > (fallback?.updatedAt ?? .distantPast),
            let cached = try? WatchComplicationReading.stats(record.value, at: record.savedAt) {

@@ -26,7 +26,7 @@ struct WatchResourceIsland: View {
                   detail: state.map { "\(hp) / \($0.maximumHitPoints)" } ?? "Unavailable"),
             .init(id: "combat", title: "Power level", icon: "EquipmentWeapon",
                   value: skills.hasLoadedOnce ? String(skills.fitnessLevel) : "—",
-                  detail: "The rounded average of all fifteen skills"),
+                  detail: "70% primary skills and 30% ancillary skills"),
             .init(id: "energy", title: "Energy", icon: "RecoveryEnergyBoot",
                   value: energy.storeInstanceID == "uninitialised" ? "—" : String(energy.balance),
                   detail: "Latest Energy from iPhone"),

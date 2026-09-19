@@ -36,7 +36,7 @@ struct SQLitePerSkillNotificationTests {
             #expect(notice.notificationID == claim.collapseID)
             #expect(claim.presentation.title == "Congratulations!")
             #expect(claim.presentation.body == "Your \(notice.subject.displayName) level is now \(notice.finalLevel).")
-            #expect(notice.finalLevel == (notice.subject == .skill(.chest) ? 30 : notice.subject == .fitness ? 3 : 2))
+            #expect(notice.finalLevel == (notice.subject == .skill(.chest) ? 30 : notice.subject == .fitness ? 4 : 2))
             #expect(claim.presentation.iconToken == notice.subject.iconToken)
         }
         // The actual score boundary still refuses a second append, which the
@@ -156,7 +156,7 @@ struct SQLitePerSkillNotificationTests {
     func deterministicSkillOrder() async throws {
         let database = try IronroadDatabase.inMemory()
         try await register(database, platform: .ios)
-        // Chest 30 and back 17 lift the derived Fitness level from 1 to 2, so
+        // Chest 30 and back 17 lift the weighted Power level from 1 to 6, so
         // a third notice follows the two skills.
         try await NotificationPersistenceTestSupport.score(database: database, workoutID: "fanout", eventID: eventID,
             xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 30)), .back: Double(LevelCurve.xp(forLevel: 17))])
@@ -166,7 +166,7 @@ struct SQLitePerSkillNotificationTests {
         let claims = try await SQLiteProgressionNotificationOutbox(database: database)
             .claimDue(at: at, limit: 20, leaseTTL: 30)
         #expect(claims.map(\.levelUpNotification?.subject) == [.skill(.chest), .skill(.back), .fitness])
-        #expect(claims.map(\.levelUpNotification?.finalLevel) == [30, 17, 4])
+        #expect(claims.map(\.levelUpNotification?.finalLevel) == [30, 17, 6])
         #expect(claims.map(\.deliveryID) == ["z-first-chest", "m-second-back", "a-third-fitness"])
     }
 

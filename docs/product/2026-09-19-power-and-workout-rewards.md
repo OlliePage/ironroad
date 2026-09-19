@@ -2,11 +2,12 @@
 
 19 September 2026. Ollie rejected the oversized floating forge hammer, decimal
 XP, the receipt ledger wall, and Fitness 8 beside skills mostly in the twenties.
-He chose the rounded average of all fifteen skills: total 280 becomes Power 19.
+He approved a weighted Power level: 70% primary average plus 30% ancillary
+average. The supplied total-280 profile becomes Power 21.
 
 Power replaces the Fitness headline on phone, Watch, Wiki, complications and
-new notification copy. Each earned skill level contributes equally; missing
-skills count as one, inputs clamp to 1–99, and rounding is to nearest integer.
+new notification copy. Every earned skill level contributes at its group weight;
+missing skills count as one, inputs clamp to 1–99, and only the final result rounds.
 The existing guide finds the smallest sufficient gain with this same function.
 Low skills count once, without a special penalty. No XP, wallet, decay or
 combat balance changes. Combat v1 explicitly keeps its old weighted input.
@@ -43,34 +44,36 @@ readable. Preserve Close, Skip, Continue and View levels actions.
 Qualification and native captures are recorded in
 `design/reviews/2026-09-19-power-forge-feedback/README.md`.
 
-## Primary and ancillary Power proposal — pending Ollie’s decision
+## Approved primary and ancillary Power
 
 After approving the forge, Ollie requested a split between primary and ancillary
 skills so major strength skills contribute more to Power and future combat.
-This supersedes treating the equal-weight Power implementation as ready to ship;
-the forge and recap remain approved. No new formula has been accepted yet.
+Ollie approved the corrected split and 70/30 formula with “ok proceed”. This
+supersedes the earlier equal-weight draft; forge and recap approval stand.
 
 Ollie corrected the grouping: Core is ancillary; Endurance and Conditioning
 are primary. The revised primary skills are Chest, Back, Quads, Hamstrings,
 Glutes, Endurance and Conditioning (seven). Ancillary skills are Shoulders,
 Biceps, Triceps, Forearms, Calves, Core, Flexibility and Prayer (eight).
 
-Recommendation: round(0.70 × mean(primary levels) + 0.30 × mean(ancillary levels)).
+Approved formula: round(0.70 × mean(primary levels) + 0.30 × mean(ancillary levels)).
 Average within each group before applying its share. Each primary level therefore
 contributes 8/3 times an ancillary level (about 2.67×). Missing skills stay at one; clamp to
 1–99, then round only the final result. Equal levels still return that level.
 For the supplied workout, primary sums are 158 → 173 and ancillary sums are
 94 → 107, producing Power 19 → 21. Final averages are 24.7143 and 13.375;
-the final unrounded Power is 21.3125. 60/40 would give Power 20; 80/20 gives
-Power 22; 70/30 gives Power 21. Low Endurance and Conditioning now have more
-influence than in the earlier six-primary proposal.
+the final unrounded Power is 21.3125. Phone and Watch show Primary first, then
+Ancillary, with fixed order and 70%/30% labels. The guide searches this same formula
+for the smallest sufficient skill gains. Exercise categories and XP sources stay
+unchanged. Complication formula version 2 rejects headline-only equal-mean caches
+and recalculates from full skill caches where available.
 
-This is a proposed strength-and-cardio combat-role split. Primary strength
+Future combat direction: this is a strength-and-cardio role split. Primary strength
 skills could drive base damage/durability, with primary cardio driving stamina
 and sustain. Ancillary skills would provide specialised benefits. These are
 game roles, not a general ranking of training value. Do not also
 multiply all combat statistics by Power and count the same skills twice.
 The current combat formulas, XP and individual skill levels are unchanged.
 
-Implementation and PR publication are held at the active roadmap node while
-this formula is discussed. The branch still calculates the earlier equal mean.
+Implementation proceeds on `codex/power-forge-feedback`; tests and native captures
+qualify the weighted formula before the roadmap moves to branch.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Read-only advice derived from the same earned levels and formula as Fitness.
+/// Read-only advice derived from the same earned levels and formula as Power.
 /// Each route is independently sufficient, and is the smallest gain for that skill.
 public struct FitnessLevelGuide: Sendable, Equatable {
     public struct Route: Sendable, Equatable, Identifiable {
