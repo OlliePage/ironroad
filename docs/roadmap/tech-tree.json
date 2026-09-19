@@ -5747,16 +5747,18 @@
       "id": "sh-power-forge-feedback",
       "area": "shell",
       "title": "Power level and workout reward presentation",
-      "status": "active",
+      "status": "branch",
       "size": "L",
-      "summary": "September 19 feedback: approved contained three-strike forge, whole-number XP and skill reward cards; primary/ancillary Power weighting under discussion.",
-      "session": "codex/power-forge-feedback — Implement approved seven-primary/eight-ancillary groups and 70/30 Power alongside approved forge and recap",
+      "summary": "Approved seven-primary/eight-ancillary skill groups and 70/30 Power (sample 21), realistic three-strike forge, whole-number XP and skill reward cards; native, portable and Linux gates qualified.",
       "depends": [
         "sh-fitness-wiki-native",
         "nt-level-up-feedback"
       ],
-      "evidence": [],
-      "updated": "2026-09-19"
+      "evidence": [
+        "design/reviews/2026-09-19-power-forge-feedback/README.md"
+      ],
+      "updated": "2026-09-19",
+      "branch": "codex/power-forge-feedback"
     },
     {
       "id": "pl-device-update-selection",
