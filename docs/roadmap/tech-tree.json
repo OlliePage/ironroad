@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-15",
+    "asOf": "2026-09-17",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -941,7 +941,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -952,9 +952,9 @@
         "ironroad-app-spec.md#notifications",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "n1-digest",
-      "pauseReason": "Reviewed pure fold is preserved on n1-digest. Resume tasks 2–5: copy, reserved v32 migration, persistence and wiring, after the existing workout workstream."
+      "updated": "2026-09-16",
+      "branch": "Codex/weekly-decay-digest",
+      "session": "Codex/weekly-decay-digest — Resume preserved weekly digest; adapt to current projection, decay pauses, notification outbox and QA clock"
     },
     {
       "id": "nt-rollback",
@@ -3429,7 +3429,8 @@
         "pl-phone-feedback-release",
         "sh-inventory-notifications-release",
         "sh-watch-honeycomb-text-fit",
-        "sh-complication-art"
+        "sh-complication-art",
+        "sh-watch-inventory-parity"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3494,6 +3495,7 @@
         "pr-kinetics-conversion-contract",
         "pr-timed-holds",
         "pr-cardio-heart-rate-reserve",
+        "pr-decay-account-isolation",
         "pr-flexibility-xp"
       ],
       "evidence": [],
@@ -3604,7 +3606,8 @@
         "sh-watch-activity-trends",
         "sh-watch-next-unlock",
         "sh-watch-inventory-grid",
-        "sh-complication-skill-picker"
+        "sh-complication-skill-picker",
+        "sh-cardio-workout-details"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5711,6 +5714,35 @@
       "updated": "2026-09-13"
     },
     {
+      "id": "sh-watch-inventory-parity",
+      "area": "shell",
+      "title": "Watch inventory shape and drag parity",
+      "status": "merged",
+      "size": "M",
+      "summary": "Uniform Watch inventory slots and persistent move/swap gestures with companion arrangement synchronisation.",
+      "depends": [
+        "sh-inventory-notifications-release"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-16-watch-inventory-parity.md"
+      ],
+      "updated": "2026-09-16"
+    },
+    {
+      "id": "sh-cardio-workout-details",
+      "area": "shell",
+      "title": "Cardio workout details on phone and Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
+      "session": "Codex/cardio-workout-details — Restore descriptive cardio history and local Health details on phone and paired Watch",
+      "depends": [
+        "pr-cardio"
+      ],
+      "evidence": [],
+      "updated": "2026-09-16"
+    },
+    {
       "id": "pl-device-update-selection",
       "area": "platform",
       "title": "Device-specific updates and Watch provisioning",
@@ -5777,6 +5809,42 @@
       ],
       "updated": "2026-09-13",
       "releaseExemption": "Historical retirement of the obsolete owner deployment; current production readiness is tracked by go-server-current."
+    },
+    {
+      "id": "pl-project-regen-decay-prayer",
+      "area": "platform",
+      "title": "Regenerate the Xcode project for decay pause and prayer XP",
+      "status": "merged",
+      "size": "S",
+      "summary": "PR 105 merged nine Swift files without regenerating Ironroad.xcodeproj, so regenerate-project.sh --check failed and make update stopped before building.",
+      "depends": [
+        "pr-pause",
+        "pr-flex-prayer"
+      ],
+      "evidence": [
+        "Ironroad.xcodeproj/project.pbxproj",
+        "scripts/regenerate-project.sh"
+      ],
+      "updated": "2026-09-17",
+      "releaseExemption": "Build repair for already-merged work; the deliverables it unblocks (pr-pause, pr-flex-prayer) carry the release path."
+    },
+    {
+      "id": "pl-device-updater-watch-delivery",
+      "area": "platform",
+      "title": "Let the iPhone deliver the Watch app during updates",
+      "status": "merged",
+      "size": "S",
+      "summary": "The Mac-to-Watch developer tunnel drops often. A paired update installs the phone over USB, waits a bounded time for the phone to deliver the embedded Watch app, and installs directly only if the Watch is still behind.",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [
+        "docs/operations/app-updates.md",
+        "scripts/tests/test_update_apps.py",
+        "scripts/update_apps.py"
+      ],
+      "updated": "2026-09-17",
+      "releaseExemption": "Owner-only updater install route, not a distributed game capability."
     },
     {
       "id": "it-random-events",
@@ -5915,18 +5983,20 @@
       "updated": "2026-09-15"
     },
     {
-      "id": "pr-flexibility-xp",
+      "id": "pr-decay-account-isolation",
       "area": "progression",
-      "title": "Flexibility XP",
-      "status": "blocked",
+      "title": "Account-scoped legacy XP decay",
+      "status": "branch",
       "size": "S",
-      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve, at a per-minute rate that has never been set; Core carries a placeholder of 25 a minute that the calibration record calls not a selected product rate. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105. Proposal on the table: 68 a minute, half of Prayer's, on the same 60 full / 30 half / nothing beyond 90 curve.",
+      "summary": "Prevent another account’s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
       "depends": [
-        "pr-derived-awards"
+        "pr-decay"
       ],
-      "evidence": [],
-      "updated": "2026-09-15",
-      "blocker": "Ollie to set Flexibility's rate per minute (proposal: 68, half of Prayer's, on the prayer curve); decision 29 left it open"
+      "evidence": [
+        "docs/operations/2026-09-16-decay-account-isolation.md"
+      ],
+      "updated": "2026-09-16",
+      "branch": "Codex/decay-account-isolation"
     },
     {
       "id": "qa-pr49-record-preservation",
@@ -5943,6 +6013,20 @@
         "https://github.com/OlliePage/ironroad/pull/103"
       ],
       "updated": "2026-09-15"
+    },
+    {
+      "id": "pr-flexibility-xp",
+      "area": "progression",
+      "title": "Flexibility XP",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve, at a per-minute rate that has never been set; Core carries a placeholder of 25 a minute that the calibration record calls not a selected product rate. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105. Proposal on the table: 68 a minute, half of Prayer's, on the same 60 full / 30 half / nothing beyond 90 curve.",
+      "depends": [
+        "pr-derived-awards"
+      ],
+      "evidence": [],
+      "updated": "2026-09-15",
+      "blocker": "Ollie to set Flexibility's rate per minute (proposal: 68, half of Prayer's, on the prayer curve); decision 29 left it open"
     }
   ],
   "branches": [

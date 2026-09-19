@@ -8,6 +8,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var isUpdating = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var lastSuccessfulReadStartedAt: Date?
 
     private let settings: ConnectionSettings?
     private var generation = 0
@@ -65,11 +66,13 @@ final class PhoneEquipmentViewModel: ObservableObject {
 
         generation &+= 1
         let currentGeneration = generation
+        let requestStartedAt = Date()
         if loadedConfigurationVersion != configurationVersion {
             state = .empty
             hasLoadedOnce = false
             errorMessage = nil
             loadedConfigurationVersion = configurationVersion
+            lastSuccessfulReadStartedAt = nil
         }
         guard let configuration = settings.configuration else {
             state = .empty
@@ -97,6 +100,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
                   )
             else { return }
             state = payload
+            lastSuccessfulReadStartedAt = requestStartedAt
             hasLoadedOnce = true
             errorMessage = nil
         } catch {
@@ -136,6 +140,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
 
         generation &+= 1
         let currentGeneration = generation
+        let requestStartedAt = Date()
         isLoading = false
         isUpdating = true
         activeMutationConfigurationVersion = configurationVersion
@@ -168,6 +173,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
                   )
             else { return }
             state = payload
+            lastSuccessfulReadStartedAt = requestStartedAt
             hasLoadedOnce = true
             errorMessage = nil
         } catch {

@@ -75,3 +75,12 @@ The sword in the resource island currently reads the server's `combatLevel`
 field, which is the product's weighted **Fitness level**. Its existing tap action
 opens Home; there is no separate detail destination. The follow-up explains
 that behavior without introducing another screen or changing its action.
+
+## September 16 Watch arrangement parity
+
+The Watch's earlier read-only arrangement restriction is superseded by
+[Watch inventory shape and arrangement](../operations/2026-09-16-watch-inventory-parity.md).
+Slots share one outer frame at each text size. Watch supports direct move/swap
+and a scroll-then-place alternative, with scoped two-way layout delivery when
+both companions are updated. Native runtime and physical acceptance remain
+separate from the portable tests and compile checks recorded there.

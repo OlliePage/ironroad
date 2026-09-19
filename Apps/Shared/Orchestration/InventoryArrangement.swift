@@ -26,6 +26,20 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
         }
     }
 
+    /// Partial readers may discover items, but cannot establish absence for
+    /// companion-only items or a newer read on the other device.
+    mutating func includeMissing(availableIDs: [String]) {
+        reconcile(availableIDs: slots.compactMap { $0 } + availableIDs)
+    }
+
+    /// Hide facts known by a partial reader without changing canonical order
+    /// or freeing those positions for newly discovered identities.
+    func projected(hidingIDs: Set<String>) -> Self {
+        var projection = self
+        projection.slots = slots.map { $0.flatMap { hidingIDs.contains($0) ? nil : $0 } }
+        return projection
+    }
+
     @discardableResult
     mutating func move(_ id: String, to destination: Int) -> Bool {
         guard isValid, slots.indices.contains(destination),
@@ -83,9 +97,62 @@ enum InventoryQuantity {
     }
 }
 
-/// Phone owns the monotonic layout revision; Watch never sends a competing arrangement.
+/// Both devices advance a logical revision. Concurrent edits use a fixed
+/// writer ordering, so delivery order never changes the eventual result.
 struct InventoryArrangementTransfer: Codable, Equatable, Sendable {
+    enum Writer: String, Codable, Sendable { case phone, watch }
     var revision: Int64 = 0
     var arrangement = InventoryArrangement()
+    var writer: Writer = .phone
     var isValid: Bool { revision >= 0 && revision < Int64.max && arrangement.isValid }
+
+    init(revision: Int64 = 0, arrangement: InventoryArrangement = .init(), writer: Writer = .phone) {
+        self.revision = revision
+        self.arrangement = arrangement
+        self.writer = writer
+    }
+
+    private enum CodingKeys: String, CodingKey { case revision, arrangement, writer }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        revision = try values.decode(Int64.self, forKey: .revision)
+        arrangement = try values.decode(InventoryArrangement.self, forKey: .arrangement)
+        writer = try values.decodeIfPresent(Writer.self, forKey: .writer) ?? .phone
+    }
+
+    func isNewer(than other: Self) -> Bool {
+        guard isValid else { return false }
+        return revision > other.revision
+            || (revision == other.revision && writer == .phone && other.writer == .watch)
+    }
+}
+
+/// A Watch may change presentation order only in its currently paired account
+/// and connection epoch. No credentials or equipment mutations are representable.
+struct InventoryArrangementWatchTransfer: Codable, Equatable, Sendable {
+    let scope: String
+    let companionGeneration: Int64
+    let inventory: InventoryArrangementTransfer
+
+    var isValid: Bool {
+        !scope.isEmpty && scope.utf8.count <= 256 && companionGeneration >= 0
+            && inventory.isValid && inventory.writer == .watch
+    }
+
+    func matches(scope: String, companionGeneration: Int64) -> Bool {
+        isValid && self.scope == scope && self.companionGeneration == companionGeneration
+    }
+}
+
+/// A read already in flight when a companion layout arrived cannot establish
+/// that one of its identities has disappeared. Dates are local read barriers,
+/// never cross-device revision ordering.
+enum InventoryReadFreshness {
+    static func canReconcile(companionAcceptedAt: Date?, equipmentReadStartedAt: Date?,
+                             skillsReadStartedAt: Date?) -> Bool {
+        guard let barrier = companionAcceptedAt else { return true }
+        guard let equipment = equipmentReadStartedAt, let skills = skillsReadStartedAt else { return false }
+        return equipment > barrier && skills > barrier
+    }
 }
