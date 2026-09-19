@@ -1,0 +1,145 @@
+# Qualifying the uncompiled merge on a Swift machine — 19 September 2026
+
+Roadmap node `qa-pr105-qualification`. Covers the decay pause (`pr-pause`) and
+Prayer XP from mindful minutes (`pr-flex-prayer`), both merged to master in
+[PR #105](https://github.com/OlliePage/ironroad/pull/105) on 15 September.
+
+## Why this exists
+
+The remote session that wrote both features has no Swift toolchain. Every line
+was written by mirroring a named neighbouring file, then reviewed by reading;
+none of it has ever been compiled, and none of the tests has ever been run.
+That is recorded honestly in PR #105 and in both design specs. Ollie has Swift
+locally, so the compile-and-report loop runs there and the fixes come back
+here.
+
+Until the runs below pass, treat the two features as written rather than
+working, and do not deploy or install them.
+
+## What to run, in order
+
+Everything is on master; nothing is waiting on a branch.
+
+```sh
+git checkout master && git pull
+./scripts/test.sh 2>&1 | tee /tmp/ironroad-pr105-swift.log
+```
+
+That is the gate for Core, persistence and the server. It is a thin
+passthrough to `swift test` when full Xcode is installed. Expect the first run
+to fail to **compile** rather than to fail assertions; compile errors stop the
+whole suite, so fix-and-rerun is one error class at a time.
+
+Once it is green:
+
+```sh
+scripts/regenerate-project.sh --check
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+  -configuration Release -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+and then the native iPhone tests on a real simulator destination, which is
+what actually exercises `PrayerAwardStore`, `PhoneDecayPauseStore` and the two
+new Settings pages.
+
+## What is most likely to break, in the order I would bet on it
+
+Each entry names the file, what I expect the compiler to say, and the fix I
+would apply. Send back the real message; do not take these as diagnoses.
+
+1. **`Apps/iOS/PrayerAwardStore.swift`, the default `readSleepIntervals`
+   closure.** `SleepIntervalReader` is declared `@Sendable`, and the default
+   closure reads `HealthKitSleepClient.isRecoveryEnabledInPreferences` and
+   `HealthKitSleepClient.shared`. That class is `@MainActor`, so its static
+   members are main-actor isolated and a non-isolated `@Sendable` closure
+   cannot touch them synchronously. Under Swift 6 strict concurrency I expect
+   *"main actor-isolated static property … can not be referenced from a
+   Sendable closure"*. Fix: declare the typealias `@MainActor` rather than
+   `@Sendable` (the store is already `@MainActor`, and its test double is
+   constructed on the main actor), or wrap the two reads in `await
+   MainActor.run { … }`.
+
+2. **HealthKit call shapes in `Apps/iOS/HealthKitMindfulClient.swift` and the
+   new `asleepIntervals(overlapping:)` in `HealthKitSleepClient.swift`.**
+   Written by copying the sleep client's anchored-query and observer-query
+   shapes, with `HKCategoryTypeIdentifier.mindfulSession` substituted. Neither
+   the identifier nor `HKSampleQuery`'s initialiser labels have been checked
+   against the SDK here. Fix is mechanical once the compiler names it.
+
+3. **Mindful-session read permission.** `Ironroad.entitlements` carries an
+   empty, type-unrestricted HealthKit access array and no
+   `NSHealthShareUsageDescription` literal appears in `Info.plist`, so the
+   authorisation request for `mindfulSession` may fail at runtime rather than
+   at build time. Symptom: the Settings toggle refuses to switch on with
+   "Apple Health mindful minutes couldn't be enabled." Check the Info.plist
+   build settings before assuming the code is wrong.
+
+4. **`Sources/IronroadCore/Projection.swift`, `Accumulator.decayPauses`.** A
+   public computed property forwarding to the file-private `Fold`. Legal as
+   written, but it is the one place the pause reaches the path every account
+   with real workout history decays along, so if it misbehaves the pause looks
+   inert on your account while
+   `ProjectionTests.decayPauseShiftsTheProjectedRows` still passes. Worth
+   reading the failure carefully rather than deleting the test.
+
+5. **`Apps/Shared/DecayPauseClient.swift`, optional fields on the wire.**
+   `DecayPauseStatePayload` uses synthesised `Codable`, so a nil `active`
+   encodes as an omitted key or as `null` depending on the encoder.
+   `BodyMassClient` hand-writes `encode(to:)` precisely to force `null`, and
+   its client checks an exact key set; the pause client deliberately does not,
+   so it should tolerate either. If a route test fails on decoding, this is
+   why.
+
+6. **`Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`.** Pins the
+   migration list; `v40-decay-pause` was appended. If another branch has since
+   taken v40, this fails loudly and the migration must be renumbered, never
+   reused.
+
+7. **SwiftUI type-checking in `SettingsPrayerSection.swift` and
+   `SettingsDecayPauseSection.swift`.** Both are plain `Section` bodies copied
+   from `SettingsCardioSection`, but "unable to type-check this expression in
+   reasonable time" is the classic first failure in a new SwiftUI view. Fix by
+   splitting the body into smaller computed views.
+
+## What I have already checked, statically
+
+These are the symbols the new code leans on; each was confirmed to exist with
+the spelling used, so they are unlikely to be the first failure:
+`ScoringVersion.supported(id:)`, `DerivedAwardReceiptPayload`'s field list,
+`SkillsAPIError`'s cases, `RecoveryEnergyScopeIdentity.make(baseURL:readKey:)`,
+`RecoveryEnergyPersistence.scopeToken`, `ConnectionSettings.configuration`,
+`.writeConfiguration`, `.cacheBaseURL`, `ReadSnapshotCache.init(kind:rootURL:validate:)`,
+`ReadRequestIdentity.current(_:version:)`, `WorkoutOutcomeHTTPTransport`, and
+`IronroadStyle`'s `progress`, `cream`, `muted`, `well`, `decayText` and
+`gameFont(size:)`.
+
+Also checked and **not** a problem, despite an earlier claim of mine to the
+contrary: `SkillDecay.Rules.default` carries prayer at a 14-day grace and a
+56-day half-life, which looks like it contradicts decision 30. It does not.
+Those defaults are version 1's shipped constants; `ScoringVersion.v2`
+overrides prayer and flexibility with decision 30's 7-day grace, 21-day
+half-life and 30-level floor, and v3, v4 and v5 all inherit that. Decision 30
+is correctly implemented.
+
+## What to send back
+
+The failing output is enough; there is no need to diagnose it. Useful, in
+order: the first compile error with its file and line, whether the suite then
+reaches the assertions, and any test that fails on a number rather than on
+syntax. A failure on a number matters more than a failure on syntax, because
+it means a spec decision was implemented wrongly rather than typed wrongly.
+
+## After it is green
+
+Both nodes move from `merged` to `live` only after deployment and a real
+session, in this order, because the server refuses an award stamped with a
+scoring version it does not know:
+
+```sh
+fly deploy        # server carries v5 first
+make update-phone # then the phone submits under v5
+```
+
+Then a real mindful session should appear as a Prayer award, and the Settings
+toggle under Atrophy should report 28 days of pause allowance left for 2026.

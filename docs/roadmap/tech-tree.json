@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-17",
+    "asOf": "2026-09-19",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -6013,6 +6013,21 @@
         "https://github.com/OlliePage/ironroad/pull/103"
       ],
       "updated": "2026-09-15"
+    },
+    {
+      "id": "qa-pr105-qualification",
+      "area": "quality",
+      "title": "Qualify the uncompiled decay-pause and Prayer merge",
+      "status": "active",
+      "size": "S",
+      "summary": "PR #105 merged decay pause and Prayer XP to master without ever being compiled: this repository's environment has no Swift toolchain, so both features were written against the specs by mirroring neighbouring code and reviewed by reading. Ollie has Swift locally. This node carries the runbook he runs, the ranked list of what is most likely to fail first, and the fixes that come back from it, until the shared suite and the native iPhone tests pass on the merged source.",
+      "session": "claude/vibrant-wright-vjn826 — Write the local compile-and-qualify runbook for the uncompiled PR105 merge, then fix what the Mac reports",
+      "depends": [
+        "pr-pause",
+        "pr-flex-prayer"
+      ],
+      "evidence": [],
+      "updated": "2026-09-19"
     },
     {
       "id": "pr-flexibility-xp",
