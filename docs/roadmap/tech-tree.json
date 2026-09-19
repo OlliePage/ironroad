@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-17",
+    "asOf": "2026-09-19",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -3695,7 +3695,8 @@
         "go-companions",
         "go-living-world",
         "go-friends",
-        "qa-release-rehearsal"
+        "qa-release-rehearsal",
+        "sh-power-forge-feedback"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -5741,6 +5742,21 @@
       ],
       "evidence": [],
       "updated": "2026-09-16"
+    },
+    {
+      "id": "sh-power-forge-feedback",
+      "area": "shell",
+      "title": "Power level and workout reward presentation",
+      "status": "active",
+      "size": "L",
+      "summary": "September 19 feedback: contained forge animation, whole-number XP, skill level reward cards, and Power level derived evenly from all 15 skills.",
+      "session": "codex/power-forge-feedback — Rework forge and workout level rewards; replace Fitness headline with balanced Power level",
+      "depends": [
+        "sh-fitness-wiki-native",
+        "nt-level-up-feedback"
+      ],
+      "evidence": [],
+      "updated": "2026-09-19"
     },
     {
       "id": "pl-device-update-selection",
