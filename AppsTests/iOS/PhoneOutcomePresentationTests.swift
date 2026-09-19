@@ -7,7 +7,7 @@ import XCTest
 
 @MainActor
 final class PhoneOutcomePresentationTests: XCTestCase {
-    func testGroupedPowerSkillsReview() async throws {
+    func testOriginalPowerSkillsReview() async throws {
         let outcome = try powerRewardReviewFixture()
         let rows = try XCTUnwrap(outcome.progression).skills
         let payload = SkillsPayload(skills: rows.map { row in
@@ -36,12 +36,13 @@ final class PhoneOutcomePresentationTests: XCTestCase {
             }.environment(\.dynamicTypeSize, size))
             defer { host.close() }
             try await settle()
-            let top = try host.renderedText(test: self, name: "grouped-skills-\(name)-top")
-            XCTAssertTrue(top.contains("primary") && top.contains("power"), top)
+            let top = try host.renderedText(test: self, name: "original-skills-\(name)-top")
+            XCTAssertTrue(top.contains("power") && top.contains("chest"), top)
+            XCTAssertFalse(top.contains("primary") || top.contains("ancillary") || top.contains("70%") || top.contains("30%"), top)
             let scroll = try XCTUnwrap(scrollView(host.window))
             scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
             try await settle()
-            let bottom = try host.renderedText(test: self, name: "grouped-skills-\(name)-bottom")
+            let bottom = try host.renderedText(test: self, name: "original-skills-\(name)-bottom")
             XCTAssertTrue(bottom.contains("prayer") && bottom.contains("280"), bottom)
         }
     }

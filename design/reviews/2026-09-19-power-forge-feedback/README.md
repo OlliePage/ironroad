@@ -10,10 +10,9 @@ performance qualification.
 
 Open `index.html` through a local server. The gallery includes native captures
 for Ready, XP gathering, hammer wind-up/contact, minted coins, skill reward cards,
-whole-number XP and grouped Skills with accessibility text. Skills captures use
+whole-number XP and the original Skills grid with Power 21. Skills captures use
 the shipping component in an isolated native review host; the other screens use
-the shipping receipt flow. The Watch capture uses its separate existing DEBUG
-fixture (total 151), not the phone workout fixture. `forge-three-strikes.mp4` records the real SwiftUI
+the shipping receipt flow. `forge-three-strikes.mp4` records the real SwiftUI
 forge using its isolated DEBUG motion proof. The close-up video crops that same
 recording. The proof advances its review clock; the shipping flow holds each
 stage for the player's Forge / Collect / View rewards action. XCUITest verifies
@@ -26,10 +25,11 @@ those held stages and navigation.
   Biceps, Triceps, Forearms, Calves, Core, Flexibility, Prayer. Missing skills
   count as one; inputs clamp to 1–99; round once. The supplied total-280 profile
   becomes Power 21. The workout's recorded levels produce Power 19 → 21.
-- Phone and Watch show both groups in fixed order with 70%/30% labels. The phone
-  keeps Power and Total level visible while the groups scroll. Accessibility text
-  uses a single column; native navigation checks verify the last skills remain
-  reachable and background refresh does not shift the grid.
+- The Skills tabs keep their original layout, tile sizes, fixed order and scroll
+  behaviour on phone and Watch. Ollie explicitly rejected the visible regrouping
+  before merge: no Primary/Ancillary headings or contribution percentages appear
+  there. The phone headline and its accessibility hint say Power. Weighting remains
+  in the shared calculation and its Wiki explanation.
 - Combat HP keeps its previous weighted input. There is no combat rebalance,
   rescoring, XP rounding in storage, wallet or decay change. The group roles for
   future combat are recorded in the product amendment.
@@ -71,9 +71,9 @@ Swift scratch directory is this worktree's `.build` (laptop exception).
   accessibility layout, refresh geometry and navigation checks also passed
   (2 XCTest plus 1 UI test in `weighted-layout.xcresult`).
 - Weighted Watch integration: **96 tests / 10 suites passed**
-  (`weighted-watch.xcresult` and final `weighted-watch-layout.xcresult`).
-  Both simulator Release builds passed; the last Watch tile sizing adjustment
-  is rebuilt in `logs/weighted-watch-release-final.log`.
+  (`weighted-watch.xcresult` and `weighted-watch-layout.xcresult`).
+  Both simulator Release builds passed before the requested Skills presentation
+  revert. Final restored-layout results are recorded below.
 - `python3 tools/art/validate_art.py` and `git diff --check` pass.
 - The initial full Watch run exposed two existing inventory sync failures: a new
   bag was ignored when its energy snapshot was unchanged. Inventory can now
@@ -105,3 +105,18 @@ frames use `--ironroad-forge-time` at 0, 4.4, 5.75, 6.18, 6.8, 8.0, 8.54, 9.8 an
 Server deployment is needed for future weighted Power notifications. Updated
 clients derive Power from existing skill snapshots. No production rollout or
 physical-device installation is included in this review.
+
+## Original Skills restoration before merge
+
+Ollie clarified that the visible Skills redesign was not approved. Both grid
+implementations were restored from master; their only remaining differences are
+the existing Fitness → Power copy changes. The compact guide's category-share
+caption was removed too. The weighted formula, forge and workout recap remain.
+The gallery's grouped captures were removed and replaced with the original grid.
+
+The conflict with master was restricted to generated roadmap pages. The merged
+graph preserves the independent `qa-pr105-qualification` claim, and both pages
+were regenerated. All 29 roadmap tests pass with the required local scratch path;
+the portable Swift suite also passes after the merge (2,335 tests across the
+separate test executables in this invocation; `logs/pr110-merge-core.log`). Final affected native and
+Release runs use `restored-skills-*` result bundles/logs in the same scratch root.

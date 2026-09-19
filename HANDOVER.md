@@ -12,8 +12,9 @@ headline: seven primary skills (Chest, Back, Quads, Hamstrings, Glutes, Enduranc
 Conditioning) and eight ancillary (Shoulders, Biceps, Triceps, Forearms, Calves,
 Core, Flexibility, Prayer). Average within each group, combine, then round once.
 His total-280 profile is Power 21; the workout shows 19 → 21. This replaces the
-initial equal-mean draft. Phone and Watch Skills display those fixed sections;
-the next-level guide, recap, complications and future notices use the same maths.
+initial equal-mean draft. Phone and Watch Skills retain their original ungrouped layout and tile order;
+Ollie explicitly rejected visible Primary/Ancillary sections. The next-level guide,
+recap, complications and future notices use the weighted maths.
 `codex/power-forge-feedback` also implements whole-number receipt XP, skill reward
 cards with optional recorded details, and the approved three-strike forge: XP
 forms a realistic molten lump, then the hammer forms a puck, blank and stamped

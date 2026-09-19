@@ -62,8 +62,10 @@ contributes 8/3 times an ancillary level (about 2.67×). Missing skills stay at 
 1–99, then round only the final result. Equal levels still return that level.
 For the supplied workout, primary sums are 158 → 173 and ancillary sums are
 94 → 107, producing Power 19 → 21. Final averages are 24.7143 and 13.375;
-the final unrounded Power is 21.3125. Phone and Watch show Primary first, then
-Ancillary, with fixed order and 70%/30% labels. The guide searches this same formula
+the final unrounded Power is 21.3125. Ollie explicitly rejected redesigning the
+Skills tab: phone and Watch retain the original ungrouped grid, original order
+and layout, with no Primary/Ancillary headings or contribution labels. The
+Fitness headline is renamed Power. The guide searches this same formula
 for the smallest sufficient skill gains. Exercise categories and XP sources stay
 unchanged. Complication formula version 2 rejects headline-only equal-mean caches
 and recalculates from full skill caches where available.

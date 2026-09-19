@@ -13,8 +13,8 @@ import Foundation
 /// - Maximum total level is 1,485, not the 1,386 the spec quotes.
 /// - Power combines primary and ancillary group averages at 70/30.
 ///
-/// Declaration order stays canonical for wire data and receipts. The skill
-/// grids group this fixed order by Power role; they never sort by level.
+/// Declaration order stays canonical for skill grids, wire data and receipts.
+/// Power roles affect the calculation, not the grid layout or tile order.
 public enum Skill: String, CaseIterable, Sendable, Codable, Hashable {
     // Lifting (11)
     case chest

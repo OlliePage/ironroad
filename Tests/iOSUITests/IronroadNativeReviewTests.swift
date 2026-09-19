@@ -55,18 +55,11 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(app.buttons["phone.skills.chest"].waitForExistence(timeout: 5))
         XCTAssertFalse(element("phone.resources.island").exists)
         XCTAssertFalse(element("phone.fitness.guide").exists)
-        capture("04-skills-primary")
-        for _ in 0..<2 where !app.buttons["phone.skills.prayer"].isHittable {
-            element("phone.skills.screen").swipeUp()
-        }
         XCTAssertTrue(app.buttons["phone.skills.prayer"].isHittable)
         let total = element("phone.skills.total-level")
         XCTAssertTrue(total.isHittable)
         XCTAssertEqual(total.frame.midX, element("phone.skills.grid").frame.midX, accuracy: 3)
         capture("04-skills")
-        for _ in 0..<2 where !app.buttons["phone.skills.fitness"].isHittable {
-            element("phone.skills.screen").swipeDown()
-        }
         app.buttons["phone.skills.fitness"].tap()
         XCTAssertTrue(element("phone.fitness.guide").waitForExistence(timeout: 5))
         XCTAssertLessThan(element("phone.fitness.guide").frame.height, app.frame.height * 0.4)
@@ -155,17 +148,10 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(identifier: "phone.panel.back").count, 1)
         capture("compact-07-body-weight")
         open("skills", screen: "phone.skills.screen")
-        capture("04-skills-primary")
-        for _ in 0..<2 where !app.buttons["phone.skills.prayer"].isHittable {
-            element("phone.skills.screen").swipeUp()
-        }
         XCTAssertTrue(app.buttons["phone.skills.prayer"].isHittable)
         XCTAssertTrue(element("phone.skills.total-level").isHittable)
         XCTAssertFalse(element("phone.resources.island").exists)
         capture("compact-01-skills")
-        for _ in 0..<2 where !app.buttons["phone.skills.fitness"].isHittable {
-            element("phone.skills.screen").swipeDown()
-        }
         app.buttons["phone.skills.fitness"].tap()
         let guide = element("phone.fitness.guide")
         XCTAssertTrue(guide.waitForExistence(timeout: 5))
