@@ -88,7 +88,9 @@ struct InventoryConnectionTests {
             inventory: .init(revision: 99, arrangement: bag, writer: .watch))))
         settings.readKey = "account-a"
         #expect(settings.inventoryArrangement == moved)
-        #expect(try #require(WatchConnectionTransfer.parse(try #require(settings.savedWatchApplicationContext))).inventory == newer.inventory)
+        let savedContext = try #require(settings.savedWatchApplicationContext)
+        let savedTransfer = try #require(WatchConnectionTransfer.parse(savedContext))
+        #expect(savedTransfer.inventory == newer.inventory)
         let restored = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
             loadsStoredValues: false, bundledCredentials: { _ in nil })
         restored.serverURLString = settings.serverURLString
@@ -118,8 +120,9 @@ struct InventoryConnectionTests {
         let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
             loadsStoredValues: false, bundledCredentials: { _ in nil }, phoneProfileWriter: { _ in 0 })
         #expect(settings.save(serverURLString: "https://inventory-fixture.test", readKey: "account-a"))
-        let generation = try #require(WatchConnectionTransfer.parse(try #require(settings.savedWatchApplicationContext)))
-            .configuration.connectivityGeneration
+        let savedContext = try #require(settings.savedWatchApplicationContext)
+        let transfer = try #require(WatchConnectionTransfer.parse(savedContext))
+        let generation = transfer.configuration.connectivityGeneration
         var bag = InventoryArrangement()
         bag.reconcile(availableIDs: ["kinetics"])
         settings.saveInventoryArrangement(bag)

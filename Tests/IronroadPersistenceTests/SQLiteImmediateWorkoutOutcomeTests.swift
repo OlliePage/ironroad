@@ -117,9 +117,11 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let snapshot = try await scoreSnapshot(database: database)
         for table in ["workout_log", "recovery_energy_xp_outcome", "muscle_memory_event",
                       "equipment_drop", "skill_pet", "session_drop", "clue_scroll",
-                      "rolling_best", "event_receipt", "workout_level_up_notice", "level_up_push_delivery", "kinetics_forge"] {
+                      "rolling_best", "event_receipt", "kinetics_forge"] {
             #expect(snapshot[table]?.count == 1, "Missing successful retry write in \(table)")
         }
+        #expect(snapshot["workout_level_up_notice"]?.count == 2)
+        #expect(snapshot["level_up_push_delivery"]?.count == 2)
         #expect(snapshot["push_delivery"]?.count == 0)
         await #expect(throws: DuplicateXPAppend.self) {
             try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
@@ -236,12 +238,12 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let store = SQLiteWorkoutScoreStore(database: database,
             workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
             deliveryCreationEnabled: true)
-        // Chest alone to level 60 lifts the derived Fitness level from 1 to 2.
+        // Chest alone to level 60 lifts weighted Power from 1 to 7.
         try await score(database: database, id: "fitness",
             xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 60))], store: store)
         let result = try #require(try await outcome(database: database, id: "fitness"))
         #expect(result.progression != nil, "Fitness needs the complete schema-2 snapshot")
-        #expect(result.progression?.fitnessLevelChange == WorkoutOutcomeFitnessLevelChange(before: 1, after: 2))
+        #expect(result.progression?.fitnessLevelChange == WorkoutOutcomeFitnessLevelChange(before: 1, after: 7))
         #expect(try LevelUpNotificationContent.notices(for: result).map(\.subject) == [.skill(.chest), .fitness])
         let snapshot = try await scoreSnapshot(database: database)
         #expect(snapshot["workout_level_up_notice"]?.count == 2)
@@ -255,8 +257,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(fitness.presentation.iconToken == .fitness)
         #expect(fitness.presentation.category == .levelUp)
         #expect(fitness.presentation.title == "Congratulations!")
-        #expect(fitness.presentation.body == "Your Fitness level is now 2.")
-        #expect(fitness.levelUpNotification?.finalLevel == 2)
+        #expect(fitness.presentation.body == "Your Power level is now 7.")
+        #expect(fitness.levelUpNotification?.finalLevel == 7)
     }
 
     @Test("Forged Kinetics no longer reinstate the level-count aggregate push beside the skill notices")
@@ -274,13 +276,13 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         // The stored receipt keeps its frozen aggregate copy for the app.
         #expect(result.presentation.body.hasSuffix("Forged 2 Kinetics."))
         let snapshot = try await scoreSnapshot(database: database)
-        #expect(snapshot["workout_level_up_notice"]?.count == 1)
-        #expect(snapshot["level_up_push_delivery"]?.count == 1)
+        #expect(snapshot["workout_level_up_notice"]?.count == 2)
+        #expect(snapshot["level_up_push_delivery"]?.count == 2)
         #expect(snapshot["push_delivery"]?.count == 0,
                 "A level count beside the congratulations is noise (Ollie, 14 September)")
         let claims = try await SQLiteProgressionNotificationOutbox(database: database)
             .claimDue(at: now, limit: 20, leaseTTL: 30)
-        #expect(claims.count == 1)
+        #expect(claims.count == 2)
         #expect(claims.first?.presentation.title == "Congratulations!")
     }
 

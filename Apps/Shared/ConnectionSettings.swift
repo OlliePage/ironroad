@@ -207,6 +207,22 @@ final class WatchConnectionOwnershipModel {
         return adoptPhone(transfer.configuration, snapshot: transfer.snapshot)
     }
 
+    /// Inventory has its own revision. An unchanged energy snapshot may carry
+    /// a new bag, but only in the committed scope with no newer adoption pending.
+    func canApplyInventory(from transfer: WatchConnectionTransfer) -> Bool {
+        guard allowsAutomaticUpdates, hasPersistedProfile,
+              profile.connectionSource == .iPhone,
+              transfer.inventory?.isValid == true,
+              transfer.configuration.isUsable,
+              transfer.configuration == profile.iPhoneConfiguration,
+              transfer.snapshot == snapshot else { return false }
+        if let latestObserved {
+            return latestObserved.configuration == transfer.configuration
+                && latestObserved.snapshot == transfer.snapshot
+        }
+        return true
+    }
+
     /// Called at launch and every activation/retry, without an ownership opt-in.
     /// A legacy alternate profile has no scoped phone snapshot, so it starts
     /// neutral until the next complete transfer arrives.
@@ -1255,7 +1271,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
         @discardableResult
         func applyTransferredContext(_ transfer: WatchConnectionTransfer, freshDelivery: Bool = false) -> Bool {
             let saved = changeWatchConnection { $0.receive(transfer) }
-            if saved {
+            let accepted = saved || watchConnectionOwnership?.canApplyInventory(from: transfer) == true
+            if accepted {
                 if let inventory = transfer.inventory,
                    inventory.isValid,
                    transfer.configuration == watchConnectionOwnership?.profile.iPhoneConfiguration,
@@ -1267,7 +1284,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             }
             if freshDelivery { recordSuccessfulPhoneSync(transfer) }
             retryPhoneSyncIfNeeded()
-            return saved
+            return accepted
         }
 
         private func recordSuccessfulPhoneSync(_ transfer: WatchConnectionTransfer) {

@@ -173,7 +173,7 @@ final class SkillGridViewModel: ObservableObject {
         }
         let levels = Dictionary(uniqueKeysWithValues: states.map { ($0.skill, $0.level) })
         totalLevel = HeadlineNumbers.totalLevel(levelsBySkill: levels)
-        fitnessLevel = HeadlineNumbers.fitnessLevel(levelsBySkill: levels)
+        fitnessLevel = HeadlineNumbers.powerLevel(levelsBySkill: levels)
         hasLoadedOnce = marksLoaded
     }
 
@@ -215,7 +215,7 @@ final class SkillGridViewModel: ObservableObject {
         return (
             snapshots,
             HeadlineNumbers.totalLevel(levelsBySkill: levels),
-            HeadlineNumbers.fitnessLevel(levelsBySkill: levels)
+            HeadlineNumbers.powerLevel(levelsBySkill: levels)
         )
     }()
 }

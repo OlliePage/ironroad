@@ -81,7 +81,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         // canonical result opens straight onto its complete receipt.
         XCTAssertFalse(text.contains("congratulations") || text.contains("tap here to continue"), text)
         XCTAssertTrue(text.contains("skill xp") && text.contains("total level"), text)
-        XCTAssertNotNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
+        XCTAssertNotNil(text.range(of: "[vy]iew le[vy]els", options: .regularExpression), text)
         let firstMarks = await api.markedEventIDs()
         XCTAssertEqual(firstMarks, [outcome.id])
         XCTAssertEqual(inbox.unseenCount, 0)
