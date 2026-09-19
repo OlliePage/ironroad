@@ -3695,7 +3695,8 @@
         "go-companions",
         "go-living-world",
         "go-friends",
-        "qa-release-rehearsal"
+        "qa-release-rehearsal",
+        "sh-power-forge-feedback"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -5743,6 +5744,23 @@
       "updated": "2026-09-16"
     },
     {
+      "id": "sh-power-forge-feedback",
+      "area": "shell",
+      "title": "Power level and workout reward presentation",
+      "status": "branch",
+      "size": "L",
+      "summary": "Approved seven-primary/eight-ancillary skill groups and 70/30 Power (sample 21), realistic three-strike forge, whole-number XP and skill reward cards; native, portable and Linux gates qualified.",
+      "depends": [
+        "sh-fitness-wiki-native",
+        "nt-level-up-feedback"
+      ],
+      "evidence": [
+        "design/reviews/2026-09-19-power-forge-feedback/README.md"
+      ],
+      "updated": "2026-09-19",
+      "branch": "codex/power-forge-feedback"
+    },
+    {
       "id": "pl-device-update-selection",
       "area": "platform",
       "title": "Device-specific updates and Watch provisioning",
@@ -6015,6 +6033,20 @@
       "updated": "2026-09-15"
     },
     {
+      "id": "pr-flexibility-xp",
+      "area": "progression",
+      "title": "Flexibility XP",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve, at a per-minute rate that has never been set; Core carries a placeholder of 25 a minute that the calibration record calls not a selected product rate. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105. Proposal on the table: 68 a minute, half of Prayer's, on the same 60 full / 30 half / nothing beyond 90 curve.",
+      "depends": [
+        "pr-derived-awards"
+      ],
+      "evidence": [],
+      "updated": "2026-09-15",
+      "blocker": "Ollie to set Flexibility's rate per minute (proposal: 68, half of Prayer's, on the prayer curve); decision 29 left it open"
+    },
+    {
       "id": "qa-pr105-qualification",
       "area": "quality",
       "title": "Qualify the uncompiled decay-pause and Prayer merge",
@@ -6028,20 +6060,6 @@
       ],
       "evidence": [],
       "updated": "2026-09-19"
-    },
-    {
-      "id": "pr-flexibility-xp",
-      "area": "progression",
-      "title": "Flexibility XP",
-      "status": "blocked",
-      "size": "S",
-      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve, at a per-minute rate that has never been set; Core carries a placeholder of 25 a minute that the calibration record calls not a selected product rate. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105. Proposal on the table: 68 a minute, half of Prayer's, on the same 60 full / 30 half / nothing beyond 90 curve.",
-      "depends": [
-        "pr-derived-awards"
-      ],
-      "evidence": [],
-      "updated": "2026-09-15",
-      "blocker": "Ollie to set Flexibility's rate per minute (proposal: 68, half of Prayer's, on the prayer curve); decision 29 left it open"
     }
   ],
   "branches": [
