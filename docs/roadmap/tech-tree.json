@@ -5865,6 +5865,23 @@
       "releaseExemption": "Owner-only updater install route, not a distributed game capability."
     },
     {
+      "id": "pl-power-forge-rollout",
+      "area": "platform",
+      "title": "Deploy Power and workout rewards to server and devices",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Fly v11 and iPhone 0.1.0 (1713) deployed and verified from 553cb806. Fresh snapshot, migration preservation and exact-image Linux startup checks pass. Watch update remains unverified after lock and developer-tunnel failures.",
+      "depends": [
+        "sh-power-forge-feedback"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-19-power-forge-release.md"
+      ],
+      "updated": "2026-09-19",
+      "releaseExemption": "Owner-specific September 19 rollout receipt; the implemented feature and its production release path are tracked by sh-power-forge-feedback.",
+      "blocker": "Owner: unlock the Watch and keep it near the Mac/iPhone with Wi-Fi enabled; then rerun the updater and independently verify its installed build."
+    },
+    {
       "id": "it-random-events",
       "area": "items",
       "title": "Random events",
@@ -6045,6 +6062,21 @@
       "evidence": [],
       "updated": "2026-09-15",
       "blocker": "Ollie to set Flexibility's rate per minute (proposal: 68, half of Prayer's, on the prayer curve); decision 29 left it open"
+    },
+    {
+      "id": "pr-cardio-source-agnostic-plan",
+      "area": "progression",
+      "title": "Plan cardio scoring across sources",
+      "status": "branch",
+      "size": "M",
+      "summary": "Documentation deliverable: an evidence-backed staged plan for shared activity scoring, performance-sensitive calibration, Hevy and Health adapters, cross-source reconciliation, versioned release and a targeted September 19 rowing correction. No new XP rates or runtime behaviour are approved by completion of this plan.",
+      "depends": [],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-19",
+      "releaseExemption": "Review plan only; completion does not claim implemented cardio scoring. Runtime delivery nodes must be registered and connected to the production goal when the calibration and implementation scope are settled.",
+      "branch": "codex/plan-source-agnostic-cardio"
     },
     {
       "id": "qa-pr105-qualification",

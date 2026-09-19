@@ -24,7 +24,11 @@ and frozen historical notification copy stay compatible. Complication formula
 version 2 prevents old headline-only readings appearing under the new formula.
 See [the amendment](docs/product/2026-09-19-power-and-workout-rewards.md) and
 [qualification](design/reviews/2026-09-19-power-forge-feedback/README.md).
-Production deployment and physical-device installation remain separate.
+Fly v11 is deployed from merged revision `553cb806` after snapshot-backed
+migration and exact-image Linux startup checks. The iPhone is installed and
+verified on 0.1.0 (1713); Watch installation/verification remains blocked by a
+locked device and developer-tunnel timeouts. See [the release receipt](docs/operations/2026-09-19-power-forge-release.md)
+for current rollout status and the pre-existing monitoring caveat.
 
 Paste this, or point Claude at it: *"Read HANDOVER.md, docs/lessons-learned.md
 and ironroad-app-spec.md, then continue."*

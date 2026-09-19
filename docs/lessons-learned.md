@@ -32,6 +32,20 @@ toolchain, and the way several agents work in it at the same time.
 
 ---
 
+## Xcode 27 migration rehearsal module maps
+
+*2026-09-19*
+
+The deployment rehearsal's 22 database tests and REPL library built, but its
+standalone import failed with missing `CNIOAtomics`. SwiftPM's Xcode build layout
+puts generated maps under `.build/out/Intermediates.noindex/GeneratedModuleMaps`
+as `<Module>.modulemap`; the helper only finds files named `module.modulemap`.
+Pass those generated files explicitly with `-Xcc -fmodule-map-file=<path>` when
+running the migration-only Swift helper. Do not mistake a successful library
+build for a successful migration. The September 19 release separately booted
+the exact amd64 production image twice against the fresh snapshot copy and
+verified the migration ledger, integrity and protected table contents.
+
 ## Formula approval is not approval to redesign a screen
 
 *2026-09-19*
