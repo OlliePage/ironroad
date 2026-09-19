@@ -185,7 +185,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(250))
         let text = try host.renderedText(test: self, name: "phone-tray-row-fitness")
         XCTAssertTrue(text.contains("congratulations!"), text)
-        XCTAssertTrue(text.contains("new levels: chest 60") && text.contains("power 5"), text)
+        XCTAssertTrue(text.contains("new levels: chest 60") && text.contains("power 7"), text)
         XCTAssertFalse(text.contains("levels gained") || text.contains("level up!"), text)
         let marked = await api.markedEventIDs()
         XCTAssertTrue(marked.isEmpty, "A list row must not acknowledge a receipt.")

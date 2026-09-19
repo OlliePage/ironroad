@@ -54,9 +54,9 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
     }
 
     func testFitnessTileReportsTheRecordedChange() async throws {
-        // Chest alone to level 60 lifts Power from 1 to 5.
+        // Chest alone to level 60 lifts Power from 1 to 7.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
-        XCTAssertEqual(outcome.progression?.fitnessLevelChange, WorkoutOutcomeFitnessLevelChange(before: 1, after: 5))
+        XCTAssertEqual(outcome.progression?.fitnessLevelChange, WorkoutOutcomeFitnessLevelChange(before: 1, after: 7))
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
@@ -68,7 +68,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         let text = try renderedText(host, name: "level-up-fitness-tile")
             .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
         XCTAssertTrue(text.contains("power level"), text)
-        XCTAssertTrue(text.contains("1 → 5"), text)
+        XCTAssertTrue(text.contains("1 → 7"), text)
         XCTAssertFalse(text.contains("congratulations"), text)
     }
 

@@ -135,7 +135,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         try await settle()
         let text = try host.renderedText(test: self, name: "unified-root-seed-stats")
         assertRenderedTotal(15, in: text)
-        XCTAssertTrue(text.contains("chest") && text.contains("prayer"), text)
+        XCTAssertTrue(text.contains("primary") && text.contains("chest"), text)
+        try host.scrollMainContentToBottom()
+        try await settle()
+        let ancillary = try host.renderedText(test: self, name: "unified-root-ancillary-skills")
+        XCTAssertTrue(ancillary.contains("ancillary") && ancillary.contains("prayer"), ancillary)
         XCTAssertFalse(fixture.coordinator.isActive)
 
         // Keep the same mounted root. A separate root-owned Stats model

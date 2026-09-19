@@ -634,6 +634,7 @@ private struct WatchSkillTile: View {
                 Spacer(minLength: 0)
                 Text(String(snapshot.displayedCurrentLevel)).font(IronroadStyle.gameFont(size: 21))
                     .foregroundStyle(WatchMasterStyle.gold).shadow(color: .black, radius: 0, x: 1, y: 1)
+                    .lineLimit(1).minimumScaleFactor(0.65)
             }
             if typeSize > .xLarge {
                 Text(snapshot.skill.displayName).font(.caption2).fixedSize(horizontal: false, vertical: true)

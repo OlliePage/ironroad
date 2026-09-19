@@ -32,6 +32,22 @@ toolchain, and the way several agents work in it at the same time.
 
 ---
 
+## Grouped Skills layout and accessibility
+
+### A small eager grid needs explicit accessibility containers
+*2026-09-19*
+
+Adding primary/ancillary sections exposed a 12-point scroll shift during model
+refresh in a lazy grid. Fifteen eager tiles keep measured geometry stable, with
+Power and Total level outside the scroll. Explicit `.contain` accessibility
+containers prevent the grid/root identifiers from replacing every child tile's
+identifier; the real navigation smoke tests caught that regression. Native
+large-text captures also caught double-scaled labels and level numbers spilling
+out of fixed frames. Scale the level frames once and use one column for
+accessibility sizes. The Watch screenshot caught a two-digit level wrapping
+inside a narrow tile; keep level text on one line with bounded scaling. Keep
+refresh geometry and actual tile navigation checks.
+
 ## Independent companion payload revisions
 
 ### An unchanged energy snapshot can still carry a new bag

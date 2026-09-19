@@ -117,6 +117,12 @@ final class IronroadUISmokeTests: XCTestCase {
 
     func testGridsUseThePanelHeightAndAllSkillsRemainReachable() {
         assertVisible("phone.skills.screen")
+        XCTAssertTrue(element("phone.skills.group.primary").exists)
+        for _ in 0..<2 where !button("phone.skills.prayer").isHittable {
+            element("phone.skills.screen").swipeUp()
+        }
+        XCTAssertTrue(element("phone.skills.group.ancillary").exists)
+        XCTAssertTrue(button("phone.skills.core").isHittable)
         XCTAssertTrue(button("phone.skills.prayer").isHittable)
         XCTAssertGreaterThan(element("phone.skills.grid").frame.height, element("phone.shell.overlay").frame.height * 0.65)
         let skills = XCTAttachment(screenshot: app.screenshot())

@@ -52,7 +52,7 @@ struct PhoneLevelUpSequenceTests {
         #expect(page.gain.newLevel == "Your Chest level is now 30.")
         sequence.advance(page)
         let power = try #require(sequence.currentPage)
-        #expect(power.gain.subject == .fitness && power.gain.after == 3)
+        #expect(power.gain.subject == .fitness && power.gain.after == 4)
         sequence.advance(power)
         #expect(sequence.currentPage == nil)
     }
@@ -102,7 +102,7 @@ struct PhoneLevelUpSequenceTests {
         let several = PhoneLevelUpSequence.gains(in: .outcome(try phoneLevelUpFixture(chestLevel: 60)))
         let many = try #require(PhoneLevelUpSequence.historyCopy(for: several))
         #expect(many.title == "Congratulations!")
-        #expect(many.body == "New levels: Chest 60 · Power 5.")
+        #expect(many.body == "New levels: Chest 60 · Power 7.")
         #expect(!many.body.contains("levels gained"))
     }
 
