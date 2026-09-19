@@ -5865,6 +5865,21 @@
       "releaseExemption": "Owner-only updater install route, not a distributed game capability."
     },
     {
+      "id": "pl-power-forge-rollout",
+      "area": "platform",
+      "title": "Deploy Power and workout rewards to server and devices",
+      "status": "active",
+      "size": "S",
+      "summary": "Record production migration, release and physical iPhone/Watch installation evidence for the approved Power and workout rewards.",
+      "session": "codex/power-forge-rollout — Record the verified release and device installation receipts",
+      "depends": [
+        "sh-power-forge-feedback"
+      ],
+      "evidence": [],
+      "updated": "2026-09-19",
+      "releaseExemption": "Owner-specific September 19 rollout receipt; the implemented feature and its production release path are tracked by sh-power-forge-feedback."
+    },
+    {
       "id": "it-random-events",
       "area": "items",
       "title": "Random events",
