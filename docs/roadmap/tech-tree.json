@@ -6064,6 +6064,19 @@
       "blocker": "Ollie to set Flexibility's rate per minute (proposal: 68, half of Prayer's, on the prayer curve); decision 29 left it open"
     },
     {
+      "id": "pr-cardio-source-agnostic-plan",
+      "area": "progression",
+      "title": "Plan cardio scoring across sources",
+      "status": "active",
+      "size": "M",
+      "summary": "Documentation deliverable: an evidence-backed staged plan for shared activity scoring, performance-sensitive calibration, Hevy and Health adapters, cross-source reconciliation, versioned release and a targeted September 19 rowing correction. No new XP rates or runtime behaviour are approved by completion of this plan.",
+      "session": "codex/plan-source-agnostic-cardio — Author the agreed source-agnostic cardio scoring plan; calibration and production implementation remain future work",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-09-19",
+      "releaseExemption": "Review plan only; completion does not claim implemented cardio scoring. Runtime delivery nodes must be registered and connected to the production goal when the calibration and implementation scope are settled."
+    },
+    {
       "id": "qa-pr105-qualification",
       "area": "quality",
       "title": "Qualify the uncompiled decay-pause and Prayer merge",
