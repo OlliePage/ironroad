@@ -25,10 +25,11 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         // dialog page to continue or skip.
         try await Task.sleep(for: .milliseconds(175))
         let text = try host.renderedText(test: self, name: "no-level-upgrade-immediate-facts")
+            .replacingOccurrences(of: "w'orkout", with: "workout")
         XCTAssertTrue(text.contains("workout xp by skill"), text)
         XCTAssertTrue(text.contains("+83 xp"), text)
-        XCTAssertTrue(text.contains("stats at this update"), text)
-        XCTAssertNotNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
+        XCTAssertTrue(text.contains("workout details"), text)
+        XCTAssertNotNil(text.range(of: "[vy]iew le[vy]els", options: .regularExpression), text)
         XCTAssertFalse(text.contains("tap here to continue") || text.contains("skip"), text)
         XCTAssertEqual(inbox.presentedDetail, .canonical(upgraded))
     }
@@ -65,15 +66,16 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(500))
         let before = try host.renderedText(test: self, name: "before-same-id-progression-upgrade")
-        XCTAssertNotNil(before.range(of: "[vy]iew levels", options: .regularExpression), before)
+        XCTAssertNotNil(before.range(of: "[vy]iew le[vy]els", options: .regularExpression), before)
         await api.setUnseen(try phoneOutcomeList([upgraded], unseenCount: 1))
         await inbox.refresh()
         // Shorter than the first 650ms reveal step: an already-completed
         // celebration must not hide the replacement facts behind a new reveal.
         try await Task.sleep(for: .milliseconds(150))
         let after = try host.renderedText(test: self, name: "after-same-id-progression-upgrade")
-        XCTAssertTrue(after.contains("stats at this update"), after)
-        XCTAssertNotNil(after.range(of: "[vy]iew levels", options: .regularExpression), after)
+            .replacingOccurrences(of: "w'orkout", with: "workout")
+        XCTAssertTrue(after.contains("workout details"), after)
+        XCTAssertNotNil(after.range(of: "[vy]iew le[vy]els", options: .regularExpression), after)
         XCTAssertFalse(after.contains("skip"), after)
         XCTAssertEqual(inbox.canonicalRevision, 2)
         XCTAssertEqual(inbox.presentedDetail, .canonical(upgraded))
@@ -86,13 +88,14 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true, detailsExpandedInitially: true))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(500))
         let text = try host.renderedText(test: self, name: "raw-award-and-current-stats")
             .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
+            .replacingOccurrences(of: "w'orkout", with: "workout")
         XCTAssertTrue(text.contains("+25 xp"), text)
-        XCTAssertTrue(text.contains("stats at this update"), text)
+        XCTAssertTrue(text.contains("workout details"), text)
         XCTAssertTrue(text.contains("level 3 → 2") && text.contains("level 1 → 3"), text)
         XCTAssertTrue(text.contains("174 → 83") && text.contains("0 → 174"), text)
         XCTAssertNotNil(text.range(of: "[−-]91", options: .regularExpression), text)

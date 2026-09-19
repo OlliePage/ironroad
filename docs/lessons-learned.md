@@ -32,6 +32,17 @@ toolchain, and the way several agents work in it at the same time.
 
 ---
 
+## Swift 6.4 native test macros
+
+### Expand nested requirements into local values
+*2026-09-19*
+
+Xcode 27 rejected two existing Inventory connection tests with recursive
+expansion of `#require`: both parsed a value with another `#require` inside
+its argument. Unwrap the context, then parse and unwrap the transfer on separate
+lines. Keep the assertion intact. This was caught by the native compile gate;
+the portable package does not build app-only test sources.
+
 ## Remote sessions without a toolchain
 
 ### A Claude Code web container can edit Swift but cannot compile it

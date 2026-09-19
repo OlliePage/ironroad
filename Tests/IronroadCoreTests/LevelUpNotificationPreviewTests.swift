@@ -111,7 +111,8 @@ struct LevelUpNotificationPreviewTests {
         let preview = try #require(Self.parse(metadata, body: "Your Fitness level is now 30."))
         #expect(preview.subject == .fitness)
         #expect(preview.subject.skill == nil)
-        #expect(preview.subject.displayName == "Fitness")
+        #expect(preview.subject.displayName == "Power")
+        #expect(preview.body == "Your Fitness level is now 30.", "Frozen legacy copy survives the rename")
         #expect(preview.notificationID == Self.eventID + ".level.fitness")
         #expect(preview.finalLevel == 30)
         // A skill identity cannot borrow the Fitness art, nor the reverse.

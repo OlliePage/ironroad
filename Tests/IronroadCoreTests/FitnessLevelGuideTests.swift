@@ -9,10 +9,10 @@ struct FitnessLevelGuideTests {
             .glutes: 10, .calves: 10]
         let guide = FitnessLevelGuide(levelsBySkill: levels)
         #expect(HeadlineNumbers.totalLevel(levelsBySkill: levels) == 191)
-        #expect(guide.currentLevel == 5)
-        #expect(guide.nextLevel == 6)
-        #expect(guide.routes.prefix(3).map(\.skill) == [.forearms, .endurance, .conditioning])
-        #expect(guide.routes.prefix(3).map(\.gain) == [4, 5, 5])
+        #expect(guide.currentLevel == 13)
+        #expect(guide.nextLevel == 14)
+        #expect(guide.routes.prefix(3).map(\.skill) == [.chest, .back, .shoulders])
+        #expect(guide.routes.prefix(3).map(\.gain) == [12, 12, 12])
     }
 
     @Test func everyAdviceIsSufficientAndMinimal() {
@@ -41,7 +41,7 @@ struct FitnessLevelGuideTests {
             #expect(!capped.routes.contains { $0.skill == skill })
         }
         let chestAndPrayer = FitnessLevelGuide(levelsBySkill: [.chest: 99, .prayer: 99])
-        #expect(chestAndPrayer.currentLevel == 8)
+        #expect(chestAndPrayer.currentLevel == 14)
         #expect(!chestAndPrayer.routes.contains { $0.skill == .chest || $0.skill == .prayer })
     }
 

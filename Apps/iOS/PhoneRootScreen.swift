@@ -263,7 +263,7 @@ struct PhoneRootScreen: View {
                         Button { fitnessGuideSource = nil } label: { Color.clear.contentShape(Rectangle()) }
                             .buttonStyle(.plain).frame(width: well.width, height: well.height)
                             .position(x: well.midX, y: well.midY)
-                            .accessibilityLabel("Dismiss Fitness guide")
+                            .accessibilityLabel("Dismiss Power guide")
                             .accessibilityIdentifier("phone.fitness.dismiss")
                         let anchor = fitnessAnchors[source] ?? CGRect(x: 0, y: well.minY + 60, width: 0, height: 0)
                         PhoneFitnessGuide(guide: fitnessGuide) {
@@ -1195,7 +1195,7 @@ private struct PhoneResourceIsland: View {
         HStack(spacing: 0) {
             fact("Hitpoints", icon: "WatchHitPoints", value: character?.currentHitPoints.map(String.init) ?? "—", action: openHome)
             if showsFitness {
-                fact("Fitness level", icon: "EquipmentWeapon", value: String(skills.fitnessLevel), action: showFitnessGuide)
+                fact("Power level", icon: "EquipmentWeapon", value: String(skills.fitnessLevel), action: showFitnessGuide)
                     .fitnessAnchor("island")
             }
             fact("Energy", icon: "RecoveryEnergyBoot", value: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised" ? "—" : String(settings.recoveryEnergySnapshot.balance), action: openHome)

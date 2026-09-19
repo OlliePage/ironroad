@@ -47,10 +47,13 @@ struct PhoneLevelUpSequenceTests {
         let sequence = PhoneLevelUpSequence()
         sequence.activate(try phoneLevelUpFixture(chestLevel: 30), identity: identity)
         let page = try #require(sequence.currentPage)
-        #expect(page.count == 1 && page.number == 1)
+        #expect(page.count == 2 && page.number == 1)
         #expect(page.gain.congratulations == "Congratulations, you just advanced a Chest level.")
         #expect(page.gain.newLevel == "Your Chest level is now 30.")
         sequence.advance(page)
+        let power = try #require(sequence.currentPage)
+        #expect(power.gain.subject == .fitness && power.gain.after == 3)
+        sequence.advance(power)
         #expect(sequence.currentPage == nil)
     }
 
@@ -71,12 +74,12 @@ struct PhoneLevelUpSequenceTests {
 
     @Test("A raised Fitness level follows the skills as its own final page, from the snapshot only")
     func fitnessGainFollowsSkills() throws {
-        // Chest alone to level 60 lifts the derived Fitness level from 1 to 2.
+        // Chest alone to level 60 lifts Power from 1 to 5.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
         let gains = PhoneLevelUpSequence.gains(in: .outcome(outcome))
-        #expect(gains == [.init(subject: .skill(.chest), before: 1, after: 60), .init(subject: .fitness, before: 1, after: 2)])
-        #expect(gains.last?.congratulations == "Congratulations, you just advanced a Fitness level.")
-        #expect(gains.last?.newLevel == "Your Fitness level is now 2.")
+        #expect(gains == [.init(subject: .skill(.chest), before: 1, after: 60), .init(subject: .fitness, before: 1, after: 5)])
+        #expect(gains.last?.congratulations == "Congratulations, you just advanced a Power level.")
+        #expect(gains.last?.newLevel == "Your Power level is now 5.")
         let sequence = PhoneLevelUpSequence()
         sequence.activate(outcome, identity: identity)
         let first = try #require(sequence.currentPage)
@@ -99,7 +102,7 @@ struct PhoneLevelUpSequenceTests {
         let several = PhoneLevelUpSequence.gains(in: .outcome(try phoneLevelUpFixture(chestLevel: 60)))
         let many = try #require(PhoneLevelUpSequence.historyCopy(for: several))
         #expect(many.title == "Congratulations!")
-        #expect(many.body == "New levels: Chest 60 · Fitness 2.")
+        #expect(many.body == "New levels: Chest 60 · Power 5.")
         #expect(!many.body.contains("levels gained"))
     }
 

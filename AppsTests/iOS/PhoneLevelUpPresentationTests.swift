@@ -23,8 +23,8 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         XCTAssertFalse(text.contains("level up!") || text.contains("stored workout result"),
                        "A raised-level receipt has no summary card: \(text)")
         XCTAssertTrue(text.contains("workout xp by skill"), text)
-        XCTAssertTrue(text.contains("fitness level"), text)
-        XCTAssertTrue(text.contains("stats at this update"), text)
+        XCTAssertTrue(text.contains("power level"), text)
+        XCTAssertTrue(text.contains("workout details"), text)
         XCTAssertNotNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
         let marked = await api.markedEventIDs()
         XCTAssertEqual(marked, [outcome.id])
@@ -47,16 +47,16 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         XCTAssertFalse(facts.contains("levels gained") || facts.contains("skip"), facts)
         XCTAssertTrue(facts.contains("workout xp by skill"), facts)
         XCTAssertTrue(facts.contains("+276 xp") && facts.contains("+83 xp"), facts)
-        XCTAssertTrue(facts.contains("stats at this update"), facts)
-        XCTAssertTrue(facts.contains("fitness level"), facts)
+        XCTAssertTrue(facts.contains("workout details"), facts)
+        XCTAssertTrue(facts.contains("power level"), facts)
         XCTAssertNotNil(facts.range(of: "[vy]iew levels", options: .regularExpression), facts)
         await api.releaseSeen()
     }
 
     func testFitnessTileReportsTheRecordedChange() async throws {
-        // Chest alone to level 60 lifts the derived Fitness level from 1 to 2.
+        // Chest alone to level 60 lifts Power from 1 to 5.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
-        XCTAssertEqual(outcome.progression?.fitnessLevelChange, WorkoutOutcomeFitnessLevelChange(before: 1, after: 2))
+        XCTAssertEqual(outcome.progression?.fitnessLevelChange, WorkoutOutcomeFitnessLevelChange(before: 1, after: 5))
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
@@ -67,8 +67,8 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(350))
         let text = try renderedText(host, name: "level-up-fitness-tile")
             .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
-        XCTAssertTrue(text.contains("fitness level"), text)
-        XCTAssertTrue(text.contains("1 → 2"), text)
+        XCTAssertTrue(text.contains("power level"), text)
+        XCTAssertTrue(text.contains("1 → 5"), text)
         XCTAssertFalse(text.contains("congratulations"), text)
     }
 
@@ -85,8 +85,8 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         let text = try renderedText(host, name: "signed-current-stats-receipt")
             .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
         XCTAssertFalse(text.contains("congratulations") || text.contains("tap here to continue"), text)
-        XCTAssertTrue(text.contains("stats at this update"), text)
-        XCTAssertTrue(text.contains("level 1 → 3"), text)
+        XCTAssertTrue(text.contains("workout details"), text)
+        XCTAssertTrue(text.contains("triceps") && text.contains("+2 levels"), text)
     }
 
     func testNonLevelWorkoutKeepsItsTimedFactsWithoutParchment() async throws {
@@ -111,6 +111,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
         // Narrow OCR confusables in this bitmap font; exact production words
         // are separately asserted by PhoneLevelUpSequenceTests.
         try host.renderedText(test: self, name: name)
+            .replacingOccurrences(of: "w'orkout", with: "workout")
             .replacingOccurrences(of: "adyanced", with: "advanced")
             .replacingOccurrences(of: "leyel", with: "level")
             .replacingOccurrences(of: "\u{0440}", with: "p")

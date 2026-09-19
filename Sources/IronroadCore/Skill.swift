@@ -11,9 +11,7 @@ import Foundation
 /// Two consequences follow and are recorded here rather than buried:
 ///
 /// - Maximum total level is 1,485, not the 1,386 the spec quotes.
-/// - `fitness` weights `min(lifting levels)`, so forearms can drag it. It
-///   accrues from secondary attribution on pulling work rather than sitting at
-///   level 1, but it is the term most likely to bind.
+/// - Power averages all fifteen levels equally, including forearms.
 ///
 /// Declaration order is grid order. The spec requires tile order to be fixed
 /// and never re-sort, so `allCases` is the display order and changing it

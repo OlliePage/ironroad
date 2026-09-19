@@ -7,6 +7,20 @@
 > below, not mesh/generator schemas or combat balance. Read them before visual
 > work; run `python3 tools/art/validate_art.py` before handing it off.
 
+**POWER AND WORKOUT REWARDS — 2026-09-19.** Ollie chose the rounded average
+of all fifteen skills for the renamed Power headline (total 280 → Power 19).
+`codex/power-forge-feedback` implements that headline and future notice copy,
+whole-number receipt XP, skill level reward cards with optional detailed facts,
+and a contained XP-to-molten-metal-to-coins forge. Ollie approved the recap
+design and requested the richer forge transformation during native review;
+the smaller hammer strikes three times, progressively forming a realistic
+molten lump into a puck, round blank and stamped coin. The finished pose holds.
+Combat v1 keeps its existing weighted input separately; XP and Kinetics are
+unchanged. Stable `fitness` wire/storage identifiers and frozen old notification
+copy remain compatible. See [the amendment](docs/product/2026-09-19-power-and-workout-rewards.md)
+and [qualification](design/reviews/2026-09-19-power-forge-feedback/README.md).
+This is branch work, not a production deployment or physical-device install.
+
 Paste this, or point Claude at it: *"Read HANDOVER.md, docs/lessons-learned.md
 and ironroad-app-spec.md, then continue."*
 

@@ -30,7 +30,7 @@ struct PhoneFitnessGuide: View {
                 Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
                     .frame(width: 30, height: 37).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(guide.nextLevel == nil ? "FITNESS LEVEL" : "NEXT FITNESS LEVEL")
+                    Text(guide.nextLevel == nil ? "POWER LEVEL" : "NEXT POWER LEVEL")
                         .font(IronroadStyle.gameFont(size: 12)).foregroundStyle(IronroadStyle.header)
                     HStack(spacing: 10) {
                         Text("\(guide.currentLevel)").foregroundStyle(IronroadStyle.muted)
@@ -44,10 +44,10 @@ struct PhoneFitnessGuide: View {
             }
             Divider().overlay(IronroadStyle.phoneBronze.opacity(0.5))
             if guide.nextLevel == nil {
-                Text("You have reached the highest Fitness level.")
+                Text("You have reached the highest Power level.")
                     .font(IronroadStyle.gameFont(size: 15))
             } else if guide.routes.isEmpty {
-                Text("Train several skills together to reach your next Fitness level.")
+                Text("Train several skills together to reach your next Power level.")
                     .font(IronroadStyle.gameFont(size: 15))
             } else {
                 Text("Suggested routes · choose any one")

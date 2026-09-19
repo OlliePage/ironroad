@@ -6,7 +6,7 @@ enum PhoneWikiTopic: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .fitness: "Fitness & total level"
+        case .fitness: "Power & total level"
         case .skills: "Skills & XP"
         case .kinetics: "Kinetics"
         case .energy: "Energy"
@@ -80,25 +80,20 @@ struct PhoneWikiScreen: View {
 
     private var fitnessArticle: some View {
         VStack(alignment: .leading, spacing: 14) {
-            paragraph("All fifteen skills contribute to Fitness, including Chest and Prayer. Total level simply adds them; Fitness weights them, with extra emphasis on your lowest lifting skill.")
+            paragraph("Power is the rounded average of all fifteen skill levels. Every skill counts equally, including skills still at level 1. Total level adds the same fifteen levels together.")
             HStack {
                 number("Total level", skills.totalLevel)
                 Divider()
-                number("Fitness level", skills.fitnessLevel)
+                number("Power level", skills.fitnessLevel)
             }.frame(height: 62)
-            heading("How your Fitness is calculated")
-            paragraph("A quarter comes from your lifting average, a quarter from your lowest lifting skill, 40% from Endurance and Conditioning, and 10% from Flexibility and Prayer. The result is rounded down.")
-            VStack(spacing: 8) {
-                contribution("Lifting average · 25%", Double(Skill.lifting.reduce(0) { $0 + (levels[$1] ?? 1) }) / Double(Skill.lifting.count) * 0.25)
-                contribution("Lowest lifting · 25%", Double(Skill.lifting.map { levels[$0] ?? 1 }.min() ?? 1) * 0.25)
-                contribution("Cardio average · 40%", Double((levels[.endurance] ?? 1) + (levels[.conditioning] ?? 1)) * 0.2)
-                contribution("Flexibility / Prayer · 10%", Double((levels[.flexibility] ?? 1) + (levels[.prayer] ?? 1)) * 0.05)
-            }
+            heading("How your Power is calculated")
+            paragraph("Add all fifteen levels, divide by 15, then round to the nearest whole number. For example, a total level of 280 gives Power 19. Your lowest skill has the same weight as every other skill.")
+            paragraph("Power ranges from 1 to 99. It describes your skill progression; it does not change the XP you earn or your combat stats.")
             let guide = FitnessLevelGuide(levelsBySkill: levels)
             if let next = guide.nextLevel {
-                heading("Reach Fitness level \(next)")
+                heading("Reach Power level \(next)")
                 paragraph(guide.routes.isEmpty
-                    ? "No single skill can reach the next Fitness level alone. Keep building several skills together."
+                    ? "No single skill can reach the next Power level alone. Keep building several skills together."
                     : "These are all the single-skill routes to your next level. Home and the compact guide suggest the three needing the fewest levels. Smaller gains across several skills also combine; a skill already at 99 still contributes, but cannot gain more levels.")
                 ForEach(guide.routes) { route in
                     HStack {
@@ -109,8 +104,8 @@ struct PhoneWikiScreen: View {
                     }.font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.cream)
                 }
             } else {
-                heading("Fitness level 99")
-                paragraph("You have reached the highest Fitness level.")
+                heading("Power level 99")
+                paragraph("You have reached the highest Power level.")
             }
         }
     }

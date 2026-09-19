@@ -19,12 +19,12 @@ struct LevelUpNotificationContentTests {
         #expect(notices.map(\.subject) == subjects)
         #expect(notices.map(\.eventID) == subjects.map { _ in Self.eventID })
         #expect(notices.map(\.notificationID) == subjects.map { Self.eventID + ".level." + $0.rawValue })
-        #expect(notices.map(\.finalLevel) == (schema == 2 ? [30, 2, 4] : [30, 2]))
+        #expect(notices.map(\.finalLevel) == (schema == 2 ? [30, 2, 10] : [30, 2]))
         #expect(notices.allSatisfy { $0.title == "Congratulations!" })
         #expect(notices.map(\.body) == (schema == 2
-            ? ["Your Chest level is now 30.", "Your Triceps level is now 2.", "Your Fitness level is now 4."]
+            ? ["Your Chest level is now 30.", "Your Triceps level is now 2.", "Your Power level is now 10."]
             : ["Your Chest level is now 30.", "Your Triceps level is now 2."]))
-        let expectedFitness: WorkoutOutcomeFitnessLevelChange? = schema == 2 ? .init(before: 3, after: 4) : nil
+        let expectedFitness: WorkoutOutcomeFitnessLevelChange? = schema == 2 ? .init(before: 8, after: 10) : nil
         #expect(outcome.progression?.fitnessLevelChange == expectedFitness)
         #expect(outcome.progression?.fitnessLevelIncrease == outcome.progression?.fitnessLevelChange)
         #expect(try LevelUpNotificationContent.notices(for: outcome) == notices)
@@ -35,7 +35,7 @@ struct LevelUpNotificationContentTests {
     func fitnessNotice() throws {
         let notice = try LevelUpNotificationContent.make(eventID: Self.eventID, subject: .fitness, finalLevel: 12)
         #expect(notice.title == "Congratulations!")
-        #expect(notice.body == "Your Fitness level is now 12.")
+        #expect(notice.body == "Your Power level is now 12.")
         #expect(notice.notificationID == Self.eventID + ".level.fitness")
         #expect(notice.subject.iconToken == .fitness)
         #expect(try WorkoutOutcomeIconToken(rawValue: "fitness") == .fitness)
