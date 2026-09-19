@@ -2,10 +2,10 @@
 
 19 September 2026 · `codex/power-forge-feedback` · roadmap `sh-power-forge-feedback`.
 
-Ollie approved the new recap and Power design. The first restrained ember/coin
-forge was underwhelming; the current revision visibly turns workout XP into a
-realistic molten mass and strikes it three times into coins. The forge revision is a review candidate,
-not a deployment or a claim of physical-device performance qualification.
+Ollie approved the recap, Power and final three-strike forge on 19 September
+and requested implementation. The shipping SwiftUI flow visibly turns workout XP
+into a realistic molten mass and strikes it three times into coins. This is
+branch implementation, not a deployment or physical-device performance qualification.
 
 Open `index.html` through a local server. The gallery includes native captures
 for Ready, XP gathering, hammer wind-up/contact, minted coins, skill reward cards,
@@ -53,21 +53,17 @@ Swift package scratch directory is this worktree's `.build` (laptop exception).
   the player-paced XCUITest after installing the realistic molten atlas. The DEBUG motion-proof build passed separately; the final offscreen/background
   clock guard rebuild and all five feedback tests also passed.
 - `python3 tools/art/validate_art.py` and `git diff --check` passed.
-- Full Watch run: **94 of 96 tests passed**. Two existing inventory synchronization
-  tests fail (five assertions):
-  `WatchInventorySyncTests.offlineMovesSurviveReplayAndRestartButNeverCrossConnectionEpochs`
-  and `phoneWinsConcurrentRevisionAndDuplicateDeliveryDoesNotPublishAgain`.
-  The unchanged connection adapter gates inventory on a recovery snapshot update,
-  so duplicate snapshots do not reach inventory handling. Those source/test files
-  match the branch base. This is outside the Power/forge change; no replay or
-  connection-security behaviour was changed to hide the failures. The affected
-  complication and outcome suites passed; a final complication rerun including
-  legacy JSON decoding passed all 15 tests. Full Watch qualification remains open.
+- Full Watch integration rerun: **96 tests / 10 suites passed**. The initial run
+  exposed two existing inventory synchronization failures: a new bag was ignored
+  when its accompanying energy snapshot was unchanged. Inventory can now advance
+  its own revision within an exactly matching committed phone context. Unknown
+  storage, old/foreign contexts and a pending newer connection remain blocked.
+  Duplicate delivery is idempotent and offline moves survive restart.
 
 Results/logs: `native-final.xcresult`, `forge-revision.xcresult`,
-`forge-final.xcresult`, `forge-three-strikes.xcresult`, `watch.xcresult`, and `logs/` in the explicit scratch root.
-No claim of a completely green Watch suite, shipping deployment, sustained frame
-pacing, thermals or physical-device haptic verification is made.
+`forge-final.xcresult`, `forge-three-strikes.xcresult`, `watch-integration.xcresult`, and `logs/` in the explicit scratch root.
+Shipping deployment, sustained frame pacing, thermals and physical-device
+haptic verification are separate from these simulator and test results.
 
 The review fixture uses the supplied before/after skill levels (252 → 280) and
 workout XP, producing Power 17 → 19, 12 forged coins and balance 31. It is isolated
@@ -85,5 +81,5 @@ Omit the last flag to exercise the real player-paced controls. For native fixed
 frames use `--ironroad-forge-time` at 0, 4.4, 5.75, 6.18, 6.8, 8.0, 8.54, 9.8 and 10.55 seconds.
 All proof routing is DEBUG-only.
 
-The roadmap node remains active for forge review and the open full-Watch
-qualification noted above. No production rollout was performed.
+The roadmap node remains active while final integration and release builds run.
+No production rollout was performed.

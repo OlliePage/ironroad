@@ -32,6 +32,19 @@ toolchain, and the way several agents work in it at the same time.
 
 ---
 
+## Independent companion payload revisions
+
+### An unchanged energy snapshot can still carry a new bag
+*2026-09-19*
+
+The full Watch suite caught two existing inventory sync failures: the adapter
+only processed inventory after accepting a newer energy snapshot. A bag-only
+phone change and an idempotent redelivery therefore failed. Keep inventory's
+revision independent, but permit it only in the exact persisted phone scope and
+snapshot with no newer connection adoption pending. Test old/foreign contexts,
+secure-storage recovery and failed connection switches as well as duplicate
+bags; loosening the ownership replay guard itself would break those barriers.
+
 ## Swift 6.4 native test macros
 
 ### Expand nested requirements into local values
