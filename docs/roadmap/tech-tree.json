@@ -527,19 +527,21 @@
     {
       "id": "pr-flex-prayer",
       "area": "progression",
-      "title": "Flexibility and Prayer XP",
-      "status": "active",
+      "title": "Prayer XP from mindful minutes",
+      "status": "merged",
       "size": "M",
-      "summary": "Prayer at 136 XP per credited minute (60 full, 30 half, none beyond 90; sleep-overlap minutes excluded, Assumption A3: no exclusion when sleep recovery is off), with the full level multiplier P: ten minutes a day reaches 83 in year one and 99 in 3.3 years. Flexibility takes the same P and curve at a rate that has never been set. Decisions 8, 29 and 30.",
+      "summary": "Prayer at 136 base XP per credited minute from Health mindful sessions, one derived award per session on decision 8's curve (60 full, 30 half, none beyond 90 a local day; minutes asleep excluded when sleep recovery is on), under the full level multiplier P, carried by scoring version 5: ten minutes a day reaches 83 in year one and 99 in 3.3 years. Built to docs/superpowers/specs/2026-09-15-prayer-xp-design.md and merged in PR #105 on 2026-09-15. Flexibility's half moved to pr-flexibility-xp, which waits on its rate. Decisions 8, 29 and 30.",
       "depends": [
         "pr-derived-awards"
       ],
       "evidence": [
         "HANDOVER.md#still-open",
-        "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136"
+        "Sources/IronroadCore/PrayerCredit.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136",
+        "docs/superpowers/specs/2026-09-15-prayer-xp-design.md",
+        "https://github.com/OlliePage/ironroad/pull/105"
       ],
-      "updated": "2026-09-15",
-      "session": "claude/vibrant-wright-vjn826 — Design spec, then Sonnet build of the Prayer half: mindful minutes from Health credited 60 full, 30 half, none beyond 90, sleep overlap excluded, at 136 base XP a minute under P; Flexibility rate still unset"
+      "updated": "2026-09-15"
     },
     {
       "id": "pr-strength-standards",
@@ -612,18 +614,20 @@
       "id": "pr-pause",
       "area": "progression",
       "title": "Decay pause",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "A manual toggle for injury, illness or a planned deload that suspends decay and pile rot, capped at four weeks a year; needs a settings surface and the year-boundary rule.",
       "depends": [
         "pr-decay"
       ],
       "evidence": [
-        "ironroad-app-spec.md#atrophy",
-        "HANDOVER.md#still-outside-mvp"
+        "HANDOVER.md#still-outside-mvp",
+        "Sources/IronroadCore/SkillDecay.swift",
+        "docs/superpowers/specs/2026-09-15-decay-pause-design.md",
+        "https://github.com/OlliePage/ironroad/pull/105",
+        "ironroad-app-spec.md#atrophy"
       ],
-      "updated": "2026-09-15",
-      "session": "claude/vibrant-wright-vjn826 — Design spec, then Sonnet build: manual decay pause capped at four weeks a calendar year, server state and nightly evaluation honouring it, phone toggle with remaining allowance"
+      "updated": "2026-09-15"
     },
     {
       "id": "pr-aerobic-efficiency",
@@ -3491,7 +3495,8 @@
         "pr-kinetics-conversion-contract",
         "pr-timed-holds",
         "pr-cardio-heart-rate-reserve",
-        "pr-decay-account-isolation"
+        "pr-decay-account-isolation",
+        "pr-flexibility-xp"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5211,7 +5216,7 @@
       "id": "it-progression-contracts",
       "area": "items",
       "title": "Shared progression equipment contracts",
-      "status": "active",
+      "status": "designed",
       "size": "L",
       "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
       "depends": [
@@ -5219,10 +5224,11 @@
         "it-catalogue"
       ],
       "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#40-gear-is-the-engine-across-the-late-gaps-pacing-is-counted-in-workouts",
+        "docs/product/2026-09-10-equipment-led-progression-and-loot.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-15",
-      "session": "claude/vibrant-wright-vjn826 — Record Ollie's 15 September rulings on gear (engine for the late gaps, four grades, workout-based pacing, best-ever level to wear, no fixed starting Kinetics) as decision 40 and in the equipment amendment; E1 entry gate"
+      "updated": "2026-09-15"
     },
     {
       "id": "fi-progression-loot-sources",
@@ -6007,6 +6013,20 @@
         "https://github.com/OlliePage/ironroad/pull/103"
       ],
       "updated": "2026-09-15"
+    },
+    {
+      "id": "pr-flexibility-xp",
+      "area": "progression",
+      "title": "Flexibility XP",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve, at a per-minute rate that has never been set; Core carries a placeholder of 25 a minute that the calibration record calls not a selected product rate. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105. Proposal on the table: 68 a minute, half of Prayer's, on the same 60 full / 30 half / nothing beyond 90 curve.",
+      "depends": [
+        "pr-derived-awards"
+      ],
+      "evidence": [],
+      "updated": "2026-09-15",
+      "blocker": "Ollie to set Flexibility's rate per minute (proposal: 68, half of Prayer's, on the prayer curve); decision 29 left it open"
     }
   ],
   "branches": [
