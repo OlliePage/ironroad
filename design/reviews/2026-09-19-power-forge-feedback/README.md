@@ -57,6 +57,14 @@ Swift package scratch directory is this worktree's `.build` (laptop exception).
   the player-paced XCUITest after installing the realistic molten atlas. The DEBUG motion-proof build passed separately; the final offscreen/background
   clock guard rebuild and all five feedback tests also passed.
 - Release builds for both generic iOS Simulator and watchOS Simulator passed.
+- Linux Swift 6.2.4: **2,347 tests / 278 suites passed**. The disposable QA
+  container needed the repository's `qa` and notification fixtures plus real
+  shallow Git metadata for the calibration CLI; setup failures are retained in
+  `linux-fixture-setup.log`, `linux-provenance-setup.log` and
+  `linux-ownership-setup.log`. No application assertion was weakened.
+  Server Release compilation is running in task-owned container `ironroad-power-qa`
+  (log `logs/linux-release.log`, scratch root above); inspect its exit and remove
+  that disposable container after completion. This is a local build, not deploy.
 - `python3 tools/art/validate_art.py` and `git diff --check` passed.
 - Full Watch integration rerun: **96 tests / 10 suites passed**. The initial run
   exposed two existing inventory synchronization failures: a new bag was ignored
