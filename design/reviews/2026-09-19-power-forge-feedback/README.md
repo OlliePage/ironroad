@@ -5,7 +5,7 @@
 Ollie approved the recap and three-strike forge, then approved the corrected
 primary/ancillary split and 70/30 Power formula. The shipping SwiftUI flow turns
 workout XP into molten metal, progressively forges coins, and celebrates individual
-skill gains. This is branch implementation, not a deployment or physical-device
+skill gains. This record qualifies the implementation, not a deployment or physical-device
 performance qualification.
 
 Open `index.html` through a local server. The gallery includes native captures
@@ -118,5 +118,7 @@ The conflict with master was restricted to generated roadmap pages. The merged
 graph preserves the independent `qa-pr105-qualification` claim, and both pages
 were regenerated. All 29 roadmap tests pass with the required local scratch path;
 the portable Swift suite also passes after the merge (2,335 tests across the
-separate test executables in this invocation; `logs/pr110-merge-core.log`). Final affected native and
-Release runs use `restored-skills-*` result bundles/logs in the same scratch root.
+separate test executables in this invocation; `logs/pr110-merge-core.log`). The final restored-layout iOS checks pass: 14 XCTest tests and 3 UI navigation
+tests (`restored-skills-phone.xcresult`), plus all 96 Watch tests in 10 suites
+(`restored-skills-watch.xcresult`). Both restored-layout simulator Release builds pass; logs use
+`restored-skills-*-release` in the same scratch root.

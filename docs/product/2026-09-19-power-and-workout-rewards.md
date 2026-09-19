@@ -77,5 +77,5 @@ game roles, not a general ranking of training value. Do not also
 multiply all combat statistics by Power and count the same skills twice.
 The current combat formulas, XP and individual skill levels are unchanged.
 
-Implementation proceeds on `codex/power-forge-feedback`; tests and native captures
-qualify the weighted formula before the roadmap moves to branch.
+Implementation and native qualification are recorded on `codex/power-forge-feedback`
+and in the review record above. The Skills layout remains the original layout.

@@ -24,7 +24,7 @@ and frozen historical notification copy stay compatible. Complication formula
 version 2 prevents old headline-only readings appearing under the new formula.
 See [the amendment](docs/product/2026-09-19-power-and-workout-rewards.md) and
 [qualification](design/reviews/2026-09-19-power-forge-feedback/README.md).
-This is branch work, not a production deployment or physical-device install.
+Production deployment and physical-device installation remain separate.
 
 Paste this, or point Claude at it: *"Read HANDOVER.md, docs/lessons-learned.md
 and ironroad-app-spec.md, then continue."*
