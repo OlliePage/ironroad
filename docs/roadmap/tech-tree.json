@@ -5868,16 +5868,18 @@
       "id": "pl-power-forge-rollout",
       "area": "platform",
       "title": "Deploy Power and workout rewards to server and devices",
-      "status": "active",
+      "status": "blocked",
       "size": "S",
-      "summary": "Record production migration, release and physical iPhone/Watch installation evidence for the approved Power and workout rewards.",
-      "session": "codex/power-forge-rollout — Record the verified release and device installation receipts",
+      "summary": "Fly v11 and iPhone 0.1.0 (1713) deployed and verified from 553cb806. Fresh snapshot, migration preservation and exact-image Linux startup checks pass. Watch update remains unverified after lock and developer-tunnel failures.",
       "depends": [
         "sh-power-forge-feedback"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-19-power-forge-release.md"
+      ],
       "updated": "2026-09-19",
-      "releaseExemption": "Owner-specific September 19 rollout receipt; the implemented feature and its production release path are tracked by sh-power-forge-feedback."
+      "releaseExemption": "Owner-specific September 19 rollout receipt; the implemented feature and its production release path are tracked by sh-power-forge-feedback.",
+      "blocker": "Owner: unlock the Watch and keep it near the Mac/iPhone with Wi-Fi enabled; then rerun the updater and independently verify its installed build."
     },
     {
       "id": "it-random-events",
