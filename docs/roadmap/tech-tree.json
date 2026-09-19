@@ -5749,8 +5749,8 @@
       "title": "Power level and workout reward presentation",
       "status": "active",
       "size": "L",
-      "summary": "September 19 feedback: contained forge animation, whole-number XP, skill level reward cards, and Power level derived evenly from all 15 skills.",
-      "session": "codex/power-forge-feedback — Rework forge and workout level rewards; replace Fitness headline with balanced Power level",
+      "summary": "September 19 feedback: approved contained three-strike forge, whole-number XP and skill reward cards; primary/ancillary Power weighting under discussion.",
+      "session": "codex/power-forge-feedback — Approved forge and recap implemented; evaluate primary/ancillary Power weighting",
       "depends": [
         "sh-fitness-wiki-native",
         "nt-level-up-feedback"

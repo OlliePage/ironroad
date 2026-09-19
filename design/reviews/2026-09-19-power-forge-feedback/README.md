@@ -6,6 +6,10 @@ Ollie approved the recap, Power and final three-strike forge on 19 September
 and requested implementation. The shipping SwiftUI flow visibly turns workout XP
 into a realistic molten mass and strikes it three times into coins. This is
 branch implementation, not a deployment or physical-device performance qualification.
+Ollie subsequently requested a primary/ancillary split and weighted Power proposal.
+The screenshots and current code still show the earlier equal mean; the proposed
+70/30 group weighting would change the sample to Power 22 → 24. Publication is
+held while that proposal is discussed; forge and recap approval stand.
 
 Open `index.html` through a local server. The gallery includes native captures
 for Ready, XP gathering, hammer wind-up/contact, minted coins, skill reward cards,
@@ -45,13 +49,14 @@ Swift package scratch directory is this worktree's `.build` (laptop exception).
 - `./scripts/test.sh --scratch-path <worktree>/.build --cache-path <scratch>/swift-cache`:
   **2,347 tests / 278 suites passed**. Final focused Power/guide/immutable notice
   verification: **24 tests / 3 suites passed**.
-- Full `IronroadTests`: **86 XCTest tests and 337 Swift Testing tests passed**.
+- Full `IronroadTests`: **86 XCTest tests and 340 Swift Testing tests passed** on the final integration run.
   Native captures, correction/legacy cases, receipt races, notifications and
   accessibility checks are included.
 - After tightening the hammer arc, the affected feedback tests, native forge
   capture and player-paced XCUITest passed. A final three-strike run passed the native capture, five feedback tests and
   the player-paced XCUITest after installing the realistic molten atlas. The DEBUG motion-proof build passed separately; the final offscreen/background
   clock guard rebuild and all five feedback tests also passed.
+- Release builds for both generic iOS Simulator and watchOS Simulator passed.
 - `python3 tools/art/validate_art.py` and `git diff --check` passed.
 - Full Watch integration rerun: **96 tests / 10 suites passed**. The initial run
   exposed two existing inventory synchronization failures: a new bag was ignored
@@ -61,7 +66,7 @@ Swift package scratch directory is this worktree's `.build` (laptop exception).
   Duplicate delivery is idempotent and offline moves survive restart.
 
 Results/logs: `native-final.xcresult`, `forge-revision.xcresult`,
-`forge-final.xcresult`, `forge-three-strikes.xcresult`, `watch-integration.xcresult`, and `logs/` in the explicit scratch root.
+`forge-final.xcresult`, `forge-three-strikes.xcresult`, `phone-integration.xcresult`, `watch-integration.xcresult`, and `logs/` in the explicit scratch root.
 Shipping deployment, sustained frame pacing, thermals and physical-device
 haptic verification are separate from these simulator and test results.
 
@@ -81,5 +86,5 @@ Omit the last flag to exercise the real player-paced controls. For native fixed
 frames use `--ironroad-forge-time` at 0, 4.4, 5.75, 6.18, 6.8, 8.0, 8.54, 9.8 and 10.55 seconds.
 All proof routing is DEBUG-only.
 
-The roadmap node remains active while final integration and release builds run.
-No production rollout was performed.
+The roadmap node remains active pending the primary/ancillary Power decision.
+No PR publication or production rollout was performed.

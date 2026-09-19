@@ -18,6 +18,11 @@ Combat v1 keeps its existing weighted input separately; XP and Kinetics are
 unchanged. Stable `fitness` wire/storage identifiers and frozen old notification
 copy remain compatible. See [the amendment](docs/product/2026-09-19-power-and-workout-rewards.md)
 and [qualification](design/reviews/2026-09-19-power-forge-feedback/README.md).
+**Latest steer:** after visual approval, Ollie requested a primary/ancillary
+split and a weighted Power proposal. The candidate is six primary strength skills
+at 70% plus the other nine at 30%, producing Power 24 for his screenshot.
+It is a proposal awaiting his decision; the branch still uses the equal mean.
+Keep the node active and hold PR publication while the formula is discussed.
 This is branch work, not a production deployment or physical-device install.
 
 Paste this, or point Claude at it: *"Read HANDOVER.md, docs/lessons-learned.md
