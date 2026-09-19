@@ -8,7 +8,8 @@ into a realistic molten mass and strikes it three times into coins. This is
 branch implementation, not a deployment or physical-device performance qualification.
 Ollie subsequently requested a primary/ancillary split and weighted Power proposal.
 The screenshots and current code still show the earlier equal mean; the proposed
-70/30 group weighting would change the sample to Power 22 → 24. Publication is
+70/30 group weighting, with Core ancillary and both cardio skills primary,
+would change the sample to Power 19 → 21. Publication is
 held while that proposal is discussed; forge and recap approval stand.
 
 Open `index.html` through a local server. The gallery includes native captures

@@ -50,22 +50,25 @@ skills so major strength skills contribute more to Power and future combat.
 This supersedes treating the equal-weight Power implementation as ready to ship;
 the forge and recap remain approved. No new formula has been accepted yet.
 
-Proposed primary skills: Chest, Back, Core, Quads, Hamstrings and Glutes (six).
-Proposed ancillary skills: Shoulders, Biceps, Triceps, Forearms, Calves,
-Endurance, Conditioning, Flexibility and Prayer (nine).
+Ollie corrected the grouping: Core is ancillary; Endurance and Conditioning
+are primary. The revised primary skills are Chest, Back, Quads, Hamstrings,
+Glutes, Endurance and Conditioning (seven). Ancillary skills are Shoulders,
+Biceps, Triceps, Forearms, Calves, Core, Flexibility and Prayer (eight).
 
 Recommendation: round(0.70 × mean(primary levels) + 0.30 × mean(ancillary levels)).
 Average within each group before applying its share. Each primary level therefore
-contributes 3.5 times an ancillary level. Missing skills stay at one; clamp to
+contributes 8/3 times an ancillary level (about 2.67×). Missing skills stay at one; clamp to
 1–99, then round only the final result. Equal levels still return that level.
 For the supplied workout, primary sums are 158 → 173 and ancillary sums are
-94 → 107, producing Power 22 → 24. Final averages are 28.8333 and 11.8889.
-60/40 would give Power 22; 80/20 gives Power 25; 70/30 gives Power 24.
+94 → 107, producing Power 19 → 21. Final averages are 24.7143 and 13.375;
+the final unrounded Power is 21.3125. 60/40 would give Power 20; 80/20 gives
+Power 22; 70/30 gives Power 21. Low Endurance and Conditioning now have more
+influence than in the earlier six-primary proposal.
 
-This is a proposed strength-led combat-role split. Cardio’s lower headline weight
-would coexist with its direct stamina/sustain role; it is not a general ranking
-of training value. A separate combat balance pass could use primaries for base
-damage/durability and ancillary skills for specialised benefits. Do not also
+This is a proposed strength-and-cardio combat-role split. Primary strength
+skills could drive base damage/durability, with primary cardio driving stamina
+and sustain. Ancillary skills would provide specialised benefits. These are
+game roles, not a general ranking of training value. Do not also
 multiply all combat statistics by Power and count the same skills twice.
 The current combat formulas, XP and individual skill levels are unchanged.
 

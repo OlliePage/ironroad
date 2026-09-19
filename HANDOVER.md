@@ -19,8 +19,10 @@ unchanged. Stable `fitness` wire/storage identifiers and frozen old notification
 copy remain compatible. See [the amendment](docs/product/2026-09-19-power-and-workout-rewards.md)
 and [qualification](design/reviews/2026-09-19-power-forge-feedback/README.md).
 **Latest steer:** after visual approval, Ollie requested a primary/ancillary
-split and a weighted Power proposal. The candidate is six primary strength skills
-at 70% plus the other nine at 30%, producing Power 24 for his screenshot.
+split and a weighted Power proposal. Ollie placed Core in ancillary and
+Endurance/Conditioning in primary: seven primary skills and eight ancillary.
+The candidate is 70% primary average plus 30% ancillary average, producing
+Power 21 for his screenshot (19 → 21 across the workout).
 It is a proposal awaiting his decision; the branch still uses the equal mean.
 Keep the node active and hold PR publication while the formula is discussed.
 This is branch work, not a production deployment or physical-device install.
