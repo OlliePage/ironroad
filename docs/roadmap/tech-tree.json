@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-16",
+    "asOf": "2026-09-20",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -948,9 +948,9 @@
         "ironroad-app-spec.md#notifications",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-16",
+      "updated": "2026-09-20",
       "branch": "Codex/weekly-decay-digest",
-      "session": "Codex/weekly-decay-digest — Resume preserved weekly digest; adapt to current projection, decay pauses, notification outbox and QA clock"
+      "session": "Codex/weekly-decay-digest — Weekly digest implemented and portable-tested; draft review next, live tile markers and iOS/Linux qualification remain"
     },
     {
       "id": "nt-rollback",

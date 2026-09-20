@@ -184,6 +184,7 @@ final class WatchResultStore: ObservableObject {
         switch item {
         case .outcome(let value): try value.validated()
         case .correction(let value): try value.validated()
+        case .decayDigest(let digest): try digest.validated()
         }
     }
 }

@@ -490,6 +490,7 @@ struct WorkoutOutcomeClient: Sendable {
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Digest")
         return request
     }
 
@@ -514,6 +515,7 @@ struct WorkoutOutcomeClient: Sendable {
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Digest")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
         return request
@@ -670,15 +672,19 @@ struct WorkoutOutcomeClient: Sendable {
 /// The Core payload validates receipt facts. This boundary also rejects fields
 /// outside the supported wire versions on detail, seen and nested list reads.
 /// The detail/seen routes deliberately preserve their raw document shape.
-/// Only correction documents have a kind field; unknown kinds cannot fall
-/// through to the workout decoder.
+/// Typed receipts dispatch by kind; unknown kinds cannot fall through to
+/// the workout decoder.
 private struct StrictRawInboxItem: Decodable, Sendable {
     let value: ProgressionInboxItem
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: Keys.self)
         if container.contains(.kind) {
-            value = .correction(try StrictCorrectionOutcome(from: decoder).value)
+            switch try container.decode(ProgressionInboxKind.self, forKey: .kind) {
+            case .correction: value = .correction(try StrictCorrectionOutcome(from: decoder).value)
+            case .decayDigest: value = .decayDigest(try StrictDecayDigestOutcome(from: decoder).value)
+            case .outcome: throw WorkoutOutcomeClientError.malformedResponse
+            }
         } else {
             value = .outcome(try StrictWorkoutOutcome(from: decoder).value)
         }
@@ -698,9 +704,27 @@ private struct StrictProgressionInboxItem: Decodable, Sendable {
         case .correction:
             try requireExactOutcomeKeys(decoder, keys: ["kind", "correction"])
             value = .correction(try container.decode(StrictCorrectionOutcome.self, forKey: .correction).value)
+        case .decayDigest:
+            try requireExactOutcomeKeys(decoder, keys: ["kind", "decayDigest"])
+            value = .decayDigest(try container.decode(StrictDecayDigestOutcome.self, forKey: .decayDigest).value)
         }
     }
-    private enum Keys: String, CodingKey { case kind, outcome, correction }
+    private enum Keys: String, CodingKey { case kind, outcome, correction, decayDigest }
+}
+
+private struct StrictDecayDigestOutcome: Decodable, Sendable {
+    let value: DecayDigestOutcomePayload
+
+    init(from decoder: Decoder) throws {
+        try requireExactOutcomeKeys(decoder, keys: [
+            "schemaVersion", "kind", "id", "occurredAt", "finalizedAt",
+            "forecastAt", "skills", "presentation", "seenAt"
+        ])
+        let container = try decoder.container(keyedBy: Keys.self)
+        _ = try container.decode([StrictProgressionSkill].self, forKey: .skills)
+        value = try DecayDigestOutcomePayload(from: decoder)
+    }
+    private enum Keys: String, CodingKey { case skills }
 }
 
 private struct StrictCorrectionOutcome: Decodable, Sendable {

@@ -20,6 +20,16 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**WEEKLY DECAY DIGEST — 2026-09-20.** `Codex/weekly-decay-digest` resumes
+`nt-decay-warnings`, stacked on account-isolation PR #106. The implementation
+adds counted 48-hour forecasts, durable weekly throttling, scoped inbox detail
+and shared outbox delivery, with compatible phone/Watch handling. Live skill-tile
+markers remain unimplemented, so the node stays active. Emission remains disabled
+by default. Watch app/test compilation passes; iOS platform,
+Linux and native execution qualification remain pending. Read the
+[implementation and qualification record](docs/operations/2026-09-16-weekly-decay-digest.md)
+for exact evidence and continuation; do not deploy or enable from this checkpoint.
+
 **ROADWARDEN NATIVE CHECKPOINT — 2026-09-15.** The supplied art-pack encounter now has gated server persistence/rewards, on-device Health proof recovery, native presentation and Bag integration on `Codex/roadwarden-native`. Live activation remains off. The portable suite passes, but native execution/recording and production animation/asset qualification remain unfinished. Keep the implementation PR open. Read the [checkpoint and continuation](docs/operations/2026-09-15-roadwarden-native.md) before continuing; it lists exact evidence, platform/storage blockers and retained scratch. PR #93 is merged; its rules are the implementation's prerequisite.
 
 **RANDOM EVENTS — 2026-09-14.** Ollie asked for old-school RuneScape-style

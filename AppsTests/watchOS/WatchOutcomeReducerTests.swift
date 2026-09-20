@@ -718,6 +718,20 @@ struct WatchOutcomeFactsTests {
         #expect(WatchOutcomeFeedback.haptic(for: outcome) == .success)
     }
 
+    @Test("Decay forecasts remain future facts without earned XP or celebration")
+    func decayDigestFactsAreForecasts() throws {
+        let digest = try watchDecayDigest()
+        let item = ProgressionInboxItem.decayDigest(digest)
+        let facts = WatchProgressionFacts(item: item)
+        #expect(!facts.revealsWorkout && facts.workoutXP == nil)
+        #expect(facts.forecastAt == digest.forecastAt)
+        #expect(facts.snapshotAt == digest.occurredAt)
+        #expect(facts.stats == digest.skills)
+        #expect(WatchOutcomeFeedback.haptic(for: item) == .none)
+        #expect(WatchLevelUpGain.gains(in: item).isEmpty)
+        #expect(item.presentation.actionIdentifier == .viewSkill)
+    }
+
     @Test("Corrections have immediate neutral facts and no workout XP or celebration")
     func correctionFactsAreNeutral() throws {
         let correction = try watchCorrection()
@@ -742,7 +756,8 @@ struct WatchOutcomeFactsTests {
         )
         let samples: [(String, ProgressionInboxItem)] = [
             ("watch-current-stats.png", .outcome(try watchCurrentStatsOutcome())),
-            ("watch-correction.png", .correction(try watchCorrection()))
+            ("watch-correction.png", .correction(try watchCorrection())),
+            ("watch-decay-digest.png", .decayDigest(try watchDecayDigest()))
         ]
         for (name, item) in samples {
             let screen = WatchWorkoutOutcomeScreen(
@@ -1245,4 +1260,13 @@ func watchCorrection(id: String = watchEventID(30)) throws -> CorrectionOutcomeP
         occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: Date(timeIntervalSince1970: 109),
         skills: rows, presentation: CorrectionContentV1.make(cause: .weighIn, skills: rows), seenAt: nil
     ).validated()
+}
+
+func watchDecayDigest() throws -> DecayDigestOutcomePayload {
+    let at = Date(timeIntervalSince1970: 1_500)
+    let skills = [WorkoutOutcomeSkillProgression(skill: .chest, totalXPBefore: 174, totalXPAfter: 83,
+        levelBefore: 3, levelAfter: 2)]
+    return try DecayDigestOutcomePayload(id: watchEventID(96), occurredAt: at, finalizedAt: at,
+        forecastAt: at.addingTimeInterval(48 * 60 * 60), skills: skills,
+        presentation: DecayDigestContentV1.make(skills: skills), seenAt: nil).validated()
 }

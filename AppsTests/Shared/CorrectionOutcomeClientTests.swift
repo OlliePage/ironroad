@@ -5,11 +5,75 @@ import Testing
 
 @Suite("Mixed progression inbox client")
 struct CorrectionOutcomeClientTests {
+    @Test("Decay digests decode through list, detail and seen with scoped credentials")
+    func readsAndAcknowledgesDecayDigest() async throws {
+        let digest = try phoneDecayDigestFixture()
+        let page = try await correctionClient(CorrectionHTTPRecorder(data: correctionPageData([.decayDigest(digest)]))).unseenOutcomes()
+        #expect(page.items == [.decayDigest(digest)] && page.outcomes.isEmpty && page.unseenCount == 1)
+        let read = CorrectionHTTPRecorder(data: try APIJSONCoding.encode(digest))
+        #expect(try await correctionClient(read).inboxItem(eventID: digest.id) == .decayDigest(digest))
+        #expect(await read.requests.first?.value(forHTTPHeaderField: "Authorization") == "correction-read")
+        #expect(await read.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Decay-Digest") == "1")
+        let seen = try phoneDecayDigestFixture(seenAt: digest.finalizedAt.addingTimeInterval(30))
+        let write = CorrectionHTTPRecorder(data: try APIJSONCoding.encode(seen))
+        #expect(try await correctionClient(write).markItemSeen(eventID: seen.id) == .decayDigest(seen))
+        #expect(await write.requests.first?.value(forHTTPHeaderField: "Authorization") == "correction-notification")
+        #expect(await write.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Decay-Digest") == "1")
+    }
+
+    @Test("Digest envelopes reject conflicting kinds and additional keys")
+    func rejectsConflictingDigestEnvelope() async throws {
+        let digest = try phoneDecayDigestFixture()
+        let raw = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(digest)) as? [String: Any])
+        for row: [String: Any] in [
+            ["kind": "correction", "decayDigest": raw],
+            ["kind": "decayDigest", "decayDigest": raw, "correction": raw],
+            ["kind": "decayDigest", "decayDigest": raw, "unknown": true],
+            ["kind": "decayDigest", "decayDigest": NSNull()]
+        ] {
+            let body: [String: Any] = ["schemaVersion": 1, "outcomes": [], "items": [row], "unseenCount": 1, "hasMore": false]
+            let client = correctionClient(CorrectionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: body)))
+            do { _ = try await client.unseenOutcomes(); Issue.record("Accepted conflicting digest envelope") }
+            catch let error as WorkoutOutcomeClientError { #expect(error == .malformedResponse) }
+        }
+    }
+
+    @Test("Malformed digests fail closed on all three receipt paths")
+    func rejectsMalformedDigestOnEveryPath() async throws {
+        let digest = try phoneDecayDigestFixture()
+        let seed = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(digest)) as? [String: Any])
+        let edits: [(inout [String: Any]) -> Void] = [
+            { $0["kind"] = "correction" }, { $0["kind"] = "outcome" }, { $0["kind"] = "future" },
+            { $0["schemaVersion"] = 2 }, { $0["forecastAt"] = $0["finalizedAt"] },
+            { $0["unknown"] = true }, { $0.removeValue(forKey: "seenAt") }, { $0["skills"] = [] },
+            { value in var rows = value["skills"] as! [[String: Any]]; rows[0]["unknown"] = true; value["skills"] = rows },
+            { value in var rows = value["skills"] as! [[String: Any]]; rows[0]["levelAfter"] = 80; value["skills"] = rows }
+        ]
+        for (variant, edit) in edits.enumerated() {
+            for route in 0..<3 {
+                var object = seed
+                if route == 2 { object["seenAt"] = "1970-01-01T00:40:00Z" }
+                edit(&object)
+                let body: [String: Any] = route == 1
+                    ? ["schemaVersion": 1, "outcomes": [], "items": [["kind": "decayDigest", "decayDigest": object]], "unseenCount": 1, "hasMore": false] : object
+                let client = correctionClient(CorrectionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: body)))
+                do {
+                    if route == 0 { _ = try await client.inboxItem(eventID: digest.id) }
+                    else if route == 1 { _ = try await client.unseenOutcomes() }
+                    else { _ = try await client.markItemSeen(eventID: digest.id) }
+                    Issue.record("Accepted digest mutation \(variant), route \(route)")
+                } catch let error as WorkoutOutcomeClientError { #expect(error == .malformedResponse) }
+            }
+        }
+    }
+
     @Test("New mixed and correction-only pages use the union count and legacy subset")
     func readsMixedAndCorrectionOnlyPages() async throws {
         let workout = try phoneOutcomeFixture()
         let correction = try phoneCorrectionFixture()
-        for items: [ProgressionInboxItem] in [[.outcome(workout), .correction(correction)], [.correction(correction)]] {
+        let digest = try phoneDecayDigestFixture()
+        for items: [ProgressionInboxItem] in [[.outcome(workout), .correction(correction)], [.correction(correction)],
+            [.outcome(workout), .correction(correction), .decayDigest(digest)], [.decayDigest(digest)]] {
             let recorder = CorrectionHTTPRecorder(data: try correctionPageData(items))
             let page = try await correctionClient(recorder).unseenOutcomes()
             #expect(page.unseenCount == items.count)
@@ -126,4 +190,13 @@ func phoneCorrectionFixture(id: String = phoneEventID(95), seenAt: Date? = nil,
     return try CorrectionOutcomePayload(id: id, cause: .hevyEdit, sourceWorkoutID: "edited-workout",
         occurredAt: finalizedAt.addingTimeInterval(-5), finalizedAt: finalizedAt, skills: skills,
         presentation: CorrectionContentV1.make(cause: .hevyEdit, skills: skills), seenAt: seenAt).validated()
+}
+
+func phoneDecayDigestFixture(seenAt: Date? = nil) throws -> DecayDigestOutcomePayload {
+    let at = Date(timeIntervalSince1970: 1_500)
+    let skills = [WorkoutOutcomeSkillProgression(skill: .chest, totalXPBefore: 174, totalXPAfter: 83,
+        levelBefore: 3, levelAfter: 2)]
+    return try DecayDigestOutcomePayload(id: phoneEventID(96), occurredAt: at, finalizedAt: at,
+        forecastAt: at.addingTimeInterval(48 * 60 * 60), skills: skills,
+        presentation: DecayDigestContentV1.make(skills: skills), seenAt: seenAt).validated()
 }

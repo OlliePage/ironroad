@@ -5,6 +5,15 @@ import Testing
 
 @Suite("Workout outcome wire contract")
 struct WorkoutOutcomeTests {
+    @Test("A workout inbox item rejects a digest field even when null")
+    func mixedDigestEnvelopeFails() throws {
+        var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(ProgressionInboxItem.outcome(fixture()))) as? [String: Any])
+        json["decayDigest"] = NSNull()
+        #expect(throws: (any Error).self) {
+            try APIJSONCoding.decode(ProgressionInboxItem.self, from: JSONSerialization.data(withJSONObject: json))
+        }
+    }
+
     @Test("A workout receipt cannot masquerade as a correction")
     func correctionPresentationIsNotAWorkout() throws {
         let presentation = try CorrectionContentV1.make(cause: .rescore, skills: [

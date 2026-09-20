@@ -50,6 +50,7 @@ enum PhoneOutcomeLaunchRule: Sendable, Equatable {
 enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
     case canonical(WorkoutOutcomePayload)
     case correction(CorrectionOutcomePayload)
+    case decayDigest(DecayDigestOutcomePayload)
     case connectionRequired(eventID: String, envelope: CachedNotificationEnvelope?)
     case unavailable(eventID: String, envelope: CachedNotificationEnvelope?)
 
@@ -57,6 +58,7 @@ enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
         switch self {
         case .canonical(let outcome): outcome.id
         case .correction(let correction): correction.id
+        case .decayDigest(let digest): digest.id
         case .connectionRequired(let eventID, _), .unavailable(let eventID, _):
             eventID
         }
@@ -66,6 +68,7 @@ enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
         switch self {
         case .canonical(let outcome): .outcome(outcome)
         case .correction(let correction): .correction(correction)
+        case .decayDigest(let digest): .decayDigest(digest)
         case .connectionRequired, .unavailable: nil
         }
     }
@@ -74,6 +77,7 @@ enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
         switch item {
         case .outcome(let outcome): self = .canonical(outcome)
         case .correction(let correction): self = .correction(correction)
+        case .decayDigest(let digest): self = .decayDigest(digest)
         }
     }
 }
@@ -81,12 +85,14 @@ enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
 enum PhoneOutcomeBannerContent: Identifiable, Sendable, Equatable {
     case canonical(WorkoutOutcomePayload)
     case correction(CorrectionOutcomePayload)
+    case decayDigest(DecayDigestOutcomePayload)
     case connectionRequired(eventID: String, envelope: CachedNotificationEnvelope)
 
     var id: String {
         switch self {
         case .canonical(let outcome): outcome.id
         case .correction(let correction): correction.id
+        case .decayDigest(let digest): digest.id
         case .connectionRequired(let eventID, _): eventID
         }
     }
@@ -95,6 +101,7 @@ enum PhoneOutcomeBannerContent: Identifiable, Sendable, Equatable {
         switch self {
         case .canonical(let outcome): .outcome(outcome)
         case .correction(let correction): .correction(correction)
+        case .decayDigest(let digest): .decayDigest(digest)
         case .connectionRequired: nil
         }
     }
@@ -103,6 +110,7 @@ enum PhoneOutcomeBannerContent: Identifiable, Sendable, Equatable {
         switch item {
         case .outcome(let outcome): self = .canonical(outcome)
         case .correction(let correction): self = .correction(correction)
+        case .decayDigest(let digest): self = .decayDigest(digest)
         }
     }
 }
@@ -484,7 +492,7 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     private static func sameKind(_ lhs: ProgressionInboxItem, _ rhs: ProgressionInboxItem) -> Bool {
         switch (lhs, rhs) {
-        case (.outcome, .outcome), (.correction, .correction): true
+        case (.outcome, .outcome), (.correction, .correction), (.decayDigest, .decayDigest): true
         default: false
         }
     }
@@ -496,6 +504,10 @@ final class PhoneOutcomeInbox: ObservableObject {
         case (.correction(let old), .correction(let new)):
             old.cause != new.cause || old.sourceWorkoutID != new.sourceWorkoutID
                 || old.occurredAt != new.occurredAt || old.finalizedAt != new.finalizedAt
+                || old.skills != new.skills || old.presentation != new.presentation
+        case (.decayDigest(let old), .decayDigest(let new)):
+            old.schemaVersion != new.schemaVersion || old.occurredAt != new.occurredAt
+                || old.finalizedAt != new.finalizedAt || old.forecastAt != new.forecastAt
                 || old.skills != new.skills || old.presentation != new.presentation
         default: true
         }
@@ -825,6 +837,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         switch content {
         case .canonical(let outcome): outcome.finalizedAt
         case .correction(let correction): correction.finalizedAt
+        case .decayDigest(let digest): digest.finalizedAt
         case .connectionRequired(_, let envelope): envelope.receivedAt
         }
     }
@@ -871,6 +884,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         switch current {
         case .canonical(let outcome): open(outcome)
         case .correction(let correction): open(.correction(correction))
+        case .decayDigest(let digest): open(.decayDigest(digest))
         case .connectionRequired(let eventID, let envelope):
             presentedDetail = .connectionRequired(eventID: eventID, envelope: envelope)
         }

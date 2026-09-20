@@ -1019,6 +1019,7 @@ public enum WebhookRouter {
                     WorkoutOutcomeListPayload(
                         page: try await workoutOutcomes.unseen(
                             limit: limit,
+                            includeDecayDigests: request.headers[.init("X-Ironroad-Decay-Digest")!] == "1",
                             for: try currentUser.user(origin: .apiRequest)
                         )
                     ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1"
@@ -1054,6 +1055,10 @@ public enum WebhookRouter {
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
+                }
+                if request.headers[.init("X-Ironroad-Decay-Digest")!] == "1",
+                   let digest = try await workoutOutcomes.decayDigest(eventID: eventID, for: user) {
+                    return try apiJSONResponse(.ok, digest)
                 }
                 return apiError(.notFound, code: "outcome_not_found", message: "The outcome was not found.")
             } catch {
@@ -1100,6 +1105,10 @@ public enum WebhookRouter {
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
+                }
+                if request.headers[.init("X-Ironroad-Decay-Digest")!] == "1",
+                   let digest = try await workoutOutcomes.markDecayDigestSeen(eventID: eventID, at: seenAt, for: user) {
+                    return try apiJSONResponse(.ok, digest)
                 }
                 return apiError(.notFound, code: "outcome_not_found", message: "The outcome was not found.")
             } catch StrictJSONError.tooLarge {

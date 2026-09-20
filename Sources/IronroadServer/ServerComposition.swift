@@ -312,6 +312,7 @@ public struct ServerComposition {
         if let skillDecayStore = stores.skillDecay {
             let skillDecayService = SkillDecayService(
                 store: skillDecayStore,
+                digest: stores.decayDigest,
                 user: try currentUser.user(origin: .backgroundService),
                 policy: settings.skillDecayPolicy,
                 now: now,

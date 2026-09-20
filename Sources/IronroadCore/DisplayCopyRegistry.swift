@@ -124,6 +124,15 @@ public enum DisplayCopyRegistry {
                 return [content.title, content.body, content.actionTitle]
             }
         }
+        registerLocked(context: "decayDigestContent") {
+            let changes = Skill.allCases.map {
+                WorkoutOutcomeSkillProgression(skill: $0, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
+            }
+            return [DecayDigestContentV1.forecastAssumption] + (1...changes.count).flatMap { count -> [String] in
+                guard let content = try? DecayDigestContentV1.make(skills: Array(changes.prefix(count))) else { return [] }
+                return [content.title, content.body, content.actionTitle]
+            }
+        }
         registerLocked(context: "clueScrolls") {
             clueScrollStrings()
         }
