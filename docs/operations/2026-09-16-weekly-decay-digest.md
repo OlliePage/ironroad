@@ -1,6 +1,6 @@
 # Weekly decay warnings — implementation and qualification
 
-Roadmap node `nt-decay-warnings`, branch `Codex/weekly-decay-digest`. This continues the preserved September 8 plan with current projection and migration contracts. Stacked on [PR #106](https://github.com/OlliePage/ironroad/pull/106), which repairs legacy account isolation used by the forecast.
+Draft [PR #114](https://github.com/OlliePage/ironroad/pull/114), roadmap node `nt-decay-warnings`, branch `Codex/weekly-decay-digest`. Implementation commit `62709616`; tests cover that code. This continues the preserved September 8 plan with current projection and migration contracts. Stacked on [PR #106](https://github.com/OlliePage/ironroad/pull/106), which repairs legacy account isolation used by the forecast.
 
 ## Result
 
@@ -41,3 +41,5 @@ Source worktree: `/Volumes/2TB SSD_Storage/MacOffload/Development/Worktrees/iron
 Scratch: `/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad/weekly-decay-digest-20260916`. Shared Swift cache: `/Volumes/2TB SSD_Storage/MacOffload/Development/Cache/swift/decay-account-isolation`. Disposable build directories are excluded from Time Machine; unique source and this report are retained. No live databases are copied or modified.
 
 Native receipt/logs live in scratch `native/`. Native compilation cache briefly reached 25 GiB despite a 6 GiB estimate; it self-truncated after the build. On September 20 the portable build measured 2.7 GiB and native derived data 692 MiB. One 2,754-byte Xcode error bundle that ignored TMPDIR was moved from its recorded OS temporary path to `native/ios-destination-error.xcresult`; subsequent commands set an explicit external result bundle. No broad diagnostic copies or live databases were created.
+
+The public GitHub Pages roadmap is republished from the roadmap-only master commit. The separate Claude artifact preview could not be updated because no artifact publishing tool is available in this session.

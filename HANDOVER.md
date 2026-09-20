@@ -21,7 +21,8 @@ logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
 **WEEKLY DECAY DIGEST — 2026-09-20.** `Codex/weekly-decay-digest` resumes
-`nt-decay-warnings`, stacked on account-isolation PR #106. The implementation
+`nt-decay-warnings` in draft [PR #114](https://github.com/OlliePage/ironroad/pull/114),
+stacked on account-isolation PR #106. The implementation
 adds counted 48-hour forecasts, durable weekly throttling, scoped inbox detail
 and shared outbox delivery, with compatible phone/Watch handling. Live skill-tile
 markers remain unimplemented, so the node stays active. Emission remains disabled
