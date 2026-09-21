@@ -46,36 +46,54 @@ new Settings pages.
 ## What is most likely to break, in the order I would bet on it
 
 Each entry names the file, what I expect the compiler to say, and the fix I
-would apply. Send back the real message; do not take these as diagnoses.
+would apply. Send back the real message; do not take these as diagnoses. The
+order below was re-checked against the source on 21 September; the
+concurrency entry that used to lead the list has moved down it, for the
+reason given at item 3.
 
-1. **`Apps/iOS/PrayerAwardStore.swift`, the default `readSleepIntervals`
-   closure.** `SleepIntervalReader` is declared `@Sendable`, and the default
-   closure reads `HealthKitSleepClient.isRecoveryEnabledInPreferences` and
-   `HealthKitSleepClient.shared`. That class is `@MainActor`, so its static
-   members are main-actor isolated and a non-isolated `@Sendable` closure
-   cannot touch them synchronously. Under Swift 6 strict concurrency I expect
-   *"main actor-isolated static property … can not be referenced from a
-   Sendable closure"*. Fix: declare the typealias `@MainActor` rather than
-   `@Sendable` (the store is already `@MainActor`, and its test double is
-   constructed on the main actor), or wrap the two reads in `await
-   MainActor.run { … }`.
+Both halves of the build enforce Swift 6 concurrency as errors rather than
+warnings — `Package.swift` declares tools version 6.1 and `project.yml` sets
+`SWIFT_VERSION: 6.0` for the app target — so there is no warnings-only grace
+period to lean on.
 
-2. **HealthKit call shapes in `Apps/iOS/HealthKitMindfulClient.swift` and the
+1. **HealthKit call shapes in `Apps/iOS/HealthKitMindfulClient.swift` and the
    new `asleepIntervals(overlapping:)` in `HealthKitSleepClient.swift`.**
    Written by copying the sleep client's anchored-query and observer-query
    shapes, with `HKCategoryTypeIdentifier.mindfulSession` substituted. Neither
    the identifier nor `HKSampleQuery`'s initialiser labels have been checked
-   against the SDK here. Fix is mechanical once the compiler names it.
+   against the SDK here, and there is no way to check them without one. This
+   is the one place where the code leans on an API surface nothing in the
+   repository already proves. Fix is mechanical once the compiler names it.
 
-3. **Mindful-session read permission.** `Ironroad.entitlements` carries an
-   empty, type-unrestricted HealthKit access array and no
-   `NSHealthShareUsageDescription` literal appears in `Info.plist`, so the
-   authorisation request for `mindfulSession` may fail at runtime rather than
-   at build time. Symptom: the Settings toggle refuses to switch on with
-   "Apple Health mindful minutes couldn't be enabled." Check the Info.plist
-   build settings before assuming the code is wrong.
+2. **SwiftUI type-checking in `SettingsPrayerSection.swift` and
+   `SettingsDecayPauseSection.swift`.** Both are plain `Section` bodies copied
+   from `SettingsCardioSection`, but "unable to type-check this expression in
+   reasonable time" is the classic first failure in a new SwiftUI view. Fix by
+   splitting the body into smaller computed views.
 
-4. **`Sources/IronroadCore/Projection.swift`, `Accumulator.decayPauses`.** A
+3. **`Apps/iOS/PrayerAwardStore.swift`, the default `readSleepIntervals`
+   closure — re-checked on 21 September, and I now expect it to compile.**
+   This led the list on the strength of a claim that turns out not to describe
+   the code: I said a non-isolated `@Sendable` closure cannot reach
+   `HealthKitSleepClient`'s main-actor statics. It cannot reach them
+   *synchronously*, but the closure is `async` and both reads are awaited,
+   which is a legal cross-actor hop — `Bool` and `[DateInterval]` are
+   `Sendable`, and a `@MainActor final class` is implicitly `Sendable`, so
+   nothing non-sendable crosses. The protocol underneath it,
+   `MindfulHealthReading`, is also a field-for-field copy of the shipped
+   `CardioHealthReading`, down to the class-bound `AnyObject` constraint and
+   the `(() async -> Void)?` change handler. If it does fail, it will be on
+   how the compiler infers the closure literal's isolation rather than on the
+   awaits, and the fix is unchanged: declare the typealias `@MainActor`
+   instead of `@Sendable`, or wrap the two reads in `await MainActor.run { … }`.
+
+4. **`Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`.** Pins the
+   migration list; `v40-decay-pause` was appended. If another branch has since
+   taken v40, this fails loudly and the migration must be renumbered, never
+   reused. This is a test failure rather than a compile error, so it will only
+   show up once the suite builds.
+
+5. **`Sources/IronroadCore/Projection.swift`, `Accumulator.decayPauses`.** A
    public computed property forwarding to the file-private `Fold`. Legal as
    written, but it is the one place the pause reaches the path every account
    with real workout history decays along, so if it misbehaves the pause looks
@@ -83,7 +101,7 @@ would apply. Send back the real message; do not take these as diagnoses.
    `ProjectionTests.decayPauseShiftsTheProjectedRows` still passes. Worth
    reading the failure carefully rather than deleting the test.
 
-5. **`Apps/Shared/DecayPauseClient.swift`, optional fields on the wire.**
+6. **`Apps/Shared/DecayPauseClient.swift`, optional fields on the wire.**
    `DecayPauseStatePayload` uses synthesised `Codable`, so a nil `active`
    encodes as an omitted key or as `null` depending on the encoder.
    `BodyMassClient` hand-writes `encode(to:)` precisely to force `null`, and
@@ -91,16 +109,13 @@ would apply. Send back the real message; do not take these as diagnoses.
    so it should tolerate either. If a route test fails on decoding, this is
    why.
 
-6. **`Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`.** Pins the
-   migration list; `v40-decay-pause` was appended. If another branch has since
-   taken v40, this fails loudly and the migration must be renumbered, never
-   reused.
-
-7. **SwiftUI type-checking in `SettingsPrayerSection.swift` and
-   `SettingsDecayPauseSection.swift`.** Both are plain `Section` bodies copied
-   from `SettingsCardioSection`, but "unable to type-check this expression in
-   reasonable time" is the classic first failure in a new SwiftUI view. Fix by
-   splitting the body into smaller computed views.
+7. **Mindful-session read permission — a runtime failure, not a build one.**
+   `Ironroad.entitlements` carries an empty, type-unrestricted HealthKit access
+   array and no `NSHealthShareUsageDescription` literal appears in
+   `Info.plist`, so the authorisation request for `mindfulSession` may fail on
+   the phone rather than in the compiler. Symptom: the Settings toggle refuses
+   to switch on with "Apple Health mindful minutes couldn't be enabled." Check
+   the Info.plist build settings before assuming the code is wrong.
 
 ## What I have already checked, statically
 
