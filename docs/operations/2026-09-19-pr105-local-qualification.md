@@ -117,6 +117,43 @@ period to lean on.
    to switch on with "Apple Health mindful minutes couldn't be enabled." Check
    the Info.plist build settings before assuming the code is wrong.
 
+## What I have since discharged by reading — 21 September
+
+A second static pass went after the two items at the top of the list above.
+Neither now looks like the failure I would lead with, so if the first run
+produces a wall of compile errors rather than a handful, something is wrong
+with my reading rather than with the ranking.
+
+The HealthKit call shapes in `HealthKitMindfulClient.swift` and the new
+`asleepIntervals(overlapping:)` match the API as I know it, label for label:
+`HKObjectType.categoryType(forIdentifier: .mindfulSession)`,
+`HKObserverQuery(sampleType:predicate:updateHandler:)`,
+`HKAnchoredObjectQuery(type:predicate:anchor:limit:resultsHandler:)`,
+`HKSampleQuery(sampleType:predicate:limit:sortDescriptors:resultsHandler:)`
+and `HKQuery.predicateForSamples(withStart:end:options:)`. The isolation
+around them is handled the way the sleep client already handles it and has
+compiled: `HealthKitMindfulChanges` is declared `Sendable`, `makeSession` is
+`nonisolated static`, and the observer's completion block is boxed in an
+`@unchecked Sendable` wrapper. This is checked against knowledge of the SDK
+rather than against the SDK itself, which is why it is still on the list at
+all — but it is no longer where I would look first.
+
+The Xcode project is not the problem either, which was worth confirming
+because it would have looked like a compiler failure and been nothing of the
+kind. `Ironroad.xcodeproj/project.pbxproj` is committed and does not use
+synchronised folder groups, so new files have to be registered in it
+explicitly; all seven are — `PrayerAwardStore`, `PrayerAwardPersistence`,
+`HealthKitMindfulClient`, `SettingsPrayerSection`, `DecayPauseClient`,
+`PhoneDecayPauseStore` and `SettingsDecayPauseSection` — from commit
+`bdbf6aec` on 17 September, "Regenerate Ironroad.xcodeproj for the decay pause
+and prayer XP files". `scripts/regenerate-project.sh --check` should pass.
+
+What that leaves, in plain terms: I expect the shared suite to build, and I
+expect the interesting failures to be assertions rather than syntax. Item 2
+above, SwiftUI's type-checker giving up on one of the two new Settings
+sections, is the one compile failure I would still put money on, because
+nothing about it can be predicted by reading.
+
 ## What I have already checked, statically
 
 These are the symbols the new code leans on; each was confirmed to exist with
