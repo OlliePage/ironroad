@@ -1363,7 +1363,7 @@ public enum WebhookRouter {
                 return try apiJSONResponse(.ok, WatchCharacterPayload(
                     currentHitPoints: openFight == false ? maximum : nil,
                     maximumHitPoints: maximum,
-                    combatLevel: HeadlineNumbers.fitnessLevel(levelsBySkill: values), sampledAt: now()))
+                    combatLevel: HeadlineNumbers.powerLevel(levelsBySkill: values), sampledAt: now()))
             } catch {
                 return apiError(.serviceUnavailable, code: "service_unavailable", message: "Character state is unavailable.")
             }

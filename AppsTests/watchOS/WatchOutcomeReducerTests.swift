@@ -930,7 +930,7 @@ struct WatchLevelUpMessageTests {
         state.receive(content)
         let preview = try #require(state.preview)
         #expect(preview.subject == .fitness)
-        #expect(preview.body == "Your Fitness level is now 14.")
+        #expect(preview.body == "Your Power level is now 14.")
         var payload = content.userInfo
         payload["aps"] = ["category": content.categoryIdentifier,
                           "alert": ["title": content.title, "body": content.body]]

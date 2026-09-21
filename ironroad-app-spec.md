@@ -48,7 +48,7 @@ has been silently overwritten.
 | Source | Gives you | Used for |
 |---|---|---|
 | Hevy public API | Sets, reps, weight, set type, exercise template with primary/secondary muscle groups | All lifting XP |
-| Apple HealthKit | Workouts, heart rate samples, mindful minutes, VO2 max; recorded workouts only: heart-rate minutes inside a workout count, ambient heart rate never (decision 16) | Cardio, flexibility, meditation, fitness level |
+| Apple HealthKit | Workouts, heart rate samples, mindful minutes, VO2 max; recorded workouts only: heart-rate minutes inside a workout count, ambient heart rate never (decision 16) | Cardio, flexibility, meditation, power level |
 
 Hevy API notes: key from `hevy.com/settings?developer`, requires Pro. Endpoints under `/v1/workouts` (list + detail) and `/v1/exercise_templates`. Webhooks are required, not optional — they're what makes a level-up push arrive while you're still in the gym. See Architecture.
 
@@ -228,13 +228,25 @@ Calibration target: a five-day lifter maxes in five years; someone training hard
 
 **Total level** — sum of all fifteen skill levels. Max 1,485.
 
-**Fitness level** — the combat-level analogue. Weighted so that balance matters and your worst skill drags:
+**Power level** — 70% of the primary skills' average plus 30% of the ancillary
+skills' average, rounded once to the nearest integer. Range 1–99. Ollie's approved
+September 19 split supersedes the old Fitness formula and the initial equal-mean draft.
+
+- Primary: Chest, Back, Quads, Hamstrings, Glutes, Endurance, Conditioning.
+- Ancillary: Shoulders, Biceps, Triceps, Forearms, Calves, Core, Flexibility, Prayer.
 
 ```
-base    = (mean(lifting levels) + min(lifting levels)) / 2
-cardio  = (endurance + conditioning) / 2
-fitness = 0.5 × base + 0.4 × cardio + 0.1 × (flexibility + prayer)/2
+power = round(0.70 × mean(primary levels) + 0.30 × mean(ancillary levels))
+      = round((8 × sum(primary levels) + 3 × sum(ancillary levels)) / 80)
 ```
+
+The supplied total-280 profile gives Power 21 (primary sum 173, ancillary sum 107).
+Total level alone no longer determines Power. Missing skills count as 1; inputs
+are clamped to 1–99 before arithmetic. This changes the headline and its future
+congratulations, not XP, Kinetics, decay, or combat balance. Combat v1 retains its
+existing weighted input under `HeadlineNumbers.legacyCombatLevel`. Existing
+`fitness` storage and notification identifiers remain stable. See
+[the amendment](docs/product/2026-09-19-power-and-workout-rewards.md).
 
 **Aerobic efficiency** — the honest fitness measure, independent of XP. Pace or power per heartbeat:
 
@@ -305,7 +317,7 @@ The floor matters. Without one, six months off takes you to zero, which is both 
 
 **Pause.** A manual toggle for injury, illness or a planned deload that suspends decay. Cap it at four weeks a year so it stays honest.
 
-Fitness level and aerobic efficiency need no decay logic — they're measured rather than accumulated, so they fall on their own.
+Power level needs no separate decay logic: it is recalculated from the displayed skill levels. Aerobic efficiency follows its measured inputs.
 
 ### Notifications
 
@@ -347,9 +359,9 @@ Lock each standard to your body mass on the day of the qualifying lift. Never re
 
 ### Weigh-ins
 
-Body mass is an input to lifting XP through the strength term, to hit points, to fitness level and to the strength standards, as a seven-day rolling average (decisions 6, 19, 35). The reward-the-act framing and the cutting objection are withdrawn: a 2.7 per cent effect is not a driver of behaviour.
+Body mass is an input to lifting XP through the strength term, to hit points and to the strength standards, as a seven-day rolling average (decisions 6, 19, 35). The reward-the-act framing and the cutting objection are withdrawn: a 2.7 per cent effect is not a driver of behaviour.
 
-**Stale data greys out derived stats.** Body mass older than 14 days marks fitness level and strength standards as unverified — still shown, not awarded, until you re-weigh. No XP either way.
+**Stale data greys out derived stats.** Body mass older than 14 days marks strength standards as unverified — still shown, not awarded, until you re-weigh. No XP either way.
 
 **Consistency is a collection log entry.** "Weighed in weekly for 12 consecutive weeks", cosmetic reward, indifferent to which direction the number moved.
 
@@ -784,7 +796,7 @@ Skill detail shows both. Decay applies to the total — atrophy doesn't care whe
 
 ## Screens
 
-**Skill grid (main).** Total level and fitness level at the top. Below, a fixed 15-tile grid — order never changes, so muscle memory works the way the RuneScape skill panel does. Each tile: icon, level, thin progress ring to next level.
+**Skill grid (main).** Total level and power level at the top. Below, a fixed 15-tile grid — order never changes, so muscle memory works the way the RuneScape skill panel does. Each tile: icon, level, thin progress ring to next level. Keep the original ungrouped layout and tile order; Primary/Ancillary roles are not shown on the Skills tab.
 
 Vertical scroll if the grid doesn't fit, never horizontal. Fixed order is the point, and horizontal paging would hide skills behind a gesture.
 
@@ -792,7 +804,7 @@ No imbalance tint. OSRS doesn't colour-code your weak skills and neither does th
 
 Icons should be approximate, characterful and fun rather than anatomically correct. Fifteen skills as tiny glyphs won't read literally at any size, so don't try.
 
-**Headline placement (decisions 14 and 19).** Total level leads the Home card and the widget, and only ever rises. Fitness level appears on the character and fight screens as a headline that no mechanic reads. Aerobic efficiency lives inside the endurance skill detail and nowhere else.
+**Headline placement (decisions 14 and 19).** Total level leads the Home card and the widget, and only ever rises. Power level appears on the character and fight screens as a headline that no mechanic reads. Aerobic efficiency lives inside the endurance skill detail and nowhere else.
 
 **Skill detail.** Tap a tile: XP over time, current level and XP to next, earned vs granted XP split, and which exercises have fed it, ranked by contribution.
 
@@ -838,7 +850,7 @@ The selected-skill/total-level/lowest-skill picker above remains a later extensi
 
 ## Architecture
 
-**XP is a projection of the raw workout stream (decision 4).** The immutable per-set trace is the only authoritative state. XP, levels, peaks, the decay log, the muscle-memory ledger, fitness level and the Move Point balance are deterministic projections replayed from it. Correct a workout in Hevy and the projection replays; levels may roll back, with a correction notification. What never replays is the world: visited nodes, resolved fights, gathers, purchases, sales, opened drops, pets won, region progress. Unopened drops re-roll at the corrected size. The promise that survives: nothing is ever taken from training that actually happened.
+**XP is a projection of the raw workout stream (decision 4).** The immutable per-set trace is the only authoritative state. XP, levels, peaks, the decay log, the muscle-memory ledger, power level and the Move Point balance are deterministic projections replayed from it. Correct a workout in Hevy and the projection replays; levels may roll back, with a correction notification. What never replays is the world: visited nodes, resolved fights, gathers, purchases, sales, opened drops, pets won, region progress. Unopened drops re-roll at the corrected size. The promise that survives: nothing is ever taken from training that actually happened.
 
 **Every workout is stamped with its scoring version (decision 5).** Replay uses the stamped version, so tuning a constant touches only later sessions; re-scoring history is a named, announced one-off.
 
@@ -880,7 +892,7 @@ raw Health data on-device, and submit an idempotent derived award to the server.
 >
 > **Aesthetic:** dark mode primary. Not a fantasy pastiche and not a generic fitness app — think the density and legibility of a good stat screen crossed with modern iOS. Deep near-black background, one saturated accent for progress, restrained use of colour. Typography should feel numeric and confident: large tabular figures for levels, tight tracking. Avoid gradients-on-everything and avoid glassmorphism.
 >
-> **Screen 1 — Skill Grid.** Header showing Total Level (large) and Fitness Level (secondary). Below it, a fixed grid of 15 skill tiles: chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, core, endurance, conditioning, flexibility, prayer. Each tile shows an icon, the level as a large numeral, and a thin circular or linear progress indicator toward the next level. Tile order is fixed and never re-sorts; if the grid overflows it scrolls vertically, never horizontally. Icons should be approximate, characterful and fun rather than anatomically correct — design all fifteen. No colour-coding of weak skills; skills currently decaying show a downward marker and a backwards-running progress ring. Show a realistic state: most skills between 40 and 70, one actively decaying.
+> **Screen 1 — Skill Grid.** Header showing Total Level (large) and Power Level (secondary). Below it, a fixed grid of 15 skill tiles: chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, core, endurance, conditioning, flexibility, prayer. Each tile shows an icon, the level as a large numeral, and a thin circular or linear progress indicator toward the next level. Tile order is fixed and never re-sorts; if the grid overflows it scrolls vertically, never horizontally. Icons should be approximate, characterful and fun rather than anatomically correct — design all fifteen. No colour-coding of weak skills; skills currently decaying show a downward marker and a backwards-running progress ring. Show a realistic state: most skills between 40 and 70, one actively decaying. Keep the original ungrouped layout and tile order; Primary/Ancillary roles are not shown on the Skills tab.
 >
 > **Screen 2 — Skill Detail (quads).** XP-over-time chart, current level with XP remaining to next level, an earned-vs-granted XP split shown as a subtle two-tone bar, and a ranked list of exercises contributing XP with their share. Also design a lamp allocation sheet: the player holds a focused lamp worth one session's XP and picks which of the fifteen skills to spend it on, with each option previewing the resulting level gain.
 >

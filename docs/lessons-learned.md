@@ -32,6 +32,55 @@ toolchain, and the way several agents work in it at the same time.
 
 ---
 
+## Xcode 27 migration rehearsal module maps
+
+*2026-09-19*
+
+The deployment rehearsal's 22 database tests and REPL library built, but its
+standalone import failed with missing `CNIOAtomics`. SwiftPM's Xcode build layout
+puts generated maps under `.build/out/Intermediates.noindex/GeneratedModuleMaps`
+as `<Module>.modulemap`; the helper only finds files named `module.modulemap`.
+Pass those generated files explicitly with `-Xcc -fmodule-map-file=<path>` when
+running the migration-only Swift helper. Do not mistake a successful library
+build for a successful migration. The September 19 release separately booted
+the exact amd64 production image twice against the fresh snapshot copy and
+verified the migration ledger, integrity and protected table contents.
+
+## Formula approval is not approval to redesign a screen
+
+*2026-09-19*
+
+Ollie approved primary/ancillary roles and 70/30 Power weighting, but not a
+redesigned Skills tab. Group headings, reordered tiles and extra scrolling were
+rejected before PR #110 merged. Restore the existing grid and retain the weighted
+calculation. Treat changes to a formula's inputs separately from changes to the
+screen that displays them; do not turn internal roles into visible sections
+without an explicit presentation request.
+
+## Independent companion payload revisions
+
+### An unchanged energy snapshot can still carry a new bag
+*2026-09-19*
+
+The full Watch suite caught two existing inventory sync failures: the adapter
+only processed inventory after accepting a newer energy snapshot. A bag-only
+phone change and an idempotent redelivery therefore failed. Keep inventory's
+revision independent, but permit it only in the exact persisted phone scope and
+snapshot with no newer connection adoption pending. Test old/foreign contexts,
+secure-storage recovery and failed connection switches as well as duplicate
+bags; loosening the ownership replay guard itself would break those barriers.
+
+## Swift 6.4 native test macros
+
+### Expand nested requirements into local values
+*2026-09-19*
+
+Xcode 27 rejected two existing Inventory connection tests with recursive
+expansion of `#require`: both parsed a value with another `#require` inside
+its argument. Unwrap the context, then parse and unwrap the transfer on separate
+lines. Keep the assertion intact. This was caught by the native compile gate;
+the portable package does not build app-only test sources.
+
 ## Remote sessions without a toolchain
 
 ### A Claude Code web container can edit Swift but cannot compile it

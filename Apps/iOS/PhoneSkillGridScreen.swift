@@ -18,11 +18,11 @@ struct PhoneSkillGridScreen: View {
             ScrollView {
                 VStack(spacing: 8) {
                     Button(action: showFitnessGuide) {
-                        Text("Fitness level \(viewModel.fitnessLevel)")
+                        Text("Power level \(viewModel.fitnessLevel)")
                             .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
                             .frame(maxWidth: .infinity, minHeight: 32)
                     }.buttonStyle(.plain).fitnessAnchor("skills")
-                        .accessibilityHint("Shows the levels needed for your next Fitness level")
+                        .accessibilityHint("Shows the levels needed for your next Power level")
                         .accessibilityIdentifier("phone.skills.fitness")
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
                         ForEach(viewModel.snapshots) { snapshot in

@@ -137,7 +137,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
             .background(IronroadStyle.background))
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(200))
-        XCTAssertEqual(sequence.currentPage?.count, 1)
+        XCTAssertEqual(sequence.currentPage?.count, 2)
         XCTAssertEqual(sequence.currentPage?.gain.after, 30)
         let text = try host.renderedText(test: self, name: "phone-banner-chest-30")
         XCTAssertTrue(text.contains("your chest level is now 30"), text)
@@ -146,7 +146,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testBannerSequenceEndsWithTheFitnessCongratulations() async throws {
-        // Chest alone to level 60 lifts the derived Fitness level from 1 to 2.
+        // Chest alone to level 60 lifts weighted Power from 1 to 7.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
         let sequence = PhoneLevelUpSequence()
         let host = try WorkoutViewHost(PhoneOutcomeBanner(content: .canonical(outcome),
@@ -168,7 +168,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertEqual(fitness.gain.subject, .fitness)
         XCTAssertEqual(fitness.number, 2)
         let second = try host.renderedText(test: self, name: "phone-banner-sequence-2-fitness-2")
-        XCTAssertTrue(second.contains("your fitness level is now 2"), second)
+        XCTAssertTrue(second.contains("your power level is now 7"), second)
         XCTAssertFalse(second.contains("chest") || second.contains("xp"), second)
         XCTAssertTrue(sequence.dismissNotice(fitness), "Fitness is the last notice.")
         XCTAssertNil(sequence.currentPage)
@@ -185,7 +185,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(250))
         let text = try host.renderedText(test: self, name: "phone-tray-row-fitness")
         XCTAssertTrue(text.contains("congratulations!"), text)
-        XCTAssertTrue(text.contains("new levels: chest 60") && text.contains("fitness 2"), text)
+        XCTAssertTrue(text.contains("new levels: chest 60") && text.contains("power 7"), text)
         XCTAssertFalse(text.contains("levels gained") || text.contains("level up!"), text)
         let marked = await api.markedEventIDs()
         XCTAssertTrue(marked.isEmpty, "A list row must not acknowledge a receipt.")

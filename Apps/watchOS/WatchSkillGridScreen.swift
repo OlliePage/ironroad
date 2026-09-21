@@ -316,7 +316,7 @@ private struct WatchHomeHeadlinePanel: View {
                     .fill(WatchOSRSStyle.darkBronze)
                     .frame(width: 1, height: 34)
 
-                WatchHomeHeadlineValue(label: "FITNESS", value: fitnessLevel)
+                WatchHomeHeadlineValue(label: "POWER", value: fitnessLevel)
             }
         }
         .padding(7)
@@ -329,7 +329,7 @@ private struct WatchHomeHeadlinePanel: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "Total level \(totalLevel), fitness level \(fitnessLevel), "
+            "Total level \(totalLevel), power level \(fitnessLevel), "
                 + "connection \(connectionLabel.lowercased())"
         )
     }
