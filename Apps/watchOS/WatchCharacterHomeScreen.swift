@@ -26,7 +26,7 @@ struct WatchCharacterHomeScreen: View {
                         Text("/ \(Skill.allCases.count * LevelCurve.maximumLevel)")
                             .font(.system(size: 9)).foregroundStyle(WatchMasterStyle.muted)
                     }
-                    Text("Combat \(skills.hasLoadedOnce ? String(skills.fitnessLevel) : "—")")
+                    Text("Power \(skills.hasLoadedOnce ? String(skills.fitnessLevel) : "—")")
                         .font(.footnote).foregroundStyle(WatchMasterStyle.cream)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 NavigationLink(value: WatchOutcomeDestination.tab(.wornEquipment)) {

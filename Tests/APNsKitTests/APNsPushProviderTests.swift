@@ -114,7 +114,7 @@ struct APNsPushProviderTests {
         #expect(root["final_level"] as? Int == 5)
         let aps = try #require(root["aps"] as? [String: Any])
         let alert = try #require(aps["alert"] as? [String: String])
-        #expect(alert == ["title": "Congratulations!", "body": "Your Fitness level is now 5."])
+        #expect(alert == ["title": "Congratulations!", "body": "Your Power level is now 5."])
         #expect(aps["mutable-content"] as? Int == (platform == .ios ? 1 : nil))
         #expect(request.headers["apns-collapse-id"] == notice.notificationID)
         let preview = LevelUpNotificationPreview.parse(userInfo: root, title: try #require(alert["title"]),

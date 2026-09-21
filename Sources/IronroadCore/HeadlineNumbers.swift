@@ -14,8 +14,30 @@ public enum HeadlineNumbers {
         }
     }
 
-    /// The combat-level analogue from the product specification.
+    /// Version two replaces the review build's equal mean with the approved
+    /// primary/ancillary weighting. Cached headline-only readings carry this version.
+    public static let powerFormulaVersion = 2
+
+    /// 70% of the seven primary skills' mean plus 30% of the eight ancillary
+    /// skills' mean. Integer weights 8:3 give those shares without intermediate
+    /// rounding. Missing skills start at one; clamp before arithmetic.
+    public static func powerLevel(levelsBySkill: [Skill: Int]) -> Int {
+        let sum = Skill.allCases.reduce(0) {
+            $0 + $1.powerGroup.levelWeight * min(LevelCurve.maximumLevel, max(LevelCurve.minimumLevel,
+                levelsBySkill[$1] ?? LevelCurve.minimumLevel))
+        }
+        let weight = Skill.allCases.reduce(0) { $0 + $1.powerGroup.levelWeight }
+        return (sum + weight / 2) / weight
+    }
+
+    /// Compatibility name for existing clients and receipt helpers. The public
+    /// headline is Power; persisted `fitness` identifiers remain readable.
     public static func fitnessLevel(levelsBySkill: [Skill: Int]) -> Int {
+        powerLevel(levelsBySkill: levelsBySkill)
+    }
+
+    /// Frozen combat v1 input. Power is a headline, not a combat rebalance.
+    public static func legacyCombatLevel(levelsBySkill: [Skill: Int]) -> Int {
         func level(_ skill: Skill) -> Double {
             Double(levelsBySkill[skill] ?? LevelCurve.minimumLevel)
         }
@@ -91,7 +113,7 @@ extension HeadlineNumbers {
     }
 }
 
-/// One recorded change of the derived Fitness level, read from a complete
+/// One recorded change of the derived Power level, read from a complete
 /// current-Stats snapshot. Like the per-skill rows it is a frozen fact of the
 /// receipt, never an input to XP.
 public struct WorkoutOutcomeFitnessLevelChange: Sendable, Equatable {
@@ -107,7 +129,7 @@ public struct WorkoutOutcomeFitnessLevelChange: Sendable, Equatable {
 }
 
 extension WorkoutOutcomeProgressionSnapshot {
-    /// Fitness before and after this update, computed from every skill's
+    /// Power before and after this update, computed from every skill's
     /// recorded levels with the same formula the grids use.
     public var fitnessLevelChange: WorkoutOutcomeFitnessLevelChange {
         var before: [Skill: Int] = [:]
@@ -117,12 +139,12 @@ extension WorkoutOutcomeProgressionSnapshot {
             after[row.skill] = row.levelAfter
         }
         return WorkoutOutcomeFitnessLevelChange(
-            before: HeadlineNumbers.fitnessLevel(levelsBySkill: before),
-            after: HeadlineNumbers.fitnessLevel(levelsBySkill: after)
+            before: HeadlineNumbers.powerLevel(levelsBySkill: before),
+            after: HeadlineNumbers.powerLevel(levelsBySkill: after)
         )
     }
 
-    /// The Fitness change only when this update raised it.
+    /// The Power change only when this update raised it.
     public var fitnessLevelIncrease: WorkoutOutcomeFitnessLevelChange? {
         let change = fitnessLevelChange
         return change.after > change.before ? change : nil

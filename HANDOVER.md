@@ -7,6 +7,29 @@
 > below, not mesh/generator schemas or combat balance. Read them before visual
 > work; run `python3 tools/art/validate_art.py` before handing it off.
 
+**POWER AND WORKOUT REWARDS — 2026-09-19.** Ollie approved a 70/30 Power
+headline: seven primary skills (Chest, Back, Quads, Hamstrings, Glutes, Endurance,
+Conditioning) and eight ancillary (Shoulders, Biceps, Triceps, Forearms, Calves,
+Core, Flexibility, Prayer). Average within each group, combine, then round once.
+His total-280 profile is Power 21; the workout shows 19 → 21. This replaces the
+initial equal-mean draft. Phone and Watch Skills retain their original ungrouped layout and tile order;
+Ollie explicitly rejected visible Primary/Ancillary sections. The next-level guide,
+recap, complications and future notices use the weighted maths.
+`codex/power-forge-feedback` also implements whole-number receipt XP, skill reward
+cards with optional recorded details, and the approved three-strike forge: XP
+forms a realistic molten lump, then the hammer forms a puck, blank and stamped
+coin. The finished pose holds for the player. Combat v1 keeps its existing
+weighted input; XP, Kinetics and decay are unchanged. Stable `fitness` identifiers
+and frozen historical notification copy stay compatible. Complication formula
+version 2 prevents old headline-only readings appearing under the new formula.
+See [the amendment](docs/product/2026-09-19-power-and-workout-rewards.md) and
+[qualification](design/reviews/2026-09-19-power-forge-feedback/README.md).
+Fly v11 is deployed from merged revision `553cb806` after snapshot-backed
+migration and exact-image Linux startup checks. The iPhone is installed and
+verified on 0.1.0 (1713); Watch installation/verification remains blocked by a
+locked device and developer-tunnel timeouts. See [the release receipt](docs/operations/2026-09-19-power-forge-release.md)
+for current rollout status and the pre-existing monitoring caveat.
+
 Paste this, or point Claude at it: *"Read HANDOVER.md, docs/lessons-learned.md
 and ironroad-app-spec.md, then continue."*
 

@@ -52,4 +52,89 @@ struct InventoryConnectionTests {
         #expect(WatchConnectionTransfer.parse(context)?.inventory == nil)
         #expect(WatchConnectionTransfer.parse(context)?.configuration == old.configuration)
     }
+
+    @Test func watchMovesPersistOnlyForCommittedPhoneAccountAndGeneration() throws {
+        let suite = "InventoryConnectionTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil }, phoneProfileWriter: { _ in 0 })
+        #expect(settings.save(serverURLString: "https://inventory-fixture.test", readKey: "account-a"))
+        let scope = ReadRequestIdentity.current(settings).scope
+        let context = try #require(settings.savedWatchApplicationContext)
+        let generation = try #require(WatchConnectionTransfer.parse(context)).configuration.connectivityGeneration
+        var bag = InventoryArrangement()
+        bag.reconcile(availableIDs: ["kinetics", "weapon"])
+        bag.move("kinetics", to: 27)
+        let envelope = InventoryArrangementWatchTransfer(scope: scope, companionGeneration: generation,
+            inventory: .init(revision: 5, arrangement: bag, writer: .watch))
+        #expect(settings.applyInventoryTransferFromWatch(envelope))
+        #expect(settings.inventoryArrangement == bag)
+        let firstReceipt = try #require(settings.inventoryCompanionAcceptedAt)
+        let revision = settings.inventoryArrangementRevision
+        #expect(!settings.applyInventoryTransferFromWatch(envelope))
+        #expect(settings.inventoryArrangementRevision == revision)
+        #expect(settings.inventoryCompanionAcceptedAt == firstReceipt)
+        // A Settings draft must neither authorize nor receive an incoming layout.
+        settings.readKey = "draft-account"
+        var moved = bag
+        moved.move("weapon", to: 26)
+        let newer = InventoryArrangementWatchTransfer(scope: scope, companionGeneration: generation,
+            inventory: .init(revision: 6, arrangement: moved, writer: .watch))
+        #expect(settings.applyInventoryTransferFromWatch(newer))
+        #expect(settings.inventoryArrangement.slots.allSatisfy { $0 == nil })
+        let draftScope = ReadRequestIdentity.current(settings).scope
+        #expect(!settings.applyInventoryTransferFromWatch(.init(scope: draftScope, companionGeneration: generation,
+            inventory: .init(revision: 99, arrangement: bag, writer: .watch))))
+        settings.readKey = "account-a"
+        #expect(settings.inventoryArrangement == moved)
+        let savedContext = try #require(settings.savedWatchApplicationContext)
+        let savedTransfer = try #require(WatchConnectionTransfer.parse(savedContext))
+        #expect(savedTransfer.inventory == newer.inventory)
+        let restored = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil })
+        restored.serverURLString = settings.serverURLString
+        restored.readKey = "account-a"
+        #expect(restored.inventoryTransfer == newer.inventory)
+        let receipt = try #require(settings.inventoryCompanionAcceptedAt)
+        #expect(restored.inventoryCompanionAcceptedAt == receipt)
+        var localMove = moved
+        localMove.move("kinetics", to: 25)
+        restored.saveInventoryArrangement(localMove)
+        #expect(restored.inventoryCompanionAcceptedAt == receipt)
+        restored.saveInventoryArrangement(moved)
+        let finalLayout = settings.inventoryTransfer
+        #expect(settings.save(serverURLString: "https://inventory-fixture.test", readKey: "account-b"))
+        #expect(settings.inventoryCompanionAcceptedAt == nil)
+        #expect(!settings.applyInventoryTransferFromWatch(newer))
+        #expect(settings.save(serverURLString: "https://inventory-fixture.test", readKey: "account-a"))
+        #expect(!settings.applyInventoryTransferFromWatch(newer))
+        #expect(settings.inventoryTransfer == finalLayout)
+        #expect(settings.inventoryCompanionAcceptedAt == receipt)
+    }
+
+    @Test func simultaneousPhoneMoveWinsTieAndLaterWatchMoveStillApplies() throws {
+        let suite = "InventoryConnectionTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil }, phoneProfileWriter: { _ in 0 })
+        #expect(settings.save(serverURLString: "https://inventory-fixture.test", readKey: "account-a"))
+        let savedContext = try #require(settings.savedWatchApplicationContext)
+        let transfer = try #require(WatchConnectionTransfer.parse(savedContext))
+        let generation = transfer.configuration.connectivityGeneration
+        var bag = InventoryArrangement()
+        bag.reconcile(availableIDs: ["kinetics"])
+        settings.saveInventoryArrangement(bag)
+        let phone = settings.inventoryTransfer
+        bag.move("kinetics", to: 27)
+        let scope = ReadRequestIdentity.current(settings).scope
+        #expect(!settings.applyInventoryTransferFromWatch(.init(scope: scope, companionGeneration: generation,
+            inventory: .init(revision: phone.revision, arrangement: bag, writer: .watch))))
+        #expect(settings.inventoryTransfer == phone)
+        #expect(settings.applyInventoryTransferFromWatch(.init(scope: scope, companionGeneration: generation,
+            inventory: .init(revision: phone.revision + 1, arrangement: bag, writer: .watch))))
+        #expect(settings.inventoryArrangement == bag)
+    }
+
 }

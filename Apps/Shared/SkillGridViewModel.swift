@@ -12,6 +12,7 @@ final class SkillGridViewModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var hasLoadedOnce = false
     @Published private(set) var lastSuccessfulUpdate: Date?
+    @Published private(set) var lastSuccessfulReadStartedAt: Date?
     @Published private(set) var cacheErrorMessage: String?
 
     private let settings: ConnectionSettings?
@@ -81,6 +82,7 @@ final class SkillGridViewModel: ObservableObject {
         refreshGeneration &+= 1
         let generation = refreshGeneration
         let identity = ReadRequestIdentity.current(settings)
+        let requestStartedAt = now()
         isLoading = true
         defer {
             if generation == refreshGeneration { isLoading = false }
@@ -93,6 +95,7 @@ final class SkillGridViewModel: ObservableObject {
             try ReadPayloadValidation.skills(payload)
 
             apply(payload, marksLoaded: true)
+            lastSuccessfulReadStartedAt = requestStartedAt
             let date = now()
             lastSuccessfulUpdate = date
             errorMessage = nil
@@ -170,7 +173,7 @@ final class SkillGridViewModel: ObservableObject {
         }
         let levels = Dictionary(uniqueKeysWithValues: states.map { ($0.skill, $0.level) })
         totalLevel = HeadlineNumbers.totalLevel(levelsBySkill: levels)
-        fitnessLevel = HeadlineNumbers.fitnessLevel(levelsBySkill: levels)
+        fitnessLevel = HeadlineNumbers.powerLevel(levelsBySkill: levels)
         hasLoadedOnce = marksLoaded
     }
 
@@ -182,6 +185,7 @@ final class SkillGridViewModel: ObservableObject {
         fitnessLevel = seed.fitnessLevel
         hasLoadedOnce = false
         lastSuccessfulUpdate = nil
+        lastSuccessfulReadStartedAt = nil
         errorMessage = nil
         cacheErrorMessage = nil
     }
@@ -211,7 +215,7 @@ final class SkillGridViewModel: ObservableObject {
         return (
             snapshots,
             HeadlineNumbers.totalLevel(levelsBySkill: levels),
-            HeadlineNumbers.fitnessLevel(levelsBySkill: levels)
+            HeadlineNumbers.powerLevel(levelsBySkill: levels)
         )
     }()
 }

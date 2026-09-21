@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-16",
+    "asOf": "2026-09-21",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -527,19 +527,21 @@
     {
       "id": "pr-flex-prayer",
       "area": "progression",
-      "title": "Flexibility and Prayer XP",
-      "status": "active",
+      "title": "Prayer XP from mindful minutes",
+      "status": "merged",
       "size": "M",
-      "summary": "Prayer at 136 XP per credited minute (60 full, 30 half, none beyond 90; sleep-overlap minutes excluded, Assumption A3: no exclusion when sleep recovery is off), with the full level multiplier P: ten minutes a day reaches 83 in year one and 99 in 3.3 years. Flexibility takes the same P and curve at a rate that has never been set. Decisions 8, 29 and 30.",
+      "summary": "Prayer at 136 base XP per credited minute from Health mindful sessions, one derived award per session on decision 8's curve (60 full, 30 half, none beyond 90 a local day; minutes asleep excluded when sleep recovery is on), under the full level multiplier P, carried by scoring version 5: ten minutes a day reaches 83 in year one and 99 in 3.3 years. Built to docs/superpowers/specs/2026-09-15-prayer-xp-design.md and merged in PR #105 on 2026-09-15. Flexibility's half moved to pr-flexibility-xp, which waits on its rate. Decisions 8, 29 and 30.",
       "depends": [
         "pr-derived-awards"
       ],
       "evidence": [
         "HANDOVER.md#still-open",
-        "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136"
+        "Sources/IronroadCore/PrayerCredit.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136",
+        "docs/superpowers/specs/2026-09-15-prayer-xp-design.md",
+        "https://github.com/OlliePage/ironroad/pull/105"
       ],
-      "updated": "2026-09-15",
-      "session": "claude/vibrant-wright-vjn826 — Design spec, then Sonnet build of the Prayer half: mindful minutes from Health credited 60 full, 30 half, none beyond 90, sleep overlap excluded, at 136 base XP a minute under P; Flexibility rate still unset"
+      "updated": "2026-09-15"
     },
     {
       "id": "pr-strength-standards",
@@ -612,18 +614,20 @@
       "id": "pr-pause",
       "area": "progression",
       "title": "Decay pause",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "A manual toggle for injury, illness or a planned deload that suspends decay and pile rot, capped at four weeks a year; needs a settings surface and the year-boundary rule.",
       "depends": [
         "pr-decay"
       ],
       "evidence": [
-        "ironroad-app-spec.md#atrophy",
-        "HANDOVER.md#still-outside-mvp"
+        "HANDOVER.md#still-outside-mvp",
+        "Sources/IronroadCore/SkillDecay.swift",
+        "docs/superpowers/specs/2026-09-15-decay-pause-design.md",
+        "https://github.com/OlliePage/ironroad/pull/105",
+        "ironroad-app-spec.md#atrophy"
       ],
-      "updated": "2026-09-15",
-      "session": "claude/vibrant-wright-vjn826 — Design spec, then Sonnet build: manual decay pause capped at four weeks a calendar year, server state and nightly evaluation honouring it, phone toggle with remaining allowance"
+      "updated": "2026-09-15"
     },
     {
       "id": "pr-aerobic-efficiency",
@@ -937,7 +941,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -948,9 +952,9 @@
         "ironroad-app-spec.md#notifications",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
-      "branch": "n1-digest",
-      "pauseReason": "Reviewed pure fold is preserved on n1-digest. Resume tasks 2–5: copy, reserved v32 migration, persistence and wiring, after the existing workout workstream."
+      "updated": "2026-09-21",
+      "branch": "Codex/weekly-decay-digest",
+      "session": "Codex/weekly-decay-digest — Implementing fresh read-only 48-hour skill-tile risk markers with expiry and account-safe cache handling"
     },
     {
       "id": "nt-rollback",
@@ -3425,7 +3429,8 @@
         "pl-phone-feedback-release",
         "sh-inventory-notifications-release",
         "sh-watch-honeycomb-text-fit",
-        "sh-complication-art"
+        "sh-complication-art",
+        "sh-watch-inventory-parity"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3490,7 +3495,8 @@
         "pr-kinetics-conversion-contract",
         "pr-timed-holds",
         "pr-cardio-heart-rate-reserve",
-        "pr-decay-account-isolation"
+        "pr-decay-account-isolation",
+        "pr-flexibility-xp"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3600,7 +3606,8 @@
         "sh-watch-activity-trends",
         "sh-watch-next-unlock",
         "sh-watch-inventory-grid",
-        "sh-complication-skill-picker"
+        "sh-complication-skill-picker",
+        "sh-cardio-workout-details"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3688,7 +3695,8 @@
         "go-companions",
         "go-living-world",
         "go-friends",
-        "qa-release-rehearsal"
+        "qa-release-rehearsal",
+        "sh-power-forge-feedback"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -5209,7 +5217,7 @@
       "id": "it-progression-contracts",
       "area": "items",
       "title": "Shared progression equipment contracts",
-      "status": "active",
+      "status": "designed",
       "size": "L",
       "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
       "depends": [
@@ -5217,10 +5225,11 @@
         "it-catalogue"
       ],
       "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#40-gear-is-the-engine-across-the-late-gaps-pacing-is-counted-in-workouts",
+        "docs/product/2026-09-10-equipment-led-progression-and-loot.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-15",
-      "session": "claude/vibrant-wright-vjn826 — Record Ollie's 15 September rulings on gear (engine for the late gaps, four grades, workout-based pacing, best-ever level to wear, no fixed starting Kinetics) as decision 40 and in the equipment amendment; E1 entry gate"
+      "updated": "2026-09-15"
     },
     {
       "id": "fi-progression-loot-sources",
@@ -5706,6 +5715,52 @@
       "updated": "2026-09-13"
     },
     {
+      "id": "sh-watch-inventory-parity",
+      "area": "shell",
+      "title": "Watch inventory shape and drag parity",
+      "status": "merged",
+      "size": "M",
+      "summary": "Uniform Watch inventory slots and persistent move/swap gestures with companion arrangement synchronisation.",
+      "depends": [
+        "sh-inventory-notifications-release"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-16-watch-inventory-parity.md"
+      ],
+      "updated": "2026-09-16"
+    },
+    {
+      "id": "sh-cardio-workout-details",
+      "area": "shell",
+      "title": "Cardio workout details on phone and Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
+      "session": "Codex/cardio-workout-details — Restore descriptive cardio history and local Health details on phone and paired Watch",
+      "depends": [
+        "pr-cardio"
+      ],
+      "evidence": [],
+      "updated": "2026-09-16"
+    },
+    {
+      "id": "sh-power-forge-feedback",
+      "area": "shell",
+      "title": "Power level and workout reward presentation",
+      "status": "merged",
+      "size": "L",
+      "summary": "Approved 70/30 weighted Power (sample 21), realistic three-strike forge, whole-number XP and skill reward cards. Original phone/Watch Skills layouts retained with no visible Primary/Ancillary groups. Native, portable, Linux and Release gates qualified.",
+      "depends": [
+        "sh-fitness-wiki-native",
+        "nt-level-up-feedback"
+      ],
+      "evidence": [
+        "design/reviews/2026-09-19-power-forge-feedback/README.md",
+        "https://github.com/OlliePage/ironroad/pull/110"
+      ],
+      "updated": "2026-09-19"
+    },
+    {
       "id": "pl-device-update-selection",
       "area": "platform",
       "title": "Device-specific updates and Watch provisioning",
@@ -5772,6 +5827,59 @@
       ],
       "updated": "2026-09-13",
       "releaseExemption": "Historical retirement of the obsolete owner deployment; current production readiness is tracked by go-server-current."
+    },
+    {
+      "id": "pl-project-regen-decay-prayer",
+      "area": "platform",
+      "title": "Regenerate the Xcode project for decay pause and prayer XP",
+      "status": "merged",
+      "size": "S",
+      "summary": "PR 105 merged nine Swift files without regenerating Ironroad.xcodeproj, so regenerate-project.sh --check failed and make update stopped before building.",
+      "depends": [
+        "pr-pause",
+        "pr-flex-prayer"
+      ],
+      "evidence": [
+        "Ironroad.xcodeproj/project.pbxproj",
+        "scripts/regenerate-project.sh"
+      ],
+      "updated": "2026-09-17",
+      "releaseExemption": "Build repair for already-merged work; the deliverables it unblocks (pr-pause, pr-flex-prayer) carry the release path."
+    },
+    {
+      "id": "pl-device-updater-watch-delivery",
+      "area": "platform",
+      "title": "Let the iPhone deliver the Watch app during updates",
+      "status": "merged",
+      "size": "S",
+      "summary": "The Mac-to-Watch developer tunnel drops often. A paired update installs the phone over USB, waits a bounded time for the phone to deliver the embedded Watch app, and installs directly only if the Watch is still behind.",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [
+        "docs/operations/app-updates.md",
+        "scripts/tests/test_update_apps.py",
+        "scripts/update_apps.py"
+      ],
+      "updated": "2026-09-17",
+      "releaseExemption": "Owner-only updater install route, not a distributed game capability."
+    },
+    {
+      "id": "pl-power-forge-rollout",
+      "area": "platform",
+      "title": "Deploy Power and workout rewards to server and devices",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Fly v11 and iPhone 0.1.0 (1713) deployed and verified from 553cb806. Fresh snapshot, migration preservation and exact-image Linux startup checks pass. Watch update remains unverified after lock and developer-tunnel failures.",
+      "depends": [
+        "sh-power-forge-feedback"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-19-power-forge-release.md"
+      ],
+      "updated": "2026-09-19",
+      "releaseExemption": "Owner-specific September 19 rollout receipt; the implemented feature and its production release path are tracked by sh-power-forge-feedback.",
+      "blocker": "Owner: unlock the Watch and keep it near the Mac/iPhone with Wi-Fi enabled; then rerun the updater and independently verify its installed build."
     },
     {
       "id": "it-random-events",
@@ -5940,6 +6048,50 @@
         "https://github.com/OlliePage/ironroad/pull/103"
       ],
       "updated": "2026-09-15"
+    },
+    {
+      "id": "pr-flexibility-xp",
+      "area": "progression",
+      "title": "Flexibility XP",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve, at a per-minute rate that has never been set; Core carries a placeholder of 25 a minute that the calibration record calls not a selected product rate. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105. Proposal on the table: 68 a minute, half of Prayer's, on the same 60 full / 30 half / nothing beyond 90 curve.",
+      "depends": [
+        "pr-derived-awards"
+      ],
+      "evidence": [],
+      "updated": "2026-09-15",
+      "blocker": "Ollie to set Flexibility's rate per minute (proposal: 68, half of Prayer's, on the prayer curve); decision 29 left it open"
+    },
+    {
+      "id": "pr-cardio-source-agnostic-plan",
+      "area": "progression",
+      "title": "Plan cardio scoring across sources",
+      "status": "branch",
+      "size": "M",
+      "summary": "Documentation deliverable: an evidence-backed staged plan for shared activity scoring, performance-sensitive calibration, Hevy and Health adapters, cross-source reconciliation, versioned release and a targeted September 19 rowing correction. No new XP rates or runtime behaviour are approved by completion of this plan.",
+      "depends": [],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-19",
+      "releaseExemption": "Review plan only; completion does not claim implemented cardio scoring. Runtime delivery nodes must be registered and connected to the production goal when the calibration and implementation scope are settled.",
+      "branch": "codex/plan-source-agnostic-cardio"
+    },
+    {
+      "id": "qa-pr105-qualification",
+      "area": "quality",
+      "title": "Qualify the uncompiled decay-pause and Prayer merge",
+      "status": "active",
+      "size": "S",
+      "summary": "PR #105 merged decay pause and Prayer XP to master without ever being compiled: this repository's environment has no Swift toolchain, so both features were written against the specs by mirroring neighbouring code and reviewed by reading. Ollie has Swift locally. This node carries the runbook he runs, the ranked list of what is most likely to fail first, and the fixes that come back from it, until the shared suite and the native iPhone tests pass on the merged source.",
+      "session": "claude/vibrant-wright-vjn826 — Write the local compile-and-qualify runbook for the uncompiled PR105 merge, then fix what the Mac reports",
+      "depends": [
+        "pr-pause",
+        "pr-flex-prayer"
+      ],
+      "evidence": [],
+      "updated": "2026-09-19"
     }
   ],
   "branches": [

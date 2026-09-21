@@ -78,7 +78,7 @@ final class PrayerAwardStore: ObservableObject {
         self.persistence = persistence
         self.healthKit = healthKit
         self.readSleepIntervals = readSleepIntervals ?? { interval in
-            guard HealthKitSleepClient.isRecoveryEnabledInPreferences else { return [] }
+            guard await HealthKitSleepClient.isRecoveryEnabledInPreferences else { return [] }
             return (try? await HealthKitSleepClient.shared.asleepIntervals(overlapping: interval)) ?? []
         }
         self.submitAward = submitAward ?? { url, readKey, appWriteKey, body in

@@ -56,6 +56,28 @@ incorrect legacy decay rows are not repaired; any historical remediation needs
 its own snapshot, rehearsal and approval. PR #104 owns adjacent history, totals,
 ledger Energy joins; preserve that independent work.
 
+## Master integration — 21 September 2026
+
+Merged master `9b4e5d3aadc292c68e931417105aa7c972c46d19` into the existing
+PR #106 branch from `f0c22e0449c43d26ee49f01642a86680c9dc34a0`, using a
+normal merge with **no conflicts**. Master’s Power, client, updater, roadmap
+and other changes are preserved. Against that master, the branch retains only
+the original scoped Energy join, its regression test and this qualification report.
+
+The merged tree passes **2,349 portable Swift tests in 278 suites** on macOS
+ARM64. This includes the four account-isolation cases and existing pause tests.
+The roadmap generated-page check and whitespace check also pass; no roadmap
+status was changed or released by this integration.
+
+Evidence: `integration-master-20260921.log` and `verify-integration.py` in the
+existing external scratch directory listed below. The adjacent `receipt.json`
+records the resulting merge head, push verification and storage measurements.
+The same explicitly external build, cache, module and temporary paths were reused.
+
+**Linux/image qualification remains pending.** This integration did not run
+Docker/Linux or native platform checks, install runtimes, merge PR #106 into
+master, deploy anything or repair previously materialized decay rows.
+
 ## Nightly continuation
 
 A thread continuation named **Ironroad nightly implementation** is active daily

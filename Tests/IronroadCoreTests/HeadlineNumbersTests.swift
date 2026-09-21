@@ -25,7 +25,7 @@ struct HeadlineNumbersTests {
         #expect(HeadlineNumbers.totalLevel(levelsBySkill: [:]) == Skill.allCases.count)
     }
 
-    @Test("Fitness level applies the specification's weighting")
+    @Test("Power combines primary and ancillary averages at 70/30")
     func fitnessLevelWeighting() {
         var levelsBySkill = levels(50)
         levelsBySkill[.endurance] = 60
@@ -33,7 +33,8 @@ struct HeadlineNumbersTests {
         levelsBySkill[.flexibility] = 30
         levelsBySkill[.prayer] = 30
 
-        #expect(HeadlineNumbers.fitnessLevel(levelsBySkill: levelsBySkill) == 48)
+        // Primary changes cancel; two ancillary skills lose 40 × 0.0375 = 1.5.
+        #expect(HeadlineNumbers.fitnessLevel(levelsBySkill: levelsBySkill) == 49)
     }
 
     @Test("A progression snapshot reports the Fitness change with the same formula")
@@ -43,7 +44,7 @@ struct HeadlineNumbersTests {
         })
         #expect(unchanged.fitnessLevelChange == .init(before: 1, after: 1))
         #expect(unchanged.fitnessLevelIncrease == nil)
-        // Chest alone from 1 to 60 lifts the derived Fitness level from 1 to 2.
+        // Chest alone from 1 to 60 lifts Power from 1 to 7.
         let raised = WorkoutOutcomeProgressionSnapshot(asOf: .init(timeIntervalSince1970: 0), skills: Skill.allCases.map {
             .init(skill: $0, totalXPBefore: 0, totalXPAfter: $0 == .chest ? Double(LevelCurve.xp(forLevel: 60)) : 0,
                   levelBefore: 1, levelAfter: $0 == .chest ? 60 : 1)
@@ -51,11 +52,11 @@ struct HeadlineNumbersTests {
         var after = levels(1)
         after[.chest] = 60
         #expect(raised.fitnessLevelChange == .init(before: 1, after: HeadlineNumbers.fitnessLevel(levelsBySkill: after)))
-        #expect(raised.fitnessLevelIncrease == WorkoutOutcomeFitnessLevelChange(before: 1, after: 2))
-        #expect(raised.fitnessLevelIncrease?.change == 1)
+        #expect(raised.fitnessLevelIncrease == WorkoutOutcomeFitnessLevelChange(before: 1, after: 7))
+        #expect(raised.fitnessLevelIncrease?.change == 6)
     }
 
-    @Test("The worst lifting skill drags fitness level down")
+    @Test("Ancillary levels still contribute to Power")
     func worstSkillDrags() {
         var balanced = levels(50)
         balanced[.endurance] = 50
@@ -74,4 +75,46 @@ struct HeadlineNumbersTests {
     func maximumFitnessLevel() {
         #expect(HeadlineNumbers.fitnessLevel(levelsBySkill: levels(99)) == 99)
     }
+    @Test("September 19 profile is Power 21 without rebalancing combat")
+    func screenshotProfile() {
+        let profile: [Skill: Int] = [.chest: 33, .back: 45, .shoulders: 28,
+            .biceps: 20, .triceps: 24, .forearms: 20, .quads: 24,
+            .hamstrings: 26, .glutes: 33, .calves: 1, .core: 12,
+            .endurance: 2, .conditioning: 10, .flexibility: 1, .prayer: 1]
+        #expect(HeadlineNumbers.totalLevel(levelsBySkill: profile) == 280)
+        #expect(HeadlineNumbers.powerLevel(levelsBySkill: profile) == 21)
+        #expect(HeadlineNumbers.legacyCombatLevel(levelsBySkill: profile) == 8)
+        #expect(CombatStatistics.project(levelsBySkill: profile).hitPoints == 52)
+    }
+
+    @Test("Every skill contributes at its group weight, rounding only the final result", arguments: Skill.allCases)
+    func groupWeightAndBoundary(_ skill: Skill) {
+        let primary = skill.powerGroup == .primary
+        #expect(HeadlineNumbers.powerLevel(levelsBySkill: [skill: primary ? 5 : 14]) == 1)
+        #expect(HeadlineNumbers.powerLevel(levelsBySkill: [skill: primary ? 6 : 15]) == 2)
+        #expect(HeadlineNumbers.powerLevel(levelsBySkill: [skill: 99]) == (primary ? 11 : 5))
+    }
+
+    @Test("Approved fixed groups cover every skill exactly once without changing scoring categories")
+    func approvedGroups() {
+        #expect(Skill.PowerGroup.primary.skills == [.chest, .back, .quads, .hamstrings, .glutes, .endurance, .conditioning])
+        #expect(Skill.PowerGroup.ancillary.skills == [.shoulders, .biceps, .triceps, .forearms, .calves, .core, .flexibility, .prayer])
+        #expect(Set(Skill.PowerGroup.allCases.flatMap(\.skills)) == Set(Skill.allCases))
+        #expect(Skill.core.category == .lifting && Skill.endurance.category == .cardio)
+        for group in Skill.PowerGroup.allCases {
+            let profile = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, $0.powerGroup == group ? 81 : 1) })
+            #expect(HeadlineNumbers.powerLevel(levelsBySkill: profile) == (group == .primary ? 57 : 25))
+        }
+    }
+
+    @Test("Missing and malformed levels are bounded before arithmetic")
+    func powerBounds() {
+        #expect(HeadlineNumbers.powerLevel(levelsBySkill: [:]) == 1)
+        #expect(HeadlineNumbers.powerLevel(levelsBySkill: levels(Int.min)) == 1)
+        #expect(HeadlineNumbers.powerLevel(levelsBySkill: levels(Int.max)) == 99)
+        for level in 1...99 {
+            #expect(HeadlineNumbers.powerLevel(levelsBySkill: levels(level)) == level)
+        }
+    }
+
 }

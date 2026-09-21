@@ -11,12 +11,40 @@ struct PhoneFeedbackTests {
     func forgeWaitsForPlayer() {
         for elapsed in [0.0, 8, 60, 3600] {
             #expect(PhoneForgeStage.workout.animationTime(elapsed: elapsed) < 3)
-            #expect((3..<5.35).contains(PhoneForgeStage.forging.animationTime(elapsed: elapsed)))
-            #expect(PhoneForgeStage.banked.animationTime(elapsed: elapsed) <= 7.5)
+            #expect((3..<9.85).contains(PhoneForgeStage.forging.animationTime(elapsed: elapsed)))
+            #expect(PhoneForgeStage.banked.animationTime(elapsed: elapsed) <= 10.55)
         }
+        #expect(PhoneForgeStage.forging.animationTime(elapsed: 60) == PhoneForgeStage.forging.animationTime(elapsed: 3600))
+        #expect(PhoneForgeStage.forging.animationTime(elapsed: 2) <= PhoneForgeStage.forging.animationTime(elapsed: 3))
         #expect(PhoneForgeStage.workout.next == .forging)
         #expect(PhoneForgeStage.forging.next == .banked)
         #expect(PhoneForgeStage.banked.next == nil)
+    }
+
+    @Test("Three strikes progressively shape the metal; only the third strike reveals coins")
+    func forgeTransformationOrder() {
+        let gathering = ForgeMotion(time: 4, makesCoins: true)
+        #expect(gathering.fill > 0 && gathering.fill < 1)
+        #expect(gathering.hammerOpacity == 0 && gathering.coins == 0)
+        #expect(ForgeMotion.contacts.count == 3)
+        for (index, strike) in ForgeMotion.contacts.enumerated() {
+            let contact = ForgeMotion(time: 3 + strike, makesCoins: true)
+            #expect(contact.fill == 1 && contact.impact > 0.99)
+            #expect(abs(contact.hammerAngle) < 0.0001 && contact.coins == 0)
+            let after = ForgeMotion(time: 3 + strike + 0.2, makesCoins: true)
+            #expect(after.completedStrikes == index + 1)
+            if index < 2 {
+                #expect(after.coins == 0)
+                #expect(after.materialWeight(index + 1) == 1)
+            } else {
+                #expect(after.coins > 0)
+            }
+        }
+        let settled = ForgeMotion(time: PhoneForgeStage.forging.endTime, makesCoins: true)
+        #expect(settled.coins == 1 && settled.hammerOpacity == 0)
+        #expect(settled.completedStrikes == 3)
+        let carried = ForgeMotion(time: 10.55, makesCoins: false)
+        #expect(carried.coins == 0 && carried.hammerOpacity == 0 && carried.impact == 0)
     }
 
     @Test("Removal clears the cached workout only after server confirmation; an older GET cannot restore it")

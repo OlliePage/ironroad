@@ -7,14 +7,14 @@ enum WatchComplicationMetric: String, CaseIterable, Codable, Sendable {
     var kind: String { "uk.co.ollie.ironroad.complication.\(rawValue)" }
     var title: String {
         switch self {
-        case .fitness: "Fitness"
+        case .fitness: "Power"
         case .energy: "Energy"
         case .kinetics: "Kinetics"
         }
     }
     var description: String {
         switch self {
-        case .fitness: "Your Fitness level, derived from your trained skills."
+        case .fitness: "Your Power level, derived from your trained skills."
         case .energy: "Your latest Energy balance from iPhone, out of 100."
         case .kinetics: "Your banked Kinetics and progress towards the next coin."
         }
@@ -67,7 +67,7 @@ struct WatchComplicationReading: Codable, Equatable, Sendable {
         try ReadPayloadValidation.skills(payload)
         let levels = Dictionary(uniqueKeysWithValues:
             HeadlineNumbers.displayStates(from: payload).map { ($0.skill, $0.level) })
-        let fitness = HeadlineNumbers.fitnessLevel(levelsBySkill: levels)
+        let fitness = HeadlineNumbers.powerLevel(levelsBySkill: levels)
         var readings: [WatchComplicationMetric: Self] = [
             .fitness: .init(value: Int64(fitness), progress: Double(fitness) / 99, updatedAt: date)
         ]
@@ -82,6 +82,7 @@ struct WatchComplicationReading: Codable, Equatable, Sendable {
 /// three small display facts; no app-write key, notification key or sleep data.
 struct WatchComplicationContext: Codable, Equatable, Sendable {
     var schemaVersion = 1
+    var powerFormulaVersion: Int? = HeadlineNumbers.powerFormulaVersion
     let generation: UUID
     let scope: String
     let serverURL: URL
@@ -109,7 +110,7 @@ struct WatchComplicationReader: Sendable {
         guard let context = load(), context.isValid else { return nil }
         // Energy is owned by iPhone's ledger. Never estimate restoration here.
         if metric == .energy { return context.readings[.energy] }
-        var fallback = context.readings[metric]
+        var fallback = metric == .fitness && context.powerFormulaVersion != HeadlineNumbers.powerFormulaVersion ? nil : context.readings[metric]
         if let record = try? cache.load(scope: context.scope),
            record.savedAt > (fallback?.updatedAt ?? .distantPast),
            let cached = try? WatchComplicationReading.stats(record.value, at: record.savedAt) {
