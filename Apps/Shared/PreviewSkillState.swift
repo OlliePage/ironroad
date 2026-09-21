@@ -1,4 +1,14 @@
+import Foundation
 import IronroadCore
+
+/// A short-lived forecast, separate from already occurring decay or its grace period.
+struct SkillDecayWarning: Sendable, Equatable {
+    let generatedAt: Date
+    let validUntil: Date
+    let forecastAt: Date
+    var accessibilityText: String { SkillDecayForecastContent.warning }
+    func isFresh(at date: Date) -> Bool { date >= generatedAt && date < validUntil }
+}
 
 struct SkillSnapshot: Identifiable, Sendable {
     let skill: Skill
@@ -23,6 +33,7 @@ struct SkillSnapshot: Identifiable, Sendable {
     let decayDaysRemaining: Int?
     let hasPet: Bool
     let isLagging: Bool
+    var decayWarning: SkillDecayWarning? = nil
 
     var id: Skill { skill }
     var isDecaying: Bool { decayDaysRemaining != nil }

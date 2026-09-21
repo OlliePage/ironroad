@@ -42,8 +42,14 @@ public enum DecayDigest {
         }
     }
 
-    fileprivate static func validate(skills: [WorkoutOutcomeSkillProgression]) throws {
-        guard !skills.isEmpty, skills.count <= Skill.allCases.count,
+    static func validTimestamp(_ date: Date) -> Bool {
+        let seconds = date.timeIntervalSince1970
+        // The API codec carries four-digit RFC 3339 years (0001...9999).
+        return seconds.isFinite && seconds >= -62_135_596_800 && seconds < 253_402_300_800
+    }
+
+    static func validate(skills: [WorkoutOutcomeSkillProgression], allowsEmpty: Bool = false) throws {
+        guard (allowsEmpty || !skills.isEmpty), skills.count <= Skill.allCases.count,
               skills.map(\.skill) == Skill.allCases.filter({ skill in skills.contains { $0.skill == skill } }) else {
             throw WorkoutOutcomeValidationError.invalidSkillOrder
         }
@@ -91,10 +97,10 @@ public struct DecayDigestOutcomePayload: Codable, Equatable, Sendable, Identifia
             throw WorkoutOutcomeValidationError.unsupportedSchemaVersion(schemaVersion)
         }
         guard WorkoutOutcomeIdentifiers.isValidEventID(id) else { throw WorkoutOutcomeValidationError.invalidEventID }
-        guard Self.validTimestamp(occurredAt), Self.validTimestamp(finalizedAt), Self.validTimestamp(forecastAt),
+        guard DecayDigest.validTimestamp(occurredAt), DecayDigest.validTimestamp(finalizedAt), DecayDigest.validTimestamp(forecastAt),
               finalizedAt >= occurredAt,
               forecastAt.timeIntervalSince(occurredAt) == DecayDigestConstants.warningSeconds,
-              seenAt.map({ Self.validTimestamp($0) && $0 >= finalizedAt }) ?? true else {
+              seenAt.map({ DecayDigest.validTimestamp($0) && $0 >= finalizedAt }) ?? true else {
             throw WorkoutOutcomeValidationError.invalidTimestamp
         }
         try DecayDigest.validate(skills: skills)
@@ -103,12 +109,6 @@ public struct DecayDigestOutcomePayload: Codable, Equatable, Sendable, Identifia
             throw WorkoutOutcomeValidationError.inconsistentPresentation
         }
         return self
-    }
-
-    private static func validTimestamp(_ date: Date) -> Bool {
-        let seconds = date.timeIntervalSince1970
-        // The API codec carries four-digit RFC 3339 years (0001...9999).
-        return seconds.isFinite && seconds >= -62_135_596_800 && seconds < 253_402_300_800
     }
 
     private enum CodingKeys: String, CodingKey {

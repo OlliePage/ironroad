@@ -20,13 +20,14 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
-**WEEKLY DECAY DIGEST — 2026-09-20.** `Codex/weekly-decay-digest` resumes
+**WEEKLY DECAY DIGEST — 2026-09-21.** `Codex/weekly-decay-digest` resumes
 `nt-decay-warnings` in draft [PR #114](https://github.com/OlliePage/ironroad/pull/114),
 stacked on account-isolation PR #106. The implementation
 adds counted 48-hour forecasts, durable weekly throttling, scoped inbox detail
 and shared outbox delivery, with compatible phone/Watch handling. Live skill-tile
-markers remain unimplemented, so the node stays active. Emission remains disabled
-by default. Watch app/test compilation passes; iOS platform,
+markers now use fresh canonical forecasts, clear after mutations and never restore
+from cache. The node stays active for qualification. Emission remains disabled
+by default. All 2,383 portable tests and Watch test compilation pass; iOS platform,
 Linux and native execution qualification remain pending. Read the
 [implementation and qualification record](docs/operations/2026-09-16-weekly-decay-digest.md)
 for exact evidence and continuation; do not deploy or enable from this checkpoint.

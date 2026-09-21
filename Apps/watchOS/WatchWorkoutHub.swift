@@ -321,6 +321,7 @@ final class WatchWorkoutHub: ObservableObject {
 
     private func canonicalDidChange(_ accepted: WatchAcceptedResult) {
         guard accepted.readScope == ReadRequestIdentity.current(settings).scope else { return }
+        skills.invalidateDecayWarnings()
         results.recordCanonical(accepted.item, scope: accepted.readScope)
         guard isActive else { return }
         if cycle != nil { needsFollowUp = true } else { _ = beginRefresh() }

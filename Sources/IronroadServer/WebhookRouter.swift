@@ -60,6 +60,7 @@ public enum WebhookRouter {
         workoutEnergyXP: (any WorkoutEnergyXPStore)? = nil,
         workoutEnergyXPConstants: WorkoutEnergyXPConstants = .default,
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
+        decayDigest: (any DecayDigestStore)? = nil,
         kinetics: (any KineticsStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
@@ -178,12 +179,21 @@ public enum WebhookRouter {
                 return Response(status: .unauthorized)
             }
 
-            let totals: [SkillTotals]
-            let wallet: KineticsWallet?
+            let payload: SkillsPayload
             do {
                 let user = try currentUser.user(origin: .apiRequest)
-                totals = try await xpStore.totals(for: user)
-                wallet = try await kinetics?.wallet(for: user)
+                let snapshot: DecaySkillSnapshot?
+                if request.headers[.init("X-Ironroad-Decay-Forecast")!] == "1" {
+                    snapshot = try await decayDigest?.skillsSnapshot(at: now(), for: user)
+                } else {
+                    snapshot = nil
+                }
+                let totals: [SkillTotals]
+                if let snapshot { totals = snapshot.totals }
+                else { totals = try await xpStore.totals(for: user) }
+                let wallet = try await kinetics?.wallet(for: user)
+                payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast)
+                try payload.validateDecayForecast()
             } catch {
                 logger.error("Could not read skill totals", metadata: [
                     "error": .string(String(describing: error))
@@ -192,7 +202,7 @@ public enum WebhookRouter {
             }
 
             var buffer = ByteBuffer()
-            try buffer.writeJSONEncodable(SkillsPayload(totals: totals, kinetics: wallet))
+            try buffer.writeJSONEncodable(payload)
             return Response(
                 status: .ok,
                 headers: [.contentType: "application/json"],

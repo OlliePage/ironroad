@@ -279,6 +279,105 @@ struct SQLiteDecayDigestStoreTests {
         #expect(try await count(database, "decay_digest_push_delivery") == 1)
     }
 
+    @Test("Disabled live forecasts do not inspect invalid inputs or mutate storage")
+    func disabledLiveSnapshot() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seed(database)
+        try await database.writer.write { db in try db.execute(sql: "UPDATE derived_award SET scoring_version = 999") }
+        let before = try await liveSnapshotRows(database)
+        let result = try await SQLiteDecayDigestStore(database: database).skillsSnapshot(at: now, for: .owner)
+        #expect(result == nil)
+        #expect(try await liveSnapshotRows(database) == before)
+    }
+
+    @Test("Live forecast returns coherent canonical totals without materializing", arguments: ScoringVersion.registry.keys.sorted())
+    func liveSnapshotVersions(version: Int) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seed(database, scoringVersion: version)
+        let store = SQLiteDecayDigestStore(database: database, enabled: true)
+        let before = try await liveSnapshotRows(database)
+        let live = try #require(try await store.skillsSnapshot(at: now, for: .owner))
+        #expect(try await liveSnapshotRows(database) == before)
+        #expect(live.totals.map(\.skill) == Skill.allCases)
+        #expect(live.forecast.generatedAt == now)
+        #expect(live.forecast.forecastAt == now.addingTimeInterval(172_800))
+        #expect(live.forecast.validUntil == now.addingTimeInterval(300))
+        let expected = try await database.writer.read { db in
+            let (entries, _) = try readProjectionStream(from: db, for: .owner, bodyMassResolver: { _, _, _ in nil })
+            let current = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now)
+            return Skill.allCases.compactMap { current.totals[$0] }
+        }
+        #expect(live.totals == expected)
+        let endurance = try #require(live.totals.first { $0.skill == .endurance })
+        let warning = try #require(live.forecast.skills.first)
+        #expect(endurance.total < 98_500)
+        #expect(warning.skill == .endurance && warning.totalXPBefore == endurance.total && warning.levelBefore == endurance.level)
+        guard case .issued(let id, _) = try await store.evaluate(at: now, for: .owner) else { Issue.record("Expected weekly receipt"); return }
+        let receipt = try #require(try await SQLiteGameEventStore(database: database).decayDigest(eventID: id, for: .owner))
+        #expect(live.forecast.skills == receipt.skills)
+        let afterReceipt = try await liveSnapshotRows(database)
+        _ = try await store.skillsSnapshot(at: now, for: .owner)
+        #expect(try await liveSnapshotRows(database) == afterReceipt)
+    }
+
+    @Test("Live forecasts clear after pause or fresh training, retaining the old receipt", arguments: [false, true])
+    func liveSnapshotClears(legacy: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        if legacy {
+            try await SQLiteSkillXPStore(database: database).append(workoutID: "live-legacy", xpBySkill: [.endurance: 98_500], kind: .earned, occurredAt: origin, for: .owner)
+        } else { try await seed(database) }
+        let store = SQLiteDecayDigestStore(database: database, enabled: true)
+        let initial = try #require(try await store.skillsSnapshot(at: now, for: .owner))
+        #expect(initial.forecast.skills.count == 1)
+        let expectedTotal = SkillDecay.projection(peakXP: 98_500, lastFedAt: origin, evaluatedAt: now, rules: ScoringVersion.v1.decay.cardio)
+        #expect(abs((initial.totals.first { $0.skill == .endurance }?.total ?? 0) - expectedTotal) < 1e-6)
+        guard case .issued(let id, _) = try await store.evaluate(at: now, for: .owner) else { Issue.record("Expected receipt"); return }
+        let inbox = SQLiteGameEventStore(database: database)
+        let receipt = try await inbox.decayDigest(eventID: id, for: .owner)
+        let pauses = SQLiteDecayPauseStore(database: database)
+        _ = try await pauses.start(at: now, for: .owner)
+        let pausedRows = try await liveSnapshotRows(database)
+        let paused = try #require(try await store.skillsSnapshot(at: now, for: .owner))
+        #expect(paused.forecast.skills.isEmpty)
+        #expect(try await liveSnapshotRows(database) == pausedRows)
+        _ = try await pauses.end(at: now, for: .owner)
+        if legacy {
+            try await SQLiteSkillXPStore(database: database).append(workoutID: "live-fresh", xpBySkill: [.endurance: 500], kind: .earned, occurredAt: now, for: .owner)
+        } else {
+            let request = DerivedAwardRequest(awardID: "derived-00000000-0000-4000-8000-000000000002", source: "healthkit.workout.endurance", skill: .endurance, xp: 500, occurredAt: now, formulaVersion: 1)
+            _ = try await SQLiteDerivedAwardStore(database: database).record(request, source: DerivedAwards.validate(request, now: now), receivedAt: now, scoringVersion: 1, for: .owner)
+        }
+        let trainedRows = try await liveSnapshotRows(database)
+        let trained = try #require(try await store.skillsSnapshot(at: now, for: .owner))
+        #expect(trained.forecast.skills.isEmpty)
+        #expect(try await liveSnapshotRows(database) == trainedRows)
+        #expect(try await inbox.decayDigest(eventID: id, for: .owner) == receipt)
+    }
+
+    @Test("Live snapshot totals and warnings belong only to the requested account")
+    func liveSnapshotAccountScope() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seed(database)
+        let other = try UserID("other")
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "other-live", xpBySkill: [.endurance: 500], kind: .earned, occurredAt: now, for: other)
+        let before = try await liveSnapshotRows(database)
+        let store = SQLiteDecayDigestStore(database: database, enabled: true)
+        let ownerSnapshot = try #require(try await store.skillsSnapshot(at: now, for: .owner))
+        let otherSnapshot = try #require(try await store.skillsSnapshot(at: now, for: other))
+        #expect(ownerSnapshot.forecast.skills.count == 1)
+        #expect(otherSnapshot.forecast.skills.isEmpty)
+        #expect(otherSnapshot.totals.first { $0.skill == .endurance }?.total == 500)
+        #expect(try await liveSnapshotRows(database) == before)
+    }
+
+    private func liveSnapshotRows(_ database: IronroadDatabase) async throws -> [String: [SQLiteTestRowSnapshot]] {
+        try await database.writer.read { db in
+            try Dictionary(uniqueKeysWithValues: ["xp_event", "skill_decay_event", "muscle_memory_event", "projection_run", "derived_award", "game_event", "event_receipt", "decay_digest_event", "decay_digest_push_delivery", "push_delivery", "correction_event", "correction_push_delivery", "decay_pause"].map {
+                ($0, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
+            })
+        }
+    }
+
     private func seed(_ database: IronroadDatabase, scoringVersion: Int = 1, at instant: Date? = nil) async throws {
         // This peak crosses levels both at days 10→12 (49→48) and 17→19
         // (47→46), so weekly-gate tests have a real warning on both dates.

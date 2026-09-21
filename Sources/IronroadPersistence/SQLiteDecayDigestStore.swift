@@ -19,6 +19,23 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
         self.bodyMassResolver = bodyMassResolver
     }
 
+    /// Current skill totals and their short-lived warning share one read
+    /// transaction and one source history. No forecast state is persisted.
+    public func skillsSnapshot(at now: Date, for user: UserID) async throws -> DecaySkillSnapshot? {
+        guard enabled else { return nil }
+        let forecastAt = now.addingTimeInterval(DecayDigestConstants.warningSeconds)
+        guard now.timeIntervalSince1970.isFinite, now.timeIntervalSince1970 >= -62_135_596_800,
+              forecastAt.timeIntervalSince1970 < 253_402_300_800 else { throw WorkoutOutcomeStoreError.validation }
+        return try await database.writer.read { db in
+            let snapshots = try readDecaySnapshots(at: now, forecastAt: forecastAt, in: db, for: user,
+                                                  bodyMassResolver: bodyMassResolver)
+            let skills = try DecayDigest.forecast(current: snapshots.current, future: snapshots.future)
+            let forecast = try SkillDecayForecastPayload(generatedAt: now, forecastAt: forecastAt,
+                validUntil: now.addingTimeInterval(SkillDecayForecastPayload.freshnessSeconds), skills: skills).validated()
+            return DecaySkillSnapshot(totals: Skill.allCases.compactMap { snapshots.current[$0] }, forecast: forecast)
+        }
+    }
+
     public func evaluate(at now: Date, for user: UserID) async throws -> DecayDigestEvaluation {
         guard enabled else { return .silent }
         let forecastAt = now.addingTimeInterval(DecayDigestConstants.warningSeconds)
@@ -76,6 +93,16 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
 
 func readDecayDigestForecast(at now: Date, forecastAt: Date, in db: Database, for user: UserID,
                             bodyMassResolver: ProjectionBodyMassResolver) throws -> [WorkoutOutcomeSkillProgression] {
+    let snapshots = try readDecaySnapshots(at: now, forecastAt: forecastAt, in: db, for: user,
+                                          bodyMassResolver: bodyMassResolver)
+    return try DecayDigest.forecast(current: snapshots.current, future: snapshots.future)
+}
+
+/// Shared by immutable weekly receipts and live skill responses. Both derive
+/// current/future totals from the caller's transaction without materialization.
+private func readDecaySnapshots(at now: Date, forecastAt: Date, in db: Database, for user: UserID,
+                               bodyMassResolver: ProjectionBodyMassResolver) throws
+    -> (current: [Skill: SkillTotals], future: [Skill: SkillTotals]) {
     let rawPauses = try rawPauseIntervals(in: db, for: user)
     let currentPauses = SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: now)
     // Open intervals continue into the forecast only while annual allowance remains.
@@ -90,7 +117,7 @@ func readDecayDigestForecast(at now: Date, forecastAt: Date, in db: Database, fo
                                            evaluateDecayThrough: now, decayPauses: currentPauses)
         let future = try Projection.replay(stream: entries, versions: ScoringVersion.registry,
                                           evaluateDecayThrough: forecastAt, decayPauses: futurePauses)
-        return try DecayDigest.forecast(current: current.totals, future: future.totals)
+        return (current: current.totals, future: future.totals)
     }
     let baseline = try readLegacyDigestTotals(in: db, for: user)
     func snapshot(at date: Date, pauses: [SkillDecay.PauseInterval]) throws -> [Skill: SkillTotals] {
@@ -101,8 +128,8 @@ func readDecayDigestForecast(at now: Date, forecastAt: Date, in db: Database, fo
                 decayed: row.decayed + planned.reduce(0) { $0 + $1.xpRemoved }, muscleMemory: row.muscleMemory))
         })
     }
-    return try DecayDigest.forecast(current: snapshot(at: now, pauses: currentPauses),
-                                    future: snapshot(at: forecastAt, pauses: futurePauses))
+    return (current: try snapshot(at: now, pauses: currentPauses),
+            future: try snapshot(at: forecastAt, pauses: futurePauses))
 }
 
 /// Isolated scoped snapshot: legacy Stats/history scoping repairs are separate work.

@@ -17,6 +17,8 @@ final class SkillGridViewModel: ObservableObject {
     private let settings: ConnectionSettings?
     private var activeIdentity: ReadRequestIdentity?
     private var refreshGeneration = 0
+    private var warningExpiryTask: Task<Void, Never>?
+    private var warningSleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     private var configurationObservation: AnyCancellable?
     private var cache = ReadSnapshotCache<SkillsPayload>.skills()
     private var request: @Sendable (URL, String) async throws -> SkillsPayload = {
@@ -27,12 +29,14 @@ final class SkillGridViewModel: ObservableObject {
     init(settings: ConnectionSettings,
          cache: ReadSnapshotCache<SkillsPayload> = .skills(),
          now: @escaping @Sendable () -> Date = { Date() },
+         warningSleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
          request: @escaping @Sendable (URL, String) async throws -> SkillsPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).skills()
          }) {
         self.settings = settings
         self.cache = cache
         self.now = now
+        self.warningSleep = warningSleep
         self.request = request
         let seed = Self.seedState
         snapshots = seed.snapshots
@@ -70,6 +74,7 @@ final class SkillGridViewModel: ObservableObject {
         guard !Task.isCancelled else { return }
         // Xcode preview models intentionally have no settings or side effects.
         guard let settings else { return }
+        clearDecayWarnings()
         configurationDidChange()
 
         guard let configuration = settings.configuration else {
@@ -104,14 +109,45 @@ final class SkillGridViewModel: ObservableObject {
             }
         } catch {
             guard accepts(generation, identity: identity) else { return }
+            clearDecayWarnings()
             errorMessage = (error as? SkillsAPIError)?.errorDescription
                 ?? SkillsAPIError.transport.errorDescription
         }
     }
 
     func cancelRefresh() {
+        clearDecayWarnings()
         refreshGeneration &+= 1
         isLoading = false
+    }
+
+    /// Pause/XP changes invalidate both visible forecasts and in-flight reads.
+    func invalidateDecayWarnings() { cancelRefresh() }
+
+    func expireDecayWarnings(at date: Date) {
+        guard snapshots.contains(where: { $0.decayWarning.map { !$0.isFresh(at: date) } ?? false }) else { return }
+        clearDecayWarnings()
+    }
+
+    private func clearDecayWarnings() {
+        warningExpiryTask?.cancel()
+        warningExpiryTask = nil
+        if snapshots.contains(where: { $0.decayWarning != nil }) {
+            snapshots = snapshots.map { var snapshot = $0; snapshot.decayWarning = nil; return snapshot }
+        }
+    }
+
+    private func scheduleWarningExpiry(_ forecast: SkillDecayForecastPayload) {
+        warningExpiryTask?.cancel()
+        let delay = max(0, forecast.validUntil.timeIntervalSince(now()))
+        let sleep = warningSleep
+        warningExpiryTask = Task { [weak self] in
+            do { try await sleep(.seconds(delay)) }
+            catch { return }
+            guard !Task.isCancelled else { return }
+            // The monotonic delay has elapsed even if the wall clock moved back.
+            self?.clearDecayWarnings()
+        }
     }
 
     func configurationDidChange(version: Int? = nil) {
@@ -126,7 +162,8 @@ final class SkillGridViewModel: ObservableObject {
         guard identity.scope != "unconfigured" else { return }
         do {
             if let record = try cache.load(scope: identity.scope) {
-                apply(record.value, marksLoaded: true)
+                apply(SkillsPayload(skills: record.value.skills, totalLevel: record.value.totalLevel,
+                                    kinetics: record.value.kinetics), marksLoaded: true)
                 lastSuccessfulUpdate = record.savedAt
             }
         } catch {
@@ -141,7 +178,10 @@ final class SkillGridViewModel: ObservableObject {
     }
 
     private func apply(_ payload: SkillsPayload, marksLoaded: Bool) {
+        clearDecayWarnings()
         kinetics = payload.kinetics
+        let forecast = payload.decayForecast.flatMap { $0.isFresh(at: now()) ? $0 : nil }
+        let warnedSkills = Set(forecast?.skills.map(\.skill) ?? [])
         let states = HeadlineNumbers.displayStates(from: payload)
         let entriesBySkill = payload.skills.reduce(into: [Skill: SkillPayload]()) {
             entries, entry in
@@ -165,9 +205,13 @@ final class SkillGridViewModel: ObservableObject {
                     : entry?.xpToNextLevel,
                 decayDaysRemaining: nil,
                 hasPet: false,
-                isLagging: false
+                isLagging: false,
+                decayWarning: warnedSkills.contains($0.skill) ? forecast.map {
+                    SkillDecayWarning(generatedAt: $0.generatedAt, validUntil: $0.validUntil, forecastAt: $0.forecastAt)
+                } : nil
             )
         }
+        if let forecast, !warnedSkills.isEmpty { scheduleWarningExpiry(forecast) }
         let levels = Dictionary(uniqueKeysWithValues: states.map { ($0.skill, $0.level) })
         totalLevel = HeadlineNumbers.totalLevel(levelsBySkill: levels)
         fitnessLevel = HeadlineNumbers.fitnessLevel(levelsBySkill: levels)
@@ -175,6 +219,7 @@ final class SkillGridViewModel: ObservableObject {
     }
 
     private func resetToSeed() {
+        clearDecayWarnings()
         kinetics = nil
         let seed = Self.seedState
         snapshots = seed.snapshots
