@@ -528,7 +528,7 @@
       "id": "pr-flex-prayer",
       "area": "progression",
       "title": "Prayer XP from mindful minutes",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Prayer at 136 base XP per credited minute from Health mindful sessions, one derived award per session on decision 8's curve (60 full, 30 half, none beyond 90 a local day; minutes asleep excluded when sleep recovery is on), under the full level multiplier P, carried by scoring version 5: ten minutes a day reaches 83 in year one and 99 in 3.3 years. Built to docs/superpowers/specs/2026-09-15-prayer-xp-design.md and merged in PR #105 on 2026-09-15. Flexibility's half moved to pr-flexibility-xp, which waits on its rate. Decisions 8, 29 and 30.",
       "depends": [
@@ -539,9 +539,10 @@
         "Sources/IronroadCore/PrayerCredit.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136",
         "docs/superpowers/specs/2026-09-15-prayer-xp-design.md",
-        "https://github.com/OlliePage/ironroad/pull/105"
+        "https://github.com/OlliePage/ironroad/pull/105",
+        "production award 22 Sept 2026 19:08: 3 mindful minutes from Apple Watch, +408.37 Prayer XP, level 1 to 5, iPhone 0.1.0 (1713), Fly v11"
       ],
-      "updated": "2026-09-15"
+      "updated": "2026-09-22"
     },
     {
       "id": "pr-strength-standards",
@@ -1382,7 +1383,8 @@
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
-        "ch-garments"
+        "ch-garments",
+        "it-self-serve-catalogue"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
@@ -3439,7 +3441,8 @@
         "sh-inventory-notifications-release",
         "sh-watch-honeycomb-text-fit",
         "sh-complication-art",
-        "sh-watch-inventory-parity"
+        "sh-watch-inventory-parity",
+        "nt-source-neutral-outcomes"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3617,7 +3620,8 @@
         "sh-watch-next-unlock",
         "sh-watch-inventory-grid",
         "sh-complication-skill-picker",
-        "sh-cardio-workout-details"
+        "sh-cardio-workout-details",
+        "sh-health-award-history"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5114,6 +5118,22 @@
       "updated": "2026-09-15"
     },
     {
+      "id": "nt-source-neutral-outcomes",
+      "area": "outcomes",
+      "title": "Same result and notifications whatever app recorded it",
+      "status": "active",
+      "size": "L",
+      "summary": "Every scored activity, whether Hevy, Apple Health or a future app, produces the same result card, level-up notifications, Kinetics and rewards on phone and Watch, so the player cannot tell which app recorded it. Stage 1 gives Health awards parity through the existing outcome pipeline; stage 2 turns Hevy into one pluggable source behind a source-neutral activity commit. Asked for by Ollie on 22 September 2026 after a Prayer level-up arrived with no notification.",
+      "session": "claude/source-neutral-outcomes — Write the design for one result, notification and reward pipeline whatever app recorded the activity, Hevy as a pluggable source",
+      "depends": [
+        "nt-outcomes",
+        "nt-per-skill-level-up-delivery",
+        "pr-derived-awards"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
       "id": "sh-watch-inventory-grid",
       "area": "shell",
       "title": "Watch 28-slot inventory and item inspection",
@@ -5231,7 +5251,8 @@
       "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
       "depends": [
         "pr-xp-pacing-calibration",
-        "it-catalogue"
+        "it-catalogue",
+        "it-repeat-drops"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#40-gear-is-the-engine-across-the-late-gaps-pacing-is-counted-in-workouts",
@@ -5400,7 +5421,8 @@
       "size": "M",
       "summary": "E3: existing phone inventory/equipment/results consume the canonical server item contract and perform reliable open/equip mutations.",
       "depends": [
-        "it-progression-contracts"
+        "it-progression-contracts",
+        "sh-bag-item-menu"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
@@ -5768,6 +5790,41 @@
         "https://github.com/OlliePage/ironroad/pull/110"
       ],
       "updated": "2026-09-19"
+    },
+    {
+      "id": "sh-health-award-history",
+      "area": "shell",
+      "title": "Name Apple Health awards in skill history",
+      "status": "branch",
+      "size": "S",
+      "summary": "Skill history rows for XP the phone sends in from Apple Health (mindful sessions, recorded Health workouts, mobility) say what they were and carry a matching glyph, instead of the untraced-Hevy wording 'Workout XP', a '?' marker and 'Exercise detail wasn't recorded'. Untraced Hevy workouts get a dumbbell glyph rather than '?'. Found in Ollie's Prayer acceptance on 22 September 2026.",
+      "depends": [
+        "pr-flex-prayer",
+        "pr-cardio"
+      ],
+      "evidence": [
+        "Apps/iOS/PhoneAdventureLogScreen.swift",
+        "Apps/iOS/PhoneSkillDetailScreen.swift",
+        "Sources/IronroadCore/DerivedAwards.swift",
+        "Tests/IronroadCoreTests/DerivedAwardsTests.swift"
+      ],
+      "updated": "2026-09-22",
+      "branch": "claude/health-award-history"
+    },
+    {
+      "id": "sh-bag-item-menu",
+      "area": "shell",
+      "title": "Bag item menu and tap-to-unequip",
+      "status": "active",
+      "size": "M",
+      "summary": "Tapping a bag item opens a RuneScape-style menu (Equip, Examine, Cancel) instead of a separate page; tapping a filled worn slot unequips it; a two-handed weapon greys out the shield slot. Phone and Watch copy; no server change. Ollie, 2026-09-22.",
+      "session": "claude/bag-item-menu — Bag item menu (Equip / Examine), tap a worn slot to unequip, two-handed weapons grey out the shield slot",
+      "depends": [
+        "it-equipment-screen",
+        "it-catalogue"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
     },
     {
       "id": "pl-device-update-selection",
@@ -6155,6 +6212,35 @@
         "tools/world/ironroad_world/generate.py",
         "tools/world/tests/test_generate.py"
       ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "it-repeat-drops",
+      "area": "items",
+      "title": "Repeat equipment drops and dropping items",
+      "status": "active",
+      "size": "L",
+      "summary": "Ollie, 2026-09-22: any item can drop again (no once-per-lifetime rule), each copy is its own bag item, Drop discards one copy after a warning while keeping its find record, and equipment odds move to table rows tuned toward about one equipment drop per fortnight of training with no pity. Settles the duplicates question left open in the 2026-09-10 equipment design.",
+      "session": "claude/docs-repeat-drops — Spec: the same equipment can drop many times, items can be dropped from the bag, equipment rolls from table rows",
+      "depends": [
+        "it-barbell",
+        "it-drop-table"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "it-self-serve-catalogue",
+      "area": "items",
+      "title": "Self-serve item catalogue",
+      "status": "open",
+      "size": "L",
+      "summary": "Ollie, 2026-09-22: add items without spending tokens. Every item (name, slot, two-handed, stats, XP bonus, drop odds, sell price) becomes a row in a repository SQLite file he edits in DataGrip; art is a PNG dropped in a folder named by item id; a validator refuses bad odds, missing art, duplicate ids and unknown effect kinds; one publish command sends the list and art to the server and the phone downloads them, so no app rebuild. New effect kinds still need code once. Not the live database edited by hand: a tracked file keeps history and review. Builds on it-repeat-drops (odds as table rows) and serves it-equipment-ladder's sixty to seventy items.",
+      "depends": [
+        "it-catalogue",
+        "it-repeat-drops"
+      ],
+      "evidence": [],
       "updated": "2026-09-22"
     }
   ],
