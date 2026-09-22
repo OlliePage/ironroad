@@ -178,18 +178,70 @@ cannot distinguish a hard HIIT session from an extremely hard one — both pay b
 A higher assumed METmax would spread these out but would also push moderate
 activities further down; this trade-off is Ollie's call, not a default to silently pick.
 
-## 7. Open questions for Ollie
+## 7. METs at the reference paces (verified)
 
-1. Is a uniform 0.4 speed-factor floor acceptable across rowing, running, swimming
-   and cycling, or should each have its own floor once more evidence is found?
-2. Should running slower than 8:30/km (≈7 km/h) score as walking outright, per the
+**22 September 2026, evening — intensity weighting.** Ollie withdrew the two single-rate
+anchors (§ open question 1 in the superseded numbering) after the calibration report
+showed a single rate per reference minute makes a 5 km brisk walk out-earn a 5 km run.
+The replacement rule prices each activity's reference minute by its own MET, converted
+through the existing MET → %HRR mapping (§6) to a v5 band and points. That rule needs a
+verified MET *at the reference pace* for every distance/power activity, so the primary
+PDF this section's predecessor (§4) could only describe from secondary aggregation —
+[pacompendium.com/wp-content/uploads/2024/03/1_2024-adult-compendium_1_2024.pdf](https://pacompendium.com/wp-content/uploads/2024/03/1_2024-adult-compendium_1_2024.pdf)
+— was opened directly and read page by page. Every figure below is quoted verbatim from
+that table (Herrmann et al. 2024, cited in full in §4); none is a secondary aggregation
+and none needed a fallback to an assumption or a neighbouring band.
+
+| Activity | Reference | Code | MET | Compendium description (verbatim) |
+|---|---|---|---|---|
+| Rowing machine | ~100–105 W (2:30/500 m ≈ 103.7 W) | 02072 | 7.5 | "Rowing, stationary, 100 to 149 watts, vigorous effort" |
+| Running | 6:00/km (10 km/h ≈ 6.2 mph) | 12050 | 9.3 | "Running, 6-6.3 mph (10 min/mile)" |
+| Walking | 5.6 km/h (3.5 mph) | 17200 | 4.8 | "Walking, 3.5 to 3.9 mph, level, brisk, firm surface, walking for exercise" |
+| Hiking, cross country | flat-equivalent | 17080 | 6.0 | "Hiking, cross country (Taylor Code 040)" |
+| Swimming, freestyle | 2:00/100 m (moderate/medium) | 18290 | 8.0 | "Swimming, crawl, medium speed, ~50 yards/minute, vigorous effort" |
+| Cycling, outdoor | 25 km/h (≈15.5 mph) | 01040 | 10.0 | "Bicycling, 14-15.9 mph, racing or leisure, fast, vigorous effort" |
+| Cycling, stationary | 150 W | 01228 | 8.0 | "Bicycling, stationary, 126-150 watts" |
+
+Two corrections against §4's earlier, secondary-sourced attempt:
+
+- **Rowing** was withheld in §4 because the aggregated bands were internally
+  inconsistent (a "vigorous" figure lower than a "moderate" one, and MET not rising
+  monotonically with watts). Reading the primary table directly resolves it: general
+  moderate effort at under 100 W is code 02071 (5.0 MET), the 100–149 W band above it is
+  02072 (7.5 MET), 150–199 W is 02073 (11.0 MET) and ≥200 W is 02074 (14.0 MET) — rising
+  monotonically as expected, with 02071/02072 simply transposed in whatever secondary
+  listing §4 drew from. 103.7 W (the reference pace's Concept2-equivalent wattage, §3)
+  falls in the 100–149 W band, so 7.5 is the verified figure, not §4's withheld `5.0`.
+- **Cycling, stationary** was previously carried as `10.3` (§4's "126–150 W band"), but
+  that figure is actually the Compendium's 151–199 W band (code 01232). The primary
+  table's 126–150 W band is code 01228 at 8.0 MET — the reference power (150 W) sits at
+  the *top* of that band, not inside the next one up.
+
+Outdoor cycling and stationary cycling are separate Compendium categories (mph-banded
+vs watts-banded) describing different physical setups, not the same effort measured
+twice, so cycling alone carries two verified reference METs where every other activity
+needs one — see the Constants doc comment on `Constants.cycling` for how the candidate
+uses both. Running, walking, hiking and swimming's figures match what §4 already
+carried (verifying, not changing them); rowing and cycling's watts-banded figure are
+corrections. The rowing-machine and cycling-watts entries §4 previously withheld or
+mis-cited are now resolved; §4's *other* unverified groups — yoga, cross-training and
+general mixed-cardio class — are untouched, since none of those participate in the
+reference-minute pricing this section exists for (yoga scores on `flexibilityMinutes`,
+never MET; cross-training and mixed cardio have no reference pace at all).
+
+## 8. Open questions for Ollie
+
+1. Should running slower than 8:30/km (≈7 km/h) score as walking outright, per the
    walk–run crossover in §2, rather than on the running reference table?
-3. Is METmax = 10 an acceptable working assumption for the duration-estimate path,
-   given it saturates the top band for every Compendium activity at 10 MET or above?
-4. The rowing-machine and yoga MET figures in §4 could not be verified and are
-   withheld — is it acceptable for T3/T4 to proceed on golf, walking, running,
-   swimming and cycling only until those two groups are confirmed against the
-   primary PDF?
-5. For golf's active-time share, only the walking portion (≈42%) has a sourced
+2. Is METmax = 10 an acceptable working assumption for the duration-estimate path and,
+   since 22 September, for every reference-minute rate too, given it saturates the top
+   band for every Compendium activity at 10 MET or above?
+3. The yoga MET figures in §4 could not be verified and remain withheld — is it
+   acceptable for the flexibility path to keep scoring yoga on credited minutes alone
+   (never MET) indefinitely, or does a primary-PDF figure still need finding for some
+   other reason?
+4. For golf's active-time share, only the walking portion (≈42%) has a sourced
    figure — is the proposed 45% total (walking plus swings) acceptable as a
    labelled estimate, or does this need the swing/wait split confirmed first?
+5. Is a uniform 0.4 speed-factor floor acceptable across rowing, running, swimming
+   and cycling, or should each have its own floor once more evidence is found?

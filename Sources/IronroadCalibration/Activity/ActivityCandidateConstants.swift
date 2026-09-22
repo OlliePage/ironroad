@@ -40,6 +40,23 @@ extension ActivityCandidate {
         public let referenceSpeedMetresPerSecond: Double?
         public let referenceWatts: Double?
         public let met: Double
+        /// The Compendium MET verified at this activity's reference PACE
+        /// (sources.md §7), feeding `referenceMinuteXP(constants:)`. `nil`
+        /// for every registry entry with no distance-based reference pace
+        /// at all (rule 6's duration-estimate-only activities never reach
+        /// the performance path, so they never need this).
+        public let metAtReferencePace: Double?
+        /// The Compendium MET verified at this activity's reference POWER
+        /// (sources.md §7), only when the power reference is a *different*
+        /// physical modality from the pace reference with its own
+        /// Compendium code — today that is cycling alone: outdoor speed and
+        /// stationary wattage are separate Compendium categories with
+        /// different METs. `nil` means the power reference is the same
+        /// physical point as the pace reference (rowing: Concept2's own
+        /// watts formula makes pace and watts strictly equivalent, so there
+        /// is only one MET to look up), and `referenceMinuteXPForPower`
+        /// falls back to `metAtReferencePace` in that case.
+        public let metAtReferencePower: Double?
         /// Fraction of elapsed time counted as active when the source gives
         /// no active-time figure of its own (rule 6). Nil means elapsed time
         /// is used whole, which is correct for a continuous activity.
@@ -58,6 +75,8 @@ extension ActivityCandidate {
             referenceSpeedMetresPerSecond: Double?,
             referenceWatts: Double?,
             met: Double,
+            metAtReferencePace: Double? = nil,
+            metAtReferencePower: Double? = nil,
             activeShare: Double?,
             skillRule: SkillRule,
             creditsOppositeCardioSkill: Bool = false,
@@ -67,26 +86,55 @@ extension ActivityCandidate {
             self.referenceSpeedMetresPerSecond = referenceSpeedMetresPerSecond
             self.referenceWatts = referenceWatts
             self.met = met
+            self.metAtReferencePace = metAtReferencePace
+            self.metAtReferencePower = metAtReferencePower
             self.activeShare = activeShare
             self.skillRule = skillRule
             self.creditsOppositeCardioSkill = creditsOppositeCardioSkill
             self.muscleShares = muscleShares
         }
+
+        // MARK: - Intensity-weighted reference-minute pricing
+
+        /// Base XP for one minute at this activity's reference pace: the
+        /// same MET → %HRR → v5 band → points path the duration-estimate
+        /// method already uses — `(met − 1) ÷ (assumedMaximalMET − 1) × 100`,
+        /// clamped 0–100, then `CardioXP.pointsPerMinute` — scaled by
+        /// `hrPath.mepScale`. "A reference minute pays exactly what today's
+        /// heart-rate scoring pays for a minute at that activity's typical
+        /// intensity" (Ollie, 22 September 2026, evening) is this number,
+        /// computed rather than chosen; decision 39's parity with lifting is
+        /// now held by construction instead of picked from two anchors.
+        /// `nil` when this entry has no reference pace at all.
+        public func referenceMinuteXP(constants: ActivityCandidate.Constants) -> Double? {
+            Self.referenceMinuteXP(met: metAtReferencePace, constants: constants)
+        }
+
+        /// As `referenceMinuteXP(constants:)`, but for the power path's own
+        /// reference point (sources.md §7) when it differs physically from
+        /// the pace reference. Falls back to `metAtReferencePace` when
+        /// `metAtReferencePower` is nil, which is exactly right for rowing
+        /// (see its doc comment) and simply unreachable for every activity
+        /// with no power path at all.
+        public func referenceMinuteXPForPower(constants: ActivityCandidate.Constants) -> Double? {
+            Self.referenceMinuteXP(met: metAtReferencePower ?? metAtReferencePace, constants: constants)
+        }
+
+        private static func referenceMinuteXP(met: Double?, constants: ActivityCandidate.Constants) -> Double? {
+            guard let met else { return nil }
+            let percentHRR = min(max((met - 1) / (constants.assumedMaximalMET - 1) * 100, 0), 100)
+            let points = CardioXP.pointsPerMinute(atIntensityPercent: percentHRR, constants: constants.hrPath)
+            return points * constants.hrPath.mepScale
+        }
     }
 
     /// Every calibrated, researched or assumed number the candidate scores
-    /// with. Two instances exist, disagreeing only in `referenceMinuteBaseXP`
-    /// — the one figure the parent plan's two anchors set differently — so
-    /// every other constant, including the whole registry, is identical
-    /// under both and every fixture in the Phase 1 report can be scored
-    /// under each without rebuilding anything else.
+    /// with. A single instance, `.candidate` — the 22 September 2026 evening
+    /// decision withdrew the two single-rate anchors (`referenceMinuteBaseXP`
+    /// applied uniformly to every activity) in favour of weighting each
+    /// activity's reference minute by how hard that activity actually is, so
+    /// there is no longer a figure for two constant sets to disagree on.
     public struct Constants: Sendable, Equatable {
-        /// Base XP for one minute at an activity's reference pace.
-        /// **Anchor A** (175): one band-4 heart-rate minute under v5 —
-        /// `ScoringVersion.v5.cardio.pointsPerMinuteByBand[3]` (5) ×
-        /// `ScoringVersion.v5.cardio.mepScale` (35). **Anchor B**: derived by
-        /// `anchorB()` from the real `LiftingXP` working set (decision 39).
-        public var referenceMinuteBaseXP: Double
         /// Cap on the speed/power factor: decision D1, "faster pays in
         /// proportion to speed, capped" at 1.5×.
         public var speedFactorCap: Double
@@ -99,10 +147,12 @@ extension ActivityCandidate {
         /// equivalent heart-rate minute would.
         public var durationEstimateDiscount: Double
         /// **Assumption** (sources.md §6): a mid-life, mixed-sex recreational
-        /// adult's maximal MET, used only to place a Compendium MET on
-        /// %heart-rate reserve for the duration-estimate path. Kaminsky et
-        /// al. (2015) FRIEND registry brackets this 8–14 across ages and
-        /// sexes; 10 is the working midpoint, not a measured figure.
+        /// adult's maximal MET, used to place a Compendium MET on %heart-rate
+        /// reserve — for the duration-estimate path, and, since 22 September
+        /// 2026, for every registry entry's `referenceMinuteXP(constants:)`
+        /// too, the same conversion doing both jobs. Kaminsky et al. (2015)
+        /// FRIEND registry brackets this 8–14 across ages and sexes; 10 is
+        /// the working midpoint, not a measured figure.
         public var assumedMaximalMET: Double
         /// Decision D3: continuous efforts of this length or less credit
         /// Conditioning; longer ones credit Endurance. 600 seconds is
@@ -126,7 +176,6 @@ extension ActivityCandidate {
         public var registry: [ActivityType: RegistryEntry]
 
         public init(
-            referenceMinuteBaseXP: Double,
             registry: [ActivityType: RegistryEntry] = Constants.defaultRegistry,
             speedFactorCap: Double = 1.5,
             speedFactorFloor: Double = 0.4,
@@ -138,7 +187,6 @@ extension ActivityCandidate {
             flexibilityHalfMinutes: Double = 30,
             hrPath: CardioXP.Constants = ScoringVersion.v5.cardio
         ) {
-            self.referenceMinuteBaseXP = referenceMinuteBaseXP
             self.registry = registry
             self.speedFactorCap = speedFactorCap
             self.speedFactorFloor = speedFactorFloor
@@ -156,33 +204,37 @@ extension ActivityCandidate {
         /// Rowing machine. Reference pace 2:30/500 m (sources.md §1, plan
         /// D1, already agreed). Reference power 103.7 W: Concept2's own
         /// watts = 2.80 ÷ (seconds per metre)³ (sources.md §3), evaluated at
-        /// the reference pace's 0.3 s/m. The rowing-machine MET group is
-        /// withheld in sources.md §4 (the aggregated figures are internally
-        /// inconsistent and unverified against the primary PDF); `5.0`
-        /// (general moderate cardio) stands in for the duration-estimate
-        /// path only, which a rower with a reported pace never actually
-        /// reaches. **Assumption.**
+        /// the reference pace's 0.3 s/m — pace and watts describe the same
+        /// physical point for a Concept2 erg, not two different efforts, so
+        /// `metAtReferencePace` prices both paths and `metAtReferencePower`
+        /// is nil. MET 7.5 is the verified Compendium code for that wattage
+        /// band (sources.md §7: code 02072, "Rowing, stationary, 100 to 149
+        /// watts, vigorous effort") — opening the primary PDF directly
+        /// resolved the internally-inconsistent aggregation sources.md §4
+        /// flagged and replaces the `5.0` stand-in it withheld.
         private static let rowing = RegistryEntry(
             family: .rowing,
             referenceSpeedMetresPerSecond: 500.0 / 150.0,
             referenceWatts: 2.80 / pow(150.0 / 500.0, 3),
-            met: 5.0,
+            met: 7.5,
+            metAtReferencePace: 7.5,
             activeShare: nil,
             skillRule: .durationDependent,
             muscleShares: [.back: 0.33, .hamstrings: 0.33, .core: 0.33]
         )
 
         /// Running. Reference pace 6:00/km (sources.md §1, plan D1). MET 9.3
-        /// is the Compendium's "running, 6.0–6.3 mph" band (sources.md §4),
-        /// chosen because it brackets the reference pace (6.0 km/h ≈
-        /// 6:00/km's near neighbour on the mph scale). Decision D3 gives
-        /// running the one muscle-share list with a fourth line: 33% to
-        /// whichever of Endurance/Conditioning `skillRule` did not choose.
+        /// is the Compendium's "Running, 6–6.3 mph (10 min/mile)" code,
+        /// verified directly against the primary PDF (sources.md §7: code
+        /// 12050) — 10 min/mile is 6:00/km's near-exact match. Decision D3
+        /// gives running the one muscle-share list with a fourth line: 33%
+        /// to whichever of Endurance/Conditioning `skillRule` did not choose.
         private static let running = RegistryEntry(
             family: .running,
             referenceSpeedMetresPerSecond: 1000.0 / 360.0,
             referenceWatts: nil,
             met: 9.3,
+            metAtReferencePace: 9.3,
             activeShare: nil,
             skillRule: .durationDependent,
             creditsOppositeCardioSkill: true,
@@ -192,13 +244,15 @@ extension ActivityCandidate {
         /// Walking. Reference pace 5.6 km/h, the bottom of the Compendium's
         /// "brisk" band and one notch above Bohannon & Andrews' comfortable
         /// self-selected gait speed (sources.md §1). MET 4.8 is that same
-        /// "brisk, 3.5–3.9 mph" band (sources.md §4/§6). Always Endurance,
-        /// per decision D3, whatever its pace or heart rate.
+        /// "brisk, 3.5–3.9 mph" band, verified directly against the primary
+        /// PDF (sources.md §7: code 17200). Always Endurance, per decision
+        /// D3, whatever its pace or heart rate.
         private static let walking = RegistryEntry(
             family: .walking,
             referenceSpeedMetresPerSecond: 5.6 * 1000 / 3600,
             referenceWatts: nil,
             met: 4.8,
+            metAtReferencePace: 4.8,
             activeShare: nil,
             skillRule: .alwaysEndurance,
             muscleShares: [.calves: 0.33, .quads: 0.33, .glutes: 0.33]
@@ -206,13 +260,15 @@ extension ActivityCandidate {
 
         /// Hiking. Reference pace 5 km/h flat-equivalent, Naismith's Rule
         /// (sources.md §1); ascent is `CardioXP.ascentBonus`'s job, out of
-        /// scope here. MET 6.0 is the Compendium's "hiking, cross country"
-        /// (sources.md §4). Always Endurance, as walking.
+        /// scope here. MET 6.0 is the Compendium's "Hiking, cross country"
+        /// code, verified directly against the primary PDF (sources.md §7:
+        /// code 17080). Always Endurance, as walking.
         private static let hiking = RegistryEntry(
             family: .hiking,
             referenceSpeedMetresPerSecond: 5.0 * 1000 / 3600,
             referenceWatts: nil,
             met: 6.0,
+            metAtReferencePace: 6.0,
             activeShare: nil,
             skillRule: .alwaysEndurance,
             muscleShares: [.calves: 0.33, .quads: 0.33, .glutes: 0.33]
@@ -220,29 +276,44 @@ extension ActivityCandidate {
 
         /// Pool swimming, freestyle. Reference pace 2:00/100 m, the fast
         /// edge of USMS's "solid recreational" bracket (sources.md §1). MET
-        /// 8.0 is the Compendium's "medium/fast" freestyle band (sources.md
-        /// §4), matching the "moderately hard" framing the pace was chosen
-        /// under.
+        /// 8.0 is the Compendium's "Swimming, crawl, medium speed, ~50
+        /// yards/minute" code, verified directly against the primary PDF
+        /// (sources.md §7: code 18290), matching the "moderately hard"
+        /// framing the pace was chosen under.
         private static let swimming = RegistryEntry(
             family: .swimming,
             referenceSpeedMetresPerSecond: 100.0 / 120.0,
             referenceWatts: nil,
             met: 8.0,
+            metAtReferencePace: 8.0,
             activeShare: nil,
             skillRule: .durationDependent,
             muscleShares: [.back: 0.33, .shoulders: 0.33, .core: 0.33]
         )
 
-        /// Outdoor cycling. Reference pace 25 km/h (sources.md §1). Reference
-        /// power 150 W, ≈2.1 W/kg for a 70 kg rider, the lower-middle of the
-        /// "beginner" power-to-weight band (sources.md §3). MET 10.3 is the
-        /// Compendium's "stationary, 126–150 W" band (sources.md §4/§6),
-        /// matching the reference watts.
+        /// Outdoor cycling. Reference speed 25 km/h (sources.md §1); MET
+        /// 10.0 is the verified Compendium "Bicycling, 14–15.9 mph, racing
+        /// or leisure, fast, vigorous effort" (sources.md §7: code 01040) —
+        /// 25 km/h (≈15.5 mph) falls inside that band. Reference power 150 W
+        /// (sources.md §3, ≈2.1 W/kg for a 70 kg rider); MET 8.0 is the
+        /// verified Compendium "Bicycling, stationary, 126–150 watts"
+        /// (sources.md §7: code 01228) — a *different* Compendium category
+        /// from outdoor cycling, not the same effort measured twice, so
+        /// cycling alone carries two reference METs (`metAtReferencePower`
+        /// is set) where every other registry entry needs only one. Both
+        /// verified figures correct the single `10.3` this entry carried
+        /// before 22 September, which had actually matched the Compendium's
+        /// 151–199 W band rather than 126–150 W. `met` below reuses the
+        /// stationary figure as the more conservative of the two for the
+        /// duration-estimate fallback, matching the conservative-default
+        /// choice already made for elliptical and HIIT.
         private static let cycling = RegistryEntry(
             family: .cycling,
             referenceSpeedMetresPerSecond: 25.0 * 1000 / 3600,
             referenceWatts: 150,
-            met: 10.3,
+            met: 8.0,
+            metAtReferencePace: 10.0,
+            metAtReferencePower: 8.0,
             activeShare: nil,
             skillRule: .durationDependent,
             muscleShares: [.quads: 0.33, .glutes: 0.33]
@@ -386,20 +457,17 @@ extension ActivityCandidate {
             .golf: golf
         ]
 
-        // MARK: - The two anchors
+        // MARK: - The candidate constants
 
-        /// Anchor A — "hard minute": one minute at an activity's reference
-        /// pace pays one band-4 heart-rate minute under v5.
-        public static let anchorA = Constants(referenceMinuteBaseXP: 175)
-
-        /// Anchor B — decision 39 parity: ten minutes at reference pace are
-        /// worth about 1.2 working sets at equal levels, so the per-minute
-        /// rate is `1.2 × workingSetBaseXP() ÷ 10`. Throws only if
-        /// `workingSetBaseXP()` does (`ConstantsError.missingStrengthExponent`
-        /// — v5 losing its strength term).
-        public static func anchorB() throws -> Constants {
-            Constants(referenceMinuteBaseXP: 1.2 * (try workingSetBaseXP()) / 10)
-        }
+        /// The one Phase 1 constant set. Before 22 September 2026 this
+        /// candidate held two competing instances (`anchorA`, `anchorB`),
+        /// disagreeing only in a single uniform `referenceMinuteBaseXP`;
+        /// Ollie withdrew both that evening in favour of weighting each
+        /// activity's reference minute by how hard that activity actually
+        /// is (`RegistryEntry.referenceMinuteXP(constants:)`), so every
+        /// number here is now settled by the registry rather than chosen
+        /// between two anchors.
+        public static let candidate = Constants()
 
         /// Decision 39's own working set, scored under the *real*
         /// `LiftingXP.calculate` and `WorkoutScoring`'s strength term, both

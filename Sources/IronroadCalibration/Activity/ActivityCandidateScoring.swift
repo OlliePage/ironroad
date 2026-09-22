@@ -99,19 +99,29 @@ extension ActivityCandidate {
 
     // MARK: - Performance paths (rules 2-4)
 
-    /// `baseXP = rate × (minutes the distance takes at reference pace) × f`,
-    /// `f = clamp(speed ÷ referenceSpeed, floor, cap)`. More distance at the
-    /// same pace scales `baseXP` linearly (the minutes term); a faster pace
-    /// at the same distance scales it through `f`, capped so nothing beyond
-    /// 1.5× the reference speed pays more — decision D1's "faster pays in
-    /// proportion to speed, capped, never less".
+    /// `baseXP = rate_activity × (minutes the distance takes at reference
+    /// pace) × f`, `f = clamp(speed ÷ referenceSpeed, floor, cap)`.
+    /// `rate_activity` is `entry.referenceMinuteXP(constants:)` — this
+    /// activity's own reference minute, priced at what today's heart-rate
+    /// scoring already pays at its typical intensity (22 September 2026
+    /// decision), never the flat rate every activity shared before then.
+    /// More distance at the same pace scales `baseXP` linearly (the minutes
+    /// term); a faster pace at the same distance scales it through `f`,
+    /// capped so nothing beyond 1.5× the reference speed pays more —
+    /// decision D1's "faster pays in proportion to speed, capped, never
+    /// less".
     private static func scoreDistance(
         distance: Double, activeSeconds: Double, vRef: Double, entry: RegistryEntry, constants: Constants
     ) -> Result {
         let speed = distance / activeSeconds
         let factor = clamp(speed / vRef, floor: constants.speedFactorFloor, cap: constants.speedFactorCap)
         let minutesAtReferencePace = distance / vRef / 60
-        let baseXP = constants.referenceMinuteBaseXP * minutesAtReferencePace * factor
+        // `entry.referenceMinuteXP` is only ever nil for a registry entry
+        // with no reference pace, and `score(_:constants:)` never reaches
+        // this function for one of those — `?? 0` documents that invariant
+        // rather than silently miscrediting a construction bug.
+        let rate = entry.referenceMinuteXP(constants: constants) ?? 0
+        let baseXP = rate * minutesAtReferencePace * factor
         return Result(
             method: .performanceDistance,
             baseXP: baseXP,
@@ -127,14 +137,20 @@ extension ActivityCandidate {
     /// with speed³): `f = clamp((W ÷ Wref)^(1/3), floor, cap)`. Squaring `f`
     /// reproduces the distance path's `speed² ` term exactly when power and
     /// pace agree at the reference, which is how the reference watts were
-    /// chosen (`Constants.rowing`, `Constants.cycling`).
+    /// chosen (`Constants.rowing`, `Constants.cycling`). `rate_activity` is
+    /// `entry.referenceMinuteXPForPower(constants:)` — cycling's own
+    /// stationary-wattage MET, not the outdoor-speed one, because the two
+    /// are different Compendium categories (sources.md §7).
     private static func scorePower(
         watts: Double, activeSeconds: Double, wRef: Double, entry: RegistryEntry, constants: Constants
     ) -> Result {
         let rawFactor = pow(watts / wRef, 1.0 / 3.0)
         let factor = clamp(rawFactor, floor: constants.speedFactorFloor, cap: constants.speedFactorCap)
         let activeMinutes = activeSeconds / 60
-        let baseXP = constants.referenceMinuteBaseXP * activeMinutes * factor * factor
+        // See `scoreDistance`'s comment: nil only for a registry construction
+        // bug this path never actually reaches.
+        let rate = entry.referenceMinuteXPForPower(constants: constants) ?? 0
+        let baseXP = rate * activeMinutes * factor * factor
         return Result(
             method: .performancePower,
             baseXP: baseXP,
@@ -147,7 +163,7 @@ extension ActivityCandidate {
     // MARK: - Heart-rate fallback (rule 5)
 
     /// Today's v5 heart-rate rule, reused verbatim: `CardioXP.mepTotal` ×
-    /// `hrPath.mepScale`. Deliberately not `referenceMinuteBaseXP` — that
+    /// `hrPath.mepScale`. Deliberately not `entry.referenceMinuteXP` — that
     /// rate prices a reference-pace minute, and this path exists precisely
     /// for activities and records that have no pace to reference.
     private static func scoreHeartRateFallback(

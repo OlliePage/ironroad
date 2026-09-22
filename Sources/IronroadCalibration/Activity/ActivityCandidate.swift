@@ -131,9 +131,9 @@ public enum ActivityCandidate {
     /// Failures from building `Constants`, not from scoring `Evidence` —
     /// `score(_:constants:)` never throws, because an unscoreable record is
     /// data (`.invalid`, `.unsupported`, `.insufficientEvidence`), not a
-    /// programmer error. Only `Constants.anchorB()` and `workingSetBaseXP()`
-    /// throw, because they call the real `LiftingXP`/`ScoringVersion` and a
-    /// missing strength term there would be a real inconsistency to surface.
+    /// programmer error. Only `Constants.workingSetBaseXP()` throws, because
+    /// it calls the real `LiftingXP`/`ScoringVersion` and a missing strength
+    /// term there would be a real inconsistency to surface.
     public enum ConstantsError: Swift.Error, Sendable, Equatable {
         /// `ScoringVersion.v5.strengthExponent` was nil. Decision 39's
         /// working set is undefined without it; this should never happen
