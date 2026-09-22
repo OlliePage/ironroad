@@ -1478,7 +1478,7 @@
       "id": "wd-generator-swift",
       "area": "world",
       "title": "Generator in Swift",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Port the reference generator into IronroadCore against the golden regions so the app and server agree byte for byte, as the avatar's key port already does.",
       "depends": [
@@ -1490,10 +1490,11 @@
         "assets/world/parity/1.0.0/generator-sweep.json",
         "docs/world/2026-09-22-generator-swift-port.md",
         "docs/world/world-contract.md",
+        "https://github.com/OlliePage/ironroad/pull/115",
+        "tools/world/emit_swift_registry.py",
         "tools/world/parity_sweep.py"
       ],
-      "updated": "2026-09-22",
-      "branch": "claude/generator-swift"
+      "updated": "2026-09-22"
     },
     {
       "id": "wd-journey-view",
