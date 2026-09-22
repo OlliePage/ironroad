@@ -46,9 +46,9 @@ from .graph import (
     reveal_guard,
 )
 from .layout import chart as chart_layout
-from .rng import MASK, Streams, mm
+from .rng import MASK, Streams, fnv1a64, mm, stream_key_bytes
 
-__all__ = ["generate", "GenerationError"]
+__all__ = ["generate", "reseed", "GenerationError", "RESEED_ATTEMPTS"]
 
 _PLACEMENT_KINDS: tuple[str, ...] = ("merchant", "treasure", "event")
 
@@ -532,12 +532,38 @@ def _assign_names_and_ids(
 # --------------------------------------------------------------------------
 
 
+RESEED_ATTEMPTS = 8
+
+
+def reseed(seed: int, k: int) -> int:
+    """§4.8 step 25: `fnv1a64(seed ‖ "reseed" ‖ k)`, the seed of retry `k`."""
+    return fnv1a64(stream_key_bytes(int(seed) & MASK, "reseed", (k,)))
+
+
 def generate(seed: int, levels, params=contract.PARAMS_DEFAULT) -> Region:
     """`generate(seed, levels, params) -> region document` (§4): executes
-    §4.0-§4.8 in the order written, then validates (§12) and raises
-    `GenerationError` on any failed MUST. `levels` is the 15-int skill-level
-    vector in character contract §2.1 order (`contract.SKILL_IDS` here).
+    §4.0-§4.8 in the order written and validates (§12). An attempt that fails
+    a MUST is discarded and retried under `reseed(seed, k)`, k = 1..7 (§4.8
+    step 25, amended 2026-09-22); the first passing attempt is returned, and
+    `GenerationError` from the last attempt is raised if none passes.
+    `levels` is the 15-int skill-level vector in character contract §2.1
+    order (`contract.SKILL_IDS` here).
     """
+    try:
+        return _attempt(seed, levels, params)
+    except GenerationError as first:
+        refusal = first
+    for k in range(1, RESEED_ATTEMPTS):
+        try:
+            return _attempt(reseed(seed, k), levels, params)
+        except GenerationError as exc:
+            refusal = exc
+    raise refusal
+
+
+def _attempt(seed: int, levels, params) -> Region:
+    """One attempt of §4.0-§4.8 under `seed`; raises `GenerationError` if the
+    region fails a MUST."""
     streams = Streams(seed)
     levels = tuple(int(v) for v in levels)
 

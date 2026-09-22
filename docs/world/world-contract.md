@@ -492,6 +492,15 @@ no draw can leave a constraint unsatisfiable.
 > a specification amendment only; the reference implementation's Python is out
 > of scope for this pass and is not touched here.
 
+> **Amended 2026-09-22 (Ollie: reseed on refusal).** The steps below do not
+> always keep every constraint satisfiable: in about one region in two hundred,
+> two forks and the campfire-gap rule leave no candidate for an event (§4.2
+> step 11), and the region fails W-GRAPH-04. Such an attempt is never emitted;
+> §4.8 step 25 retries it under a derived seed. A region that passes on its
+> first attempt is unchanged, so no golden file and no recorded region
+> changes, and the generator stays 1.0.0 (§10); an input that used to be
+> refused now yields a region.
+
 ### 4.0 Draw discipline
 
 Every random choice draws from a named **stream** (§8.1). A stream is identified
@@ -697,7 +706,15 @@ mix, never a switch.
 23. Chart positions per §7 with `draw("chart_jitter", −40, 40, node_ordinal)`.
 24. `id = "region_" + seed` (16 lowercase hex, zero-padded); `content_size.width
     = 1024`; `generator` the generator version; `params` the values used.
-25. Validate (§12); emit in committed form (Appendix B).
+25. Validate (§12). If every MUST passes, emit in committed form (Appendix B).
+    If any fails, the attempt is discarded whole and steps 1–25 run again from
+    a fresh stream set under the seed `seed_k = fnv1a64(seed ‖ "reseed" ‖ k)`
+    for `k = 1, 2, …, 7` (the input seed as 8 big-endian bytes, the name as
+    UTF-8, `k` as a signed 64-bit big-endian integer, as §8.1 seeds a stream),
+    stopping at the first attempt that passes. The emitted document's `seed`
+    and `id` are that attempt's seed, so generating from the document's own
+    seed reproduces it on the first attempt. If all eight attempts fail, the
+    generation input is refused (W-GEN-02).
 
 ### 4.9 What generation never does
 
@@ -1048,7 +1065,9 @@ The world is a projection over the ledger and the spend log (invariant 14):
   `generator_version`), and a regenerated document whose canonical hash differs
   from the recorded one is a replay error, never silently used (W-DET-04). The seed is
   derived by the app from the ledger (recommended: `fnv1a64` of the region-start
-  event's id as UTF-8); the contract takes it as given.
+  event's id as UTF-8); the contract takes it as given. The recorded seed is
+  the input seed; a document produced on a retry (§4.8 step 25) carries its
+  attempt's seed instead, and both regenerate the same document.
 - **Position** is a left fold over the app's append-only log of spends and
   deaths in time order: a spend of `n` on leg `ℓ` sets `(ℓ, spent += n)`;
   reaching `spent = cost_mp` moves the player to `ℓ.to` with `spent = 0`; a
@@ -1257,6 +1276,7 @@ fingerprint by the same definition. A test recomputes them (W-MAN-01).
 | W-GRAPH-05 | region | every shortcut's interior is plain waypoints; never ends at the boss; no shared nodes; costs less than the bypassed path |
 | W-GRAPH-06 | region | the reveal guard of §4.5 step 20 |
 | W-GEN-01 | generator | seeds 0–199 with default params generate and pass every W-* |
+| W-GEN-02 | generator | a refused attempt reseeds per §4.8 step 25: a seed the first attempt refuses yields a region whose own seed regenerates it identically; an input every attempt refuses is refused; a first-attempt region is unchanged |
 | W-BIO-01 | contract | every biome's floor > 0; from any skill vector every weight > 0; a full affinity adds `affinity_gain` |
 | W-BIO-02 | region | bands partition 0..max_depth, ≥ 2 legs each, no adjacent repeats; leg and node band lookup well-defined |
 | W-BOSS-01 | contract | leans and weaknesses from the closed vocabularies |
