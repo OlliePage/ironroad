@@ -197,7 +197,12 @@ struct SQLiteDecayDigestStoreTests {
             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT name, rootpage, sql FROM sqlite_master WHERE type = 'table' ORDER BY name")
         }
         let preferences = try queue.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM notification_preference") }
-        try migrator.migrate(queue)
+        // Pinned to v41, not full head: this test proves v41-decay-digest is
+        // additive over what came before it. v42-health-outcome-source
+        // rebuilds game_event by design (source-neutral-outcomes stage 1),
+        // which changes that table's sql and rootpage on any later head —
+        // an assertion this test was never making a claim about.
+        try migrator.migrate(queue, upTo: "v41-decay-digest")
         try queue.read { db in
             for table in before {
                 let name: String = table["name"]
