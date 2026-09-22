@@ -162,6 +162,16 @@ struct WorldGeneratorParityTests {
         }
     }
 
+    @Test("A malformed level vector or region index is an error, not a crash")
+    func badInputs() {
+        #expect(throws: WorldGenerationError.self) { try WorldGenerator.generate(seed: 1, levels: [1, 2, 3]) }
+        var params = WorldGenParams.default
+        params.regionIndex = -1
+        #expect(throws: WorldGenerationError.self) {
+            try WorldGenerator.generate(seed: 1, levels: Array(repeating: 1, count: 15), params: params)
+        }
+    }
+
     @Test("A stream continues where its last draw stopped; seeding draws nothing")
     func streams() throws {
         let a = WorldStreams(seed: 7)
@@ -181,8 +191,4 @@ struct WorldGeneratorParityTests {
             == #"{"a":[],"b":{},"\u00e9":"\ud83d\ude00\"\\\n\u007f"}"#)
         #expect(doc.committedText == "{\n  \"a\": [],\n  \"b\": {},\n  \"\\u00e9\": \"\\ud83d\\ude00\\\"\\\\\\n\\u007f\"\n}\n")
     }
-}
-
-extension WorldJSON: CustomStringConvertible {
-    public var description: String { String(decoding: canonicalBytes, as: UTF8.self) }
 }

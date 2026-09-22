@@ -12,8 +12,10 @@ public struct WorldCheckFailure: Sendable, Equatable, CustomStringConvertible {
 /// reference's `generate._validate` and `validate._road_04`. A region the
 /// reference refuses, this refuses too, with the same row ids.
 public enum WorldRegionChecks {
-    public static func failures(of region: WorldRegion) -> [WorldCheckFailure] {
-        road(region) + graph(region) + bio(region)
+    /// Throws, as the reference does, when the region has no unique entrance
+    /// or boss to walk paths between.
+    public static func failures(of region: WorldRegion) throws -> [WorldCheckFailure] {
+        road(region) + (try graph(region)) + bio(region)
     }
 
     private static func fail(_ id: String, _ message: String) -> WorldCheckFailure {
@@ -140,7 +142,7 @@ public enum WorldRegionChecks {
 
     // MARK: W-GRAPH
 
-    private static func graph(_ region: WorldRegion) -> [WorldCheckFailure] {
+    private static func graph(_ region: WorldRegion) throws -> [WorldCheckFailure] {
         var failures: [WorldCheckFailure] = []
         let params = region.params
         var entrance: String?
@@ -198,7 +200,7 @@ public enum WorldRegionChecks {
         if let maxDepth, !(params.legsMin...params.legsMax).contains(maxDepth) {
             failures.append(fail("W-GRAPH-04", "longest path \(maxDepth) out of range"))
         }
-        let paths = (try? region.paths()) ?? []
+        let paths = try region.paths()
         for path in paths {
             var legsSince = 0
             var firstCampfire: Int?

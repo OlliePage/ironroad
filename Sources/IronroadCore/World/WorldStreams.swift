@@ -53,6 +53,10 @@ public final class WorldStreams {
 
     /// `lo + (next() mod (hi − lo + 1))`. Modulo bias is part of the contract.
     public func draw(_ name: String, _ lo: Int, _ hi: Int, _ ordinals: Int...) throws(WorldDrawError) -> Int {
+        try draw(name, lo, hi, ordinals: ordinals)
+    }
+
+    public func draw(_ name: String, _ lo: Int, _ hi: Int, ordinals: [Int]) throws(WorldDrawError) -> Int {
         guard lo <= hi else { throw WorldDrawError.emptyRange(name: name, lo: lo, hi: hi) }
         let span = UInt64(hi - lo + 1)
         return lo + Int(next(name, ordinals) % span)
@@ -60,6 +64,10 @@ public final class WorldStreams {
 
     /// The index `i` with `Σ_{j<i} w_j ≤ next() mod Σw < Σ_{j≤i} w_j`.
     public func drawWeighted(_ name: String, _ weights: [Int], _ ordinals: Int...) throws(WorldDrawError) -> Int {
+        try drawWeighted(name, weights, ordinals: ordinals)
+    }
+
+    public func drawWeighted(_ name: String, _ weights: [Int], ordinals: [Int]) throws(WorldDrawError) -> Int {
         let total = weights.reduce(0, +)
         guard total > 0 else { throw WorldDrawError.zeroWeights(name: name) }
         let r = Int(next(name, ordinals) % UInt64(total))

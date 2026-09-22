@@ -23,7 +23,7 @@ public enum WorldGenerator {
     }
 
     public static func generate(seed: UInt64, levels: [Int], params: WorldGenParams = .default) throws -> WorldRegion {
-        precondition(levels.count == WorldRegistry.skillIDs.count, "levels: one per skill")
+        guard levels.count == WorldRegistry.skillIDs.count else { throw WorldGenerationError.levelCount(levels.count) }
         var run = Run(streams: WorldStreams(seed: seed), params: params, levels: levels)
         try run.buildSkeleton()
         try run.campfireGaps()
@@ -34,21 +34,22 @@ public enum WorldGenerator {
         run.branchGeometry()
         try run.roadLegGeometry()
         try run.addShortcuts()
-        let boss = pickBoss(regionIndex: params.regionIndex)
+        let boss = try pickBoss(regionIndex: params.regionIndex)
         try run.assignNamesAndIDs(bands: bands, boss: boss)
         try run.finish(seed: seed, bands: bands, boss: boss)
 
-        let failures = WorldRegionChecks.failures(of: run.region)
+        let failures = try WorldRegionChecks.failures(of: run.region)
         guard failures.isEmpty else { throw WorldGenerationError.checksFailed(region: run.region, failures: failures) }
         return run.region
     }
 
-    /// §4.5 step 21: a pure rotation by region index, no draw.
-    public static func pickBoss(regionIndex: Int) -> WorldBoss {
-        let lean = WorldRegistry.leans[regionIndex % 3]
-        let tier = min(3, 1 + regionIndex / 3)
+    /// §4.5 step 21: a pure rotation by region index, no draw. Python's `%`
+    /// and `//` floor, so a negative index finds no tier, as the reference does.
+    public static func pickBoss(regionIndex: Int) throws -> WorldBoss {
+        let lean = WorldRegistry.leans[regionIndex - 3 * WorldMath.floorDiv(regionIndex, 3)]
+        let tier = min(3, 1 + WorldMath.floorDiv(regionIndex, 3))
         guard let boss = WorldRegistry.bosses.first(where: { $0.tier == tier && $0.lean == lean }) else {
-            preconditionFailure("no boss of tier \(tier) lean \(lean)")
+            throw WorldGenerationError.noBoss(regionIndex: regionIndex)
         }
         return boss
     }
@@ -71,6 +72,9 @@ public enum WorldGenerator {
 
 public enum WorldGenerationError: Error {
     case unsupportedVersion(String)
+    /// `levels` must hold one level per skill, in `WorldRegistry.skillIDs` order.
+    case levelCount(Int)
+    case noBoss(regionIndex: Int)
     /// The region was fully built but failed a MUST; `failures` carries each
     /// §12 row id with a message.
     case checksFailed(region: WorldRegion, failures: [WorldCheckFailure])
@@ -99,11 +103,7 @@ private struct Run {
     }
 
     private func draw(_ name: String, _ lo: Int, _ hi: Int, _ ordinals: Int...) throws -> Int {
-        switch ordinals.count {
-        case 0: try streams.draw(name, lo, hi)
-        case 1: try streams.draw(name, lo, hi, ordinals[0])
-        default: try streams.draw(name, lo, hi, ordinals[0], ordinals[1])
-        }
+        try streams.draw(name, lo, hi, ordinals: ordinals)
     }
 
     private func mainNode(depth: Int) -> Int {
