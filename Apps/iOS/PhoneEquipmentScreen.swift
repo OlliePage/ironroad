@@ -510,13 +510,13 @@ private struct PhoneWornSlotCard: View {
         .overlay {
             if isBlocked {
                 ZStack {
-                    Rectangle().fill(Color.black.opacity(0.22))
+                    Rectangle().fill(Color.black.opacity(0.45))
                     GeometryReader { proxy in
                         Path { path in
                             path.move(to: CGPoint(x: proxy.size.width * 0.16, y: proxy.size.height * 0.16))
                             path.addLine(to: CGPoint(x: proxy.size.width * 0.84, y: proxy.size.height * 0.84))
                         }
-                        .stroke(Color.black.opacity(0.6), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .stroke(Color.black.opacity(0.75), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     }
                     .padding(8)
                 }
