@@ -175,7 +175,8 @@ public struct SQLiteStoreSet: Sendable {
         self.collectionLog = SQLiteCollectionLogStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
-            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules)
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.sessionDrops = SQLiteSessionDropStore(database: database)

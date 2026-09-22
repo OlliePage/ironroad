@@ -11,7 +11,10 @@ import IronroadServer
 /// 1). The one genuinely new state is `derived_award` (migration
 /// `v15-derived-awards`), which exists solely to answer the idempotency
 /// question a retried `POST /awards/derived` asks: same body, or a changed
-/// one under the same id.
+/// one under the same id. Decision B (stage 2): a new, non-duplicate post
+/// also opens and finishes that award's result in the same transaction —
+/// the same per-skill level-up congratulations and pushes a Hevy workout
+/// gets, under the same preference switches (`openAndFinishHealthOutcome`).
 public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     private let database: IronroadDatabase
     private let randomEventsEnabled: Bool
@@ -20,19 +23,52 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     /// The muscle-memory rule an earned append pays under, exactly as
     /// `SQLiteSkillXPStore` and `SQLiteWorkoutScoreStore` take it.
     private let muscleMemoryRules: MuscleMemory.Rules
+    private let outcomeFinalizer: SQLiteWorkoutOutcomeFinalizer
+    private let eventIDGenerator: @Sendable () -> String
 
     public init(
         database: IronroadDatabase,
         bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
         muscleMemoryRules: MuscleMemory.Rules = .default,
         randomEventsEnabled: Bool = false,
-        randomEventRules: RandomEventRules = .default
+        randomEventRules: RandomEventRules = .default,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false
+    ) {
+        self.init(
+            database: database, bodyMassResolver: bodyMassResolver, muscleMemoryRules: muscleMemoryRules,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: content, deliveryCreationEnabled: deliveryCreationEnabled,
+            eventIDGenerator: makeWorkoutOutcomeEventID
+        )
+    }
+
+    init(
+        database: IronroadDatabase,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
+        muscleMemoryRules: MuscleMemory.Rules = .default,
+        randomEventsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        eventIDGenerator: @escaping @Sendable () -> String,
+        deliveryIDGenerator: @escaping @Sendable () -> String = {
+            "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        },
+        apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
+        terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none
     ) {
         self.database = database
         self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
         self.bodyMassResolver = bodyMassResolver
         self.muscleMemoryRules = muscleMemoryRules
+        self.eventIDGenerator = eventIDGenerator
+        self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
+            content: content, deliveryCreationEnabled: deliveryCreationEnabled,
+            deliveryIDGenerator: deliveryIDGenerator, apnsIDGenerator: apnsIDGenerator,
+            failpoint: terminalOutcomeFailpoint
+        )
     }
 
     /// Source-compatible shim for every caller predating
@@ -90,6 +126,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 guard sameBody else { return .conflict }
                 return .duplicate(try totals(for: request.skill, in: db, for: user))
             }
+            let beforeTotals = try readTotals(in: db, for: user)
 
             let entry = ProjectionEntry.derivedAward(DerivedAwardEntry(id: request.awardID,
                 occurredAt: request.occurredAt, scoringVersion: scoringVersion,
@@ -165,6 +202,13 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 try issueRoadwardenAfterDerivedAward(request, receivedAt: receivedAt,
                     rules: randomEventRules, in: db, for: user)
             }
+            // Decision B: the same result, congratulations and pushes as a
+            // workout, in this same transaction; a retry above never reaches here.
+            try openAndFinishHealthOutcome(
+                awardID: request.awardID, title: DerivedAwards.sessionTitle(for: source),
+                occurredAt: request.occurredAt, receivedAt: receivedAt, beforeTotals: beforeTotals,
+                eventID: eventIDGenerator(), finalizer: outcomeFinalizer, in: db, for: user
+            )
             return .recorded(try totals(for: request.skill, in: db, for: user))
         }
     }

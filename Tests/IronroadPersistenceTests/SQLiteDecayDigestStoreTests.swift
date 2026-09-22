@@ -151,6 +151,12 @@ struct SQLiteDecayDigestStoreTests {
     func preferencesAndClaims() async throws {
         let database = try IronroadDatabase.inMemory()
         try await seed(database)
+        // Stage 2 (`nt-source-neutral-outcomes`) opens and finishes this
+        // seeded Health award's own result too; mark it seen, as a client
+        // that already viewed it would, so the digest inbox count below
+        // isolates the digest's own claim behaviour.
+        let seededOutcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: "derived-00000000-0000-4000-8000-000000000001"))
+        _ = try await SQLiteGameEventStore(database: database).markSeen(eventID: seededOutcome.id, at: origin, for: .owner)
         try await register(database, user: .owner, installation: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
         try await register(database, user: try UserID("other"), installation: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
         guard case .issued(_, let count) = try await SQLiteDecayDigestStore(database: database, enabled: true, deliveryCreationEnabled: true).evaluate(at: now, for: .owner) else {
