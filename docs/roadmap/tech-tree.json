@@ -6147,7 +6147,7 @@
       "id": "pr-activity-calibration",
       "area": "progression",
       "title": "Calibrate source-agnostic activity scoring",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Phase 1 of the activity-scoring plan: a sanitised fixture of the 19 September Hevy row, an isolated candidate scorer built to Ollie's 22 September decisions, invariant tests, researched reference paces and duration estimates, and a deterministic comparison report against lifting for Ollie's sign-off. No production scoring changes.",
       "depends": [
@@ -6158,8 +6158,7 @@
         "docs/product/2026-09-22-activity-scoring-amendment.md",
         "qa/calibration/activity-scoring/report.md"
       ],
-      "updated": "2026-09-22",
-      "branch": "claude/activity-scoring-calibration"
+      "updated": "2026-09-22"
     },
     {
       "id": "pr-activity-scoring",
