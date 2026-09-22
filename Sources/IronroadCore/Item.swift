@@ -77,13 +77,18 @@ public struct ItemDefinition: Codable, Sendable, Equatable, Identifiable {
     /// in a fight drop table; Task 11 proves it.
     public let ledgerSide: Bool
     public let assetName: String
+    /// True for a weapon that occupies both hands, so the phone's worn
+    /// equipment screen blocks the shield slot while it stays equipped. Only
+    /// the Ironbound Barbell is two-handed today.
+    public let twoHanded: Bool
 
     public init(
         id: ItemID, name: String, kind: ItemKind, slot: WornSlot? = nil,
         requirement: EquipRequirement? = nil, setID: String? = nil,
         moves: [WeaponMove] = [], defence: Int = 0, heals: Int = 0,
         potion: PotionEffect? = nil, potionPercent: Int = 0,
-        sellPrice: Int, ledgerSide: Bool = false, assetName: String
+        sellPrice: Int, ledgerSide: Bool = false, assetName: String,
+        twoHanded: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -99,6 +104,7 @@ public struct ItemDefinition: Codable, Sendable, Equatable, Identifiable {
         self.sellPrice = sellPrice
         self.ledgerSide = ledgerSide
         self.assetName = assetName
+        self.twoHanded = twoHanded
     }
 }
 
