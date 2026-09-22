@@ -3618,7 +3618,8 @@
         "sh-watch-next-unlock",
         "sh-watch-inventory-grid",
         "sh-complication-skill-picker",
-        "sh-cardio-workout-details"
+        "sh-cardio-workout-details",
+        "sh-health-award-history"
       ],
       "evidence": [],
       "updated": "2026-09-06"
