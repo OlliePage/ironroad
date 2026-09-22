@@ -437,15 +437,21 @@ actor ControlledWorkoutRead<Value: Sendable> {
         return try captured.get()
     }
     func waitForCalls(_ expected: Int) async throws {
-        for _ in 0..<10_000 {
-            if calls >= expected { return }
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while calls < expected {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
             await Task.yield()
         }
-        throw WorkoutReadTestError.timedOut
     }
 }
 
 enum WorkoutReadTestError: Error { case timedOut }
+
+// A count of Task.yield() calls is not a timeout. On 22 September 2026, on a
+// loaded Mac mini simulator, 10,000 yields lasted 11-18 ms while the main actor
+// needed 32-89 ms to start the refresh the test awaited behind a full-screen
+// outcome, so the wait gave up before the app did. Bound waits by the clock.
+let workoutTestWaitLimit: Duration = .seconds(5)
 
 func liveSkillForecastFixture(at: Date) -> SkillsPayload {
     let base = workoutSkillsFixture(xp: 174)
