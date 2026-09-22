@@ -3444,7 +3444,8 @@
         "sh-watch-honeycomb-text-fit",
         "sh-complication-art",
         "sh-watch-inventory-parity",
-        "nt-source-neutral-outcomes"
+        "nt-source-neutral-outcomes",
+        "nt-quiet-hours"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3513,7 +3514,8 @@
         "pr-decay-account-isolation",
         "pr-flexibility-xp",
         "pr-activity-scoring",
-        "pr-deadlift-standard-matcher"
+        "pr-deadlift-standard-matcher",
+        "nt-decay-warning-ux"
       ],
       "evidence": [],
       "updated": "2026-09-06"
