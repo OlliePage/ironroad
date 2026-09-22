@@ -383,19 +383,19 @@ actor ControlledWorkoutClock {
     }
     func cancel(_ id: Int) { waits.removeValue(forKey: id)?.resume(throwing: CancellationError()) }
     func waitForSleeps(_ count: Int) async throws {
-        for _ in 0..<10_000 {
-            if delays.count >= count { return }
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while delays.count < count {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
             await Task.yield()
         }
-        throw WorkoutReadTestError.timedOut
     }
 }
 
 @MainActor
 func waitForWorkoutRefresh(_ coordinator: PhoneWorkoutRefreshCoordinator) async throws {
-    for _ in 0..<10_000 {
-        if !coordinator.isRefreshing { return }
+    let deadline = ContinuousClock.now + workoutTestWaitLimit
+    while coordinator.isRefreshing {
+        guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
         await Task.yield()
     }
-    throw WorkoutReadTestError.timedOut
 }
