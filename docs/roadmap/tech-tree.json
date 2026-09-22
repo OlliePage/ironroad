@@ -528,7 +528,7 @@
       "id": "pr-flex-prayer",
       "area": "progression",
       "title": "Prayer XP from mindful minutes",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Prayer at 136 base XP per credited minute from Health mindful sessions, one derived award per session on decision 8's curve (60 full, 30 half, none beyond 90 a local day; minutes asleep excluded when sleep recovery is on), under the full level multiplier P, carried by scoring version 5: ten minutes a day reaches 83 in year one and 99 in 3.3 years. Built to docs/superpowers/specs/2026-09-15-prayer-xp-design.md and merged in PR #105 on 2026-09-15. Flexibility's half moved to pr-flexibility-xp, which waits on its rate. Decisions 8, 29 and 30.",
       "depends": [
@@ -539,9 +539,10 @@
         "Sources/IronroadCore/PrayerCredit.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136",
         "docs/superpowers/specs/2026-09-15-prayer-xp-design.md",
-        "https://github.com/OlliePage/ironroad/pull/105"
+        "https://github.com/OlliePage/ironroad/pull/105",
+        "production award 22 Sept 2026 19:08: 3 mindful minutes from Apple Watch, +408.37 Prayer XP, level 1 to 5, iPhone 0.1.0 (1713), Fly v11"
       ],
-      "updated": "2026-09-15"
+      "updated": "2026-09-22"
     },
     {
       "id": "pr-strength-standards",

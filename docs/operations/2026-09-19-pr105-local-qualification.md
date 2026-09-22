@@ -59,6 +59,22 @@ should report the pause allowance for 2026 (28 days, less any taken). Item 7
 below, the mindful-session read permission, is the one prediction that only
 this check can confirm or rule out.
 
+**Prayer accepted on the phone, 22 September.** Ollie recorded a three-minute
+Breathe session on his Apple Watch (Health sample 19:05:15 to 19:08:15,
+source "Ollie's Apple Watch"). By 20:17 the iPhone's Prayer page showed it as
+one earned award dated 19:08: +408.37 Prayer XP, level 1 to 5. The figure is
+the spec's: three credited minutes at 136 base XP is 408, and the level
+multiplier P at level 1 (1 + 9 × (1/99)², about 1.0009) adds the 0.37. The
+read permission worked, so item 7 did not happen. `pr-flex-prayer` moves to
+`live`. `pr-pause` stays `merged` until the Settings check is reported.
+
+The same check found two follow-ups, filed as their own work. No level-up
+notification arrived for the five levels, because the server creates level-up
+notices only when it finishes a Hevy workout and never for XP the phone sends
+in from Apple Health. The history row also called the session "Workout XP",
+with a "?" marker and "Exercise detail wasn't recorded": wording and a marker
+meant for a Hevy workout whose exercises were not traced.
+
 ## Why this exists
 
 The remote session that wrote both features has no Swift toolchain. Every line
