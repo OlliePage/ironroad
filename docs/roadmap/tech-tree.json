@@ -3444,7 +3444,8 @@
         "sh-watch-honeycomb-text-fit",
         "sh-complication-art",
         "sh-watch-inventory-parity",
-        "nt-source-neutral-outcomes"
+        "nt-source-neutral-outcomes",
+        "nt-quiet-hours"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3513,7 +3514,8 @@
         "pr-decay-account-isolation",
         "pr-flexibility-xp",
         "pr-activity-scoring",
-        "pr-deadlift-standard-matcher"
+        "pr-deadlift-standard-matcher",
+        "nt-decay-warning-ux"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5139,6 +5141,37 @@
       ],
       "evidence": [],
       "updated": "2026-09-22"
+    },
+    {
+      "id": "nt-decay-warning-ux",
+      "area": "outcomes",
+      "title": "Decay warnings: named, definite, explained",
+      "status": "designed",
+      "size": "M",
+      "summary": "Ollie's 22 Sep design review of the built decay warnings: no hedged copy (it will drop unless you practise), pushes name the skills with the skill's pixel art (reverses decision 23), and XP history shows a row for every nightly decay. Open: rich push with a Pause action, a notice when a level actually drops, muscle memory on the result. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
+      "depends": [
+        "nt-decay-warnings",
+        "nt-level-up-art-payload"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "nt-quiet-hours",
+      "area": "outcomes",
+      "title": "Quiet hours: no notifications 10pm to 6am",
+      "status": "designed",
+      "size": "S",
+      "summary": "Ollie, 22 Sep: no notifications of any kind between 10pm and 6am; anything due then waits until 6am. Covers decay warnings, workout results, level-ups and corrections. Assumed until confirmed: the phone's local time, and held items merged into one push. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md.",
+      "depends": [
+        "nt-outbox"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
+      ],
+      "updated": "2026-09-23"
     },
     {
       "id": "sh-watch-inventory-grid",
