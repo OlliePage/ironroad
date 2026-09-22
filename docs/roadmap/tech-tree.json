@@ -6198,6 +6198,20 @@
       "branch": "claude/vibrant-wright-vjn826"
     },
     {
+      "id": "qa-ui-suite-green",
+      "area": "quality",
+      "title": "iPhone UI suite green on master",
+      "status": "active",
+      "size": "S",
+      "summary": "The five iPhone UI tests that fail identically on clean master and on the weekly-decay-digest branch (docs/operations/2026-09-16-weekly-decay-digest.md) get root-caused and fixed: stale Quests screen accessibility identifiers after the visitor's-board change, and a Bag-store readiness gate that blocks the --ironroad-inventory-review demo harness.",
+      "session": "worktree-agent-a113194f12bbde1d6 — Fix five iPhone UI test failures from 2026-09-22 (inventory drag/zero-balance, compact layout, screen tour, overlay switching)",
+      "depends": [
+        "qa-swift-suite"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
       "id": "wd-generator-dry-pool",
       "area": "world",
       "title": "Regions the generator refuses",
