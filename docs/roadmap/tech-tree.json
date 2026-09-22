@@ -3491,6 +3491,7 @@
         "pr-bonus-events",
         "pr-comeback-neglect",
         "pr-pause",
+        "pr-pause-repeat-fix",
         "pr-strength-standards",
         "pr-weigh-ins",
         "pr-aerobic-efficiency",
@@ -6325,6 +6326,20 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "pr-pause-repeat-fix",
+      "area": "progression",
+      "title": "Repeat decay pauses reply correctly",
+      "status": "active",
+      "size": "S",
+      "summary": "Second-and-later decay pauses in a UTC year could reply with endsByAllowanceAt before startedAt when the just-opened pause's own effective interval was zero length and got dropped, leaking the previous pause's end; fix restricts SQLiteDecayPauseStore.state to only trust the last effective interval when it actually covers the open pause.",
+      "session": "worktree-agent-ada25f8376481804e — Fix POST/GET /decay/pause reporting endsByAllowanceAt earlier than startedAt on repeat pauses",
+      "depends": [
+        "pr-decay"
+      ],
+      "evidence": [],
       "updated": "2026-09-22"
     },
     {
