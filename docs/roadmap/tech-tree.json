@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-21",
+    "asOf": "2026-09-22",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -6021,7 +6021,7 @@
       "id": "pr-decay-account-isolation",
       "area": "progression",
       "title": "Account-scoped legacy XP decay",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Prevent another account’s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
       "depends": [
@@ -6030,8 +6030,9 @@
       "evidence": [
         "docs/operations/2026-09-16-decay-account-isolation.md"
       ],
-      "updated": "2026-09-16",
-      "branch": "Codex/decay-account-isolation"
+      "updated": "2026-09-22",
+      "branch": "Codex/decay-account-isolation",
+      "session": "Codex/decay-account-isolation — Running pinned Linux qualification and final independent review for PR 106"
     },
     {
       "id": "qa-pr49-record-preservation",
