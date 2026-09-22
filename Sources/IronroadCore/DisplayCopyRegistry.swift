@@ -148,7 +148,7 @@ public enum DisplayCopyRegistry {
             DerivedAwardSources.all.map(\.title)
         }
         registerLocked(context: "ingest") {
-            IngestCopy.allCases.map(\.message)
+            IngestCopy.allCases.map(\.message) + ActivityScoreCopy.allCases.map(\.message)
         }
         registerLocked(context: "equipment") {
             equipmentStrings()

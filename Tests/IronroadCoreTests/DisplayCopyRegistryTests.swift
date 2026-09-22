@@ -95,4 +95,20 @@ struct DisplayCopyRegistryTests {
             )
         }
     }
+
+    @Test("Every ActivityScoreCopy case appears in the ingest context")
+    func activityScoreCopyIsEnumerated() {
+        let ingestStrings = Set(
+            DisplayCopyRegistry.allDisplayStrings()
+                .filter { $0.context == "ingest" }
+                .map(\.text)
+        )
+        #expect(!ActivityScoreCopy.allCases.isEmpty)
+        for copy in ActivityScoreCopy.allCases {
+            #expect(
+                ingestStrings.contains(copy.message),
+                "\(copy) (\"\(copy.message)\") is missing from the ingest context"
+            )
+        }
+    }
 }
