@@ -100,7 +100,7 @@ struct PhoneInventoryItemDetail: View {
     var body: some View {
         ScrollView {
             if let weapon = viewModel.weapon {
-                PhoneEquipmentItemPanel(item: weapon, isUpdating: viewModel.isUpdating)
+                PhoneEquipmentItemPanel(item: weapon)
                     .padding(8)
             }
             if let error = viewModel.errorMessage {
@@ -726,11 +726,6 @@ private struct PhoneEquipmentCarvedRule: View {
 
 private struct PhoneEquipmentItemPanel: View {
     let item: OwnedEquipmentItemPayload
-    let isUpdating: Bool
-    /// `nil` renders the card as pure examine content: name, rarity, XP
-    /// bonus and lore, with no action button. Equipping and unequipping now
-    /// happen from the bag context menu and the worn slot itself.
-    var toggle: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -762,43 +757,7 @@ private struct PhoneEquipmentItemPanel: View {
                 Text(item.item.lore)
                     .font(.system(size: 10))
                     .foregroundStyle(IronroadStyle.muted)
-                    .lineLimit(2)
-
-                if let toggle {
-                    Button(action: toggle) {
-                        Text(
-                            isUpdating
-                                ? "UPDATING…"
-                                : item.isEquipped ? "UNEQUIP" : "EQUIP"
-                        )
-                        .font(IronroadStyle.gameFont(size: 12))
-                        .foregroundStyle(IronroadStyle.cream)
-                        .frame(maxWidth: .infinity, minHeight: 30)
-                        .background(
-                            item.isEquipped
-                                ? IronroadStyle.inset
-                                : IronroadStyle.selectedTile
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 2)
-                                .stroke(IronroadStyle.phoneBronze, lineWidth: 1)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isUpdating)
-                    .accessibilityLabel(
-                        item.isEquipped
-                            ? "Unequip \(item.item.name)"
-                            : "Equip \(item.item.name)"
-                    )
-                    .accessibilityValue(isUpdating ? "Updating" : "")
-                    .accessibilityHint(
-                        item.isEquipped
-                            ? "Removes the Chest XP bonus"
-                            : "Adds five percent Chest XP on barbell exercises"
-                    )
-                    .accessibilityIdentifier("phone.equipment.weapon.toggle")
-                }
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(10)
