@@ -5233,7 +5233,8 @@
       "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
       "depends": [
         "pr-xp-pacing-calibration",
-        "it-catalogue"
+        "it-catalogue",
+        "it-repeat-drops"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#40-gear-is-the-engine-across-the-late-gaps-pacing-is-counted-in-workouts",
@@ -6189,6 +6190,21 @@
         "tools/world/ironroad_world/generate.py",
         "tools/world/tests/test_generate.py"
       ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "it-repeat-drops",
+      "area": "items",
+      "title": "Repeat equipment drops and dropping items",
+      "status": "active",
+      "size": "L",
+      "summary": "Ollie, 2026-09-22: any item can drop again (no once-per-lifetime rule), each copy is its own bag item, Drop discards one copy after a warning while keeping its find record, and equipment odds move to table rows tuned toward about one equipment drop per fortnight of training with no pity. Settles the duplicates question left open in the 2026-09-10 equipment design.",
+      "session": "claude/docs-repeat-drops — Spec: the same equipment can drop many times, items can be dropped from the bag, equipment rolls from table rows",
+      "depends": [
+        "it-barbell",
+        "it-drop-table"
+      ],
+      "evidence": [],
       "updated": "2026-09-22"
     }
   ],
