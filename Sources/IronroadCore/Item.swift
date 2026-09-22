@@ -79,8 +79,7 @@ public struct ItemDefinition: Codable, Sendable, Equatable, Identifiable {
     public let assetName: String
     /// True for a weapon that occupies both hands, so the phone's worn
     /// equipment screen blocks the shield slot while it stays equipped. Only
-    /// the Ironbound Barbell is two-handed today; a payload encoded before
-    /// this field existed decodes it as `false`.
+    /// the Ironbound Barbell is two-handed today.
     public let twoHanded: Bool
 
     public init(
@@ -106,32 +105,6 @@ public struct ItemDefinition: Codable, Sendable, Equatable, Identifiable {
         self.ledgerSide = ledgerSide
         self.assetName = assetName
         self.twoHanded = twoHanded
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case id, name, kind, slot, requirement, setID, moves, defence, heals,
-             potion, potionPercent, sellPrice, ledgerSide, assetName, twoHanded
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(ItemID.self, forKey: .id)
-        name = try container.decode(String.self, forKey: .name)
-        kind = try container.decode(ItemKind.self, forKey: .kind)
-        slot = try container.decodeIfPresent(WornSlot.self, forKey: .slot)
-        requirement = try container.decodeIfPresent(EquipRequirement.self, forKey: .requirement)
-        setID = try container.decodeIfPresent(String.self, forKey: .setID)
-        moves = try container.decode([WeaponMove].self, forKey: .moves)
-        defence = try container.decode(Int.self, forKey: .defence)
-        heals = try container.decode(Int.self, forKey: .heals)
-        potion = try container.decodeIfPresent(PotionEffect.self, forKey: .potion)
-        potionPercent = try container.decode(Int.self, forKey: .potionPercent)
-        sellPrice = try container.decode(Int.self, forKey: .sellPrice)
-        ledgerSide = try container.decode(Bool.self, forKey: .ledgerSide)
-        assetName = try container.decode(String.self, forKey: .assetName)
-        // The only field allowed to be absent: older encoded/persisted
-        // payloads predate it and must decode as not two-handed.
-        twoHanded = try container.decodeIfPresent(Bool.self, forKey: .twoHanded) ?? false
     }
 }
 

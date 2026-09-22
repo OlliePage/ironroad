@@ -532,6 +532,10 @@ private struct PhoneWornSlotCard: View {
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(item != nil ? .isButton : [])
         .accessibilityHint(item != nil ? "Unequips it and returns it to your bag" : "")
+        .accessibilityAction {
+            guard item != nil, !isUpdating, let onUnequip else { return }
+            onUnequip()
+        }
         .accessibilityIdentifier("phone.equipment.slot.\(slot.rawValue)")
     }
 

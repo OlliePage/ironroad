@@ -91,7 +91,7 @@ struct PhoneInventoryScreen: View {
         }
         .safeAreaInset(edge: .bottom) {
             if availableIDs.count > InventoryArrangement.capacity {
-                Button("More items (\(availableIDs.count - InventoryArrangement.capacity))") { showsOverflow = true }
+                Button("More items (\(availableIDs.count - InventoryArrangement.capacity))") { menuIndex = nil; showsOverflow = true }
                     .font(.headline).frame(minHeight: 44).padding(.horizontal, 12)
                     .foregroundStyle(IronroadStyle.cream)
             }
@@ -280,6 +280,7 @@ struct PhoneInventoryScreen: View {
             settings.saveInventoryArrangement(canonical)
         }
         arrangement = canonical
+        if let menuIndex, equipmentItem(at: menuIndex) == nil { self.menuIndex = nil }
         arrangementScope = scope
         if let drag, !arrangement.slots.contains(drag.id) { cancelDrag() }
     }
@@ -315,13 +316,14 @@ private struct InventorySlotFrames: PreferenceKey {
 /// row order, wording and identifiers are unit-testable without SwiftUI.
 enum PhoneBagItemMenu {
     struct Row: Identifiable {
-        let id: Action
+        let action: Action
         let verb: String
         let itemName: String?
-        let action: Action
         let isEnabled: Bool
-        let accessibilityLabel: String
         let accessibilityIdentifier: String
+
+        var id: Action { action }
+        var accessibilityLabel: String { [verb, itemName].compactMap { $0 }.joined(separator: " ") }
     }
 
     enum Action: Hashable {
@@ -332,14 +334,11 @@ enum PhoneBagItemMenu {
 
     static func rows(itemName: String, isUpdating: Bool) -> [Row] {
         [
-            Row(id: .equip, verb: "Equip", itemName: itemName, action: .equip, isEnabled: !isUpdating,
-                accessibilityLabel: "Equip \(itemName)",
+            Row(action: .equip, verb: "Equip", itemName: itemName, isEnabled: !isUpdating,
                 accessibilityIdentifier: "phone.inventory.menu.equip"),
-            Row(id: .examine, verb: "Examine", itemName: itemName, action: .examine, isEnabled: true,
-                accessibilityLabel: "Examine \(itemName)",
+            Row(action: .examine, verb: "Examine", itemName: itemName, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.examine"),
-            Row(id: .cancel, verb: "Cancel", itemName: nil, action: .cancel, isEnabled: true,
-                accessibilityLabel: "Cancel",
+            Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.cancel")
         ]
     }
