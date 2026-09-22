@@ -15,3 +15,11 @@ removing the files from history.
 `Tests/IronroadQATests/CommittedFixturesTests.swift` decodes every `*.json`
 here on each `swift test`, so a fixture that has stopped decoding fails the
 build rather than the next QA session.
+
+Three suites also depend on what `exercise-templates.json` contains:
+`StrengthStandardsTests` pins which real templates each strength standard
+counts, `DisplayCopyPolicyTests` checks every built-in title against the
+banned exercise vocabulary, and `CapturedFixtureTotalLevelTests` resolves
+`full-body-a.json`'s exercises through it to reach a pinned total level. A
+re-capture that renames, adds or removes templates may need all three
+updated.
