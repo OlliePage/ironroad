@@ -1,0 +1,280 @@
+import Foundation
+
+/// The seven achievement diaries, in display order.
+///
+/// `docs/product/2026-09-22-diaries.md`: grouped by kind of training rather
+/// than by region, as `ironroad-app-spec.md`, *Diaries*, asked.
+public enum DiaryID: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
+    case barbell
+    case dumbbell
+    case calisthenics
+    case road
+    case hills
+    case water
+    case mobility
+}
+
+/// Easy is a first step, Medium a keen amateur after months, Hard years of
+/// steady work, Elite the top few per cent (the spec's calibration for 99).
+public enum DiaryTier: String, Sendable, Equatable, Hashable, Codable, CaseIterable, Comparable {
+    case easy
+    case medium
+    case hard
+    case elite
+
+    private var order: Int {
+        switch self {
+        case .easy: 0
+        case .medium: 1
+        case .hard: 2
+        case .elite: 3
+        }
+    }
+
+    public static func < (lhs: DiaryTier, rhs: DiaryTier) -> Bool { lhs.order < rhs.order }
+}
+
+/// A recorded activity's kind, whichever app recorded it. The raw values of
+/// the shared kinds match activity scoring's planned `ActivityType`, so the
+/// two can converge when Health activity summaries reach the server.
+public enum DiaryOutingKind: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
+    case running
+    case walking
+    case hiking
+    case swimming
+    case rowing
+    case paddling
+    case yoga
+    case pilates
+    case stretching
+    case mindAndBody
+
+    public static let onFoot: Set<DiaryOutingKind> = [.running, .walking, .hiking]
+    public static let water: Set<DiaryOutingKind> = [.swimming, .rowing, .paddling]
+    public static let mobility: Set<DiaryOutingKind> = [.yoga, .pilates, .stretching, .mindAndBody]
+
+    /// Outings of one family that overlap in time are one activity recorded
+    /// twice. A run logged in Hevy and on the Watch is one run; a walk and a
+    /// yoga practice at the same time are not the same thing.
+    public var family: String {
+        switch self {
+        case .running, .walking, .hiking: "on-foot"
+        case .swimming: "swimming"
+        case .rowing: "rowing"
+        case .paddling: "paddling"
+        case .yoga, .pilates, .stretching, .mindAndBody: "mobility"
+        }
+    }
+
+    /// The verb or noun an evidence summary opens with ("Run 5.02 km in 24:31").
+    public var summaryName: String {
+        switch self {
+        case .running: "Run"
+        case .walking: "Walk"
+        case .hiking: "Hike"
+        case .swimming: "Swim"
+        case .rowing: "Row"
+        case .paddling: "Paddle"
+        case .yoga: "Yoga"
+        case .pilates: "Pilates"
+        case .stretching: "Stretching"
+        case .mindAndBody: "Mind and body"
+        }
+    }
+}
+
+public enum DiaryOutingSource: String, Sendable, Equatable, Hashable, Codable {
+    case hevy
+    case health
+}
+
+/// One set from the stored Hevy trace, joined to its template and workout by
+/// the caller. `title` is the template's title when the cache has it, else
+/// the exercise's own; a set whose template is missing from the cache has a
+/// nil `templateType` and therefore matches nothing.
+public struct DiarySetEvidence: Sendable, Equatable {
+    public let workoutID: String
+    public let startedAt: Date?
+    /// The workout's end: the moment a diary task it completes is dated.
+    public let occurredAt: Date
+    public let exerciseIndex: Int
+    public let setIndex: Int
+    public let templateID: String?
+    public let title: String
+    public let templateType: String?
+    public let primaryMuscleGroup: String?
+    public let isCustom: Bool
+    /// Hevy's raw set type ("normal", "warmup", "dropset", "failure", …).
+    public let setType: String
+    public let weightKilograms: Double?
+    public let repetitions: Double?
+    public let durationSeconds: Double?
+    public let distanceMetres: Double?
+
+    public init(
+        workoutID: String,
+        startedAt: Date?,
+        occurredAt: Date,
+        exerciseIndex: Int,
+        setIndex: Int,
+        templateID: String?,
+        title: String,
+        templateType: String?,
+        primaryMuscleGroup: String?,
+        isCustom: Bool,
+        setType: String,
+        weightKilograms: Double?,
+        repetitions: Double?,
+        durationSeconds: Double?,
+        distanceMetres: Double?
+    ) {
+        self.workoutID = workoutID
+        self.startedAt = startedAt
+        self.occurredAt = occurredAt
+        self.exerciseIndex = exerciseIndex
+        self.setIndex = setIndex
+        self.templateID = templateID
+        self.title = title
+        self.templateType = templateType
+        self.primaryMuscleGroup = primaryMuscleGroup
+        self.isCustom = isCustom
+        self.setType = setType
+        self.weightKilograms = weightKilograms
+        self.repetitions = repetitions
+        self.durationSeconds = durationSeconds
+        self.distanceMetres = distanceMetres
+    }
+}
+
+/// One recorded activity: a Health workout summary the phone submitted, or a
+/// Hevy cardio exercise derived from the trace. Summaries only; raw Health
+/// samples never reach the server.
+public struct DiaryOutingEvidence: Sendable, Equatable {
+    public let id: String
+    public let source: DiaryOutingSource
+    public let kind: DiaryOutingKind
+    public let startedAt: Date
+    public let endedAt: Date
+    /// Moving time as the source recorded it (Health's workout duration,
+    /// Hevy's summed set durations), which pace tasks divide by.
+    public let durationSeconds: Double
+    public let distanceMetres: Double?
+    public let ascentMetres: Double?
+
+    public init(
+        id: String,
+        source: DiaryOutingSource,
+        kind: DiaryOutingKind,
+        startedAt: Date,
+        endedAt: Date,
+        durationSeconds: Double,
+        distanceMetres: Double?,
+        ascentMetres: Double?
+    ) {
+        self.id = id
+        self.source = source
+        self.kind = kind
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.durationSeconds = durationSeconds
+        self.distanceMetres = distanceMetres
+        self.ascentMetres = ascentMetres
+    }
+}
+
+/// Everything the judge reads. The caller supplies the clock and the body
+/// mass lookup, so the judge stays pure.
+public struct DiaryEvidence: Sendable {
+    public let sets: [DiarySetEvidence]
+    public let healthOutings: [DiaryOutingEvidence]
+    public let bodyMass: @Sendable (Date) -> BodyMassReading?
+    /// Decay pauses (`pr-pause`). A week they overlap neither breaks nor
+    /// extends a streak, because the pause exists for injury and illness.
+    public let pauses: [DateInterval]
+    public let now: Date
+
+    public init(
+        sets: [DiarySetEvidence],
+        healthOutings: [DiaryOutingEvidence] = [],
+        bodyMass: @escaping @Sendable (Date) -> BodyMassReading? = { _ in nil },
+        pauses: [DateInterval] = [],
+        now: Date
+    ) {
+        self.sets = sets
+        self.healthOutings = healthOutings
+        self.bodyMass = bodyMass
+        self.pauses = pauses
+        self.now = now
+    }
+}
+
+/// Every number the diaries depend on, named here and nowhere else. Every
+/// one is an **Assumption** for Ollie to move
+/// (`docs/product/2026-09-22-diaries.md`, *Open for Ollie*).
+public struct DiaryRules: Sendable, Equatable {
+    /// Hevy set types that count. The same three `LiftingXP` scores and the
+    /// strength standards accept: a warm-up never earns a feat.
+    public var workingSetTypes: Set<String>
+    /// An estimated one-rep maximum comes from a set of at least this many
+    /// repetitions, never a true single (the spec's injury rule).
+    public var minimumRepetitionsForEstimate: Double
+    /// A measured body mass older than this at the lift does not verify it.
+    public var bodyMassStaleAfterDays: Double
+    /// A distance counts when it reaches this share of the target, so a
+    /// GPS-short 4.96 km parkrun is still 5 km.
+    public var distanceTolerance: Double
+    /// Hevy's Treadmill is a run at or under this pace, a walk above it.
+    public var treadmillRunningSecondsPerKilometre: Double
+    /// Two outings of one family overlapping by at least this share of the
+    /// shorter one's span are the same activity.
+    public var duplicateOverlapFraction: Double
+    /// A week counts towards a streak with at least this much activity.
+    public var minimumSecondsPerStreakWeek: Double
+    /// Streak weeks run Monday to Sunday in this time zone.
+    public var weekTimeZoneIdentifier: String
+    // The route's bounds on a submitted Health outing.
+    public var maximumOutingsPerSubmission: Int
+    public var maximumOutingSeconds: Double
+    public var maximumOutingMetres: Double
+    public var maximumAscentMetres: Double
+    public var maximumFutureSkewSeconds: Double
+    public var maximumAcknowledgedTasks: Int
+
+    public init(
+        workingSetTypes: Set<String> = ["normal", "dropset", "failure"],
+        minimumRepetitionsForEstimate: Double = 2,
+        bodyMassStaleAfterDays: Double = 14,
+        distanceTolerance: Double = 0.99,
+        treadmillRunningSecondsPerKilometre: Double = 480,
+        duplicateOverlapFraction: Double = 0.5,
+        minimumSecondsPerStreakWeek: Double = 600,
+        weekTimeZoneIdentifier: String = "Europe/London",
+        maximumOutingsPerSubmission: Int = 50,
+        maximumOutingSeconds: Double = 172_800,
+        maximumOutingMetres: Double = 1_000_000,
+        maximumAscentMetres: Double = 20_000,
+        maximumFutureSkewSeconds: Double = 300,
+        maximumAcknowledgedTasks: Int = 200
+    ) {
+        self.workingSetTypes = workingSetTypes
+        self.minimumRepetitionsForEstimate = minimumRepetitionsForEstimate
+        self.bodyMassStaleAfterDays = bodyMassStaleAfterDays
+        self.distanceTolerance = distanceTolerance
+        self.treadmillRunningSecondsPerKilometre = treadmillRunningSecondsPerKilometre
+        self.duplicateOverlapFraction = duplicateOverlapFraction
+        self.minimumSecondsPerStreakWeek = minimumSecondsPerStreakWeek
+        self.weekTimeZoneIdentifier = weekTimeZoneIdentifier
+        self.maximumOutingsPerSubmission = maximumOutingsPerSubmission
+        self.maximumOutingSeconds = maximumOutingSeconds
+        self.maximumOutingMetres = maximumOutingMetres
+        self.maximumAscentMetres = maximumAscentMetres
+        self.maximumFutureSkewSeconds = maximumFutureSkewSeconds
+        self.maximumAcknowledgedTasks = maximumAcknowledgedTasks
+    }
+
+    public static let `default` = DiaryRules()
+
+    func isWorking(_ set: DiarySetEvidence) -> Bool {
+        workingSetTypes.contains(set.setType.lowercased())
+    }
+}

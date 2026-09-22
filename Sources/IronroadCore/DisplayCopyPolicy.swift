@@ -246,8 +246,16 @@ public enum DisplayCopyPolicy {
         /// exemption for that surface specifically — it must not be
         /// assumed to follow silently from the name already sitting in
         /// this set.
+        ///
+        /// `diaries` (`it-diaries`) joins on its own justification: a diary
+        /// task is a permanent feat judged retrospectively from recorded
+        /// sets and outings, the same kind of surface as a strength
+        /// standard. It names the movement and the threshold it was met at
+        /// ("Squat your body mass for five repetitions in one set") and
+        /// never a frequency, a schedule or a session; its streak tasks say
+        /// "weeks in a row", never a banned schedule word.
         public static let record: Set<String> = [
-            "collectionLog", "strengthStandards", "movementTable",
+            "collectionLog", "strengthStandards", "movementTable", "diaries",
         ]
         /// Generated quests: clue scroll condition text, and a random-event
         /// visitor's challenge text (`it-random-events`), which is the same

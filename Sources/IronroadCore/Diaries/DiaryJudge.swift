@@ -1,0 +1,512 @@
+import Foundation
+
+/// The first evidence that satisfied a task, frozen when stored.
+public struct DiaryCompletion: Sendable, Equatable {
+    public let occurredAt: Date
+    /// The workout id or outing id that did it.
+    public let evidenceRef: String
+    /// What did it, in record-tier words ("Bench Press (Barbell), 100 kg × 5").
+    public let summary: String
+
+    public init(occurredAt: Date, evidenceRef: String, summary: String) {
+        self.occurredAt = occurredAt
+        self.evidenceRef = evidenceRef
+        self.summary = summary
+    }
+}
+
+/// How far an unfinished task has got, where there is a number to show.
+public struct DiaryProgress: Sendable, Equatable {
+    /// 0 to 1, for a progress bar.
+    public let fraction: Double
+    public let text: String
+
+    public init(fraction: Double, text: String) {
+        self.fraction = fraction.isFinite ? min(1, max(0, fraction)) : 0
+        self.text = text
+    }
+}
+
+public struct DiaryStanding: Sendable, Equatable {
+    public let taskID: String
+    public let completion: DiaryCompletion?
+    public let progress: DiaryProgress?
+
+    public init(taskID: String, completion: DiaryCompletion?, progress: DiaryProgress?) {
+        self.taskID = taskID
+        self.completion = completion
+        self.progress = progress
+    }
+}
+
+/// Pure and total: evidence in, one standing per task out, in task order.
+/// Bad numbers (non-finite, negative) are skipped, never thrown, so one odd
+/// set cannot hide every other tick.
+public enum DiaryJudge {
+
+    public static func evaluate(
+        _ evidence: DiaryEvidence,
+        tasks: [DiaryTask] = DiaryCatalogue.tasks,
+        rules: DiaryRules = .default
+    ) -> [DiaryStanding] {
+        let context = Context(evidence: evidence, rules: rules)
+        return tasks.map { context.standing(for: $0) }
+    }
+
+    /// The strength standards' rule: a configured mass always verifies; a
+    /// measured one must be from on or before the lift and no older than
+    /// `bodyMassStaleAfterDays`.
+    public static func isVerified(_ reading: BodyMassReading, at date: Date, rules: DiaryRules = .default) -> Bool {
+        guard reading.kilograms.isFinite, reading.kilograms > 0 else { return false }
+        guard reading.source == .measured, let measuredAt = reading.measuredAt else { return true }
+        guard measuredAt <= date else { return false }
+        return date.timeIntervalSince(measuredAt) / 86_400 <= rules.bodyMassStaleAfterDays
+    }
+}
+
+extension DiaryJudge {
+    /// "Bench Press (Barbell), 100 kg × 5", "Pull Up, 12 repetitions",
+    /// "Handstand Hold, 31 seconds".
+    static func summary(of set: DiarySetEvidence) -> String {
+        let weight = set.weightKilograms.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        let reps = set.repetitions.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        let seconds = set.durationSeconds.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        if let weight, let reps { return "\(set.title), \(DiaryFormat.kilograms(weight)) × \(DiaryFormat.count(reps))" }
+        if let reps { return "\(set.title), \(DiaryFormat.repetitions(reps))" }
+        if let seconds { return "\(set.title), \(DiaryFormat.count(seconds)) seconds" }
+        return set.title
+    }
+
+    /// "Run 5.02 km in 24:31", "Yoga for 45 minutes".
+    static func summary(of outing: DiaryOutingEvidence) -> String {
+        let name = outing.kind.summaryName
+        if let metres = outing.distanceMetres, metres.isFinite, metres > 0 {
+            guard outing.durationSeconds > 0 else { return "\(name) \(DiaryFormat.distance(metres: metres))" }
+            return "\(name) \(DiaryFormat.distance(metres: metres)) in \(DiaryFormat.clock(seconds: outing.durationSeconds))"
+        }
+        return "\(name) for \(DiaryFormat.minutes(seconds: outing.durationSeconds)) minutes"
+    }
+}
+
+// MARK: - Evaluation
+
+private struct Context {
+    let rules: DiaryRules
+    let sets: [DiarySetEvidence]
+    let outings: [DiaryOutingEvidence]
+    let pauses: [DateInterval]
+    let bodyMass: @Sendable (Date) -> BodyMassReading?
+
+    init(evidence: DiaryEvidence, rules: DiaryRules) {
+        self.rules = rules
+        let working = evidence.sets.filter { rules.isWorking($0) }
+        self.sets = working.sorted {
+            if $0.occurredAt != $1.occurredAt { return $0.occurredAt < $1.occurredAt }
+            if $0.workoutID != $1.workoutID { return $0.workoutID < $1.workoutID }
+            if $0.exerciseIndex != $1.exerciseIndex { return $0.exerciseIndex < $1.exerciseIndex }
+            return $0.setIndex < $1.setIndex
+        }
+        let hevy = DiaryOutings.fromHevy(sets: evidence.sets, rules: rules)
+        self.outings = DiaryOutings.merged(hevy + evidence.healthOutings, rules: rules)
+        self.pauses = evidence.pauses
+        self.bodyMass = evidence.bodyMass
+    }
+
+    func standing(for task: DiaryTask) -> DiaryStanding {
+        let (completion, progress) = judge(task.requirement)
+        return DiaryStanding(taskID: task.id, completion: completion, progress: completion == nil ? progress : nil)
+    }
+
+    private func judge(_ requirement: DiaryRequirement) -> (DiaryCompletion?, DiaryProgress?) {
+        switch requirement {
+        case .logLift(let matcher): logLift(matcher)
+        case .distinctLifts(let matcher, let count): distinctLifts(matcher, count: count)
+        case .repetitionsInSet(let matcher, let repetitions): repetitionsInSet(matcher, repetitions)
+        case .loadForRepetitions(let matcher, let ratio, let repetitions):
+            loadForRepetitions(matcher, ratio: ratio, repetitions: repetitions, added: false)
+        case .addedLoadForRepetitions(let matcher, let ratio, let repetitions):
+            loadForRepetitions(matcher, ratio: ratio, repetitions: repetitions, added: true)
+        case .estimatedMax(let matcher, let ratio): estimatedMax(matcher, ratio: ratio)
+        case .estimatedTotal(let matchers, let ratio): estimatedTotal(matchers, ratio: ratio)
+        case .holdSeconds(let matcher, let seconds): holdSeconds(matcher, seconds)
+        case .volumeInSitting(let matcher, let kilograms): volumeInSitting(matcher, kilograms)
+        case .lifetimeVolume(let matcher, let kilograms): lifetimeVolume(matcher, kilograms)
+        case .lifetimeRepetitions(let matcher, let repetitions): lifetimeRepetitions(matcher, repetitions)
+        case .logOuting(let kinds): logOuting(kinds)
+        case .logEachOuting(let groups): logEachOuting(groups)
+        case .outingDistance(let kinds, let metres): outingDistance(kinds, metres)
+        case .outingPace(let kinds, let metres, let seconds): outingPace(kinds, metres: metres, seconds: seconds)
+        case .outingDuration(let kinds, let seconds): outingDuration(kinds, seconds)
+        case .outingAscent(let kinds, let metres): outingAscent(kinds, metres)
+        case .totalDistance(let kinds, let metres): total(kinds, target: metres, measure: \.distanceMetres, kind: .distance)
+        case .totalDuration(let kinds, let seconds): total(kinds, target: seconds, measure: \.optionalDuration, kind: .duration)
+        case .totalAscent(let kinds, let metres): total(kinds, target: metres, measure: \.ascentMetres, kind: .ascent)
+        case .ascentWithin(let kinds, let metres, let window): ascentWithin(kinds, metres: metres, window: window)
+        case .weeksInARow(let kinds, let weeks, let minimum): weeksInARow(kinds, weeks: weeks, minimumSeconds: minimum)
+        }
+    }
+
+    // MARK: Lifts
+
+    private func value(_ number: Double?) -> Double? {
+        guard let number, number.isFinite, number > 0 else { return nil }
+        return number
+    }
+
+    private func verifiedMass(at date: Date) -> Double? {
+        guard let reading = bodyMass(date), DiaryJudge.isVerified(reading, at: date, rules: rules) else { return nil }
+        return reading.kilograms
+    }
+
+    private func completion(_ set: DiarySetEvidence, _ summary: String? = nil) -> DiaryCompletion {
+        DiaryCompletion(occurredAt: set.occurredAt, evidenceRef: set.workoutID,
+                        summary: summary ?? DiaryJudge.summary(of: set))
+    }
+
+    private func logLift(_ matcher: DiaryLiftMatcher) -> (DiaryCompletion?, DiaryProgress?) {
+        let first = sets.first { matcher.matches($0) && (value($0.repetitions) != nil || value($0.durationSeconds) != nil) }
+        return (first.map { completion($0) }, nil)
+    }
+
+    private func distinctLifts(_ matcher: DiaryLiftMatcher, count: Int) -> (DiaryCompletion?, DiaryProgress?) {
+        var seen = Set<String>()
+        for set in sets where matcher.matches(set) {
+            seen.insert((set.templateID ?? set.title).lowercased())
+            if seen.count >= count {
+                return (completion(set, "\(count) different lifts"), nil)
+            }
+        }
+        return (nil, DiaryProgress(fraction: Double(seen.count) / Double(max(1, count)),
+                                   text: "\(seen.count) of \(count) lifts"))
+    }
+
+    private func repetitionsInSet(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+        var best = 0.0
+        for set in sets where matcher.matches(set) && value(set.weightKilograms) == nil {
+            guard let reps = value(set.repetitions) else { continue }
+            best = max(best, reps)
+            if reps >= target { return (completion(set), nil) }
+        }
+        return (nil, DiaryProgress(fraction: best / target,
+                                   text: "best \(DiaryFormat.count(best)) of \(DiaryFormat.count(target)) repetitions"))
+    }
+
+    private func loadForRepetitions(_ matcher: DiaryLiftMatcher, ratio target: Double, repetitions: Double,
+                                    added: Bool) -> (DiaryCompletion?, DiaryProgress?) {
+        var best = 0.0
+        var sawUnverified = false
+        for set in sets where matcher.matches(set) {
+            guard let reps = value(set.repetitions), reps >= repetitions,
+                  let weight = value(set.weightKilograms) else { continue }
+            guard let mass = verifiedMass(at: set.occurredAt) else { sawUnverified = true; continue }
+            let ratio = weight / mass
+            best = max(best, ratio)
+            if ratio >= target { return (completion(set), nil) }
+        }
+        if best == 0, sawUnverified {
+            return (nil, DiaryProgress(fraction: 0, text: "Needs a recorded body mass"))
+        }
+        let noun = added ? "× body mass added" : "× body mass"
+        return (nil, DiaryProgress(
+            fraction: best / target,
+            text: "best \(DiaryFormat.ratio(best)) of \(DiaryFormat.ratio(target)) \(noun) for \(DiaryFormat.count(repetitions))"))
+    }
+
+    private func estimatedRatio(_ set: DiarySetEvidence) -> Double?? {
+        guard let reps = value(set.repetitions), reps >= rules.minimumRepetitionsForEstimate,
+              let weight = value(set.weightKilograms),
+              let estimate = try? LiftingXP.estimatedOneRepMax(weightKilograms: weight, repetitions: reps)
+        else { return nil }
+        guard let mass = verifiedMass(at: set.occurredAt) else { return .some(nil) }
+        return .some(estimate / mass)
+    }
+
+    private func estimatedMax(_ matcher: DiaryLiftMatcher, ratio target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+        var best = 0.0
+        var sawUnverified = false
+        for set in sets where matcher.matches(set) {
+            guard let outcome = estimatedRatio(set) else { continue }
+            guard let ratio = outcome else { sawUnverified = true; continue }
+            best = max(best, ratio)
+            if ratio >= target { return (completion(set), nil) }
+        }
+        if best == 0, sawUnverified {
+            return (nil, DiaryProgress(fraction: 0, text: "Needs a recorded body mass"))
+        }
+        return (nil, DiaryProgress(fraction: best / target,
+                                   text: "best \(DiaryFormat.ratio(best)) of \(DiaryFormat.ratio(target)) × body mass"))
+    }
+
+    private static let totalNames: [String: String] = [
+        DiaryMovements.squat.id: "squat",
+        DiaryMovements.bench.id: "bench press",
+        DiaryMovements.deadlift.id: "deadlift"
+    ]
+
+    private func estimatedTotal(_ matchers: [DiaryLiftMatcher], ratio target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+        var bests = Array(repeating: 0.0, count: matchers.count)
+        for set in sets {
+            guard let index = matchers.firstIndex(where: { $0.matches(set) }),
+                  let outcome = estimatedRatio(set), let ratio = outcome else { continue }
+            guard ratio > bests[index] else { continue }
+            bests[index] = ratio
+            let total = bests.reduce(0, +)
+            if total >= target {
+                let parts = zip(matchers, bests).map { matcher, best in
+                    "\(Self.totalNames[matcher.id] ?? matcher.id) \(DiaryFormat.ratio(best))"
+                }
+                let summary = parts.joined(separator: " + ") + " = \(DiaryFormat.ratio(total)) × body mass"
+                return (completion(set, summary.prefix(1).uppercased() + summary.dropFirst()), nil)
+            }
+        }
+        let total = bests.reduce(0, +)
+        return (nil, DiaryProgress(fraction: total / target,
+                                   text: "\(DiaryFormat.ratio(total)) of \(DiaryFormat.ratio(target)) × body mass"))
+    }
+
+    private func holdSeconds(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+        var best = 0.0
+        for set in sets where matcher.matches(set) {
+            guard let seconds = value(set.durationSeconds) else { continue }
+            best = max(best, seconds)
+            if seconds >= target { return (completion(set), nil) }
+        }
+        return (nil, DiaryProgress(fraction: best / target,
+                                   text: "best \(DiaryFormat.count(best)) of \(DiaryFormat.count(target)) seconds"))
+    }
+
+    private func volumeInSitting(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+        var best = 0.0
+        var workout: String?
+        var running = 0.0
+        for set in sets where matcher.matches(set) {
+            if set.workoutID != workout { workout = set.workoutID; running = 0 }
+            guard let weight = value(set.weightKilograms), let reps = value(set.repetitions) else { continue }
+            running += weight * reps
+            best = max(best, running)
+            if running >= target {
+                return (completion(set, "\(DiaryFormat.kilograms(running)) in one sitting"), nil)
+            }
+        }
+        return (nil, DiaryProgress(
+            fraction: best / target,
+            text: "best \(DiaryFormat.count(best)) of \(DiaryFormat.kilograms(target)) in one sitting"))
+    }
+
+    private func lifetimeVolume(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+        var total = 0.0
+        for set in sets where matcher.matches(set) {
+            guard let weight = value(set.weightKilograms), let reps = value(set.repetitions) else { continue }
+            total += weight * reps
+            if total >= target { return (completion(set, "\(DiaryFormat.kilograms(total)) in all"), nil) }
+        }
+        return (nil, DiaryProgress(fraction: total / target,
+                                   text: "\(DiaryFormat.count(total)) of \(DiaryFormat.kilograms(target))"))
+    }
+
+    private func lifetimeRepetitions(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+        var total = 0.0
+        for set in sets where matcher.matches(set) {
+            guard let reps = value(set.repetitions) else { continue }
+            total += reps
+            if total >= target {
+                return (completion(set, "\(DiaryFormat.repetitions(total)) in all"), nil)
+            }
+        }
+        return (nil, DiaryProgress(fraction: total / target,
+                                   text: "\(DiaryFormat.count(total)) of \(DiaryFormat.repetitions(target))"))
+    }
+
+    // MARK: Outings
+
+    private func completion(_ outing: DiaryOutingEvidence, _ summary: String? = nil) -> DiaryCompletion {
+        DiaryCompletion(occurredAt: outing.endedAt, evidenceRef: outing.id,
+                        summary: summary ?? DiaryJudge.summary(of: outing))
+    }
+
+    private func outings(_ kinds: Set<DiaryOutingKind>) -> [DiaryOutingEvidence] {
+        outings.filter { kinds.contains($0.kind) }
+    }
+
+    private func logOuting(_ kinds: Set<DiaryOutingKind>) -> (DiaryCompletion?, DiaryProgress?) {
+        (outings(kinds).first.map { completion($0) }, nil)
+    }
+
+    private func logEachOuting(_ groups: [Set<DiaryOutingKind>]) -> (DiaryCompletion?, DiaryProgress?) {
+        var satisfied = Set<Int>()
+        for outing in outings {
+            for (index, group) in groups.enumerated() where group.contains(outing.kind) {
+                satisfied.insert(index)
+            }
+            if satisfied.count == groups.count {
+                return (completion(outing, "Every kind logged, the last: \(DiaryJudge.summary(of: outing))"), nil)
+            }
+        }
+        return (nil, DiaryProgress(fraction: Double(satisfied.count) / Double(max(1, groups.count)),
+                                   text: "\(satisfied.count) of \(groups.count) logged"))
+    }
+
+    private func reaches(_ outing: DiaryOutingEvidence, metres: Double) -> Bool {
+        guard let distance = outing.distanceMetres, distance.isFinite else { return false }
+        return distance >= metres * rules.distanceTolerance
+    }
+
+    private func outingDistance(_ kinds: Set<DiaryOutingKind>, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+        var best = 0.0
+        for outing in outings(kinds) {
+            best = max(best, outing.distanceMetres.flatMap { $0.isFinite ? $0 : nil } ?? 0)
+            if reaches(outing, metres: target) { return (completion(outing), nil) }
+        }
+        return (nil, DiaryProgress(
+            fraction: best / target,
+            text: "best \(DiaryFormat.distance(metres: best)) of \(DiaryFormat.distance(metres: target))"))
+    }
+
+    private func outingPace(_ kinds: Set<DiaryOutingKind>, metres target: Double, seconds limit: Double)
+        -> (DiaryCompletion?, DiaryProgress?) {
+        var bestTime: Double?
+        var longest = 0.0
+        for outing in outings(kinds) {
+            let distance = outing.distanceMetres.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 0
+            longest = max(longest, distance)
+            guard reaches(outing, metres: target), outing.durationSeconds > 0 else { continue }
+            let projected = outing.durationSeconds / distance * target
+            bestTime = min(bestTime ?? projected, projected)
+            if projected <= limit { return (completion(outing), nil) }
+        }
+        if let bestTime {
+            return (nil, DiaryProgress(
+                fraction: limit / bestTime,
+                text: "best \(DiaryFormat.clock(seconds: bestTime)) of \(DiaryFormat.clock(seconds: limit))"))
+        }
+        return (nil, DiaryProgress(
+            fraction: longest / target,
+            text: "longest \(DiaryFormat.distance(metres: longest)) of \(DiaryFormat.distance(metres: target))"))
+    }
+
+    private func outingDuration(_ kinds: Set<DiaryOutingKind>, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+        var best = 0.0
+        for outing in outings(kinds) {
+            best = max(best, outing.durationSeconds)
+            if outing.durationSeconds >= target { return (completion(outing), nil) }
+        }
+        return (nil, DiaryProgress(
+            fraction: best / target,
+            text: "best \(DiaryFormat.minutes(seconds: best)) of \(DiaryFormat.minutes(seconds: target)) minutes"))
+    }
+
+    private func outingAscent(_ kinds: Set<DiaryOutingKind>, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
+        var best = 0.0
+        for outing in outings(kinds) {
+            guard let ascent = outing.ascentMetres, ascent.isFinite, ascent > 0 else { continue }
+            best = max(best, ascent)
+            if ascent >= target {
+                return (completion(outing, "\(outing.kind.summaryName) with \(DiaryFormat.metres(ascent)) of ascent"), nil)
+            }
+        }
+        return (nil, DiaryProgress(fraction: best / target,
+                                   text: "best \(DiaryFormat.metres(best)) of \(DiaryFormat.metres(target))"))
+    }
+
+    private enum TotalKind { case distance, duration, ascent }
+
+    private func total(_ kinds: Set<DiaryOutingKind>, target: Double,
+                       measure: KeyPath<DiaryOutingEvidence, Double?>, kind: TotalKind)
+        -> (DiaryCompletion?, DiaryProgress?) {
+        var sum = 0.0
+        for outing in outings(kinds) {
+            guard let amount = outing[keyPath: measure], amount.isFinite, amount > 0 else { continue }
+            sum += amount
+            if sum >= target { return (completion(outing, totalText(sum, kind: kind) + " in all"), nil) }
+        }
+        let progress: String
+        switch kind {
+        case .distance: progress = "\(DiaryFormat.distance(metres: sum)) of \(DiaryFormat.distance(metres: target))"
+        case .duration: progress = "\(DiaryFormat.hours(seconds: sum)) of \(DiaryFormat.hours(seconds: target)) hours"
+        case .ascent: progress = "\(DiaryFormat.metres(sum)) of \(DiaryFormat.metres(target))"
+        }
+        return (nil, DiaryProgress(fraction: sum / target, text: progress))
+    }
+
+    private func totalText(_ sum: Double, kind: TotalKind) -> String {
+        switch kind {
+        case .distance: DiaryFormat.distance(metres: sum)
+        case .duration: "\(DiaryFormat.hours(seconds: sum)) hours"
+        case .ascent: "\(DiaryFormat.metres(sum)) climbed"
+        }
+    }
+
+    private func ascentWithin(_ kinds: Set<DiaryOutingKind>, metres target: Double, window: Double)
+        -> (DiaryCompletion?, DiaryProgress?) {
+        let climbs = outings(kinds)
+            .filter { ($0.ascentMetres ?? 0) > 0 && $0.ascentMetres?.isFinite == true }
+            .sorted { $0.startedAt != $1.startedAt ? $0.startedAt < $1.startedAt : $0.id < $1.id }
+        var best = 0.0
+        var earliest: (outing: DiaryOutingEvidence, sum: Double)?
+        for (index, first) in climbs.enumerated() {
+            let closes = first.startedAt.addingTimeInterval(window)
+            var sum = 0.0
+            var latest = first
+            for outing in climbs[index...] where outing.endedAt <= closes {
+                sum += outing.ascentMetres ?? 0
+                if outing.endedAt > latest.endedAt { latest = outing }
+                best = max(best, sum)
+                if sum >= target {
+                    if let found = earliest, found.outing.endedAt <= latest.endedAt { break }
+                    earliest = (latest, sum)
+                    break
+                }
+            }
+        }
+        let hours = DiaryFormat.hours(seconds: window)
+        if let found = earliest {
+            return (completion(found.outing, "\(DiaryFormat.metres(found.sum)) inside \(hours) hours"), nil)
+        }
+        return (nil, DiaryProgress(
+            fraction: best / target,
+            text: "best \(DiaryFormat.metres(best)) of \(DiaryFormat.metres(target)) inside \(hours) hours"))
+    }
+
+    private func weeksInARow(_ kinds: Set<DiaryOutingKind>, weeks target: Int, minimumSeconds: Double)
+        -> (DiaryCompletion?, DiaryProgress?) {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = TimeZone(identifier: rules.weekTimeZoneIdentifier) ?? TimeZone(secondsFromGMT: 0)!
+        var totals: [Date: Double] = [:]
+        var lastOuting: [Date: DiaryOutingEvidence] = [:]
+        for outing in outings(kinds) {
+            guard let week = calendar.dateInterval(of: .weekOfYear, for: outing.endedAt)?.start else { continue }
+            totals[week, default: 0] += outing.durationSeconds
+            if let current = lastOuting[week], current.endedAt >= outing.endedAt { continue }
+            lastOuting[week] = outing
+        }
+        guard let first = totals.keys.min(), let last = totals.keys.max() else {
+            return (nil, DiaryProgress(fraction: 0, text: "best 0 of \(target) weeks in a row"))
+        }
+        var streak = 0
+        var best = 0
+        var week = first
+        while week <= last {
+            guard let next = calendar.date(byAdding: .weekOfYear, value: 1, to: week) else { break }
+            let span = DateInterval(start: week, end: next)
+            let paused = pauses.contains { (span.intersection(with: $0)?.duration ?? 0) > 0 }
+            if !paused {
+                if (totals[week] ?? 0) >= minimumSeconds {
+                    streak += 1
+                    best = max(best, streak)
+                    if streak >= target, let outing = lastOuting[week] {
+                        return (completion(outing, "\(target) weeks in a row"), nil)
+                    }
+                } else {
+                    streak = 0
+                }
+            }
+            week = next
+        }
+        return (nil, DiaryProgress(fraction: Double(best) / Double(max(1, target)),
+                                   text: "best \(best) of \(target) weeks in a row"))
+    }
+}
+
+private extension DiaryOutingEvidence {
+    var optionalDuration: Double? { durationSeconds }
+}

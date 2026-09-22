@@ -74,9 +74,10 @@ public enum ItemCatalog {
                        ledgerSide: true, assetName: "Item_\(id.rawValue)")
     }
 
-    /// A visitor's signature cosmetic (`it-random-events`): no requirement,
-    /// no defence, a nominal sell price, in a slot no armour uses — the
-    /// Willow Wreath is the one exception and displaces a helm cosmetically.
+    /// A visitor's or a diary's signature cosmetic (`it-random-events`,
+    /// `it-diaries`): no requirement, no defence, a nominal sell price. Most
+    /// sit in slots no armour uses; the Willow Wreath, Summit Hood, Knurled
+    /// Tabard and Mile-Eater's Leggings displace armour only cosmetically.
     private static func cosmetic(_ id: ItemID, _ name: String, _ slot: WornSlot) -> ItemDefinition {
         ItemDefinition(id: id, name: name, kind: .cosmetic, slot: slot, sellPrice: 3,
                        assetName: "Item_\(id.rawValue)")
@@ -148,7 +149,18 @@ public enum ItemCatalog {
         cosmetic("stoker_gauntlets", "Stoker's Gauntlets", .hands),
         cosmetic("quarryman_ring", "Quarryman's Ring", .ring),
         cosmetic("ironbelly_sash", "Ironbelly Sash", .cape),
-        cosmetic("willow_wreath", "Willow Wreath", .head)
+        cosmetic("willow_wreath", "Willow Wreath", .head),
+        // The seven achievement diaries' Elite cosmetics (`it-diaries`,
+        // `DiaryRewards`): paid once each, on claiming a diary's Elite tier,
+        // never rolled by any drop table. Placeholder names; art is owed to
+        // `it-cosmetics` as every catalogue item's is.
+        cosmetic("knurled_tabard", "Knurled Tabard", .body),
+        cosmetic("twinbell_bracers", "Twinbell Bracers", .hands),
+        cosmetic("chalked_cape", "Chalked Cape", .cape),
+        cosmetic("mile_eaters_leggings", "Mile-Eater's Leggings", .legs),
+        cosmetic("summit_hood", "Summit Hood", .head),
+        cosmetic("tidewater_amulet", "Tidewater Amulet", .neck),
+        cosmetic("lotus_band", "Lotus Band", .ring)
     ]
 
     private static let byID: [ItemID: ItemDefinition] =

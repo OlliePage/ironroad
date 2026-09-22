@@ -165,6 +165,12 @@ public enum DisplayCopyRegistry {
         registerLocked(context: "equipment") {
             equipmentStrings()
         }
+        registerLocked(context: "diaries") {
+            DiaryCopy.recordStrings()
+        }
+        registerLocked(context: "diaryNotices") {
+            DiaryCopy.noticeStrings()
+        }
     }
 
     /// `EnglishWorkoutOutcomeContentV1`'s rendered title, body and action
