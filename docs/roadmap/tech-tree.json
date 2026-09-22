@@ -942,7 +942,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "paused",
+      "status": "branch",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -955,8 +955,7 @@
         "ironroad-app-spec.md#notifications"
       ],
       "updated": "2026-09-22",
-      "branch": "Codex/weekly-decay-digest",
-      "pauseReason": "PR 114: live markers and weekly digest implemented; 2393 tests pass on macOS and pinned Linux, Watch test build passes. Await iOS compilation, native execution and release migration rehearsal; keep feature off."
+      "branch": "Codex/weekly-decay-digest"
     },
     {
       "id": "nt-rollback",

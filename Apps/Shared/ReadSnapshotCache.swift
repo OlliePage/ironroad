@@ -27,14 +27,17 @@ struct ReadSnapshotCache<Value: Codable & Sendable>: Sendable {
     private let rootURL: URL
     private let kind: String
     private let validate: @Sendable (Value) throws -> Void
+    private let cachedValue: @Sendable (Value) -> Value
 
     init(kind: String, rootURL: URL? = nil,
+         cachedValue: @escaping @Sendable (Value) -> Value = { $0 },
          validate: @escaping @Sendable (Value) throws -> Void) {
         self.kind = kind
         self.rootURL = rootURL ?? FileManager.default.urls(
             for: .applicationSupportDirectory, in: .userDomainMask
         )[0].appendingPathComponent("Ironroad/ReadSnapshots", isDirectory: true)
         self.validate = validate
+        self.cachedValue = cachedValue
     }
 
     func load(scope: String) throws -> CachedReadSnapshot<Value>? {
@@ -47,8 +50,9 @@ struct ReadSnapshotCache<Value: Codable & Sendable>: Sendable {
                   record.savedAt.timeIntervalSinceReferenceDate.isFinite else {
                 throw ReadSnapshotCacheError.unreadable
             }
-            try validate(record.value)
-            return record
+            let value = cachedValue(record.value)
+            try validate(value)
+            return .init(schemaVersion: record.schemaVersion, scope: record.scope, savedAt: record.savedAt, value: value)
         } catch {
             throw ReadSnapshotCacheError.unreadable
         }
@@ -56,6 +60,7 @@ struct ReadSnapshotCache<Value: Codable & Sendable>: Sendable {
 
     func save(_ value: Value, at date: Date, scope: String) throws {
         do {
+            let value = cachedValue(value)
             try validate(value)
             guard date.timeIntervalSinceReferenceDate.isFinite, scope != "unconfigured" else {
                 throw ReadSnapshotCacheError.cannotSave
@@ -92,6 +97,8 @@ enum ReadPayloadValidation {
     }
 
     static func skills(_ payload: SkillsPayload) throws {
+        do { try payload.validateDecayForecast() }
+        catch { throw SkillsAPIError.malformedResponse }
         if let wallet = payload.kinetics {
             guard wallet.balance >= 0, (0..<Kinetics.unitsPerCoin).contains(wallet.remainderUnits) else {
                 throw SkillsAPIError.malformedResponse
@@ -130,7 +137,9 @@ enum ReadPayloadValidation {
 
 extension ReadSnapshotCache where Value == SkillsPayload {
     static func skills(rootURL: URL? = nil) -> Self {
-        .init(kind: "skills", rootURL: rootURL, validate: ReadPayloadValidation.skills)
+        .init(kind: "skills", rootURL: rootURL, cachedValue: {
+            SkillsPayload(skills: $0.skills, totalLevel: $0.totalLevel, kinetics: $0.kinetics)
+        }, validate: ReadPayloadValidation.skills)
     }
 }
 

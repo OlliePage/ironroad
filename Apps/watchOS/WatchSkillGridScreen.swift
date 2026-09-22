@@ -615,7 +615,7 @@ enum WatchSkillXPFormat {
     }
 }
 
-private struct WatchSkillTile: View {
+struct WatchSkillTile: View {
     let snapshot: SkillSnapshot
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
@@ -636,9 +636,23 @@ private struct WatchSkillTile: View {
         .background(RoundedRectangle(cornerRadius: 5).fill(LinearGradient(
             colors: [WatchMasterStyle.raised, WatchMasterStyle.panel], startPoint: .topLeading, endPoint: .bottomTrailing)))
         .overlay(RoundedRectangle(cornerRadius: 5).stroke(WatchMasterStyle.bronze, lineWidth: 0.8))
+        .overlay(alignment: .topTrailing) {
+            if snapshot.decayWarning != nil {
+                Image(systemName: "arrow.down")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(IronroadStyle.decayText)
+                    .padding(3)
+                    .accessibilityHidden(true)
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(snapshot.skill.displayName), current level \(snapshot.displayedCurrentLevel), base level \(snapshot.level) of 99")
-        .accessibilityValue(snapshot.isAtMaximumLevel ? "Mastered" : "\(Int(snapshot.progress * 100)) percent to next level")
+        .accessibilityValue(accessibilityValue)
+    }
+
+    var accessibilityValue: String {
+        ([snapshot.isAtMaximumLevel ? "Mastered" : "\(Int(snapshot.progress * 100)) percent to next level"]
+            + [snapshot.decayWarning?.accessibilityText].compactMap { $0 }).joined(separator: ", ")
     }
 }
 

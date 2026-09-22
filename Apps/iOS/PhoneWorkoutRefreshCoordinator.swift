@@ -175,6 +175,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
     }
 
     private func schedulePostArrivalRefresh() {
+        skills.invalidateDecayWarnings()
         guard isActive else { return }
         if cycle != nil {
             needsCanonicalFollowUp = true

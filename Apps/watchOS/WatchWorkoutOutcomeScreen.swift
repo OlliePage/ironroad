@@ -12,7 +12,7 @@ enum WatchOutcomeFeedback {
     static func haptic(for item: ProgressionInboxItem) -> WatchOutcomeHaptic {
         switch item {
         case .outcome(let outcome): haptic(for: outcome)
-        case .correction: .none
+        case .correction, .decayDigest: .none
         }
     }
 }
@@ -28,7 +28,12 @@ struct WatchProgressionFacts {
         switch item {
         case .outcome(let outcome): outcome.progression?.asOf
         case .correction(let correction): correction.finalizedAt
+        case .decayDigest(let digest): digest.occurredAt
         }
+    }
+    var forecastAt: Date? {
+        guard case .decayDigest(let digest) = item else { return nil }
+        return digest.forecastAt
     }
     var stats: [WorkoutOutcomeSkillProgression] {
         switch item {
@@ -36,6 +41,7 @@ struct WatchProgressionFacts {
             let awarded = Set(outcome.skillAwards.map(\.skill))
             return outcome.progression?.skills.filter { $0.xpChange != 0 || awarded.contains($0.skill) } ?? []
         case .correction(let correction): return correction.skills
+        case .decayDigest(let digest): return digest.skills
         }
     }
 }
@@ -68,6 +74,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 switch accepted.item {
                 case .outcome(let outcome): canonical(outcome)
                 case .correction(let correction): correctionSummary(correction)
+                case .decayDigest(let digest): decayDigestSummary(digest)
                 }
             case .connectionRequired(_, let envelope):
                 fallback(
@@ -212,14 +219,42 @@ struct WatchWorkoutOutcomeScreen: View {
         .accessibilityIdentifier("watch.correction.detail")
     }
 
+    private func decayDigestSummary(_ digest: DecayDigestOutcomePayload) -> some View {
+        ScrollView {
+            VStack(spacing: 7) {
+                WatchOutcomeIcon(token: digest.presentation.iconToken).frame(width: 34, height: 34)
+                Text(digest.presentation.title)
+                    .font(IronroadStyle.gameFont(size: 19))
+                    .foregroundStyle(IronroadStyle.decayText)
+                    .accessibilityAddTraits(.isHeader)
+                Text(digest.presentation.body).font(.system(size: 11))
+                Text(DecayDigestContentV1.forecastAssumption).font(.system(size: 11))
+                currentStats(WatchProgressionFacts(item: .decayDigest(digest)))
+                receiptStatus
+                Button(digest.presentation.actionTitle, action: storedAction)
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("watch.decay-digest.action")
+            }
+            .foregroundStyle(IronroadStyle.cream)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 5)
+        }
+        .accessibilityIdentifier("watch.decay-digest.detail")
+    }
+
     func currentStats(_ facts: WatchProgressionFacts) -> some View {
         VStack(spacing: 5) {
-            Text("STATS AT SYNC")
+            Text(facts.forecastAt == nil ? "STATS AT SYNC" : "CURRENT → PROJECTED")
                 .font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(IronroadStyle.cream)
                 .accessibilityAddTraits(.isHeader)
             if let date = facts.snapshotAt {
                 Text(date.formatted(date: .abbreviated, time: .shortened))
+                    .font(.system(size: 9))
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+            if let forecastAt = facts.forecastAt {
+                Text("Forecast for " + forecastAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.system(size: 9))
                     .foregroundStyle(IronroadStyle.muted)
             }
@@ -237,7 +272,9 @@ struct WatchWorkoutOutcomeScreen: View {
                         Text("\(row.levelBefore) → \(row.levelAfter)")
                             .font(IronroadStyle.gameFont(size: 16))
                     }
-                    Text("\(signedXP(row.xpChange)) current XP")
+                    Text(facts.forecastAt == nil
+                        ? "\(signedXP(row.xpChange)) current XP"
+                        : "XP \(xp(row.totalXPBefore)) → projected \(xp(row.totalXPAfter))")
                         .font(.system(size: 10, weight: .medium))
                 }
                 .foregroundStyle(IronroadStyle.cream)
@@ -245,7 +282,9 @@ struct WatchWorkoutOutcomeScreen: View {
                 .background(IronroadStyle.well)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), \(signedXP(row.xpChange)) current XP")
+                .accessibilityLabel(facts.forecastAt == nil
+                    ? "\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), \(signedXP(row.xpChange)) current XP"
+                    : "\(row.skill.displayName), current level \(row.levelBefore), projected level \(row.levelAfter), current XP \(xp(row.totalXPBefore)), projected XP \(xp(row.totalXPAfter))")
             }
         }
         .accessibilityIdentifier("watch.outcome.current-stats")

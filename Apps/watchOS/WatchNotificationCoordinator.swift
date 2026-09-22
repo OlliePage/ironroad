@@ -791,6 +791,7 @@ final class WatchNotificationCoordinator: ObservableObject {
         switch item {
         case .outcome(let outcome): try outcome.validated()
         case .correction(let correction): try correction.validated()
+        case .decayDigest(let digest): try digest.validated()
         }
     }
 

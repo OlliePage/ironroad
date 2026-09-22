@@ -41,6 +41,7 @@ public struct ServerStores: Sendable {
     // nil, exactly the pattern `pushDelivery` already uses for an optional
     // background service.
     public let skillDecay: (any SkillDecayStore)?
+    public let decayDigest: (any DecayDigestStore)?
     // Same reason again: a router built without the journey store serves
     // both journey routes as 503.
     public let journey: (any JourneyStore)?
@@ -106,6 +107,7 @@ public struct ServerStores: Sendable {
         fights: (any FightStore)? = nil,
         bag: (any BagStore)? = nil,
         skillDecay: (any SkillDecayStore)? = nil,
+        decayDigest: (any DecayDigestStore)? = nil,
         journey: (any JourneyStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
@@ -156,6 +158,7 @@ public struct ServerStores: Sendable {
         self.fights = fights
         self.bag = bag
         self.skillDecay = skillDecay
+        self.decayDigest = decayDigest
         self.journey = journey
     }
 }

@@ -484,6 +484,14 @@ struct PhoneRootScreen: View {
             guard !Task.isCancelled else { return }
             avatarDirector.walkDidFinish()
         }
+        .onChange(of: decayPause.isSaving) { _, saving in
+            guard runsLiveRefreshes, saving else { return }
+            viewModel.invalidateDecayWarnings()
+        }
+        .onChange(of: decayPause.snapshot?.active) { _, _ in
+            guard runsLiveRefreshes else { return }
+            workoutCoordinator.progressionDidChange()
+        }
         .onChange(of: energyStore.xpFinalizationRevision) { _, _ in
             guard runsLiveRefreshes else { return }
             workoutCoordinator.progressionDidChange()
