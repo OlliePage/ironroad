@@ -3469,7 +3469,8 @@
         "qa-art-validator",
         "qa-character-suites",
         "qa-full-game-roadmap",
-        "qa-pr49-record-preservation"
+        "qa-pr49-record-preservation",
+        "qa-fullscreen-outcome-flake"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -6378,6 +6379,21 @@
         "design/concepts/records/2026-09-22-movement-bench-press.prompt.txt",
         "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "qa-fullscreen-outcome-flake",
+      "area": "quality",
+      "title": "Stable full-screen outcome iPhone test",
+      "status": "active",
+      "size": "S",
+      "summary": "testFullScreenOutcomeKeepsForegroundReadsActive failed about half its runs on 2026-09-22 with a Gestures-framework InvalidTransition error; find the cause in code and prove ten consecutive passes.",
+      "session": "claude/nifty-wright-3517c4 — Diagnose and fix the intermittent InvalidTransition failure in the full-screen outcome iPhone test",
+      "depends": [
+        "qa-swift-suite",
+        "nt-inbox-recovery"
+      ],
+      "evidence": [],
       "updated": "2026-09-22"
     }
   ],
