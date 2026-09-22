@@ -6106,7 +6106,7 @@
       "id": "wd-generator-dry-pool",
       "area": "world",
       "title": "Regions the generator refuses",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The parity sweep found the reference generator refuses about one region in two hundred (3 of 595 ordinary cases): two forks plus the campfire-gap rule leave no candidate node for an event, so W-GRAPH-04 fails and the region cannot start. Needs a contract decision before regions start in the app: a documented reseed on refusal (every accepted region unchanged) or a generator 1.1.0 placement rule. Evidence and example seeds in docs/world/2026-09-22-generator-swift-port.md.",
       "depends": [
@@ -6116,11 +6116,11 @@
         "Sources/IronroadCore/World/WorldGenerator.swift",
         "assets/world/parity/1.0.0/generator-sweep.json",
         "docs/world/world-contract.md",
+        "https://github.com/OlliePage/ironroad/pull/116",
         "tools/world/ironroad_world/generate.py",
         "tools/world/tests/test_generate.py"
       ],
-      "updated": "2026-09-22",
-      "branch": "claude/generator-reseed"
+      "updated": "2026-09-22"
     }
   ],
   "branches": [
