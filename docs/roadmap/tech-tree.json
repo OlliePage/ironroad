@@ -5783,6 +5783,7 @@
         "pr-cardio"
       ],
       "evidence": [
+        "Apps/iOS/PhoneAdventureLogScreen.swift",
         "Apps/iOS/PhoneSkillDetailScreen.swift",
         "Sources/IronroadCore/DerivedAwards.swift",
         "Tests/IronroadCoreTests/DerivedAwardsTests.swift"
