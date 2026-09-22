@@ -1193,7 +1193,7 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
@@ -1202,7 +1202,8 @@
       "evidence": [
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-22",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — Flesh out and build the diaries: seven domains Easy to Elite, ticked automatically from Hevy and Health, kept on the server, shown on the phone under Achievements"
     },
     {
       "id": "it-collection-log-server",
