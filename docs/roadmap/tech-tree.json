@@ -1140,17 +1140,20 @@
     {
       "id": "it-collection-log",
       "area": "items",
-      "title": "Collection log",
+      "title": "Collection log of items",
       "status": "designed",
       "size": "M",
-      "summary": "Muscle-group sections with filled/total counts, tier pips, sessions and best e1RM per entry, and the strength-standards strip beneath. Mostly a view over data the server already serves.",
+      "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
-        "in-read-api"
+        "in-read-api",
+        "it-catalogue",
+        "it-repeat-drops"
       ],
       "evidence": [
+        "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "ironroad-app-spec.md#collection-log"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-22"
     },
     {
       "id": "it-pets",
@@ -1207,7 +1210,7 @@
       "title": "Collection log on the server",
       "status": "merged",
       "size": "M",
-      "summary": "GET /collection-log: every library template is a slot grouped by muscle group so the log mirrors the skill grid (filled/total per group); a filled slot carries sessions logged, best e1RM, lifetime volume and first-logged date, and its tier (logged once, 10 sessions, 100 sessions). A projection over the immutable workout trace and the exercise template cache; nothing is written. The phone screen is it-collection-log.",
+      "summary": "GET /collection-log: every library template is a slot grouped by muscle group so the log mirrors the skill grid (filled/total per group); a filled slot carries sessions logged, best e1RM, lifetime volume and first-logged date, and its tier (logged once, 10 sessions, 100 sessions). A projection over the immutable workout trace and the exercise template cache; nothing is written. Despite its name this is the per-lift record read; the phone screen for it is sh-skill-records (2026-09-22).",
       "depends": [
         "in-read-api"
       ],
@@ -3586,7 +3589,9 @@
         "fi-progression-loot-sources",
         "it-random-events-health",
         "it-random-events-ui",
-        "it-roadwarden-native-acceptance"
+        "it-roadwarden-native-acceptance",
+        "sh-skill-records",
+        "it-achievements"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6238,6 +6243,40 @@
         "it-repeat-drops"
       ],
       "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "sh-skill-records",
+      "area": "shell",
+      "title": "Personal records and lifetime counts in each skill",
+      "status": "active",
+      "size": "M",
+      "summary": "Tapping a skill opens its lifts: sessions, best e1RM, lifetime volume, first-logged date and the lifts never tried. Each lift carries lifetime counts of sessions, sets and reps, a count line after each workout in the way OSRS reports a boss kill count, and milestone notices at round numbers (100th session, 10,000th rep). The server adds set and rep totals to the existing per-lift read. Question 2 of the 2026-09-22 collections record.",
+      "session": "claude/skill-records — Design record splitting collection log, personal records, achievements and quests; mockups; then build per-skill records",
+      "depends": [
+        "it-collection-log-server",
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/product/2026-09-22-collections-achievements-and-quests.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "it-achievements",
+      "area": "items",
+      "title": "Achievements",
+      "status": "designed",
+      "size": "M",
+      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, the five strength standards and, once fights are live, fight tasks, each tiered Easy to Elite with points and unlocks. Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
+      "depends": [
+        "it-diaries",
+        "pr-strength-standards",
+        "sh-skill-records"
+      ],
+      "evidence": [
+        "docs/product/2026-09-22-collections-achievements-and-quests.md"
+      ],
       "updated": "2026-09-22"
     }
   ],
