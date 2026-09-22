@@ -5771,6 +5771,21 @@
       "updated": "2026-09-19"
     },
     {
+      "id": "sh-health-award-history",
+      "area": "shell",
+      "title": "Name Apple Health awards in skill history",
+      "status": "active",
+      "size": "S",
+      "summary": "Skill history rows for XP the phone sends in from Apple Health (mindful sessions, recorded Health workouts, mobility) say what they were and carry a matching glyph, instead of the untraced-Hevy wording 'Workout XP', a '?' marker and 'Exercise detail wasn't recorded'. Untraced Hevy workouts get a dumbbell glyph rather than '?'. Found in Ollie's Prayer acceptance on 22 September 2026.",
+      "session": "claude/health-award-history — Classify Health-derived ledger rows and give each a title, detail line and glyph",
+      "depends": [
+        "pr-flex-prayer",
+        "pr-cardio"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
       "id": "pl-device-update-selection",
       "area": "platform",
       "title": "Device-specific updates and Watch provisioning",
