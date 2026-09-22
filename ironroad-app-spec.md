@@ -368,6 +368,10 @@ Body mass is an input to lifting XP through the strength term, to hit points and
 
 ### Diaries
 
+> **Fleshed out 2026-09-22.** `docs/product/2026-09-22-diaries.md` gives the
+> 125 tasks, how each is judged from Hevy and Health, the tier rewards and the
+> Achievements tab inside Quests; the domains and examples below are unchanged.
+
 Grouped by domain rather than region, Easy through Elite:
 
 - **Barbell** — the big lifts, progressive thresholds
