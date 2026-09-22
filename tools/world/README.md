@@ -93,6 +93,26 @@ leg and the boss leg, each at `s_mm = 0`, of all three shipped regions, all
 composed at `weather = overcast`, `light = day`, `node_state.state =
 revealed`.
 
+## The Swift port and the parity sweep
+
+`Sources/IronroadCore/World/` is the app's port of `generate` (with the road
+sampler, `frame`, `noise2` and the canonical serialiser). Three golden regions
+prove it for three inputs; `assets/world/parity/1.0.0/generator-sweep.json`
+proves it for 630: seven level vectors × eighteen parameter profiles × five
+seeds, each recorded as the region's canonical SHA-256, or as the §12 row ids
+the reference refused it on. It also carries the registry values the
+generator reads and `frame(leg, s)` along every golden leg.
+
+```
+python tools/world/parity_sweep.py          # rewrite the sweep
+python tools/world/parity_sweep.py --check  # exit 1 if it is stale
+```
+
+`parity_sweep.py` sits beside the package, not in it, because the manifests
+fingerprint every `ironroad_world` module. `tests/test_parity_sweep.py` fails
+if the sweep is stale; `WorldGeneratorParityTests` in the Swift suite fails if
+the port disagrees with any row.
+
 ## Tests
 
 ```

@@ -25,7 +25,7 @@
     "W-STAGE-01": "pass"
   },
   "contract": "1.0.0",
-  "fingerprint": "634cd3d7b6ed8efeac3e12afb6b53f4a79244edcb6d7e01ff871c275810af6e9",
+  "fingerprint": "2b65a9b2affbfa1797fddc9ce2fe2661c8f789ea15b5303eca7d962cb19a5d61",
   "inputs": [
     {
       "path": "assets/world/specs/regions/quarry_seed_7.spec.json",
@@ -81,7 +81,7 @@
     },
     {
       "path": "tools/world/ironroad_world/generate.py",
-      "sha256": "0f1efa43b3404b72ca4b3e54a68c5c59dc0345e39e012c93c331597a15d0777a"
+      "sha256": "c8881348da8ca2714d4667de22d13505454bd2b440989a7984cb0face84578c2"
     },
     {
       "path": "tools/world/ironroad_world/graph.py",

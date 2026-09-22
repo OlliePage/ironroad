@@ -112,6 +112,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                             SELECT COUNT(*)
                             FROM workout_exercise exercise
                             WHERE exercise.workout_id = award.workout_id
+                              AND exercise.user_id = award.user_id
                         ), 0) AS exercise_count
                     FROM xp_award award
                     LEFT JOIN workout_log history
@@ -127,6 +128,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             let workoutIDs: [String] = rows.map { $0["workout_id"] }
             let attributions = try readWorkoutAttributions(
                 workoutIDs: workoutIDs,
+                for: user,
                 from: db
             )
             let energyXP = try readRecoveryEnergyXPOutcomes(
@@ -203,6 +205,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             let detailsAvailable: Int = row["details_available"]
             let attributions = try readWorkoutAttributions(
                 workoutIDs: [workoutID],
+                for: user,
                 from: db
             )[workoutID] ?? []
             let recoveryEnergyDebit = try readRecoveryEnergyWorkoutDebit(
@@ -232,7 +235,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 )
             }
 
-            let exercises = try readExercises(workoutID: workoutID, from: db)
+            let exercises = try readExercises(workoutID: workoutID, for: user, from: db)
             // A derived award (`SQLiteDerivedAwardStore`) is a `workout_log`
             // row with its earned XP recorded but deliberately no exercise
             // trace — Decision 1 of the derived-awards plan: Move Points
@@ -491,6 +494,7 @@ private struct StoredSetKey: Hashable {
 
 private func readWorkoutAttributions(
     workoutIDs: [String],
+    for user: UserID,
     from db: Database
 ) throws -> [String: [WorkoutXPAttributionPayload]] {
     guard !workoutIDs.isEmpty else { return [:] }
@@ -504,11 +508,12 @@ private func readWorkoutAttributions(
             FROM xp_event event
             LEFT JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = event.workout_id
-            WHERE event.kind = 'earned'
+             AND outcome.user_id = event.user_id
+            WHERE event.kind = 'earned' AND event.user_id = ?
               AND event.workout_id IN (\(placeholders))
             GROUP BY event.workout_id, event.skill
             """,
-        arguments: StatementArguments(workoutIDs)
+        arguments: StatementArguments([user.rawValue] + workoutIDs)
     )
     var totals: [String: [Skill: Double]] = [:]
     for row in rows {
@@ -528,6 +533,7 @@ private func readWorkoutAttributions(
 
 private func readExercises(
     workoutID: String,
+    for user: UserID,
     from db: Database
 ) throws -> [WorkoutExercisePayload] {
     let exerciseRows = try Row.fetchAll(
@@ -535,10 +541,10 @@ private func readExercises(
         sql: """
             SELECT exercise_index, title, template_id
             FROM workout_exercise
-            WHERE workout_id = ?
+            WHERE workout_id = ? AND user_id = ?
             ORDER BY exercise_index ASC
             """,
-        arguments: [workoutID]
+        arguments: [workoutID, user.rawValue]
     )
     let setRows = try Row.fetchAll(
         db,
@@ -547,10 +553,10 @@ private func readExercises(
                    repetitions, distance_metres, duration_seconds, rpe,
                    is_scored, message
             FROM workout_set
-            WHERE workout_id = ?
+            WHERE workout_id = ? AND user_id = ?
             ORDER BY exercise_index ASC, set_index ASC
             """,
-        arguments: [workoutID]
+        arguments: [workoutID, user.rawValue]
     )
     let attributionRows = try Row.fetchAll(
         db,
@@ -560,9 +566,10 @@ private func readExercises(
             FROM workout_set_xp set_xp
             LEFT JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = set_xp.workout_id
-            WHERE set_xp.workout_id = ?
+             AND outcome.user_id = set_xp.user_id
+            WHERE set_xp.workout_id = ? AND set_xp.user_id = ?
             """,
-        arguments: [workoutID]
+        arguments: [workoutID, user.rawValue]
     )
 
     var attributionsBySet: [StoredSetKey: [Skill: Double]] = [:]

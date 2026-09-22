@@ -117,6 +117,39 @@ def test_W_GEN_01_generation_error_carries_region_and_failures():
 
 
 # --------------------------------------------------------------------------
+# W-GEN-02: reseed on refusal (§4.8 step 25, amended 2026-09-22). The input
+# below, found by tools/world/parity_sweep.py, is refused on its first
+# attempt: two forks and the campfire-gap rule leave no event candidate.
+# --------------------------------------------------------------------------
+
+_REFUSED_FIRST_SEED = 0xE6984080BAB12A02
+_REFUSED_FIRST_PARAMS = dataclasses.replace(contract.PARAMS_DEFAULT, region_index=6)
+
+
+def test_W_GEN_02_a_refused_attempt_reseeds_to_a_self_consistent_region():
+    from ironroad_world.generate import _attempt, reseed
+    from ironroad_world.validate import region_to_dict
+
+    with pytest.raises(GenerationError) as excinfo:
+        _attempt(_REFUSED_FIRST_SEED, LEVELS, _REFUSED_FIRST_PARAMS)
+    assert _codes(excinfo.value.failures) == {"W-GRAPH-04"}
+
+    region = generate(_REFUSED_FIRST_SEED, LEVELS, _REFUSED_FIRST_PARAMS)
+    assert int(region.seed, 16) == reseed(_REFUSED_FIRST_SEED, 1)
+    assert region.id == f"region_{region.seed}"
+    again = generate(int(region.seed, 16), LEVELS, _REFUSED_FIRST_PARAMS)
+    assert region_to_dict(again) == region_to_dict(region)
+
+
+def test_W_GEN_02_a_first_attempt_region_is_unchanged():
+    from ironroad_world.generate import _attempt
+    from ironroad_world.validate import region_to_dict
+
+    for seed in range(20):
+        assert region_to_dict(generate(seed, LEVELS)) == region_to_dict(_attempt(seed, LEVELS, contract.PARAMS_DEFAULT))
+
+
+# --------------------------------------------------------------------------
 # W-GRAPH-06: the reveal guard holds for every generated region, including
 # ones that separately fail W-ROAD-04 -- the guard is a graph/cost property,
 # independent of geometry.
