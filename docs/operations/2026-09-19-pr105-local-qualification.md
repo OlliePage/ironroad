@@ -4,6 +4,61 @@ Roadmap node `qa-pr105-qualification`. Covers the decay pause (`pr-pause`) and
 Prayer XP from mindful minutes (`pr-flex-prayer`), both merged to master in
 [PR #105](https://github.com/OlliePage/ironroad/pull/105) on 15 September.
 
+## Outcome — 22 September
+
+The qualification this runbook asked for has happened, mostly on Ollie's
+laptop as a by-product of other work, and both features compile, pass their
+tests and are deployed. The rest of this document is kept as the record of
+what was predicted; read this section for what is true.
+
+**The first compile failure was item 3, the one the second static pass
+demoted.** As merged, `PrayerAwardStore`'s default `readSleepIntervals`
+closure read `HealthKitSleepClient.isRecoveryEnabledInPreferences`, a static on
+a `@MainActor` class, without `await`. Commit `6aba63bb`, a Watch inventory
+change built with Xcode on the laptop, added the `await` on 16 September and
+reached master the same day in PR #107. The static pass on 21 September read
+master after that fix, which is why it found "both reads are awaited" and
+concluded the closure would compile; it was describing the corrected code
+without knowing it had been corrected. No other file from PR #105 has changed
+since the merge, so nothing else failed to build.
+
+**The native iPhone tests have run on merged source containing both
+features.** The Power and workout-rewards qualification on 19 September
+([record](../../design/reviews/2026-09-19-power-forge-feedback/README.md), commit
+`180c015d`, Xcode 27.0, iPhone 17 Pro simulator on iOS 26.5) ran the full
+iOS test target: 87 XCTest and 340 Swift Testing cases, and both simulator
+Release builds passed. The 87 XCTest cases match the count in `AppsTests/iOS`
+at that commit exactly, so the run covered the whole target, including the
+nine `PrayerAwardStoreTests` and four `PhoneDecayPauseStoreTests` (Swift
+Testing). The failures that run reported were all in the weighted-Power
+geometry and stale formula expectations it was built to change, and were
+corrected there; none was in the Prayer or pause stores. This is read from
+the recorded summary, since the `.xcresult` bundles stay on the laptop; a
+per-test listing would need `xcrun xcresulttool` there.
+
+**The shared suite passes on current master.** On 22 September, on the Mac
+mini (Command Line Tools, Apple Swift 6.2.3; no full Xcode), `./scripts/test.sh`
+ran against master `335519bf` plus this document: 2,348 tests in 278 suites
+passed, exit 0, the same totals the laptop recorded on 19 September. The
+suites PR #105 added or extended all passed by name: Prayer credit, Skill
+decay pause, SQLite decay pause store, Decay pause routes and Migration
+ledger, so `v40-decay-pause` still holds its place in the migration list
+(item 4). The log is kept outside the repository at
+`MacOffload/Development/Scratch/ironroad/pr105-qualification-2026-09-22/swift-test.log`
+on the external SSD.
+
+**Both features are deployed.** Fly v11 runs merged revision `553cb806`,
+which contains PR #105; its snapshot-backed upgrade applied `v40-decay-pause`
+([release receipt](2026-09-19-power-forge-release.md)). The iPhone carries
+0.1.0 (1713) from the same revision. The Watch has no code from PR #105.
+
+**What remains is acceptance on the phone,** which only Ollie can do and
+which moves `pr-pause` and `pr-flex-prayer` from `merged` to `live`: a real
+mindful session should appear as a Prayer award, and Settings › Atrophy
+should report the pause allowance for 2026 (28 days, less any taken). Item 7
+below, the mindful-session read permission, is the one prediction that only
+this check can confirm or rule out.
+
 ## Why this exists
 
 The remote session that wrote both features has no Swift toolchain. Every line
