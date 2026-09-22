@@ -3591,7 +3591,8 @@
         "it-random-events-ui",
         "it-roadwarden-native-acceptance",
         "sh-skill-records",
-        "it-achievements"
+        "it-achievements",
+        "ch-exercise-pictures"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6357,6 +6358,24 @@
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "ch-exercise-pictures",
+      "area": "character",
+      "title": "Exercise pictures in the app's style",
+      "status": "active",
+      "size": "M",
+      "summary": "One pixel-art picture per exercise, drawn in the style of the skill icons (tan skin, working muscles in red, dark outline) so records and count lines show the lift itself instead of an item. Generated with the Codex CLI's built-in image tool against the approved bench press picture as the style reference, cleaned to a 64 x 64 grid with a transparent background, prompts kept beside each file, and reviewed by Ollie. First batch covers only exercises already logged on the app (2026-09-22); the rest of the movement table follows once the sample set is approved. GymVisual was priced and rejected: about 150 dollars and it breaks the look.",
+      "session": "claude/skill-records — Generate pixel-art pictures for the exercises Ollie has logged, bench press style as the reference",
+      "depends": [
+        "ch-visual-standard",
+        "sh-skill-records"
+      ],
+      "evidence": [
+        "design/concepts/records/2026-09-22-movement-bench-press.prompt.txt",
+        "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
       "updated": "2026-09-22"
     }
