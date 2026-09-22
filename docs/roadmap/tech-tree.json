@@ -6062,7 +6062,7 @@
       "title": "Flexibility XP",
       "status": "designed",
       "size": "S",
-      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve, at a per-minute rate that has never been set; Core carries a placeholder of 25 a minute that the calibration record calls not a selected product rate. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105. Proposal on the table: 68 a minute, half of Prayer's, on the same 60 full / 30 half / nothing beyond 90 curve.",
+      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve (60 minutes full, 30 at half, nothing beyond 90). Ollie set the rate at 68 base XP a credited minute, half of Prayer's, on 2026-09-22 in the activity-scoring plan (D3): yoga feeds Flexibility, Pilates splits 50/50 with Core, and duration is the measurement, so there is no duration-only discount. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105.",
       "depends": [
         "pr-derived-awards"
       ],
