@@ -118,7 +118,7 @@ keeps the withdrawn 175 figure as a comparison column only.
   (weeks to Endurance/Conditioning 20/50/80/99, decay excluded and stated);
   proposed constants with sources; questions for sign-off. Commit the report
   and a README section with the pinned command.
-- [ ] **T5 — amendment draft** (`docs/product/2026-09-22-activity-scoring-amendment.md`)
+- [x] **T5 — amendment draft** (`docs/product/2026-09-22-activity-scoring-amendment.md`)
   marked *pending Ollie's sign-off*, listing exactly which spec and grill
   passages change once he chooses. Update the parent plan's Phase 1
   checkboxes. Release `pr-activity-calibration` to `branch`.
