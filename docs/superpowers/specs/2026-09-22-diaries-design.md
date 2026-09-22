@@ -198,7 +198,8 @@ host locale.
 - `DiaryNoticePayload { taskID, diary, tier, completedAt, message, tierMessage? }`
 - `DiaryOutingPayload { id, kind, startedAt, endedAt, durationSeconds, distanceMetres?, ascentMetres? }`
 - `DiaryOutingSubmission { outings }`, `DiaryOutingReceipt { recorded, duplicates, conflicts: [String], newlyCompleted: [String] }`
-- `DiaryAcknowledgement { taskIDs }`, `DiaryRewardClaimReceipt { diary, tier, items, claimedAt, duplicate }`
+- `DiaryAcknowledgement { taskIDs }`, `DiaryAcknowledgementReceipt { acknowledged }`,
+  `DiaryRewardClaimReceipt { diary, tier, items, claimedAt, duplicate }`
 
 All coded with `APIJSONCoding`. `DiaryOutingPayload.validate(now:rules:)`
 returns a reason code or nil: lowercase UUID id, known kind, finite
@@ -301,7 +302,7 @@ production SQLite lesson). Value rules live in Swift.
 |---|---|---|---|
 | `GET /diaries` | read | — | 200 payload |
 | `POST /diaries/outings` | app-write | ≤ 16 KiB, exact keys | 200 receipt; 400 `diary_outing_invalid` with `reason` |
-| `POST /diaries/seen` | app-write | ≤ 4 KiB, `{"taskIDs": […]}`, ≤ 200 ids | 204 |
+| `POST /diaries/seen` | app-write | ≤ 4 KiB, `{"taskIDs": […]}`, ≤ 200 ids | 200 `{"acknowledged": n}` |
 | `POST /diaries/:diary/:tier/claim` | app-write | empty or `{}` | 200 receipt; 404 unknown diary or tier; 409 `diary_tier_incomplete` |
 
 A nil store answers 503 `diaries_unavailable` on every route; the
