@@ -177,32 +177,43 @@ to match, and v1–v5 stay unchanged.
   Consequence: a Hevy row and the same row recorded in Health earn the same,
   and a lower heart rate for the same pace never costs XP.
 - *Fixed reference pace, not personal best.* Each distance activity has one
-  published reference pace, a moderately hard pace for a recreational adult.
-  One minute at the reference pace earns what one band-4 heart-rate minute earns
-  under the current version (v4/v5: 5 points × 35 = 175 base XP). Proposed
-  anchors: rowing 2:30 per 500 m, running 6:00 per km; the builder proposes the
-  rest from published norms. Levels still scale through the level multiplier `P`
-  at the receiving skill's level, as decision 39 already does for cardio.
-- *Faster pays in proportion to speed, capped.* Base XP = 175 × (minutes the
-  distance would take at the reference pace) × min(speed ÷ reference speed, 1.5).
-  Beyond 1.5× the reference speed, faster pays the same, never less. More
-  distance at the same pace pays proportionally more. The builder proposes a
-  floor for very slow paces. Worked for 1,000 m on a rower (reference 5:00):
+  published reference pace, a moderately hard pace for a recreational adult:
+  rowing 2:30 per 500 m, running 6:00 per km, walking 5.6 km/h, hiking 5 km/h,
+  swimming 2:00 per 100 m, cycling 25 km/h outdoors or 150 W indoors (accepted
+  at Phase 1 sign-off). Levels still scale through the level multiplier `P` at
+  the receiving skill's level, as decision 39 already does for cardio.
+- *A reference minute is priced by the activity's intensity* (amended at Phase 1
+  sign-off, 22 September 2026, evening). A single rate of 175 base XP for every
+  activity's reference minute was first proposed here; the calibration report
+  showed it made a 5 km brisk walk (9,376) out-earn a 5 km run (5,250), and Ollie
+  withdrew it. Each activity's reference minute now pays what v5 heart-rate
+  scoring pays at that activity's verified Compendium intensity: rowing and
+  swimming 140, running and outdoor cycling 210, indoor cycling 140, walking and
+  hiking 70. Because this is the heart-rate path's own rate of 35 a point, the
+  earlier question of which anchor to use no longer arises.
+- *Faster pays in proportion to speed, capped.* Base XP = the activity's
+  reference-minute rate × (minutes the distance would take at the reference
+  pace) × clamp(speed ÷ reference speed, 0.4, 1.5). Beyond 1.5× the reference
+  speed, faster pays the same, never less. More distance at the same pace pays
+  proportionally more. Worked for 1,000 m on a rower (reference 5:00, 140 a
+  minute):
 
   | Time | Speed factor | Base XP |
   |---|---|---|
-  | 6:00 | 0.83 | 729 |
-  | 5:00 (19 Sept row) | 1.00 | 875 |
-  | 4:00 | 1.25 | 1,094 |
-  | 3:20 or faster | 1.50 (cap) | 1,313 |
+  | 6:00 | 0.83 | 583 |
+  | 5:00 (19 Sept row) | 1.00 | 700 |
+  | 4:00 | 1.25 | 875 |
+  | 3:20 or faster | 1.50 (cap) | 1,050 |
 
 - *Machines.* A generic "Rowing Machine" is scored from the pace it reports; no
-  manufacturer physics is assumed. Where power or work is recorded, the builder
-  proposes a power equivalent calibrated so that the reference pace's typical
-  power gives the same XP.
-- *Parity check.* Decision 39's anchor still holds: ten minutes at the reference
-  pace should be worth about 1.2 working sets of lifting at equal levels. The
-  Phase 1 report shows this comparison at levels 1, 20, 50 and 80.
+  manufacturer physics is assumed. Where power is recorded, it converts to a
+  speed factor by the cube root of power over the reference power (103.7 W for
+  rowing by Concept2's published formula, 150 W for cycling).
+- *Parity check.* Decision 39's balance with lifting holds by construction,
+  because a reference minute pays the heart-rate path's rate. Against the working
+  set computed with the real lifting formula (946.6 base XP), ten reference
+  minutes are worth 1.5 sets rowing or swimming, 2.2 running and 0.7 walking or
+  hiking, at every pair of equal levels.
 
 **D2 — duration-only and partially measured sessions.** Pay a discounted
 estimate. The estimated rate is activity-specific, from the Compendium of
@@ -210,7 +221,9 @@ Physical Activities, converted so that an estimated minute at the activity's
 typical intensity equals what the heart-rate path pays for that intensity, then
 paid at 50 per cent. The receipt says "estimated from duration". Stop-start
 sports (tennis, badminton, golf) count active time where the source reports it,
-otherwise a per-activity share of elapsed time that the builder proposes.
+otherwise their whole elapsed time: a share of elapsed time was proposed here,
+but at Phase 1 sign-off Ollie dropped it because the Compendium intensity already
+averages a match's normal pauses, so the cut would count the rest twice.
 Flexibility work is exempt from the discount, because for yoga and Pilates the
 duration is the measurement. An activity type missing from the registry is not
 scored and the receipt says why.
@@ -271,10 +284,12 @@ supplies the literal wire and schema contract in Phase 3.
 live, as the single previewed correction in Phase 4. No other past Hevy cardio
 entry is re-scored.
 
-Still open for Phase 1's report and Ollie's sign-off: the reference pace for
-each activity, the slow-pace floor, the power equivalent, the Compendium
-conversion, the active-time shares for stop-start sports, and the parity
-comparison. Phase 2 does not enable scoring until that sign-off.
+**Phase 1 sign-off, 22 September 2026.** Ollie signed off the calibration
+report (`qa/calibration/activity-scoring/report.md`) with the amendments above:
+intensity-priced reference minutes, the accepted reference paces, no
+playing-time cut, and the working assumptions it marks (speed floor 0.4,
+maximal MET 10, 5.0 MET for cross-training and mixed classes). Phase 2 may
+build to those constants.
 
 ## Phase 2 — shared evidence and scoring, then both adapters
 
