@@ -6106,7 +6106,7 @@
       "id": "wd-generator-dry-pool",
       "area": "world",
       "title": "Regions the generator refuses",
-      "status": "blocked",
+      "status": "active",
       "size": "S",
       "summary": "The parity sweep found the reference generator refuses about one region in two hundred (3 of 595 ordinary cases): two forks plus the campfire-gap rule leave no candidate node for an event, so W-GRAPH-04 fails and the region cannot start. Needs a contract decision before regions start in the app: a documented reseed on refusal (every accepted region unchanged) or a generator 1.1.0 placement rule. Evidence and example seeds in docs/world/2026-09-22-generator-swift-port.md.",
       "depends": [
@@ -6114,7 +6114,7 @@
       ],
       "evidence": [],
       "updated": "2026-09-22",
-      "blocker": "Ollie: choose reseed-on-refusal or a generator 1.1.0 placement rule"
+      "session": "claude/generator-reseed — Ollie chose retry: reseed a refused region deterministically; contract amendment, Python reference, Swift port, sweep"
     }
   ],
   "branches": [
