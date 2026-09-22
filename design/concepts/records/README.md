@@ -14,6 +14,6 @@ Figures are illustrative, not read from the account. Most items have no art
 yet, so the monster items borrow the equipment-slot icons. These are not
 screenshots of a working screen.
 
-The bench press picture (`2026-09-22-movement-bench-press*.png`) is a first test of
+The exercise pictures (first sample set) are in `exercises/`, starting from a first test of
 generating exercise pictures in the app's own style; its prompt is in the
 matching `.prompt.txt`.
