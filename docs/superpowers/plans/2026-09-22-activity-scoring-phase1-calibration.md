@@ -14,21 +14,16 @@ file under `Sources/IronroadCore`, `Sources/IronroadServer`,
 `Sources/IronroadPersistence`, `Sources/HevyKit` or `Apps/` changes, and
 `ScoringVersion.current` stays v5.
 
-## The one open anchor (must be shown, not chosen)
+## The anchor question (resolved at sign-off)
 
-The parent plan records two anchors that disagree, and the report must set
-them side by side for Ollie:
-
-- **Anchor A — hard minute.** One minute at an activity's reference pace pays
-  one band-4 heart-rate minute under v5: 5 points × 35 = 175 base XP. The
-  19 September row (1,000 m in 5:00 at a 5:00 reference) earns 875.
-- **Anchor B — decision 39 parity.** Ten minutes at reference pace are worth
-  about 1.2 working sets at equal levels, the parity decision 39 set on
-  15 September. The report computes the working set from the real
-  `LiftingXP` under v5 (five reps at 85 per cent of a 100 kg bench by an 80 kg
-  lifter, decision 39's definition) and derives the per-minute rate from it.
-
-Every candidate figure in the report is shown under both anchors.
+The work started with two disagreeing single-rate anchors: 175 base XP per
+reference minute (a v5 band-4 minute), or decision 39's parity of ten minutes
+to 1.2 working sets. The first report showed that any single rate lets a 5 km
+brisk walk out-earn a 5 km run. On 22 September Ollie chose to price each
+activity's reference minute by its verified Compendium intensity on the v5
+heart-rate bands, which is the heart-rate path's own rate and so holds
+decision 39's balance by construction. Both anchors were withdrawn; the report
+keeps the withdrawn 175 figure as a comparison column only.
 
 ## Architecture
 
@@ -59,15 +54,18 @@ Every candidate figure in the report is shown under both anchors.
    by performance only; heart rate is used only when the registry says the
    activity has no performance measure or the record lacks distance and power.
    Never both, never `max`.
-2. **Speed factor.** Base XP = rate × (minutes the distance takes at reference
-   pace) × clamp(speed ÷ reference speed, floor, 1.5). Floor is a researched
-   proposal. Faster beyond 1.5× pays the same, never less.
+2. **Speed factor.** Base XP = the activity's reference-minute rate × (minutes
+   the distance takes at reference pace) × clamp(speed ÷ reference speed, 0.4,
+   1.5). The rate is the v5 heart-rate points at the activity's Compendium
+   intensity × 35 (amended at sign-off). Faster beyond 1.5× pays the same,
+   never less.
 3. **Power.** Where power/work is recorded, convert to the equivalent pace by
    the researched reference power at reference pace for that activity.
 4. **Duration estimate.** Compendium MET → percent of heart-rate reserve via
    the researched MET-reserve relationship → v5 band → v5 points × 35, then
-   × 0.5. Stop-start sports use reported active time, else a researched share
-   of elapsed time. Label "estimated from duration".
+   × 0.5. Stop-start sports use reported active time, else their whole elapsed
+   time (no playing-time share, amended at sign-off). Label "estimated from
+   duration".
 5. **Skill split.** Continuous efforts of 10 active minutes or less, and
    interval/HIIT/stop-start types, go to Conditioning; longer continuous
    efforts go to Endurance; walks and hikes always go to Endurance. Decision
@@ -88,18 +86,18 @@ Every candidate figure in the report is shown under both anchors.
 
 ## Tasks
 
-- [ ] **T1 — research note** (`qa/calibration/activity-scoring/sources.md`).
+- [x] **T1 — research note** (`qa/calibration/activity-scoring/sources.md`).
   Primary sources, cited, for: reference paces (rowing, running, walking,
   hiking, swimming, cycling), slow-pace floors, reference power at reference
   pace (rowing, cycling), 2024 Compendium MET codes for every registry
   activity, active-time shares for tennis, badminton and golf, and the
   MET-to-heart-rate-reserve relationship with its assumed maximal MET.
   Separate physical estimates from gameplay proposals. No code.
-- [ ] **T2 — fixture and current-behaviour proof.** Sanitised
+- [x] **T2 — fixture and current-behaviour proof.** Sanitised
   `rowing-hevy-1000m-300s.json` (no personal title, live IDs or credentials)
   plus a HevyKit test proving the real `WorkoutAdapter.adapt` skips it with
   `IngestCopy.timedOrMeasuredNotScored`. Commit.
-- [ ] **T3 — candidate scorer and invariant tests.** `ActivityCandidate`
+- [x] **T3 — candidate scorer and invariant tests.** `ActivityCandidate`
   with constants from T1, and Swift Testing suite
   `Tests/IronroadCalibrationTests/ActivityCandidateTests.swift` covering
   `sameDistanceFasterNeverLosesXP`, `moreDistanceAtSamePaceEarnsMore`,
@@ -110,7 +108,7 @@ Every candidate figure in the report is shown under both anchors.
   `durationOnlyHasAnExplicitPolicy`, speed-cap plateau, slow floor, skill
   split boundaries (10:00 vs 10:01), walks always Endurance, flexibility curve,
   and the 19 September row under both anchors. Commit.
-- [ ] **T4 — report generator, executable and golden test.** Report sections:
+- [x] **T4 — report generator, executable and golden test.** Report sections:
   the two anchors for the 19 September row; every family fixture (5 km run at
   two paces, 1 km swim at two paces, level and uphill walk/hike, power-recorded
   ride, 1,000 m row at 4:00/5:00/6:00, 2,000 m in 10:00, tennis, badminton,
