@@ -1383,7 +1383,8 @@
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
-        "ch-garments"
+        "ch-garments",
+        "it-self-serve-catalogue"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
@@ -6203,6 +6204,20 @@
       "depends": [
         "it-barbell",
         "it-drop-table"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "it-self-serve-catalogue",
+      "area": "items",
+      "title": "Self-serve item catalogue",
+      "status": "open",
+      "size": "L",
+      "summary": "Ollie, 2026-09-22: add items without spending tokens. Every item (name, slot, two-handed, stats, XP bonus, drop odds, sell price) becomes a row in a repository SQLite file he edits in DataGrip; art is a PNG dropped in a folder named by item id; a validator refuses bad odds, missing art, duplicate ids and unknown effect kinds; one publish command sends the list and art to the server and the phone downloads them, so no app rebuild. New effect kinds still need code once. Not the live database edited by hand: a tracked file keeps history and review. Builds on it-repeat-drops (odds as table rows) and serves it-equipment-ladder's sixty to seventy items.",
+      "depends": [
+        "it-catalogue",
+        "it-repeat-drops"
       ],
       "evidence": [],
       "updated": "2026-09-22"
