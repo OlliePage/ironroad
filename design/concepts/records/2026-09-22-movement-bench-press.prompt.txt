@@ -1,0 +1,6 @@
+Use your image generation tool to create ONE image, then save it in the current directory as bench-press.png (copy the generated file there). Do nothing else.
+
+Image: a game icon of a person performing a barbell bench press, seen from the side: lying on a flat bench, feet on the floor, arms extended pressing a loaded barbell above the chest. Match the attached reference icons exactly in style: chunky retro pixel art with visible square pixels, warm tan skin, a dark brown 1-2 pixel outline, simple shading in three or four tones, and the working muscles (chest, front shoulders and triceps) highlighted in saturated red, as in the references. Dark grey shorts, iron-grey barbell and plates, simple dark bench. Centred, filling most of a square canvas, plain transparent or flat dark background, no text, no border, no floor shadow beyond one pixel row.
+
+References attached: Apps/Shared/SkillIcons.xcassets SkillChest.png and SkillBiceps.png.
+Tool: Codex CLI 0.154.0 built-in image_gen, signed in with ChatGPT, 2026-09-22. Post-processing: black background removed by flood fill, cropped, box-downsampled to 64x64 with hard alpha.
