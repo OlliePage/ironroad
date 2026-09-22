@@ -4674,7 +4674,7 @@
       "id": "pl-workout-history-scoping",
       "area": "platform",
       "title": "Scope workout history for real accounts",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Workout history and skill-ledger reads now scope trace rows, metadata and Energy joins by account; skill totals also scope earned and muscle-memory Energy effects. PR #104 passes 2,283 tests on macOS and pinned Linux. Global workout IDs remain unchanged; authentication and deployment are separate.",
       "depends": [
@@ -4685,9 +4685,8 @@
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "https://github.com/OlliePage/ironroad/pull/104"
       ],
-      "updated": "2026-09-15",
-      "releaseRequired": true,
-      "branch": "Codex/workout-history-scoping"
+      "updated": "2026-09-22",
+      "releaseRequired": true
     },
     {
       "id": "qa-two-user-isolation",

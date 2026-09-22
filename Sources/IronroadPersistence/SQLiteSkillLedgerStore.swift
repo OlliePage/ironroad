@@ -165,8 +165,10 @@ private func readAwards(
             FROM xp_event event
             LEFT JOIN workout_log history
                 ON history.workout_id = event.workout_id
+               AND history.user_id = event.user_id
             LEFT JOIN recovery_energy_xp_outcome outcome
                 ON outcome.workout_id = event.workout_id
+               AND outcome.user_id = event.user_id
             WHERE event.user_id = ? AND event.skill = ? AND event.xp > 0
               AND (
                   event.kind != 'earned'
@@ -210,8 +212,10 @@ private func readExerciseContributions(
             JOIN workout_exercise exercise
               ON exercise.workout_id = set_xp.workout_id
              AND exercise.exercise_index = set_xp.exercise_index
+             AND exercise.user_id = set_xp.user_id
             LEFT JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = set_xp.workout_id
+             AND outcome.user_id = set_xp.user_id
             WHERE set_xp.user_id = ? AND set_xp.skill = ?
               AND set_xp.workout_id IN (\(placeholders))
             GROUP BY set_xp.workout_id, exercise.exercise_index, exercise.title
