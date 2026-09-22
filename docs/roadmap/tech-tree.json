@@ -1478,7 +1478,7 @@
       "id": "wd-generator-swift",
       "area": "world",
       "title": "Generator in Swift",
-      "status": "open",
+      "status": "active",
       "size": "L",
       "summary": "Port the reference generator into IronroadCore against the golden regions so the app and server agree byte for byte, as the avatar's key port already does.",
       "depends": [
@@ -1487,7 +1487,8 @@
       "evidence": [
         "docs/world/world-contract.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-22",
+      "session": "claude/generator-swift — Porting the Python reference world generator into IronroadCore (Swift), proven byte-for-byte against the three committed golden regions"
     },
     {
       "id": "wd-journey-view",
