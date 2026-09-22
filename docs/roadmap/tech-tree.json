@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-21",
+    "asOf": "2026-09-22",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -941,7 +941,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -949,12 +949,13 @@
         "nt-outcomes"
       ],
       "evidence": [
-        "ironroad-app-spec.md#notifications",
-        "docs/roadmap/2026-09-09-active-work-audit.md"
+        "docs/operations/2026-09-16-weekly-decay-digest.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md",
+        "ironroad-app-spec.md#notifications"
       ],
-      "updated": "2026-09-21",
+      "updated": "2026-09-22",
       "branch": "Codex/weekly-decay-digest",
-      "session": "Codex/weekly-decay-digest — Weekly digests and fresh live skill risk markers implemented in PR 114; integrated master, 2393 portable tests and Watch test build pass; iOS, native execution and Linux qualification pending"
+      "pauseReason": "PR 114: live markers and weekly digest implemented; 2393 tests pass on macOS and pinned Linux, Watch test build passes. Await iOS compilation, native execution and release migration rehearsal; keep feature off."
     },
     {
       "id": "nt-rollback",
@@ -6021,7 +6022,7 @@
       "id": "pr-decay-account-isolation",
       "area": "progression",
       "title": "Account-scoped legacy XP decay",
-      "status": "branch",
+      "status": "paused",
       "size": "S",
       "summary": "Prevent another account’s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
       "depends": [
@@ -6030,8 +6031,9 @@
       "evidence": [
         "docs/operations/2026-09-16-decay-account-isolation.md"
       ],
-      "updated": "2026-09-16",
-      "branch": "Codex/decay-account-isolation"
+      "updated": "2026-09-22",
+      "branch": "Codex/decay-account-isolation",
+      "pauseReason": "PR 106: pinned Linux 2349 tests and exact-parent Watch compile pass; iOS 26.5 platform missing, so iOS pre-merge gate remains. Resume when available; source and evidence preserved."
     },
     {
       "id": "qa-pr49-record-preservation",
