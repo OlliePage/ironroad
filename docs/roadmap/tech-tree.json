@@ -6021,7 +6021,7 @@
       "id": "pr-decay-account-isolation",
       "area": "progression",
       "title": "Account-scoped legacy XP decay",
-      "status": "active",
+      "status": "paused",
       "size": "S",
       "summary": "Prevent another account’s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
       "depends": [
@@ -6032,7 +6032,7 @@
       ],
       "updated": "2026-09-22",
       "branch": "Codex/decay-account-isolation",
-      "session": "Codex/decay-account-isolation — Running pinned Linux qualification and final independent review for PR 106"
+      "pauseReason": "PR 106: pinned Linux 2349 tests and exact-parent Watch compile pass; iOS 26.5 platform missing, so iOS pre-merge gate remains. Resume when available; source and evidence preserved."
     },
     {
       "id": "qa-pr49-record-preservation",
