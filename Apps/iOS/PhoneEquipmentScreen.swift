@@ -27,6 +27,15 @@ struct PhoneEquipmentScreen: View {
                                 slot: slot,
                                 item: slot == .weapon
                                     ? viewModel.equippedWeapon
+                                    : nil,
+                                blockedByWeaponName: slot == .shield
+                                    ? PhoneShieldSlotBlock.blockingWeaponName(
+                                        equippedWeapon: viewModel.equippedWeapon
+                                      )
+                                    : nil,
+                                isUpdating: viewModel.isUpdating,
+                                onUnequip: slot == .weapon
+                                    ? { Task { await viewModel.setWeaponEquipped(false) } }
                                     : nil
                             )
                                 .frame(width: slotSide, height: slotSide)
@@ -44,22 +53,6 @@ struct PhoneEquipmentScreen: View {
                     )
                         .padding(.horizontal, 18)
                         .padding(.top, 18)
-
-                    if let weapon = viewModel.weapon {
-                        PhoneEquipmentItemPanel(
-                            item: weapon,
-                            isUpdating: viewModel.isUpdating,
-                            toggle: {
-                                Task {
-                                    await viewModel.setWeaponEquipped(
-                                        !weapon.isEquipped
-                                    )
-                                }
-                            }
-                        )
-                        .padding(.horizontal, 18)
-                        .padding(.top, 14)
-                    }
 
                     if let errorMessage = viewModel.errorMessage {
                         Text(errorMessage)
@@ -99,15 +92,16 @@ struct PhoneEquipmentScreen: View {
     }
 }
 
+/// Pure examine content for the bag's equipment item: name, rarity, XP bonus
+/// and lore, with no equip/unequip button. Reached from the bag context
+/// menu's "Examine" row and from the "More items" overflow list.
 struct PhoneInventoryItemDetail: View {
     @ObservedObject var viewModel: PhoneEquipmentViewModel
     var body: some View {
         ScrollView {
             if let weapon = viewModel.weapon {
-                PhoneEquipmentItemPanel(item: weapon, isUpdating: viewModel.isUpdating) {
-                    Task { await viewModel.setWeaponEquipped(!weapon.isEquipped) }
-                }
-                .padding(8)
+                PhoneEquipmentItemPanel(item: weapon, isUpdating: viewModel.isUpdating)
+                    .padding(8)
             }
             if let error = viewModel.errorMessage {
                 Text(error).foregroundStyle(IronroadStyle.decayText).padding(8)
@@ -472,6 +466,11 @@ private struct PhoneCompactAvatarStage: View {
 private struct PhoneWornSlotCard: View {
     let slot: PhoneWornSlot
     let item: OwnedEquipmentItemPayload?
+    var blockedByWeaponName: String? = nil
+    var isUpdating: Bool = false
+    var onUnequip: (() -> Void)? = nil
+
+    private var isBlocked: Bool { blockedByWeaponName != nil }
 
     var body: some View {
         Group {
@@ -489,8 +488,8 @@ private struct PhoneWornSlotCard: View {
                     .scaledToFit()
                     .saturation(0)
                     .contrast(1.04)
-                    .brightness(-0.05)
-                    .opacity(0.56)
+                    .brightness(isBlocked ? -0.22 : -0.05)
+                    .opacity(isBlocked ? 0.32 : 0.56)
                     .padding(10)
                     .shadow(
                         color: EquipmentSurfacePalette.slotGlyphShadow,
@@ -508,12 +507,50 @@ private struct PhoneWornSlotCard: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .equipmentSlotSurface(seed: slot.seed)
+        .overlay {
+            if isBlocked {
+                ZStack {
+                    Rectangle().fill(Color.black.opacity(0.22))
+                    GeometryReader { proxy in
+                        Path { path in
+                            path.move(to: CGPoint(x: proxy.size.width * 0.16, y: proxy.size.height * 0.16))
+                            path.addLine(to: CGPoint(x: proxy.size.width * 0.84, y: proxy.size.height * 0.84))
+                        }
+                        .stroke(Color.black.opacity(0.6), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    }
+                    .padding(8)
+                }
+                .allowsHitTesting(false)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard item != nil, !isUpdating, let onUnequip else { return }
+            onUnequip()
+        }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            item.map { "\(slot.fullName) slot, \($0.item.name) equipped" }
-                ?? "\(slot.fullName) slot, empty"
-        )
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(item != nil ? .isButton : [])
+        .accessibilityHint(item != nil ? "Unequips it and returns it to your bag" : "")
         .accessibilityIdentifier("phone.equipment.slot.\(slot.rawValue)")
+    }
+
+    private var accessibilityLabel: String {
+        if let item { return "\(slot.fullName) slot, \(item.item.name) equipped" }
+        if let blockedByWeaponName { return "Shield slot, blocked by two-handed \(blockedByWeaponName)" }
+        return "\(slot.fullName) slot, empty"
+    }
+}
+
+/// Whether a two-handed weapon blocks the shield slot, and its name for the
+/// accessibility label. Kept as a pure function so this is unit-testable
+/// without constructing `PhoneWornSlotCard` or a view hierarchy.
+enum PhoneShieldSlotBlock {
+    static func blockingWeaponName(equippedWeapon: OwnedEquipmentItemPayload?) -> String? {
+        guard let equippedWeapon,
+              ItemCatalog.isTwoHanded(ItemID(rawValue: equippedWeapon.item.id.rawValue))
+        else { return nil }
+        return equippedWeapon.item.name
     }
 }
 
@@ -690,7 +727,10 @@ private struct PhoneEquipmentCarvedRule: View {
 private struct PhoneEquipmentItemPanel: View {
     let item: OwnedEquipmentItemPayload
     let isUpdating: Bool
-    let toggle: () -> Void
+    /// `nil` renders the card as pure examine content: name, rarity, XP
+    /// bonus and lore, with no action button. Equipping and unequipping now
+    /// happen from the bag context menu and the worn slot itself.
+    var toggle: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -724,39 +764,41 @@ private struct PhoneEquipmentItemPanel: View {
                     .foregroundStyle(IronroadStyle.muted)
                     .lineLimit(2)
 
-                Button(action: toggle) {
-                    Text(
-                        isUpdating
-                            ? "UPDATING…"
-                            : item.isEquipped ? "UNEQUIP" : "PICK UP & EQUIP"
-                    )
-                    .font(IronroadStyle.gameFont(size: 12))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .frame(maxWidth: .infinity, minHeight: 30)
-                    .background(
-                        item.isEquipped
-                            ? IronroadStyle.inset
-                            : IronroadStyle.selectedTile
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 2)
-                            .stroke(IronroadStyle.phoneBronze, lineWidth: 1)
+                if let toggle {
+                    Button(action: toggle) {
+                        Text(
+                            isUpdating
+                                ? "UPDATING…"
+                                : item.isEquipped ? "UNEQUIP" : "EQUIP"
+                        )
+                        .font(IronroadStyle.gameFont(size: 12))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .background(
+                            item.isEquipped
+                                ? IronroadStyle.inset
+                                : IronroadStyle.selectedTile
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 2)
+                                .stroke(IronroadStyle.phoneBronze, lineWidth: 1)
+                        }
                     }
+                    .buttonStyle(.plain)
+                    .disabled(isUpdating)
+                    .accessibilityLabel(
+                        item.isEquipped
+                            ? "Unequip \(item.item.name)"
+                            : "Equip \(item.item.name)"
+                    )
+                    .accessibilityValue(isUpdating ? "Updating" : "")
+                    .accessibilityHint(
+                        item.isEquipped
+                            ? "Removes the Chest XP bonus"
+                            : "Adds five percent Chest XP on barbell exercises"
+                    )
+                    .accessibilityIdentifier("phone.equipment.weapon.toggle")
                 }
-                .buttonStyle(.plain)
-                .disabled(isUpdating)
-                .accessibilityLabel(
-                    item.isEquipped
-                        ? "Unequip \(item.item.name)"
-                        : "Equip \(item.item.name)"
-                )
-                .accessibilityValue(isUpdating ? "Updating" : "")
-                .accessibilityHint(
-                    item.isEquipped
-                        ? "Removes the Chest XP bonus"
-                        : "Adds five percent Chest XP on barbell exercises"
-                )
-                .accessibilityIdentifier("phone.equipment.weapon.toggle")
             }
         }
         .padding(10)

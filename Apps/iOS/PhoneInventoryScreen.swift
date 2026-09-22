@@ -19,6 +19,7 @@ struct PhoneInventoryScreen: View {
     @State private var targetedSlot: Int?
     @State private var showingItem = false
     @State private var accessibleMoveID: String?
+    @State private var menuIndex: Int?
 
     private var balance: Int64 { skills.kinetics?.balance ?? 0 }
     private var items: [OwnedEquipmentItemPayload] { viewModel.inventoryReady ? viewModel.state.items.filter { !$0.isEquipped } : [] }
@@ -26,6 +27,11 @@ struct PhoneInventoryScreen: View {
         (balance > 0 ? [InventoryArrangement.currencyID] : []) + items.map { $0.id.rawValue } + bagItems.map { "bag:\($0.itemID.rawValue)" }
     }
     private var scope: String { "\(ReadRequestIdentity.current(settings).scope):\(settings.configurationVersion)" }
+
+    private func equipmentItem(at index: Int) -> OwnedEquipmentItemPayload? {
+        guard let id = arrangement.slots[index] else { return nil }
+        return items.first { $0.id.rawValue == id }
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -47,6 +53,29 @@ struct PhoneInventoryScreen: View {
                             .position(x: drag.location.x + drag.offset.width, y: drag.location.y + drag.offset.height)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    if let menuIndex, let menuItem = equipmentItem(at: menuIndex), let frame = slotFrames[menuIndex] {
+                        let menuSize = CGSize(width: 190, height: 142)
+                        let gridHeight = rowHeight * 7 + 6 * 6
+                        let anchor = menuAnchor(for: frame, containerSize: CGSize(width: proxy.size.width, height: gridHeight), menuSize: menuSize)
+                        ZStack(alignment: .topLeading) {
+                            Color.black.opacity(0.001)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .contentShape(Rectangle())
+                                .onTapGesture { self.menuIndex = nil }
+                                .accessibilityHidden(true)
+                            BagItemContextMenuView(
+                                item: menuItem,
+                                isUpdating: viewModel.isUpdating,
+                                onEquip: { equipFromMenu(index: menuIndex) },
+                                onExamine: { examineFromMenu(index: menuIndex) },
+                                onCancel: { self.menuIndex = nil }
+                            )
+                            .frame(width: menuSize.width)
+                            .position(anchor)
+                        }
                     }
                 }
                 .accessibilityIdentifier("phone.inventory.grid")
@@ -111,12 +140,13 @@ struct PhoneInventoryScreen: View {
         .onChange(of: viewModel.isLoading) { _, loading in if !loading { reconcile() } }
         .onChange(of: viewModel.isUpdating) { _, updating in if !updating { reconcile() } }
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
-        .onChange(of: isActive) { _, active in if !active { cancelDrag(); accessibleMoveID = nil } }
+        .onChange(of: isActive) { _, active in if !active { cancelDrag(); accessibleMoveID = nil; menuIndex = nil } }
         .onChange(of: settings.configurationVersion) { _, _ in
             showingItem = false
             selectedBagItem = nil
             showsOverflow = false
             accessibleMoveID = nil
+            menuIndex = nil
             cancelDrag()
             reconcile()
         }
@@ -140,7 +170,7 @@ struct PhoneInventoryScreen: View {
     @ViewBuilder
     private func slot(index: Int, height: CGFloat) -> some View {
         let id = arrangement.slots[index]
-        let item = items.first { $0.id.rawValue == id }
+        let item = equipmentItem(at: index)
         let bagItem = bagItems.first { "bag:\($0.itemID.rawValue)" == id }
         let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
             : item?.item.name ?? bagItem.map { "\(ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue), \($0.quantity)" } ?? "Empty"
@@ -163,7 +193,7 @@ struct PhoneInventoryScreen: View {
         .onTapGesture {
             if let moving = accessibleMoveID { move(moving, to: index); accessibleMoveID = nil }
             else if let bagItem { selectedBagItem = .init(stack: bagItem) }
-            else if item != nil { showingItem = true }
+            else if item != nil { menuIndex = index }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Slot \(index + 1), \(label)")
@@ -173,7 +203,7 @@ struct PhoneInventoryScreen: View {
             if let moving = accessibleMoveID { move(moving, to: index); accessibleMoveID = nil }
         }
         if let id {
-            cell.highPriorityGesture(
+            let draggable = cell.highPriorityGesture(
                 DragGesture(minimumDistance: 4, coordinateSpace: .named("phone.inventory.grid"))
                     .updating($fingerIsDown) { _, down, _ in down = true }
                     .onChanged { value in
@@ -195,7 +225,38 @@ struct PhoneInventoryScreen: View {
             )
             .accessibilityAction(named: "Pick up to move") { accessibleMoveID = id }
             .accessibilityAction(named: "Cancel move") { accessibleMoveID = nil }
+            if item != nil {
+                draggable
+                    .accessibilityAction(named: "Equip") { equipFromMenu(index: index) }
+                    .accessibilityAction(named: "Examine") { examineFromMenu(index: index) }
+            } else {
+                draggable
+            }
         } else { cell }
+    }
+
+    private func equipFromMenu(index: Int) {
+        guard equipmentItem(at: index) != nil, !viewModel.isUpdating else { return }
+        menuIndex = nil
+        Task { await viewModel.setWeaponEquipped(true) }
+    }
+
+    private func examineFromMenu(index: Int) {
+        guard equipmentItem(at: index) != nil else { return }
+        menuIndex = nil
+        showingItem = true
+    }
+
+    private func menuAnchor(for frame: CGRect, containerSize: CGSize, menuSize: CGSize) -> CGPoint {
+        let halfWidth = menuSize.width / 2
+        let halfHeight = menuSize.height / 2
+        var x = frame.maxX + 8 + halfWidth
+        if x + halfWidth > containerSize.width {
+            x = frame.minX - 8 - halfWidth
+        }
+        x = min(max(x, halfWidth), max(halfWidth, containerSize.width - halfWidth))
+        let y = min(max(frame.minY + halfHeight, halfHeight), max(halfHeight, containerSize.height - halfHeight))
+        return CGPoint(x: x, y: y)
     }
 
     private func slot(at point: CGPoint) -> Int? {
@@ -246,5 +307,98 @@ private struct InventorySlotFrames: PreferenceKey {
     static let defaultValue: [Int: CGRect] = [:]
     static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
         value.merge(nextValue(), uniquingKeysWith: { _, next in next })
+    }
+}
+
+/// RuneScape-style right-click menu rows for a bag equipment item: the verb
+/// first, the item name second. Kept pure and separate from the view so the
+/// row order, wording and identifiers are unit-testable without SwiftUI.
+enum PhoneBagItemMenu {
+    struct Row: Identifiable {
+        let id: Action
+        let verb: String
+        let itemName: String?
+        let action: Action
+        let isEnabled: Bool
+        let accessibilityLabel: String
+        let accessibilityIdentifier: String
+    }
+
+    enum Action: Hashable {
+        case equip
+        case examine
+        case cancel
+    }
+
+    static func rows(itemName: String, isUpdating: Bool) -> [Row] {
+        [
+            Row(id: .equip, verb: "Equip", itemName: itemName, action: .equip, isEnabled: !isUpdating,
+                accessibilityLabel: "Equip \(itemName)",
+                accessibilityIdentifier: "phone.inventory.menu.equip"),
+            Row(id: .examine, verb: "Examine", itemName: itemName, action: .examine, isEnabled: true,
+                accessibilityLabel: "Examine \(itemName)",
+                accessibilityIdentifier: "phone.inventory.menu.examine"),
+            Row(id: .cancel, verb: "Cancel", itemName: nil, action: .cancel, isEnabled: true,
+                accessibilityLabel: "Cancel",
+                accessibilityIdentifier: "phone.inventory.menu.cancel")
+        ]
+    }
+}
+
+/// The stone-framed popup itself: renders `PhoneBagItemMenu.rows` next to the
+/// tapped slot. Tap-outside dismissal is handled by the transparent catcher
+/// in `PhoneInventoryScreen`, not by this view.
+private struct BagItemContextMenuView: View {
+    let item: OwnedEquipmentItemPayload
+    let isUpdating: Bool
+    let onEquip: () -> Void
+    let onExamine: () -> Void
+    let onCancel: () -> Void
+
+    private var rows: [PhoneBagItemMenu.Row] {
+        PhoneBagItemMenu.rows(itemName: item.item.name, isUpdating: isUpdating)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                if index > 0 {
+                    Rectangle().fill(IronroadStyle.phoneBevelDark).frame(height: 1).padding(.horizontal, 6)
+                }
+                menuRow(row)
+            }
+        }
+        .padding(.vertical, 4)
+        .stoneSurface(IronroadStyle.phoneWell, border: IronroadStyle.phoneBronze, cornerRadius: 5, seed: 5_180, shadow: true)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func handler(for action: PhoneBagItemMenu.Action) -> () -> Void {
+        switch action {
+        case .equip: onEquip
+        case .examine: onExamine
+        case .cancel: onCancel
+        }
+    }
+
+    private func menuRow(_ row: PhoneBagItemMenu.Row) -> some View {
+        Button(action: handler(for: row.action)) {
+            HStack(spacing: 4) {
+                Text(row.verb).foregroundStyle(IronroadStyle.cream)
+                if let itemName = row.itemName {
+                    Text(itemName).foregroundStyle(IronroadStyle.figure)
+                }
+                Spacer(minLength: 0)
+            }
+            .font(IronroadStyle.gameFont(size: 13))
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!row.isEnabled)
+        .opacity(row.isEnabled ? 1 : 0.45)
+        .accessibilityLabel(row.accessibilityLabel)
+        .accessibilityIdentifier(row.accessibilityIdentifier)
     }
 }
