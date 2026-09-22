@@ -1,0 +1,189 @@
+import Foundation
+import Testing
+@testable import IronroadCore
+
+@Suite("Activity scoring under v6")
+struct ActivityScoringTests {
+
+    private func score(_ evidence: ActivityEvidence) throws -> ActivityScore {
+        try ActivityScoring.score(evidence, version: .v6)
+    }
+
+    private func row(metres: Double, seconds: Double, source: ActivitySource = .hevy) -> ActivityEvidence {
+        ActivityEvidence(activity: .rowing, source: source, activeSeconds: seconds, distanceMetres: metres)
+    }
+
+    // MARK: The 19 September row
+
+    /// 1,000 m in 5:00 is exactly the 2:30/500 m reference: 5 reference
+    /// minutes × 140 (rowing's MET 7.5 → 72.2 % reserve → band 3 → 4 points
+    /// × 35). Conditioning takes it all (300 s ≤ 600 s); back, hamstrings
+    /// and core take 0.33 each.
+    @Test func nineteenSeptemberRow() throws {
+        let result = try score(row(metres: 1000, seconds: 300))
+        #expect(result.method == .performanceDistance)
+        #expect(abs(result.baseXP - 700) < 1e-9)
+        #expect(abs((result.skillShares[.conditioning] ?? 0) - 700) < 1e-9)
+        for muscle in [Skill.back, .hamstrings, .core] {
+            #expect(abs((result.skillShares[muscle] ?? 0) - 231) < 1e-9)
+        }
+        #expect(result.explanation == .scoredFromDistance)
+        #expect(result.speedFactor == 1)
+    }
+
+    // MARK: Invariants from the plan
+
+    @Test func sameDistanceFasterNeverLosesXP() throws {
+        let times: [Double] = [360, 300, 240, 200, 150]
+        let xp = try times.map { try score(row(metres: 1000, seconds: $0)).baseXP }
+        for (slower, faster) in zip(xp, xp.dropFirst()) {
+            #expect(faster >= slower)
+        }
+        // 200 s and 150 s are both past 1.5× the reference speed.
+        #expect(abs(xp[3] - xp[4]) < 1e-9)
+        #expect(abs(xp[4] - 1050) < 1e-9)
+    }
+
+    @Test func moreDistanceAtSamePaceEarnsMore() throws {
+        let short = try score(row(metres: 1000, seconds: 300)).baseXP
+        let long = try score(row(metres: 2000, seconds: 600)).baseXP
+        #expect(abs(long - 2 * short) < 1e-9)
+    }
+
+    @Test func performanceCreditSurvivesLowerHeartRate() throws {
+        let reference = CardioXP.HeartRateReference(maximumHeartRate: 190, restingHeartRate: 60)
+        func withHeartRate(_ bpm: Double?) -> ActivityEvidence {
+            ActivityEvidence(
+                activity: .rowing, source: .health, activeSeconds: 300, distanceMetres: 1000,
+                heartRateSegments: bpm.map { [CardioXP.HeartRateSegment(beatsPerMinute: $0, duration: 300)] },
+                heartRateReference: bpm == nil ? nil : reference
+            )
+        }
+        let high = try score(withHeartRate(175))
+        let low = try score(withHeartRate(110))
+        let none = try score(withHeartRate(nil))
+        #expect(high == low)
+        #expect(low == none)
+        #expect(none.method == .performanceDistance)
+    }
+
+    @Test func equalEvidenceAcrossSourcesScoresEqually() throws {
+        #expect(try score(row(metres: 1000, seconds: 300, source: .hevy)) == score(row(metres: 1000, seconds: 300, source: .health)))
+    }
+
+    @Test func embeddedCardioUsesItsOwnEvidence() throws {
+        let alone = row(metres: 1000, seconds: 300)
+        var inside = alone
+        inside.elapsedSeconds = 90 * 60
+        #expect(try score(alone) == score(inside))
+    }
+
+    @Test func walkingEarnsLessThanRunningOverTheSameDistance() throws {
+        let walk = try score(ActivityEvidence(activity: .walking, source: .health, activeSeconds: 5000 / (5.6 / 3.6), distanceMetres: 5000))
+        let run = try score(ActivityEvidence(activity: .running, source: .health, activeSeconds: 1800, distanceMetres: 5000))
+        #expect(walk.baseXP < run.baseXP)
+        #expect(abs(run.baseXP - 6300) < 1e-6)
+    }
+
+    @Test func powerPathMatchesPaceAtTheReference() throws {
+        let ride = try score(ActivityEvidence(activity: .cycling, source: .health, activeSeconds: 2400, averageWatts: 150))
+        #expect(ride.method == .performancePower)
+        #expect(abs(ride.baseXP - 5600) < 1e-6)
+    }
+
+    // MARK: Validation
+
+    @Test func invalidRecordsNeverScore() throws {
+        let cases: [(ActivityEvidence, ActivityScoreCopy)] = [
+            (ActivityEvidence(activity: .rowing, source: .hevy, activeSeconds: 300, distanceMetres: -1), .invalidMeasurement),
+            (ActivityEvidence(activity: .rowing, source: .hevy, activeSeconds: .nan, distanceMetres: 1000), .invalidMeasurement),
+            (ActivityEvidence(activity: .rowing, source: .hevy, activeSeconds: 0, distanceMetres: 1000), .zeroActiveTime),
+            (ActivityEvidence(activity: .rowing, source: .hevy, distanceMetres: 1000), .distanceWithoutActiveTime),
+            (ActivityEvidence(activity: .rowing, source: .hevy, activeSeconds: 600, elapsedSeconds: 300, distanceMetres: 1000), .activeLongerThanElapsed),
+        ]
+        for (evidence, reason) in cases {
+            let result = try score(evidence)
+            #expect(result.method == .invalid)
+            #expect(result.baseXP == 0)
+            #expect(result.skillShares.isEmpty)
+            #expect(result.explanation == reason)
+        }
+    }
+
+    @Test func versionWithoutActivityRulesThrows() {
+        #expect(throws: ActivityScoring.Error.versionHasNoActivityRules(versionID: 5)) {
+            try ActivityScoring.score(row(metres: 1000, seconds: 300), version: .v5)
+        }
+    }
+
+    // MARK: Duration estimate and heart rate
+
+    @Test func durationOnlyHasAnExplicitPolicy() throws {
+        // MET 8.0 → band 3 → 4 points × 35 × 60 minutes × 0.5 = 4,200.
+        let tennis = try score(ActivityEvidence(activity: .tennis, source: .health, elapsedSeconds: 3600))
+        #expect(tennis.method == .durationEstimate)
+        #expect(abs(tennis.baseXP - 4200) < 1e-9)
+        #expect(tennis.skillShares == [.conditioning: 4200])
+        #expect(tennis.explanation == .estimatedFromDuration)
+
+        let nothing = try score(ActivityEvidence(activity: .tennis, source: .health))
+        #expect(nothing.method == .insufficientEvidence)
+        #expect(nothing.explanation == .noEvidenceRecorded)
+    }
+
+    @Test func heartRateScoresOnlyWithoutPerformance() throws {
+        // 150 bpm, max 190, rest 60 → 69.2 % reserve → band 2 → 3 points × 35 × 60.
+        let tennis = try score(ActivityEvidence(
+            activity: .tennis, source: .health, activeSeconds: 3600,
+            heartRateSegments: [CardioXP.HeartRateSegment(beatsPerMinute: 150, duration: 3600)],
+            heartRateReference: CardioXP.HeartRateReference(maximumHeartRate: 190, restingHeartRate: 60)
+        ))
+        #expect(tennis.method == .heartRateFallback)
+        #expect(abs(tennis.baseXP - 6300) < 1e-6)
+    }
+
+    // MARK: Skill split
+
+    @Test func conditioningBoundaryAtTenMinutes() throws {
+        let tenMinutes = try score(row(metres: 2000, seconds: 600))
+        let justOver = try score(row(metres: 2000, seconds: 601))
+        #expect(tenMinutes.skillShares[.conditioning] != nil && tenMinutes.skillShares[.endurance] == nil)
+        #expect(justOver.skillShares[.endurance] != nil && justOver.skillShares[.conditioning] == nil)
+    }
+
+    @Test func walksAndHikesAreAlwaysEndurance() throws {
+        for activity in [ActivityType.walking, .hiking] {
+            let short = try score(ActivityEvidence(activity: activity, source: .health, activeSeconds: 120, distanceMetres: 150))
+            #expect(short.skillShares[.endurance] != nil)
+            #expect(short.skillShares[.conditioning] == nil)
+        }
+    }
+
+    @Test func runningAlsoCreditsTheOtherCardioSkill() throws {
+        let run = try score(ActivityEvidence(activity: .running, source: .health, activeSeconds: 1800, distanceMetres: 5000))
+        #expect(abs((run.skillShares[.endurance] ?? 0) - 6300) < 1e-6)
+        #expect(abs((run.skillShares[.conditioning] ?? 0) - 2079) < 1e-6)
+    }
+
+    // MARK: Flexibility
+
+    @Test func flexibilityFollowsTheDailyCurve() throws {
+        func yoga(_ minutes: Double, earlier: Double = 0) throws -> Double {
+            try score(ActivityEvidence(
+                activity: .yoga, source: .health, activeSeconds: minutes * 60,
+                flexibilityMinutesEarlierToday: earlier
+            )).baseXP
+        }
+        #expect(abs(try yoga(45) - 3060) < 1e-9)
+        #expect(abs(try yoga(60) - 4080) < 1e-9)
+        #expect(abs(try yoga(90) - (60 + 15) * 68) < 1e-9)
+        #expect(abs(try yoga(120) - (60 + 15) * 68) < 1e-9)
+        // A second 30-minute session after 45 earlier: 15 full + 15 half.
+        #expect(abs(try yoga(30, earlier: 45) - (15 + 7.5) * 68) < 1e-9)
+    }
+
+    @Test func pilatesSplitsCoreAndFlexibility() throws {
+        let pilates = try score(ActivityEvidence(activity: .pilates, source: .health, activeSeconds: 3600))
+        #expect(pilates.skillShares == [.core: 2040, .flexibility: 2040])
+    }
+}
