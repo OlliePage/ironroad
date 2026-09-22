@@ -3441,7 +3441,8 @@
         "sh-inventory-notifications-release",
         "sh-watch-honeycomb-text-fit",
         "sh-complication-art",
-        "sh-watch-inventory-parity"
+        "sh-watch-inventory-parity",
+        "nt-source-neutral-outcomes"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5115,6 +5116,22 @@
         "master 387adc27 (PR #92)"
       ],
       "updated": "2026-09-15"
+    },
+    {
+      "id": "nt-source-neutral-outcomes",
+      "area": "outcomes",
+      "title": "Same result and notifications whatever app recorded it",
+      "status": "active",
+      "size": "L",
+      "summary": "Every scored activity, whether Hevy, Apple Health or a future app, produces the same result card, level-up notifications, Kinetics and rewards on phone and Watch, so the player cannot tell which app recorded it. Stage 1 gives Health awards parity through the existing outcome pipeline; stage 2 turns Hevy into one pluggable source behind a source-neutral activity commit. Asked for by Ollie on 22 September 2026 after a Prayer level-up arrived with no notification.",
+      "session": "claude/source-neutral-outcomes — Write the design for one result, notification and reward pipeline whatever app recorded the activity, Hevy as a pluggable source",
+      "depends": [
+        "nt-outcomes",
+        "nt-per-skill-level-up-delivery",
+        "pr-derived-awards"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
     },
     {
       "id": "sh-watch-inventory-grid",
