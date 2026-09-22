@@ -40,7 +40,7 @@ Fresh native reconnaissance still finds no eligible iOS destination because iOS 
 
 ## Remaining node scope and next session
 
-Keep `nt-decay-warnings` active and this implementation PR draft. Weekly digests, immutable inbox detail and live tile markers are implemented. The remaining work is platform and release qualification. Preserve the distinction between upcoming level-drop risk and active decay; historical receipts and cumulative loss cannot establish live state.
+Keep `nt-decay-warnings` paused on its preserved branch and this implementation PR draft until platform qualification resumes. Weekly digests, immutable inbox detail and live tile markers are implemented. The remaining work is platform and release qualification. Preserve the distinction between upcoming level-drop risk and active decay; historical receipts and cumulative loss cannot establish live state.
 
 Before merge, recheck branch drift and finish the missing iOS build/tests, native execution and release migration qualification. The pinned Linux test gate is now complete. If the platform blocker is unchanged at the next run, keep this checkpoint and advance another ready unclaimed item instead of repeating passed tests. Deployment and physical device changes remain separate authorized work; keep emission disabled.
 

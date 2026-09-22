@@ -49,7 +49,7 @@ stacked on account-isolation PR #106. The implementation
 adds counted 48-hour forecasts, durable weekly throttling, scoped inbox detail
 and shared outbox delivery, with compatible phone/Watch handling. Live skill-tile
 markers now use fresh canonical forecasts, clear after mutations and never restore
-from cache. The node stays active for qualification. Emission remains disabled
+from cache. The node is paused pending platform qualification. Emission remains disabled
 by default. All 2,393 tests pass on macOS and pinned Linux Swift 6.2.4; Watch test
 compilation passes. iOS, native execution and release migration qualification remain pending. Read the
 [implementation and qualification record](docs/operations/2026-09-16-weekly-decay-digest.md)

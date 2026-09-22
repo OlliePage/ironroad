@@ -78,13 +78,19 @@ The same explicitly external build, cache, module and temporary paths were reuse
 Docker/Linux or native platform checks, install runtimes, merge PR #106 into
 master, deploy anything or repair previously materialized decay rows.
 
+## Qualification continuation — 22 September 2026
+
+The source and tests remain identical to `06396d17`; the continuation first merged roadmap-only master `247aa4b9` and refreshed the claim. Independent review found no actionable source or regression defect. Its record is `.Codex/state/review-pr-106-20260922.md` in the parent worktree.
+
+The unsigned generic Watch Debug build passes on Xcode 26.6. Exact-parent evidence is `native-20260922/watch-compile.log` and `watch-compile.xcresult` in the parent scratch directory. This proves compilation only. The exact-parent iOS attempt exits 70 before compilation because Xcode reports that iOS 26.5 is not installed (`native-20260922/ios-compile.log` and its result bundle). The repository requires both Apple compile gates after integration, so the iOS gap remains a **pre-merge hold**, even though this repair changes only server code.
+
+The existing `pr96` Colima VM was recovered using its task-specific Docker endpoint; its root disk, data disk and downloads resolve on the approved SSD. The pinned Swift 6.2.4 image was already cached. The exact `06396d173ba449c88ea0d7bae5763ca696d49cba` source export passes **2,349 tests in 278 suites** on ARM64 Linux Swift 6.2.4 and SQLite 3.37.2. All 732 exported file hashes and the source revision remain unchanged after testing; no unexpected source files or isolated provenance fixtures remain. The pinned image digest is `194964e01e2d1ad9bb51f547fb7edf91c01c48be6c7a16cd62ec7f1e1ef16b36`. This clears the pinned Linux test hold, not the exact production-image startup gate. Evidence is in sibling scratch `weekly-decay-digest-20260916/linux-20260922/parent-06396d17/`, including `linux-full.log` and `source-receipt.json`. The shared Docker context remains unchanged.
+
+No release image startup, production deployment, physical-device installation or historical data repair is qualified by these checks. Those retain the production runbook's separate gates.
+
 ## Nightly continuation
 
-A thread continuation named **Ironroad nightly implementation** is active daily
-at 02:00 in the configured UK timezone. Resume this task's unfinished Linux qualification and PR review
-first; refresh its remote state before proceeding. Inspect current remote state and ownership before choosing
-another node; the paused `nt-decay-warnings` implementation is a candidate once
-its preserved branch and current notification architecture have been reviewed.
+The roadmap node is paused on its preserved branch pending the missing iOS compile gate; PR #106 remains open. A thread continuation named **Ironroad nightly implementation** is active daily at 02:00 in the configured UK timezone. Resume the unfinished platform qualification first; refresh its remote state before proceeding. The dependent `nt-decay-warnings` implementation is preserved in PR #114. Recheck platform availability before repeating qualification; when the same external blocker remains, preserve this checkpoint and advance another ready, unclaimed item with settled requirements.
 
 The Mac must be on, the desktop app running and the approved SSD mounted for
 local work. Report completed work, meaningful changes, failures or decisions;
