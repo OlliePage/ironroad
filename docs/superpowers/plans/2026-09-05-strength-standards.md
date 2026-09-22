@@ -92,6 +92,16 @@ so a mismatch is fixed by editing a registry entry, never the engine. Every stri
 registry constant. The pull-up "must not contain chin" keeps chin-ups out because the spec says
 pull-ups; **Assumption** flagged for Ollie.
 
+**Amended 2026-09-22 (roadmap node `pr-deadlift-standard-matcher`).** The table above was written
+before the owner's exercise library was captured, and it was wrong in both directions. Hevy files
+`Deadlift (Barbell)` under `glutes`, so the deadlift now accepts glutes, lower_back or
+hamstrings; before that the 2× deadlift could never be awarded. Several library lookalikes also
+matched that should not: the bench press now turns away "wide grip" and "feet up", the squat
+"sumo", and the pull-up "kipping", "scapular", "wide", "ring" and "sternum". Each standard now
+counts only its plain lift, and `StrengthStandardsTests` pins every standard to
+`qa/fixtures/exercise-templates.json`. `StrengthStandardsRegistry` is the table of record from
+here on.
+
 ## Design
 
 ### IronroadCore (dependency-free; imports Foundation only)
