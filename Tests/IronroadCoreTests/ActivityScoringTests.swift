@@ -186,4 +186,155 @@ struct ActivityScoringTests {
         let pilates = try score(ActivityEvidence(activity: .pilates, source: .health, activeSeconds: 3600))
         #expect(pilates.skillShares == [.core: 2040, .flexibility: 2040])
     }
+
+    // MARK: Fix round 1
+
+    // Ruling 1: a zero reading counts as not recorded, so the distance and
+    // power paths require a positive measurement and fall through otherwise.
+
+    @Test func zeroDistanceFallsThroughToDurationEstimate() throws {
+        // 7.5 MET → band 3 → 4 points × 35 × 30 minutes × 0.5 = 2,100.
+        let result = try score(ActivityEvidence(activity: .rowing, source: .health, activeSeconds: 1800, distanceMetres: 0))
+        #expect(result.method == .durationEstimate)
+        #expect(abs(result.baseXP - 2100) < 1e-9)
+    }
+
+    @Test func zeroWattsFallsThroughToDurationEstimate() throws {
+        // 8.0 MET → band 3 → 4 points × 35 × 40 minutes × 0.5 = 2,800.
+        let result = try score(ActivityEvidence(activity: .cycling, source: .health, activeSeconds: 2400, averageWatts: 0))
+        #expect(result.method == .durationEstimate)
+        #expect(abs(result.baseXP - 2800) < 1e-9)
+    }
+
+    // Ruling 2: heart-rate data is validated only on the heart-rate path;
+    // elsewhere an unusable reference or segment is simply never consulted,
+    // and on its own path it means "ignore heart rate", not "invalid".
+
+    @Test func unusableHeartRateNeverBlocksTheDistancePath() throws {
+        let badReference = try score(ActivityEvidence(
+            activity: .rowing, source: .health, activeSeconds: 300, distanceMetres: 1000,
+            heartRateSegments: [CardioXP.HeartRateSegment(beatsPerMinute: 150, duration: 300)],
+            heartRateReference: CardioXP.HeartRateReference(maximumHeartRate: 0)
+        ))
+        #expect(badReference.method == .performanceDistance)
+        #expect(abs(badReference.baseXP - 700) < 1e-9)
+
+        let badSegment = try score(ActivityEvidence(
+            activity: .rowing, source: .health, activeSeconds: 300, distanceMetres: 1000,
+            heartRateSegments: [CardioXP.HeartRateSegment(beatsPerMinute: .nan, duration: 300)],
+            heartRateReference: CardioXP.HeartRateReference(maximumHeartRate: 190, restingHeartRate: 60)
+        ))
+        #expect(badSegment.method == .performanceDistance)
+        #expect(abs(badSegment.baseXP - 700) < 1e-9)
+    }
+
+    @Test func heartRateReferenceThatThrowsFallsThroughToDurationEstimate() throws {
+        // Resting at or above maximum leaves no reserve to measure;
+        // CardioXP itself throws, and the scorer treats that the same as an
+        // unusable reference.
+        let tennis = try score(ActivityEvidence(
+            activity: .tennis, source: .health, elapsedSeconds: 3600,
+            heartRateSegments: [CardioXP.HeartRateSegment(beatsPerMinute: 150, duration: 3600)],
+            heartRateReference: CardioXP.HeartRateReference(maximumHeartRate: 190, restingHeartRate: 200)
+        ))
+        #expect(tennis.method == .durationEstimate)
+        #expect(abs(tennis.baseXP - 4200) < 1e-9)
+    }
+
+    @Test func emptyHeartRateSegmentsFallThroughToDurationEstimate() throws {
+        let tennis = try score(ActivityEvidence(
+            activity: .tennis, source: .health, elapsedSeconds: 3600,
+            heartRateSegments: [],
+            heartRateReference: CardioXP.HeartRateReference(maximumHeartRate: 190, restingHeartRate: 60)
+        ))
+        #expect(tennis.method == .durationEstimate)
+        #expect(abs(tennis.baseXP - 4200) < 1e-9)
+    }
+
+    // Ruling 3: implausible pace is refused outright, and any non-finite
+    // baseXP is invalid rather than reported as infinity.
+
+    @Test func implausiblyFastDistanceIsRefused() throws {
+        let result = try score(row(metres: 100_000, seconds: 300))
+        #expect(result.method == .invalid)
+        #expect(result.baseXP == 0)
+        #expect(result.explanation == .implausiblePace)
+    }
+
+    @Test func justUnderTheImplausibilityBoundStillScoresAtTheCap() throws {
+        let result = try score(row(metres: 1000, seconds: 101))
+        #expect(result.method == .performanceDistance)
+        #expect(abs(result.baseXP - 1050) < 1e-6)
+    }
+
+    @Test func implausiblyHighPowerIsRefused() throws {
+        // Reference 150 W; a cube-rooted factor over 3.0 needs watts above 150×3³ = 4,050.
+        let result = try score(ActivityEvidence(activity: .cycling, source: .health, activeSeconds: 2400, averageWatts: 5000))
+        #expect(result.method == .invalid)
+        #expect(result.explanation == .implausiblePace)
+    }
+
+    @Test func nonFiniteBaseXPIsInvalidRatherThanInfinite() throws {
+        let result = try score(ActivityEvidence(activity: .tennis, source: .health, elapsedSeconds: 1e308))
+        #expect(result.method == .invalid)
+        #expect(result.baseXP == 0)
+        #expect(result.baseXP.isFinite)
+    }
+
+    // Ruling 4: distance recorded without an active time is only a missing
+    // performance measurement for an activity the registry actually paces
+    // by distance; golf's yardage is not.
+
+    @Test func distanceWithoutActiveTimeIsIgnoredWhenTheActivityHasNoReferenceSpeed() throws {
+        // 4.3 MET → band 1 → 2 points × 35 × 240 minutes × 0.5 = 8,400.
+        let golf = try score(ActivityEvidence(activity: .golf, source: .health, elapsedSeconds: 14400, distanceMetres: 8000))
+        #expect(golf.method == .durationEstimate)
+        #expect(abs(golf.baseXP - 8400) < 1e-9)
+    }
+
+    // Ruling 5: the heart-rate path's Conditioning/Endurance split uses the
+    // evidence's own active time when it has one, not the segments' summed
+    // duration.
+
+    @Test func heartRateSkillSplitUsesActiveSecondsWhenPresent() throws {
+        // activeSeconds (720 s) exceeds conditioningMaxContinuousSeconds
+        // (600 s), even though the heart-rate segments themselves cover
+        // only 540 s.
+        let session = try score(ActivityEvidence(
+            activity: .rowing, source: .health, activeSeconds: 720,
+            heartRateSegments: [CardioXP.HeartRateSegment(beatsPerMinute: 150, duration: 540)],
+            heartRateReference: CardioXP.HeartRateReference(maximumHeartRate: 190, restingHeartRate: 60)
+        ))
+        #expect(session.method == .heartRateFallback)
+        #expect(session.skillShares[.endurance] != nil)
+        #expect(session.skillShares[.conditioning] == nil)
+    }
+
+    // Ruling 6: a zero duration is invalid whether it arrives as an
+    // explicit zero active time or as no active time and a zero elapsed
+    // time.
+
+    @Test func zeroElapsedDurationIsInvalid() throws {
+        let tennis = try score(ActivityEvidence(activity: .tennis, source: .health, elapsedSeconds: 0))
+        #expect(tennis.method == .invalid)
+        #expect(tennis.explanation == .zeroActiveTime)
+
+        let yoga = try score(ActivityEvidence(activity: .yoga, source: .health, elapsedSeconds: 0))
+        #expect(yoga.method == .invalid)
+        #expect(yoga.explanation == .zeroActiveTime)
+    }
+
+    // Ruling 7: heart-rate segments that never reach band one pay nothing —
+    // still the heart-rate method, at zero XP, never combined with another
+    // method.
+
+    @Test func heartRateBelowBandOnePaysNothing() throws {
+        let tennis = try score(ActivityEvidence(
+            activity: .tennis, source: .health, activeSeconds: 3600,
+            heartRateSegments: [CardioXP.HeartRateSegment(beatsPerMinute: 60, duration: 3600)],
+            heartRateReference: CardioXP.HeartRateReference(maximumHeartRate: 190, restingHeartRate: 60)
+        ))
+        #expect(tennis.method == .heartRateFallback)
+        #expect(tennis.baseXP == 0)
+    }
 }

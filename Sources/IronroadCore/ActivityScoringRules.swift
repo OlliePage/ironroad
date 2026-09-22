@@ -92,6 +92,12 @@ extension ActivityScoring {
         public let flexibilityHalfMinutesPerDay: Double
         public let pilatesCoreShare: Double
         public let muscleShare: Double
+        /// Fix round 1, ruling 3: the ceiling on the distance path's raw
+        /// speed ÷ reference speed, and on the power path's cube-rooted
+        /// power ratio, before the ordinary floor/cap clamp is applied.
+        /// Above it a reading is not a fast performance, it is implausible,
+        /// and the record is refused rather than scored at the cap.
+        public let implausibleSpeedFactor: Double
         public let registry: [ActivityType: Entry]
 
         /// The rules Ollie signed off on 22 September 2026.
@@ -106,6 +112,7 @@ extension ActivityScoring {
             flexibilityHalfMinutesPerDay: 30,
             pilatesCoreShare: 0.5,
             muscleShare: 0.33,
+            implausibleSpeedFactor: 3.0,
             registry: [
                 // Concept2's published formula at 2:30/500 m: 2.80 ÷ (s/m)³.
                 .rowing: Entry(

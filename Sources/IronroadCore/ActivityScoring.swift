@@ -100,7 +100,7 @@ public enum ActivityScoring {
         guard let rules = version.activity else {
             throw Error.versionHasNoActivityRules(versionID: version.id)
         }
-        if let reason = invalidityReason(for: evidence) {
+        if let reason = invalidityReason(for: evidence, rules: rules) {
             return .unscored(.invalid, reason)
         }
         if evidence.activity == .yoga || evidence.activity == .pilates {
@@ -112,12 +112,22 @@ public enum ActivityScoring {
         }
         let cardio = version.cardio
 
+        // A zero reading counts as not recorded (fix round 1, ruling 1): the
+        // guard below requires `distance > 0`, so a zero falls through to
+        // the next method rather than being scored as a stationary session.
         if let referenceSpeed = entry.referenceSpeedMetresPerSecond,
-           let distance = evidence.distanceMetres,
+           let distance = evidence.distanceMetres, distance > 0,
            let active = evidence.activeSeconds,
            let rate = entry.referenceMinuteXP(cardio: cardio, assumedMaximalMET: rules.assumedMaximalMET) {
-            let factor = clamp(distance / active / referenceSpeed, rules.speedFactorFloor, rules.speedFactorCap)
+            let rawFactor = distance / active / referenceSpeed
+            guard rawFactor.isFinite, rawFactor <= rules.implausibleSpeedFactor else {
+                return .unscored(.invalid, .implausiblePace)
+            }
+            let factor = clamp(rawFactor, rules.speedFactorFloor, rules.speedFactorCap)
             let baseXP = rate * (distance / referenceSpeed / 60) * factor
+            guard baseXP.isFinite else {
+                return .unscored(.invalid, .invalidMeasurement)
+            }
             return ActivityScore(
                 method: .performanceDistance, baseXP: baseXP,
                 skillShares: shares(baseXP, entry: entry, activeSeconds: active, rules: rules),
@@ -127,12 +137,21 @@ public enum ActivityScoring {
 
         // Power grows with roughly the cube of speed on an erg or a bike, so
         // the cube root turns a power ratio into the pace path's speed factor.
+        // A zero reading counts as not recorded (fix round 1, ruling 1): the
+        // guard below requires `watts > 0`.
         if let referenceWatts = entry.referenceWatts,
-           let watts = evidence.averageWatts,
+           let watts = evidence.averageWatts, watts > 0,
            let active = evidence.activeSeconds,
            let rate = entry.referenceMinuteXPForPower(cardio: cardio, assumedMaximalMET: rules.assumedMaximalMET) {
-            let factor = clamp(pow(watts / referenceWatts, 1.0 / 3.0), rules.speedFactorFloor, rules.speedFactorCap)
+            let rawFactor = pow(watts / referenceWatts, 1.0 / 3.0)
+            guard rawFactor.isFinite, rawFactor <= rules.implausibleSpeedFactor else {
+                return .unscored(.invalid, .implausiblePace)
+            }
+            let factor = clamp(rawFactor, rules.speedFactorFloor, rules.speedFactorCap)
             let baseXP = rate * (active / 60) * factor * factor
+            guard baseXP.isFinite else {
+                return .unscored(.invalid, .invalidMeasurement)
+            }
             return ActivityScore(
                 method: .performancePower, baseXP: baseXP,
                 skillShares: shares(baseXP, entry: entry, activeSeconds: active, rules: rules),
@@ -140,13 +159,25 @@ public enum ActivityScoring {
             )
         }
 
+        // Heart-rate data is validated only here (fix round 1, ruling 2): an
+        // unusable reference, an unusable segment, or a thrown `mepTotal`
+        // (e.g. resting at or above maximum) all mean "ignore heart rate",
+        // not "invalid record" — the whole condition simply fails to bind
+        // and falls through to the duration estimate below.
         if let segments = evidence.heartRateSegments, !segments.isEmpty,
-           let reference = evidence.heartRateReference {
-            guard let points = try? CardioXP.mepTotal(segments: segments, reference: reference, constants: cardio) else {
-                return .unscored(.invalid, .heartRateUnscoreable)
-            }
+           let reference = evidence.heartRateReference,
+           heartRateReferenceIsUsable(reference),
+           segments.allSatisfy(heartRateSegmentIsUsable),
+           let points = try? CardioXP.mepTotal(segments: segments, reference: reference, constants: cardio) {
             let baseXP = points * cardio.mepScale
-            let seconds = segments.reduce(0) { $0 + $1.duration }
+            guard baseXP.isFinite else {
+                return .unscored(.invalid, .invalidMeasurement)
+            }
+            // Fix round 1, ruling 5: the conditioning/endurance split uses
+            // the evidence's own active time when it has one, since that is
+            // the true scored duration; the segments' summed duration is
+            // only a stand-in for a session with no active-time reading.
+            let seconds = evidence.activeSeconds ?? segments.reduce(0) { $0 + $1.duration }
             return ActivityScore(
                 method: .heartRateFallback, baseXP: baseXP,
                 skillShares: shares(baseXP, entry: entry, activeSeconds: seconds, rules: rules),
@@ -159,6 +190,9 @@ public enum ActivityScoring {
         if let seconds = evidence.activeSeconds ?? evidence.elapsedSeconds,
            let perMinute = Entry.minuteXP(met: entry.met, cardio: cardio, assumedMaximalMET: rules.assumedMaximalMET) {
             let baseXP = perMinute * (seconds / 60) * rules.durationEstimateDiscount
+            guard baseXP.isFinite else {
+                return .unscored(.invalid, .invalidMeasurement)
+            }
             return ActivityScore(
                 method: .durationEstimate, baseXP: baseXP,
                 skillShares: shares(baseXP, entry: entry, activeSeconds: seconds, rules: rules),
@@ -171,7 +205,7 @@ public enum ActivityScoring {
 
     // MARK: - Validation
 
-    private static func invalidityReason(for evidence: ActivityEvidence) -> ActivityScoreCopy? {
+    private static func invalidityReason(for evidence: ActivityEvidence, rules: Rules) -> ActivityScoreCopy? {
         let measurements = [
             evidence.activeSeconds, evidence.elapsedSeconds, evidence.distanceMetres,
             evidence.averageWatts, evidence.flexibilityMinutesEarlierToday,
@@ -179,30 +213,43 @@ public enum ActivityScoring {
         if measurements.contains(where: { $0.map { !$0.isFinite || $0 < 0 } ?? false }) {
             return .invalidMeasurement
         }
-        if let reference = evidence.heartRateReference {
-            if !reference.maximumHeartRate.isFinite || reference.maximumHeartRate <= 0 {
-                return .invalidHeartRateReference
-            }
-            if let resting = reference.restingHeartRate, !resting.isFinite || resting < 0 {
-                return .invalidHeartRateReference
-            }
-        }
-        if let segments = evidence.heartRateSegments,
-           segments.contains(where: {
-               !$0.beatsPerMinute.isFinite || $0.beatsPerMinute < 0 || !$0.duration.isFinite || $0.duration < 0
-           }) {
-            return .invalidMeasurement
-        }
-        if evidence.activeSeconds == 0 {
+        // Fix round 1, ruling 6: no active time at all, recorded as an
+        // elapsed time of exactly zero, is just as unscoreable as an
+        // explicit zero active time.
+        if evidence.activeSeconds == 0 || (evidence.activeSeconds == nil && evidence.elapsedSeconds == 0) {
             return .zeroActiveTime
         }
-        if let distance = evidence.distanceMetres, distance > 0, evidence.activeSeconds == nil {
+        // Fix round 1, ruling 4: distance recorded without an active time
+        // only matters for an activity the registry actually paces by
+        // distance — golf's yardage, or a yoga/Pilates session, is not a
+        // missing performance measurement.
+        if let distance = evidence.distanceMetres, distance > 0, evidence.activeSeconds == nil,
+           rules.registry[evidence.activity]?.referenceSpeedMetresPerSecond != nil {
             return .distanceWithoutActiveTime
         }
         if let active = evidence.activeSeconds, let elapsed = evidence.elapsedSeconds, active > elapsed {
             return .activeLongerThanElapsed
         }
         return nil
+    }
+
+    /// Fix round 1, ruling 2: a heart-rate reference is usable only with a
+    /// positive, finite maximum and a resting rate (when given at all) that
+    /// is finite and non-negative. A resting rate at or above the maximum is
+    /// still let through here — `CardioXP.mepTotal` is the one place that
+    /// throws for that, and the caller treats the throw the same as an
+    /// unusable reference: ignore heart rate, fall through.
+    private static func heartRateReferenceIsUsable(_ reference: CardioXP.HeartRateReference) -> Bool {
+        guard reference.maximumHeartRate.isFinite, reference.maximumHeartRate > 0 else { return false }
+        if let resting = reference.restingHeartRate, !resting.isFinite || resting < 0 { return false }
+        return true
+    }
+
+    /// Fix round 1, ruling 2: a segment is usable only with a finite,
+    /// non-negative heart rate and duration.
+    private static func heartRateSegmentIsUsable(_ segment: CardioXP.HeartRateSegment) -> Bool {
+        segment.beatsPerMinute.isFinite && segment.beatsPerMinute >= 0
+            && segment.duration.isFinite && segment.duration >= 0
     }
 
     // MARK: - Flexibility
@@ -220,6 +267,9 @@ public enum ActivityScoring {
         }
         let before = evidence.flexibilityMinutesEarlierToday
         let baseXP = (credited(before + seconds / 60) - credited(before)) * rules.flexibilityXPPerMinute
+        guard baseXP.isFinite else {
+            return .unscored(.invalid, .invalidMeasurement)
+        }
         let skillShares: [Skill: Double] = evidence.activity == .pilates
             ? [.core: baseXP * rules.pilatesCoreShare, .flexibility: baseXP * (1 - rules.pilatesCoreShare)]
             : [.flexibility: baseXP]

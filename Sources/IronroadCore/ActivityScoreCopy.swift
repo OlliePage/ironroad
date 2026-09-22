@@ -18,8 +18,11 @@ public enum ActivityScoreCopy: String, Sendable, Equatable, CaseIterable {
     case zeroActiveTime
     case distanceWithoutActiveTime
     case activeLongerThanElapsed
-    case invalidHeartRateReference
-    case heartRateUnscoreable
+    /// Fix round 1, ruling 3: the raw speed, or power's cube-rooted speed
+    /// factor, is past `Rules.implausibleSpeedFactor` times the reference —
+    /// too fast to be a real reading, so the record is refused rather than
+    /// scored at the speed factor's cap.
+    case implausiblePace
 
     public var message: String {
         switch self {
@@ -45,10 +48,8 @@ public enum ActivityScoreCopy: String, Sendable, Equatable, CaseIterable {
             "Distance was recorded without an active time, so this activity was not scored."
         case .activeLongerThanElapsed:
             "The active time was longer than the whole activity, so this activity was not scored."
-        case .invalidHeartRateReference:
-            "The heart-rate reference was unreadable, so this activity was not scored."
-        case .heartRateUnscoreable:
-            "The heart-rate readings could not be scored, so this activity was not scored."
+        case .implausiblePace:
+            "The recorded pace is faster than this activity allows, so this was not scored."
         }
     }
 }
