@@ -288,7 +288,9 @@ private struct PhoneWorkoutRow: View {
                     .padding(.top, 15)
             }
 
-            if !workout.detailsAvailable {
+            // A Health award never had exercises to record; "summary only"
+            // would suggest something is missing.
+            if !workout.detailsAvailable, !DerivedAwards.isDerivedAwardID(workout.id) {
                 PhoneLogRecordFlag(
                     title: "SUMMARY ONLY",
                     colour: IronroadStyle.lagging
@@ -444,9 +446,10 @@ struct PhoneWorkoutDetailScreen: View {
                 seed: 3_402
             )
 
-            if !detail.detailsAvailable {
-                legacySummaryPanel(message: detail.detailMessage)
-            } else if let kind = DerivedAwards.healthAwardKind(
+            // The server marks every Health award detailsAvailable = false,
+            // so it must be recognised before the legacy summary panel, or it
+            // is described as predating detailed history.
+            if let kind = DerivedAwards.healthAwardKind(
                 awardID: detail.id,
                 skills: detail.attributions.compactMap { Skill(rawValue: $0.skill) }
             ) {
@@ -456,6 +459,8 @@ struct PhoneWorkoutDetailScreen: View {
                     icon: .pixels(PhoneLogPixelArt.scroll),
                     seed: 3_403
                 )
+            } else if !detail.detailsAvailable {
+                legacySummaryPanel(message: detail.detailMessage)
             } else if detail.exercises.isEmpty {
                 PhoneLogMessagePanel(
                     title: detail.totalXP > 0 ? "NO EXERCISE DETAIL" : "NO XP AWARDED",
