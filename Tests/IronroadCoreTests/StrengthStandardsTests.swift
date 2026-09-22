@@ -221,12 +221,15 @@ struct StrengthStandardsTests {
         .appendingPathComponent("fixtures", isDirectory: true)
         .appendingPathComponent("exercise-templates.json", isDirectory: false)
 
+    // The Linux CI image copies only Sources and Tests (Dockerfile), so the
+    // library test runs where the fixture exists and is skipped there, as
+    // `CommittedFixturesTests` is, rather than failing for want of a file.
+    static var fixtureExists: Bool {
+        FileManager.default.fileExists(atPath: fixtureURL.path)
+    }
+
     private static func capturedLibrary() throws -> [FixtureRow] {
-        try #require(
-            FileManager.default.fileExists(atPath: fixtureURL.path),
-            "qa/fixtures/exercise-templates.json is not present in this checkout"
-        )
-        return try JSONDecoder().decode([FixtureRow].self, from: Data(contentsOf: fixtureURL))
+        try JSONDecoder().decode([FixtureRow].self, from: Data(contentsOf: fixtureURL))
     }
 
     /// The matcher tables above pair titles with the muscle groups their
@@ -236,6 +239,8 @@ struct StrengthStandardsTests {
     /// a standard counts and the library lookalikes it must turn away.
     @Test(
         "Each standard accepts exactly its own lift from the owner's captured Hevy library",
+        .enabled(if: StrengthStandardsTests.fixtureExists,
+                 "qa/fixtures/exercise-templates.json is not present in this checkout (the Linux CI image copies Sources and Tests only)"),
         arguments: [
             (
                 "bench-press",
@@ -294,8 +299,10 @@ struct StrengthStandardsTests {
                  primaryMuscleGroup: $0.primaryMuscleGroup, isCustom: $0.isCustom)
             }
         )
-        let matchedTitles = Set(library.filter { matchedIDs.contains($0.id) }.map(\.title))
-        #expect(matchedTitles == Set(accepted))
+        // Sorted titles rather than a set, so two templates sharing a title
+        // cannot hide an over-match behind one name.
+        let matchedTitles = library.filter { matchedIDs.contains($0.id) }.map(\.title).sorted()
+        #expect(matchedTitles == accepted.sorted())
 
         // Every lookalike named here really is in the library, so its
         // absence from the matched set above is a rejection, not a typo.
