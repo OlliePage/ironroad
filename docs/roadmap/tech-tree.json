@@ -6370,7 +6370,7 @@
       "id": "pr-deadlift-standard-matcher",
       "area": "progression",
       "title": "Strength standards match the real exercise library",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The 2x deadlift standard could never be awarded: Hevy files Deadlift (Barbell) under glutes, which its matcher did not accept. Adds glutes, narrows bench, squat and pull-up to the plain lift (kipping and scapular pull-ups no longer count as strict), and a test pins every standard to the owner's captured library.",
       "depends": [
@@ -6381,8 +6381,7 @@
         "Tests/IronroadCoreTests/StrengthStandardsTests.swift",
         "https://github.com/OlliePage/ironroad/pull/126"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/sharp-cannon-0fbea8"
+      "updated": "2026-09-23"
     },
     {
       "id": "in-activity-identity",
