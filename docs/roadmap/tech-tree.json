@@ -6403,15 +6403,18 @@
       "id": "qa-fullscreen-outcome-flake",
       "area": "quality",
       "title": "Stable full-screen outcome iPhone test",
-      "status": "active",
+      "status": "merged",
       "size": "S",
-      "summary": "testFullScreenOutcomeKeepsForegroundReadsActive failed about half its runs on 2026-09-22 with a Gestures-framework InvalidTransition error; find the cause in code and prove ten consecutive passes.",
-      "session": "claude/nifty-wright-3517c4 — Diagnose and fix the intermittent InvalidTransition failure in the full-screen outcome iPhone test",
+      "summary": "testFullScreenOutcomeKeepsForegroundReadsActive failed about half its runs on the Mac mini (2026-09-22). Probing showed the test's own wait giving up after 11-18 ms while the app's refresh arrived 32-89 ms later: the shared waits counted 10,000 Task.yield() calls rather than measuring time. XCTest printed a Gestures InvalidTransition message, but the thrown value was the test's timeout. waitForCalls, waitForSleeps and waitForWorkoutRefresh now use a five-second clock deadline; 12 consecutive passes on iPhone 17 Pro (iOS 26.5) and the six suites sharing the helpers green (62 tests).",
       "depends": [
         "qa-swift-suite",
         "nt-inbox-recovery"
       ],
-      "evidence": [],
+      "evidence": [
+        "AppsTests/iOS/PhoneWorkoutRefreshCoordinatorTests.swift",
+        "AppsTests/iOS/WorkoutReadModelTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/124"
+      ],
       "updated": "2026-09-22"
     }
   ],
