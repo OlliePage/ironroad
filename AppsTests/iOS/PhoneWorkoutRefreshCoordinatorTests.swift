@@ -6,6 +6,24 @@ import Testing
 @Suite("Workout foreground refresh", .serialized)
 @MainActor
 struct PhoneWorkoutRefreshCoordinatorTests {
+    @Test("Progression invalidation clears visible warnings before replacement reads finish")
+    func progressionClearsWarningsImmediately() async throws {
+        let fixture = try WorkoutRefreshFixture()
+        defer { fixture.close() }
+        await fixture.skillsAPI.succeed(liveSkillForecastFixture(at: Date(timeIntervalSince1970: 1_800_000_000)))
+        fixture.coordinator.setActive(true)
+        try await fixture.clock.waitForSleeps(1)
+        #expect(fixture.coordinator.skills.snapshots.first?.decayWarning != nil)
+        await fixture.skillsAPI.holdNext()
+        await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 200))
+        fixture.coordinator.progressionDidChange()
+        #expect(fixture.coordinator.skills.snapshots.allSatisfy { $0.decayWarning == nil })
+        try await fixture.skillsAPI.waitForCalls(2)
+        await fixture.skillsAPI.release(2)
+        try await waitForWorkoutRefresh(fixture.coordinator)
+        #expect(fixture.coordinator.skills.snapshots.allSatisfy { $0.decayWarning == nil })
+    }
+
     @Test("Energy finalization during earlier reads shares one post-arrival progress pass")
     func energyFinalizationForcesFollowUp() async throws {
         let fixture = try WorkoutRefreshFixture()

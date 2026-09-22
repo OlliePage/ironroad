@@ -163,6 +163,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 canonical(outcome)
             }
         case .correction(let correction): correctionContent(correction)
+        case .decayDigest(let digest): decayDigestContent(digest)
         case .connectionRequired(_, let envelope):
             fallback(
                 envelope: envelope,
@@ -250,6 +251,34 @@ struct PhoneWorkoutOutcomeScreen: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+    }
+
+    private func decayDigestContent(_ digest: DecayDigestOutcomePayload) -> some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                presentationHeader(.decayDigest(digest))
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(DecayDigestContentV1.forecastAssumption)
+                        .font(.system(size: 13))
+                        .foregroundStyle(IronroadStyle.cream)
+                    progressionFacts(digest.skills, awardedSkills: [], isForecast: true)
+                    Text("Snapshot " + digest.occurredAt.formatted(date: .abbreviated, time: .shortened))
+                    Text("Forecast for " + digest.forecastAt.formatted(date: .abbreviated, time: .shortened))
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(IronroadStyle.muted)
+                .padding(14)
+                .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
+                              cornerRadius: 6, seed: 9_180)
+                outcomeActions(.decayDigest(digest))
+            }
+            .frame(maxWidth: 620)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+        .accessibilityIdentifier("phone.decay-digest.detail")
     }
 
     private func outcomeActions(_ item: ProgressionInboxItem) -> some View {
@@ -440,10 +469,10 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func progressionFacts(_ skills: [WorkoutOutcomeSkillProgression],
-                                  awardedSkills: Set<Skill>) -> some View {
+                                  awardedSkills: Set<Skill>, isForecast: Bool = false) -> some View {
         let rows = skills.filter { $0.xpChange != 0 || $0.levelChange != 0 || awardedSkills.contains($0.skill) }
         return VStack(alignment: .leading, spacing: 10) {
-            Text("RECORDED SKILL CHANGES")
+            Text(isForecast ? "CURRENT → PROJECTED" : "RECORDED SKILL CHANGES")
                 .font(.system(size: 10, weight: .bold))
                 .tracking(1.2)
                 .foregroundStyle(IronroadStyle.header)
@@ -457,10 +486,12 @@ struct PhoneWorkoutOutcomeScreen: View {
                     HStack {
                         Text(row.skill.displayName).fontWeight(.semibold)
                         Spacer()
-                        Text("Level \(row.levelBefore) → \(row.levelAfter)")
+                        Text(isForecast ? "Level \(row.levelBefore) → projected \(row.levelAfter)" : "Level \(row.levelBefore) → \(row.levelAfter)")
                             .foregroundStyle(row.levelChange < 0 ? IronroadStyle.decayText : IronroadStyle.cream)
                     }
-                    Text("Total XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
+                    Text(isForecast
+                        ? "XP \(xp(row.totalXPBefore)) → projected \(xp(row.totalXPAfter))"
+                        : "Total XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
                         .font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.muted)
                 }

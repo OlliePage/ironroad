@@ -942,7 +942,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "paused",
+      "status": "merged",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -954,9 +954,7 @@
         "docs/roadmap/2026-09-09-active-work-audit.md",
         "ironroad-app-spec.md#notifications"
       ],
-      "updated": "2026-09-22",
-      "branch": "Codex/weekly-decay-digest",
-      "pauseReason": "PR 114: live markers and weekly digest implemented; 2393 tests pass on macOS and pinned Linux, Watch test build passes. Await iOS compilation, native execution and release migration rehearsal; keep feature off."
+      "updated": "2026-09-22"
     },
     {
       "id": "nt-rollback",
@@ -6147,15 +6145,17 @@
       "id": "pr-activity-calibration",
       "area": "progression",
       "title": "Calibrate source-agnostic activity scoring",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Phase 1 of the activity-scoring plan: a sanitised fixture of the 19 September Hevy row, an isolated candidate scorer built to Ollie's 22 September decisions, invariant tests, researched reference paces and duration estimates, and a deterministic comparison report against lifting for Ollie's sign-off. No production scoring changes.",
-      "session": "claude/activity-scoring-calibration — Build Phase 1 calibration: fixture, candidate scorer, invariants, research and comparison report for Ollie's sign-off",
       "depends": [
         "pr-cardio-source-agnostic-plan",
         "pr-cardio"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/product/2026-09-22-activity-scoring-amendment.md",
+        "qa/calibration/activity-scoring/report.md"
+      ],
       "updated": "2026-09-22"
     },
     {
