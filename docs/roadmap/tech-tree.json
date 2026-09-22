@@ -3512,7 +3512,8 @@
         "pr-cardio-heart-rate-reserve",
         "pr-decay-account-isolation",
         "pr-flexibility-xp",
-        "pr-activity-scoring"
+        "pr-activity-scoring",
+        "pr-deadlift-standard-matcher"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6330,6 +6331,20 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "pr-deadlift-standard-matcher",
+      "area": "progression",
+      "title": "Strength standards match the real exercise library",
+      "status": "active",
+      "size": "S",
+      "summary": "The 2x deadlift standard could never be awarded: Hevy files Deadlift (Barbell) under glutes, which its matcher did not accept. Adds glutes, narrows bench, squat and pull-up to the plain lift (kipping and scapular pull-ups no longer count as strict), and a test pins every standard to the owner's captured library.",
+      "session": "claude/sharp-cannon-0fbea8 — pinning all five strength standards to the real Hevy library; 2x deadlift never matched",
+      "depends": [
+        "pr-strength-standards"
+      ],
+      "evidence": [],
       "updated": "2026-09-22"
     },
     {
