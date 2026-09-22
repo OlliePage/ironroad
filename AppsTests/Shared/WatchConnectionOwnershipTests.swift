@@ -90,6 +90,59 @@ struct WatchConnectionOwnershipTests {
         #expect(!model.receive(try transfer(host: "phone", generation: 5, revision: 4)))
     }
 
+    @Test("An unchanged committed snapshot can carry inventory without rewriting energy or credentials")
+    func inventoryUsesItsOwnRevisionInsideCommittedScope() throws {
+        let profile = phoneProfile(generation: 5)
+        let cached = snapshot(revision: 4)
+        let storage = try MemoryWatchConnectionStore(profile: profile)
+        let model = makeModel(profile, snapshot: cached, storage: storage)
+        var current = try transfer(host: "phone", generation: 5, revision: 4)
+        current.inventory = .init(revision: 2, arrangement: .init())
+        #expect(!model.receive(current))
+        #expect(model.canApplyInventory(from: current))
+        #expect(storage.writeCount == 0)
+        #expect(model.snapshot == cached)
+
+        for (host, generation, revision): (String, Int64, Int64) in [
+            ("other", 5, 4), ("phone", 4, 4), ("phone", 5, 3), ("phone", 5, 5)
+        ] {
+            var uncommitted = try transfer(host: host, generation: generation, revision: revision)
+            uncommitted.inventory = current.inventory
+            #expect(!model.canApplyInventory(from: uncommitted))
+        }
+    }
+
+    @Test("Inventory cannot bypass a newer observed connection while its secure write is pending")
+    func inventoryCannotBypassFailedAdoption() throws {
+        let profile = phoneProfile(generation: 5)
+        let storage = try MemoryWatchConnectionStore(profile: profile)
+        let model = makeModel(profile, snapshot: snapshot(revision: 4), storage: storage)
+        var old = try transfer(host: "phone", generation: 5, revision: 4)
+        old.inventory = .init(revision: 90, arrangement: .init())
+        var next = try transfer(host: "next", generation: 6, revision: 1)
+        next.inventory = .init(revision: 1, arrangement: .init())
+        storage.nextFailure = errSecInteractionNotAllowed
+        #expect(!model.receive(next))
+        #expect(!model.canApplyInventory(from: old))
+        #expect(!model.canApplyInventory(from: next))
+        #expect(model.resumeAutomaticPhoneUpdates())
+        #expect(model.canApplyInventory(from: next))
+        #expect(!model.canApplyInventory(from: old))
+    }
+
+    @Test("Matching presentation data cannot authorize inventory before profile persistence or recovery")
+    func inventoryRequiresTrustedPersistedProfile() throws {
+        let profile = phoneProfile(generation: 5)
+        let cached = snapshot(revision: 4)
+        var current = try transfer(host: "phone", generation: 5, revision: 4)
+        current.inventory = .init(revision: 2, arrangement: .init())
+        for (persisted, updates) in [(false, true), (true, false)] {
+            let model = WatchConnectionOwnershipModel(profile: profile, snapshot: cached,
+                hasPersistedProfile: persisted, allowsAutomaticUpdates: updates, persist: { _ in errSecSuccess })
+            #expect(!model.canApplyInventory(from: current))
+        }
+    }
+
     @Test("A new phone clear applies when following and keeps its replay barrier after relaunch")
     func followerClearSurvivesRelaunch() throws {
         let original = phoneProfile(generation: 5)

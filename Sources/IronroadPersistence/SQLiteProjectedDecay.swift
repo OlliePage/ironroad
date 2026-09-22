@@ -11,7 +11,12 @@ func evaluateProjectedDecay(at now: Date, in db: Database, for user: UserID,
     let before = try readTotals(in: db, for: user)
     try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: before.map { ($0.skill, $0) }))
     let (entries, context) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
-    let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now)
+    // Atrophy's manual pause reaches this path too: the same effective
+    // interval list the legacy evaluator uses, so a paused account with
+    // workout history stands still exactly as one without does.
+    let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: now)
+    let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now,
+                                      decayPauses: pauses)
     let result = try materializeProjectedDecay(state.decayEvents, in: db, for: user)
     guard result.changed else { return SkillDecayBatch(appendedRowCount: 0, totalXPRemoved: 0) }
     let after = try readTotals(in: db, for: user)

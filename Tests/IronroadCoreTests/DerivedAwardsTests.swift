@@ -234,6 +234,35 @@ struct DerivedAwardsTests {
         }
     }
 
+    @Test("A mindful award at exactly v5's per-award ceiling (10,200 base) passes")
+    func mindfulAwardAtV5CeilingPasses() throws {
+        // 136 XP a credited minute × (60 full-rate + 30 half-rate / 2) = 10,200.
+        let request = makeRequest(
+            source: "healthkit.mindful-minutes", skill: .prayer, xp: 10_200, formulaVersion: 5
+        )
+        let source = try DerivedAwards.validate(request, now: now)
+        #expect(source.id == "healthkit.mindful-minutes")
+    }
+
+    @Test("A mindful award one XP above v5's per-award ceiling is refused")
+    func mindfulAwardAboveV5CeilingIsRefused() {
+        let request = makeRequest(
+            source: "healthkit.mindful-minutes", skill: .prayer, xp: 10_201, formulaVersion: 5
+        )
+        #expect(throws: DerivedAwardValidationError.xpAboveSourceMaximum) {
+            try DerivedAwards.validate(request, now: now)
+        }
+    }
+
+    @Test("The per-source ceiling only applies to mindful-minutes: an endurance award of 10,201 is unaffected")
+    func endurance10201IsUnaffected() throws {
+        let request = makeRequest(
+            source: "healthkit.workout.endurance", skill: .endurance, xp: 10_201, formulaVersion: 5
+        )
+        let source = try DerivedAwards.validate(request, now: now)
+        #expect(source.id == "healthkit.workout.endurance")
+    }
+
     @Test("isDerivedAwardID recognises the prefix, and only the prefix")
     func isDerivedAwardIDRecognisesThePrefix() {
         #expect(DerivedAwards.isDerivedAwardID("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"))

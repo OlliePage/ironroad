@@ -131,12 +131,13 @@ struct ScoringWorkoutProcessorTests {
     func scoresAtTheStampedVersionsBase() async throws {
         // S1-projection ruling B (2026-09-06): the processor takes its
         // lifting constants from the version it stamps
-        // (`ScoringVersion.current`, `.v4` since 2026-09-15: v2's base, P and
-        // S plus timed holds, with the cardio bands on reserve), not from an
-        // independent default, so a workout stamped `v4` is genuinely scored
-        // under `v4`'s constants rather than silently staying at `v1`'s base
-        // while claiming to be `v4`. A fresh account (level 1) has
-        // P(1) = 1 + 9(1/99)^2 under v4; v1 has no P.
+        // (`ScoringVersion.current`, `.v5` since 2026-09-15: v2's base, P and
+        // S plus timed holds, cardio bands on reserve, and the prayer
+        // half-rate curve — none of which touch lifting), not from an
+        // independent default, so a workout stamped `v5` is genuinely scored
+        // under `v5`'s constants rather than silently staying at `v1`'s base
+        // while claiming to be `v5`. A fresh account (level 1) has
+        // P(1) = 1 + 9(1/99)^2 under v5; v1 has no P.
         let defaultStore = RecordingWorkoutScoreStore()
         try await makeProcessor(store: defaultStore).process(workoutID: "w1")
         let defaultChest = try #require(await defaultStore.commits.first?.xpBySkill[.chest])
@@ -151,7 +152,7 @@ struct ScoringWorkoutProcessorTests {
         ).process(workoutID: "w1")
         let v1Chest = try #require(await v1Store.commits.first?.xpBySkill[.chest])
 
-        #expect(ScoringVersion.current == .v4)
+        #expect(ScoringVersion.current == .v5)
         #expect(v1Chest > 0)
         let strength = sqrt((100 * (1 + 5.0 / 30)) / 80)
         #expect(abs(defaultChest - v1Chest * 2.5 * strength * (1 + 9 / pow(99.0, 2))) < 1e-9)

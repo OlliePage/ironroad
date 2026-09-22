@@ -86,7 +86,7 @@ final class LevelUpNotificationContentTests: XCTestCase {
         XCTAssertEqual(controller.preview?.finalLevel, 14)
         let text = try host.renderedText(test: self, name: "expanded-notification-fitness-14")
         XCTAssertTrue(text.contains("congratulations"), text)
-        XCTAssertTrue(text.contains("fitness") && text.contains("14"), text)
+        XCTAssertTrue(text.contains("power") && text.contains("14"), text)
         XCTAssertFalse(text.contains("chest") || text.contains("xp"), text)
     }
 

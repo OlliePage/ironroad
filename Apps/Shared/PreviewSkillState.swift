@@ -96,5 +96,5 @@ enum PreviewSkillState {
     }
 
     static let totalLevel = HeadlineNumbers.totalLevel(levelsBySkill: levelsBySkill)
-    static let fitnessLevel = HeadlineNumbers.fitnessLevel(levelsBySkill: levelsBySkill)
+    static let fitnessLevel = HeadlineNumbers.powerLevel(levelsBySkill: levelsBySkill)
 }

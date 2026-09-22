@@ -33,7 +33,7 @@ public enum LevelUpSubject: Sendable, Equatable, Hashable, Codable {
     public var displayName: String {
         switch self {
         case .skill(let skill): skill.displayName
-        case .fitness: "Fitness"
+        case .fitness: "Power"
         }
     }
 

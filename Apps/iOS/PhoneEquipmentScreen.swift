@@ -184,7 +184,7 @@ struct PhoneAdventurerSummaryCard: View {
                 }
 
                 HStack(spacing: 5) {
-                    Text("FITNESS")
+                    Text("POWER")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(0.7)
                         .foregroundStyle(IronroadStyle.header)

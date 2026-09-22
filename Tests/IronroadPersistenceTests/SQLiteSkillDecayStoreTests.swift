@@ -187,4 +187,108 @@ struct SQLiteSkillDecayStoreTests {
         let chestRestored = try #require(restored.first { $0.skill == .chest })
         #expect(chestRestored == chestBefore)
     }
+
+    private func seedPause(_ database: IronroadDatabase, start: Date, end: Date, id: String = "p1") async throws {
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO decay_pause (user_id, pause_id, started_at, ended_at, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """, arguments: [
+                    UserID.owner.rawValue, id, start.timeIntervalSince1970, end.timeIntervalSince1970,
+                    start.timeIntervalSince1970
+                ])
+        }
+    }
+
+    @Test("A pause spanning grace removes nothing")
+    func pauseSpanningGraceRemovesNothing() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let xpStore = SQLiteSkillXPStore(database: database)
+        try await xpStore.append(
+            workoutID: "w1", xpBySkill: [.chest: peakXP(forLevel: 50)], kind: .earned, occurredAt: dayZero, for: .owner
+        )
+
+        // A 25-day pause starting the day the skill was last fed -- longer
+        // on its own than lifting's 21-day grace.
+        try await seedPause(
+            database, start: dayZero, end: dayZero.addingTimeInterval(25 * secondsPerDay)
+        )
+
+        let decayStore = SQLiteSkillDecayStore(database: database)
+        let thirtyDaysOn = dayZero.addingTimeInterval(30 * secondsPerDay)
+        let batch = try await decayStore.evaluate(at: thirtyDaysOn, for: .owner)
+        #expect(batch.appendedRowCount == 0)
+        #expect(batch.totalXPRemoved == 0)
+        #expect(try await decayStore.decayedBySkill(for: .owner)[.chest] == nil)
+    }
+
+    @Test("A pause in the middle of decay delays the cumulative total by exactly its own length")
+    func pauseInTheMiddleDelaysTheTotal() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let xpStore = SQLiteSkillXPStore(database: database)
+        let peak = peakXP(forLevel: 50)
+        try await xpStore.append(
+            workoutID: "w1", xpBySkill: [.chest: peak], kind: .earned, occurredAt: dayZero, for: .owner
+        )
+
+        // A five-day pause starting ten days past grace (21 days), well
+        // into the decay period.
+        let pauseStart = dayZero.addingTimeInterval(31 * secondsPerDay)
+        let pauseEnd = pauseStart.addingTimeInterval(5 * secondsPerDay)
+        try await seedPause(database, start: pauseStart, end: pauseEnd)
+
+        let decayStore = SQLiteSkillDecayStore(database: database)
+        let checkpoint = dayZero.addingTimeInterval(60 * secondsPerDay)
+        let batch = try await decayStore.evaluate(at: checkpoint, for: .owner)
+        #expect(batch.appendedRowCount > 0)
+        let pausedTotal = try await decayStore.decayedBySkill(for: .owner)[.chest] ?? 0
+
+        // Exactly what an unpaused skill shows five days earlier -- the
+        // pause's own length, since it lies entirely inside the decay
+        // period and ends well before the checkpoint.
+        let unpausedDatabase = try IronroadDatabase.inMemory()
+        let unpausedXPStore = SQLiteSkillXPStore(database: unpausedDatabase)
+        try await unpausedXPStore.append(
+            workoutID: "w1", xpBySkill: [.chest: peak], kind: .earned, occurredAt: dayZero, for: .owner
+        )
+        let unpausedDecayStore = SQLiteSkillDecayStore(database: unpausedDatabase)
+        _ = try await unpausedDecayStore.evaluate(
+            at: checkpoint.addingTimeInterval(-5 * secondsPerDay), for: .owner
+        )
+        let unpausedTotal = try await unpausedDecayStore.decayedBySkill(for: .owner)[.chest] ?? 0
+
+        #expect(abs(pausedTotal - unpausedTotal) < 0.001)
+    }
+
+    /// Exercises the grace-end helper indirectly through `evaluate`, as the
+    /// file's other tests already do for the rest of this evaluator: a
+    /// four-day pause starting three days before grace (21 days) would
+    /// otherwise end pushes the first decayed row's `evaluated_day` later
+    /// by exactly those four days.
+    @Test("A pause overlapping the grace boundary moves the first decayed row by the pause's own length")
+    func pauseOverlappingGraceBoundaryShiftsTheFirstRow() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let xpStore = SQLiteSkillXPStore(database: database)
+        try await xpStore.append(
+            workoutID: "w1", xpBySkill: [.chest: peakXP(forLevel: 50)], kind: .earned, occurredAt: dayZero, for: .owner
+        )
+        let pauseStart = dayZero.addingTimeInterval(18 * secondsPerDay) // 3 days before day 21
+        let pauseEnd = pauseStart.addingTimeInterval(4 * secondsPerDay)
+        try await seedPause(database, start: pauseStart, end: pauseEnd)
+
+        let decayStore = SQLiteSkillDecayStore(database: database)
+        let checkpoint = dayZero.addingTimeInterval(40 * secondsPerDay)
+        _ = try await decayStore.evaluate(at: checkpoint, for: .owner)
+
+        let firstRow = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(db, sql: """
+                SELECT evaluated_day FROM skill_decay_event
+                WHERE user_id = ? AND skill = ? ORDER BY CAST(evaluated_day AS INTEGER) LIMIT 1
+                """, arguments: [UserID.owner.rawValue, Skill.chest.rawValue])
+        }
+        let dayZeroEpochDay = Int(dayZero.timeIntervalSince1970 / secondsPerDay)
+        // Without the pause, the first row past grace would land on day 21
+        // (grace's own length); the four-day pause pushes it to day 25.
+        #expect(firstRow?["evaluated_day"] == String(dayZeroEpochDay + 25))
+    }
 }

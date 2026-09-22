@@ -47,7 +47,7 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
         let prayer = level(.prayer)
         let cardio = mean([.endurance, .conditioning])
         let clampedLevels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level($0)) })
-        let fitness = HeadlineNumbers.fitnessLevel(levelsBySkill: clampedLevels)
+        let fitness = HeadlineNumbers.legacyCombatLevel(levelsBySkill: clampedLevels)
 
         return CombatStatistics(
             maxHit: mean(Skill.lifting),

@@ -264,6 +264,7 @@ public struct ServerComposition {
             collectionLog: stores.collectionLog,
             strengthStandards: stores.strengthStandards,
             bodyMass: stores.bodyMass,
+            decayPause: stores.decayPause,
             derivedAwards: stores.derivedAwards,
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,

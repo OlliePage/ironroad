@@ -45,6 +45,7 @@ public struct SQLiteStoreSet: Sendable {
     public let projection: SQLiteProjectionStore
     public let bodyMass: SQLiteBodyMassStore
     public let bodyMassProvider: SQLiteBodyMassProvider
+    public let decayPause: SQLiteDecayPauseStore
 
     public init(
         database: IronroadDatabase,
@@ -101,6 +102,7 @@ public struct SQLiteStoreSet: Sendable {
         self.bodyMassProvider = bodyMassProvider
         self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider,
             deliveryCreationEnabled: deliveryCreationEnabled)
+        self.decayPause = SQLiteDecayPauseStore(database: database)
         self.ingestLedger = SQLiteIngestLedger(
             database: database,
             now: now,
@@ -223,7 +225,8 @@ public struct SQLiteStoreSet: Sendable {
             workoutImport: workoutImport,
             projection: projection,
             bodyMass: bodyMass,
-            bodyMassProvider: bodyMassProvider
+            bodyMassProvider: bodyMassProvider,
+            decayPause: decayPause
         )
     }
 }

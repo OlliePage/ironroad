@@ -1774,6 +1774,23 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v39-random-events") { db in
             try migrateRandomEvents(in: db)
         }
+        // Atrophy's manual pause (`docs/superpowers/specs/2026-09-15-decay-pause-design.md`):
+        // one row per pause, open while `ended_at` is NULL. The *effective*,
+        // allowance-truncated interval list is derived in Core at each read;
+        // nothing here ever stores a truncated value.
+        migrator.registerMigration("v40-decay-pause") { db in
+            try db.execute(sql: """
+                CREATE TABLE decay_pause (
+                    user_id    TEXT NOT NULL,
+                    pause_id   TEXT NOT NULL,
+                    started_at REAL NOT NULL,
+                    ended_at   REAL,
+                    created_at REAL NOT NULL,
+                    PRIMARY KEY (user_id, pause_id)
+                );
+                CREATE INDEX decay_pause_user_started ON decay_pause(user_id, started_at);
+                """)
+        }
         return migrator
     }
 }

@@ -87,7 +87,7 @@ struct PhoneHomeScreen: View {
 
             HStack(spacing: 14) {
                 VStack(spacing: 5) {
-                    Text("FITNESS LEVEL").font(IronroadStyle.gameFont(size: 15))
+                    Text("POWER LEVEL").font(IronroadStyle.gameFont(size: 15))
                     HStack(spacing: 6) {
                         Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
                             .frame(width: 26, height: 34).accessibilityHidden(true)
@@ -97,7 +97,7 @@ struct PhoneHomeScreen: View {
                 .foregroundStyle(IronroadStyle.figure)
                 .frame(width: 106)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Fitness level \(viewModel.fitnessLevel)")
+                .accessibilityLabel("Power level \(viewModel.fitnessLevel)")
                 .accessibilityIdentifier("phone.home.fitness")
 
                 Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.45)).frame(width: 1)
@@ -152,7 +152,7 @@ struct PhoneHomeScreen: View {
                 }
             } else {
                 Text("LEVEL 99").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
-                Text("Your Fitness is at its highest level.")
+                Text("Your Power is at its highest level.")
                     .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
             }
             Button(action: openFitnessWiki) {
