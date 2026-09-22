@@ -57,10 +57,6 @@ extension ActivityCandidate {
         /// is only one MET to look up), and `referenceMinuteXPForPower`
         /// falls back to `metAtReferencePace` in that case.
         public let metAtReferencePower: Double?
-        /// Fraction of elapsed time counted as active when the source gives
-        /// no active-time figure of its own (rule 6). Nil means elapsed time
-        /// is used whole, which is correct for a continuous activity.
-        public let activeShare: Double?
         public let skillRule: SkillRule
         /// Decision D3's addendum for running only: the cardio skill *not*
         /// chosen by `skillRule` still receives 33% of base XP, on top of
@@ -77,7 +73,6 @@ extension ActivityCandidate {
             met: Double,
             metAtReferencePace: Double? = nil,
             metAtReferencePower: Double? = nil,
-            activeShare: Double?,
             skillRule: SkillRule,
             creditsOppositeCardioSkill: Bool = false,
             muscleShares: [Skill: Double] = [:]
@@ -88,7 +83,6 @@ extension ActivityCandidate {
             self.met = met
             self.metAtReferencePace = metAtReferencePace
             self.metAtReferencePower = metAtReferencePower
-            self.activeShare = activeShare
             self.skillRule = skillRule
             self.creditsOppositeCardioSkill = creditsOppositeCardioSkill
             self.muscleShares = muscleShares
@@ -218,7 +212,6 @@ extension ActivityCandidate {
             referenceWatts: 2.80 / pow(150.0 / 500.0, 3),
             met: 7.5,
             metAtReferencePace: 7.5,
-            activeShare: nil,
             skillRule: .durationDependent,
             muscleShares: [.back: 0.33, .hamstrings: 0.33, .core: 0.33]
         )
@@ -235,7 +228,6 @@ extension ActivityCandidate {
             referenceWatts: nil,
             met: 9.3,
             metAtReferencePace: 9.3,
-            activeShare: nil,
             skillRule: .durationDependent,
             creditsOppositeCardioSkill: true,
             muscleShares: [.calves: 0.33, .quads: 0.33, .hamstrings: 0.33]
@@ -253,7 +245,6 @@ extension ActivityCandidate {
             referenceWatts: nil,
             met: 4.8,
             metAtReferencePace: 4.8,
-            activeShare: nil,
             skillRule: .alwaysEndurance,
             muscleShares: [.calves: 0.33, .quads: 0.33, .glutes: 0.33]
         )
@@ -269,7 +260,6 @@ extension ActivityCandidate {
             referenceWatts: nil,
             met: 6.0,
             metAtReferencePace: 6.0,
-            activeShare: nil,
             skillRule: .alwaysEndurance,
             muscleShares: [.calves: 0.33, .quads: 0.33, .glutes: 0.33]
         )
@@ -286,7 +276,6 @@ extension ActivityCandidate {
             referenceWatts: nil,
             met: 8.0,
             metAtReferencePace: 8.0,
-            activeShare: nil,
             skillRule: .durationDependent,
             muscleShares: [.back: 0.33, .shoulders: 0.33, .core: 0.33]
         )
@@ -314,7 +303,6 @@ extension ActivityCandidate {
             met: 8.0,
             metAtReferencePace: 10.0,
             metAtReferencePower: 8.0,
-            activeShare: nil,
             skillRule: .durationDependent,
             muscleShares: [.quads: 0.33, .glutes: 0.33]
         )
@@ -330,7 +318,6 @@ extension ActivityCandidate {
             referenceSpeedMetresPerSecond: nil,
             referenceWatts: nil,
             met: 5.0,
-            activeShare: nil,
             skillRule: .durationDependent
         )
 
@@ -341,7 +328,6 @@ extension ActivityCandidate {
             referenceSpeedMetresPerSecond: nil,
             referenceWatts: nil,
             met: 9.3,
-            activeShare: nil,
             skillRule: .durationDependent
         )
 
@@ -354,7 +340,6 @@ extension ActivityCandidate {
             referenceSpeedMetresPerSecond: nil,
             referenceWatts: nil,
             met: 7.0,
-            activeShare: nil,
             skillRule: .alwaysConditioning
         )
 
@@ -367,7 +352,6 @@ extension ActivityCandidate {
             referenceSpeedMetresPerSecond: nil,
             referenceWatts: nil,
             met: 5.0,
-            activeShare: nil,
             skillRule: .durationDependent
         )
 
@@ -379,7 +363,6 @@ extension ActivityCandidate {
             referenceSpeedMetresPerSecond: nil,
             referenceWatts: nil,
             met: 5.0,
-            activeShare: nil,
             skillRule: .durationDependent
         )
 
@@ -390,49 +373,43 @@ extension ActivityCandidate {
             referenceSpeedMetresPerSecond: nil,
             referenceWatts: nil,
             met: 11.0,
-            activeShare: nil,
             skillRule: .durationDependent
         )
 
         /// Tennis. MET 8.0 is the Compendium's singles code (Taylor 420,
-        /// sources.md §4). Active share 0.28 is Reilly & Palmer's
-        /// club-standard effective playing time, 27.9% (sources.md §5) —
-        /// the measured figure the contract calls for, not sources.md's own
-        /// separately-labelled gameplay proposal of 20%. Always Conditioning
+        /// sources.md §4). No active-time share: the
+        /// Compendium figure already averages a match's normal pauses, so
+        /// cutting to playing time would count the rest twice (Ollie,
+        /// 22 September 2026). Always Conditioning
         /// (a stop-start sport, decision D3).
         private static let tennis = RegistryEntry(
             family: .racquetOrClubSport,
             referenceSpeedMetresPerSecond: nil,
             referenceWatts: nil,
             met: 8.0,
-            activeShare: 0.28,
             skillRule: .alwaysConditioning
         )
 
         /// Badminton. MET 5.5 is the Compendium's "social singles/doubles"
-        /// code (sources.md §4). Active share 0.31 sits at the measured
-        /// match-play figures, ~31% and 32.3% ± 8.4% (sources.md §5).
+        /// code (sources.md §4). No active-time share, for tennis's
+        /// reason (Ollie, 22 September 2026).
         private static let badminton = RegistryEntry(
             family: .racquetOrClubSport,
             referenceSpeedMetresPerSecond: nil,
             referenceWatts: nil,
             met: 5.5,
-            activeShare: 0.31,
             skillRule: .alwaysConditioning
         )
 
         /// Golf. MET 4.3 is the Compendium's "walking, carrying clubs" code
-        /// (sources.md §4), matching the walking-based active-time measure.
-        /// Active share 0.42 is the measured walking-alone share of an
-        /// 18-hole round (sources.md §5) — the swing/wait split was not
-        /// recoverable from the primary source, so this is the walking
-        /// figure alone, not sources.md's rounded-up 45% gameplay proposal.
+        /// (sources.md §4), which describes a whole walking round, waits
+        /// included; no active-time share, for tennis's reason (Ollie,
+        /// 22 September 2026).
         private static let golf = RegistryEntry(
             family: .racquetOrClubSport,
             referenceSpeedMetresPerSecond: nil,
             referenceWatts: nil,
             met: 4.3,
-            activeShare: 0.42,
             skillRule: .alwaysConditioning
         )
 

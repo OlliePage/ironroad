@@ -21,7 +21,7 @@ public enum ActivityCalibrationReport {
             "## Parity with lifting\n\n" + (try renderParity()),
             "## Weekly progression\n\n" + renderWeeklyProgression(),
             "## Proposed constants\n\n" + renderProposedConstants(),
-            "## Questions for sign-off\n\n" + renderQuestions()
+            "## Sign-off decisions (Ollie, 22 September 2026)\n\n" + renderSignOff()
         ]
         return sections.joined(separator: "\n\n") + "\n"
     }
@@ -30,15 +30,6 @@ public enum ActivityCalibrationReport {
 
     private static func fmt1(_ value: Double) -> String {
         String(format: "%.1f", value)
-    }
-
-    /// Two decimal places, used only for the researched share constants
-    /// (active-time shares, muscle/opposite-cardio shares): `sources.md`
-    /// cites these to the hundredth (0.28, 0.31, 0.42), and 1 dp would
-    /// collapse tennis and badminton's shares to the same indistinguishable
-    /// "0.3".
-    private static func fmt2(_ value: Double) -> String {
-        String(format: "%.2f", value)
     }
 
     private static func paceString(speedMetresPerSecond: Double, perMetres: Double) -> String {
@@ -637,12 +628,6 @@ public enum ActivityCalibrationReport {
         .cycling: "sources.md §7 (Compendium code 01228, \"Bicycling, stationary, 126–150 watts\", verified against the primary PDF)"
     ]
 
-    private static let activeShareSourceLabels: [ActivityCandidate.ActivityType: String] = [
-        .tennis: "sources.md §5 (Reilly & Palmer, club-standard measured effective playing time, 27.9%)",
-        .badminton: "sources.md §5 (measured match-play figures, ~31%/32.3%)",
-        .golf: "sources.md §5 (measured walking-alone share of an 18-hole round, ≈42%; the swing/wait split was not recoverable)"
-    ]
-
     private static func renderProposedConstants() -> String {
         let candidate = ActivityCandidate.Constants.candidate
 
@@ -680,28 +665,19 @@ public enum ActivityCalibrationReport {
             if let powerMET = entry.metAtReferencePower {
                 lines.append("| \(label) MET (stationary power) | \(fmt1(powerMET)) | \(powerMetSourceLabels[type] ?? "") |")
             }
-            if let activeShare = entry.activeShare {
-                lines.append("| \(label) active-time share | \(fmt2(activeShare)) | \(activeShareSourceLabels[type] ?? "") |")
-            }
         }
         return lines.joined(separator: "\n")
     }
 
-    // MARK: - Questions for sign-off
+    // MARK: - Sign-off decisions
 
-    private static func renderQuestions() -> String {
+    private static func renderSignOff() -> String {
         let candidate = ActivityCandidate.Constants.candidate
-        let golfResult = ActivityCandidate.score(
-            .init(activity: .golf, source: .health, elapsedSeconds: 14400), constants: candidate
-        )
         let lines = [
-            "1. Are the reference paces proposed per activity — rowing 2:30/500 m, running 6:00/km, walking 10:43/km, hiking 12:00/km, swimming 2:00/100 m, cycling 25 km/h outdoor / 150 W stationary — acceptable as the \"moderately hard\" reference, or should any be revised?",
-            "2. Is a uniform speed-factor floor of \(fmt1(candidate.speedFactorFloor)) acceptable across every distance activity, or should floors be set per activity once more evidence is found?",
-            "3. Are tennis, badminton and golf's measured active-time shares (0.28, 0.31, 0.42) acceptable in preference to sources.md's separately-labelled gameplay proposals (0.20, 0.30, 0.45), and — separately — could the Compendium's MET figures for these sports already average the pauses into their intensity, which would make applying any active-time share on top of them double-count the rest periods?",
-            "4. The 4-hour golf fixture (elapsed only) scores \(fmt1(golfResult.baseXP)) base XP entirely from its duration — does that result look right at the scale it lands at against the other fixtures in this report?",
-            "5. Is the assumed maximal MET of \(fmt1(candidate.assumedMaximalMET)) acceptable as a working figure for the duration-estimate path and for every reference-minute rate, given it saturates the top heart-rate-reserve band for every Compendium activity at or above 10 MET?",
-            "6. Are the assumption-marked constants in the proposed-constants table above — the cross-training and mixed-cardio MET figures, and the maximal-MET assumption — acceptable to build Phase 1 on, or does any of them need a primary source found first?",
-            "7. Are the verified reference-pace METs listed in \"How a reference minute is priced\" acceptable, given that bands make the rate step rather than slide — a rower half a MET point from a band edge earns the same as one at its centre, and cycling's two reference METs (8.0 stationary, band 3; 10.0 outdoor, band 5) land two bands apart despite both describing a \"moderately hard\" recreational effort?"
+            "1. Reference paces accepted as listed: rowing 2:30/500 m, running 6:00/km, walking 5.6 km/h, hiking 5 km/h, swimming 2:00/100 m, cycling 25 km/h outdoor and 150 W stationary. Outdoor cycling stays at 25 km/h, so it is priced two bands above stationary 150 W.",
+            "2. Each activity's reference minute is priced by its verified Compendium intensity on the v5 heart-rate bands; the single-rate anchors are withdrawn.",
+            "3. Stop-start sports logged with only a duration are not cut to playing time, because the Compendium intensity already averages their normal pauses.",
+            "4. Working assumptions accepted for now, each marked in code and report: speed-factor floor \(fmt1(candidate.speedFactorFloor)), assumed maximal MET \(fmt1(candidate.assumedMaximalMET)), and 5.0 MET for cross-training and mixed classes."
         ]
         return lines.joined(separator: "\n")
     }

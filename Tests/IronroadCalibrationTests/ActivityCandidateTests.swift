@@ -98,10 +98,10 @@ struct ActivityCandidateTests {
         let tennis = Evidence(activity: .tennis, source: .health, elapsedSeconds: 3600)
         let tennisResult = ActivityCandidate.score(tennis, constants: candidate)
         #expect(tennisResult.method == .durationEstimate)
-        // 60 elapsed minutes x 0.28 active share = 16.8 minutes; MET 8.0 sits
-        // in v5's band 3 (4 points); 4 x 35 x 16.8 x 0.5 discount = 1176.
-        #expect(abs(tennisResult.baseXP - 1176) < 0.001)
-        #expect(abs((tennisResult.skillShares[.conditioning] ?? 0) - 1176) < 0.001)
+        // All 60 elapsed minutes count, with no playing-time share; MET 8.0
+        // sits in v5's band 3 (4 points); 4 x 35 x 60 x 0.5 discount = 4200.
+        #expect(abs(tennisResult.baseXP - 4200) < 0.001)
+        #expect(abs((tennisResult.skillShares[.conditioning] ?? 0) - 4200) < 0.001)
 
         let elliptical = Evidence(activity: .elliptical, source: .health, elapsedSeconds: 45 * 60)
         let ellipticalResult = ActivityCandidate.score(elliptical, constants: candidate)

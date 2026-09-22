@@ -39,9 +39,9 @@ Each rate is exactly what today's heart-rate scoring already pays for a minute a
 | 40 min ride, 150 W | Performance (power) | 5600.0 | 7000.0 | Endurance 5600.0; Quads/Glutes 1848.0 each |
 | 40 min ride, 225 W | Performance (power) | 7338.1 | 9172.6 | Endurance 7338.1; Quads/Glutes 2421.6 each |
 | 60 min tennis, Watch-recorded heart rate (synthetic: 150 bpm throughout, max 190, resting 60) | Heart-rate fallback | 6300.0 | 6300.0 | Conditioning 6300.0 |
-| 60 min tennis, duration only (elapsed time, no active split) | Duration estimate | 1176.0 | 1176.0 | Conditioning 1176.0 |
-| 90 min badminton, elapsed only | Duration estimate | 976.5 | 976.5 | Conditioning 976.5 |
-| 4 h golf, elapsed only | Duration estimate | 3528.0 | 3528.0 | Conditioning 3528.0 |
+| 60 min tennis, duration only (elapsed time, no active split) | Duration estimate | 4200.0 | 4200.0 | Conditioning 4200.0 |
+| 90 min badminton, elapsed only | Duration estimate | 3150.0 | 3150.0 | Conditioning 3150.0 |
+| 4 h golf, elapsed only | Duration estimate | 8400.0 | 8400.0 | Conditioning 8400.0 |
 | 45 min elliptical, duration only | Duration estimate | 1575.0 | 1575.0 | Endurance 1575.0 |
 | 30 min HIIT, duration only | Duration estimate | 1575.0 | 1575.0 | Conditioning 1575.0 |
 | 45 min yoga | Flexibility minutes | 3060.0 | 3060.0 | Flexibility 3060.0 |
@@ -119,7 +119,7 @@ The ratio is constant across levels because the working set and the ten referenc
 | Hamstrings | 2 | 12 | 101 | 433 |
 | Calves | 2 | 12 | 101 | 433 |
 | Endurance | 1 | 4 | 34 | 144 |
-| Conditioning | 1 | 9 | 78 | 332 |
+| Conditioning | 1 | 6 | 49 | 207 |
 | Flexibility | 2 | 15 | 127 | > 520 |
 
 Decay, Energy, muscle memory and equipment are excluded from this simulation, as the plan requires: every week runs exactly the schedule's declared sessions, with no rest days, illness or missed weeks.
@@ -159,18 +159,12 @@ Decay, Energy, muscle memory and equipment are excluded from this simulation, as
 | Mixed cardio class MET | 5.0 | sources.md §4 — Assumption (2024 edition unconfirmed; 2011 figure not carried forward) |
 | Jump rope MET | 11.0 | sources.md §4 (Compendium rope skipping, general) |
 | Tennis MET | 8.0 | sources.md §4 (Compendium Taylor 420 singles code) |
-| Tennis active-time share | 0.28 | sources.md §5 (Reilly & Palmer, club-standard measured effective playing time, 27.9%) |
 | Badminton MET | 5.5 | sources.md §4 (Compendium social singles/doubles code) |
-| Badminton active-time share | 0.31 | sources.md §5 (measured match-play figures, ~31%/32.3%) |
 | Golf MET | 4.3 | sources.md §4 (Compendium walking, carrying clubs code) |
-| Golf active-time share | 0.42 | sources.md §5 (measured walking-alone share of an 18-hole round, ≈42%; the swing/wait split was not recoverable) |
 
-## Questions for sign-off
+## Sign-off decisions (Ollie, 22 September 2026)
 
-1. Are the reference paces proposed per activity — rowing 2:30/500 m, running 6:00/km, walking 10:43/km, hiking 12:00/km, swimming 2:00/100 m, cycling 25 km/h outdoor / 150 W stationary — acceptable as the "moderately hard" reference, or should any be revised?
-2. Is a uniform speed-factor floor of 0.4 acceptable across every distance activity, or should floors be set per activity once more evidence is found?
-3. Are tennis, badminton and golf's measured active-time shares (0.28, 0.31, 0.42) acceptable in preference to sources.md's separately-labelled gameplay proposals (0.20, 0.30, 0.45), and — separately — could the Compendium's MET figures for these sports already average the pauses into their intensity, which would make applying any active-time share on top of them double-count the rest periods?
-4. The 4-hour golf fixture (elapsed only) scores 3528.0 base XP entirely from its duration — does that result look right at the scale it lands at against the other fixtures in this report?
-5. Is the assumed maximal MET of 10.0 acceptable as a working figure for the duration-estimate path and for every reference-minute rate, given it saturates the top heart-rate-reserve band for every Compendium activity at or above 10 MET?
-6. Are the assumption-marked constants in the proposed-constants table above — the cross-training and mixed-cardio MET figures, and the maximal-MET assumption — acceptable to build Phase 1 on, or does any of them need a primary source found first?
-7. Are the verified reference-pace METs listed in "How a reference minute is priced" acceptable, given that bands make the rate step rather than slide — a rower half a MET point from a band edge earns the same as one at its centre, and cycling's two reference METs (8.0 stationary, band 3; 10.0 outdoor, band 5) land two bands apart despite both describing a "moderately hard" recreational effort?
+1. Reference paces accepted as listed: rowing 2:30/500 m, running 6:00/km, walking 5.6 km/h, hiking 5 km/h, swimming 2:00/100 m, cycling 25 km/h outdoor and 150 W stationary. Outdoor cycling stays at 25 km/h, so it is priced two bands above stationary 150 W.
+2. Each activity's reference minute is priced by its verified Compendium intensity on the v5 heart-rate bands; the single-rate anchors are withdrawn.
+3. Stop-start sports logged with only a duration are not cut to playing time, because the Compendium intensity already averages their normal pauses.
+4. Working assumptions accepted for now, each marked in code and report: speed-factor floor 0.4, assumed maximal MET 10.0, and 5.0 MET for cross-training and mixed classes.

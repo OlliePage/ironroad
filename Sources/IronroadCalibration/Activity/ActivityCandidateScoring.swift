@@ -54,7 +54,7 @@ extension ActivityCandidate {
             return scoreHeartRateFallback(segments: segments, reference: reference, entry: entry, constants: constants)
         }
 
-        if let seconds = durationEstimateSeconds(evidence: evidence, entry: entry) {
+        if let seconds = durationEstimateSeconds(evidence: evidence) {
             return scoreDurationEstimate(activeSeconds: seconds, met: entry.met, entry: entry, constants: constants)
         }
 
@@ -190,13 +190,12 @@ extension ActivityCandidate {
 
     // MARK: - Duration estimate (rule 6)
 
-    /// The seconds rule 6 estimates from: reported active time first, else
-    /// a share of elapsed time where the registry has one, else elapsed
-    /// time whole. Nil means there is no duration at all.
-    private static func durationEstimateSeconds(evidence: Evidence, entry: RegistryEntry) -> Double? {
-        if let active = evidence.activeSeconds { return active }
-        guard let elapsed = evidence.elapsedSeconds else { return nil }
-        return entry.activeShare.map { elapsed * $0 } ?? elapsed
+    /// Reported active time first, else elapsed time whole: Compendium
+    /// intensities already average an activity's normal pauses, so no
+    /// playing-time share is applied (Ollie, 22 September 2026). Nil means
+    /// there is no duration at all.
+    private static func durationEstimateSeconds(evidence: Evidence) -> Double? {
+        evidence.activeSeconds ?? evidence.elapsedSeconds
     }
 
     /// `%HRR = (MET − 1) ÷ (assumedMaximalMET − 1)`, clamped to [0, 100];
