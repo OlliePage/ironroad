@@ -335,6 +335,13 @@ Retrospective, not prescriptive. Everything below auto-detects from Hevy or Heal
 
 ### Collection log
 
+> **Amendment, 2026-09-22:** the collection log now holds items, grouped by
+> where they came from, as in OSRS. The per-movement record below moves into
+> each skill's page, and strength standards move to achievements. The
+> [collections record](docs/product/2026-09-22-collections-achievements-and-quests.md)
+> is binding on the split; the movement table and per-entry fields below still
+> describe the per-skill records.
+
 A curated table of about 200 canonical movements is the item table (decision 21). Bench press is one slot however it was performed; barbell, dumbbell, machine and Smith are marks inside it. Custom and unrecognised templates feed attribution and sit outside the log. Hevy's library is 451 built-in templates on the owner's account, of which most are variants (the owner's captured fixture; **Assumption** that the shape generalises to other accounts). Grouped by muscle group so it mirrors the skill grid — "Back: 23/61", "Calves: 3/9".
 
 Each filled entry stores sessions logged, best e1RM, lifetime volume, first-logged date. That makes the log double as your PR book. The empty slots do the work RuneScape's do: they quietly point out that you've trained hamstrings with nothing but a leg curl for two years.
