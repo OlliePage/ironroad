@@ -19,6 +19,19 @@ struct WatchWorkoutStyleTests {
         #expect(!WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
     }
 
+    @Test("Empty exercise panel copy names Apple Health for a derived award and keeps the Hevy summary copy otherwise")
+    func healthDetailCopy() {
+        let healthCopy = WatchWorkoutDetailCopy.emptyExercisePanel(
+            workoutID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+            detailMessage: nil
+        )
+        #expect(healthCopy.title == "RECORDED IN APPLE HEALTH")
+
+        let hevyCopy = WatchWorkoutDetailCopy.emptyExercisePanel(workoutID: "hevy-1", detailMessage: nil)
+        #expect(hevyCopy.title == "SUMMARY SAVED")
+        #expect(hevyCopy.message == "This workout predates detailed set history. Its awarded XP is still included.")
+    }
+
     @Test("Export actual workout cards and launcher at small, wide and large-text sizes")
     func exportWorkoutComponents() throws {
         for (name, width, size): (String, CGFloat, DynamicTypeSize) in [
