@@ -1193,7 +1193,7 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
@@ -1202,7 +1202,8 @@
       "evidence": [
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-22",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — Flesh out and build the diaries: seven domains Easy to Elite, ticked automatically from Hevy and Health, kept on the server, shown on the phone under Achievements"
     },
     {
       "id": "it-collection-log-server",
@@ -3511,7 +3512,8 @@
         "pr-cardio-heart-rate-reserve",
         "pr-decay-account-isolation",
         "pr-flexibility-xp",
-        "pr-activity-scoring"
+        "pr-activity-scoring",
+        "pr-deadlift-standard-matcher"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5820,7 +5822,7 @@
       "id": "sh-bag-item-menu",
       "area": "shell",
       "title": "Bag item menu and tap-to-unequip",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Tapping a bag item opens a RuneScape-style menu (Equip, Examine, Cancel) instead of a separate page; tapping a filled worn slot unequips it; a two-handed weapon greys out the shield slot. Phone and Watch copy; no server change. Ollie, 2026-09-22.",
       "depends": [
@@ -5828,10 +5830,10 @@
         "it-catalogue"
       ],
       "evidence": [
-        "design/reviews/2026-09-22-bag-item-menu/README.md"
+        "design/reviews/2026-09-22-bag-item-menu/README.md",
+        "https://github.com/OlliePage/ironroad/pull/123"
       ],
-      "updated": "2026-09-22",
-      "branch": "claude/bag-item-menu"
+      "updated": "2026-09-22"
     },
     {
       "id": "pl-device-update-selection",
@@ -6202,24 +6204,6 @@
       "branch": "claude/vibrant-wright-vjn826"
     },
     {
-      "id": "qa-fullscreen-outcome-flake",
-      "area": "quality",
-      "title": "Stable full-screen outcome iPhone test",
-      "status": "branch",
-      "size": "S",
-      "summary": "testFullScreenOutcomeKeepsForegroundReadsActive failed about half its runs on the Mac mini (2026-09-22). Probing showed the test's own wait giving up after 11-18 ms while the app's refresh arrived 32-89 ms later: the shared waits counted 10,000 Task.yield() calls rather than measuring time. XCTest printed a Gestures InvalidTransition message, but the thrown value was the test's timeout. waitForCalls, waitForSleeps and waitForWorkoutRefresh now use a five-second clock deadline; 12 consecutive passes on iPhone 17 Pro (iOS 26.5) and the six suites sharing the helpers green (62 tests).",
-      "depends": [
-        "qa-swift-suite",
-        "nt-inbox-recovery"
-      ],
-      "evidence": [
-        "AppsTests/iOS/PhoneWorkoutRefreshCoordinatorTests.swift",
-        "AppsTests/iOS/WorkoutReadModelTests.swift"
-      ],
-      "updated": "2026-09-22",
-      "branch": "claude/nifty-wright-3517c4"
-    },
-    {
       "id": "wd-generator-dry-pool",
       "area": "world",
       "title": "Regions the generator refuses",
@@ -6350,6 +6334,20 @@
       "updated": "2026-09-22"
     },
     {
+      "id": "pr-deadlift-standard-matcher",
+      "area": "progression",
+      "title": "Strength standards match the real exercise library",
+      "status": "active",
+      "size": "S",
+      "summary": "The 2x deadlift standard could never be awarded: Hevy files Deadlift (Barbell) under glutes, which its matcher did not accept. Adds glutes, narrows bench, squat and pull-up to the plain lift (kipping and scapular pull-ups no longer count as strict), and a test pins every standard to the owner's captured library.",
+      "session": "claude/sharp-cannon-0fbea8 — pinning all five strength standards to the real Hevy library; 2x deadlift never matched",
+      "depends": [
+        "pr-strength-standards"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
       "id": "in-activity-identity",
       "area": "ingest",
       "title": "One award per real activity across Hevy and Health",
@@ -6397,6 +6395,24 @@
         "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
       "updated": "2026-09-22"
+    },
+    {
+      "id": "qa-fullscreen-outcome-flake",
+      "area": "quality",
+      "title": "Stable full-screen outcome iPhone test",
+      "status": "branch",
+      "size": "S",
+      "summary": "testFullScreenOutcomeKeepsForegroundReadsActive failed about half its runs on the Mac mini (2026-09-22). Probing showed the test's own wait giving up after 11-18 ms while the app's refresh arrived 32-89 ms later: the shared waits counted 10,000 Task.yield() calls rather than measuring time. XCTest printed a Gestures InvalidTransition message, but the thrown value was the test's timeout. waitForCalls, waitForSleeps and waitForWorkoutRefresh now use a five-second clock deadline; 12 consecutive passes on iPhone 17 Pro (iOS 26.5) and the six suites sharing the helpers green (62 tests).",
+      "depends": [
+        "qa-swift-suite",
+        "nt-inbox-recovery"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneWorkoutRefreshCoordinatorTests.swift",
+        "AppsTests/iOS/WorkoutReadModelTests.swift"
+      ],
+      "updated": "2026-09-22",
+      "branch": "claude/nifty-wright-3517c4"
     }
   ],
   "branches": [
