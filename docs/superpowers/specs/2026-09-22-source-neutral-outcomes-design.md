@@ -1,7 +1,7 @@
 # The same result whatever app recorded it — design
 
 **Date:** 22 September 2026. **Owner:** Ollie. **Roadmap:** `nt-source-neutral-outcomes`.
-**Status:** proposed; two decisions below wait on Ollie before a plan is written.
+**Status:** decisions A and B taken by Ollie on 22 September 2026; stage 1 is being planned.
 
 ## What Ollie asked for
 
@@ -89,7 +89,7 @@ today, while stage 2 overlaps the scoring work another session has already start
   forged.
 - **No back-notifications.** Awards recorded before the release get no retrospective
   notices; the 22 September Prayer levels stay silent.
-- **Rewards.** See decision A.
+- **Rewards.** Rolled exactly as for a Hevy workout (decision A).
 
 **Tests** (written first, failing on master): a Health award opens and finishes one
 result with source `healthKit`; a level gain produces one notice per raised skill and
@@ -124,16 +124,21 @@ to Fly and any phone install need Ollie's go-ahead.
   is being worked now under `pr-activity-calibration`. Stage 2 is planned together with
   that work, not beside it, so the two do not build competing commit paths.
 
-## Decisions for Ollie
+## Decisions taken — 22 September 2026
 
-**A. Rewards from Health sessions.** Equipment drops and skill pets are rolled on XP and
-need nothing from Hevy, so a Health session could roll them exactly like a Hevy
-workout. Recommendation: yes, on the same XP-scaled odds, because "none the wiser"
-means the same rewards. Clue scrolls stay Hevy-only until a source supplies sets.
+**A. Rewards: the same rolls on the same odds, whatever the source.** Ollie: different
+odds for different recording apps "would be a complete loophole". Every reward a Hevy
+workout can roll on generic facts (session drops, the equipment drop, skill pets, the
+clue-scroll issue roll) is rolled for a Health session the same way. Where a rule needs
+evidence a source does not supply (judging an active clue scroll against sets and reps;
+the barbell tag on a Hevy template), that rule simply has nothing to match, exactly as a
+Hevy workout without a barbell exercise has nothing to match; the odds themselves never
+depend on the source.
 
-**B. The result push for short sessions.** Hevy workouts send a result push as well as the level-up congratulations, if Ollie's preferences allow. A
-Health session would do the same. Recommendation: yes, the same rule, and the existing
-preference switches are the way to quieten it.
+**B. The result notification is the same.** Ollie: results "need to be indistinguishable
+from how you did the workout or the activity. The notification should be the same." A
+Health session sends the same result push and the same per-skill congratulations,
+governed by the same preference switches.
 
 ## Out of scope
 
