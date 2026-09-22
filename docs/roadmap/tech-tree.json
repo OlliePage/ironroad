@@ -1478,17 +1478,23 @@
       "id": "wd-generator-swift",
       "area": "world",
       "title": "Generator in Swift",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "summary": "Port the reference generator into IronroadCore against the golden regions so the app and server agree byte for byte, as the avatar's key port already does.",
       "depends": [
         "wd-generator"
       ],
       "evidence": [
-        "docs/world/world-contract.md"
+        "Sources/IronroadCore/World",
+        "Tests/IronroadCoreTests/WorldGeneratorParityTests.swift",
+        "assets/world/parity/1.0.0/generator-sweep.json",
+        "docs/world/2026-09-22-generator-swift-port.md",
+        "docs/world/world-contract.md",
+        "https://github.com/OlliePage/ironroad/pull/115",
+        "tools/world/emit_swift_registry.py",
+        "tools/world/parity_sweep.py"
       ],
-      "updated": "2026-09-22",
-      "session": "claude/generator-swift — Porting the Python reference world generator into IronroadCore (Swift), proven byte-for-byte against the three committed golden regions"
+      "updated": "2026-09-22"
     },
     {
       "id": "wd-journey-view",
@@ -1672,7 +1678,8 @@
       "size": "S",
       "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
-        "wd-generator-swift"
+        "wd-generator-swift",
+        "wd-generator-dry-pool"
       ],
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
@@ -3498,7 +3505,8 @@
         "pr-timed-holds",
         "pr-cardio-heart-rate-reserve",
         "pr-decay-account-isolation",
-        "pr-flexibility-xp"
+        "pr-flexibility-xp",
+        "pr-activity-scoring"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -4674,7 +4682,7 @@
       "id": "pl-workout-history-scoping",
       "area": "platform",
       "title": "Scope workout history for real accounts",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Workout history and skill-ledger reads now scope trace rows, metadata and Energy joins by account; skill totals also scope earned and muscle-memory Energy effects. PR #104 passes 2,283 tests on macOS and pinned Linux. Global workout IDs remain unchanged; authentication and deployment are separate.",
       "depends": [
@@ -4685,9 +4693,8 @@
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "https://github.com/OlliePage/ironroad/pull/104"
       ],
-      "updated": "2026-09-15",
-      "releaseRequired": true,
-      "branch": "Codex/workout-history-scoping"
+      "updated": "2026-09-22",
+      "releaseRequired": true
     },
     {
       "id": "qa-two-user-isolation",
@@ -6023,7 +6030,7 @@
       "id": "pr-decay-account-isolation",
       "area": "progression",
       "title": "Account-scoped legacy XP decay",
-      "status": "paused",
+      "status": "merged",
       "size": "S",
       "summary": "Prevent another account’s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
       "depends": [
@@ -6032,9 +6039,7 @@
       "evidence": [
         "docs/operations/2026-09-16-decay-account-isolation.md"
       ],
-      "updated": "2026-09-22",
-      "branch": "Codex/decay-account-isolation",
-      "pauseReason": "PR 106: pinned Linux 2349 tests and exact-parent Watch compile pass; iOS 26.5 platform missing, so iOS pre-merge gate remains. Resume when available; source and evidence preserved."
+      "updated": "2026-09-22"
     },
     {
       "id": "qa-pr49-record-preservation",
@@ -6056,30 +6061,61 @@
       "id": "pr-flexibility-xp",
       "area": "progression",
       "title": "Flexibility XP",
-      "status": "blocked",
+      "status": "designed",
       "size": "S",
-      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve, at a per-minute rate that has never been set; Core carries a placeholder of 25 a minute that the calibration record calls not a selected product rate. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105. Proposal on the table: 68 a minute, half of Prayer's, on the same 60 full / 30 half / nothing beyond 90 curve.",
+      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve (60 minutes full, 30 at half, nothing beyond 90). Ollie set the rate at 68 base XP a credited minute, half of Prayer's, on 2026-09-22 in the activity-scoring plan (D3): yoga feeds Flexibility, Pilates splits 50/50 with Core, and duration is the measurement, so there is no duration-only discount. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105.",
       "depends": [
         "pr-derived-awards"
       ],
-      "evidence": [],
-      "updated": "2026-09-15",
-      "blocker": "Ollie to set Flexibility's rate per minute (proposal: 68, half of Prayer's, on the prayer curve); decision 29 left it open"
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
     },
     {
       "id": "pr-cardio-source-agnostic-plan",
       "area": "progression",
       "title": "Plan cardio scoring across sources",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Documentation deliverable: an evidence-backed staged plan for shared activity scoring, performance-sensitive calibration, Hevy and Health adapters, cross-source reconciliation, versioned release and a targeted September 19 rowing correction. No new XP rates or runtime behaviour are approved by completion of this plan.",
       "depends": [],
       "evidence": [
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-19",
-      "releaseExemption": "Review plan only; completion does not claim implemented cardio scoring. Runtime delivery nodes must be registered and connected to the production goal when the calibration and implementation scope are settled.",
-      "branch": "codex/plan-source-agnostic-cardio"
+      "updated": "2026-09-22",
+      "releaseExemption": "Review plan only; completion does not claim implemented cardio scoring. Runtime delivery nodes must be registered and connected to the production goal when the calibration and implementation scope are settled."
+    },
+    {
+      "id": "pr-activity-calibration",
+      "area": "progression",
+      "title": "Calibrate source-agnostic activity scoring",
+      "status": "active",
+      "size": "M",
+      "summary": "Phase 1 of the activity-scoring plan: a sanitised fixture of the 19 September Hevy row, an isolated candidate scorer built to Ollie's 22 September decisions, invariant tests, researched reference paces and duration estimates, and a deterministic comparison report against lifting for Ollie's sign-off. No production scoring changes.",
+      "session": "claude/activity-scoring-calibration — Build Phase 1 calibration: fixture, candidate scorer, invariants, research and comparison report for Ollie's sign-off",
+      "depends": [
+        "pr-cardio-source-agnostic-plan",
+        "pr-cardio"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "pr-activity-scoring",
+      "area": "progression",
+      "title": "Score activities the same from Hevy and Health",
+      "status": "designed",
+      "size": "L",
+      "summary": "Phases 2 to 4 of docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md, built to Ollie's 22 September decisions once he signs off the Phase 1 calibration: one activity registry and shared scorer, Hevy and Health adapters, one award per real activity with auto-linking and 'Same activity?' prompts, audited revisions, explainable receipts, and the single 19 September row correction.",
+      "depends": [
+        "pr-activity-calibration",
+        "pr-cardio-attribution"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
     },
     {
       "id": "qa-pr105-qualification",
@@ -6097,6 +6133,26 @@
       ],
       "updated": "2026-09-22",
       "branch": "claude/vibrant-wright-vjn826"
+    },
+    {
+      "id": "wd-generator-dry-pool",
+      "area": "world",
+      "title": "Regions the generator refuses",
+      "status": "merged",
+      "size": "S",
+      "summary": "The parity sweep found the reference generator refuses about one region in two hundred (3 of 595 ordinary cases): two forks plus the campfire-gap rule leave no candidate node for an event, so W-GRAPH-04 fails and the region cannot start. Needs a contract decision before regions start in the app: a documented reseed on refusal (every accepted region unchanged) or a generator 1.1.0 placement rule. Evidence and example seeds in docs/world/2026-09-22-generator-swift-port.md.",
+      "depends": [
+        "wd-generator-swift"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/World/WorldGenerator.swift",
+        "assets/world/parity/1.0.0/generator-sweep.json",
+        "docs/world/world-contract.md",
+        "https://github.com/OlliePage/ironroad/pull/116",
+        "tools/world/ironroad_world/generate.py",
+        "tools/world/tests/test_generate.py"
+      ],
+      "updated": "2026-09-22"
     }
   ],
   "branches": [

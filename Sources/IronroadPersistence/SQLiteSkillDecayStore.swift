@@ -119,6 +119,7 @@ private func evaluateOneSkill(
             FROM xp_event event
             LEFT JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = event.workout_id
+             AND outcome.user_id = event.user_id
             WHERE event.user_id = ? AND event.skill = ?
             """,
         arguments: [user.rawValue, skill.rawValue]

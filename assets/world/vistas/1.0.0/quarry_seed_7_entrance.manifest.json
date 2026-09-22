@@ -8,7 +8,7 @@
     "W-COPY-01": "pass"
   },
   "contract": "1.0.0",
-  "fingerprint": "a228abec9f66c5943eee89e6e36cbcc2cd99b731a4a825741ba61109ee0d17cf",
+  "fingerprint": "5ed574f670a2efcca5a7a51689652e4184239e5d976af179b230a4047fb5ca0a",
   "inputs": [
     {
       "path": "assets/world/regions/1.0.0/quarry_seed_7.region.json",
@@ -64,7 +64,7 @@
     },
     {
       "path": "tools/world/ironroad_world/generate.py",
-      "sha256": "0f1efa43b3404b72ca4b3e54a68c5c59dc0345e39e012c93c331597a15d0777a"
+      "sha256": "c8881348da8ca2714d4667de22d13505454bd2b440989a7984cb0face84578c2"
     },
     {
       "path": "tools/world/ironroad_world/graph.py",
