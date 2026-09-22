@@ -73,17 +73,25 @@ struct SQLiteDerivedAwardOutcomeTests {
         let result = try await store(database, delivery: true).record(
             req, source: HealthSessionTestSupport.mindful, receivedAt: occurredAt, for: .owner
         )
-        guard case .recorded = result else { Issue.record("Expected .recorded, got \(result)"); return }
+        guard case .recorded(let totals) = result else { Issue.record("Expected .recorded, got \(result)"); return }
         let outcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: req.awardID))
         let expected = try LevelUpNotificationContent.notices(for: outcome)
         let storedNoticeIDs = try await database.writer.read { db in
             try String.fetchAll(db, sql: "SELECT notification_id FROM workout_level_up_notice ORDER BY rowid")
         }
+        let storedPrayerFinalLevel = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT final_level FROM workout_level_up_notice WHERE skill = ?",
+                              arguments: [Skill.prayer.rawValue])
+        }
         let counts = try await HealthSessionTestSupport.counts(database, tables: ["level_up_push_delivery", "push_delivery"])
 
         #expect(storedNoticeIDs == expected.map(\.notificationID))
+        // `totals.level` comes from the recorded totals the store itself
+        // returned, independently of the notice content `expected` was
+        // built from, so this is not circular against `expected`'s own body.
         let prayerNotice = try #require(expected.first { $0.subject == .skill(.prayer) })
-        #expect(prayerNotice.body == "Your Prayer level is now \(prayerNotice.finalLevel).")
+        #expect(prayerNotice.finalLevel == totals.level)
+        #expect(storedPrayerFinalLevel == totals.level)
         #expect(counts == [expected.count * 2, 0])
     }
 
@@ -109,6 +117,10 @@ struct SQLiteDerivedAwardOutcomeTests {
             "workout_level_up_notice", "level_up_push_delivery", "push_delivery"
         ])
 
+        // Prayer always levels up from this award, in every one of the four
+        // preference combinations, so `expected` is never empty here — the
+        // (false, false) case cannot pass vacuously with all counts at zero.
+        #expect(!expected.isEmpty)
         #expect(counts[0] == expected.count)
         #expect(counts[1] == (levelUps ? expected.count * 2 : 0))
         #expect(counts[2] == (!levelUps && summaries ? 2 : 0))
@@ -195,9 +207,11 @@ struct SQLiteDerivedAwardOutcomeTests {
         )
         guard case .recorded = result else { Issue.record("Expected .recorded, got \(result)"); return }
         let outcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: req.awardID))
-        let forgeCount = try await HealthSessionTestSupport.counts(database, tables: ["kinetics_forge"])
+        let forgeCountForAward = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM kinetics_forge WHERE workout_id = ?", arguments: [req.awardID]) ?? 0
+        }
 
         #expect(outcome.presentation.body.range(of: #"Forged \d+ Kinetics\.$"#, options: .regularExpression) != nil)
-        #expect(forgeCount == [1])
+        #expect(forgeCountForAward == 1)
     }
 }

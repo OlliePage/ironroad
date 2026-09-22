@@ -147,14 +147,14 @@ enum HealthSessionTestSupport {
         }
     }
 
-    static func outcome(_ database: IronroadDatabase, workoutID: String) async throws -> WorkoutOutcomePayload? {
+    static func outcome(_ database: IronroadDatabase, workoutID: String, user: UserID = .owner) async throws -> WorkoutOutcomePayload? {
         try await database.writer.read { db in
             guard let eventID = try String.fetchOne(
                 db,
-                sql: "SELECT event_id FROM game_event WHERE source_workout_id = ? AND state = 'terminal'",
-                arguments: [workoutID]
+                sql: "SELECT event_id FROM game_event WHERE source_workout_id = ? AND state = 'terminal' AND user_id = ?",
+                arguments: [workoutID, user.rawValue]
             ) else { return nil }
-            return try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db)
+            return try readStoredWorkoutOutcome(eventID: eventID, for: user, from: db)
         }
     }
 
