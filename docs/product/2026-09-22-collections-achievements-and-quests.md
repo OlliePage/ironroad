@@ -50,8 +50,8 @@ line per lift trained that session, and marks round numbers with a banner.
 - **What is counted.** Sessions (workouts containing the lift), working sets
   and repetitions, all three shown on the lift's page. Warm-up sets count
   toward none of them. **Assumption**: the milestone banner fires on sessions
-  at 100 and 1,000 and on repetitions at 1,000, 10,000 and 100,000; Ollie may
-  prefer one unit only.
+  at 100, 500 and every 1,000, and on repetitions at 1,000 and every 10,000;
+  sets are shown but never celebrated. Ollie may prefer one unit only.
 - **A count is a stat, not an achievement.** It keeps rising and never
   completes. An achievement may *read* a count ("Bench press 10,000
   repetitions") and that task lives in `it-achievements`, but the number itself
