@@ -1478,17 +1478,22 @@
       "id": "wd-generator-swift",
       "area": "world",
       "title": "Generator in Swift",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Port the reference generator into IronroadCore against the golden regions so the app and server agree byte for byte, as the avatar's key port already does.",
       "depends": [
         "wd-generator"
       ],
       "evidence": [
-        "docs/world/world-contract.md"
+        "Sources/IronroadCore/World",
+        "Tests/IronroadCoreTests/WorldGeneratorParityTests.swift",
+        "assets/world/parity/1.0.0/generator-sweep.json",
+        "docs/world/2026-09-22-generator-swift-port.md",
+        "docs/world/world-contract.md",
+        "tools/world/parity_sweep.py"
       ],
       "updated": "2026-09-22",
-      "session": "claude/generator-swift — Porting the Python reference world generator into IronroadCore (Swift), proven byte-for-byte against the three committed golden regions"
+      "branch": "claude/generator-swift"
     },
     {
       "id": "wd-journey-view",
@@ -1672,7 +1677,8 @@
       "size": "S",
       "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
-        "wd-generator-swift"
+        "wd-generator-swift",
+        "wd-generator-dry-pool"
       ],
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
@@ -6094,6 +6100,20 @@
       ],
       "updated": "2026-09-22",
       "branch": "claude/vibrant-wright-vjn826"
+    },
+    {
+      "id": "wd-generator-dry-pool",
+      "area": "world",
+      "title": "Regions the generator refuses",
+      "status": "blocked",
+      "size": "S",
+      "summary": "The parity sweep found the reference generator refuses about one region in two hundred (3 of 595 ordinary cases): two forks plus the campfire-gap rule leave no candidate node for an event, so W-GRAPH-04 fails and the region cannot start. Needs a contract decision before regions start in the app: a documented reseed on refusal (every accepted region unchanged) or a generator 1.1.0 placement rule. Evidence and example seeds in docs/world/2026-09-22-generator-swift-port.md.",
+      "depends": [
+        "wd-generator-swift"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22",
+      "blocker": "Ollie: choose reseed-on-refusal or a generator 1.1.0 placement rule"
     }
   ],
   "branches": [
