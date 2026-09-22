@@ -954,7 +954,7 @@
       ],
       "updated": "2026-09-21",
       "branch": "Codex/weekly-decay-digest",
-      "session": "Codex/weekly-decay-digest — Implementing fresh read-only 48-hour skill-tile risk markers with expiry and account-safe cache handling"
+      "session": "Codex/weekly-decay-digest — Weekly digests and fresh live skill risk markers implemented in PR 114; integrated master, 2393 portable tests and Watch test build pass; iOS, native execution and Linux qualification pending"
     },
     {
       "id": "nt-rollback",
