@@ -30,11 +30,19 @@ Unsigned generic Watch Debug build and Watch build-for-testing passed on Xcode 2
 
 September 21 integration: parent PR #106 is open at `06396d173ba449c88ea0d7bae5763ca696d49cba`, a normal merge of `origin/master` revision `9b4e5d3a` with 2,349 portable tests passing. This branch integrates that parent, including approved Power/receipt and inventory changes. One native receipt-heading conflict was resolved to retain “CURRENT → PROJECTED” for forecasts and “RECORDED SKILL CHANGES” for workout receipts. Generated roadmap conflicts were rebuilt from the merged graph; all 332 master nodes are preserved exactly before the task status update. The integrated portable gate and Watch build-for-testing pass (`native/markers-integrated-watch-tests.log`). Independent staged-merge review found no actionable defect. No other session owns the digest node, and v41 remains available on master.
 
+## Pinned Linux qualification — 22 September 2026
+
+The exact `327e11a057d681f5843e0384ebf7c4f902b60456` source export passes **2,393 tests in 283 suites** using ARM64 Linux Swift 6.2.4 from the Dockerfile's pinned image digest (`194964e01e2d1ad9bb51f547fb7edf91c01c48be6c7a16cd62ec7f1e1ef16b36`). This supersedes the unavailable-daemon hold above. The existing `pr96` Colima VM was recovered through its explicit task endpoint; its root disk, data disk and downloads resolve on the verified external SSD. The global Docker context was not switched.
+
+Evidence lives under the existing scratch directory's `linux-20260922/child-327e11a0/`: `linux-full.log`, `source-receipt.json`, source archive and minimal source provenance. The allowlisted export is 27,079,989 bytes; all 742 source hashes, including `Package.resolved`, were checked. No credentials, live database or agent-state root was copied. The isolated migration regressions pass on Linux SQLite 3.37.2; this is not an exact production-image startup or rehearsal against a retained production snapshot.
+
+Fresh native reconnaissance still finds no eligible iOS destination because iOS 26.5 is missing, and no existing SSD simulator device suitable for native execution. Preserve the prior Watch compilation evidence; do not rerun unchanged gates merely to generate a newer date.
+
 ## Remaining node scope and next session
 
 Keep `nt-decay-warnings` active and this implementation PR draft. Weekly digests, immutable inbox detail and live tile markers are implemented. The remaining work is platform and release qualification. Preserve the distinction between upcoming level-drop risk and active decay; historical receipts and cumulative loss cannot establish live state.
 
-Before merge, recheck branch drift and finish the missing iOS build/tests, native execution and pinned Linux/migration qualification. Deployment and physical device changes remain separate authorized work; keep emission disabled.
+Before merge, recheck branch drift and finish the missing iOS build/tests, native execution and release migration qualification. The pinned Linux test gate is now complete. If the platform blocker is unchanged at the next run, keep this checkpoint and advance another ready unclaimed item instead of repeating passed tests. Deployment and physical device changes remain separate authorized work; keep emission disabled.
 
 ## Storage and continuation
 
