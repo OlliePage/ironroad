@@ -306,12 +306,12 @@
       "sha256": "5f52bdd8cd892b5a8f4508b2c83992b7e6d0bb60ac92d8faf4e1c87802d95726"
     },
     {
+      "legs": 13,
       "levels": "beginner",
+      "nodes": 14,
       "profile": "region_6",
-      "refused": [
-        "W-GRAPH-04"
-      ],
-      "seed": "e6984080bab12a02"
+      "seed": "e6984080bab12a02",
+      "sha256": "0fa7379b9db9d0ea623fd385b6797d7aba005c558df101f7757823bde1cbfb64"
     },
     {
       "legs": 18,
@@ -1234,12 +1234,12 @@
       "sha256": "9bd0cc9ff7ffea89d4c0e3c595b559a575a59ab2903825caf27ee0c830d975fc"
     },
     {
+      "legs": 14,
       "levels": "lifter",
+      "nodes": 14,
       "profile": "close_camps",
-      "refused": [
-        "W-GRAPH-04"
-      ],
-      "seed": "511cebfb00313f93"
+      "seed": "511cebfb00313f93",
+      "sha256": "851ebad1d35ba7ed43627c642f959348cf5b5f5c7b59157d5cba102d4f8ce7a4"
     },
     {
       "legs": 19,
@@ -2738,12 +2738,12 @@
       "sha256": "560ab4066825c633f3c91eca0e8a2727d04fc72dba392791f9ae6e811ba8b925"
     },
     {
+      "legs": 18,
       "levels": "floor",
+      "nodes": 18,
       "profile": "no_affinity",
-      "refused": [
-        "W-GRAPH-04"
-      ],
-      "seed": "db73d1b77f5c4672"
+      "seed": "db73d1b77f5c4672",
+      "sha256": "0689627f896168417f70b244df9648e834c7d651e3acd48e3e004eec753d6d63"
     },
     {
       "legs": 17,

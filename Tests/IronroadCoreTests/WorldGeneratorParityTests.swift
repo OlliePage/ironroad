@@ -162,6 +162,19 @@ struct WorldGeneratorParityTests {
         }
     }
 
+    @Test("W-GEN-02: a refused first attempt reseeds to a region that regenerates from its own seed")
+    func reseedOnRefusal() throws {
+        let levels = [12, 9, 11, 8, 8, 5, 6, 4, 7, 3, 10, 22, 14, 6, 30]
+        var params = WorldGenParams.default
+        params.regionIndex = 6
+        let input: UInt64 = 0xE698_4080_BAB1_2A02
+        #expect(throws: WorldGenerationError.self) { try WorldGenerator.attempt(seed: input, levels: levels, params: params) }
+        let region = try WorldGenerator.generate(seed: input, levels: levels, params: params)
+        #expect(UInt64(region.seed, radix: 16) == WorldGenerator.reseed(input, 1))
+        let again = try WorldGenerator.generate(seed: WorldGenerator.reseed(input, 1), levels: levels, params: params)
+        #expect(again.document.canonicalBytes == region.document.canonicalBytes)
+    }
+
     @Test("A malformed level vector or region index is an error, not a crash")
     func badInputs() {
         #expect(throws: WorldGenerationError.self) { try WorldGenerator.generate(seed: 1, levels: [1, 2, 3]) }

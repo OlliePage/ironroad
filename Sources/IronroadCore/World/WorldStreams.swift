@@ -34,7 +34,7 @@ public final class WorldStreams {
         return output
     }
 
-    private static func initialState(seed: UInt64, key: Key) -> UInt64 {
+    static func initialState(seed: UInt64, key: Key) -> UInt64 {
         var bytes: [UInt8] = []
         bytes.reserveCapacity(8 + key.name.utf8.count + 8 * key.ordinals.count)
         appendBigEndian(seed, to: &bytes)

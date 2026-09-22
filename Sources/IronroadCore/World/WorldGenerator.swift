@@ -22,8 +22,33 @@ public enum WorldGenerator {
         return try generate(seed: seed, levels: levels, params: params)
     }
 
+    /// Attempts per generation input: the first under `seed`, then seven
+    /// reseeds (§4.8 step 25, amended 2026-09-22).
+    public static let attempts = 8
+
+    /// §4.8 step 25: the seed of retry `k`, `fnv1a64(seed ‖ "reseed" ‖ k)`.
+    public static func reseed(_ seed: UInt64, _ k: Int) -> UInt64 {
+        WorldStreams.initialState(seed: seed, key: .init(name: "reseed", ordinals: [Int64(k)]))
+    }
+
+    /// An attempt that fails a §12 MUST is discarded and retried under
+    /// `reseed(seed, k)`; the first attempt that passes is the region, and the
+    /// last refusal is thrown if none does. A region that passes first time is
+    /// exactly what it was before the amendment.
     public static func generate(seed: UInt64, levels: [Int], params: WorldGenParams = .default) throws -> WorldRegion {
         guard levels.count == WorldRegistry.skillIDs.count else { throw WorldGenerationError.levelCount(levels.count) }
+        var refusal: Error?
+        for k in 0..<attempts {
+            do {
+                return try attempt(seed: k == 0 ? seed : reseed(seed, k), levels: levels, params: params)
+            } catch WorldGenerationError.checksFailed(let region, let failures) {
+                refusal = WorldGenerationError.checksFailed(region: region, failures: failures)
+            }
+        }
+        throw refusal!
+    }
+
+    static func attempt(seed: UInt64, levels: [Int], params: WorldGenParams) throws -> WorldRegion {
         var run = Run(streams: WorldStreams(seed: seed), params: params, levels: levels)
         try run.buildSkeleton()
         try run.campfireGaps()

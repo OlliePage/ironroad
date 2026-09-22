@@ -65,10 +65,17 @@ event is placed. The earlier W-GEN-01 test never saw this because it sweeps
 200 seeds of one level vector under default parameters.
 
 In the app this would be a region that cannot start. The port must match the
-reference, so it refuses the same inputs. The fix belongs in the contract (for
-example, a documented reseed on refusal, which leaves every accepted region
-unchanged, or a new generator minor version) and is filed as
-`wd-generator-dry-pool` for Ollie's decision.
+reference, so it refused the same inputs.
+
+**Resolved the same day (`wd-generator-dry-pool`).** Ollie chose a retry. The
+contract's §4.8 step 25 now discards a refused attempt and rebuilds it under
+`fnv1a64(seed ‖ "reseed" ‖ k)` for k = 1…7, emitting the first attempt that
+passes with that attempt's seed and id; W-GEN-02 tests it. The Python
+reference and the Swift port both implement it. Every golden region, vista and
+preview is byte-identical (only the manifests' module fingerprints changed),
+and in the sweep exactly the three refused inputs changed: each now yields a
+region on its first retry. The generator stays 1.0.0, because no golden file
+and no recordable region changed (§10).
 
 ## Not in this node
 

@@ -8,7 +8,7 @@
     "W-COPY-01": "pass"
   },
   "contract": "1.0.0",
-  "fingerprint": "76325a2e8e0a0433bb44498b9a7afb23ed6fc76ca7223785810c44dbbb9dd37a",
+  "fingerprint": "e6149707a2e7142f22dec0e5a8726c4799e6b047e55d54d55229fb5fe3a0279f",
   "inputs": [
     {
       "path": "assets/world/regions/1.0.0/causeway_seed_9.region.json",
@@ -64,7 +64,7 @@
     },
     {
       "path": "tools/world/ironroad_world/generate.py",
-      "sha256": "0f1efa43b3404b72ca4b3e54a68c5c59dc0345e39e012c93c331597a15d0777a"
+      "sha256": "c8881348da8ca2714d4667de22d13505454bd2b440989a7984cb0face84578c2"
     },
     {
       "path": "tools/world/ironroad_world/graph.py",
