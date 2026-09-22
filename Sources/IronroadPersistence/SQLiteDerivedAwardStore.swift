@@ -25,6 +25,13 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     private let muscleMemoryRules: MuscleMemory.Rules
     private let outcomeFinalizer: SQLiteWorkoutOutcomeFinalizer
     private let eventIDGenerator: @Sendable () -> String
+    /// Decision A (22 September 2026): a Health session rolls every reward a
+    /// Hevy workout rolls, on the same odds — `clueScrollRules` is the same
+    /// value `SQLiteStoreSet` threads into `workoutScores` and `clueScrolls`,
+    /// so the cap and generation numbers never diverge by source; `dropRoll`
+    /// is the same shape `ScoringWorkoutProcessor` promises every roll.
+    private let clueScrollRules: ClueScrollRules
+    private let dropRoll: @Sendable () -> Double
 
     public init(
         database: IronroadDatabase,
@@ -33,12 +40,15 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
-        deliveryCreationEnabled: Bool = false
+        deliveryCreationEnabled: Bool = false,
+        clueScrollRules: ClueScrollRules = .default,
+        dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
         self.init(
             database: database, bodyMassResolver: bodyMassResolver, muscleMemoryRules: muscleMemoryRules,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: content, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules, dropRoll: dropRoll,
             eventIDGenerator: makeWorkoutOutcomeEventID
         )
     }
@@ -51,6 +61,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         randomEventRules: RandomEventRules = .default,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
+        clueScrollRules: ClueScrollRules = .default,
+        dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         eventIDGenerator: @escaping @Sendable () -> String,
         deliveryIDGenerator: @escaping @Sendable () -> String = {
             "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
@@ -63,6 +75,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         self.randomEventRules = randomEventRules
         self.bodyMassResolver = bodyMassResolver
         self.muscleMemoryRules = muscleMemoryRules
+        self.clueScrollRules = clueScrollRules
+        self.dropRoll = dropRoll
         self.eventIDGenerator = eventIDGenerator
         self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
             content: content, deliveryCreationEnabled: deliveryCreationEnabled,
@@ -193,11 +207,45 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                     scoringVersion
                 ]
             )
+            // Decision A: the workout's draws, order and odds. Base is the
+            // award as scored on the phone, before P: the unmodified figure
+            // every Hevy roll reads.
+            let draws = SessionRewardDraws.draw(
+                baseXPBySkill: [request.skill: request.xp],
+                ownedItemIDs: try readEquipmentState(from: db, includePending: true, for: user).ownedItemIDs,
+                occurredAt: request.occurredAt, clueScrollRules: clueScrollRules, dropRoll: dropRoll
+            )
+            try validate(unitRolls: draws.unitRolls)
+            try validate(petRolls: draws.petRolls)
+            try validate(sessionDrops: draws.sessionDrops)
+            try validate(clueScrollRoll: draws.clueScrollRoll, clueScrollChance: draws.clueScrollChance)
+            // Replay (below) materialises unopened drops from these exact rolls.
+            try writeSessionDropRolls(draws.unitRolls, workoutID: request.awardID, to: db, for: user)
             try performReplay(anchor: request.occurredAt, reason: .derivedAward, now: receivedAt,
                               in: db, for: user, bodyMassResolver: bodyMassResolver)
             try forgeKinetics(workoutID: request.awardID,
                 xp: kineticsEligibleXP(workoutID: request.awardID, in: db, for: user),
                 occurredAt: request.occurredAt, in: db, for: user)
+            let committedXP: [Skill: Double] = try Row.fetchAll(db, sql: """
+                SELECT skill, xp FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned'
+                """, arguments: [user.rawValue, request.awardID]).reduce(into: [:]) { result, row in
+                guard let skill = Skill(rawValue: row["skill"] as String) else { throw WorkoutScoring.Error.invalidProgression }
+                result[skill] = row["xp"] as Double
+            }
+            if let drop = draws.equipmentDrop {
+                try writeEquipmentDrop(drop, workoutID: request.awardID, to: db, for: user)
+            }
+            _ = try writeSkillPetDrops(draws.petRolls, xpBySkill: committedXP, workoutID: request.awardID,
+                                       acquiredAt: request.occurredAt, to: db, for: user)
+            // Scrolls ask for evidence, never for the source: no scored sets, so
+            // set and volume scrolls find nothing; it is still a sitting.
+            try judgeClueScrolls(db: db, workoutID: request.awardID, occurredAt: request.occurredAt,
+                                 session: ClueScrollSession(scoredSetCountBySkill: [:], volumeBySkill: [:]), for: user)
+            if let roll = draws.clueScrollRoll {
+                _ = try issueClueScroll(db: db, user: user, at: request.occurredAt, source: .session,
+                                        sourceRef: request.awardID, rules: clueScrollRules,
+                                        roll: roll, chance: draws.clueScrollChance)
+            }
             if randomEventsEnabled {
                 try issueRoadwardenAfterDerivedAward(request, receivedAt: receivedAt,
                     rules: randomEventRules, in: db, for: user)
