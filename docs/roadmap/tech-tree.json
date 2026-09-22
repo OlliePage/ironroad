@@ -941,7 +941,7 @@
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -949,12 +949,13 @@
         "nt-outcomes"
       ],
       "evidence": [
-        "ironroad-app-spec.md#notifications",
-        "docs/roadmap/2026-09-09-active-work-audit.md"
+        "docs/operations/2026-09-16-weekly-decay-digest.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md",
+        "ironroad-app-spec.md#notifications"
       ],
-      "updated": "2026-09-21",
+      "updated": "2026-09-22",
       "branch": "Codex/weekly-decay-digest",
-      "session": "Codex/weekly-decay-digest — Weekly digests and fresh live skill risk markers implemented in PR 114; integrated master, 2393 portable tests and Watch test build pass; iOS, native execution and Linux qualification pending"
+      "pauseReason": "PR 114: live markers and weekly digest implemented; 2393 tests pass on macOS and pinned Linux, Watch test build passes. Await iOS compilation, native execution and release migration rehearsal; keep feature off."
     },
     {
       "id": "nt-rollback",
@@ -1477,7 +1478,7 @@
       "id": "wd-generator-swift",
       "area": "world",
       "title": "Generator in Swift",
-      "status": "open",
+      "status": "active",
       "size": "L",
       "summary": "Port the reference generator into IronroadCore against the golden regions so the app and server agree byte for byte, as the avatar's key port already does.",
       "depends": [
@@ -1486,7 +1487,8 @@
       "evidence": [
         "docs/world/world-contract.md"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-22",
+      "session": "claude/generator-swift — Porting the Python reference world generator into IronroadCore (Swift), proven byte-for-byte against the three committed golden regions"
     },
     {
       "id": "wd-journey-view",
@@ -4672,7 +4674,7 @@
       "id": "pl-workout-history-scoping",
       "area": "platform",
       "title": "Scope workout history for real accounts",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Workout history and skill-ledger reads now scope trace rows, metadata and Energy joins by account; skill totals also scope earned and muscle-memory Energy effects. PR #104 passes 2,283 tests on macOS and pinned Linux. Global workout IDs remain unchanged; authentication and deployment are separate.",
       "depends": [
@@ -4683,9 +4685,8 @@
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "https://github.com/OlliePage/ironroad/pull/104"
       ],
-      "updated": "2026-09-15",
-      "releaseRequired": true,
-      "branch": "Codex/workout-history-scoping"
+      "updated": "2026-09-22",
+      "releaseRequired": true
     },
     {
       "id": "qa-two-user-isolation",
@@ -6083,16 +6084,18 @@
       "id": "qa-pr105-qualification",
       "area": "quality",
       "title": "Qualify the uncompiled decay-pause and Prayer merge",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "PR #105 merged decay pause and Prayer XP to master without ever being compiled: this repository's environment has no Swift toolchain, so both features were written against the specs by mirroring neighbouring code and reviewed by reading. Ollie has Swift locally. This node carries the runbook he runs, the ranked list of what is most likely to fail first, and the fixes that come back from it, until the shared suite and the native iPhone tests pass on the merged source.",
-      "session": "claude/vibrant-wright-vjn826 — Write the local compile-and-qualify runbook for the uncompiled PR105 merge, then fix what the Mac reports",
       "depends": [
         "pr-pause",
         "pr-flex-prayer"
       ],
-      "evidence": [],
-      "updated": "2026-09-19"
+      "evidence": [
+        "docs/operations/2026-09-19-pr105-local-qualification.md"
+      ],
+      "updated": "2026-09-22",
+      "branch": "claude/vibrant-wright-vjn826"
     }
   ],
   "branches": [
