@@ -178,6 +178,53 @@ struct WatchIndependentReadTests {
         #expect(!hub.isRefreshing)
     }
 
+    @Test("A canonical arrival clears a visible decay warning even when no Stats read follows")
+    func canonicalArrivalClearsVisibleDecayWarning() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let generatedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let reads = WatchScriptedSkillReads([watchSkillForecastFixture(at: generatedAt)], holding: [])
+        let outcome = try watchLevelOutcome()
+        let (hub, skills, results, coordinator) = try watchForecastHub(fixture, reads: reads, now: generatedAt,
+            api: WatchOutcomeAPIFake(outcomes: [outcome.id: outcome]))
+        await skills.refresh()
+        #expect(skills.snapshots.filter { $0.decayWarning != nil }.map(\.skill) == [.chest])
+        #expect(skills.snapshots.first { $0.skill == .chest }?.decayWarning?.accessibilityText
+            == SkillDecayForecastContent.warning)
+
+        // The hub is inactive, so only the arrival hook itself can retire the marker.
+        await coordinator.openResult(eventID: outcome.id)
+        #expect(results.items.contains { $0.id == outcome.id })
+        #expect(skills.snapshots.allSatisfy { $0.decayWarning == nil })
+        #expect(await reads.calls == 1)
+        withExtendedLifetime(hub) {}
+    }
+
+    @Test("A forecast read in flight when a canonical result arrives never shows its warning")
+    func canonicalArrivalRetiresInFlightForecast() async throws {
+        let fixture = WatchReadFixture()
+        defer { fixture.clean() }
+        let generatedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let reads = WatchScriptedSkillReads([watchSkillForecastFixture(at: generatedAt),
+                                             watchSkillsReadFixture(chestXP: 83)], holding: [1])
+        let outcome = try watchLevelOutcome()
+        let (hub, skills, results, coordinator) = try watchForecastHub(fixture, reads: reads, now: generatedAt,
+            api: WatchOutcomeAPIFake(outcomes: [outcome.id: outcome]))
+        let shown = WatchWarningRecorder()
+        let observation = skills.$snapshots.sink { shown.record($0) }
+        defer { observation.cancel() }
+        hub.setActive(true)
+        defer { hub.setActive(false) }
+        try await reads.waitUntilHeld()
+        await coordinator.openResult(eventID: outcome.id)
+        await reads.release()
+        await hub.refresh()
+        #expect(await reads.calls >= 2)
+        #expect(!shown.sawWarning)
+        #expect(skills.snapshots.first { $0.skill == .chest }?.totalXP == 83)
+        #expect(results.items.contains { $0.id == outcome.id })
+    }
+
     @Test("Watch no longer accepts manual connection edits")
     func manualWatchConnectionEditingIsUnavailable() throws {
         let fixture = WatchReadFixture()
@@ -661,6 +708,68 @@ private actor HeldWatchSkillSequence {
         try #require(held != nil)
     }
     func release() { held?.resume(returning: watchSkillsReadFixture(chestXP: 0)); held = nil }
+}
+
+/// Returns the scripted responses in order (the last repeats), holding the named calls until released.
+private actor WatchScriptedSkillReads {
+    private let responses: [SkillsPayload]
+    private let heldCalls: Set<Int>
+    private(set) var calls = 0
+    private var held: CheckedContinuation<Void, Never>?
+    init(_ responses: [SkillsPayload], holding heldCalls: Set<Int>) {
+        self.responses = responses
+        self.heldCalls = heldCalls
+    }
+    func read() async -> SkillsPayload {
+        calls += 1
+        let call = calls
+        if heldCalls.contains(call) { await withCheckedContinuation { held = $0 } }
+        return responses[min(call, responses.count) - 1]
+    }
+    func waitUntilHeld() async throws {
+        let deadline = Date().addingTimeInterval(5)
+        while held == nil && Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(held != nil)
+    }
+    func release() { held?.resume(); held = nil }
+}
+
+@MainActor
+private final class WatchWarningRecorder {
+    private(set) var sawWarning = false
+    func record(_ snapshots: [SkillSnapshot]) {
+        if snapshots.contains(where: { $0.decayWarning != nil }) { sawWarning = true }
+    }
+}
+
+private func watchSkillForecastFixture(at generatedAt: Date) -> SkillsPayload {
+    let base = watchSkillsReadFixture(chestXP: 174)
+    return SkillsPayload(skills: base.skills, totalLevel: base.totalLevel,
+        decayForecast: .init(generatedAt: generatedAt, skills: [
+            .init(skill: .chest, totalXPBefore: 174, totalXPAfter: 83, levelBefore: 3, levelAfter: 2)
+        ]))
+}
+
+@MainActor
+private func watchForecastHub(_ fixture: WatchReadFixture, reads: WatchScriptedSkillReads, now: Date,
+                              api: WatchOutcomeAPIFake) throws
+    -> (WatchWorkoutHub, SkillGridViewModel, WatchResultStore, WatchNotificationCoordinator) {
+    let coordinator = nativeWatchCoordinator(settings: fixture.settings, api: api)
+    let skills = SkillGridViewModel(settings: fixture.settings, cache: .skills(rootURL: fixture.root),
+        now: { now }, warningSleep: { _ in try await Task.sleep(for: .seconds(60)) },
+        request: { _, _ in await reads.read() })
+    let history = WatchWorkoutListViewModel(settings: fixture.settings, cache: fixture.historyCache,
+        request: { _, _ in watchHistoryReadFixture() })
+    let source = WatchScopedRead(settings: fixture.settings,
+        cache: ReadSnapshotCache<WorkoutSyncPayload>.syncStatus(rootURL: fixture.root),
+        validate: ReadPayloadValidation.syncStatus, request: { _, _ in .init(configured: true) })
+    let empty = try watchUnreadPage([])
+    let results = WatchResultStore(settings: fixture.settings, rootURL: fixture.root,
+        request: { _, _ in empty })
+    let hub = WatchWorkoutHub(settings: fixture.settings, notifications: coordinator,
+        skills: skills, history: history, source: source, results: results,
+        sleep: { _ in try await Task.sleep(for: .seconds(60)) })
+    return (hub, skills, results, coordinator)
 }
 
 @MainActor

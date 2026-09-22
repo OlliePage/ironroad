@@ -38,11 +38,50 @@ Evidence lives under the existing scratch directory's `linux-20260922/child-327e
 
 Fresh native reconnaissance still finds no eligible iOS destination because iOS 26.5 is missing, and no existing SSD simulator device suitable for native execution. Preserve the prior Watch compilation evidence; do not rerun unchanged gates merely to generate a newer date.
 
+## Apple qualification on the Xcode laptop — 22 September 2026
+
+Ollie's laptop has Xcode 27.0 (27A266a) with the iOS 26.5 (23F77) and watchOS 26.5 Simulator runtimes, which closes the platform hold above. Current master (`5216c7fe`) was merged in first; only the two generated roadmap pages conflicted, and the graph merged identically through `merge_graph.py`.
+
+- **iOS compile: the first real build found a defect.** `AppsTests/Shared/ReadSnapshotCacheTests.swift` did not compile: `#require(cache.load(scope:))` needs an inner `try` because `load` throws. Fixed; no production code changed. Every other iOS target compiled.
+- **Portable suite:** 2,407 tests in 285 suites pass on macOS after the master merge.
+- **iPhone 17 Pro, iOS 26.5, full scheme:** all unit tests pass (89 XCTest, 351 Swift Testing in 47 suites), including the marker lifecycle, expiry, cache, late-response and accessibility tests. Of 36 UI tests, 5 are skipped (unconfigured acceptance) and 5 fail: inventory drag and zero balance, compact layout, screen tour, and overlay switching. The same five fail identically on clean master `1ad1f979` on the same Simulator, so this branch did not cause them; they are filed as a separate task.
+- **Apple Watch Series 11 (46 mm), watchOS 26.5:** 101 tests in 10 suites pass. Two new tests close the Watch canonical-arrival gap. `canonicalArrivalClearsVisibleDecayWarning` uses an inactive hub, so only the arrival hook can clear a visible marker. `canonicalArrivalRetiresInFlightForecast` shows that a forecast read in flight when a result arrives never publishes its warning. Removing `skills.invalidateDecayWarnings()` from `WatchWorkoutHub.canonicalDidChange` makes both fail; the hook was restored.
+- **Phone acceptance on the Simulator, closing the phone pause-hook and visual/VoiceOver gap.** `IronroadDecayWarningAcceptanceTests` runs the real app against a disposable QA rig with `DECAY_DIGEST_ENABLED=true` on a dedicated iPhone 17 Pro Max (iOS 26.5). It passes. With a fresh forecast, the Prayer tile shows the down-arrow marker and VoiceOver reads "Prayer, level 5: 10 per cent to next level, Level may fall within 48 hours". No other tile is marked, and nothing reads as active decay. Pausing decay in Settings removes the marker and the spoken warning, and the server forecast becomes empty. Ending the pause lets the next fresh forecast restore the marker.
+
+The acceptance run also exposed a pre-existing server defect outside this branch. When an earlier pause exists that year, `POST /decay/pause` sometimes returns `endsByAllowanceAt` earlier than `startedAt`. It reports the previous pause's end when the new zero-length interval is dropped (`SQLiteDecayPauseStore.state`). The phone correctly rejects the reply and shows "could not confirm the pause state" until its next read. It is filed as its own fix. Run the acceptance on a freshly reset rig, whose first pause is unaffected.
+
+### Running the phone acceptance
+
+The QA clock must stay at offset 0: the phone refuses a forecast stamped ahead of its wall clock. Seed risk with a mindful-minutes award dated 7.5 days ago instead. Prayer's 7-day grace has then just ended, so a 3-minute award (408 XP) is still level 5 now and projects to level 4 within 48 hours; it keeps doing so for about a day. Follow the [QA rig walkthrough](qa-rig.md#walkthrough) for the certificate and a fresh `reset`, then:
+
+```sh
+DECAY_DIGEST_ENABLED=true PUSH_ENABLED=false WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral \
+  swift run ironroad-qa-server
+# POST /awards/derived with the app write key:
+# {"awardID":"derived-<lowercase uuid>","source":"healthkit.mindful-minutes","skill":"prayer",
+#  "xp":408,"occurredAt":"<now minus 7.5 days, RFC 3339 UTC>","formulaVersion":5}
+# GET /skills with the read key and X-Ironroad-Decay-Forecast: 1 must list only prayer.
+export TEST_RUNNER_IRONROAD_DECAY_ACCEPTANCE_URL=https://localhost:8443
+export TEST_RUNNER_IRONROAD_DECAY_ACCEPTANCE_READ_KEY=<READ_API_KEY>
+export TEST_RUNNER_IRONROAD_DECAY_ACCEPTANCE_SKILL=prayer
+export TEST_RUNNER_IRONROAD_DECAY_ACCEPTANCE_SETUP_CODE="$(python3 tools/connection/setup_code.py \
+  --env qa/data/qa.env --url https://localhost:8443)"
+xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
+  -destination "platform=iOS Simulator,id=<dedicated phone>" -parallel-testing-enabled NO \
+  -only-testing:IronroadUITests/IronroadDecayWarningAcceptanceTests test
+```
+
+Keep the runner log private: XCTest's typing events contain the setup code. The test's own attachments show only Stats and a redacted hierarchy. On Xcode 27, any XCUI call from this async test's teardown after a failure hung the runner. The teardown therefore makes none, and a failed run ends normally.
+
 ## Remaining node scope and next session
 
-Keep `nt-decay-warnings` paused on its preserved branch and this implementation PR draft until platform qualification resumes. Weekly digests, immutable inbox detail and live tile markers are implemented. The remaining work is platform and release qualification. Preserve the distinction between upcoming level-drop risk and active decay; historical receipts and cumulative loss cannot establish live state.
+Weekly digests, immutable inbox detail and live tile markers are implemented. The Apple compile, native execution and Simulator acceptance gates are complete, and so is the pinned Linux gate. Preserve the distinction between upcoming level-drop risk and active decay; historical receipts and cumulative loss cannot establish live state.
 
-Before merge, recheck branch drift and finish the missing iOS build/tests, native execution and release migration qualification. The pinned Linux test gate is now complete. If the platform blocker is unchanged at the next run, keep this checkpoint and advance another ready unclaimed item instead of repeating passed tests. Deployment and physical device changes remain separate authorized work; keep emission disabled.
+Still outside merge, owed before `live`:
+
+- **Deployment gates.** Merging does not deploy. The next production deploy of master carries additive migration `v41-decay-digest` whatever the flag says, so that deploy must follow `production-runbook.md`: a retained snapshot, `rehearse-sqlite-migrations.sh` on a disposable copy, and exact-image startup.
+- **Enabling the flag.** Keep `DECAY_DIGEST_ENABLED` false until both compatible app versions are installed on the physical phone and Watch.
+- **Physical-device checks.** Physical VoiceOver traversal and on-device push delivery of the weekly digest are unproved.
 
 ## Storage and continuation
 

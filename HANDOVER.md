@@ -56,17 +56,21 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
-**WEEKLY DECAY DIGEST — 2026-09-22.** `Codex/weekly-decay-digest` resumes
-`nt-decay-warnings` in draft [PR #114](https://github.com/OlliePage/ironroad/pull/114),
-stacked on account-isolation PR #106. The implementation
-adds counted 48-hour forecasts, durable weekly throttling, scoped inbox detail
-and shared outbox delivery, with compatible phone/Watch handling. Live skill-tile
-markers now use fresh canonical forecasts, clear after mutations and never restore
-from cache. The node is paused pending platform qualification. Emission remains disabled
-by default. All 2,393 tests pass on macOS and pinned Linux Swift 6.2.4; Watch test
-compilation passes. iOS, native execution and release migration qualification remain pending. Read the
+**WEEKLY DECAY DIGEST — 2026-09-22.** [PR #114](https://github.com/OlliePage/ironroad/pull/114)
+(`Codex/weekly-decay-digest`, node `nt-decay-warnings`) adds counted 48-hour
+level-drop forecasts, durable weekly throttling, scoped inbox detail and shared
+outbox delivery, plus live skill-tile risk markers from fresh canonical forecasts
+that clear after mutations and never restore from cache. Emission stays off by
+default (`DECAY_DIGEST_ENABLED=false`). The Xcode laptop closed the Apple holds.
+Its first iOS build found a test compile error, now fixed. iPhone and Watch
+unit tests pass on iOS/watchOS 26.5; the Watch canonical-arrival hook is covered
+by mutation-checked tests. A Simulator acceptance proves the tile marker, its
+VoiceOver wording and pause retirement against a QA rig. Five iPhone UI tests fail
+identically on master and are tracked separately. Deploying still needs the
+runbook's v41 migration rehearsal, and enabling the flag needs compatible
+physical clients; read the
 [implementation and qualification record](docs/operations/2026-09-16-weekly-decay-digest.md)
-for exact evidence and continuation; do not deploy or enable from this checkpoint.
+before deploying or enabling.
 
 **ROADWARDEN NATIVE CHECKPOINT — 2026-09-15.** The supplied art-pack encounter now has gated server persistence/rewards, on-device Health proof recovery, native presentation and Bag integration on `Codex/roadwarden-native`. Live activation remains off. The portable suite passes, but native execution/recording and production animation/asset qualification remain unfinished. Keep the implementation PR open. Read the [checkpoint and continuation](docs/operations/2026-09-15-roadwarden-native.md) before continuing; it lists exact evidence, platform/storage blockers and retained scratch. PR #93 is merged; its rules are the implementation's prerequisite.
 

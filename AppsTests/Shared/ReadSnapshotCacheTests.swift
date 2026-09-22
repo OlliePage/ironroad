@@ -14,7 +14,7 @@ struct ReadSnapshotCacheTests {
         for generatedAt in [at, at.addingTimeInterval(-301), at.addingTimeInterval(30)] {
             let payload = liveSkillForecastFixture(at: generatedAt)
             try cache.save(payload, at: at, scope: "a")
-            let restored = try #require(cache.load(scope: "a"))
+            let restored = try #require(try cache.load(scope: "a"))
             #expect(restored.value.skills == payload.skills && restored.value.totalLevel == payload.totalLevel)
             #expect(restored.value.decayForecast == nil)
             let persisted = try JSONDecoder().decode(CachedReadSnapshot<SkillsPayload>.self,
