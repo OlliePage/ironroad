@@ -7,12 +7,15 @@
 
 **Date:** 2026-09-19. **Owner:** Ollie.
 
-**Branch:** `codex/plan-source-agnostic-cardio`.
+**Branch:** `codex/plan-source-agnostic-cardio` (plan only; implementation
+starts on a fresh branch off master once this plan merges).
 **Roadmap:** `pr-cardio-source-agnostic-plan` tracks this document only. Its
 completion does not mean the scoring system is implemented.
-**Status:** agreed direction; calibration and detailed write contracts pending.
-**Implementation readiness:** **Not Foundry-ready** beyond Phase 1. The exact
-blockers are enumerated below; publishing this plan does not resolve them.
+**Status:** agreed direction; D1–D6 product decisions taken by Ollie on
+22 September 2026 (see *Decisions taken*). Numerical constants and detailed
+write contracts remain Phase 1 and Phase 3 deliverables.
+**Implementation readiness:** Phase 1 can start now. Phase 2 may enable scoring
+only after Ollie signs off Phase 1's calibration report against the rules below.
 
 ## Goal and agreed direction
 
@@ -155,24 +158,128 @@ Create the report under `qa/calibration/` and the approved amendment under
   and Ollie's numerical choices. Commit checkpoint: `plan: calibrate shared
   activity scoring and resolve its evidence rules`.
 
-### Decisions required before Phase 2 enables new scoring
+### Decisions taken — 22 September 2026
 
-| ID | Decision and evidence needed | Owner |
-|---|---|---|
-| D1 | Equation, constants, bounds and context for each family/activity; equal-distance faster behaviour and cross-family/lifting comparisons. Generic rower fallback must be covered. | Implementer proposes from fixtures; Ollie selects calibration. |
-| D2 | Duration-only and partially measured sessions: permitted estimates, rates, active/elapsed-time distinction, receipt wording and insufficient-evidence cases. | Implementer proposes; Ollie selects product policy. |
-| D3 | Endurance/Conditioning split and any ancillary-skill credit, including Pilates/yoga; keep existing lifting/hold/prayer contracts separate. Reconcile the pending modality-attribution work rather than duplicating its stale plan. | Ollie selects; implementer specifies the registry. |
-| D4 | Canonical cross-source identity and evidence precedence: exact/provider-linked identity, matching thresholds if used, ambiguous overlaps, multiple sets, edits/reordering, deletion and late arrivals. Define how unresolved candidates are displayed and credited. | Implementer proposes an arrival-order test matrix; Ollie resolves user-visible tradeoffs. |
-| D5 | Base XP versus Energy, equipment, muscle memory, Kinetics and notifications when an award is enriched or corrected; specify effects on an already forged or viewed result. | Implementer maps existing ledger behaviour; Ollie resolves changed reward policy. |
-| D6 | Minimal server metadata, on-device evidence retention and old-client compatibility needed for reconciliation and historical corrections. Raw Health samples stay on device. | Implementer supplies concrete wire/schema and privacy contract. |
+Ollie answered each decision in a working session on 22 September 2026. These
+answers are binding on Phase 1's calibration and on every later phase. Where a
+decision leaves a number to be proposed, the builder proposes it in the Phase 1
+report with worked fixtures and Ollie signs it off; the builder does not choose
+it silently. The app spec and grill-session decisions are amended in Phase 1
+to match, and v1–v5 stay unchanged.
 
-No new calibration is implied by the owner agreeing to the four-stage approach.
-No approval is needed merely to prepare comparisons or write the specification.
+**D1 — how performance becomes XP.**
+
+- *Performance leads.* When an activity has measured performance (distance with
+  active duration, or recorded power/work), its XP comes from that performance
+  alone. Heart rate is used only for registry activities with no performance
+  measure (intermittent sports, intervals, classes) or when a record lacks
+  distance and power. The two are never both paid and never combined by `max`.
+  Consequence: a Hevy row and the same row recorded in Health earn the same,
+  and a lower heart rate for the same pace never costs XP.
+- *Fixed reference pace, not personal best.* Each distance activity has one
+  published reference pace, a moderately hard pace for a recreational adult.
+  One minute at the reference pace earns what one band-4 heart-rate minute earns
+  under the current version (v4/v5: 5 points × 35 = 175 base XP). Proposed
+  anchors: rowing 2:30 per 500 m, running 6:00 per km; the builder proposes the
+  rest from published norms. Levels still scale through the level multiplier `P`
+  at the receiving skill's level, as decision 39 already does for cardio.
+- *Faster pays in proportion to speed, capped.* Base XP = 175 × (minutes the
+  distance would take at the reference pace) × min(speed ÷ reference speed, 1.5).
+  Beyond 1.5× the reference speed, faster pays the same, never less. More
+  distance at the same pace pays proportionally more. The builder proposes a
+  floor for very slow paces. Worked for 1,000 m on a rower (reference 5:00):
+
+  | Time | Speed factor | Base XP |
+  |---|---|---|
+  | 6:00 | 0.83 | 729 |
+  | 5:00 (19 Sept row) | 1.00 | 875 |
+  | 4:00 | 1.25 | 1,094 |
+  | 3:20 or faster | 1.50 (cap) | 1,313 |
+
+- *Machines.* A generic "Rowing Machine" is scored from the pace it reports; no
+  manufacturer physics is assumed. Where power or work is recorded, the builder
+  proposes a power equivalent calibrated so that the reference pace's typical
+  power gives the same XP.
+- *Parity check.* Decision 39's anchor still holds: ten minutes at the reference
+  pace should be worth about 1.2 working sets of lifting at equal levels. The
+  Phase 1 report shows this comparison at levels 1, 20, 50 and 80.
+
+**D2 — duration-only and partially measured sessions.** Pay a discounted
+estimate. The estimated rate is activity-specific, from the Compendium of
+Physical Activities, converted so that an estimated minute at the activity's
+typical intensity equals what the heart-rate path pays for that intensity, then
+paid at 50 per cent. The receipt says "estimated from duration". Stop-start
+sports (tennis, badminton, golf) count active time where the source reports it,
+otherwise a per-activity share of elapsed time that the builder proposes.
+Flexibility work is exempt from the discount, because for yoga and Pilates the
+duration is the measurement. An activity type missing from the registry is not
+scored and the receipt says why.
+
+**D3 — which skills are credited.**
+
+- *Endurance or Conditioning* follows one rule for every source, by activity
+  and length, and heart rate plays no part in it under the new version:
+  continuous efforts of 10 active minutes or less go to Conditioning, longer
+  ones to Endurance; interval, HIIT and stop-start sport types go to
+  Conditioning; walks and hikes always go to Endurance. The 19 September row
+  goes to Conditioning.
+- *Muscle-group credit* carries decision 17's modality map into the registry
+  unchanged (running: Endurance 100 per cent, Conditioning, calves, quads and
+  hamstrings 33; cycling quads and glutes; swimming back, shoulders and core;
+  rowing back, hamstrings and core; walking and hiking calves, quads and glutes).
+  This reconciles `pr-cardio-attribution`; its stale flat-rate text is not reused.
+- *Yoga* feeds Flexibility only. *Pilates* feeds Core and Flexibility, split
+  50/50. Neither feeds Endurance or Conditioning.
+- *Flexibility rate:* 68 base XP per credited minute (half of Prayer's 136), on
+  decision 8's daily curve (60 minutes full, 30 at half, nothing beyond 90), with
+  the full level multiplier `P` (decision 29). This settles `pr-flexibility-xp`'s
+  missing rate.
+
+**D4 — the same activity from two sources.** Auto-link when the evidence is
+sure: same activity type, the Health workout inside the Hevy workout's start and
+end, and distance and active duration within 5 per cent where both are present.
+A linked activity is paid once, from the richer evidence (power, then distance
+with time, then heart rate, then duration only), and the receipt names both
+sources. A weaker candidate (type and timing agree but figures disagree or are
+missing) is paid once and flagged in the Adventure Log as "Same activity?" with
+*Same* and *Separate*. *Separate* pays the second as its own award; an unanswered
+flag stays counted once indefinitely, so XP is never doubled by accident.
+Overlap alone never links different activity types, and two rows in one Hevy
+session stay distinct. Hevy edits and deletions remain detection-only, as today.
+
+**D5 — when an award changes afterwards.** The final figure wins. When linked
+richer evidence, a *Separate*/*Same* answer or an approved correction changes an
+activity's award, its XP moves to the new figure, up or down, as an audited
+revision under the originally stamped version and Energy tier. Projections that
+derive from XP (levels, muscle-memory bonus) follow the revision. One-off
+rewards already delivered (Kinetics, drops, notices, the Energy debit) stand and
+are neither reissued nor clawed back, and a revision is not a new session for
+forging, decay grace or notifications. The receipt shows the revision and its
+reason. Because heart rate is not used when performance is measured, adding a
+heart-rate reading cannot lower an award; better performance evidence can, and
+so can a measured recording replacing a duration-only estimate.
+
+**D6 — what leaves the phone.** A Health workout's summary may go to the
+server so it can be matched and corrected: activity type, start and end, distance,
+active duration, average power or total work when recorded, the scoring method,
+and the Health source ID and revision. Heart-rate series, GPS routes and every
+other raw sample stay on the phone (decision 16). Older app versions and queued
+legacy payloads keep working unchanged under their stamped versions. The builder
+supplies the literal wire and schema contract in Phase 3.
+
+**Backpay.** Only the 19 September row is corrected, once the new version is
+live, as the single previewed correction in Phase 4. No other past Hevy cardio
+entry is re-scored.
+
+Still open for Phase 1's report and Ollie's sign-off: the reference pace for
+each activity, the slow-pace floor, the power equivalent, the Compendium
+conversion, the active-time shares for stop-start sports, and the parity
+comparison. Phase 2 does not enable scoring until that sign-off.
 
 ## Phase 2 — shared evidence and scoring, then both adapters
 
-**Entry gate:** D1–D3 and D6 resolved; D4–D5 resolved before any new durable awards.
-Continue the work on this plan's branch/PR when commissioned; do not call this
+**Entry gate:** Ollie's sign-off of the Phase 1 calibration report against the
+decisions above. Implement on a fresh branch off master; do not call this
 document an implemented feature. Register runtime roadmap deliverables at that
 point, including their actual production-gate dependencies.
 
@@ -322,22 +429,24 @@ before either can be called implementation-ready. Hosted Actions stays manual.
 
 ## Readiness review and handoff
 
-The requested plan can be reviewed now. **Not Foundry-ready for production
-implementation:** D1–D6, concrete revision/matching API contracts, executable
-calibration gates and exact incident-correction semantics remain unresolved.
-Those are deliverables of the first stage, not numbers a builder should guess.
+The product decisions D1–D6 and the backpay scope were taken on 22 September
+2026 and are recorded above. Still unresolved, and deliverables of the phases
+rather than numbers a builder should guess: the calibrated constants listed at
+the end of *Decisions taken*, the literal revision/matching API contracts,
+executable calibration gates and exact incident-correction semantics.
 
 No unmerged PR is a prerequisite for writing this plan or preparing calibration.
 Do not assume the designed modality map or active cardio-details work is shipped.
 Reconcile that work against current master before Phase 2; if a future PR becomes
 a real prerequisite, record its exact repository/PR and ordering at that time.
-Continue implementation in this plan PR when commissioned, keeping the numerical
-decision gate explicit. A draft plan signal is not permission to bypass it.
+This plan merges as the plan of record; implementation continues on a fresh
+branch off master when commissioned, keeping the numerical sign-off explicit.
 
 ## HANDOFF NOTES
 
 - Current phase: documentation only; no scoring, schema, client or balance changes.
-- Next concrete step: Phase 1's sanitised row fixture and comparison harness.
+- Next concrete step: Phase 1's sanitised row fixture and comparison harness,
+  built to the decisions taken on 22 September 2026.
 - Agreed: source-independent scoring, shared families, performance monotonicity,
   one award per activity, explicit evidence limitations and versioned rollout.
 - Rejected: flat 70 XP/minute for distance work; treating every Hevy cardio set
@@ -346,8 +455,5 @@ decision gate explicit. A draft plan signal is not permission to bypass it.
 - New fixture/test/interface names in this document are proposed deliverables.
   No new tests or numerical rules have been implemented or qualified.
 - Existing user working-tree changes were not part of the investigation or plan.
-- Publication limitation: this session can publish the roadmap's GitHub mirror,
-  but has no Claude Artifact publishing tool. Its separate artifact preview
-  still needs refresh by a session with that tool after the roadmap updates.
 - The roadmap node measures publication/reviewability of this document only;
   runtime acceptance remains the four phases above.
