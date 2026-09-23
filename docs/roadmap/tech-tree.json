@@ -6801,7 +6801,7 @@
       "id": "it-random-events-guard",
       "area": "items",
       "title": "Visitor failures never cost workout XP",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The lifting-visitor step runs in its own savepoint inside the score transaction, so a bad visitor row is logged and skipped instead of rolling back the workout's XP. Ollie 2026-09-23: the flag stays off until the phone can show lifting visitors.",
       "depends": [
@@ -6811,8 +6811,7 @@
         "Tests/IronroadPersistenceTests/SQLiteLiftingVisitorTests.swift",
         "docs/superpowers/plans/2026-09-23-it-random-events-guard.md"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/it-random-events-guard"
+      "updated": "2026-09-24"
     },
     {
       "id": "ch-asset-inventory-plan",
