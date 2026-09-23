@@ -46,8 +46,9 @@ string the panel can show under SwiftPM tests.
 
 **Wind-up pose.** `FightSession.enemyPose` is `windUp(kind)` while an intent is
 pending, `staggered` while the enemy reels, and `idle` once the fight is over.
-The stage applies a placeholder transform from `FightStagePose` (lean back,
-lift and scale, stronger for heavy) to the existing art, until
+The stage applies a placeholder transform from `FightSession.StagePose`
+(lean back and scale, anchored at the feet, stronger for heavy) to the
+existing art, until
 `fi-creature-art` supplies registered wind-up drawings. Under Reduce Motion the
 pose is held still and only the transition animation is removed, because VS-07
 requires the pose to stay readable.
@@ -57,7 +58,7 @@ requires the pose to stay readable.
 - Modify `Sources/IronroadCore/Species.swift` (`heaviestMoveIndex`) and
   `Sources/IronroadCore/FightState.swift` (use it).
 - Modify `Apps/Shared/Orchestration/FightSession.swift` (`AttackKind`, kinds on
-  `IntentPanel`, `enemyPose`, `FightStagePose`).
+  `IntentPanel`, `enemyPose`, `StagePose`).
 - Modify `Apps/Shared/Orchestration/FightCopy.swift` (`attackKindLabel`,
   `intentText(for:)`, gloss by kind, registry samples).
 - Modify `Apps/iOS/Fight/FightIntentPanel.swift` and
