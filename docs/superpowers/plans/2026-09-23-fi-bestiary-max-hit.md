@@ -148,15 +148,15 @@ hide the weakness and the learned move names. So the retirement is two-phase:
 
 ## Steps
 
-- [ ] 1. Plan, draft PR.
-- [ ] 2. Failing `MaxHitTests` (worked check, rounding, crit-impossible,
+- [x] 1. Plan, draft PR.
+- [x] 2. Failing `MaxHitTests` (worked check, rounding, crit-impossible,
       resolved-damage endpoints, no-draw twin); then `DamageArithmetic`,
       `MaxHit`, and `resolve()` on the shared arithmetic. Golden fingerprint
       unchanged.
-- [ ] 3. Failing gate and compatibility tests in `FightPayloadsTests`; then the
+- [x] 3. Failing gate and compatibility tests in `FightPayloadsTests`; then the
       payload types, `Compendium.build` gates and the two `CombatRules` gates.
-- [ ] 4. Failing route assertions in `FightRouteTests`; make them pass.
-- [ ] 5. Failing `FightCopyTests` for `maxHitLine`; then the copy and its
+- [x] 4. Failing route assertions in `FightRouteTests`; make them pass.
+- [x] 5. Failing `FightCopyTests` for `maxHitLine`; then the copy and its
       registry samples.
-- [ ] 6. Full Swift suite; iOS and Watch compile gates.
+- [x] 6. Full Swift suite; iOS and Watch compile gates.
 - [ ] 7. PR ready for review; claim stays active.
