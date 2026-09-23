@@ -25,12 +25,15 @@ public enum LampSpendPresentation {
     public static let pickSkill = "Choose a skill"
     public static let lampsLabel = "Lamps"
     public static let working = "Rubbing…"
-    public static let levelsLoading = "Skill levels are still loading. Nothing can be rubbed until they arrive."
+    public static let levelsLoading = "Checking your current levels…"
+    public static let levelsUnavailable = "Couldn't read your current levels, so nothing can be rubbed yet. Check the connection and try again."
+    public static let retryLevels = "Try again"
     public static let failureNotApplied = "Nothing was rubbed: the bag or the skill has changed. Check them and choose again."
     public static let failureUnreachable = "Couldn't reach the server. Trying again is safe: the same lamps are never rubbed twice."
     public static let failureWriteKey = "Add the app write key in Settings to rub lamps."
     public static let failureOther = "The server couldn't rub the lamps. Trying again is safe: the same lamps are never rubbed twice."
-    public static let staticCopy = [menuVerb, pickSkill, lampsLabel, working, levelsLoading, failureNotApplied,
+    public static let staticCopy = [menuVerb, pickSkill, lampsLabel, working, levelsLoading, levelsUnavailable,
+                                    retryLevels, failureNotApplied,
                                     failureUnreachable, failureWriteKey, failureOther]
 
     /// Every skill, in the fixed grid order, with what `quantity` lamps of
@@ -84,12 +87,22 @@ public enum LampSpendPresentation {
     }
 
     /// What the server actually paid, which is what the player keeps even if
-    /// the skill moved between the preview and the spend.
+    /// the skill moved between the preview and the spend. A replayed answer
+    /// says so: the retry confirmed an earlier rub rather than rubbing again.
     public static func resultMessage(_ response: LampSpendResponse) -> String {
         let gained = "\(response.skill.displayName) gained \(number(response.xp)) XP"
-        return response.levelAfter > response.levelBefore
+        let message = response.levelAfter > response.levelBefore
             ? "\(gained) and reached level \(response.levelAfter)."
             : "\(gained). Still level \(response.levelAfter)."
+        return response.duplicate ? "Your earlier rub had landed. \(message)" : message
+    }
+
+    /// Previews are shown only from a skills read that started after
+    /// `neededSince` (the sheet opening, or the last spend): the grid can be
+    /// holding a days-old cached read, and a preview is a promise.
+    public static func levelsAreLive(lastReadStartedAt: Date?, neededSince: Date) -> Bool {
+        guard let lastReadStartedAt else { return false }
+        return lastReadStartedAt >= neededSince
     }
 
     /// British grouping whatever the device's region, matching the rest of
@@ -99,24 +112,45 @@ public enum LampSpendPresentation {
     }
 }
 
-/// One confirmed choice and the request id it goes out under. A retry of the
-/// same choice (after a lost answer, say) reuses the id, so the server
-/// replays the first spend instead of rubbing the lamps again; any change
-/// takes a fresh id.
-public struct LampSpendDraft: Sendable, Equatable {
-    public let request: LampSpendRequest
+/// Spends sent but not yet answered, by choice. A spend whose answer was
+/// lost may still have landed, so a retry of the same choice (even after the
+/// sheet was closed and reopened) must go out under the same request id: the
+/// server then replays the first spend instead of rubbing more lamps. Any
+/// answer from the server settles the choice, and the next rub of it is a
+/// new spend.
+public struct LampSpendPendingRequests: Sendable, Equatable {
+    public struct Choice: Hashable, Sendable {
+        public let grade: LampGrade
+        public let skill: Skill
+        public let quantity: Int
+    }
 
-    public static func make(
-        grade: LampGrade, skill: Skill, quantity: Int, previous: LampSpendDraft?,
-        newRequestID: () -> String = LampSpendDraft.newRequestID
-    ) -> LampSpendDraft {
-        if let previous, previous.request.itemID == grade.itemID.rawValue,
-           previous.request.skill == skill, previous.request.quantity == quantity {
-            return previous
-        }
-        return LampSpendDraft(request: LampSpendRequest(
+    private var byChoice: [Choice: LampSpendRequest] = [:]
+
+    public init() {}
+
+    /// The request to send: the unanswered one for this choice if there is
+    /// one, otherwise a fresh id, held until `settle`.
+    public mutating func request(
+        grade: LampGrade, skill: Skill, quantity: Int, newRequestID: () -> String = Self.newRequestID
+    ) -> LampSpendRequest {
+        let choice = Choice(grade: grade, skill: skill, quantity: quantity)
+        if let pending = byChoice[choice] { return pending }
+        let request = LampSpendRequest(
             requestID: newRequestID(), itemID: grade.itemID.rawValue, skill: skill, quantity: quantity
-        ))
+        )
+        byChoice[choice] = request
+        return request
+    }
+
+    /// The server answered this request, whether it paid, replayed or
+    /// refused it.
+    public mutating func settle(_ request: LampSpendRequest) {
+        byChoice = byChoice.filter { $0.value.requestID != request.requestID }
+    }
+
+    public func isPending(grade: LampGrade, skill: Skill, quantity: Int) -> Bool {
+        byChoice[Choice(grade: grade, skill: skill, quantity: quantity)] != nil
     }
 
     public static func newRequestID() -> String {

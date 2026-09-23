@@ -1,39 +1,45 @@
 import IronroadCore
 import SwiftUI
 
+/// Lamp spends whose answer never arrived, kept for the life of the app
+/// rather than the sheet, so closing and reopening the sheet and retrying
+/// resends the same request id instead of rubbing more lamps.
+@MainActor
+final class PhoneLampSpendBook: ObservableObject {
+    @Published var pending = LampSpendPendingRequests()
+}
+
 /// Rubbing lamps (`it-lamps`): choose how many of the stack, choose a skill
 /// from the fixed grid order with what the lamps would pay it, confirm once.
 /// The lamps are rubbed one at a time on the server, so the preview and the
 /// payout both come from `LampSpend`; the result shows what was actually paid.
 struct PhoneLampSpendSheet: View {
     let grade: LampGrade
+    /// The stack as the bag last read it, so a refresh after a spend (or a
+    /// lost answer) shows what is really left.
+    let held: Int
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var book: PhoneLampSpendBook
     let onSpent: @MainActor () async -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var held: Int
     @State private var quantity = 1
     @State private var confirming: LampSpendPresentation.SkillOption?
-    @State private var draft: LampSpendDraft?
     @State private var isSpending = false
     @State private var result: String?
     @State private var errorMessage: String?
-
-    init(grade: LampGrade, held: Int, skills: SkillGridViewModel, settings: ConnectionSettings,
-         onSpent: @escaping @MainActor () async -> Void) {
-        self.grade = grade
-        self.skills = skills
-        self.settings = settings
-        self.onSpent = onSpent
-        _held = State(initialValue: held)
-    }
+    /// Previews wait for a skills read started after this: the sheet opening,
+    /// then each spend.
+    @State private var levelsNeededSince = Date()
 
     private var name: String { LampSpendPresentation.lampName(grade) }
     private var range: ClosedRange<Int>? { LampSpendPresentation.quantityRange(held: held) }
-    /// Empty until the skill model holds real levels: before its first read it
-    /// shows a level-1 seed, which would preview the wrong payout.
+    private var levelsAreLive: Bool {
+        LampSpendPresentation.levelsAreLive(lastReadStartedAt: skills.lastSuccessfulReadStartedAt,
+                                            neededSince: levelsNeededSince)
+    }
     private var options: [LampSpendPresentation.SkillOption] {
-        guard skills.hasLoadedOnce else { return [] }
+        guard levelsAreLive else { return [] }
         let totals = Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
         return LampSpendPresentation.options(grade: grade, quantity: quantity, totalXPBySkill: totals)
     }
@@ -60,15 +66,24 @@ struct PhoneLampSpendSheet: View {
                 if let errorMessage {
                     Section { Text(errorMessage).accessibilityIdentifier("phone.lamp.error") }
                 }
-                if range != nil, !skills.hasLoadedOnce {
-                    Section { Text(LampSpendPresentation.levelsLoading).accessibilityIdentifier("phone.lamp.loading") }
-                }
-                if range != nil, skills.hasLoadedOnce {
-                    Section(LampSpendPresentation.pickSkill) {
-                        ForEach(options) { option in
-                            Button { confirming = option } label: { row(option) }
-                                .disabled(!option.isAvailable || isSpending)
-                                .accessibilityIdentifier("phone.lamp.skill.\(option.skill.rawValue)")
+                if range != nil {
+                    if levelsAreLive {
+                        Section(LampSpendPresentation.pickSkill) {
+                            ForEach(options) { option in
+                                Button { confirming = option } label: { row(option) }
+                                    .disabled(!option.isAvailable || isSpending)
+                                    .accessibilityIdentifier("phone.lamp.skill.\(option.skill.rawValue)")
+                            }
+                        }
+                    } else if skills.isLoading || skills.errorMessage == nil {
+                        Section {
+                            ProgressView(LampSpendPresentation.levelsLoading).accessibilityIdentifier("phone.lamp.loading")
+                        }
+                    } else {
+                        Section {
+                            Text(LampSpendPresentation.levelsUnavailable)
+                            Button(LampSpendPresentation.retryLevels) { Task { await skills.refresh() } }
+                                .frame(minHeight: 44)
                         }
                     }
                 }
@@ -102,6 +117,10 @@ struct PhoneLampSpendSheet: View {
             .onChange(of: held) { _, value in
                 if let range = LampSpendPresentation.quantityRange(held: value) { quantity = min(quantity, range.upperBound) }
             }
+            .task {
+                levelsNeededSince = Date()
+                await skills.refresh()
+            }
         }
         .accessibilityIdentifier("phone.lamp.sheet")
     }
@@ -126,30 +145,31 @@ struct PhoneLampSpendSheet: View {
             errorMessage = LampSpendPresentation.failureWriteKey
             return
         }
-        // Kept after a failure: retrying the same choice resends the same id,
-        // and the server replays a spend that did land instead of repeating it.
-        let draft = LampSpendDraft.make(grade: grade, skill: skill, quantity: quantity, previous: draft)
-        self.draft = draft
+        let request = book.pending.request(grade: grade, skill: skill, quantity: quantity)
         isSpending = true
         defer { isSpending = false }
         do {
             let response = try await SkillsAPIClient(baseURL: read.url, readKey: read.key, appWriteKey: write.key)
-                .spendLamps(draft.request)
-            self.draft = nil
+                .spendLamps(request)
+            book.pending.settle(request)
             result = LampSpendPresentation.resultMessage(response)
             errorMessage = nil
-            held = response.bag.stacks.first { $0.itemID == grade.itemID }?.quantity ?? 0
-            await onSpent()
-        } catch SkillsAPIError.transport {
-            errorMessage = LampSpendPresentation.failureUnreachable
-        } catch SkillsAPIError.conflict {
+        } catch SkillsAPIError.conflict, SkillsAPIError.invalidRequest {
+            book.pending.settle(request)
             errorMessage = LampSpendPresentation.failureNotApplied
-            await onSpent()
         } catch SkillsAPIError.writeNotConfigured, SkillsAPIError.unauthorised {
+            book.pending.settle(request)
             errorMessage = LampSpendPresentation.failureWriteKey
+        } catch SkillsAPIError.transport {
+            // No answer: the spend may have landed. The request stays pending
+            // so a retry replays it rather than rubbing again.
+            errorMessage = LampSpendPresentation.failureUnreachable
         } catch {
             errorMessage = LampSpendPresentation.failureOther
-            await onSpent()
         }
+        // Whatever happened, show the bag and levels as the server now has
+        // them, and wait for that read before previewing again.
+        levelsNeededSince = Date()
+        await onSpent()
     }
 }

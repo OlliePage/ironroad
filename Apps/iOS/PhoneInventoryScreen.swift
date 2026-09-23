@@ -5,6 +5,7 @@ struct PhoneInventoryScreen: View {
     @ObservedObject var viewModel: PhoneEquipmentViewModel
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
+    @ObservedObject var lampSpends: PhoneLampSpendBook
     var isActive = true
     var bagItems: [ItemStack] = []
     var bagReady = true
@@ -125,8 +126,9 @@ struct PhoneInventoryScreen: View {
         .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack) }
         .sheet(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
-                PhoneLampSpendSheet(grade: grade, held: selection.stack.quantity, skills: skills,
-                                    settings: settings, onSpent: onBagChanged)
+                PhoneLampSpendSheet(grade: grade,
+                                    held: bagItems.first { $0.itemID == grade.itemID }?.quantity ?? 0,
+                                    skills: skills, settings: settings, book: lampSpends, onSpent: onBagChanged)
             }
         }
         .sheet(isPresented: $showsOverflow) {
