@@ -42,6 +42,20 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("Diaries emission requires an explicit valid opt-in")
+    func diariesGate() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).diariesEnabled == false)
+        for value in ["true", "1"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["DIARIES_ENABLED": value])).diariesEnabled)
+        }
+        for value in ["false", "0"] {
+            #expect(try !ServerConfiguration.fromEnvironment(environment(extra: ["DIARIES_ENABLED": value])).diariesEnabled)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["DIARIES_ENABLED": "yes"]))
+        }
+    }
+
 
     @Test("Source discovery defaults to five minutes and accepts its disable and bound values")
     func workoutImportCadence() throws {

@@ -283,6 +283,7 @@ public struct ServerComposition {
             shop: stores.shop,
             clueScrolls: stores.clueScrolls,
             randomEvents: stores.randomEvents,
+            diaries: stores.diaries,
             monitoring: stores.monitoring,
             monitoringThresholds: settings.monitoringThresholds,
             reconciliationConfigured: reconciliationConfigured,

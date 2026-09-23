@@ -178,6 +178,10 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let energyXPGracePeriodSeconds: Int
     public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     public let decayDigestEnabled: Bool
+    /// Unlike every other flag here, this one's *default* is QA's own
+    /// choice, not production's, set in `derived` before delegation — see
+    /// `fromEnvironment`'s comment at that assignment.
+    public let diariesEnabled: Bool
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -200,6 +204,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy,
         decayDigestEnabled: Bool = false,
+        diariesEnabled: Bool = false,
         host: String,
         port: Int,
         webhookPath: String,
@@ -218,6 +223,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.decayDigestEnabled = decayDigestEnabled
+        self.diariesEnabled = diariesEnabled
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -321,6 +327,12 @@ public struct QAServerConfiguration: Sendable, Equatable {
         derived["WEBHOOK_ARCHIVE_DIR"] = dataDirectory
             .appendingPathComponent(defaults.archiveDirectoryName, isDirectory: true)
             .path
+        // Diaries default ON here, unlike every other flag delegated below:
+        // the rig is the one place a permanent completion is safe to tick.
+        // Only the *default* changes — an explicit value, valid or not,
+        // still reaches production's own parser unmodified, so an operator
+        // typo is rejected exactly as it would be in production.
+        derived["DIARIES_ENABLED"] = environment["DIARIES_ENABLED"] ?? "true"
 
         // Every credential, range and format rule below is production's own
         // code, reached unmodified. A rejection is production's own
@@ -362,6 +374,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             energyXPGracePeriodSeconds: base.energyXPGracePeriodSeconds,
             workoutXPFinalizationPolicy: base.workoutXPFinalizationPolicy,
             decayDigestEnabled: base.decayDigestEnabled,
+            diariesEnabled: base.diariesEnabled,
             host: base.host,
             port: base.port,
             webhookPath: base.webhookPath,

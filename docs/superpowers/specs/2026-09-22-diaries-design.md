@@ -332,9 +332,10 @@ derived-award route does. Unexpected store errors log and answer 503.
 ### Flag
 
 `DIARIES_ENABLED` (`ServerConfiguration`, default false) passes
-`diariesEnabled` to `SQLiteStoreSet`, which builds the store only when true.
-The QA server and tests turn it on. Production stays off until Ollie has read
-the task lists, because completions are permanent.
+`diariesEnabled` to `SQLiteStoreSet`. The store is always built; every method
+throws `.unavailable` while the flag is off, which the routes answer 503
+`diaries_unavailable`. The QA server defaults it on. Production stays off
+until Ollie has read the task lists, because completions are permanent.
 
 ## Phone
 

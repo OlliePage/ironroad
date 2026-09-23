@@ -1,0 +1,319 @@
+import Foundation
+import Hummingbird
+import HummingbirdTesting
+import IronroadCore
+import Testing
+
+@testable import IronroadServer
+
+@Suite("Diary routes")
+struct DiaryRouteTests {
+    private static let readKey = "read-key"
+    private static let writeKey = "write-key"
+    private static let instant = Date(timeIntervalSince1970: 1_788_590_400) // 2026-09-05T06:40:00Z
+
+    private struct NoProcessor: WorkoutProcessor {
+        func process(workoutID: String) async throws {}
+    }
+
+    private static func decode<Value: Decodable>(_ buffer: ByteBuffer, as type: Value.Type) throws -> Value {
+        try APIJSONCoding.decode(type, from: Data(buffer.readableBytesView))
+    }
+
+    private struct ErrorEnvelope: Decodable {
+        struct Detail: Decodable {
+            let code: String
+            let message: String
+            let reason: String?
+        }
+        let error: Detail
+    }
+
+    @Test("An unconfigured diary service fails closed on every route")
+    func unconfigured() async throws {
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: "secret"), ledger: InMemoryIngestLedger(),
+            processor: NoProcessor(), archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
+        let app = Application(router: WebhookRouter.build(
+            ingest: ingest, webhookPath: "/webhook", xpStore: InMemorySkillXPStore(), readAPIKey: Self.readKey))
+        try await app.test(.router) { client in
+            // The read route checks its scope before availability, as every
+            // other read route in the file does, so it needs a valid key to
+            // reach the 503 rather than stopping at 401.
+            try await client.execute(uri: "/diaries", method: .get, headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diaries_unavailable")
+            }
+            try await client.execute(uri: "/diaries/outings", method: .post) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diaries_unavailable")
+            }
+            try await client.execute(uri: "/diaries/seen", method: .post) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diaries_unavailable")
+            }
+            try await client.execute(uri: "/diaries/barbell/easy/claim", method: .post) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diaries_unavailable")
+            }
+        }
+    }
+
+    private actor DiaryStub: DiaryStore {
+        var error: DiaryStoreError?
+        var diariesPayload = DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [], notices: [])
+        var outingReceipt = DiaryOutingReceipt(recorded: 0, duplicates: 0, conflicts: [], newlyCompleted: [])
+        var acknowledgementReceipt = DiaryAcknowledgementReceipt(acknowledged: 0)
+        private(set) var recordedSubmissions: [DiaryOutingSubmission] = []
+        private(set) var acknowledgements: [DiaryAcknowledgement] = []
+        private(set) var claims: [(diary: DiaryID, tier: DiaryTier)] = []
+
+        func setError(_ value: DiaryStoreError?) { error = value }
+        func setDiariesPayload(_ value: DiariesPayload) { diariesPayload = value }
+        func setOutingReceipt(_ value: DiaryOutingReceipt) { outingReceipt = value }
+        func setAcknowledgementReceipt(_ value: DiaryAcknowledgementReceipt) { acknowledgementReceipt = value }
+
+        func diaries(at date: Date, for user: UserID) async throws -> DiariesPayload {
+            if let error { throw error }
+            return diariesPayload
+        }
+        func recordOutings(
+            _ submission: DiaryOutingSubmission, at date: Date, for user: UserID
+        ) async throws -> DiaryOutingReceipt {
+            if let error { throw error }
+            recordedSubmissions.append(submission)
+            return outingReceipt
+        }
+        func acknowledge(
+            _ request: DiaryAcknowledgement, at date: Date, for user: UserID
+        ) async throws -> DiaryAcknowledgementReceipt {
+            if let error { throw error }
+            acknowledgements.append(request)
+            return acknowledgementReceipt
+        }
+        func claimReward(
+            diary: DiaryID, tier: DiaryTier, at date: Date, for user: UserID
+        ) async throws -> DiaryRewardClaimReceipt {
+            if let error { throw error }
+            claims.append((diary, tier))
+            return DiaryRewardClaimReceipt(diary: diary, tier: tier, items: [], claimedAt: date, duplicate: false)
+        }
+    }
+
+    private func application(store: any DiaryStore) -> some ApplicationProtocol {
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: "secret"), ledger: InMemoryIngestLedger(),
+            processor: NoProcessor(), archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
+        return Application(router: WebhookRouter.build(
+            ingest: ingest, webhookPath: "/webhook", xpStore: InMemorySkillXPStore(), readAPIKey: Self.readKey,
+            appWriteAPIKey: Self.writeKey, diaries: store, now: { Self.instant }))
+    }
+
+    private static let validOutingsBody = """
+        {"outings":[{"id":"00000000-0000-4000-8000-000000000001","kind":"running",\
+        "startedAt":"2026-09-05T06:00:00Z","endedAt":"2026-09-05T06:30:00Z",\
+        "durationSeconds":1800}]}
+        """
+
+    @Test("Read and write credentials retain their separate scopes")
+    func credentialScopes() async throws {
+        let store = DiaryStub()
+        try await application(store: store).test(.router) { client in
+            try await client.execute(uri: "/diaries", method: .get) { response in
+                #expect(response.status == .unauthorized)
+            }
+            // The app-write key is the wrong scope for the read route, as
+            // `/events` also requires exactly the read scope.
+            try await client.execute(uri: "/diaries", method: .get, headers: [.authorization: Self.writeKey]) { response in
+                #expect(response.status == .unauthorized)
+            }
+            // The read key is the wrong scope for a write route.
+            try await client.execute(
+                uri: "/diaries/outings", method: .post, headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .unauthorized)
+            }
+        }
+        #expect(await store.recordedSubmissions.isEmpty)
+    }
+
+    @Test("An oversize outings body answers 413")
+    func oversizeOutingsBody() async throws {
+        let store = DiaryStub()
+        try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/outings", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(data: Data(repeating: 0x20, count: 17 * 1_024))
+            ) { response in
+                #expect(response.status == .contentTooLarge)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "payload_too_large")
+            }
+        }
+        #expect(await store.recordedSubmissions.isEmpty)
+    }
+
+    @Test("An outing with an extra key answers 400 before it reaches the store")
+    func outingExtraKeyRejected() async throws {
+        let store = DiaryStub()
+        let raw = """
+            {"outings":[{"id":"00000000-0000-4000-8000-000000000001","kind":"running",\
+            "startedAt":"2026-09-05T06:00:00Z","endedAt":"2026-09-05T06:30:00Z",\
+            "durationSeconds":1800,"extra":true}]}
+            """
+        try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/outings", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: raw)
+            ) { response in
+                #expect(response.status == .badRequest)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "invalid_request")
+            }
+        }
+        #expect(await store.recordedSubmissions.isEmpty)
+    }
+
+    @Test("A store outing rejection answers 400 with its reason")
+    func outingStoreInvalidReason() async throws {
+        let store = DiaryStub()
+        await store.setError(.invalid("invalid_id"))
+        try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/outings", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: Self.validOutingsBody)
+            ) { response in
+                #expect(response.status == .badRequest)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diary_outing_invalid")
+                #expect(envelope.error.reason == "invalid_id")
+            }
+        }
+    }
+
+    @Test("An unknown diary or tier answers 404")
+    func unknownDiaryOrTier() async throws {
+        let store = DiaryStub()
+        try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/nope/easy/claim", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .notFound)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diary_not_found")
+            }
+            try await client.execute(
+                uri: "/diaries/barbell/nope/claim", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .notFound)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diary_not_found")
+            }
+        }
+        #expect(await store.claims.isEmpty)
+    }
+
+    @Test("An incomplete tier cannot be claimed")
+    func tierIncomplete() async throws {
+        let store = DiaryStub()
+        await store.setError(.tierIncomplete)
+        try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/barbell/easy/claim", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .conflict)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diary_tier_incomplete")
+            }
+        }
+    }
+
+    @Test("A claim body that is not empty or {} answers 400")
+    func claimBodyMustBeEmptyOrEmptyObject() async throws {
+        let store = DiaryStub()
+        try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/barbell/easy/claim", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"tier":"easy"}"#)
+            ) { response in
+                #expect(response.status == .badRequest)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "invalid_request")
+            }
+        }
+        #expect(await store.claims.isEmpty)
+    }
+
+    @Test("Happy paths answer 200 with the stub's payloads")
+    func happyPaths() async throws {
+        let store = DiaryStub()
+        await store.setDiariesPayload(
+            DiariesPayload(catalogueVersion: 7, evidenceSince: Self.instant, diaries: [], notices: [])
+        )
+        await store.setOutingReceipt(
+            DiaryOutingReceipt(recorded: 1, duplicates: 0, conflicts: [], newlyCompleted: ["barbell.easy.first"])
+        )
+        await store.setAcknowledgementReceipt(DiaryAcknowledgementReceipt(acknowledged: 2))
+
+        try await application(store: store).test(.router) { client in
+            try await client.execute(uri: "/diaries", method: .get, headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .ok)
+                let result = try Self.decode(response.body, as: DiariesPayload.self)
+                #expect(result.catalogueVersion == 7)
+            }
+            try await client.execute(
+                uri: "/diaries/outings", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: Self.validOutingsBody)
+            ) { response in
+                #expect(response.status == .ok)
+                let receipt = try Self.decode(response.body, as: DiaryOutingReceipt.self)
+                #expect(receipt.recorded == 1)
+                #expect(receipt.newlyCompleted == ["barbell.easy.first"])
+            }
+            try await client.execute(
+                uri: "/diaries/seen", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"taskIDs":["barbell.easy.first"]}"#)
+            ) { response in
+                #expect(response.status == .ok)
+                let receipt = try Self.decode(response.body, as: DiaryAcknowledgementReceipt.self)
+                #expect(receipt.acknowledged == 2)
+            }
+            try await client.execute(
+                uri: "/diaries/barbell/easy/claim", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .ok)
+                let receipt = try Self.decode(response.body, as: DiaryRewardClaimReceipt.self)
+                #expect(receipt.diary == .barbell)
+                #expect(receipt.tier == .easy)
+            }
+            // `{}` is accepted exactly as an empty body is.
+            try await client.execute(
+                uri: "/diaries/dumbbell/medium/claim", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: "{}")
+            ) { response in
+                #expect(response.status == .ok)
+                let receipt = try Self.decode(response.body, as: DiaryRewardClaimReceipt.self)
+                #expect(receipt.diary == .dumbbell)
+                #expect(receipt.tier == .medium)
+            }
+        }
+        #expect(await store.recordedSubmissions.count == 1)
+        #expect(await store.acknowledgements.first?.taskIDs == ["barbell.easy.first"])
+        #expect(await store.claims.map(\.diary) == [.barbell, .dumbbell])
+    }
+}

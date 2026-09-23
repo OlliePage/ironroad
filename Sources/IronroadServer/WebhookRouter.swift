@@ -22,6 +22,13 @@ public enum WebhookRouter {
     /// A long fight's choice list outgrows the mutation cap; named so a
     /// reviewer can find it.
     public static let maximumFightBodyBytes = 64 * 1_024
+    /// A day carries at most a handful of Health outings; generous enough to
+    /// survive a bulk catch-up submission, small enough to stay uninteresting
+    /// as a memory-exhaustion target.
+    public static let maximumDiaryOutingsBodyBytes = 16 * 1_024
+    public static let maximumDiarySeenBodyBytes = 4 * 1_024
+    /// The claim body carries no fields at all — just enough to admit `{}`.
+    public static let maximumDiaryClaimBodyBytes = 64
 
     public static func build(
         ingest: WebhookIngestService,
@@ -82,6 +89,12 @@ public enum WebhookRouter {
         // before `it-quests` — serves the route as 503.
         clueScrolls: (any ClueScrollStore)? = nil,
         randomEvents: (any RandomEventStore)? = nil,
+        // `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and
+        // `POST /diaries/{diary}/{tier}/claim`. Optional for the same reason
+        // every other read/write set here is: a router built without it —
+        // every composition before this workstream — serves all four routes
+        // as 503.
+        diaries: (any DiaryStore)? = nil,
         // `GET /health/report`. Optional for the same reason every other
         // read projection here is: a router built without it — every
         // composition before `pl-monitoring` — serves the route as 503.
@@ -574,6 +587,125 @@ public enum WebhookRouter {
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
             } catch { return eventFailure(error) }
+        }
+
+        @Sendable func diaryFailure(_ error: Error) -> Response {
+            switch error as? DiaryStoreError {
+            case .unavailable:
+                return apiError(.serviceUnavailable, code: "diaries_unavailable",
+                    message: "The diaries are not switched on for this server.")
+            case .notFound:
+                return apiError(.notFound, code: "diary_not_found", message: "That diary or tier does not exist.")
+            case .invalid(let reason):
+                return apiError(.badRequest, code: "diary_outing_invalid",
+                    message: "The request does not match the diary contract.", reason: reason)
+            case .tierIncomplete:
+                return apiError(.conflict, code: "diary_tier_incomplete",
+                    message: "Every task in the tier must be complete before its reward is claimed.")
+            case nil:
+                logger.error("Diary request failed", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The diaries are temporarily unavailable.")
+            }
+        }
+
+        // `GET /diaries`: read scope only, as `/events` is.
+        router.get("/diaries") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            do {
+                return try apiJSONResponse(.ok, try await diaries.diaries(
+                    at: now(), for: try currentUser.user(origin: .apiRequest)))
+            } catch { return diaryFailure(error) }
+        }
+
+        // Every outing object repeats the same handful of keys, so
+        // `decodeExactJSON`'s document-wide duplicate scan cannot be used —
+        // the same reason a fight's play list uses `decodeFightJSON` below.
+        // Neither scanner looks inside array elements, so each outing's own
+        // key set is checked by hand afterwards with `JSONSerialization`,
+        // catching an extra field `JSONDecoder` would otherwise ignore.
+        router.post("/diaries/outings") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryOutingsBodyBytes)
+                let submission = try decodeFightJSON(DiaryOutingSubmission.self, from: data, keys: ["outings"])
+                guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let outings = object["outings"] as? [[String: Any]] else {
+                    throw StrictJSONError.invalid
+                }
+                let requiredOutingKeys: Set<String> = ["id", "kind", "startedAt", "endedAt", "durationSeconds"]
+                let optionalOutingKeys: Set<String> = ["distanceMetres", "ascentMetres"]
+                for outing in outings {
+                    let keys = Set(outing.keys)
+                    guard requiredOutingKeys.isSubset(of: keys),
+                          keys.subtracting(requiredOutingKeys).isSubset(of: optionalOutingKeys) else {
+                        throw StrictJSONError.invalid
+                    }
+                }
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await diaries.recordOutings(submission, at: now(), for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumDiaryOutingsBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the diary outing contract.")
+            } catch { return diaryFailure(error) }
+        }
+
+        router.post("/diaries/seen") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiarySeenBodyBytes)
+                let acknowledgement = try decodeExactJSON(DiaryAcknowledgement.self, from: data, keys: ["taskIDs"])
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await diaries.acknowledge(acknowledgement, at: now(), for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumDiarySeenBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the diary contract.")
+            } catch { return diaryFailure(error) }
+        }
+
+        router.post("/diaries/:diary/:tier/claim") { request, context -> Response in
+            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let diary = context.parameters.get("diary").flatMap(DiaryID.init(rawValue:)),
+                  let tier = context.parameters.get("tier").flatMap(DiaryTier.init(rawValue:)) else {
+                return diaryFailure(DiaryStoreError.notFound)
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryClaimBodyBytes)
+                // No wire type: the route accepts nothing to decode, only
+                // the two shapes an empty-bodied claim can arrive in.
+                guard data.isEmpty || data == Data("{}".utf8) else { throw StrictJSONError.invalid }
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await diaries.claimReward(
+                    diary: diary, tier: tier, at: now(), for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumDiaryClaimBodyBytes) bytes.")
+            } catch StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The claim body must be empty or {}.")
+            } catch { return diaryFailure(error) }
         }
 
         @Sendable func clueScrollsUnavailable() -> Response {
@@ -2073,6 +2205,18 @@ private func collectDerivedAwardBody(
 private func collectShopBody(_ request: Request) async throws -> Data {
     do {
         let buffer = try await request.body.collect(upTo: ShopConstants.maximumBodyBytes)
+        return Data(buffer.readableBytesView)
+    } catch {
+        throw StrictJSONError.tooLarge
+    }
+}
+
+/// Mirrors `collectFightBody`, parameterised: the three diary routes each
+/// need a different cap (outings, seen, claim) for one shared body shape of
+/// collector.
+private func collectDiaryBody(_ request: Request, limit: Int) async throws -> Data {
+    do {
+        let buffer = try await request.body.collect(upTo: limit)
         return Data(buffer.readableBytesView)
     } catch {
         throw StrictJSONError.tooLarge

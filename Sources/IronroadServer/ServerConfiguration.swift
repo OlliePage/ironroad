@@ -168,6 +168,11 @@ public struct ServerConfiguration: Sendable, Equatable {
 
     public let pushEnabled: Bool
     public let decayDigestEnabled: Bool
+    /// Completions are permanent, so this stays off until Ollie has read the
+    /// task lists (see `docs/superpowers/specs/2026-09-22-diaries-design.md`).
+    /// The QA server's own default is `true` — `QAServerConfiguration` sets
+    /// it before delegating here, never this one.
+    public let diariesEnabled: Bool
     public let apnsTeamID: String?
     public let apnsKeyID: String?
     /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
@@ -225,6 +230,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         notificationWriteAPIKey: String,
         pushEnabled: Bool,
         decayDigestEnabled: Bool = false,
+        diariesEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
         apnsPrivateKeyPEM: String?,
@@ -255,6 +261,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.pushEnabled = pushEnabled
         self.decayDigestEnabled = decayDigestEnabled
+        self.diariesEnabled = diariesEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
         self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
@@ -411,6 +418,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": decayDigestEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "DECAY_DIGEST_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let diariesEnabled: Bool
+        switch environment["DIARIES_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": diariesEnabled = true
+        case "false", "0": diariesEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "DIARIES_ENABLED", reason: "Use true, false, 1 or 0.")
         }
         let pushEnabled: Bool
         switch environment["PUSH_ENABLED"]?.lowercased() ?? "false" {
@@ -650,6 +664,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             notificationWriteAPIKey: notificationWriteKey,
             pushEnabled: pushEnabled,
             decayDigestEnabled: decayDigestEnabled,
+            diariesEnabled: diariesEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
             apnsPrivateKeyPEM: apnsPrivateKeyPEM,

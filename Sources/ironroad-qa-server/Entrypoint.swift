@@ -1,6 +1,7 @@
 import Foundation
 import Hummingbird
 import HummingbirdTLS
+import IronroadCore
 import IronroadPersistence
 import IronroadQA
 import IronroadServer
@@ -155,6 +156,17 @@ struct Entrypoint {
             exit(78) // EX_CONFIG
         }
 
+        // Same boot-time check production runs: log-only, since
+        // `DiaryJudge` itself falls back to UTC week boundaries rather than
+        // failing, but a silent fallback would misplace streak weeks with
+        // nothing in the log to explain it.
+        if configuration.diariesEnabled,
+           TimeZone(identifier: DiaryRules.default.weekTimeZoneIdentifier) == nil {
+            logger.error("Diary week time zone identifier does not resolve; streak weeks fall back to UTC", metadata: [
+                "identifier": .string(DiaryRules.default.weekTimeZoneIdentifier)
+            ])
+        }
+
         // Step 3: create the data directory, then open the database.
         //
         // `databaseFileSizeBeforeOpen` is captured before `IronroadDatabase`
@@ -276,6 +288,7 @@ struct Entrypoint {
             exerciseTemplateTimeToLive: 0,
             decayDigestEnabled: configuration.decayDigestEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+            diariesEnabled: configuration.diariesEnabled,
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
 

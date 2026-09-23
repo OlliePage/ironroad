@@ -67,6 +67,22 @@ struct QAServerConfigurationTests {
         expectSameErrorAsProduction(["DECAY_DIGEST_ENABLED": ""])
     }
 
+    @Test("QA diaries default on, unlike production, and still honour an explicit override")
+    func diariesGate() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).diariesEnabled == true)
+        for (raw, expected) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["DIARIES_ENABLED": raw]), fileExists: alwaysExists)
+            #expect(configuration.diariesEnabled == expected)
+        }
+    }
+
+    @Test("QA rejects ambiguous diaries opt-in through production validation")
+    func invalidDiariesGate() {
+        expectSameErrorAsProduction(["DIARIES_ENABLED": "yes"])
+        expectSameErrorAsProduction(["DIARIES_ENABLED": ""])
+    }
+
 
     @Test("QA source discovery is manually triggered by default and permits explicit periodic opt-in")
     func sourceDiscoveryCadence() throws {

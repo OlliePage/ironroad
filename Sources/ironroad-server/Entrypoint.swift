@@ -65,6 +65,16 @@ struct Entrypoint {
             exit(78) // EX_CONFIG
         }
 
+        // A dead identifier here is not a boot failure — `DiaryJudge` falls
+        // back to UTC week boundaries on its own — but a silent fallback
+        // would misplace streak weeks with nothing in the log to explain it.
+        if configuration.diariesEnabled,
+           TimeZone(identifier: DiaryRules.default.weekTimeZoneIdentifier) == nil {
+            logger.error("Diary week time zone identifier does not resolve; streak weeks fall back to UTC", metadata: [
+                "identifier": .string(DiaryRules.default.weekTimeZoneIdentifier)
+            ])
+        }
+
         // Step 2: open the database.
         let database: IronroadDatabase
         do {
@@ -107,6 +117,7 @@ struct Entrypoint {
                 deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
                 projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                diariesEnabled: configuration.diariesEnabled,
                 refreshExerciseTemplates: { [] }
             )
             do {
@@ -156,6 +167,7 @@ struct Entrypoint {
             monitoringArchiveCount: {
                 try MonitoringFilesystem.archiveFileCount(in: configuration.archiveDirectory)
             },
+            diariesEnabled: configuration.diariesEnabled,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
 

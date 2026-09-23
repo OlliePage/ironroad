@@ -271,7 +271,7 @@ private func readSets(in db: Database, for user: UserID) throws -> [DiarySetEvid
 /// only). A row whose `kind` no longer parses is skipped rather than
 /// thrown — the judge's own rule (bad data is skipped, never thrown) applied
 /// to stored evidence too, so one odd row cannot hide every other tick. The
-/// judge merges these with the Hevy-derived outings itself (`DiaryOutings.merged`).
+/// judge groups duplicate outings itself (`DiaryOutings.groups`).
 private func readStoredOutings(in db: Database, for user: UserID) throws -> [DiaryOutingEvidence] {
     try Row.fetchAll(db, sql: """
         SELECT outing_id, kind, started_at, ended_at, duration_seconds, distance_metres, ascent_metres
