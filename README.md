@@ -302,7 +302,13 @@ a day or Energy. The hand is derived from the worn weapon and the bag; a turn is
 any number of card plays on a Stamina budget, then End Turn; prayers light and
 drain Chi. The server opens a fight with a seed (`POST /fights`), the phone
 plays, and the server replays the submitted plays through the same engine
-(`POST /fights/:id/plays`) before paying out. Fighting never writes XP. The bag
+(`POST /fights/:id/plays`) before paying out. A fight is an encounter
+(decision 10): while one is open a second `POST /fights` answers
+`409 encounter_open`, `GET /fights/open` returns the same seed and board to
+resume it, and it ends only by a win, a death or a Flee. The encounter card
+reads `GET /fights/preview/:speciesID`, which carries no seed, so walking on
+opens nothing and pressing Fight is what issues the seed. Fighting never
+writes XP. The bag
 (`GET /bag`, `PUT /bag/worn/:slot`), the death pile (`GET /pile`,
 `POST /pile/recover`) and the compendium (`GET /fights/records`) sit beside it.
 The only dev affordance is `POST /dev/fights/replay` on the QA server; there is
