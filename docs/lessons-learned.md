@@ -815,6 +815,17 @@ scan. Keep this test-only context outside the unchanged production Dockerfile.
 Verify the container's tracked input bytes against that snapshot before running
 the full gate; don't skip the CLI's provenance check.
 
+**23 September update.** The manual Linux CI job still tested in the build
+stage, so 44 tests failed there for want of a file. The Dockerfile now has a
+`test` stage, built from `build` after the release compile, that copies
+`Apps/Fixtures/Notifications`, `assets/world`, `qa/calibration`, `qa/fixtures`
+and `qa/push` and commits a Git snapshot of what it holds for the calibration
+CLI. The job builds and tests in that stage, and the production stage is
+unchanged. On any Docker host, `docker build --target test -t ironroad-test .`
+then `docker run --rm ironroad-test swift test` is the CI job's Linux run, with
+nothing to mount. A test that reads another folder needs a `COPY` line in that
+stage.
+
 ### Keep database snapshots real across Swift concurrency boundaries
 *2026-09-09*
 
