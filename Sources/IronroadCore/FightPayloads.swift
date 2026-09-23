@@ -149,11 +149,16 @@ public struct PilePayload: Codable, Sendable, Equatable {
     public static let empty = PilePayload(fightID: nil, speciesID: nil, droppedAt: nil, remaining: [])
 }
 
-public enum RevealState: String, Codable, Sendable, Equatable {
+/// Declared in reveal order: each state shows everything the one before it did.
+public enum RevealState: String, Codable, Sendable, Equatable, CaseIterable, Comparable {
     case undiscovered
     case encountered
     case killed
     case killedRepeatedly
+
+    public static func < (lhs: RevealState, rhs: RevealState) -> Bool {
+        allCases.firstIndex(of: lhs)! < allCases.firstIndex(of: rhs)!
+    }
 }
 
 /// Per-species counts, the compendium's only input. The server derives
@@ -174,6 +179,35 @@ public struct SpeciesRecordCounts: Codable, Sendable, Equatable {
     }
 }
 
+/// A move as the compendium shows it: never its raw power, which is a
+/// scaling input and not damage.
+public struct BestiaryMovePayload: Codable, Sendable, Equatable {
+    public let name: String
+    /// Present only at `killedRepeatedly`.
+    public let tell: String?
+    /// The move's Max Hit, from `CombatRules.moveMaxHitRevealState` on.
+    public let ceiling: MaxHitCeiling?
+    /// The registry's raw power under the old `power` key; see
+    /// `SpeciesCardPayload.retiredMaxHit`.
+    let retiredPower: Int?
+
+    private enum CodingKeys: String, CodingKey {
+        case name, tell, ceiling
+        case retiredPower = "power"
+    }
+
+    public init(name: String, tell: String?, ceiling: MaxHitCeiling?) {
+        self.init(name: name, tell: tell, ceiling: ceiling, retiredPower: nil)
+    }
+
+    init(name: String, tell: String?, ceiling: MaxHitCeiling?, retiredPower: Int?) {
+        self.name = name
+        self.tell = tell
+        self.ceiling = ceiling
+        self.retiredPower = retiredPower
+    }
+}
+
 public struct SpeciesCardPayload: Codable, Sendable, Equatable {
     public let name: String
     public let kind: String
@@ -181,21 +215,48 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
     public let lean: Lean
     public let weakness: DamageType
     public let resistances: [DamageType]
-    public let maxHit: Int
     public let accuracy: Int
     public let defence: Int
     public let hitPoints: Int
     public let escapeThreshold: Int
-    /// Tells are present only at `killedRepeatedly`.
-    public let moves: [EnemyMove]
+    /// The creature's Max Hit, from `CombatRules.creatureMaxHitRevealState` on.
+    public let ceiling: MaxHitCeiling?
+    public let moves: [BestiaryMovePayload]
     public let dropsSeen: [ItemID]
     /// Present only at `killedRepeatedly`.
     public let dropTable: DropTable?
+    /// The registry's offensive scaling stat under the old `maxHit` key. It is
+    /// not a damage figure and nothing reads it: the server writes it, and
+    /// each move's `power`, only because phone builds from before 2026-09-23
+    /// cannot decode a card without them. Delete both once `make
+    /// update-check` shows the iPhone and Watch on a build that has `ceiling`.
+    let retiredMaxHit: Int?
+
+    private enum CodingKeys: String, CodingKey {
+        case name, kind, tier, lean, weakness, resistances, accuracy, defence, hitPoints
+        case escapeThreshold, ceiling, moves, dropsSeen, dropTable
+        case retiredMaxHit = "maxHit"
+    }
 
     public init(
         name: String, kind: String, tier: Int, lean: Lean, weakness: DamageType,
-        resistances: [DamageType], maxHit: Int, accuracy: Int, defence: Int, hitPoints: Int,
-        escapeThreshold: Int, moves: [EnemyMove], dropsSeen: [ItemID], dropTable: DropTable?
+        resistances: [DamageType], accuracy: Int, defence: Int, hitPoints: Int,
+        escapeThreshold: Int, ceiling: MaxHitCeiling?, moves: [BestiaryMovePayload],
+        dropsSeen: [ItemID], dropTable: DropTable?
+    ) {
+        self.init(
+            name: name, kind: kind, tier: tier, lean: lean, weakness: weakness,
+            resistances: resistances, accuracy: accuracy, defence: defence, hitPoints: hitPoints,
+            escapeThreshold: escapeThreshold, ceiling: ceiling, moves: moves,
+            dropsSeen: dropsSeen, dropTable: dropTable, retiredMaxHit: nil
+        )
+    }
+
+    init(
+        name: String, kind: String, tier: Int, lean: Lean, weakness: DamageType,
+        resistances: [DamageType], accuracy: Int, defence: Int, hitPoints: Int,
+        escapeThreshold: Int, ceiling: MaxHitCeiling?, moves: [BestiaryMovePayload],
+        dropsSeen: [ItemID], dropTable: DropTable?, retiredMaxHit: Int?
     ) {
         self.name = name
         self.kind = kind
@@ -203,14 +264,15 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
         self.lean = lean
         self.weakness = weakness
         self.resistances = resistances
-        self.maxHit = maxHit
         self.accuracy = accuracy
         self.defence = defence
         self.hitPoints = hitPoints
         self.escapeThreshold = escapeThreshold
+        self.ceiling = ceiling
         self.moves = moves
         self.dropsSeen = dropsSeen
         self.dropTable = dropTable
+        self.retiredMaxHit = retiredMaxHit
     }
 }
 
@@ -297,13 +359,22 @@ public enum Compendium {
             let card: SpeciesCardPayload? = state == .undiscovered ? nil : SpeciesCardPayload(
                 name: species.name, kind: species.kind, tier: species.tier, lean: species.lean,
                 weakness: species.weakness, resistances: species.resistances,
-                maxHit: species.maxHit, accuracy: species.accuracy, defence: species.defence,
+                accuracy: species.accuracy, defence: species.defence,
                 hitPoints: species.hitPoints, escapeThreshold: species.escapeThreshold,
-                moves: state == .killedRepeatedly
-                    ? species.moves
-                    : species.moves.map { EnemyMove(name: $0.name, power: $0.power, tell: nil) },
+                ceiling: state >= rules.creatureMaxHitRevealState
+                    ? MaxHit.ceiling(of: species, rules: rules) : nil,
+                moves: species.moves.map { move in
+                    BestiaryMovePayload(
+                        name: move.name,
+                        tell: state == .killedRepeatedly ? move.tell : nil,
+                        ceiling: state >= rules.moveMaxHitRevealState
+                            ? MaxHit.ceiling(of: move, species: species, rules: rules) : nil,
+                        retiredPower: move.power
+                    )
+                },
                 dropsSeen: state == .encountered ? [] : counts.dropsSeen,
-                dropTable: state == .killedRepeatedly ? species.drops : nil
+                dropTable: state == .killedRepeatedly ? species.drops : nil,
+                retiredMaxHit: species.maxHit
             )
             payloads.append(SpeciesRecordPayload(
                 speciesID: species.id.rawValue, art: species.art, isBoss: species.isBoss,

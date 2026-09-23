@@ -64,8 +64,13 @@ struct FightRouteTests {
             return submission
         }
 
+        var recordCounts = [
+            SpeciesRecordCounts(speciesID: "anvil", fought: 2, killed: 1, killedYou: 1, dropsSeen: ["coins"])
+        ]
+        func setRecordCounts(_ value: [SpeciesRecordCounts]) { recordCounts = value }
+
         func records(for user: UserID) async throws -> [SpeciesRecordCounts] {
-            [SpeciesRecordCounts(speciesID: "anvil", fought: 2, killed: 1, killedYou: 1, dropsSeen: ["coins"])]
+            recordCounts
         }
     }
 
@@ -250,6 +255,33 @@ struct FightRouteTests {
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
                 #expect(compendium.encounteredCount == 1)
                 #expect(compendium.records.first { $0.speciesID == "anvil" }?.revealState == .killed)
+            }
+        }
+    }
+
+    @Test("Records carry the engine's Max Hit for the creature, and for each move only once it is learned")
+    func recordsCarryMaxHit() async throws {
+        let anvil = try #require(SpeciesRegistry.species("anvil"))
+        let store = RecordingFightStore()
+        try await makeApplication(fights: store).test(.router) { client in
+            try await client.execute(uri: "/fights/records", method: .get,
+                                     headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .ok)
+                let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
+                let card = try #require(compendium.records.first { $0.speciesID == "anvil" }?.card)
+                #expect(card.ceiling == MaxHit.ceiling(of: anvil))
+                #expect(card.moves.allSatisfy { $0.ceiling == nil })
+            }
+            await store.setRecordCounts([SpeciesRecordCounts(
+                speciesID: "anvil", fought: 9, killed: CombatRules.default.killedRepeatedlyThreshold,
+                killedYou: 0, dropsSeen: []
+            )])
+            try await client.execute(uri: "/fights/records", method: .get,
+                                     headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .ok)
+                let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
+                let card = try #require(compendium.records.first { $0.speciesID == "anvil" }?.card)
+                #expect(card.moves.map(\.ceiling) == anvil.moves.map { MaxHit.ceiling(of: $0, species: anvil) })
             }
         }
     }

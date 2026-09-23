@@ -63,6 +63,7 @@ struct FightStageView: View {
     @ViewBuilder
     private var enemyFigure: some View {
         let art = session.species.art
+        let pose = FightSession.StagePose.placeholder(for: session.enemyPose)
         Group {
             if UIImage(named: art) != nil {
                 Image(art).resizable().scaledToFit()
@@ -71,9 +72,10 @@ struct FightStageView: View {
                     .foregroundStyle(IronroadStyle.subdued)
             }
         }
-        .scaleEffect(session.state.pendingTell != nil && !reduceMotion ? 1.06 : 1)
-        .rotationEffect(.degrees(session.state.enemyStaggered && !reduceMotion ? -8 : 0))
-        .opacity(session.state.enemyStaggered ? 0.85 : 1)
+        // Reduce Motion keeps the pose and drops only the stage's animation.
+        .scaleEffect(pose.scale, anchor: .bottom)
+        .rotationEffect(.degrees(pose.leanDegrees), anchor: .bottom)
+        .opacity(pose.opacity)
         .accessibilityLabel(session.species.name + (session.state.enemyStaggered ? ", staggered" : ""))
     }
 
