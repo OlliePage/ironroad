@@ -2442,7 +2442,7 @@
       "id": "fi-world-amendments",
       "area": "fights",
       "title": "World contract amendments",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "den and gather node kinds, the boss table becoming a species registry, den and gather placement and per-biome rates, boss_camp_gap_min. Owed to the world contract, not written.",
       "depends": [
@@ -2452,7 +2452,8 @@
       "evidence": [
         "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-23",
+      "session": "claude/fi-world-amendments — amend the world contract: den and gather kinds, species registry pointer, placement rules and parameters pending generator 1.1.0"
     },
     {
       "id": "fi-bosses",
