@@ -67,8 +67,11 @@ all seeded records unchanged. Independent review has no remaining findings.
 Proved on the laptop the same evening (Swift 6.4, local disk): SwiftPM is pinned
 to its native build system, since Swift Build writes no build plan; four
 non-`Sendable` `Row` reads in master's tests, which stopped every laptop
-rehearsal, now return plain values; and a synthetic v40 upgrade to v48, plus a
-closed-WAL repeat, passed. The laptop command is
+rehearsal, now read `SQLiteTestRowSnapshot` values; and a synthetic v40
+upgrade to the latest migration, plus a closed-WAL repeat, passed. The `Row`
+fix is [PR #159](https://github.com/OlliePage/ironroad/pull/159)'s (node
+`qa-test-row-sendable`): this branch carries byte-identical copies of its two
+test files, so either PR can merge first and the other still merges cleanly. The laptop command is
 `python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"`,
 run from `~/Developer/ironroad`. Its local checks refuse a missing SSD before
 anything is created on Fly.

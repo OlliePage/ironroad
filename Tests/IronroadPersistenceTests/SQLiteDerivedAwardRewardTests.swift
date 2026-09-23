@@ -38,24 +38,17 @@ struct SQLiteDerivedAwardRewardTests {
         )
         guard case .recorded = result else { Issue.record("Expected .recorded, got \(result)"); return }
 
-        // Row is not Sendable (an error from Swift 6.4), so each read returns
-        // the columns it needs rather than the rows.
-        let equipmentRows = try await database.writer.read { db -> [(sourceWorkoutID: String?, chance: Double?)] in
-            try Row.fetchAll(db, sql: "SELECT source_workout_id, chance FROM equipment_drop")
-                .map { row in (row["source_workout_id"], row["chance"]) }
+        let equipmentRows = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT source_workout_id, chance FROM equipment_drop")
         }
         let petSkills = try await database.writer.read { db in
             try String.fetchAll(db, sql: "SELECT skill FROM skill_pet ORDER BY skill")
         }
-        let actualDrops = try await database.writer.read { db -> [String] in
-            try Row.fetchAll(
+        let sessionDropRows = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(
                 db, sql: "SELECT item_id, quantity FROM session_drop WHERE workout_id = ? ORDER BY item_id",
                 arguments: [req.awardID]
-            ).map { row -> String in
-                let itemID: String = row["item_id"]
-                let quantity: Int = row["quantity"]
-                return "\(itemID):\(quantity)"
-            }
+            )
         }
         let rollValues = try await database.writer.read { db -> [Double] in
             try Double.fetchAll(
@@ -63,21 +56,25 @@ struct SQLiteDerivedAwardRewardTests {
                 arguments: [req.awardID]
             )
         }
-        let scrollRows = try await database.writer.read { db -> [(source: String?, sourceRef: String?, chance: Double?)] in
-            try Row.fetchAll(db, sql: "SELECT source, source_ref, chance FROM clue_scroll")
-                .map { row in (row["source"], row["source_ref"], row["chance"]) }
+        let scrollRows = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT source, source_ref, chance FROM clue_scroll")
         }
         let equipmentState = try await SQLiteEquipmentStore(database: database).state(for: .owner)
 
         #expect(equipmentRows.count == 1)
-        let equipmentSourceWorkoutID: String? = equipmentRows.first?.sourceWorkoutID
-        let equipmentChance: Double? = equipmentRows.first?.chance
+        let equipmentSourceWorkoutID: String? = equipmentRows.first?["source_workout_id"]
+        let equipmentChance: Double? = equipmentRows.first?["chance"]
         #expect(equipmentSourceWorkoutID == req.awardID)
         #expect(equipmentChance == EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 1_250))
         #expect(equipmentState.ownedItemIDs.contains(.ironboundBarbell))
 
         #expect(petSkills == ["endurance"])
 
+        let actualDrops = sessionDropRows.map { row -> String in
+            let itemID: String = row["item_id"]
+            let quantity: Int = row["quantity"]
+            return "\(itemID):\(quantity)"
+        }
         let expectedDrops = SessionDropTable.default
             .roll(baseWorkoutXP: 1_250, unitRolls: Array(repeating: 0.0, count: 8))
             .map { "\($0.itemID.rawValue):\($0.quantity)" }
@@ -87,9 +84,9 @@ struct SQLiteDerivedAwardRewardTests {
         #expect(rollValues == Array(repeating: 0.0, count: 9))
 
         #expect(scrollRows.count == 1)
-        let scrollSource: String? = scrollRows.first?.source
-        let scrollSourceRef: String? = scrollRows.first?.sourceRef
-        let scrollChance: Double? = scrollRows.first?.chance
+        let scrollSource: String? = scrollRows.first?["source"]
+        let scrollSourceRef: String? = scrollRows.first?["source_ref"]
+        let scrollChance: Double? = scrollRows.first?["chance"]
         #expect(scrollSource == "session")
         #expect(scrollSourceRef == req.awardID)
         #expect(scrollChance == ClueScrollRules.default.chance(baseWorkoutXP: 1_250))

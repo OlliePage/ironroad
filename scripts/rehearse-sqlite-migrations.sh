@@ -135,7 +135,7 @@ mkdir -p -- "$scratch_directory" "$module_cache" "$clang_module_cache" \
 # default is Swift Build, which writes no description.json build plan, so the
 # persistence compiler's module maps could not be read below. Native is the
 # default before 6.4 (the SSD machine's 6.3.3). A toolchain without it refuses
-# the flag at the first Swift command, before the copy is touched.
+# the flag at the first Swift command, before any migration runs on the copy.
 swiftpm_arguments=(
     --build-system native
     --jobs 2

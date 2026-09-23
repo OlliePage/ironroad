@@ -86,8 +86,14 @@ Mac mini's Swift 6.3.3 could not show:
   `Row` values from an async read, and Swift 6.4 rejects that because `Row` is
   not `Sendable`. The focused suite builds every test target, so every laptop
   rehearsal would have stopped here, from master too. Each read now returns
-  the columns its assertions use; the assertions are unchanged, and both
-  suites pass (18 tests).
+  `SQLiteTestRowSnapshot` values, the repository's `Sendable` row helper that
+  the other persistence tests already use; the assertions are unchanged, and
+  both suites pass (18 tests). This is the fix in
+  [PR #159](https://github.com/OlliePage/ironroad/pull/159) (node
+  `qa-test-row-sendable`). This branch carries byte-identical copies of its
+  two test files, so either PR can merge first and the other still merges
+  cleanly. An earlier commit on this branch mapped the rows to tuples instead;
+  review found that it conflicted with #159, and it was replaced.
 
 With both changes, on the laptop:
 
@@ -133,6 +139,28 @@ the default stopped with the new message, and the documented
 `$PWD/.git/snapshot-rehearsal-build` root was accepted without anything being
 created. The same path given from a linked worktree, where `.git` is a file,
 is refused as not writable.
+
+### Review round — 23 September, late evening
+
+Review found one overlap: the tuple-based `Row` fix above duplicated PR #159,
+and the two PRs conflicted. The branch now carries #159's two test files
+unchanged, as described above. It was merged with master again, which added
+`v49-visitor-arrival-push`, and the gates were rerun on the laptop from a fresh
+work directory:
+
+| Check | Result |
+| --- | --- |
+| Fresh empty database | Passed; 40 migrations through `v49-visitor-arrival-push` |
+| Same synthetic v40 database, closed WAL without sidecars | Passed; appended v41, v42, v43, v45, v48 and v49; the ledger prefix was kept |
+| Closed-WAL repeat without sidecars | Passed; nothing appended |
+| Row-by-row comparison | All 11 seeded tables identical in every original column after the upgrade and after the repeat |
+| Focused database suite, on every real run | 22 passed |
+| The two `Row` suites | 18 tests in 2 suites passed |
+| Whole Swift suite, same build | 2,586 tests in 306 suites passed |
+| Helper and snapshot caller tests | 26 run, OK, 2 skipped (SSD only); ledger tests 6 passed |
+| Work directory on the SSD path | Refused with exit 69 before creating anything |
+
+The build directory measured 3.5 GiB and was deleted afterwards.
 
 ## Storage and continuation
 

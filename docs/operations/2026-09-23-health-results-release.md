@@ -355,7 +355,9 @@ migrations to synthetic databases: a fresh one, a v40 one upgraded to
 `v48-lamp-spend`, and a closed-WAL repeat. Every seeded row was unchanged.
 Before two fixes, every laptop rehearsal would have stopped at the rehearse
 step: the laptop's Swift needed the native build system, and master's tests did
-not compile there. See
+not compile there. The test fix is
+[PR #159](https://github.com/OlliePage/ironroad/pull/159)'s; PR #145 carries
+byte-identical copies of its two test files, so either can merge first. See
 [the portability record](2026-09-23-migration-rehearsal-portability.md). That
 run did not use `fly`, Docker or a real snapshot.
 
