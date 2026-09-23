@@ -44,42 +44,6 @@ struct PhoneInventoryScreen: View {
                         slot(index: index, height: rowHeight)
                     }
                 }
-                .coordinateSpace(name: "phone.inventory.grid")
-                .onPreferenceChange(InventorySlotFrames.self) { slotFrames = $0 }
-                .overlay(alignment: .topLeading) {
-                    if let drag, let frame = slotFrames[drag.source] {
-                        artwork(for: drag.id)
-                            .frame(width: frame.width, height: frame.height)
-                            .shadow(color: .black.opacity(0.6), radius: 5, y: 3)
-                            .position(x: drag.location.x + drag.offset.width, y: drag.location.y + drag.offset.height)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .overlay(alignment: .topLeading) {
-                    if let menuIndex, let menuItem = equipmentItem(at: menuIndex), let frame = slotFrames[menuIndex] {
-                        let menuSize = CGSize(width: 190, height: PhoneBagItemMenu.popupHeight)
-                        let gridHeight = rowHeight * 7 + 6 * 6
-                        let anchor = menuAnchor(for: frame, containerSize: CGSize(width: proxy.size.width, height: gridHeight), menuSize: menuSize)
-                        ZStack(alignment: .topLeading) {
-                            Color.black.opacity(0.001)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .contentShape(Rectangle())
-                                .onTapGesture { self.menuIndex = nil }
-                                .accessibilityHidden(true)
-                            BagItemContextMenuView(
-                                item: menuItem,
-                                isUpdating: viewModel.isUpdating,
-                                onEquip: { equipFromMenu(index: menuIndex) },
-                                onDrop: { dropFromMenu(index: menuIndex) },
-                                onExamine: { examineFromMenu(index: menuIndex) },
-                                onCancel: { self.menuIndex = nil }
-                            )
-                            .frame(width: menuSize.width)
-                            .position(anchor)
-                        }
-                    }
-                }
                 .accessibilityIdentifier("phone.inventory.grid")
                 Text("\(arrangement.slots.compactMap { $0 }.count) OF 28 SLOTS USED")
                     .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
@@ -88,6 +52,48 @@ struct PhoneInventoryScreen: View {
                     .accessibilityIdentifier("phone.inventory.summary")
                 if let error = viewModel.errorMessage {
                     Text(error).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
+                }
+            }
+            // The whole bag, summary line included, is one coordinate space so
+            // the menu can open over the summary when an item sits low.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .coordinateSpace(name: "phone.inventory.bag")
+            .onPreferenceChange(InventorySlotFrames.self) { slotFrames = $0 }
+            .overlay(alignment: .topLeading) {
+                if let drag, let frame = slotFrames[drag.source] {
+                    artwork(for: drag.id)
+                        .frame(width: frame.width, height: frame.height)
+                        .shadow(color: .black.opacity(0.6), radius: 5, y: 3)
+                        .position(x: drag.location.x + drag.offset.width, y: drag.location.y + drag.offset.height)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if let menuIndex, let menuItem = equipmentItem(at: menuIndex), let frame = slotFrames[menuIndex] {
+                    let placement = PhoneBagItemMenu.placement(for: frame, in: proxy.size)
+                    ZStack(alignment: .topLeading) {
+                        Color.black.opacity(0.001)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                            .onTapGesture { self.menuIndex = nil }
+                            .accessibilityHidden(true)
+                        BagItemContextMenuView(
+                            item: menuItem,
+                            isUpdating: viewModel.isUpdating,
+                            onEquip: { equipFromMenu(index: menuIndex) },
+                            onDrop: { dropFromMenu(index: menuIndex) },
+                            onExamine: { examineFromMenu(index: menuIndex) },
+                            onCancel: { self.menuIndex = nil }
+                        )
+                        .frame(width: placement.frame.width, height: placement.frame.height)
+                        .position(x: placement.frame.midX, y: placement.frame.midY)
+                        BagMenuPointer(edge: placement.pointerEdge)
+                            .frame(width: placement.pointer.width, height: placement.pointer.height)
+                            .position(x: placement.pointer.midX, y: placement.pointer.midY)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
         }
@@ -196,19 +202,20 @@ struct PhoneInventoryScreen: View {
         let bagItem = bagItems.first { "bag:\($0.itemID.rawValue)" == id }
         let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
             : item?.item.name ?? bagItem.map { "\(ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue), \($0.quantity)" } ?? "Empty"
+        let hasMenuOpen = menuIndex == index
         let cell = ZStack {
-            Color.clear
+            RoundedRectangle(cornerRadius: 6).fill(IronroadStyle.figure.opacity(hasMenuOpen ? 0.16 : 0))
             artwork(for: id).opacity(drag?.id == id && id != nil ? 0.2 : 1)
         }
         .frame(height: height).frame(maxWidth: .infinity)
         .clipped()
         .modifier(PhonePanelCell())
         .overlay { RoundedRectangle(cornerRadius: 5).stroke(IronroadStyle.figure,
-            lineWidth: targetedSlot == index ? 2 : 0).allowsHitTesting(false) }
+            lineWidth: targetedSlot == index || hasMenuOpen ? 2 : 0).allowsHitTesting(false) }
         .background {
             GeometryReader { proxy in
                 Color.clear.preference(key: InventorySlotFrames.self,
-                    value: [index: proxy.frame(in: .named("phone.inventory.grid"))])
+                    value: [index: proxy.frame(in: .named("phone.inventory.bag"))])
             }
         }
         .contentShape(Rectangle())
@@ -219,6 +226,7 @@ struct PhoneInventoryScreen: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Slot \(index + 1), \(label)")
+        .accessibilityAddTraits(hasMenuOpen ? .isSelected : [])
         .accessibilityHint(id == nil ? "Drop an item here" : "Drag to arrange")
         .accessibilityIdentifier("phone.inventory.slot.\(index)")
         .accessibilityAction(named: "Place selected item here") {
@@ -226,7 +234,7 @@ struct PhoneInventoryScreen: View {
         }
         if let id {
             let draggable = cell.highPriorityGesture(
-                DragGesture(minimumDistance: 4, coordinateSpace: .named("phone.inventory.grid"))
+                DragGesture(minimumDistance: 4, coordinateSpace: .named("phone.inventory.bag"))
                     .updating($fingerIsDown) { _, down, _ in down = true }
                     .onChanged { value in
                         guard isActive, availableIDs.contains(id), let frame = slotFrames[index] else { return }
@@ -274,18 +282,6 @@ struct PhoneInventoryScreen: View {
         guard let item = equipmentItem(at: index) else { return }
         menuIndex = nil
         examinedCopyID = item.id
-    }
-
-    private func menuAnchor(for frame: CGRect, containerSize: CGSize, menuSize: CGSize) -> CGPoint {
-        let halfWidth = menuSize.width / 2
-        let halfHeight = menuSize.height / 2
-        var x = frame.maxX + 8 + halfWidth
-        if x + halfWidth > containerSize.width {
-            x = frame.minX - 8 - halfWidth
-        }
-        x = min(max(x, halfWidth), max(halfWidth, containerSize.width - halfWidth))
-        let y = min(max(frame.minY + halfHeight, halfHeight), max(halfHeight, containerSize.height - halfHeight))
-        return CGPoint(x: x, y: y)
     }
 
     private func slot(at point: CGPoint) -> Int? {
@@ -341,9 +337,10 @@ private struct InventorySlotFrames: PreferenceKey {
     }
 }
 
-/// RuneScape-style right-click menu rows for a bag equipment item: the verb
-/// first, the item name second. Kept pure and separate from the view so the
-/// row order, wording and identifiers are unit-testable without SwiftUI.
+/// The bag equipment item menu: the item's name once as a heading, then one
+/// row per verb (Ollie, 2026-09-23). Each row's VoiceOver label still names
+/// the item. Kept pure and separate from the view so the row order, wording,
+/// identifiers and placement are unit-testable without SwiftUI.
 enum PhoneBagItemMenu {
     struct Row: Identifiable {
         let action: Action
@@ -376,24 +373,77 @@ enum PhoneBagItemMenu {
         ]
     }
 
-    /// `BagItemContextMenuView`'s own layout constants: each row is a 44pt
-    /// button (`menuRow`'s `minHeight: 44`), separated by a 1pt divider
-    /// between rows, inside 4pt of vertical padding top and bottom. Derived
-    /// from `Action.allCases.count` so a future row moves the popup's height
-    /// with it instead of silently clipping against a hand-picked constant.
+    // `BagItemContextMenuView`'s layout: the heading, then a 1pt divider and a
+    // 44pt button per row, inside 2pt of padding top and bottom. The height
+    // derives from `Action.allCases.count` so a future row moves the popup
+    // with it. Kept short enough that every slot on an iPhone 17 Pro bag has
+    // room for the menu above or below it.
+    static let headingHeight: CGFloat = 30
+    static let rowHeight: CGFloat = 44
+    static let verticalPadding: CGFloat = 2
+
     static var popupHeight: CGFloat {
-        let rowHeight: CGFloat = 44
-        let dividerHeight: CGFloat = 1
-        let verticalPadding: CGFloat = 4
-        let rowCount = CGFloat(Action.allCases.count)
-        let dividerCount = max(0, rowCount - 1)
-        return rowCount * rowHeight + dividerCount * dividerHeight + verticalPadding * 2
+        verticalPadding * 2 + headingHeight + CGFloat(Action.allCases.count) * (1 + rowHeight)
+    }
+
+    /// Where the menu opens for a tapped slot, in the bag's coordinates: full
+    /// width below the item, or above it when the room below runs out, so the
+    /// item stays in view. Only when the bag is too short for either does it
+    /// open beside the item, on the side with more room.
+    struct Placement: Equatable {
+        /// The menu edge that faces the item and carries the pointer.
+        enum PointerEdge: Equatable { case top, bottom, leading, trailing }
+
+        let frame: CGRect
+        /// The notch from the menu towards the item. It reaches
+        /// `pointerOverlap` into the menu so its base hides the menu's border.
+        let pointer: CGRect
+        let pointerEdge: PointerEdge
+    }
+
+    static let gap: CGFloat = 8
+    static let sideWidth: CGFloat = 200
+    static let pointerOverlap: CGFloat = 2
+    private static let pointerBreadth: CGFloat = 18
+    private static let pointerDepth: CGFloat = 6
+    /// Keeps the pointer clear of the menu's rounded corners.
+    private static let pointerInset: CGFloat = 14
+
+    static func placement(for slot: CGRect, in container: CGSize) -> Placement {
+        let height = popupHeight
+        let belowY = slot.maxY + gap
+        let aboveY = slot.minY - gap - height
+        let fitsBelow = belowY + height <= container.height
+        if fitsBelow || aboveY >= 0 {
+            let frame = CGRect(x: 0, y: fitsBelow ? belowY : aboveY, width: container.width, height: height)
+            let centre = clamp(slot.midX, frame.minX + pointerInset, frame.maxX - pointerInset)
+            let pointer = CGRect(x: centre - pointerBreadth / 2,
+                                 y: fitsBelow ? frame.minY - pointerDepth : frame.maxY - pointerOverlap,
+                                 width: pointerBreadth, height: pointerDepth + pointerOverlap)
+            return Placement(frame: frame, pointer: pointer, pointerEdge: fitsBelow ? .top : .bottom)
+        }
+
+        let roomRight = container.width - slot.maxX - gap
+        let roomLeft = slot.minX - gap
+        let opensRight = roomRight >= roomLeft
+        let width = min(sideWidth, opensRight ? roomRight : roomLeft)
+        let y = clamp(slot.midY - height / 2, 0, max(0, container.height - height))
+        let frame = CGRect(x: opensRight ? slot.maxX + gap : slot.minX - gap - width, y: y, width: width, height: height)
+        let centre = clamp(slot.midY, frame.minY + pointerInset, frame.maxY - pointerInset)
+        let pointer = CGRect(x: opensRight ? frame.minX - pointerDepth : frame.maxX - pointerOverlap,
+                             y: centre - pointerBreadth / 2,
+                             width: pointerDepth + pointerOverlap, height: pointerBreadth)
+        return Placement(frame: frame, pointer: pointer, pointerEdge: opensRight ? .leading : .trailing)
+    }
+
+    private static func clamp(_ value: CGFloat, _ lower: CGFloat, _ upper: CGFloat) -> CGFloat {
+        min(max(value, lower), upper)
     }
 }
 
-/// The stone-framed popup itself: renders `PhoneBagItemMenu.rows` next to the
-/// tapped slot. Tap-outside dismissal is handled by the transparent catcher
-/// in `PhoneInventoryScreen`, not by this view.
+/// The stone-framed popup itself: the item's name, then `PhoneBagItemMenu.rows`.
+/// `PhoneBagItemMenu.placement` decides where it opens; tap-outside dismissal
+/// is the transparent catcher in `PhoneInventoryScreen`.
 private struct BagItemContextMenuView: View {
     let item: OwnedEquipmentItemPayload
     let isUpdating: Bool
@@ -408,14 +458,21 @@ private struct BagItemContextMenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                if index > 0 {
-                    Rectangle().fill(IronroadStyle.phoneBevelDark).frame(height: 1).padding(.horizontal, 6)
-                }
+            Text(item.item.name)
+                .font(IronroadStyle.gameFont(size: 17))
+                .foregroundStyle(IronroadStyle.figure)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: PhoneBagItemMenu.headingHeight)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(rows) { row in
+                Rectangle().fill(IronroadStyle.phoneBevelDark).frame(height: 1).padding(.horizontal, 6)
                 menuRow(row)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, PhoneBagItemMenu.verticalPadding)
         .stoneSurface(IronroadStyle.phoneWell, border: IronroadStyle.phoneBronze, cornerRadius: 5, seed: 5_180, shadow: true)
         .accessibilityElement(children: .contain)
     }
@@ -431,22 +488,66 @@ private struct BagItemContextMenuView: View {
 
     private func menuRow(_ row: PhoneBagItemMenu.Row) -> some View {
         Button(action: handler(for: row.action)) {
-            HStack(spacing: 4) {
-                Text(row.verb).foregroundStyle(IronroadStyle.cream)
-                if let itemName = row.itemName {
-                    Text(itemName).foregroundStyle(IronroadStyle.figure)
-                }
-                Spacer(minLength: 0)
-            }
-            .font(IronroadStyle.gameFont(size: 13))
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+            Text(row.verb)
+                .font(IronroadStyle.gameFont(size: 19))
+                .foregroundStyle(IronroadStyle.cream)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: PhoneBagItemMenu.rowHeight)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!row.isEnabled)
         .opacity(row.isEnabled ? 1 : 0.45)
         .accessibilityLabel(row.accessibilityLabel)
         .accessibilityIdentifier(row.accessibilityIdentifier)
+    }
+}
+
+/// The notch that joins the menu to the tapped item, so the menu reads as
+/// coming out of it. Its base lies inside the menu, over the menu's border;
+/// only the two sides outside the menu are outlined.
+private struct BagMenuPointer: View {
+    let edge: PhoneBagItemMenu.Placement.PointerEdge
+
+    var body: some View {
+        ZStack {
+            BagMenuPointerShape(edge: edge, outlineOnly: false).fill(IronroadStyle.phoneWell)
+            BagMenuPointerShape(edge: edge, outlineOnly: true).stroke(IronroadStyle.phoneBronze, lineWidth: 1)
+        }
+    }
+}
+
+private struct BagMenuPointerShape: Shape {
+    let edge: PhoneBagItemMenu.Placement.PointerEdge
+    let outlineOnly: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let (baseStart, tip, baseEnd): (CGPoint, CGPoint, CGPoint) = switch edge {
+        case .top: (CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.midX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.maxY))
+        case .bottom: (CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.midX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.minY))
+        case .leading: (CGPoint(x: rect.maxX, y: rect.minY), CGPoint(x: rect.minX, y: rect.midY), CGPoint(x: rect.maxX, y: rect.maxY))
+        case .trailing: (CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.midY), CGPoint(x: rect.minX, y: rect.maxY))
+        }
+        var path = Path()
+        if outlineOnly {
+            // Start each side where it crosses the menu's edge, not at the base.
+            let depth = edge == .top || edge == .bottom ? rect.height : rect.width
+            let t = PhoneBagItemMenu.pointerOverlap / depth
+            func along(_ from: CGPoint) -> CGPoint {
+                CGPoint(x: from.x + (tip.x - from.x) * t, y: from.y + (tip.y - from.y) * t)
+            }
+            path.move(to: along(baseStart))
+            path.addLine(to: tip)
+            path.addLine(to: along(baseEnd))
+        } else {
+            path.move(to: baseStart)
+            path.addLine(to: tip)
+            path.addLine(to: baseEnd)
+            path.closeSubpath()
+        }
+        return path
     }
 }
