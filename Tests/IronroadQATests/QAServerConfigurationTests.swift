@@ -61,6 +61,17 @@ struct QAServerConfigurationTests {
         }
     }
 
+    @Test("QA lifting visitors follow the production flag and default to off")
+    func liftingVisitorGate() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).liftingVisitorsEnabled == false)
+        for (raw, expected) in [("true", true), ("1", true), ("false", false), ("0", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["LIFTING_VISITORS_ENABLED": raw]), fileExists: alwaysExists)
+            #expect(configuration.liftingVisitorsEnabled == expected)
+        }
+        expectSameErrorAsProduction(["LIFTING_VISITORS_ENABLED": "yes"])
+    }
+
     @Test("QA rejects ambiguous digest opt-in through production validation")
     func invalidDecayDigestGate() {
         expectSameErrorAsProduction(["DECAY_DIGEST_ENABLED": "yes"])

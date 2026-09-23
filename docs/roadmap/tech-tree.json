@@ -6112,7 +6112,7 @@
       "id": "it-random-events-server",
       "area": "items",
       "title": "Random events on the server",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "A random_event table and store; the arrival draw after each scored Hevy workout and each derived award, one live visit at a time with a five-day gap; the two lifting visitors judged beside the clue-scroll judge inside the score commit; the lamp and cosmetic granted through session_drop; an arrival push through the outbox; GET /events. Health visitors stay off until it-random-events-health.",
       "depends": [
@@ -6120,10 +6120,10 @@
         "nt-outcomes"
       ],
       "evidence": [
-        "docs/product/2026-09-14-random-events.md"
+        "docs/product/2026-09-14-random-events.md",
+        "https://github.com/OlliePage/ironroad/pull/148"
       ],
-      "updated": "2026-09-23",
-      "session": "claude/it-random-events-server — Lifting visitors (Quarryman, Ironbelly) drawn and judged inside the Hevy score commit, behind a server flag that stays off until the visitor UI ships"
+      "updated": "2026-09-23"
     },
     {
       "id": "it-random-events-health",
@@ -6700,7 +6700,7 @@
       ],
       "updated": "2026-09-23",
       "branch": "Codex/migration-rehearsal-portability",
-      "session": "Codex/migration-rehearsal-portability — Laptop proof of the rehearsal path; --build-work-root takes a path value; copy-pasteable laptop command in the release note"
+      "session": "Codex/migration-rehearsal-portability — Review fixes for PR #145: converge the Row fix with PR #159, reword docs and a script comment"
     },
     {
       "id": "qa-python-pin",
