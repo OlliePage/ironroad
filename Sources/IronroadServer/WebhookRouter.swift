@@ -66,6 +66,9 @@ public enum WebhookRouter {
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
         fights: (any FightStore)? = nil,
         bag: (any BagStore)? = nil,
+        // `POST /bag/lamps/spend`. Optional for the same reason every other
+        // write here is: a router built without it serves the route as 503.
+        lamps: (any LampStore)? = nil,
         journey: (any JourneyStore)? = nil,
         // `GET /reconciliation`'s read side. Optional for the same reason
         // every other read projection here is: a router built without it —
@@ -1705,6 +1708,60 @@ public enum WebhookRouter {
             } catch {
                 logger.error("Could not recover the pile", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
+            }
+        }
+
+        @Sendable func lampsUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Lamps are temporarily unavailable.")
+        }
+
+        // Rubbing lamps (`it-lamps`). The shop's idempotency contract: the
+        // same `requestID` and body replays `200` with `duplicate: true`; the
+        // same id under a different body is `409 lamp_request_conflict`.
+        router.post("/bag/lamps/spend") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let lamps else { return lampsUnavailable() }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let spend = try decodeExactJSON(
+                    LampSpendRequest.self, from: data, keys: ["requestID", "itemID", "skill", "quantity"]
+                )
+                guard LampSpendConstants.isValidRequestID(spend.requestID) else {
+                    return apiError(.badRequest, code: "lamp_request_invalid",
+                        message: "requestID must be a lowercase UUID prefixed with 'lamp-'.", reason: "requestID")
+                }
+                switch try await lamps.spend(spend, at: now(), for: try currentUser.user(origin: .apiRequest)) {
+                case .recorded(let response), .duplicate(let response):
+                    return try apiJSONResponse(.ok, response)
+                case .conflict:
+                    return apiError(.conflict, code: "lamp_request_conflict",
+                        message: "This request id was already recorded with a different body.")
+                case .refused(.notALamp):
+                    return apiError(.badRequest, code: "not_a_lamp", message: "That item is not a lamp.")
+                case .refused(.invalidQuantity):
+                    return apiError(.badRequest, code: "lamp_request_invalid",
+                        message: "quantity must be between 1 and \(LampSpendConstants.maximumQuantity).",
+                        reason: "quantity")
+                case .refused(.insufficientHeld):
+                    return apiError(.conflict, code: "lamps_not_held",
+                        message: "The bag does not hold that many of this lamp.")
+                case .refused(.skillAtMaximumLevel):
+                    return apiError(.conflict, code: "skill_at_maximum_level",
+                        message: "A lamp would land on a skill already at level 99, so none was rubbed.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "lamp_request_invalid",
+                    message: "The request does not match the lamp contract.")
+            } catch {
+                logger.error("Could not rub lamps", metadata: ["error": .string(String(describing: error))])
+                return lampsUnavailable()
             }
         }
 

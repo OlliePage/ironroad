@@ -344,6 +344,23 @@ with `"duplicate": true` rather than a second transaction. Reforging is
 `docs/product/2026-09-02-world-map-and-journey-progression.md`, *Coins and
 the shop*.
 
+### Lamps
+
+A lamp is rubbed from the phone bag (tap it, Rub, pick a skill and a count,
+confirm once). `POST /bag/lamps/spend` (app-write key) takes `{requestID,
+itemID, skill, quantity}`, removes the lamps and pays each one as its own
+*granted* award in one SQLite transaction, with an audit row in `lamp_spend`
+(migration `v48-lamp-spend`). Each lamp pays its grade's share of the skill's
+next-level cost at its current level when it is rubbed, rounded up to whole
+XP (`LampSpend` and `LampRules` in `IronroadCore`; 2/5/10/25 per cent), so a
+batch that crosses a level pays the later lamps at the dearer level and lamps
+never merge (decision 3). No lamp is priced from a session (Ollie,
+2026-09-23), and a lamp that would land on a level-99 skill refuses the whole
+batch rather than wasting it. With the decay forecast on, the price reads the
+same live-decayed level `GET /skills` shows. The request id
+(`lamp-` and a lowercase UUID) makes a retry a replay, exactly as the shop's
+does. See `docs/superpowers/plans/2026-09-23-it-lamps.md`.
+
 ### Move Points and the journey
 
 The world map's one derived number lives in `IronroadCore` (`Journey`) and is
