@@ -99,8 +99,10 @@ placed Skills complication keeps its own choice, and a face can mix them.
 The data follows the Fitness/Kinetics rules above: the same `/skills` read, the same
 scoped offline cache and connection-generation guard, and the same one-hour clock
 for an older reading. The shared Keychain item's schema 2 adds every skill's level
-and in-level progress; a schema 1 item from before the update remains valid and
-shows `—` for Skills until the app republishes. No credential or data scope changes.
+and in-level progress as the offline fallback. A schema 1 item from before the
+update remains valid: until the app republishes, Skills relies on its own `/skills`
+read and the scoped cache, and shows `—` only when neither is available. No
+credential or data scope changes.
 These presentation choices follow the existing token art, which has not yet been
 reviewed on a physical face.
 
