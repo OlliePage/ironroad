@@ -12,13 +12,13 @@ struct WatchInventoryScreen: View {
     @State private var drag: WatchInventoryDrag?
     @GestureState private var fingerIsDown = false
     @State private var targetedSlot: Int?
-    @State private var selectedItem: EquipmentItemID?
+    @State private var selectedItem: String?
     @State private var movingID: String?
 
     private var balance: Int64 { skills.kinetics?.balance ?? 0 }
     private var bagItems: [OwnedEquipmentItemPayload] { model.items.filter { !$0.isEquipped } }
     private var availableIDs: [String] {
-        (balance > 0 ? [InventoryArrangement.currencyID] : []) + bagItems.map { $0.id.rawValue }
+        (balance > 0 ? [InventoryArrangement.currencyID] : []) + bagItems.map { $0.id }
     }
     private var scope: String { "\(ReadRequestIdentity.current(settings).scope):\(settings.configurationVersion)" }
     private var arrangement: InventoryArrangement {
@@ -28,7 +28,7 @@ struct WatchInventoryScreen: View {
         if model.hasLoadedOnce, skills.kinetics != nil {
             result.includeMissing(availableIDs: availableIDs)
         }
-        var hidden = Set(model.items.filter(\.isEquipped).map { $0.id.rawValue })
+        var hidden = Set(model.items.filter(\.isEquipped).map { $0.id })
         if let wallet = skills.kinetics, wallet.balance == 0 {
             hidden.insert(InventoryArrangement.currencyID)
         }
@@ -92,7 +92,7 @@ struct WatchInventoryScreen: View {
     }
 
     private func cell(id: String?, index: Int) -> some View {
-        WatchInventoryCell(item: bagItems.first { $0.id.rawValue == id },
+        WatchInventoryCell(item: bagItems.first { $0.id == id },
             balance: id == InventoryArrangement.currencyID ? balance : nil,
             index: index, large: dynamicTypeSize > .xLarge,
             reserved: id.map { !availableIDs.contains($0) } ?? false)
@@ -100,7 +100,7 @@ struct WatchInventoryScreen: View {
 
     @ViewBuilder private func slot(_ index: Int) -> some View {
         let id = arrangement.slots[index]
-        let item = bagItems.first { $0.id.rawValue == id }
+        let item = bagItems.first { $0.id == id }
         let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics" : item?.item.name ?? (id == nil ? "Empty" : "Item available on iPhone")
         let content = cell(id: id, index: index)
             .opacity(drag?.id == id && id != nil ? 0.25 : 1)
@@ -262,7 +262,7 @@ struct WatchEquipmentScreen: View {
                         }
                     }
                 }.buttonStyle(.plain)
-                .accessibilityIdentifier("watch.equipment.item.\(item.id.rawValue)")
+                .accessibilityIdentifier("watch.equipment.item.\(item.id)")
             } else {
                 WatchMasterPanel {
                     Text(selected.title).font(IronroadStyle.gameFont(size: 17))
@@ -331,7 +331,7 @@ struct WatchEquipmentCollectionContent: View {
                     NavigationLink {
                         WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
                     } label: {
-                        WatchWorkoutNavigationLabel(assetName: EquipmentCatalog.item(item.id).assetName,
+                        WatchWorkoutNavigationLabel(assetName: item.item.assetName,
                                                      title: item.item.name) {
                             Text(item.isEquipped ? "Equipped · Weapon" : "Owned · Not equipped")
                             Text(item.item.rarity.rawValue.capitalized)
@@ -339,7 +339,7 @@ struct WatchEquipmentCollectionContent: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityIdentifier("watch.equipment.item.\(item.id.rawValue)")
+                    .accessibilityIdentifier("watch.equipment.item.\(item.id)")
                 }
                 Text("Change equipment in Ironroad on iPhone.")
                     .font(.footnote)
@@ -381,13 +381,13 @@ struct WatchEquipmentReadStatus: View {
 
 struct WatchEquipmentItemScreen: View {
     @ObservedObject var model: WatchEquipmentReadModel
-    let itemID: EquipmentItemID
+    let itemID: String
     let refresh: () async -> Void
 
     var body: some View {
         WatchMasterScreen(title: "Item") {
                 WatchEquipmentReadStatus(model: model)
-                if let item = model.item(id: itemID) {
+                if let item = model.item(copyID: itemID) {
                     WatchEquipmentItemFacts(item: item)
                 } else if model.hasLoadedOnce {
                     WatchWorkoutPanel(title: "ITEM UNAVAILABLE", seed: 3_817) {
@@ -414,7 +414,7 @@ struct WatchEquipmentItemFacts: View {
     var body: some View {
         VStack(spacing: 7) {
             WatchWorkoutPanel(title: item.item.name.uppercased(), seed: 3_818) {
-                Image(EquipmentCatalog.item(item.id).assetName)
+                Image(item.item.assetName)
                     .resizable().renderingMode(.original).interpolation(.none).antialiased(false)
                     .scaledToFit().frame(maxWidth: .infinity).frame(height: 76)
                     .accessibilityHidden(true)

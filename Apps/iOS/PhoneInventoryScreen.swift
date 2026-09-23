@@ -17,20 +17,21 @@ struct PhoneInventoryScreen: View {
     @State private var drag: InventoryFingerDrag?
     @GestureState private var fingerIsDown = false
     @State private var targetedSlot: Int?
-    @State private var showingItem = false
+    @State private var examinedCopyID: String?
     @State private var accessibleMoveID: String?
     @State private var menuIndex: Int?
+    @State private var pendingDrop: OwnedEquipmentItemPayload?
 
     private var balance: Int64 { skills.kinetics?.balance ?? 0 }
     private var items: [OwnedEquipmentItemPayload] { viewModel.inventoryReady ? viewModel.state.items.filter { !$0.isEquipped } : [] }
     private var availableIDs: [String] {
-        (balance > 0 ? [InventoryArrangement.currencyID] : []) + items.map { $0.id.rawValue } + bagItems.map { "bag:\($0.itemID.rawValue)" }
+        (balance > 0 ? [InventoryArrangement.currencyID] : []) + items.map { $0.id } + bagItems.map { "bag:\($0.itemID.rawValue)" }
     }
     private var scope: String { "\(ReadRequestIdentity.current(settings).scope):\(settings.configurationVersion)" }
 
     private func equipmentItem(at index: Int) -> OwnedEquipmentItemPayload? {
         guard let id = arrangement.slots[index] else { return nil }
-        return items.first { $0.id.rawValue == id }
+        return items.first { $0.id == id }
     }
 
     var body: some View {
@@ -57,7 +58,7 @@ struct PhoneInventoryScreen: View {
                 }
                 .overlay(alignment: .topLeading) {
                     if let menuIndex, let menuItem = equipmentItem(at: menuIndex), let frame = slotFrames[menuIndex] {
-                        let menuSize = CGSize(width: 190, height: 142)
+                        let menuSize = CGSize(width: 190, height: 187)
                         let gridHeight = rowHeight * 7 + 6 * 6
                         let anchor = menuAnchor(for: frame, containerSize: CGSize(width: proxy.size.width, height: gridHeight), menuSize: menuSize)
                         ZStack(alignment: .topLeading) {
@@ -70,6 +71,7 @@ struct PhoneInventoryScreen: View {
                                 item: menuItem,
                                 isUpdating: viewModel.isUpdating,
                                 onEquip: { equipFromMenu(index: menuIndex) },
+                                onDrop: { dropFromMenu(index: menuIndex) },
                                 onExamine: { examineFromMenu(index: menuIndex) },
                                 onCancel: { self.menuIndex = nil }
                             )
@@ -102,7 +104,7 @@ struct PhoneInventoryScreen: View {
                 List {
                     ForEach(items, id: \.id) { item in
                         NavigationLink {
-                            PhoneInventoryItemDetail(viewModel: viewModel)
+                            PhoneInventoryItemDetail(viewModel: viewModel, copyID: item.id)
                         } label: {
                             HStack {
                                 Image(item.item.assetName).resizable().scaledToFit().frame(width: 48, height: 48)
@@ -140,9 +142,10 @@ struct PhoneInventoryScreen: View {
         .onChange(of: viewModel.isLoading) { _, loading in if !loading { reconcile() } }
         .onChange(of: viewModel.isUpdating) { _, updating in if !updating { reconcile() } }
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
-        .onChange(of: isActive) { _, active in if !active { cancelDrag(); accessibleMoveID = nil; menuIndex = nil } }
+        .onChange(of: isActive) { _, active in if !active { cancelDrag(); accessibleMoveID = nil; menuIndex = nil; pendingDrop = nil } }
         .onChange(of: settings.configurationVersion) { _, _ in
-            showingItem = false
+            examinedCopyID = nil
+            pendingDrop = nil
             selectedBagItem = nil
             showsOverflow = false
             accessibleMoveID = nil
@@ -150,7 +153,26 @@ struct PhoneInventoryScreen: View {
             cancelDrag()
             reconcile()
         }
-        .navigationDestination(isPresented: $showingItem) { PhoneInventoryItemDetail(viewModel: viewModel) }
+        .navigationDestination(item: $examinedCopyID) { copyID in
+            PhoneInventoryItemDetail(viewModel: viewModel, copyID: copyID)
+        }
+        .confirmationDialog(
+            pendingDrop.map { "Drop the \($0.item.name)?" } ?? "Drop this item?",
+            isPresented: Binding(
+                get: { pendingDrop != nil },
+                set: { isPresented in if !isPresented { pendingDrop = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let pendingDrop {
+                Button("Drop", role: .destructive) {
+                    Task { await viewModel.discard(copyID: pendingDrop.copyID) }
+                }
+            }
+            Button("Keep", role: .cancel) {}
+        } message: {
+            Text("You can find another, but this one is gone.")
+        }
         .background { PhoneDestinationBackground() }
         .containerBackground(.clear, for: .navigation)
         .accessibilityIdentifier("phone.inventory.screen")
@@ -162,7 +184,7 @@ struct PhoneInventoryScreen: View {
             KineticsInventoryIcon(balance: balance, artScale: 1.3)
         } else if let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }) {
             PhoneBagItemArt(stack: stack).padding(7)
-        } else if let item = items.first(where: { $0.id.rawValue == id }) {
+        } else if let item = items.first(where: { $0.id == id }) {
             Image(item.item.assetName).resizable().interpolation(.none).scaledToFit().padding(7)
         }
     }
@@ -228,6 +250,7 @@ struct PhoneInventoryScreen: View {
             if item != nil {
                 draggable
                     .accessibilityAction(named: "Equip") { equipFromMenu(index: index) }
+                    .accessibilityAction(named: "Drop") { dropFromMenu(index: index) }
                     .accessibilityAction(named: "Examine") { examineFromMenu(index: index) }
             } else {
                 draggable
@@ -236,15 +259,21 @@ struct PhoneInventoryScreen: View {
     }
 
     private func equipFromMenu(index: Int) {
-        guard equipmentItem(at: index) != nil, !viewModel.isUpdating else { return }
+        guard let item = equipmentItem(at: index), !viewModel.isUpdating else { return }
         menuIndex = nil
-        Task { await viewModel.setWeaponEquipped(true) }
+        Task { await viewModel.equip(copyID: item.copyID) }
+    }
+
+    private func dropFromMenu(index: Int) {
+        guard let item = equipmentItem(at: index), !viewModel.isUpdating else { return }
+        menuIndex = nil
+        pendingDrop = item
     }
 
     private func examineFromMenu(index: Int) {
-        guard equipmentItem(at: index) != nil else { return }
+        guard let item = equipmentItem(at: index) else { return }
         menuIndex = nil
-        showingItem = true
+        examinedCopyID = item.id
     }
 
     private func menuAnchor(for frame: CGRect, containerSize: CGSize, menuSize: CGSize) -> CGPoint {
@@ -276,6 +305,7 @@ struct PhoneInventoryScreen: View {
            InventoryReadFreshness.canReconcile(companionAcceptedAt: settings.inventoryCompanionAcceptedAt,
                equipmentReadStartedAt: viewModel.lastSuccessfulReadStartedAt,
                skillsReadStartedAt: skills.lastSuccessfulReadStartedAt) {
+            canonical = canonical.mappingLegacyEquipmentKeys(to: items)
             canonical.reconcile(availableIDs: availableIDs)
             settings.saveInventoryArrangement(canonical)
         }
@@ -328,6 +358,7 @@ enum PhoneBagItemMenu {
 
     enum Action: Hashable {
         case equip
+        case drop
         case examine
         case cancel
     }
@@ -336,6 +367,8 @@ enum PhoneBagItemMenu {
         [
             Row(action: .equip, verb: "Equip", itemName: itemName, isEnabled: !isUpdating,
                 accessibilityIdentifier: "phone.inventory.menu.equip"),
+            Row(action: .drop, verb: "Drop", itemName: itemName, isEnabled: !isUpdating,
+                accessibilityIdentifier: "phone.inventory.menu.drop"),
             Row(action: .examine, verb: "Examine", itemName: itemName, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.examine"),
             Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
@@ -351,6 +384,7 @@ private struct BagItemContextMenuView: View {
     let item: OwnedEquipmentItemPayload
     let isUpdating: Bool
     let onEquip: () -> Void
+    let onDrop: () -> Void
     let onExamine: () -> Void
     let onCancel: () -> Void
 
@@ -375,6 +409,7 @@ private struct BagItemContextMenuView: View {
     private func handler(for action: PhoneBagItemMenu.Action) -> () -> Void {
         switch action {
         case .equip: onEquip
+        case .drop: onDrop
         case .examine: onExamine
         case .cancel: onCancel
         }

@@ -68,7 +68,12 @@ struct IronroadWatchApp: App {
                             WatchWorkoutDetailScreen(workoutID: "proof-push", settings: settings,
                                 readModel: WatchMasterProof.detail(settings: settings))
                         } else if screen == "item" {
-                            WatchEquipmentItemScreen(model: workouts.equipment, itemID: .ironboundBarbell,
+                            // Matches the copy id `WatchMasterProof`'s fixture equipment read
+                            // actually returns ("\(item)@proof-push"), so the demo route still
+                            // resolves a real owned copy rather than falling through to
+                            // "item unavailable".
+                            WatchEquipmentItemScreen(model: workouts.equipment,
+                                itemID: "\(EquipmentItemID.ironboundBarbell.rawValue)@proof-push",
                                 refresh: { await workouts.refreshEquipment() })
                         } else if let snapshot = viewModel.snapshots.first {
                             WatchSkillDetailScreen(snapshot: snapshot)

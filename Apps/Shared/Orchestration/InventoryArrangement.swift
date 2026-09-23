@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// Stable item identities keep a changing coin balance in its chosen slot.
 struct InventoryArrangement: Codable, Equatable, Sendable {
@@ -47,6 +48,25 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
         slots.swapAt(source, destination)
         if let index = slots.firstIndex(of: Self.currencyID) { preferredCurrencySlot = index }
         return true
+    }
+
+    /// The bag key format changed from an item id to a copy id once the same
+    /// item could be owned more than once (spec: "Copy identifier"). A slot
+    /// still holding the old, pre-repeat-drops key is remapped to the oldest
+    /// held copy of that item, so an existing saved position survives the
+    /// transition; `reconcile(availableIDs:)` clears anything left unmapped
+    /// (no held copy at all).
+    func mappingLegacyEquipmentKeys(to copies: [OwnedEquipmentItemPayload]) -> InventoryArrangement {
+        var result = self
+        for legacyID in EquipmentItemID.allCases {
+            guard let slotIndex = result.slots.firstIndex(where: { $0 == legacyID.rawValue }) else { continue }
+            guard let oldest = copies
+                .filter({ $0.item.id == legacyID })
+                .min(by: { ($0.acquiredAt, $0.sourceWorkoutID) < ($1.acquiredAt, $1.sourceWorkoutID) })
+            else { continue }
+            result.slots[slotIndex] = oldest.copyID
+        }
+        return result
     }
 }
 
