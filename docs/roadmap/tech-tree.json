@@ -6416,6 +6416,21 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "it-armoury-raster-pass",
+      "area": "items",
+      "title": "Armoury image-generated item candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Six image-generated candidates continuing the September 23 Armoury; review at bag size before runtime adoption.",
+      "session": "codex/armoury-imagegen — Create six matte pixel item candidates with exact prompts and source references",
+      "depends": [
+        "it-item-concepts"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23",
+      "releaseExemption": "Art candidates for owner review only; approving the look and integrating items into runtime are separate deliverables."
+    },
+    {
       "id": "pr-activity-scorer",
       "area": "progression",
       "title": "Shared activity scorer and scoring version 6",
