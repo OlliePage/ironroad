@@ -76,8 +76,11 @@ public enum ItemCatalog {
 
     /// A visitor's or a diary's signature cosmetic (`it-random-events`,
     /// `it-diaries`): no requirement, no defence, a nominal sell price. Most
-    /// sit in slots no armour uses; the Willow Wreath, Summit Hood, Knurled
-    /// Tabard and Mile-Eater's Leggings displace armour only cosmetically.
+    /// sit in slots no armour uses; armour exists only in the head, body and
+    /// legs slots, so wearing the Willow Wreath, Summit Hood, Knurled Tabard
+    /// or Mile-Eater's Leggings takes that slot's armour off — a cosmetic
+    /// worn there trades the armour's defence for the look, it does not
+    /// layer over it (F10 correction, it-diaries, 2026-09-23).
     private static func cosmetic(_ id: ItemID, _ name: String, _ slot: WornSlot) -> ItemDefinition {
         ItemDefinition(id: id, name: name, kind: .cosmetic, slot: slot, sellPrice: 3,
                        assetName: "Item_\(id.rawValue)")

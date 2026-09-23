@@ -218,6 +218,10 @@ public struct DiaryRules: Sendable, Equatable {
     /// An estimated one-rep maximum comes from a set of at least this many
     /// repetitions, never a true single (the spec's injury rule).
     public var minimumRepetitionsForEstimate: Double
+    /// ...and at most this many: Epley has no ceiling, so a high-rep set
+    /// (60 kg × 30) would flatter a light weight into an implausible
+    /// estimate (it-diaries, 2026-09-23; F5).
+    public var maximumRepetitionsForEstimate: Double
     /// A measured body mass older than this at the lift does not verify it.
     public var bodyMassStaleAfterDays: Double
     /// A distance counts when it reaches this share of the target, so a
@@ -228,41 +232,44 @@ public struct DiaryRules: Sendable, Equatable {
     /// Two outings of one family overlapping by at least this share of the
     /// shorter one's span are the same activity.
     public var duplicateOverlapFraction: Double
-    /// A week counts towards a streak with at least this much activity.
-    public var minimumSecondsPerStreakWeek: Double
     /// Streak weeks run Monday to Sunday in this time zone.
     public var weekTimeZoneIdentifier: String
-    // The route's bounds on a submitted Health outing.
+    // The route's bounds on a submitted Health outing, and the bounds a
+    // stored set must fall within to be sound (it-diaries, 2026-09-23; F6).
     public var maximumOutingsPerSubmission: Int
     public var maximumOutingSeconds: Double
     public var maximumOutingMetres: Double
     public var maximumAscentMetres: Double
     public var maximumFutureSkewSeconds: Double
     public var maximumAcknowledgedTasks: Int
+    public var maximumSetKilograms: Double
+    public var maximumSetRepetitions: Double
 
     public init(
         workingSetTypes: Set<String> = ["normal", "dropset", "failure"],
         minimumRepetitionsForEstimate: Double = 2,
+        maximumRepetitionsForEstimate: Double = 12,
         bodyMassStaleAfterDays: Double = 14,
         distanceTolerance: Double = 0.99,
         treadmillRunningSecondsPerKilometre: Double = 480,
         duplicateOverlapFraction: Double = 0.5,
-        minimumSecondsPerStreakWeek: Double = 600,
         weekTimeZoneIdentifier: String = "Europe/London",
         maximumOutingsPerSubmission: Int = 50,
         maximumOutingSeconds: Double = 172_800,
         maximumOutingMetres: Double = 1_000_000,
         maximumAscentMetres: Double = 20_000,
         maximumFutureSkewSeconds: Double = 300,
-        maximumAcknowledgedTasks: Int = 200
+        maximumAcknowledgedTasks: Int = 200,
+        maximumSetKilograms: Double = 1_000,
+        maximumSetRepetitions: Double = 1_000
     ) {
         self.workingSetTypes = workingSetTypes
         self.minimumRepetitionsForEstimate = minimumRepetitionsForEstimate
+        self.maximumRepetitionsForEstimate = maximumRepetitionsForEstimate
         self.bodyMassStaleAfterDays = bodyMassStaleAfterDays
         self.distanceTolerance = distanceTolerance
         self.treadmillRunningSecondsPerKilometre = treadmillRunningSecondsPerKilometre
         self.duplicateOverlapFraction = duplicateOverlapFraction
-        self.minimumSecondsPerStreakWeek = minimumSecondsPerStreakWeek
         self.weekTimeZoneIdentifier = weekTimeZoneIdentifier
         self.maximumOutingsPerSubmission = maximumOutingsPerSubmission
         self.maximumOutingSeconds = maximumOutingSeconds
@@ -270,11 +277,29 @@ public struct DiaryRules: Sendable, Equatable {
         self.maximumAscentMetres = maximumAscentMetres
         self.maximumFutureSkewSeconds = maximumFutureSkewSeconds
         self.maximumAcknowledgedTasks = maximumAcknowledgedTasks
+        self.maximumSetKilograms = maximumSetKilograms
+        self.maximumSetRepetitions = maximumSetRepetitions
     }
 
     public static let `default` = DiaryRules()
 
     func isWorking(_ set: DiarySetEvidence) -> Bool {
         workingSetTypes.contains(set.setType.lowercased())
+    }
+
+    /// A set is sound when every present number is finite, non-negative and
+    /// within a plausible bound. An unsound set (a `NaN`, a negative value,
+    /// or an absurd Hevy number) is filtered out once, here, rather than
+    /// trusted by every evaluator that reads it (spec: bad numbers are
+    /// skipped, never thrown; it-diaries, 2026-09-23; F6).
+    func isSound(_ set: DiarySetEvidence) -> Bool {
+        func within(_ value: Double?, _ maximum: Double) -> Bool {
+            guard let value else { return true }
+            return value.isFinite && value >= 0 && value <= maximum
+        }
+        return within(set.weightKilograms, maximumSetKilograms)
+            && within(set.repetitions, maximumSetRepetitions)
+            && within(set.durationSeconds, maximumOutingSeconds)
+            && within(set.distanceMetres, maximumOutingMetres)
     }
 }

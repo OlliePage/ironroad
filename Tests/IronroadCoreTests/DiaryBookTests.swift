@@ -48,6 +48,17 @@ struct DiaryBookTests {
         #expect(outing(metres: nil, ascent: nil).validate(now: Self.now) == nil)
     }
 
+    @Test("A span longer than the maximum outing length is refused, whatever the submitted duration")
+    func outingSpanValidation() {
+        // F1: `endedAt − startedAt` beyond `maximumOutingSeconds` is
+        // `invalid_dates` even when the submitted `durationSeconds` field is
+        // itself plausible.
+        let tooLong = outing(start: -172_801, end: 0, duration: 3_600)
+        #expect(tooLong.validate(now: Self.now) == "invalid_dates")
+        let atTheLimit = outing(start: -172_800, end: 0, duration: 172_800)
+        #expect(atTheLimit.validate(now: Self.now) == nil)
+    }
+
     // MARK: - The book
 
     private func standing(_ id: String, done: Bool = false, progress: String? = nil) -> DiaryStanding {

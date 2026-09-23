@@ -84,7 +84,7 @@ public enum DiaryBook {
     /// Unseen completions in the order they happened. The one that finished
     /// its tier also carries the tier's message.
     static func notices(completions: [StoredCompletion], tasks: [DiaryTask]) -> [DiaryNoticePayload] {
-        let order = Dictionary(uniqueKeysWithValues: tasks.enumerated().map { ($1.id, $0) })
+        let order = Dictionary(tasks.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         let byTask = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let known = completions.filter { byTask[$0.taskID] != nil }
         let done = Set(known.map(\.taskID))

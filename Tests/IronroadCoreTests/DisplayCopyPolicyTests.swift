@@ -182,6 +182,21 @@ struct DisplayCopyPolicyTests {
         #expect(!DisplayCopyPolicy.violations(in: "your session", context: "movementTable").isEmpty)
     }
 
+    @Test("At the record tier, \"split squat\" and \"split jerk\" are movement names; any other \"split\" still fails")
+    func recordTierExemptsSplitSquatAndSplitJerk() {
+        // F2 ruling: Hevy's stock titles "Bulgarian Split Squat" and "Split
+        // Jerk" name a stance, not a programme, so an evidence summary
+        // quoting one must pass at the record tier even though "split" is
+        // banned everywhere as a `schedules` word.
+        #expect(DisplayCopyPolicy.violations(in: "Bulgarian Split Squat (Dumbbell), 20 kg × 8", context: "diaries").isEmpty)
+        #expect(DisplayCopyPolicy.violations(in: "Split Jerk, 60 kg × 3", context: "diaries").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "A training split", context: "diaries").isEmpty)
+        #expect(!DisplayCopyPolicy.violations(in: "Split", context: "diaries").isEmpty)
+        // The instruction tier (no exemption from `exercises`) still fails
+        // "Split squat" outright, on the banned "squat" token alone.
+        #expect(!DisplayCopyPolicy.violations(in: "Split squat").isEmpty)
+    }
+
     @Test("A quest context is exempt from loads and counts, but not exercises or schedules")
     func questContextTier() {
         // A clue scroll may name a skill and a numeric target outright.

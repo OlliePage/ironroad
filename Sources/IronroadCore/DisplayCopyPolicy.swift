@@ -254,6 +254,18 @@ public enum DisplayCopyPolicy {
         /// ("Squat your body mass for five repetitions in one set") and
         /// never a frequency, a schedule or a session; its streak tasks say
         /// "weeks in a row", never a banned schedule word.
+        ///
+        /// Ruling (it-diaries, 2026-09-23; F2): at this tier only, "split
+        /// squat(s)" and "split jerk(s)" are movement names, not programme
+        /// language — Hevy's library carries "Bulgarian Split Squat" and
+        /// "Split Jerk" among its stock titles, and an evidence summary
+        /// quoting one is a record naming a movement, exactly what this
+        /// tier exists to allow. `violations(in:tier:)` removes those two
+        /// phrases token-wise before the `schedules` scan runs, so their
+        /// "split" does not count against `"split"` (a `schedules` word,
+        /// still bound at every tier including this one). Any other
+        /// "split" — a bare "split", "training split", "push pull split" —
+        /// still fails here exactly as it does everywhere else.
         public static let record: Set<String> = [
             "collectionLog", "strengthStandards", "movementTable", "diaries",
         ]
@@ -295,6 +307,32 @@ public enum DisplayCopyPolicy {
         pattern: "(?<![a-z])x\\d+", options: [.caseInsensitive]
     )
 
+    /// `Contexts.record`'s F2 ruling: at the record tier only, these name a
+    /// stance, not a programme, so they are removed token-wise before the
+    /// `schedules` scan (see the doc comment on `Contexts.record`).
+    private static let recordTierMovementPhrases: Set<String> = [
+        "split squat", "split squats", "split jerk", "split jerks",
+    ]
+
+    /// `text`'s tokens with any `recordTierMovementPhrases` bigram removed,
+    /// rejoined with single spaces. Token-wise (not a raw substring
+    /// replace) so "Bulgarian Split Squat" loses only "split squat", never
+    /// a partial word, and the result re-tokenises identically either way.
+    private static func removingRecordTierMovementPhrases(from text: String) -> String {
+        let tokens = CopyTokeniser.tokens(in: text)
+        var kept: [String] = []
+        var index = 0
+        while index < tokens.count {
+            if index + 1 < tokens.count, recordTierMovementPhrases.contains(tokens[index] + " " + tokens[index + 1]) {
+                index += 2
+                continue
+            }
+            kept.append(tokens[index])
+            index += 1
+        }
+        return kept.joined(separator: " ")
+    }
+
     /// The banned words and phrases found in `text` under the
     /// `.instruction` tier — every pre-existing call site's meaning is
     /// unchanged. Equivalent to `violations(in: text, tier: .instruction)`.
@@ -325,7 +363,8 @@ public enum DisplayCopyPolicy {
             bannedWords.formUnion(Banned.loads)
             bannedWords.formUnion(Banned.counts)
         }
-        var found = CopyTokeniser.violations(in: text, bannedWords: bannedWords)
+        let scanned = tier == .record ? removingRecordTierMovementPhrases(from: text) : text
+        var found = CopyTokeniser.violations(in: scanned, bannedWords: bannedWords)
         guard tier == .instruction else { return found }
 
         let lowered = text.lowercased()

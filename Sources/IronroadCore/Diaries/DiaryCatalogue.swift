@@ -19,7 +19,7 @@ public enum DiaryCatalogue {
 
     // MARK: - Shared details
 
-    private static let estimate = "Estimated from a working set of two or more repetitions, against your body mass that day."
+    private static let estimate = "Estimated from a working set of two to twelve repetitions, against your body mass that day."
     private static let loaded = "Against your body mass on the day of the set."
     private static let eachHand = "Hevy's weight for one dumbbell, against your body mass that day."
     private static let paced = "Judged on the average pace of an outing at least that long."

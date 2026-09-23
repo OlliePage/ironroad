@@ -86,15 +86,16 @@ public enum DiaryMovements {
     public static let overheadPress = DiaryLiftMatcher(
         id: "overhead-press", anyOf: ["overhead press", "military press"], allOf: ["barbell"],
         noneOf: ["seated", "push press"], types: barbellTypes, primaryMuscleGroups: ["shoulders"])
-    /// Every barbell lift: the "(Barbell)" tag, plus the Olympic lifts and
-    /// squat variants Hevy names without it.
+    /// Every barbell lift: the "(Barbell)" tag, plus the Olympic lifts,
+    /// squat variants and other barbell titles Hevy names without it
+    /// (Rack Pull, Jump Shrug, Press Under: F3 ruling).
     public static let barbellAny = DiaryLiftMatcher(
         id: "barbell-any", anyOf: ["(barbell)"],
         exactTitles: [
             "Front Squat", "Full Squat", "Zercher Squat", "Overhead Squat", "Clean", "Clean Pull",
             "Clean and Jerk", "Clean and Press", "Hang Clean", "Hang Snatch", "Power Clean",
             "Power Snatch", "Snatch", "Split Jerk", "Sumo Deadlift", "Straight Leg Deadlift",
-            "Push Press", "Deadlift High Pull"
+            "Push Press", "Deadlift High Pull", "Rack Pull", "Jump Shrug", "Press Under"
         ],
         types: barbellTypes)
 
@@ -110,8 +111,15 @@ public enum DiaryMovements {
         exactTitles: ["Bent Over Row (Dumbbell)", "Chest Supported Incline Row (Dumbbell)",
                       "Dumbbell Row", "Seal Row (Dumbbell)"],
         types: barbellTypes)
+    /// Every dumbbell lift: the "dumbbell" substring, plus the titles Hevy
+    /// carries with no equipment tag at all — "Goblet Squat" is the
+    /// dumbbell version ("Kettlebell Goblet Squat" is a separate, excluded
+    /// title); F3 ruling.
     public static let dumbbellAny = DiaryLiftMatcher(
-        id: "dumbbell-any", anyOf: ["dumbbell"], types: barbellTypes)
+        id: "dumbbell-any", anyOf: ["dumbbell"],
+        exactTitles: ["Goblet Squat", "Concentration Curl", "Cross Body Hammer Curl",
+                      "Reverse Grip Concentration Curl"],
+        types: barbellTypes)
     /// One arm or one leg at a time, loaded or not.
     public static let unilateral = DiaryLiftMatcher(
         id: "unilateral",
@@ -164,9 +172,13 @@ public enum DiaryMovements {
     public static let deadHang = DiaryLiftMatcher(
         id: "hang", exactTitles: ["Dead Hang"], types: ["duration"])
     /// Any movement against your own body, loaded or not, except cardio and
-    /// Hevy's catch-all "other".
+    /// Hevy's catch-all "other". Product record, *Calisthenics*: assisted,
+    /// band, negative and kipping versions never count, and neither do
+    /// bench dips or kneeling push-ups (F8 ruling).
     public static let bodyweightAny = DiaryLiftMatcher(
-        id: "bodyweight-any", anyTitle: true, types: ["reps_only", "bodyweight_reps", "bodyweight_weighted"],
+        id: "bodyweight-any",
+        noneOf: ["assisted", "band", "negative", "kipping", "bench dip", "kneeling push"],
+        anyTitle: true, types: ["reps_only", "bodyweight_reps", "bodyweight_weighted"],
         excludedPrimaryMuscleGroups: ["cardio", "other"])
 
     public static let all: [DiaryLiftMatcher] = [

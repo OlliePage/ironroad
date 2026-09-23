@@ -182,6 +182,68 @@ struct DiaryOutingsTests {
         #expect(merged.count == 2)
     }
 
+    // MARK: - F1: a Hevy outing never merges with another Hevy outing
+
+    @Test("Hevy outings never merge with each other, even sharing a family and a full overlap")
+    func hevyOutingsNeverMergeWithEachOther() {
+        let hevy = DiaryOutings.fromHevy(sets: [
+            set(exercise: 0, title: "Yoga", type: "duration", seconds: 1_800),
+            set(exercise: 1, title: "Stretching", type: "duration", seconds: 600),
+            set(exercise: 2, title: "Pilates", type: "duration", seconds: 900)
+        ])
+        #expect(hevy.count == 3)
+        let merged = DiaryOutings.merged(hevy)
+        #expect(merged.count == 3)
+        #expect(Set(merged.map(\.kind)) == [.yoga, .stretching, .pilates])
+    }
+
+    @Test("A Health outing joins the Hevy outing of the same kind, not a different kind it also overlaps")
+    func crossSourceMergePrefersMatchingKind() {
+        let hevy = DiaryOutings.fromHevy(sets: [
+            set(exercise: 0, title: "Walking", type: "distance_duration", metres: 1_000, seconds: 600),
+            set(exercise: 1, title: "Running", type: "distance_duration", metres: 5_000, seconds: 1_500)
+        ])
+        #expect(hevy.count == 2)
+        let healthRun = outing("health-run", .running, from: 0, to: 3_600, metres: 5_200)
+        let merged = DiaryOutings.merged(hevy + [healthRun])
+        #expect(merged.count == 2)
+        #expect(merged.first { $0.kind == .walking }?.distanceMetres == 1_000)
+        #expect(merged.first { $0.kind == .running }?.distanceMetres == 5_200)
+        #expect(merged.compactMap(\.distanceMetres).reduce(0, +) == 6_200)
+    }
+
+    @Test("A Hevy outing may absorb several Health outings, and the largest single distance survives")
+    func hevyOutingAbsorbsSeveralHealthOutings() {
+        let hevy = DiaryOutings.fromHevy(sets: [
+            set(index: 0, title: "Running", type: "distance_duration", metres: 2_500, seconds: 750),
+            set(index: 1, title: "Running", type: "distance_duration", metres: 2_500, seconds: 750)
+        ])
+        #expect(hevy.count == 1)
+        #expect(hevy[0].distanceMetres == 5_000)
+        let firstHalf = outing("h1", .running, from: 0, to: 1_800, metres: 2_500)
+        let secondHalf = outing("h2", .running, from: 1_800, to: 3_600, metres: 2_500)
+        let merged = DiaryOutings.merged(hevy + [firstHalf, secondHalf])
+        #expect(merged.count == 1)
+        #expect(merged[0].distanceMetres == 5_000)
+    }
+
+    @Test("A chain of partial overlaps only joins the outing that overlaps the current survivor, not a past member")
+    func chainingRespectsTheCurrentSurvivorOnly() {
+        // Health walks 07:00-08:00 (6 km), 07:30-08:30 (5 km) and 08:00-09:00
+        // (5 km): B overlaps both A and C, but A and C never overlap each
+        // other. Comparing every new outing against the group's *current*
+        // survivor (here, A, since it outweighs B) rather than against B
+        // keeps A and C apart.
+        let merged = DiaryOutings.merged([
+            outing("a", .walking, from: 0, to: 3_600, metres: 6_000),
+            outing("b", .walking, from: 1_800, to: 5_400, metres: 5_000),
+            outing("c", .walking, from: 3_600, to: 7_200, metres: 5_000)
+        ])
+        #expect(merged.count == 2)
+        #expect(merged.map(\.id) == ["a", "c"])
+        #expect(merged.first { $0.id == "a" }?.distanceMetres == 6_000)
+    }
+
     @Test("Kinds group into on foot, water and mobility, each with its duplicate family")
     func kindGroups() {
         #expect(DiaryOutingKind.onFoot == [.running, .walking, .hiking])

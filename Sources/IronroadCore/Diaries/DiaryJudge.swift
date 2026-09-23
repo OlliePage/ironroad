@@ -73,7 +73,7 @@ extension DiaryJudge {
         let seconds = set.durationSeconds.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         if let weight, let reps { return "\(set.title), \(DiaryFormat.kilograms(weight)) × \(DiaryFormat.count(reps))" }
         if let reps { return "\(set.title), \(DiaryFormat.repetitions(reps))" }
-        if let seconds { return "\(set.title), \(DiaryFormat.count(seconds)) seconds" }
+        if let seconds { return "\(set.title), \(DiaryFormat.seconds(seconds))" }
         return set.title
     }
 
@@ -84,7 +84,7 @@ extension DiaryJudge {
             guard outing.durationSeconds > 0 else { return "\(name) \(DiaryFormat.distance(metres: metres))" }
             return "\(name) \(DiaryFormat.distance(metres: metres)) in \(DiaryFormat.clock(seconds: outing.durationSeconds))"
         }
-        return "\(name) for \(DiaryFormat.minutes(seconds: outing.durationSeconds)) minutes"
+        return "\(name) for \(DiaryFormat.minutesWord(seconds: outing.durationSeconds))"
     }
 }
 
@@ -99,7 +99,7 @@ private struct Context {
 
     init(evidence: DiaryEvidence, rules: DiaryRules) {
         self.rules = rules
-        let working = evidence.sets.filter { rules.isWorking($0) }
+        let working = evidence.sets.filter { rules.isWorking($0) && rules.isSound($0) }
         self.sets = working.sorted {
             if $0.occurredAt != $1.occurredAt { return $0.occurredAt < $1.occurredAt }
             if $0.workoutID != $1.workoutID { return $0.workoutID < $1.workoutID }
@@ -188,7 +188,7 @@ private struct Context {
             if reps >= target { return (completion(set), nil) }
         }
         return (nil, DiaryProgress(fraction: best / target,
-                                   text: "best \(DiaryFormat.count(best)) of \(DiaryFormat.count(target)) repetitions"))
+                                   text: "best \(DiaryFormat.count(best)) of \(DiaryFormat.repetitions(target))"))
     }
 
     private func loadForRepetitions(_ matcher: DiaryLiftMatcher, ratio target: Double, repetitions: Double,
@@ -214,6 +214,7 @@ private struct Context {
 
     private func estimatedRatio(_ set: DiarySetEvidence) -> Double?? {
         guard let reps = value(set.repetitions), reps >= rules.minimumRepetitionsForEstimate,
+              reps <= rules.maximumRepetitionsForEstimate,
               let weight = value(set.weightKilograms),
               let estimate = try? LiftingXP.estimatedOneRepMax(weightKilograms: weight, repetitions: reps)
         else { return nil }
@@ -245,9 +246,11 @@ private struct Context {
 
     private func estimatedTotal(_ matchers: [DiaryLiftMatcher], ratio target: Double) -> (DiaryCompletion?, DiaryProgress?) {
         var bests = Array(repeating: 0.0, count: matchers.count)
+        var sawUnverified = false
         for set in sets {
             guard let index = matchers.firstIndex(where: { $0.matches(set) }),
-                  let outcome = estimatedRatio(set), let ratio = outcome else { continue }
+                  let outcome = estimatedRatio(set) else { continue }
+            guard let ratio = outcome else { sawUnverified = true; continue }
             guard ratio > bests[index] else { continue }
             bests[index] = ratio
             let total = bests.reduce(0, +)
@@ -260,6 +263,9 @@ private struct Context {
             }
         }
         let total = bests.reduce(0, +)
+        if total == 0, sawUnverified {
+            return (nil, DiaryProgress(fraction: 0, text: "Needs a recorded body mass"))
+        }
         return (nil, DiaryProgress(fraction: total / target,
                                    text: "\(DiaryFormat.ratio(total)) of \(DiaryFormat.ratio(target)) × body mass"))
     }
@@ -272,7 +278,7 @@ private struct Context {
             if seconds >= target { return (completion(set), nil) }
         }
         return (nil, DiaryProgress(fraction: best / target,
-                                   text: "best \(DiaryFormat.count(best)) of \(DiaryFormat.count(target)) seconds"))
+                                   text: "best \(DiaryFormat.count(best)) of \(DiaryFormat.seconds(target))"))
     }
 
     private func volumeInSitting(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
@@ -392,7 +398,7 @@ private struct Context {
         }
         return (nil, DiaryProgress(
             fraction: best / target,
-            text: "best \(DiaryFormat.minutes(seconds: best)) of \(DiaryFormat.minutes(seconds: target)) minutes"))
+            text: "best \(DiaryFormat.minutes(seconds: best)) of \(DiaryFormat.minutesWord(seconds: target))"))
     }
 
     private func outingAscent(_ kinds: Set<DiaryOutingKind>, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
@@ -422,7 +428,7 @@ private struct Context {
         let progress: String
         switch kind {
         case .distance: progress = "\(DiaryFormat.distance(metres: sum)) of \(DiaryFormat.distance(metres: target))"
-        case .duration: progress = "\(DiaryFormat.hours(seconds: sum)) of \(DiaryFormat.hours(seconds: target)) hours"
+        case .duration: progress = "\(DiaryFormat.hours(seconds: sum)) of \(DiaryFormat.hoursWord(seconds: target))"
         case .ascent: progress = "\(DiaryFormat.metres(sum)) of \(DiaryFormat.metres(target))"
         }
         return (nil, DiaryProgress(fraction: sum / target, text: progress))
@@ -431,7 +437,7 @@ private struct Context {
     private func totalText(_ sum: Double, kind: TotalKind) -> String {
         switch kind {
         case .distance: DiaryFormat.distance(metres: sum)
-        case .duration: "\(DiaryFormat.hours(seconds: sum)) hours"
+        case .duration: DiaryFormat.hoursWord(seconds: sum)
         case .ascent: "\(DiaryFormat.metres(sum)) climbed"
         }
     }
@@ -458,13 +464,13 @@ private struct Context {
                 }
             }
         }
-        let hours = DiaryFormat.hours(seconds: window)
+        let hours = DiaryFormat.hoursWord(seconds: window)
         if let found = earliest {
-            return (completion(found.outing, "\(DiaryFormat.metres(found.sum)) inside \(hours) hours"), nil)
+            return (completion(found.outing, "\(DiaryFormat.metres(found.sum)) inside \(hours)"), nil)
         }
         return (nil, DiaryProgress(
             fraction: best / target,
-            text: "best \(DiaryFormat.metres(best)) of \(DiaryFormat.metres(target)) inside \(hours) hours"))
+            text: "best \(DiaryFormat.metres(best)) of \(DiaryFormat.metres(target)) inside \(hours)"))
     }
 
     private func weeksInARow(_ kinds: Set<DiaryOutingKind>, weeks target: Int, minimumSeconds: Double)

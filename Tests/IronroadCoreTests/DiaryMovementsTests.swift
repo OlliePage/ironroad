@@ -89,6 +89,7 @@ struct DiaryMovementsTests {
         #expect(barbell.contains("Bench Press (Barbell)"))
         #expect(barbell.contains("Front Squat"))
         #expect(barbell.contains("Power Clean"))
+        #expect(barbell.contains("Rack Pull"))
         #expect(!barbell.contains("Bench Press (Dumbbell)"))
         #expect(!barbell.contains("Bench Press (Smith Machine)"))
 
@@ -96,7 +97,10 @@ struct DiaryMovementsTests {
         #expect(dumbbell.count >= 50)
         #expect(dumbbell.contains("Dumbbell Row"))
         #expect(dumbbell.contains("Curtsy Lunge (Dumbbell)"))
-        #expect(!dumbbell.contains("Goblet Squat"))
+        // F3 ruling: "Goblet Squat" carries no "(Dumbbell)" tag but is the
+        // dumbbell version; "Kettlebell Goblet Squat" is a separate title.
+        #expect(dumbbell.contains("Goblet Squat"))
+        #expect(!dumbbell.contains("Kettlebell Goblet Squat"))
         #expect(!dumbbell.contains("Bench Press (Barbell)"))
 
         let unilateral = accepted(by: DiaryMovements.unilateral, in: templates)
@@ -114,6 +118,54 @@ struct DiaryMovementsTests {
         #expect(bodyweight.contains("Pull Up (Weighted)"))
         #expect(!bodyweight.contains("Plank"))
         #expect(!bodyweight.contains("Pull Up (Assisted)"))
+        // F8 ruling (product record, *Calisthenics*): assisted, band,
+        // negative and kipping versions never count, and neither do bench
+        // dips or kneeling push-ups.
+        #expect(!bodyweight.contains("Assisted Pistol Squats"))
+        #expect(!bodyweight.contains("Kipping Pull Up"))
+        #expect(!bodyweight.contains("Negative Pull Up"))
+        #expect(!bodyweight.contains("Bench Dip"))
+        #expect(!bodyweight.contains("Kneeling Push Up"))
+        #expect(!bodyweight.contains("Band Pullaparts"))
+    }
+
+    @Test("Every fixture title any matcher accepts gives a summary that passes the diaries record tier")
+    func everyAcceptedTitlePassesRecordTier() throws {
+        // F2: an evidence summary quotes the library title verbatim, so a
+        // title such as "Bulgarian Split Squat (Dumbbell)" must not leave a
+        // banned word (the tokeniser reads "split" as a schedule word)
+        // baked into a permanently stored string.
+        for template in try library() {
+            let isAccepted = DiaryMovements.all.contains {
+                $0.matches(title: template.title, type: template.type,
+                          primaryMuscleGroup: template.primaryMuscleGroup, isCustom: template.isCustom)
+            }
+            guard isAccepted else { continue }
+
+            let set: DiarySetEvidence
+            switch template.type {
+            case "duration":
+                set = representativeSet(template, seconds: 30)
+            case "reps_only", "bodyweight_reps":
+                set = representativeSet(template, reps: 8)
+            default:
+                set = representativeSet(template, kg: 20, reps: 8)
+            }
+            let summary = DiaryJudge.summary(of: set)
+            #expect(DisplayCopyPolicy.violations(in: summary, context: "diaries").isEmpty,
+                   "\(template.title) (\(template.type)): \(summary)")
+        }
+    }
+
+    private func representativeSet(
+        _ template: Template, kg: Double? = nil, reps: Double? = nil, seconds: Double? = nil
+    ) -> DiarySetEvidence {
+        DiarySetEvidence(
+            workoutID: "w", startedAt: nil, occurredAt: Date(timeIntervalSince1970: 0),
+            exerciseIndex: 0, setIndex: 0, templateID: nil, title: template.title,
+            templateType: template.type, primaryMuscleGroup: template.primaryMuscleGroup,
+            isCustom: false, setType: "normal", weightKilograms: kg, repetitions: reps,
+            durationSeconds: seconds, distanceMetres: nil)
     }
 
     @Test("Custom templates never match, whatever their title")

@@ -182,6 +182,50 @@ struct DiaryJudgeOutingTests {
         #expect(result.completion?.evidenceRef == "midnight")
     }
 
+    @Test("Clock-change weeks: the autumn change puts the last Sunday night and the next Monday in the right week")
+    func clockChangeWeeksInAutumn() {
+        // F9: the clocks went back on Sunday 25 October 2026. 23:30 GMT that
+        // night is still the week of Monday 19 October; 00:30 GMT the next
+        // morning is the week of Monday 26 October. A fixed 604,800-second
+        // week (ignoring the extra hour the clocks gave back) would instead
+        // push 23:30 into the following week, breaking the streak below.
+        let requirement = DiaryRequirement.weeksInARow(DiaryOutingKind.mobility, weeks: 2, minimumSecondsPerWeek: 600)
+        let sundayNight = mobilityOuting("sunday-2330", london(2026, 10, 25, 23, 30))
+        let mondayMorning = mobilityOuting("monday-0030", london(2026, 10, 26, 0, 30))
+        let result = standing(requirement, [sundayNight, mondayMorning])
+        #expect(result.completion?.evidenceRef == "monday-0030")
+        #expect(result.completion?.summary == "2 weeks in a row")
+    }
+
+    @Test("Clock-change weeks: the spring change puts a wall-clock Monday in its London week, not its UTC Sunday")
+    func clockChangeWeeksInSpring() {
+        // F9: 00:30 BST on Monday 30 March 2026 is 23:30 UTC on Sunday 29
+        // March. A UTC-based week assignment would read that as Sunday,
+        // landing it in the week of 23 March and leaving the week of 30
+        // March empty, which would break the streak below.
+        let requirement = DiaryRequirement.weeksInARow(DiaryOutingKind.mobility, weeks: 2, minimumSecondsPerWeek: 600)
+        let mondayMorning = mobilityOuting("monday-0030-bst", london(2026, 3, 30, 0, 30))
+        let nextWeek = mobilityOuting("next-week", london(2026, 4, 6, 12, 0))
+        let result = standing(requirement, [mondayMorning, nextWeek])
+        #expect(result.completion?.evidenceRef == "next-week")
+        #expect(result.completion?.summary == "2 weeks in a row")
+    }
+
+    private func london(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date {
+        var components = DateComponents()
+        components.year = year; components.month = month; components.day = day
+        components.hour = hour; components.minute = minute
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar.date(from: components)!
+    }
+
+    private func mobilityOuting(_ id: String, _ date: Date) -> DiaryOutingEvidence {
+        DiaryOutingEvidence(id: id, source: .health, kind: .yoga, startedAt: date,
+                            endedAt: date.addingTimeInterval(15 * 60), durationSeconds: 15 * 60,
+                            distanceMetres: nil, ascentMetres: nil)
+    }
+
     @Test("A week inside a pause neither breaks nor extends a streak")
     func pauseIsNeutral() {
         let requirement = DiaryRequirement.weeksInARow(DiaryOutingKind.mobility, weeks: 3, minimumSecondsPerWeek: 600)
@@ -197,6 +241,29 @@ struct DiaryJudgeOutingTests {
 
         let unpaused = standing(requirement, outings)
         #expect(unpaused.completion == nil)
+    }
+
+    @Test("One Hevy workout with Yoga, Pilates and Stretching exercises ticks all three, dated to the workout's end")
+    func hevyMobilityExercisesTickIndependently() {
+        // F1: the old merge algorithm clustered every same-family outing
+        // whatever its source, so one Hevy workout's Yoga, Pilates and
+        // Stretching exercises (which all share the workout's own span)
+        // collapsed into a single outing and this task could never tick.
+        let workoutEnd = at(hours: 10)
+        func mobilitySet(_ exercise: Int, _ title: String, seconds: Double) -> DiarySetEvidence {
+            DiarySetEvidence(
+                workoutID: "mobility-workout", startedAt: workoutEnd.addingTimeInterval(-3_600), occurredAt: workoutEnd,
+                exerciseIndex: exercise, setIndex: 0, templateID: "t-\(title)", title: title,
+                templateType: "duration", primaryMuscleGroup: "full_body", isCustom: false, setType: "normal",
+                weightKilograms: nil, repetitions: nil, durationSeconds: seconds, distanceMetres: nil)
+        }
+        let requirement = DiaryCatalogue.task("mobility.medium.yoga-pilates-stretching")!.requirement
+        let result = standing(requirement, [], sets: [
+            mobilitySet(0, "Yoga", seconds: 1_800),
+            mobilitySet(1, "Stretching", seconds: 600),
+            mobilitySet(2, "Pilates", seconds: 900)
+        ])
+        #expect(result.completion?.occurredAt == workoutEnd)
     }
 
     @Test("A run logged in Hevy and on the Watch counts once towards a total")

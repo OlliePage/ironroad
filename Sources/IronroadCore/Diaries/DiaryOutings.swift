@@ -106,32 +106,98 @@ public enum DiaryOutings {
         }
     }
 
-    /// One activity counts once. Outings of the same family whose spans
-    /// overlap by at least `duplicateOverlapFraction` of the shorter span are
-    /// merged into the one with the larger distance (else the longer
-    /// duration, else the earlier id), keeping the larger ascent.
+    /// One activity counts once, but a Hevy outing is never merged with
+    /// another Hevy outing: `fromHevy` already gives at most one outing per
+    /// workout and kind, so two Hevy entries (a walk and a run inside the
+    /// same session, say) are two different activities even when they share
+    /// a family and fully overlap in time. Health outings first collapse
+    /// among themselves — two apps recording one activity — then each
+    /// collapsed Health outing joins at most one Hevy outing, which may
+    /// absorb several (it-diaries, 2026-09-23; F1).
     public static func merged(_ outings: [DiaryOutingEvidence], rules: DiaryRules = .default) -> [DiaryOutingEvidence] {
-        let ordered = outings.filter(isUsable).sorted {
+        let usable = outings.filter(isUsable)
+        let hevy = usable.filter { $0.source == .hevy }
+        let health = usable.filter { $0.source == .health }.sorted {
             $0.startedAt != $1.startedAt ? $0.startedAt < $1.startedAt : $0.id < $1.id
         }
-        var clusters: [[DiaryOutingEvidence]] = []
-        for outing in ordered {
-            if let index = clusters.firstIndex(where: { cluster in
-                cluster.contains { isDuplicate($0, outing, rules: rules) }
-            }) {
-                clusters[index].append(outing)
+
+        // Health outings collapse among themselves first. Each joins the
+        // first existing group whose *current survivor* it duplicates —
+        // never a past member — so a chain of partial overlaps (A–B, B–C,
+        // A and C apart) cannot pull C into A's group through B.
+        var healthGroups: [[DiaryOutingEvidence]] = []
+        var healthSurvivors: [DiaryOutingEvidence] = []
+        for candidate in health {
+            if let index = healthSurvivors.firstIndex(where: { isDuplicate($0, candidate, rules: rules) }) {
+                healthGroups[index].append(candidate)
+                healthSurvivors[index] = survivor(healthGroups[index])
             } else {
-                clusters.append([outing])
+                healthGroups.append([candidate])
+                healthSurvivors.append(candidate)
             }
         }
-        return clusters.map(survivor).sorted {
+
+        // Each collapsed Health group then joins at most one Hevy outing:
+        // among the Hevy outings it duplicates, prefer the same kind, then
+        // the larger time overlap, then the smaller id. A Hevy outing may
+        // absorb several Health groups.
+        var absorbedByHevyID: [String: [DiaryOutingEvidence]] = [:]
+        var unabsorbed: [[DiaryOutingEvidence]] = []
+        for (index, group) in healthGroups.enumerated() {
+            let candidateSurvivor = healthSurvivors[index]
+            let candidates = hevy.filter { isDuplicate($0, candidateSurvivor, rules: rules) }
+            if let chosen = bestHevyMatch(candidates, joining: candidateSurvivor) {
+                absorbedByHevyID[chosen.id, default: []].append(contentsOf: group)
+            } else {
+                unabsorbed.append(group)
+            }
+        }
+
+        let fromHevy = hevy.map { survivor([$0] + (absorbedByHevyID[$0.id] ?? [])) }
+        let fromHealth = unabsorbed.map(survivor)
+        return (fromHevy + fromHealth).sorted {
             $0.endedAt != $1.endedAt ? $0.endedAt < $1.endedAt : $0.id < $1.id
         }
+    }
+
+    /// The Hevy outing among `candidates` that `outing` should join: the
+    /// same kind wins first, then the larger overlap, then the smaller id.
+    private static func bestHevyMatch(_ candidates: [DiaryOutingEvidence], joining outing: DiaryOutingEvidence)
+        -> DiaryOutingEvidence? {
+        var best: DiaryOutingEvidence?
+        var bestOverlap = 0.0
+        for candidate in candidates {
+            let overlap = overlapSeconds(candidate, outing)
+            guard let current = best else {
+                best = candidate
+                bestOverlap = overlap
+                continue
+            }
+            let candidateMatchesKind = candidate.kind == outing.kind
+            let currentMatchesKind = current.kind == outing.kind
+            let better: Bool
+            if candidateMatchesKind != currentMatchesKind {
+                better = candidateMatchesKind
+            } else if overlap != bestOverlap {
+                better = overlap > bestOverlap
+            } else {
+                better = candidate.id < current.id
+            }
+            if better {
+                best = candidate
+                bestOverlap = overlap
+            }
+        }
+        return best
     }
 
     private static func isUsable(_ outing: DiaryOutingEvidence) -> Bool {
         outing.durationSeconds.isFinite && outing.durationSeconds >= 0
             && outing.startedAt <= outing.endedAt
+    }
+
+    private static func overlapSeconds(_ a: DiaryOutingEvidence, _ b: DiaryOutingEvidence) -> Double {
+        max(0, min(a.endedAt, b.endedAt).timeIntervalSince(max(a.startedAt, b.startedAt)))
     }
 
     private static func isDuplicate(_ a: DiaryOutingEvidence, _ b: DiaryOutingEvidence, rules: DiaryRules) -> Bool {
@@ -140,8 +206,7 @@ public enum DiaryOutings {
         let spanB = b.endedAt.timeIntervalSince(b.startedAt)
         let shorter = min(spanA, spanB)
         guard shorter > 0 else { return false }
-        let overlap = min(a.endedAt, b.endedAt).timeIntervalSince(max(a.startedAt, b.startedAt))
-        return overlap >= rules.duplicateOverlapFraction * shorter
+        return overlapSeconds(a, b) >= rules.duplicateOverlapFraction * shorter
     }
 
     private static func survivor(_ cluster: [DiaryOutingEvidence]) -> DiaryOutingEvidence {

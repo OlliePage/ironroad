@@ -167,6 +167,7 @@ public struct DiaryOutingPayload: Codable, Sendable, Equatable, Identifiable {
         let start = startedAt.timeIntervalSince1970
         let end = endedAt.timeIntervalSince1970
         guard start.isFinite, end.isFinite, start <= end,
+              end - start <= rules.maximumOutingSeconds,
               end <= now.timeIntervalSince1970 + rules.maximumFutureSkewSeconds
         else { return "invalid_dates" }
         guard durationSeconds.isFinite, durationSeconds > 0, durationSeconds <= rules.maximumOutingSeconds,

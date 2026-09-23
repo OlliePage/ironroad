@@ -142,7 +142,7 @@ exerciseIndex, setIndex; outings by endedAt, id):
 | `repetitionsInSet` | one set, weight nil or 0, repetitions ≥ n | that workout |
 | `loadForRepetitions` | one set, weight ≥ r × verified mass, repetitions ≥ n | that workout |
 | `addedLoadForRepetitions` | same, on a weighted-bodyweight template, weight = added load | that workout |
-| `estimatedMax` | e1RM (Epley, `LiftingXP.estimatedOneRepMax`) of a set with repetitions ≥ 2 ≥ r × verified mass | that workout |
+| `estimatedMax` | e1RM (Epley, `LiftingXP.estimatedOneRepMax`) of a set of two to twelve repetitions ≥ r × verified mass | that workout |
 | `estimatedTotal` | sum over matchers of best e1RM ÷ its own day's verified mass ≥ r | workout where the running sum crosses |
 | `holdSeconds` | one set duration ≥ s | that workout |
 | `volumeInSitting` | Σ weight × repetitions of matching sets in one workout ≥ kg | that workout |
@@ -182,8 +182,8 @@ public enum DiaryJudge {
 `DiaryRules` holds every constant named above plus the outing validation
 bounds used by the route (`maximumOutingsPerSubmission` 50, `maximumOutingSeconds`
 172,800, `maximumOutingMetres` 1,000,000, `maximumAscentMetres` 20,000,
-`maximumFutureSkewSeconds` 300) and `minimumSecondsPerStreakWeek` 600. The
-judge is pure and total: bad numbers (NaN, negative) are skipped, never
+`maximumFutureSkewSeconds` 300). The judge is pure and total: bad numbers
+(non-finite, negative, or beyond a plausible bound) are skipped, never
 thrown. Evidence summaries and progress text are formatted in Core with
 en-GB conventions and fixed decimals so server strings never depend on the
 host locale.

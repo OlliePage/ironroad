@@ -155,6 +155,25 @@ struct DiaryJudgeLiftTests {
         #expect(double.completion?.evidenceRef == "double")
     }
 
+    @Test("An estimate uses two to twelve repetitions; Epley has no ceiling, so beyond that it is not a working-set estimate")
+    func estimatedMaxHasAnUpperRepetitionBound() {
+        // Epley: 60 × (1 + 30/30) = 120, which would be 1.5 × an 80 kg body
+        // mass — but 30 repetitions is not a working-set estimate, so it
+        // never counts, not even as progress.
+        let tooMany = standing(.estimatedMax(DiaryMovements.bench, bodyMassRatio: 1.5), [
+            set("light", day: 1, kg: 60, reps: 30)
+        ])
+        #expect(tooMany.completion == nil)
+        #expect(tooMany.progress?.text == "best 0 of 1.5 × body mass")
+
+        // Epley: 75 × (1 + 12/30) = 105, which is 1.31 × 80 kg — twelve
+        // repetitions is still within bound.
+        let atTheLimit = standing(.estimatedMax(DiaryMovements.bench, bodyMassRatio: 1.25), [
+            set("twelve", day: 1, kg: 75, reps: 12)
+        ])
+        #expect(atTheLimit.completion?.evidenceRef == "twelve")
+    }
+
     @Test("Estimated max shows the best ratio so far and ticks on the first qualifying lift, not a later better one")
     func estimatedMaxProgressAndFirstCompletion() {
         let open = standing(.estimatedMax(DiaryMovements.bench, bodyMassRatio: 1.25), [
@@ -191,6 +210,22 @@ struct DiaryJudgeLiftTests {
 
         let open = standing(requirement, [set("bench", day: 1, kg: 96, reps: 5), squat("squat", 2, 110)])
         #expect(open.progress?.text == "3 of 4.5 × body mass")
+    }
+
+    @Test("The barbell total shows the body-mass hint when candidate sets exist but none has a verified mass")
+    func estimatedTotalNeedsBodyMass() {
+        let stale: @Sendable (Date) -> BodyMassReading? = { date in
+            BodyMassReading(kilograms: 80, measuredAt: date.addingTimeInterval(-15 * 86_400), source: .measured)
+        }
+        let requirement = DiaryRequirement.estimatedTotal(
+            [DiaryMovements.squat, DiaryMovements.bench, DiaryMovements.deadlift], bodyMassRatio: 4.5)
+        let result = standing(requirement, [
+            set("bench", day: 1, kg: 96, reps: 5),
+            set("squat", day: 2, title: "Squat (Barbell)", primary: "quadriceps", kg: 110, reps: 5)
+        ], bodyMass: stale)
+        #expect(result.completion == nil)
+        #expect(result.progress?.fraction == 0)
+        #expect(result.progress?.text == "Needs a recorded body mass")
     }
 
     @Test("A hold ticks on a long enough timed set")
@@ -232,6 +267,18 @@ struct DiaryJudgeLiftTests {
                               [set("a", day: 1, kg: 100, reps: 10)])
         #expect(volume.progress?.text == "1,000 of 250,000 kg")
         #expect(volume.progress?.fraction == 0.004)
+
+        // F10: lifetimeVolume also completes, dated to the workout whose
+        // running sum crosses the target — not the first workout, and not
+        // the last.
+        let volumeCompletion = standing(.lifetimeVolume(DiaryMovements.barbellAny, kilograms: 1_000), [
+            set("a", day: 1, kg: 100, reps: 5),
+            set("b", day: 2, kg: 100, reps: 5),
+            set("c", day: 3, kg: 100, reps: 5)
+        ])
+        #expect(volumeCompletion.completion?.evidenceRef == "b")
+        #expect(volumeCompletion.completion?.occurredAt == at(2))
+        #expect(volumeCompletion.completion?.summary == "1,000 kg in all")
     }
 
     @Test("Added load reads the weighted variant's belt load against body mass")
@@ -241,6 +288,56 @@ struct DiaryJudgeLiftTests {
             set("heavy", day: 2, title: "Pull Up (Weighted)", type: "bodyweight_weighted", primary: "lats", kg: 20, reps: 5)
         ])
         #expect(result.completion?.evidenceRef == "heavy")
+    }
+
+    @Test("An unsound set (NaN, negative or absurd) is filtered out entirely, never half-counted by the task it would otherwise tick")
+    func unsoundSetsAreIgnored() {
+        // A NaN weight used to read as "no weight" (unloaded), so a garbage
+        // set could tick `repetitionsInSet`.
+        let nanWeight = standing(.repetitionsInSet(DiaryMovements.pullUpStrict, repetitions: 10), [
+            set("bad", day: 1, title: "Pull Up", type: "reps_only", primary: "lats", kg: .nan, reps: 12)
+        ])
+        #expect(nanWeight.completion == nil)
+        #expect(nanWeight.progress?.text == "best 0 of 10 repetitions")
+
+        // A negative repetition count is nonsense, but `matches()` never
+        // looks at the numeric fields, so `distinctLifts` would otherwise
+        // still count the set as a logged lift.
+        let negativeReps = standing(.distinctLifts(DiaryMovements.barbellAny, count: 1), [
+            set("bad", day: 1, kg: 60, reps: -5)
+        ])
+        #expect(negativeReps.completion == nil)
+        #expect(negativeReps.progress?.text == "0 of 1 lifts")
+
+        // A 5,000 kg set is beyond any plausible barbell lift.
+        let absurdWeight = standing(.loadForRepetitions(DiaryMovements.bench, bodyMassRatio: 0.75, repetitions: 5), [
+            set("bad", day: 1, kg: 5_000, reps: 5)
+        ])
+        #expect(absurdWeight.completion == nil)
+        #expect(absurdWeight.progress?.text == "best 0 of 0.75 × body mass for 5")
+    }
+
+    @Test("A stored summary uses the singular unit word for a count of one, not a hardcoded plural")
+    func singularUnitsInStoredSummaries() {
+        // F7: "Dead Hang, 1 seconds" was stored permanently before this.
+        let hang = standing(.holdSeconds(DiaryMovements.deadHang, seconds: 1), [
+            set("a", day: 1, title: "Dead Hang", type: "duration", primary: "upper_back", seconds: 1)
+        ])
+        #expect(hang.completion?.summary == "Dead Hang, 1 second")
+        let twoSeconds = standing(.holdSeconds(DiaryMovements.deadHang, seconds: 1), [
+            set("a", day: 1, title: "Dead Hang", type: "duration", primary: "upper_back", seconds: 2)
+        ])
+        #expect(twoSeconds.completion?.summary == "Dead Hang, 2 seconds")
+
+        // F7: "Yoga for 1 minutes" was stored permanently before this.
+        let oneMinute = DiaryJudge.summary(of: DiaryOutingEvidence(
+            id: "y", source: .health, kind: .yoga, startedAt: at(0), endedAt: at(0).addingTimeInterval(60),
+            durationSeconds: 60, distanceMetres: nil, ascentMetres: nil))
+        #expect(oneMinute == "Yoga for 1 minute")
+        let twoMinutes = DiaryJudge.summary(of: DiaryOutingEvidence(
+            id: "y", source: .health, kind: .yoga, startedAt: at(0), endedAt: at(0).addingTimeInterval(120),
+            durationSeconds: 120, distanceMetres: nil, ascentMetres: nil))
+        #expect(twoMinutes == "Yoga for 2 minutes")
     }
 }
 
@@ -272,5 +369,25 @@ struct DiaryFormatTests {
         #expect(DiaryFormat.repetitions(1) == "1 repetition")
         #expect(DiaryFormat.repetitions(1_000) == "1,000 repetitions")
         #expect(DiaryFormat.hours(seconds: 27_000) == "7.5")
+    }
+
+    @Test("Singular and plural unit words, beside repetitions")
+    func singularAndPluralUnits() {
+        #expect(DiaryFormat.seconds(1) == "1 second")
+        #expect(DiaryFormat.seconds(2) == "2 seconds")
+        #expect(DiaryFormat.minutesWord(seconds: 60) == "1 minute")
+        #expect(DiaryFormat.minutesWord(seconds: 120) == "2 minutes")
+        #expect(DiaryFormat.hoursWord(seconds: 3_600) == "1 hour")
+        #expect(DiaryFormat.hoursWord(seconds: 7_200) == "2 hours")
+    }
+
+    @Test("Formatting is total: a non-finite or absurdly large value never traps")
+    func totalFormatting() {
+        #expect(DiaryFormat.number(.infinity, decimals: 2) == "0")
+        #expect(DiaryFormat.number(-.infinity, decimals: 2) == "0")
+        #expect(DiaryFormat.number(1e300, decimals: 2) == "92,233,720,368,547,758.07")
+        #expect(DiaryFormat.clock(seconds: .infinity) == "0:00")
+        #expect(DiaryFormat.clock(seconds: 1e300) == "0:00")
+        #expect(DiaryFormat.clock(seconds: -1e300) == "0:00")
     }
 }
