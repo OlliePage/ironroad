@@ -6390,15 +6390,18 @@
       "id": "it-item-concepts",
       "area": "items",
       "title": "Item concepts and the drop table",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie, 2026-09-23: a design session for the items beyond the Barbell. Concept art and stats for weapons, armour, jewellery, food, potions and junk, with nods to real training carried by gym objects rather than exercise names, and one drop table giving rarity, level requirement, source and odds. Rarity and level are separate axes. Design only: every number is a proposal for it-progression-contracts to calibrate, and nothing enters the game until Ollie picks items for it-equipment-ladder.",
-      "session": "claude/fitness-item-design-drops-e53a5f — Design session: item concepts, stats and one drop table",
       "depends": [
         "it-catalogue"
       ],
-      "evidence": [],
-      "updated": "2026-09-23"
+      "evidence": [
+        "design/concepts/items/2026-09-23-armoury/armoury.html",
+        "docs/product/2026-09-23-item-concepts-and-drop-table.md"
+      ],
+      "updated": "2026-09-23",
+      "branch": "claude/fitness-item-design-drops-e53a5f"
     },
     {
       "id": "pr-activity-scorer",
