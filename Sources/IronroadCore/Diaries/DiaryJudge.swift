@@ -93,10 +93,13 @@ extension DiaryJudge {
 private struct Context {
     let rules: DiaryRules
     let sets: [DiarySetEvidence]
-    /// Every recorded outing, raw — no de-duplication. Presence and
+    /// Every recorded outing, raw — no de-duplication, sound, plausible and
+    /// in time order (`endedAt`, then `id`: the spec's order). Presence and
     /// single-outing requirements read this: a second copy of one activity
     /// cannot make "one outing reached X" truer than the best single copy
-    /// (R1 ruling, it-diaries, 2026-09-23).
+    /// (R1 ruling, it-diaries, 2026-09-23); time order matters because each
+    /// completes on the *first* qualifying outing found, and that date is
+    /// stored permanently (S1 ruling, it-diaries, 2026-09-23).
     let rawOutings: [DiaryOutingEvidence]
     /// De-duplicated groups, for aggregate requirements only (running
     /// totals, windows, streaks), where a duplicate would double count.
@@ -114,7 +117,10 @@ private struct Context {
             return $0.setIndex < $1.setIndex
         }
         let hevy = DiaryOutings.fromHevy(sets: evidence.sets, rules: rules)
-        self.rawOutings = (hevy + evidence.healthOutings).filter(DiaryOutings.isUsable)
+        self.rawOutings = (hevy + evidence.healthOutings)
+            .filter(DiaryOutings.isUsable)
+            .filter(rules.isPlausible)
+            .sorted { $0.endedAt != $1.endedAt ? $0.endedAt < $1.endedAt : $0.id < $1.id }
         self.groups = DiaryOutings.groups(rawOutings, rules: rules)
         self.pauses = evidence.pauses
         self.bodyMass = evidence.bodyMass

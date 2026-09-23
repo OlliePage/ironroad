@@ -274,6 +274,11 @@ struct DiaryJudgeOutingTests {
 
         let total = standing(.totalDuration(DiaryOutingKind.mobility, seconds: 3_600), [session], sets: sets)
         #expect(total.completion != nil)   // the group's larger side: the Watch session's 60 minutes
+        // S3: one second more than the larger side must not complete —
+        // proof the total is exactly 3,600 s, not a double count (which
+        // would reach 7,200 s, or a naive sum of both sides' 2,700 + 3,600).
+        let doesNotComplete = standing(.totalDuration(DiaryOutingKind.mobility, seconds: 3_601), [session], sets: sets)
+        #expect(doesNotComplete.completion == nil)
     }
 
     @Test("A run logged in Hevy and on the Watch counts once towards a total")
@@ -327,11 +332,20 @@ struct DiaryJudgeOutingTests {
             templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
             weightKilograms: nil, repetitions: nil, durationSeconds: 25_200, distanceMetres: 17_000)
         let healthHike = outing("watch-hike", .hiking, startHours: 0, minutes: 7 * 60, metres: 17_200, ascent: 1_352)
-        let total = standing(.totalAscent(DiaryOutingKind.onFoot, metres: 1_345), [healthHike], sets: [hevyHike])
+        let total = standing(.totalAscent(DiaryOutingKind.onFoot, metres: 1_352), [healthHike], sets: [hevyHike])
         #expect(total.completion != nil)
-        let within = standing(.ascentWithin(DiaryOutingKind.onFoot, metres: 1_345, windowSeconds: 86_400),
+        let within = standing(.ascentWithin(DiaryOutingKind.onFoot, metres: 1_352, windowSeconds: 86_400),
                               [healthHike], sets: [hevyHike])
         #expect(within.completion != nil)
+        // S3: 1,353 m sits just above the single hike's own 1,352 m ascent
+        // but far below what a wrongly doubled count (2,704 m) would reach,
+        // so failing to complete here is proof the ascent was counted once,
+        // not twice.
+        let totalNotDoubled = standing(.totalAscent(DiaryOutingKind.onFoot, metres: 1_353), [healthHike], sets: [hevyHike])
+        #expect(totalNotDoubled.completion == nil)
+        let withinNotDoubled = standing(.ascentWithin(DiaryOutingKind.onFoot, metres: 1_353, windowSeconds: 86_400),
+                                        [healthHike], sets: [hevyHike])
+        #expect(withinNotDoubled.completion == nil)
     }
 
     @Test("R2: an absurd Hevy running set is unsound, so it ticks nothing in the Road diary")
@@ -356,5 +370,102 @@ struct DiaryJudgeOutingTests {
         let evidence = DiaryEvidence(sets: [absurd], now: at(hours: 24 * 400))
         let standings = DiaryJudge.evaluate(evidence, tasks: DiaryCatalogue.tasks.filter { $0.diary == .mobility })
         #expect(standings.allSatisfy { $0.completion == nil })
+    }
+
+    // MARK: - S1: raw outings are read in time order (it-diaries, 2026-09-23)
+
+    @Test("S1: a single-outing completion dates to the earliest qualifying outing, not the first in array order")
+    func rawOutingsAreTimeOrdered() {
+        // Hevy outings always precede Health outings in the raw
+        // concatenation before sorting, so a late-ending Hevy run placed
+        // ahead of an earlier Health run only reads correctly if the
+        // context sorts by `endedAt`.
+        let lateHevyRun = DiarySetEvidence(
+            workoutID: "w-late", startedAt: at(hours: 47), occurredAt: at(hours: 48),
+            exerciseIndex: 0, setIndex: 0, templateID: "t-run", title: "Running",
+            templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
+            weightKilograms: nil, repetitions: nil, durationSeconds: 1_800, distanceMetres: 5_000)
+        let earlyHealthRun = outing("early-run", .running, startHours: 0.5, minutes: 30, metres: 5_000)
+        let result = standing(.outingDistance([.running], metres: 5_000), [earlyHealthRun], sets: [lateHevyRun])
+        #expect(result.completion?.occurredAt == at(hours: 1))
+        #expect(result.completion?.evidenceRef == "early-run")
+    }
+
+    @Test("S1: a swim, a row and a paddle in time order tick on the swim, not on submission order")
+    func logEachOutingUsesTimeOrder() {
+        let hevySwim = DiarySetEvidence(
+            workoutID: "w-swim", startedAt: at(hours: 71.5), occurredAt: at(hours: 72),
+            exerciseIndex: 0, setIndex: 0, templateID: "t-swim", title: "Swimming",
+            templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
+            weightKilograms: nil, repetitions: nil, durationSeconds: 1_800, distanceMetres: 1_000)
+        let row = outing("row", .rowing, startHours: 0, minutes: 30, metres: 2_000)
+        let paddle = outing("paddle", .paddling, startHours: 24.5, minutes: 30, metres: 3_000)
+        // Unsorted array order is [swim (Hevy, always first), row, paddle]:
+        // that order would satisfy all three groups on the paddle, at hour
+        // 25, not the swim at hour 72.
+        let requirement = DiaryRequirement.logEachOuting([[.swimming], [.rowing], [.paddling]])
+        let result = standing(requirement, [row, paddle], sets: [hevySwim])
+        #expect(result.completion?.occurredAt == at(hours: 72))
+        #expect(result.completion?.evidenceRef == "hevy:w-swim:swimming")
+    }
+
+    @Test("S1: a Health-only history supplied newest-first still completes on the earliest qualifying outing")
+    func healthOnlyNewestFirstStillCompletesOnEarliest() {
+        let newer = outing("newer", .running, startHours: 48, minutes: 30, metres: 5_000)
+        let older = outing("older", .running, startHours: 1, minutes: 30, metres: 5_000)
+        let result = standing(.outingDistance([.running], metres: 5_000), [newer, older])
+        #expect(result.completion?.evidenceRef == "older")
+        #expect(result.completion?.occurredAt == at(hours: 1.5))
+    }
+
+    // MARK: - S2: implausible outings are skipped everywhere (it-diaries, 2026-09-23)
+
+    @Test("S2: a Hevy outing whose average speed is impossible on foot is implausible, so it ticks nothing in Road")
+    func implausibleSpeedHevyRunTicksNothingInRoad() {
+        let absurd = DiarySetEvidence(
+            workoutID: "w1", startedAt: at(hours: 0), occurredAt: at(hours: 1),
+            exerciseIndex: 0, setIndex: 0, templateID: "t-run", title: "Running",
+            templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
+            weightKilograms: nil, repetitions: nil, durationSeconds: 3_600, distanceMetres: 1_000_000)
+        let evidence = DiaryEvidence(sets: [absurd], now: at(hours: 24 * 400))
+        let standings = DiaryJudge.evaluate(evidence, tasks: DiaryCatalogue.tasks.filter { $0.diary == .road })
+        #expect(standings.allSatisfy { $0.completion == nil })
+    }
+
+    @Test("S2: a Hevy outing longer than its own workout's span is implausible, so it ticks nothing in Mobility")
+    func implausibleSpanHevyYogaTicksNothingInMobility() {
+        let absurd = DiarySetEvidence(
+            workoutID: "w1", startedAt: at(hours: 0), occurredAt: at(hours: 1),
+            exerciseIndex: 0, setIndex: 0, templateID: "t-yoga", title: "Yoga",
+            templateType: "duration", primaryMuscleGroup: "full_body", isCustom: false, setType: "normal",
+            weightKilograms: nil, repetitions: nil, durationSeconds: 172_800, distanceMetres: nil)
+        let evidence = DiaryEvidence(sets: [absurd], now: at(hours: 24 * 400))
+        let standings = DiaryJudge.evaluate(evidence, tasks: DiaryCatalogue.tasks.filter { $0.diary == .mobility })
+        #expect(standings.allSatisfy { $0.completion == nil })
+    }
+
+    @Test("S2: a Health mobility outing past four hours is implausible")
+    func implausibleDurationHealthYogaTicksNothingInMobility() {
+        let longYoga = outing("long-yoga", .yoga, startHours: 0, minutes: 5 * 60)
+        let evidence = DiaryEvidence(sets: [], healthOutings: [longYoga], now: at(hours: 24 * 400))
+        let standings = DiaryJudge.evaluate(evidence, tasks: DiaryCatalogue.tasks.filter { $0.diary == .mobility })
+        #expect(standings.allSatisfy { $0.completion == nil })
+    }
+
+    @Test("S2: a Health run with an impossible average speed (a 21 km/2.1 km typo) is implausible")
+    func implausibleSpeedHealthRunTicksNothingInRoad() {
+        let typo = outing("typo-run", .running, startHours: 0, minutes: 12, metres: 21_000)
+        let evidence = DiaryEvidence(sets: [], healthOutings: [typo], now: at(hours: 24 * 400))
+        let standings = DiaryJudge.evaluate(evidence, tasks: DiaryCatalogue.tasks.filter { $0.diary == .road })
+        #expect(standings.allSatisfy { $0.completion == nil })
+    }
+
+    @Test("S2: a genuine marathon-pace Health run still completes road.elite.marathon")
+    func genuineMarathonStillCompletes() {
+        let marathon = outing("marathon", .running, startHours: 0, minutes: 3 * 60 + 30, metres: 42_195)
+        let task = DiaryCatalogue.task("road.elite.marathon")!
+        let evidence = DiaryEvidence(sets: [], healthOutings: [marathon], now: at(hours: 24 * 400))
+        let result = DiaryJudge.evaluate(evidence, tasks: [task])[0]
+        #expect(result.completion != nil)
     }
 }

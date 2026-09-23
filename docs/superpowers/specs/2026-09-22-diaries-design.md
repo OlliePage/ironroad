@@ -172,9 +172,15 @@ exerciseIndex, setIndex; outings by endedAt, id):
 | `outingDistance` | one outing distance ≥ m × `distanceTolerance` (0.99) | that outing |
 | `outingPace` | one outing distance ≥ m × 0.99 and duration ÷ distance ≤ s ÷ m | that outing |
 | `outingDuration` / `outingAscent` | one outing ≥ target | that outing |
-| `totalDistance` / `totalDuration` / `totalAscent` | running Σ ≥ target | outing crossing |
-| `ascentWithin` | Σ ascent of outings wholly inside some window of `windowSeconds` starting at an outing's start ≥ m | last outing of the first such window |
-| `weeksInARow` | n consecutive calendar weeks (Monday start, `rules.weekTimeZoneIdentifier` "Europe/London") each with Σ duration ≥ minimum; weeks overlapping a pause are skipped, neither breaking nor counting | end of the last outing of the nth week |
+| `totalDistance` / `totalDuration` / `totalAscent` | running Σ over `DiaryOutings.groups` ≥ target, each group's own amount being the larger of its summed Hevy-side and Health-side members (R1 ruling) | group crossing, dated to its own `endedAt`/`id` |
+| `ascentWithin` | Σ ascent of groups wholly inside some window of `windowSeconds` starting at a group's start ≥ m | last group of the first such window, dated to its own `endedAt`/`id` |
+| `weeksInARow` | n consecutive calendar weeks (Monday start, `rules.weekTimeZoneIdentifier` "Europe/London") each with Σ duration (over groups) ≥ minimum; weeks overlapping a pause are skipped, neither breaking nor counting | end of the last group of the nth week, dated to its own `endedAt`/`id` |
+
+Every presence and single-outing case above (`logOuting` through `outingAscent`) instead
+reads outings raw — no de-duplication — sorted by `endedAt`, then `id`, so each completes
+on the earliest qualifying outing regardless of the order evidence arrived in (S1 ruling,
+2026-09-23: the array order the store returns has no guarantee, and a completion date is
+permanent).
 
 A mass is verified exactly as `StrengthStandards.isVerified` decides (a
 measured reading on or before the lift and no more than 14 days old, or a
@@ -207,6 +213,19 @@ bounds used by the route (`maximumOutingsPerSubmission` 50, `maximumOutingSecond
 thrown. Evidence summaries and progress text are formatted in Core with
 en-GB conventions and fixed decimals so server strings never depend on the
 host locale.
+
+Every set sound in isolation can still describe an outing no body could
+produce, so the context checks the outing as a whole too (S2 ruling,
+2026-09-23), skipping one everywhere — presence, single-outing checks and
+grouping alike — when: a Hevy outing's summed duration exceeds its own
+workout's span (end − start, when the start is known) by more than
+`hevySpanToleranceSeconds` (60); its average speed (distance ÷ duration,
+both present and positive) exceeds `maximumOnFootMetresPerSecond`
+(30 km/h) for a `DiaryOutingKind.onFoot` kind or `maximumWaterMetresPerSecond`
+(25 km/h) for a `DiaryOutingKind.water` kind; or a `DiaryOutingKind.mobility`
+outing's duration exceeds `maximumMobilitySeconds` (14,400, four hours).
+A malformed Health outing is still refused at the route; a well-formed but
+implausible one is accepted and then ignored by the judge.
 
 ### Payloads (`DiaryPayloads.swift`)
 

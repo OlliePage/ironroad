@@ -244,6 +244,19 @@ public struct DiaryRules: Sendable, Equatable {
     public var maximumAcknowledgedTasks: Int
     public var maximumSetKilograms: Double
     public var maximumSetRepetitions: Double
+    // An outing's own plausibility, over and above each set being sound
+    // (it-diaries, 2026-09-23; S2): summed sound numbers can still describe
+    // a physically impossible outing.
+    /// A Hevy outing's summed duration may not exceed its workout's own
+    /// span (end − start, when the start is known) by more than this.
+    public var hevySpanToleranceSeconds: Double
+    /// Average speed (distance ÷ duration) beyond this is not a walk, hike
+    /// or run, whichever source recorded it.
+    public var maximumOnFootMetresPerSecond: Double
+    /// Average speed beyond this is not a swim, row or paddle.
+    public var maximumWaterMetresPerSecond: Double
+    /// A single mobility-family outing longer than this is not plausible.
+    public var maximumMobilitySeconds: Double
 
     public init(
         workingSetTypes: Set<String> = ["normal", "dropset", "failure"],
@@ -261,7 +274,11 @@ public struct DiaryRules: Sendable, Equatable {
         maximumFutureSkewSeconds: Double = 300,
         maximumAcknowledgedTasks: Int = 200,
         maximumSetKilograms: Double = 1_000,
-        maximumSetRepetitions: Double = 1_000
+        maximumSetRepetitions: Double = 1_000,
+        hevySpanToleranceSeconds: Double = 60,
+        maximumOnFootMetresPerSecond: Double = 30 / 3.6,
+        maximumWaterMetresPerSecond: Double = 25 / 3.6,
+        maximumMobilitySeconds: Double = 14_400
     ) {
         self.workingSetTypes = workingSetTypes
         self.minimumRepetitionsForEstimate = minimumRepetitionsForEstimate
@@ -279,6 +296,10 @@ public struct DiaryRules: Sendable, Equatable {
         self.maximumAcknowledgedTasks = maximumAcknowledgedTasks
         self.maximumSetKilograms = maximumSetKilograms
         self.maximumSetRepetitions = maximumSetRepetitions
+        self.hevySpanToleranceSeconds = hevySpanToleranceSeconds
+        self.maximumOnFootMetresPerSecond = maximumOnFootMetresPerSecond
+        self.maximumWaterMetresPerSecond = maximumWaterMetresPerSecond
+        self.maximumMobilitySeconds = maximumMobilitySeconds
     }
 
     public static let `default` = DiaryRules()
@@ -301,5 +322,33 @@ public struct DiaryRules: Sendable, Equatable {
             && within(set.repetitions, maximumSetRepetitions)
             && within(set.durationSeconds, maximumOutingSeconds)
             && within(set.distanceMetres, maximumOutingMetres)
+    }
+
+    /// An outing is implausible, and skipped everywhere (presence,
+    /// single-outing checks and grouping alike), when its numbers describe
+    /// something no body can do, even though every set that built it was
+    /// individually sound: a Hevy outing's summed duration outrunning its
+    /// own workout's span, an average speed beyond a walk/hike/run or a
+    /// swim/row/paddle, or a mobility session past four hours (S2 ruling,
+    /// closing a gap in F6/R2; it-diaries, 2026-09-23).
+    func isPlausible(_ outing: DiaryOutingEvidence) -> Bool {
+        if outing.source == .hevy {
+            let span = outing.endedAt.timeIntervalSince(outing.startedAt)
+            if outing.durationSeconds > span + hevySpanToleranceSeconds { return false }
+        }
+        if let distance = outing.distanceMetres, distance.isFinite, distance > 0,
+           outing.durationSeconds.isFinite, outing.durationSeconds > 0 {
+            let metresPerSecond = distance / outing.durationSeconds
+            if DiaryOutingKind.onFoot.contains(outing.kind), metresPerSecond > maximumOnFootMetresPerSecond {
+                return false
+            }
+            if DiaryOutingKind.water.contains(outing.kind), metresPerSecond > maximumWaterMetresPerSecond {
+                return false
+            }
+        }
+        if DiaryOutingKind.mobility.contains(outing.kind), outing.durationSeconds > maximumMobilitySeconds {
+            return false
+        }
+        return true
     }
 }
