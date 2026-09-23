@@ -110,7 +110,8 @@ public struct SQLiteStoreSet: Sendable {
         self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider,
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
-        self.lamps = SQLiteLampStore(database: database, rules: lampRules)
+        self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
+            bodyMassResolver: datedBodyMassResolver)
         self.ingestLedger = SQLiteIngestLedger(
             database: database,
             now: now,

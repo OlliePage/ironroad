@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import HevyKit
 import IronroadCore
 import IronroadServer
 import Testing
@@ -15,6 +16,8 @@ struct SQLiteLampStoreTests {
     private static func cost(after level: Int) -> Int {
         LevelCurve.xp(forLevel: level + 1) - LevelCurve.xp(forLevel: level)
     }
+    /// `perMille` of `cost`, rounded up to whole XP as `LampSpend` pays it.
+    private static func share(_ cost: Int, _ perMille: Int) -> Int { (cost * perMille + 999) / 1_000 }
 
     private func seedBag(_ database: IronroadDatabase, user: UserID = .owner, itemID: String, quantity: Int) async throws {
         try await database.writer.write { db in
@@ -30,10 +33,11 @@ struct SQLiteLampStoreTests {
 
     /// Puts `xp` on `skill` as an earlier grant, so the skill sits at a known
     /// level without needing a scored workout behind it.
-    private func seedGranted(_ database: IronroadDatabase, user: UserID = .owner, skill: Skill = .chest, xp: Double) async throws {
+    private func seedGranted(_ database: IronroadDatabase, user: UserID = .owner, skill: Skill = .chest, xp: Double,
+                             at occurredAt: Date = now.addingTimeInterval(-86_400)) async throws {
         try await SQLiteSkillXPStore(database: database).append(
             workoutID: "seed-\(user.rawValue)-\(skill.rawValue)", xpBySkill: [skill: xp], kind: .granted,
-            occurredAt: Self.now.addingTimeInterval(-86_400), for: user
+            occurredAt: occurredAt, for: user
         )
     }
 
@@ -71,8 +75,8 @@ struct SQLiteLampStoreTests {
             Issue.record("Expected .recorded, got \(result)")
             return
         }
-        #expect(response.xpByLamp == [41_347, 41_347])
-        #expect(response.xp == 82_694)
+        #expect(response.xpByLamp == [41_348, 41_348])
+        #expect(response.xp == 82_696)
         #expect(response.levelBefore == 94 && response.levelAfter == 94)
         #expect(response.duplicate == false)
         #expect(response.bag.stacks.contains(ItemStack(itemID: "lamp_standard", quantity: 1)))
@@ -80,7 +84,7 @@ struct SQLiteLampStoreTests {
 
         let after = try await totals(database)
         #expect(after.earned == before.earned)
-        #expect(after.granted == before.granted + 82_694)
+        #expect(after.granted == before.granted + 82_696)
 
         let awards = try await database.writer.read { db in
             try Row.fetchAll(db, sql: """
@@ -109,7 +113,7 @@ struct SQLiteLampStoreTests {
             Issue.record("Expected .recorded, got \(result)")
             return
         }
-        #expect(response.xpByLamp == [206_736, Self.cost(after: 95) * 250 / 1_000])
+        #expect(response.xpByLamp == [206_736, Self.share(Self.cost(after: 95), 250)])
         #expect(response.levelBefore == 94 && response.levelAfter >= 95)
         #expect(try await held(database, itemID: "lamp_radiant") == 0)
     }
@@ -139,7 +143,7 @@ struct SQLiteLampStoreTests {
             Issue.record("Expected .recorded, got \(result)")
             return
         }
-        #expect(response.xp == Self.cost(after: 55) * 100 / 1_000)
+        #expect(response.xp == Self.share(Self.cost(after: 55), 100))
         #expect(try await count(database, "SELECT COUNT(*) FROM muscle_memory_event") == bonusRowsBefore)
         let after = try await totals(database)
         #expect(after.earned == before.earned)
@@ -255,7 +259,7 @@ struct SQLiteLampStoreTests {
             Issue.record("Expected .recorded")
             return
         }
-        #expect(response.xpByLamp == [826_944 * 80 / 1_000])
+        #expect(response.xpByLamp == [Self.share(826_944, 80)])
     }
 
     @Test("Two accounts reusing one request id each spend their own lamps")
@@ -275,7 +279,7 @@ struct SQLiteLampStoreTests {
         }
         #expect(try await held(database, itemID: "lamp_lesser") == 0)
         #expect(try await held(database, user: other, itemID: "lamp_lesser") == 0)
-        #expect(try await totals(database, user: other).granted == Double(83 * 20 / 1_000))
+        #expect(try await totals(database, user: other).granted == Double(Self.share(83, 20)))
     }
 
     @Test("A rubbed lamp's row in the skill ledger is titled with the lamp, other grants stay \"Granted XP\"")
@@ -292,14 +296,55 @@ struct SQLiteLampStoreTests {
         #expect(page.entries.allSatisfy { $0.kind == XPKind.granted.rawValue && !$0.detailsAvailable })
     }
 
-    @Test("A replay leaves every lamp award and the totals exactly as they were")
+    @Test("The price reads the level GET /skills shows: live decay with the forecast on, nightly rows with it off",
+          arguments: [false, true])
+    func pricesTheLevelThePhoneIsShown(liveDecay: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteSkillXPStore(database: database).append(
+            workoutID: "earned-chest", xpBySkill: [.chest: Self.start(of: 60)], kind: .earned,
+            occurredAt: Self.now.addingTimeInterval(-120 * 86_400), for: .owner
+        )
+        try await seedBag(database, itemID: "lamp_greater", quantity: 1)
+        let forecast = try await SQLiteDecayDigestStore(database: database, enabled: true).skillsSnapshot(at: Self.now, for: .owner)
+        let liveLevel = try #require(forecast?.totals.first { $0.skill == .chest }).level
+        let nightlyLevel = try await totals(database).level
+        // Four months untrained: decay is due, but no nightly row has been written.
+        #expect(liveLevel < nightlyLevel)
+
+        let result = try await SQLiteLampStore(database: database, liveDecay: liveDecay)
+            .spend(request(itemID: "lamp_greater"), at: Self.now, for: .owner)
+
+        guard case .recorded(let response) = result else {
+            Issue.record("Expected .recorded, got \(result)")
+            return
+        }
+        let shown = liveDecay ? liveLevel : nightlyLevel
+        #expect(response.levelBefore == shown)
+        #expect(response.xp == Self.share(Self.cost(after: shown), 100))
+    }
+
+    @Test("A replay keeps every lamp award, and scores the workout after the lamps at the level they raised")
     func replayPreservesLampXP() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedBag(database, itemID: "lamp_greater", quantity: 2)
-        try await seedGranted(database, xp: Self.start(of: 70))
-        _ = try await SQLiteLampStore(database: database)
-            .spend(request(itemID: "lamp_greater", quantity: 2), at: Self.now, for: .owner)
+        let spentAt = Self.now.addingTimeInterval(-86_400)
+        try await seedGranted(database, xp: Self.start(of: 30), at: Self.now.addingTimeInterval(-10 * 86_400))
+        try await score(database, workoutID: "before-lamps", at: spentAt.addingTimeInterval(-86_400))
+        try await seedBag(database, itemID: "lamp_radiant", quantity: 4)
+        guard case .recorded(let spend) = try await SQLiteLampStore(database: database)
+            .spend(request(itemID: "lamp_radiant", quantity: 4), at: spentAt, for: .owner) else {
+            Issue.record("The spend should record")
+            return
+        }
+        #expect(spend.levelAfter > spend.levelBefore)
+        try await score(database, workoutID: "after-lamps", at: Self.now)
 
+        let ledger = { () async throws -> [String: Double] in
+            try await database.writer.read { db in
+                try Dictionary(uniqueKeysWithValues: Row.fetchAll(db, sql: """
+                    SELECT workout_id, skill, kind, xp FROM xp_event WHERE user_id = 'owner'
+                    """).map { ("\($0["workout_id"] as String)/\($0["skill"] as String)/\($0["kind"] as String)", $0["xp"] as Double) })
+            }
+        }
         let lampRows = { () async throws -> [SQLiteTestRowSnapshot] in
             try await database.writer.read { db in
                 try SQLiteTestRowSnapshot.fetchAll(db, sql: """
@@ -313,17 +358,59 @@ struct SQLiteLampStoreTests {
         let spendRows = { () async throws -> [SQLiteTestRowSnapshot] in
             try await database.writer.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM lamp_spend") }
         }
+        let ledgerBefore = try await ledger()
         let rowsBefore = try await lampRows()
         let spendsBefore = try await spendRows()
         let totalsBefore = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
-        #expect(rowsBefore.count == 3)
+        #expect(rowsBefore.count == 5)
+        #expect(ledgerBefore["before-lamps/chest/earned"] != nil && ledgerBefore["after-lamps/chest/earned"] != nil)
 
-        _ = try await SQLiteProjectionStore(database: database).replay(
+        _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 }).replay(
             fromDate: nil, reason: .devReplay, now: Self.now.addingTimeInterval(60), for: .owner
         )
 
         #expect(try await lampRows() == rowsBefore)
         #expect(try await spendRows() == spendsBefore)
-        #expect(try await SQLiteSkillXPStore(database: database).totals(for: .owner) == totalsBefore)
+        let ledgerAfter = try await ledger()
+        #expect(ledgerAfter.keys.sorted() == ledgerBefore.keys.sorted())
+        for (key, xp) in ledgerBefore {
+            #expect(abs(xp - (ledgerAfter[key] ?? -1)) < 1e-9, "\(key)")
+        }
+        let totalsAfter = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
+        for (before, after) in zip(totalsBefore, totalsAfter) {
+            #expect(before.skill == after.skill && abs(before.total - after.total) < 1e-9, "\(before.skill)")
+            #expect(before.granted == after.granted)
+        }
+    }
+
+    /// Scores one chest workout through the real processor, so the replay
+    /// has a recomputable workout to regrade on each side of the lamps.
+    private func score(_ database: IronroadDatabase, workoutID: String, at endedAt: Date) async throws {
+        let formatter = ISO8601DateFormatter()
+        let workout = HevyWorkout(
+            id: workoutID, title: "Lamp replay fixture",
+            startTime: formatter.string(from: endedAt.addingTimeInterval(-1_800)), endTime: formatter.string(from: endedAt),
+            exercises: [HevyExercise(title: "Bench press", exerciseTemplateID: "bench", sets: [
+                HevySet(type: .normal, weightKg: 80, reps: 8, durationSeconds: nil)
+            ])]
+        )
+        try await ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout },
+            templates: LampReplayTemplates(),
+            scoreStore: SQLiteWorkoutScoreStore(
+                database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: .immediateNeutral,
+                now: { endedAt }, user: .owner
+            ),
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: .current,
+            dropRoll: { 0.999 }
+        ).process(workoutID: workoutID)
+    }
+}
+
+private struct LampReplayTemplates: ExerciseTemplateProviding {
+    func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+        ["bench": HevyExerciseTemplate(id: "bench", title: "Bench press", type: "weight_reps",
+                                       primaryMuscleGroup: .chest, secondaryMuscleGroups: [], isCustom: false)]
+            .filter { ids.contains($0.key) }
     }
 }

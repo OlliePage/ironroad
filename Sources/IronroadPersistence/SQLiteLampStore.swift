@@ -15,18 +15,25 @@ import IronroadServer
 public struct SQLiteLampStore: LampStore {
     private let database: IronroadDatabase
     private let rules: LampRules
+    private let liveDecay: Bool
+    private let bodyMassResolver: ProjectionBodyMassResolver
 
     /// Traps on invalid rules, so a bad share stops the server at boot
-    /// rather than at the first lamp rubbed.
-    public init(database: IronroadDatabase, rules: LampRules = .default) {
+    /// rather than at the first lamp rubbed. `liveDecay` must match whether
+    /// `GET /skills` serves the decay forecast (`decayDigestEnabled`), so the
+    /// spend prices from the level the phone was shown.
+    public init(database: IronroadDatabase, rules: LampRules = .default, liveDecay: Bool = false,
+                bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }) {
         precondition((try? rules.validate()) != nil, "Invalid lamp rules: \(rules)")
         self.database = database
         self.rules = rules
+        self.liveDecay = liveDecay
+        self.bodyMassResolver = bodyMassResolver
     }
 
     public func spend(_ request: LampSpendRequest, at date: Date, for user: UserID) async throws -> LampSpendResult {
         try validate(occurredAt: date)
-        return try await database.writer.write { [rules] db in
+        return try await database.writer.write { [rules, liveDecay, bodyMassResolver] db in
             if let existing = try Row.fetchOne(
                 db,
                 sql: """
@@ -59,12 +66,16 @@ public struct SQLiteLampStore: LampStore {
             ) ?? 0
             guard held >= request.quantity else { return .refused(.insufficientHeld) }
 
-            // Read inside this write, so the level each lamp is priced at is
-            // the level the skill has as the lamps land, not a moment earlier.
-            let totals = try readTotals(in: db, for: user).first { $0.skill == request.skill }
+            // The level `GET /skills` shows: with the decay forecast on, decay
+            // evaluated up to this instant from the source history; otherwise
+            // the ledger with the nightly decay rows written so far. Read
+            // inside this write, so nothing lands between the price and the pay.
+            let total = liveDecay
+                ? try readDecayedTotals(at: [date], in: db, for: user, bodyMassResolver: bodyMassResolver)[0][request.skill]?.total
+                : try readTotals(in: db, for: user).first { $0.skill == request.skill }?.total
             let outcome: LampSpend.Outcome
             switch LampSpend.spend(grade: grade, quantity: request.quantity,
-                                   atTotalXP: totals?.total ?? 0, rules: rules) {
+                                   atTotalXP: total ?? 0, rules: rules) {
             case .success(let value): outcome = value
             case .failure(.invalidQuantity): return .refused(.invalidQuantity)
             case .failure(.skillAtMaximumLevel): return .refused(.skillAtMaximumLevel)
