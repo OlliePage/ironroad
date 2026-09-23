@@ -13,3 +13,6 @@ Ironroad.xcodeproj
 project.yml
 secrets
 *.p8
+# Agent state and research notes are never built; keep them off the remote builder.
+.claude
+research
