@@ -2720,7 +2720,7 @@
       "id": "sh-workout-log",
       "area": "shell",
       "title": "Workout log screen",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Reverse-chronological sessions with XP earned, the per-skill breakdown and the multiplier, and the session's unopened drop on its row. The ledger exists; the screen does not.",
       "depends": [
@@ -2734,8 +2734,7 @@
         "docs/superpowers/plans/2026-09-23-sh-workout-log.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/sh-workout-log"
+      "updated": "2026-09-23"
     },
     {
       "id": "sh-onboarding",
