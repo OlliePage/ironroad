@@ -148,6 +148,9 @@ struct IronroadWatchApp: App {
                                 if let id = captured.item.workoutOutcome?.workoutID {
                                     outcomePath = [.workout(id)]
                                 } else { outcomePath = [.results] }
+                            case .viewVisitor:
+                                // No visitor board on the Watch yet (it-random-events-ui).
+                                outcomePath = [.results]
                             }
                         },
                         onConnection: { captured in

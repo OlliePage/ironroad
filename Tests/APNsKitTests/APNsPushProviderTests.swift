@@ -179,7 +179,8 @@ struct APNsPushProviderTests {
     func noArtworkForOtherCategories(_ platform: PushPlatform) throws {
         let categories: [(WorkoutOutcomePresentationCategory, WorkoutOutcomeCategoryIdentifier, WorkoutOutcomeActionIdentifier)] = [
             (.workoutSummary, .workoutSummary, .viewWorkout), (.correction, .correction, .viewLevels),
-            (.rewardReady, .rewardReady, .openLoot), (.decayWarning, .decayWarning, .viewSkill)
+            (.rewardReady, .rewardReady, .openLoot), (.decayWarning, .decayWarning, .viewSkill),
+            (.visitorArrival, .visitorArrival, .viewVisitor)
         ]
         for (category, identifier, action) in categories {
             let presentation = WorkoutOutcomePresentationPayload(contentVersion: 2, category: category,
