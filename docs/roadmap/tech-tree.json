@@ -2512,7 +2512,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#10-encounters-are-server-side-objects-open-until-resolved"
       ],
       "updated": "2026-09-23",
-      "session": "claude/fi-open-encounter — server-side open encounters: 409 on a second fight, resume read, phone resume path"
+      "session": "claude/fi-open-encounter — ready for review: 409 encounter_open, GET /fights/open, seedless preview, phone resume path"
     },
     {
       "id": "fi-flee",
