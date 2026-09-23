@@ -65,6 +65,10 @@ public struct SQLiteStoreSet: Sendable {
         clueScrollRules: ClueScrollRules = .default,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        // `it-random-events-server`'s `LIFTING_VISITORS_ENABLED`: the
+        // Quarryman and the Ironbelly in the Hevy score commit and on
+        // `GET /events`. Independent of the Roadwarden's own gate above.
+        liftingVisitorsEnabled: Bool = false,
         // Configured fallback only. The graph wraps this once with dated
         // readings and supplies that same resolver to every causal writer,
         // live ingestion and standards. Nil never fabricates a mass.
@@ -128,7 +132,9 @@ public struct SQLiteStoreSet: Sendable {
             user: user,
             clueScrollRules: clueScrollRules,
             content: workoutOutcomeContent,
-            deliveryCreationEnabled: deliveryCreationEnabled
+            deliveryCreationEnabled: deliveryCreationEnabled,
+            liftingVisitorsEnabled: liftingVisitorsEnabled,
+            randomEventRules: randomEventRules
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
@@ -185,7 +191,8 @@ public struct SQLiteStoreSet: Sendable {
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules)
-        self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled)
+        self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
+            liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
