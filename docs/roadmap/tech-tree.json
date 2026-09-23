@@ -6720,6 +6720,20 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "qa-test-row-sendable",
+      "area": "quality",
+      "title": "Persistence tests compile on Swift 6.4",
+      "status": "active",
+      "size": "S",
+      "summary": "On the laptop's Swift 6.4 / Xcode 27 toolchain, ./scripts/test.sh on master 4b8c9473 stops before any test runs: SQLiteDerivedAwardRewardTests (lines 41, 47 and 59) and SQLiteLampStoreTests (line 89) return GRDB Rows out of an async database read, and Row is not Sendable. Those four reads now return SQLiteTestRowSnapshot, the owned snapshot the other persistence tests already use; no assertion changes.",
+      "session": "claude/qa-test-row-sendable — fix the three persistence test reads that return non-Sendable GRDB Rows so ./scripts/test.sh compiles on Swift 6.4",
+      "depends": [
+        "it-lamps"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23"
+    },
+    {
       "id": "it-approved-asset-library",
       "area": "items",
       "title": "Approved Armoury asset library",
