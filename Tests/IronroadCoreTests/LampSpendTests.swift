@@ -11,20 +11,42 @@ private func cost(after level: Int) -> Int {
     LevelCurve.xp(forLevel: level + 1) - LevelCurve.xp(forLevel: level)
 }
 
+/// `perMille` of `cost`, rounded up to whole XP.
+private func share(_ cost: Int, _ perMille: Int) -> Int { (cost * perMille + 999) / 1_000 }
+
 @Suite("Lamp spend rule")
 struct LampSpendTests {
 
-    @Test("At level 94 each grade pays its share of the 826,944-XP next level, as decision 27 checked")
+    @Test("At level 94 each grade pays its share of the 826,944-XP next level, rounded up to whole XP")
     func gradeSharesAtLevel94() throws {
         #expect(cost(after: 94) == 826_944)
         let paid = LampGrade.allCases.map { LampSpend.xp(for: $0, atTotalXP: start(of: 94), rules: .default) }
-        #expect(paid == [16_538, 41_347, 82_694, 206_736])
+        #expect(paid == [16_539, 41_348, 82_695, 206_736])
+    }
+
+    @Test("Four Radiant lamps are a free level, even at level 1 where a quarter of the level is not whole XP")
+    func fourRadiantsAreAFreeLevel() throws {
+        for level in [1, 2, 7, 50, 94, 98] {
+            let outcome = try LampSpend.spend(grade: .radiant, quantity: 4, atTotalXP: start(of: level), rules: .default).get()
+            #expect(outcome.levelAfter == level + 1, "level \(level)")
+        }
+        let atOne = try LampSpend.spend(grade: .radiant, quantity: 4, atTotalXP: 0, rules: .default).get()
+        #expect(atOne.lamps.map(\.xp) == [21, 21, 21, 21])
+    }
+
+    @Test("Five Standard lamps at level 94 never pay less than one Radiant")
+    func fiveStandardsCoverARadiant() throws {
+        let standards = try LampSpend.spend(grade: .standard, quantity: 5, atTotalXP: start(of: 94), rules: .default).get()
+        let radiant = try LampSpend.spend(grade: .radiant, quantity: 1, atTotalXP: start(of: 94), rules: .default).get()
+        #expect(radiant.xp == 206_736)
+        #expect(standards.xp == 206_740)
+        #expect(standards.xp >= radiant.xp)
     }
 
     @Test("A lamp pays a share of the whole next level, not of the XP still needed to reach it")
     func shareOfTheWholeLevel() throws {
         let partway = start(of: 94) + 700_000
-        #expect(LampSpend.xp(for: .standard, atTotalXP: partway, rules: .default) == 41_347)
+        #expect(LampSpend.xp(for: .standard, atTotalXP: partway, rules: .default) == 41_348)
     }
 
     @Test("A batch prices each lamp at the level it is rubbed at, so crossing a level pays more than merging")
@@ -35,7 +57,7 @@ struct LampSpendTests {
         #expect(outcome.lamps.count == 3)
         #expect(outcome.lamps[0].xp == 206_736)
         #expect(outcome.lamps[0].levelBefore == 94 && outcome.lamps[0].levelAfter == 95)
-        #expect(outcome.lamps[1].xp == cost(after: 95) * 250 / 1_000)
+        #expect(outcome.lamps[1].xp == share(cost(after: 95), 250))
         #expect(outcome.lamps[1].levelBefore == 95)
         #expect(outcome.levelBefore == 94)
         #expect(outcome.levelAfter == outcome.lamps[2].levelAfter)
@@ -47,7 +69,7 @@ struct LampSpendTests {
     @Test("Lamps inside one level each pay the same share, one entry per lamp")
     func batchWithinALevel() throws {
         let outcome = try LampSpend.spend(grade: .lesser, quantity: 4, atTotalXP: start(of: 94), rules: .default).get()
-        #expect(outcome.lamps.map(\.xp) == [16_538, 16_538, 16_538, 16_538])
+        #expect(outcome.lamps.map(\.xp) == [16_539, 16_539, 16_539, 16_539])
         #expect(outcome.levelBefore == 94 && outcome.levelAfter == 94)
     }
 
@@ -64,7 +86,7 @@ struct LampSpendTests {
     func reachingTheCap() throws {
         let nearlyThere = start(of: 99) - 100
         let one = try LampSpend.spend(grade: .radiant, quantity: 1, atTotalXP: nearlyThere, rules: .default).get()
-        #expect(one.lamps.map(\.xp) == [cost(after: 98) * 250 / 1_000])
+        #expect(one.lamps.map(\.xp) == [share(cost(after: 98), 250)])
         #expect(one.levelAfter == 99)
         #expect(LampSpend.spend(grade: .radiant, quantity: 2, atTotalXP: nearlyThere, rules: .default)
             == .failure(.skillAtMaximumLevel))
@@ -88,9 +110,9 @@ struct LampSpendTests {
 
     @Test("A skill with no XP, or an unreadable total, is priced at level 1")
     func levelOneFloor() {
-        #expect(LampSpend.xp(for: .radiant, atTotalXP: 0, rules: .default) == 83 * 250 / 1_000)
-        #expect(LampSpend.xp(for: .radiant, atTotalXP: -5, rules: .default) == 83 * 250 / 1_000)
-        #expect(LampSpend.xp(for: .radiant, atTotalXP: .nan, rules: .default) == 83 * 250 / 1_000)
+        #expect(LampSpend.xp(for: .radiant, atTotalXP: 0, rules: .default) == 21)
+        #expect(LampSpend.xp(for: .radiant, atTotalXP: -5, rules: .default) == 21)
+        #expect(LampSpend.xp(for: .radiant, atTotalXP: .nan, rules: .default) == 21)
     }
 
     @Test("The shares are tunable, and a share outside one to a thousand per mille is rejected")
@@ -99,7 +121,7 @@ struct LampSpendTests {
                                                greaterPerMille: 100, radiantPerMille: 250))
         let doubled = LampRules(lesserPerMille: 40, standardPerMille: 100, greaterPerMille: 200, radiantPerMille: 500)
         try doubled.validate()
-        #expect(LampSpend.xp(for: .standard, atTotalXP: start(of: 94), rules: doubled) == 82_694)
+        #expect(LampSpend.xp(for: .standard, atTotalXP: start(of: 94), rules: doubled) == 82_695)
         #expect(throws: LampRules.ValidationError.perMilleOutOfRange(.lesser)) {
             try LampRules(lesserPerMille: 0, standardPerMille: 50, greaterPerMille: 100, radiantPerMille: 250).validate()
         }

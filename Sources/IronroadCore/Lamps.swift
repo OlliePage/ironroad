@@ -91,10 +91,9 @@ public enum LampSpendConstants {
 /// lamp rubbed after the batch crosses a level is priced at the new, dearer
 /// level.
 ///
-/// Only the grade term is paid. The spec's `max(grade × nextLevelCost,
-/// gradeMultiplier × sessionXP)` also has a session term, but a bag stack
-/// does not record which session dropped each lamp and `gradeMultiplier` is
-/// undefined; the figures await recalibration (plan `[ASSUMPTION]` 1).
+/// Priced from the current level only, never from a session: Ollie withdrew
+/// the spec's session term on 2026-09-23 ("Okay not based on a session, but
+/// the current level. That's how OSRS works.").
 public enum LampSpend {
     public struct Lamp: Sendable, Equatable {
         public let xp: Int
@@ -133,12 +132,14 @@ public enum LampSpend {
     }
 
     /// The XP one lamp pays on a skill holding `totalXP`, or nil when the
-    /// skill is at 99 and the lamp would be wasted.
+    /// skill is at 99 and the lamp would be wasted. Rounded up to whole XP,
+    /// so four Radiant lamps are always a whole level and a batch of cheaper
+    /// lamps never pays less than their shares add up to.
     public static func xp(for grade: LampGrade, atTotalXP totalXP: Double, rules: LampRules) -> Int? {
         let level = level(forTotalXP: totalXP)
         guard level < LevelCurve.maximumLevel else { return nil }
         let nextLevelCost = LevelCurve.xp(forLevel: level + 1) - LevelCurve.xp(forLevel: level)
-        return nextLevelCost * rules.perMille(for: grade) / 1_000
+        return (nextLevelCost * rules.perMille(for: grade) + 999) / 1_000
     }
 
     public static func spend(
