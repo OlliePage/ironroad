@@ -4557,7 +4557,7 @@
       "id": "fi-bestiary-max-hit",
       "area": "fights",
       "title": "Bestiary damage ceilings, not scaling stats",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Derive true Max Hit from shared versioned engine arithmetic including crits before defence/Block, respecting reveal gates and conditional or multi-hit labels. Endpoint tests prove ceilings and no RNG consumption. Do not expose raw species.maxHit as damage.",
       "depends": [
@@ -4567,8 +4567,9 @@
       "evidence": [
         "docs/product/2026-09-08-intent-only-combat.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-09-23",
+      "releaseRequired": true,
+      "session": "claude/fi-bestiary-max-hit — Derive bestiary damage ceilings from shared engine arithmetic, gated by reveal state"
     },
     {
       "id": "fi-stage-motion",
