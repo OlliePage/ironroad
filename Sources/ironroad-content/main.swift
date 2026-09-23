@@ -37,11 +37,11 @@ func evaluate(_ document: ContentDocument) -> Evaluation {
     var problems = ContentChecker.problems(in: document)
     let library: [HevyLibraryTemplate]
     do {
-        library = try HevyLibraryFixture.load(from: URL(fileURLWithPath: LegacyConversion.fixturePath))
+        library = try HevyLibraryFixture.load(from: URL(fileURLWithPath: HevyLibraryFixture.defaultPath))
         problems += ContentChecker.libraryProblems(in: document, library: library)
     } catch {
         library = []
-        problems.append(ContentProblem(table: "document", row: "", message: "could not read \(LegacyConversion.fixturePath)"))
+        problems.append(ContentProblem(table: "document", row: "", message: "could not read \(HevyLibraryFixture.defaultPath)"))
     }
     return Evaluation(problems: problems, warnings: ContentChecker.warnings(in: document), library: library)
 }
@@ -166,34 +166,14 @@ func runExportJSON(_ arguments: [String]) {
     }
 }
 
-/// Temporary, deleted with `LegacyConversion` in Task 4: builds the document
-/// from today's Swift catalogue and writes it to the content file, creating
-/// the file first if this is its very first run.
-func runConvertLegacy(_ arguments: [String]) {
-    let file = fileOption(arguments)
-    let url = URL(fileURLWithPath: file)
-    do {
-        let document = try LegacyConversion.document { note in print(note) }
-        if !FileManager.default.fileExists(atPath: url.path) {
-            try ContentFile.create(at: url)
-        }
-        try ContentFile.write(document, to: url)
-        print("Wrote \(file): \(document.diaries.count) diaries, \(document.tasks.count) tasks, "
-            + "\(document.movements.count) movements, \(document.rewards.count) rewards.")
-    } catch {
-        fail("convert-legacy failed: \(error)", code: CLIExitCode.problems)
-    }
-}
-
 let allArguments = Array(CommandLine.arguments.dropFirst())
 guard let command = allArguments.first else {
-    fail("Usage: ironroad-content <check|export-json|convert-legacy> [--file <path>] [--movements]")
+    fail("Usage: ironroad-content <check|export-json> [--file <path>] [--movements]")
 }
 let commandArguments = Array(allArguments.dropFirst())
 
 switch command {
 case "check": runCheck(commandArguments)
 case "export-json": runExportJSON(commandArguments)
-case "convert-legacy": runConvertLegacy(commandArguments)
 default: fail("Unknown command \"\(command)\"")
 }

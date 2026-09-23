@@ -229,7 +229,7 @@ struct SQLiteDiaryStoreTests {
             _ = try await store.acknowledge(.init(taskIDs: []), at: now, for: .owner)
         }
         await #expect(throws: DiaryStoreError.unavailable) {
-            _ = try await store.claimReward(diary: .barbell, tier: .easy, at: now, for: .owner)
+            _ = try await store.claimReward(diary: "barbell", tier: .easy, at: now, for: .owner)
         }
     }
 
@@ -564,7 +564,7 @@ struct SQLiteDiaryStoreTests {
         let database = try IronroadDatabase.inMemory()
         let store = makeStore(database)
         await #expect(throws: DiaryStoreError.tierIncomplete) {
-            _ = try await store.claimReward(diary: .barbell, tier: .easy, at: now, for: .owner)
+            _ = try await store.claimReward(diary: "barbell", tier: .easy, at: now, for: .owner)
         }
     }
 
@@ -574,7 +574,7 @@ struct SQLiteDiaryStoreTests {
         let store = makeStore(database)
 
         // "strongman" parses as a valid `DiaryID` (it is shaped like one)
-        // but names no diary the catalogue knows, unlike `.barbell` above,
+        // but names no diary the catalogue knows, unlike "barbell" above,
         // which is shaped the same way but has zero completed tasks.
         await #expect(throws: DiaryStoreError.notFound) {
             _ = try await store.claimReward(diary: "strongman", tier: .easy, at: now, for: .owner)
@@ -589,7 +589,7 @@ struct SQLiteDiaryStoreTests {
         try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: easyBarbellExercises)
         let store = makeStore(database)
 
-        let receipt = try await store.claimReward(diary: .barbell, tier: .easy, at: now, for: .owner)
+        let receipt = try await store.claimReward(diary: "barbell", tier: .easy, at: now, for: .owner)
 
         #expect(receipt.duplicate == false)
         #expect(receipt.items.map(\.itemID) == ["lamp_lesser"])
@@ -603,10 +603,10 @@ struct SQLiteDiaryStoreTests {
         try await seedLibrary(database, easyBarbellLibrary)
         try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: easyBarbellExercises)
         let store = makeStore(database)
-        let first = try await store.claimReward(diary: .barbell, tier: .easy, at: now, for: .owner)
+        let first = try await store.claimReward(diary: "barbell", tier: .easy, at: now, for: .owner)
 
         let later = now.addingTimeInterval(3_600)
-        let second = try await store.claimReward(diary: .barbell, tier: .easy, at: later, for: .owner)
+        let second = try await store.claimReward(diary: "barbell", tier: .easy, at: later, for: .owner)
 
         #expect(second.duplicate == true)
         #expect(second.claimedAt == first.claimedAt)

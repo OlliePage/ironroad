@@ -40,7 +40,7 @@ struct DiaryJudgeOutingTests {
         sets: [DiarySetEvidence] = [],
         pauses: [DateInterval] = []
     ) -> DiaryStanding {
-        let task = DiaryTask("test.outing", .road, .easy, "A test task.", requirement)
+        let task = DiaryTask("test.outing", "road", .easy, "A test task.", requirement)
         let evidence = DiaryEvidence(sets: sets, healthOutings: outings, pauses: pauses, now: at(hours: 24 * 400))
         return DiaryJudge.evaluate(evidence, tasks: [task])[0]
     }
@@ -268,7 +268,7 @@ struct DiaryJudgeOutingTests {
         ]
         let session = outing("watch-session", .mindAndBody, startHours: 9, minutes: 60)
 
-        let requirement = LegacyDiaryCatalogue.task("mobility.medium.yoga-pilates-stretching")!.requirement
+        let requirement = DiaryRequirement.logEachOuting([[.yoga], [.pilates], [.stretching]])
         let result = standing(requirement, [session], sets: sets)
         #expect(result.completion?.occurredAt == workoutEnd)
 
@@ -356,7 +356,7 @@ struct DiaryJudgeOutingTests {
             templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
             weightKilograms: nil, repetitions: nil, durationSeconds: 3_600, distanceMetres: 2_000_000)
         let evidence = DiaryEvidence(sets: [absurd], now: at(hours: 24 * 400))
-        let standings = DiaryJudge.evaluate(evidence, tasks: LegacyDiaryCatalogue.tasks.filter { $0.diary == .road })
+        let standings = DiaryJudge.evaluate(evidence, tasks: TestTasks.roadSample)
         #expect(standings.allSatisfy { $0.completion == nil })
     }
 
@@ -368,7 +368,7 @@ struct DiaryJudgeOutingTests {
             templateType: "duration", primaryMuscleGroup: "full_body", isCustom: false, setType: "normal",
             weightKilograms: nil, repetitions: nil, durationSeconds: 200_000, distanceMetres: nil)
         let evidence = DiaryEvidence(sets: [absurd], now: at(hours: 24 * 400))
-        let standings = DiaryJudge.evaluate(evidence, tasks: LegacyDiaryCatalogue.tasks.filter { $0.diary == .mobility })
+        let standings = DiaryJudge.evaluate(evidence, tasks: TestTasks.mobilitySample)
         #expect(standings.allSatisfy { $0.completion == nil })
     }
 
@@ -428,7 +428,7 @@ struct DiaryJudgeOutingTests {
             templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
             weightKilograms: nil, repetitions: nil, durationSeconds: 3_600, distanceMetres: 1_000_000)
         let evidence = DiaryEvidence(sets: [absurd], now: at(hours: 24 * 400))
-        let standings = DiaryJudge.evaluate(evidence, tasks: LegacyDiaryCatalogue.tasks.filter { $0.diary == .road })
+        let standings = DiaryJudge.evaluate(evidence, tasks: TestTasks.roadSample)
         #expect(standings.allSatisfy { $0.completion == nil })
     }
 
@@ -440,7 +440,7 @@ struct DiaryJudgeOutingTests {
             templateType: "duration", primaryMuscleGroup: "full_body", isCustom: false, setType: "normal",
             weightKilograms: nil, repetitions: nil, durationSeconds: 172_800, distanceMetres: nil)
         let evidence = DiaryEvidence(sets: [absurd], now: at(hours: 24 * 400))
-        let standings = DiaryJudge.evaluate(evidence, tasks: LegacyDiaryCatalogue.tasks.filter { $0.diary == .mobility })
+        let standings = DiaryJudge.evaluate(evidence, tasks: TestTasks.mobilitySample)
         #expect(standings.allSatisfy { $0.completion == nil })
     }
 
@@ -448,7 +448,7 @@ struct DiaryJudgeOutingTests {
     func implausibleDurationHealthYogaTicksNothingInMobility() {
         let longYoga = outing("long-yoga", .yoga, startHours: 0, minutes: 5 * 60)
         let evidence = DiaryEvidence(sets: [], healthOutings: [longYoga], now: at(hours: 24 * 400))
-        let standings = DiaryJudge.evaluate(evidence, tasks: LegacyDiaryCatalogue.tasks.filter { $0.diary == .mobility })
+        let standings = DiaryJudge.evaluate(evidence, tasks: TestTasks.mobilitySample)
         #expect(standings.allSatisfy { $0.completion == nil })
     }
 
@@ -456,16 +456,15 @@ struct DiaryJudgeOutingTests {
     func implausibleSpeedHealthRunTicksNothingInRoad() {
         let typo = outing("typo-run", .running, startHours: 0, minutes: 12, metres: 21_000)
         let evidence = DiaryEvidence(sets: [], healthOutings: [typo], now: at(hours: 24 * 400))
-        let standings = DiaryJudge.evaluate(evidence, tasks: LegacyDiaryCatalogue.tasks.filter { $0.diary == .road })
+        let standings = DiaryJudge.evaluate(evidence, tasks: TestTasks.roadSample)
         #expect(standings.allSatisfy { $0.completion == nil })
     }
 
-    @Test("S2: a genuine marathon-pace Health run still completes road.elite.marathon")
+    @Test("S2: a genuine marathon-pace Health run still completes an elite marathon-distance task")
     func genuineMarathonStillCompletes() {
         let marathon = outing("marathon", .running, startHours: 0, minutes: 3 * 60 + 30, metres: 42_195)
-        let task = LegacyDiaryCatalogue.task("road.elite.marathon")!
         let evidence = DiaryEvidence(sets: [], healthOutings: [marathon], now: at(hours: 24 * 400))
-        let result = DiaryJudge.evaluate(evidence, tasks: [task])[0]
+        let result = DiaryJudge.evaluate(evidence, tasks: [TestTasks.marathon])[0]
         #expect(result.completion != nil)
     }
 }

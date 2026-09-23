@@ -2,12 +2,16 @@ import Foundation
 import IronroadCore
 
 /// Loads `qa/fixtures/exercise-templates.json`, the captured Hevy exercise
-/// library: `LegacyConversion` looks exact titles up in it, and
-/// `ironroad-content check`'s local-only library check
-/// (`ContentChecker.libraryProblems`) runs against it. One loader, so the
+/// library that `ironroad-content check`'s local-only library check
+/// (`ContentChecker.libraryProblems`) runs against. One loader, so the
 /// fixture's JSON shape is decoded in exactly one place rather than once per
 /// caller.
 public enum HevyLibraryFixture {
+    /// Relative to the repository root, which every `ironroad-content`
+    /// command already assumes it runs from (`ContentFile.defaultPath` is
+    /// the same kind of path).
+    public static let defaultPath = "qa/fixtures/exercise-templates.json"
+
     public static func load(from url: URL) throws -> [HevyLibraryTemplate] {
         let templates = try JSONDecoder().decode([Template].self, from: Data(contentsOf: url))
         return templates.map {

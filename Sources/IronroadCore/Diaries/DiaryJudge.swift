@@ -46,7 +46,7 @@ public enum DiaryJudge {
 
     public static func evaluate(
         _ evidence: DiaryEvidence,
-        tasks: [DiaryTask] = LegacyDiaryCatalogue.tasks,
+        tasks: [DiaryTask] = DiaryCatalogue.builtIn.tasks,
         rules: DiaryRules = .default
     ) -> [DiaryStanding] {
         let context = Context(evidence: evidence, rules: rules)
@@ -252,10 +252,13 @@ private struct Context {
                                    text: "best \(DiaryFormat.ratio(best)) of \(DiaryFormat.ratio(target)) × body mass"))
     }
 
+    // The barbell total's own three movement ids, exactly as the content
+    // file's `movement` table still names them ("squat", "bench",
+    // "deadlift") — fixed here, not read back from the catalogue, because
+    // this map exists only to word the one task that names all three
+    // (`estimatedTotal`'s summary), not to describe every movement.
     private static let totalNames: [String: String] = [
-        DiaryMovements.squat.id: "squat",
-        DiaryMovements.bench.id: "bench press",
-        DiaryMovements.deadlift.id: "deadlift"
+        "squat": "squat", "bench": "bench press", "deadlift": "deadlift"
     ]
 
     private func estimatedTotal(_ matchers: [DiaryLiftMatcher], ratio target: Double) -> (DiaryCompletion?, DiaryProgress?) {

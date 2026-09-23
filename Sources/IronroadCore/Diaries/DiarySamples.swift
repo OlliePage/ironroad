@@ -84,7 +84,7 @@ public enum DiarySamples {
         }
         return DiaryBook.payload(
             standings: standings, completions: completions,
-            claims: [DiaryBook.StoredClaim(diary: .barbell, tier: .easy, claimedAt: at(10))],
+            claims: [DiaryBook.StoredClaim(diary: "barbell", tier: .easy, claimedAt: at(10))],
             evidenceSince: at(20))
     }
 }

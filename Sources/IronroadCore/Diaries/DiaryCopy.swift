@@ -6,37 +6,7 @@ import Foundation
 /// because a notice may later travel as a push (`nt-diary-notices`).
 public enum DiaryCopy {
 
-    /// A diary the content file adds later has no hand-written copy yet, so
-    /// its raw id stands in until `pl-content-pipeline` supplies a name.
-    public static func name(_ diary: DiaryID) -> String {
-        switch diary {
-        case .barbell: "Barbell"
-        case .dumbbell: "Dumbbell"
-        case .calisthenics: "Calisthenics"
-        case .road: "Road"
-        case .hills: "Hills"
-        case .water: "Water"
-        case .mobility: "Mobility"
-        default: diary.rawValue.capitalized
-        }
-    }
-
-    public static func title(_ diary: DiaryID) -> String { "\(name(diary)) Diary" }
-
-    /// Placeholders that pass the vocabulary scan (product record, *Open for Ollie* 5).
-    /// A diary outside the legacy seven has no motto yet, hence the empty default.
-    public static func motto(_ diary: DiaryID) -> String {
-        switch diary {
-        case .barbell: "The big lifts on the bar."
-        case .dumbbell: "Two bells, two sides."
-        case .calisthenics: "Your own body is the weight."
-        case .road: "Distance and pace on foot."
-        case .hills: "What goes up."
-        case .water: "Swim, row, paddle."
-        case .mobility: "Supple joints, steady practice."
-        default: ""
-        }
-    }
+    public static func title(_ definition: DiaryDefinition) -> String { "\(definition.name) Diary" }
 
     public static func tierName(_ tier: DiaryTier) -> String {
         switch tier {
@@ -57,13 +27,13 @@ public enum DiaryCopy {
     }
 
     /// "Well done! You have completed an easy task in the Road Diary."
-    public static func taskNotice(_ diary: DiaryID, _ tier: DiaryTier) -> String {
-        "Well done! You have completed \(withArticle(tier)) task in the \(title(diary))."
+    public static func taskNotice(_ definition: DiaryDefinition, _ tier: DiaryTier) -> String {
+        "Well done! You have completed \(withArticle(tier)) task in the \(title(definition))."
     }
 
     /// "Congratulations! You have completed all of the easy tasks in the Road Diary."
-    public static func tierNotice(_ diary: DiaryID, _ tier: DiaryTier) -> String {
-        "Congratulations! You have completed all of the \(tierName(tier).lowercased()) tasks in the \(title(diary))."
+    public static func tierNotice(_ definition: DiaryDefinition, _ tier: DiaryTier) -> String {
+        "Congratulations! You have completed all of the \(tierName(tier).lowercased()) tasks in the \(title(definition))."
     }
 
     public static func collapsedNotice(count: Int) -> String {
@@ -100,11 +70,12 @@ public enum DiaryCopy {
     /// Instruction-tier strings: names, mottoes, notices, rewards and chrome.
     static func noticeStrings() -> [String] {
         var strings: [String] = []
-        for diary in DiaryID.legacyAll {
-            strings += [name(diary), title(diary), motto(diary)]
+        for definition in DiaryCatalogue.builtIn.diaries {
+            strings += [definition.name, title(definition), definition.motto]
             for tier in DiaryTier.allCases {
-                strings += [taskNotice(diary, tier), tierNotice(diary, tier)]
-                strings += DiaryRewards.items(diary: diary, tier: tier).compactMap { ItemCatalog.item($0)?.name }
+                strings += [taskNotice(definition, tier), tierNotice(definition, tier)]
+                strings += DiaryCatalogue.builtIn.rewards(diary: definition.id, tier: tier)
+                    .compactMap { ItemCatalog.item($0.itemID)?.name }
             }
         }
         strings += DiaryTier.allCases.map(tierName)
@@ -117,7 +88,7 @@ public enum DiaryCopy {
     /// Record-tier strings: every task and detail, and samples of each
     /// evidence and progress shape the judge writes.
     static func recordStrings() -> [String] {
-        var strings = LegacyDiaryCatalogue.tasks.flatMap { [$0.text] + ($0.detail.map { [$0] } ?? []) }
+        var strings = DiaryCatalogue.builtIn.tasks.flatMap { [$0.text] + ($0.detail.map { [$0] } ?? []) }
         let bench = DiarySetEvidence(
             workoutID: "sample", startedAt: nil, occurredAt: Date(timeIntervalSince1970: 0),
             exerciseIndex: 0, setIndex: 0, templateID: nil, title: "Bench Press (Barbell)",

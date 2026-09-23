@@ -153,10 +153,10 @@ public enum ItemCatalog {
         cosmetic("quarryman_ring", "Quarryman's Ring", .ring),
         cosmetic("ironbelly_sash", "Ironbelly Sash", .cape),
         cosmetic("willow_wreath", "Willow Wreath", .head),
-        // The seven achievement diaries' Elite cosmetics (`it-diaries`,
-        // `DiaryRewards`): paid once each, on claiming a diary's Elite tier,
-        // never rolled by any drop table. Placeholder names; art is owed to
-        // `it-cosmetics` as every catalogue item's is.
+        // The seven achievement diaries' Elite cosmetics (`it-diaries`, the
+        // content file's `diary_reward` table): paid once each, on claiming
+        // a diary's Elite tier, never rolled by any drop table. Placeholder
+        // names; art is owed to `it-cosmetics` as every catalogue item's is.
         cosmetic("knurled_tabard", "Knurled Tabard", .body),
         cosmetic("twinbell_bracers", "Twinbell Bracers", .hands),
         cosmetic("chalked_cape", "Chalked Cape", .cape),

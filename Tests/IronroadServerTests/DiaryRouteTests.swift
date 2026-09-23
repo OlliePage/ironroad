@@ -451,7 +451,7 @@ struct DiaryRouteTests {
             ) { response in
                 #expect(response.status == .ok)
                 let receipt = try Self.decode(response.body, as: DiaryRewardClaimReceipt.self)
-                #expect(receipt.diary == .barbell)
+                #expect(receipt.diary == "barbell")
                 #expect(receipt.tier == .easy)
             }
             // `{}` is accepted exactly as an empty body is.
@@ -462,12 +462,12 @@ struct DiaryRouteTests {
             ) { response in
                 #expect(response.status == .ok)
                 let receipt = try Self.decode(response.body, as: DiaryRewardClaimReceipt.self)
-                #expect(receipt.diary == .dumbbell)
+                #expect(receipt.diary == "dumbbell")
                 #expect(receipt.tier == .medium)
             }
         }
         #expect(await store.recordedSubmissions.count == 1)
         #expect(await store.acknowledgements.first?.taskIDs == ["barbell.easy.first"])
-        #expect(await store.claims.map(\.diary) == [.barbell, .dumbbell])
+        #expect(await store.claims.map(\.diary) == ["barbell", "dumbbell"])
     }
 }

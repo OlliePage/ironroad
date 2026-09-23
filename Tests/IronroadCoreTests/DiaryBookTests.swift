@@ -82,7 +82,7 @@ struct DiaryBookTests {
             standings: [standing("barbell.easy.squat", progress: "gone from the trace")],
             completions: [stored("barbell.easy.squat", daysAgo: 3)],
             claims: [], evidenceSince: nil)
-        let task = tier(payload, .barbell, .easy)?.tasks.first { $0.id == "barbell.easy.squat" }
+        let task = tier(payload, "barbell", .easy)?.tasks.first { $0.id == "barbell.easy.squat" }
         #expect(task?.completedAt == Self.now.addingTimeInterval(-3 * 86_400))
         #expect(task?.evidence == "stored barbell.easy.squat")
         #expect(task?.progress == nil)
@@ -90,31 +90,31 @@ struct DiaryBookTests {
 
     @Test("A tier can be claimed only when every task is done and nothing has been claimed")
     func claimable() {
-        let easy = LegacyDiaryCatalogue.tasks(in: .road, tier: .easy).map(\.id)
+        let easy = DiaryCatalogue.builtIn.tasks(in: "road", tier: .easy).map(\.id)
         let partial = DiaryBook.payload(standings: [], completions: easy.dropLast().map { stored($0, daysAgo: 1) },
                                         claims: [], evidenceSince: nil)
-        #expect(tier(partial, .road, .easy)?.reward.claimable == false)
-        #expect(tier(partial, .road, .easy)?.completedCount == 3)
+        #expect(tier(partial, "road", .easy)?.reward.claimable == false)
+        #expect(tier(partial, "road", .easy)?.completedCount == easy.count - 1)
 
         let complete = DiaryBook.payload(standings: [], completions: easy.map { stored($0, daysAgo: 1) },
                                          claims: [], evidenceSince: nil)
-        #expect(tier(complete, .road, .easy)?.reward.claimable == true)
-        #expect(tier(complete, .road, .easy)?.isComplete == true)
-        #expect(tier(complete, .road, .easy)?.reward.items.map(\.name) == ["Lesser Lamp"])
+        #expect(tier(complete, "road", .easy)?.reward.claimable == true)
+        #expect(tier(complete, "road", .easy)?.isComplete == true)
+        #expect(tier(complete, "road", .easy)?.reward.items.map(\.name) == ["Lesser Lamp"])
 
         let claimedAt = Self.now.addingTimeInterval(-3_600)
         let claimed = DiaryBook.payload(standings: [], completions: easy.map { stored($0, daysAgo: 1) },
-                                        claims: [DiaryBook.StoredClaim(diary: .road, tier: .easy, claimedAt: claimedAt)],
+                                        claims: [DiaryBook.StoredClaim(diary: "road", tier: .easy, claimedAt: claimedAt)],
                                         evidenceSince: nil)
-        #expect(tier(claimed, .road, .easy)?.reward.claimable == false)
-        #expect(tier(claimed, .road, .easy)?.reward.claimedAt == claimedAt)
-        #expect(DiaryBook.tierIsComplete(.road, .easy, completions: Set(easy)))
-        #expect(!DiaryBook.tierIsComplete(.road, .easy, completions: Set(easy.dropFirst())))
+        #expect(tier(claimed, "road", .easy)?.reward.claimable == false)
+        #expect(tier(claimed, "road", .easy)?.reward.claimedAt == claimedAt)
+        #expect(DiaryBook.tierIsComplete("road", .easy, completions: Set(easy)))
+        #expect(!DiaryBook.tierIsComplete("road", .easy, completions: Set(easy.dropFirst())))
     }
 
     @Test("Notices list unseen ticks in the order they happened, and the tier's last tick carries its message")
     func notices() {
-        let easy = LegacyDiaryCatalogue.tasks(in: .mobility, tier: .easy).map(\.id)
+        let easy = DiaryCatalogue.builtIn.tasks(in: "mobility", tier: .easy).map(\.id)
         let completions = [
             stored(easy[0], daysAgo: 9),
             stored(easy[2], daysAgo: 1, seen: false),
@@ -141,15 +141,19 @@ struct DiaryBookTests {
     @Test("The review book is judged by the real rules and shows every state a screen needs")
     func reviewSample() {
         let payload = DiarySamples.review(now: Self.now)
-        #expect(payload.diaries.map(\.id) == DiaryID.legacyAll)
+        // The sample's diaries are the catalogue's diaries, in the
+        // catalogue's own order — not a fixed list of seven names, which a
+        // row Ollie adds in DataGrip would otherwise break (Global
+        // Constraints).
+        #expect(payload.diaries.map(\.id) == DiaryCatalogue.builtIn.diaries.map(\.id))
         let tiers = payload.diaries.flatMap(\.tiers)
         #expect(tiers.contains { $0.reward.claimable })
         #expect(tiers.contains { $0.reward.claimedAt != nil })
         #expect(tiers.flatMap(\.tasks).contains { $0.progress != nil })
         #expect(tiers.flatMap(\.tasks).contains { $0.completedAt != nil })
         #expect(payload.notices.count == 3)
-        #expect(payload.diaries.reduce(0) { $0 + $1.taskCount } == 125)
-        let barbellEasy = tier(payload, .barbell, .easy)
+        #expect(payload.diaries.reduce(0) { $0 + $1.taskCount } == DiaryCatalogue.builtIn.tasks.count)
+        let barbellEasy = tier(payload, "barbell", .easy)
         #expect(barbellEasy?.isComplete == true)
         #expect(barbellEasy?.reward.claimedAt != nil)
     }

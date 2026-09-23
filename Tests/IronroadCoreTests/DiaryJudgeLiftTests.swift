@@ -42,14 +42,14 @@ struct DiaryJudgeLiftTests {
         _ sets: [DiarySetEvidence],
         bodyMass: (@Sendable (Date) -> BodyMassReading?)? = nil
     ) -> DiaryStanding {
-        let task = DiaryTask("test.task", .barbell, .easy, "A test task.", requirement)
+        let task = DiaryTask("test.task", "barbell", .easy, "A test task.", requirement)
         let evidence = DiaryEvidence(sets: sets, bodyMass: bodyMass ?? configured80, now: at(100))
         return DiaryJudge.evaluate(evidence, tasks: [task])[0]
     }
 
     @Test("Logging a lift ticks on its first working set, dated by the workout's end")
     func logLift() {
-        let result = standing(.logLift(DiaryMovements.bench), [
+        let result = standing(.logLift(TestMovements.bench), [
             set("warm", day: 1, setType: "warmup", kg: 40, reps: 10),
             set("real", day: 2, kg: 60, reps: 8),
             set("later", day: 3, kg: 70, reps: 8)
@@ -62,7 +62,7 @@ struct DiaryJudgeLiftTests {
 
     @Test("Custom templates and warm-ups never tick anything")
     func customAndWarmUpsIgnored() {
-        let result = standing(.logLift(DiaryMovements.bench), [
+        let result = standing(.logLift(TestMovements.bench), [
             set("custom", day: 1, custom: true, kg: 60, reps: 8),
             set("warm", day: 2, setType: "warmup", kg: 60, reps: 8)
         ])
@@ -75,11 +75,11 @@ struct DiaryJudgeLiftTests {
         let sets = lifts.enumerated().map { index, title in
             set("w\(index)", day: Double(index + 1), title: title, kg: 60, reps: 5)
         } + [set("again", day: 9, title: "Bench Press (Barbell)", kg: 60, reps: 5)]
-        let done = standing(.distinctLifts(DiaryMovements.barbellAny, count: 3), sets)
+        let done = standing(.distinctLifts(TestMovements.barbellAny, count: 3), sets)
         #expect(done.completion?.evidenceRef == "w2")
         #expect(done.completion?.summary == "3 different lifts")
 
-        let open = standing(.distinctLifts(DiaryMovements.barbellAny, count: 10), sets)
+        let open = standing(.distinctLifts(TestMovements.barbellAny, count: 10), sets)
         #expect(open.completion == nil)
         #expect(open.progress?.text == "3 of 10 lifts")
         #expect(open.progress?.fraction == 0.3)
@@ -90,13 +90,13 @@ struct DiaryJudgeLiftTests {
         let pull = { (workout: String, day: Double, reps: Double, kg: Double?) in
             self.set(workout, day: day, title: "Pull Up", type: "reps_only", primary: "lats", kg: kg, reps: reps)
         }
-        let result = standing(.repetitionsInSet(DiaryMovements.pullUpStrict, repetitions: 10), [
+        let result = standing(.repetitionsInSet(TestMovements.pullUpStrict, repetitions: 10), [
             pull("a", 1, 8, nil), pull("b", 2, 12, 10), pull("c", 3, 10, nil)
         ])
         #expect(result.completion?.evidenceRef == "c")
         #expect(result.completion?.summary == "Pull Up, 10 repetitions")
 
-        let open = standing(.repetitionsInSet(DiaryMovements.pullUpStrict, repetitions: 15), [pull("a", 1, 8, nil)])
+        let open = standing(.repetitionsInSet(TestMovements.pullUpStrict, repetitions: 15), [pull("a", 1, 8, nil)])
         #expect(open.progress?.text == "best 8 of 15 repetitions")
     }
 
@@ -107,7 +107,7 @@ struct DiaryJudgeLiftTests {
             return BodyMassReading(kilograms: kilograms, measuredAt: date.addingTimeInterval(-86_400), source: .measured)
         }
         // 70 kg × 5 is 0.78 of 90 kg on day 2 and 1.0 of 70 kg on day 6.
-        let result = standing(.loadForRepetitions(DiaryMovements.squat, bodyMassRatio: 1.0, repetitions: 5), [
+        let result = standing(.loadForRepetitions(TestMovements.squat, bodyMassRatio: 1.0, repetitions: 5), [
             set("early", day: 2, title: "Squat (Barbell)", primary: "quadriceps", kg: 70, reps: 5),
             set("late", day: 6, title: "Squat (Barbell)", primary: "quadriceps", kg: 70, reps: 5)
         ], bodyMass: changing)
@@ -120,12 +120,12 @@ struct DiaryJudgeLiftTests {
             BodyMassReading(kilograms: 80, measuredAt: date.addingTimeInterval(-15 * 86_400), source: .measured)
         }
         let heavy = [set("w", day: 1, kg: 80, reps: 5)]
-        let staleResult = standing(.loadForRepetitions(DiaryMovements.bench, bodyMassRatio: 0.75, repetitions: 5),
+        let staleResult = standing(.loadForRepetitions(TestMovements.bench, bodyMassRatio: 0.75, repetitions: 5),
                                    heavy, bodyMass: stale)
         #expect(staleResult.completion == nil)
         #expect(staleResult.progress?.text == "Needs a recorded body mass")
 
-        let configured = standing(.loadForRepetitions(DiaryMovements.bench, bodyMassRatio: 0.75, repetitions: 5), heavy)
+        let configured = standing(.loadForRepetitions(TestMovements.bench, bodyMassRatio: 0.75, repetitions: 5), heavy)
         #expect(configured.completion != nil)
     }
 
@@ -141,14 +141,14 @@ struct DiaryJudgeLiftTests {
     @Test("An estimated max refuses a heavy single and accepts two repetitions")
     func estimatedMaxNeedsTwoRepetitions() {
         // 100 kg × 1 would be 1.25 × 80 kg; a single never counts.
-        let single = standing(.estimatedMax(DiaryMovements.bench, bodyMassRatio: 1.25), [
+        let single = standing(.estimatedMax(TestMovements.bench, bodyMassRatio: 1.25), [
             set("single", day: 1, kg: 100, reps: 1)
         ])
         #expect(single.completion == nil)
         #expect(single.progress?.text == "best 0 of 1.25 × body mass")
 
         // Epley: 95 × (1 + 2/30) = 101.33, which is 1.27 × 80.
-        let double = standing(.estimatedMax(DiaryMovements.bench, bodyMassRatio: 1.25), [
+        let double = standing(.estimatedMax(TestMovements.bench, bodyMassRatio: 1.25), [
             set("single", day: 1, kg: 100, reps: 1),
             set("double", day: 2, kg: 95, reps: 2)
         ])
@@ -160,7 +160,7 @@ struct DiaryJudgeLiftTests {
         // Epley: 60 × (1 + 30/30) = 120, which would be 1.5 × an 80 kg body
         // mass — but 30 repetitions is not a working-set estimate, so it
         // never counts, not even as progress.
-        let tooMany = standing(.estimatedMax(DiaryMovements.bench, bodyMassRatio: 1.5), [
+        let tooMany = standing(.estimatedMax(TestMovements.bench, bodyMassRatio: 1.5), [
             set("light", day: 1, kg: 60, reps: 30)
         ])
         #expect(tooMany.completion == nil)
@@ -168,7 +168,7 @@ struct DiaryJudgeLiftTests {
 
         // Epley: 75 × (1 + 12/30) = 105, which is 1.31 × 80 kg — twelve
         // repetitions is still within bound.
-        let atTheLimit = standing(.estimatedMax(DiaryMovements.bench, bodyMassRatio: 1.25), [
+        let atTheLimit = standing(.estimatedMax(TestMovements.bench, bodyMassRatio: 1.25), [
             set("twelve", day: 1, kg: 75, reps: 12)
         ])
         #expect(atTheLimit.completion?.evidenceRef == "twelve")
@@ -176,13 +176,13 @@ struct DiaryJudgeLiftTests {
 
     @Test("Estimated max shows the best ratio so far and ticks on the first qualifying lift, not a later better one")
     func estimatedMaxProgressAndFirstCompletion() {
-        let open = standing(.estimatedMax(DiaryMovements.bench, bodyMassRatio: 1.25), [
+        let open = standing(.estimatedMax(TestMovements.bench, bodyMassRatio: 1.25), [
             set("a", day: 1, kg: 60, reps: 5), set("b", day: 2, kg: 69, reps: 5)
         ])
         // 69 × (1 + 5/30) = 80.5 → 1.01 of 80 kg.
         #expect(open.progress?.text == "best 1.01 of 1.25 × body mass")
 
-        let done = standing(.estimatedMax(DiaryMovements.bench, bodyMassRatio: 1.0), [
+        let done = standing(.estimatedMax(TestMovements.bench, bodyMassRatio: 1.0), [
             set("first", day: 1, kg: 70, reps: 5), set("better", day: 2, kg: 90, reps: 5)
         ])
         #expect(done.completion?.evidenceRef == "first")
@@ -197,7 +197,7 @@ struct DiaryJudgeLiftTests {
             self.set(workout, day: day, title: "Deadlift (Barbell)", primary: "glutes", kg: kg, reps: 5)
         }
         let requirement = DiaryRequirement.estimatedTotal(
-            [DiaryMovements.squat, DiaryMovements.bench, DiaryMovements.deadlift], bodyMassRatio: 4.5)
+            [TestMovements.squat, TestMovements.bench, TestMovements.deadlift], bodyMassRatio: 4.5)
         // Estimates: bench 96 × 7/6 = 112 (1.4), squat 110 × 7/6 = 128.33 (1.6), deadlift 60 → 70 (0.875) then 120 → 140 (1.75).
         let result = standing(requirement, [
             set("bench", day: 1, kg: 96, reps: 5),
@@ -218,7 +218,7 @@ struct DiaryJudgeLiftTests {
             BodyMassReading(kilograms: 80, measuredAt: date.addingTimeInterval(-15 * 86_400), source: .measured)
         }
         let requirement = DiaryRequirement.estimatedTotal(
-            [DiaryMovements.squat, DiaryMovements.bench, DiaryMovements.deadlift], bodyMassRatio: 4.5)
+            [TestMovements.squat, TestMovements.bench, TestMovements.deadlift], bodyMassRatio: 4.5)
         let result = standing(requirement, [
             set("bench", day: 1, kg: 96, reps: 5),
             set("squat", day: 2, title: "Squat (Barbell)", primary: "quadriceps", kg: 110, reps: 5)
@@ -233,9 +233,9 @@ struct DiaryJudgeLiftTests {
         let hold = { (workout: String, seconds: Double) in
             self.set(workout, day: 1, title: "Handstand Hold", type: "duration", primary: "full_body", seconds: seconds)
         }
-        let open = standing(.holdSeconds(DiaryMovements.handstandHold, seconds: 30), [hold("a", 22)])
+        let open = standing(.holdSeconds(TestMovements.handstandHold, seconds: 30), [hold("a", 22)])
         #expect(open.progress?.text == "best 22 of 30 seconds")
-        let done = standing(.holdSeconds(DiaryMovements.handstandHold, seconds: 30), [hold("a", 22), hold("b", 31)])
+        let done = standing(.holdSeconds(TestMovements.handstandHold, seconds: 30), [hold("a", 22), hold("b", 31)])
         #expect(done.completion?.summary == "Handstand Hold, 31 seconds")
     }
 
@@ -246,11 +246,11 @@ struct DiaryJudgeLiftTests {
             set("b", day: 2, index: 0, kg: 100, reps: 10), set("b", day: 2, index: 1, kg: 100, reps: 10),
             set("b", day: 2, index: 2, kg: 100, reps: 15)
         ]
-        let done = standing(.volumeInSitting(DiaryMovements.barbellAny, kilograms: 3_500), sets)
+        let done = standing(.volumeInSitting(TestMovements.barbellAny, kilograms: 3_500), sets)
         #expect(done.completion?.evidenceRef == "b")
         #expect(done.completion?.summary == "3,500 kg in one sitting")
 
-        let open = standing(.volumeInSitting(DiaryMovements.barbellAny, kilograms: 5_000), sets)
+        let open = standing(.volumeInSitting(TestMovements.barbellAny, kilograms: 5_000), sets)
         #expect(open.progress?.text == "best 3,500 of 5,000 kg in one sitting")
     }
 
@@ -259,11 +259,11 @@ struct DiaryJudgeLiftTests {
         let pulls = (1...5).map { index in
             set("w\(index)", day: Double(index), title: "Pull Up", type: "reps_only", primary: "lats", reps: 250)
         }
-        let reps = standing(.lifetimeRepetitions(DiaryMovements.pullOrChinStrict, repetitions: 1_000), pulls)
+        let reps = standing(.lifetimeRepetitions(TestMovements.pullOrChinStrict, repetitions: 1_000), pulls)
         #expect(reps.completion?.evidenceRef == "w4")
         #expect(reps.completion?.summary == "1,000 repetitions in all")
 
-        let volume = standing(.lifetimeVolume(DiaryMovements.barbellAny, kilograms: 250_000),
+        let volume = standing(.lifetimeVolume(TestMovements.barbellAny, kilograms: 250_000),
                               [set("a", day: 1, kg: 100, reps: 10)])
         #expect(volume.progress?.text == "1,000 of 250,000 kg")
         #expect(volume.progress?.fraction == 0.004)
@@ -271,7 +271,7 @@ struct DiaryJudgeLiftTests {
         // F10: lifetimeVolume also completes, dated to the workout whose
         // running sum crosses the target — not the first workout, and not
         // the last.
-        let volumeCompletion = standing(.lifetimeVolume(DiaryMovements.barbellAny, kilograms: 1_000), [
+        let volumeCompletion = standing(.lifetimeVolume(TestMovements.barbellAny, kilograms: 1_000), [
             set("a", day: 1, kg: 100, reps: 5),
             set("b", day: 2, kg: 100, reps: 5),
             set("c", day: 3, kg: 100, reps: 5)
@@ -283,7 +283,7 @@ struct DiaryJudgeLiftTests {
 
     @Test("Added load reads the weighted variant's belt load against body mass")
     func addedLoad() {
-        let result = standing(.addedLoadForRepetitions(DiaryMovements.weightedPullOrChin, bodyMassRatio: 0.25, repetitions: 5), [
+        let result = standing(.addedLoadForRepetitions(TestMovements.weightedPullOrChin, bodyMassRatio: 0.25, repetitions: 5), [
             set("light", day: 1, title: "Pull Up (Weighted)", type: "bodyweight_weighted", primary: "lats", kg: 15, reps: 5),
             set("heavy", day: 2, title: "Pull Up (Weighted)", type: "bodyweight_weighted", primary: "lats", kg: 20, reps: 5)
         ])
@@ -294,7 +294,7 @@ struct DiaryJudgeLiftTests {
     func unsoundSetsAreIgnored() {
         // A NaN weight used to read as "no weight" (unloaded), so a garbage
         // set could tick `repetitionsInSet`.
-        let nanWeight = standing(.repetitionsInSet(DiaryMovements.pullUpStrict, repetitions: 10), [
+        let nanWeight = standing(.repetitionsInSet(TestMovements.pullUpStrict, repetitions: 10), [
             set("bad", day: 1, title: "Pull Up", type: "reps_only", primary: "lats", kg: .nan, reps: 12)
         ])
         #expect(nanWeight.completion == nil)
@@ -303,14 +303,14 @@ struct DiaryJudgeLiftTests {
         // A negative repetition count is nonsense, but `matches()` never
         // looks at the numeric fields, so `distinctLifts` would otherwise
         // still count the set as a logged lift.
-        let negativeReps = standing(.distinctLifts(DiaryMovements.barbellAny, count: 1), [
+        let negativeReps = standing(.distinctLifts(TestMovements.barbellAny, count: 1), [
             set("bad", day: 1, kg: 60, reps: -5)
         ])
         #expect(negativeReps.completion == nil)
         #expect(negativeReps.progress?.text == "0 of 1 lifts")
 
         // A 5,000 kg set is beyond any plausible barbell lift.
-        let absurdWeight = standing(.loadForRepetitions(DiaryMovements.bench, bodyMassRatio: 0.75, repetitions: 5), [
+        let absurdWeight = standing(.loadForRepetitions(TestMovements.bench, bodyMassRatio: 0.75, repetitions: 5), [
             set("bad", day: 1, kg: 5_000, reps: 5)
         ])
         #expect(absurdWeight.completion == nil)
@@ -320,11 +320,11 @@ struct DiaryJudgeLiftTests {
     @Test("A stored summary uses the singular unit word for a count of one, not a hardcoded plural")
     func singularUnitsInStoredSummaries() {
         // F7: "Dead Hang, 1 seconds" was stored permanently before this.
-        let hang = standing(.holdSeconds(DiaryMovements.deadHang, seconds: 1), [
+        let hang = standing(.holdSeconds(TestMovements.deadHang, seconds: 1), [
             set("a", day: 1, title: "Dead Hang", type: "duration", primary: "upper_back", seconds: 1)
         ])
         #expect(hang.completion?.summary == "Dead Hang, 1 second")
-        let twoSeconds = standing(.holdSeconds(DiaryMovements.deadHang, seconds: 1), [
+        let twoSeconds = standing(.holdSeconds(TestMovements.deadHang, seconds: 1), [
             set("a", day: 1, title: "Dead Hang", type: "duration", primary: "upper_back", seconds: 2)
         ])
         #expect(twoSeconds.completion?.summary == "Dead Hang, 2 seconds")

@@ -17,13 +17,13 @@ enum SlugShape {
 
 /// A diary's id and its name at once: a short slug that is also its
 /// identity, validated by shape rather than closed to a fixed case list, so
-/// `pl-content-pipeline` can later add diaries from a content file Ollie
-/// edits without a code change. The wire shape never changes: an id still
-/// travels as the same bare JSON string it always has.
+/// diaries come from a content file Ollie edits (`DiaryCatalogue.builtIn`)
+/// with no code change needed to add one. The wire shape never changes: an
+/// id still travels as the same bare JSON string it always has.
 ///
-/// `docs/product/2026-09-22-diaries.md`: the seven diaries below are
-/// grouped by kind of training rather than by region, as
-/// `ironroad-app-spec.md`, *Diaries*, asked.
+/// `docs/product/2026-09-22-diaries.md`: diaries are grouped by kind of
+/// training rather than by region, as `ironroad-app-spec.md`, *Diaries*,
+/// asked.
 public struct DiaryID: RawRepresentable, Codable, Hashable, Sendable, Comparable, ExpressibleByStringLiteral,
     CustomStringConvertible {
     public let rawValue: String
@@ -65,21 +65,6 @@ public struct DiaryID: RawRepresentable, Codable, Hashable, Sendable, Comparable
     private static func isValidShape(_ value: String) -> Bool {
         SlugShape.isValid(value, requireLeadingLetter: true, maximumLength: 40)
     }
-
-    // Temporary: the seven diaries exactly as the closed enum listed them,
-    // hard-coded until the content file (Task 4) replaces this list with
-    // data Ollie edits. Every existing call site spells these the same way
-    // it always has (`.barbell`, `DiaryID.allCases` → `.legacyAll`), because
-    // leading-dot member lookup resolves a static `let` the same way it
-    // resolves an enum case.
-    public static let barbell: DiaryID = "barbell"
-    public static let dumbbell: DiaryID = "dumbbell"
-    public static let calisthenics: DiaryID = "calisthenics"
-    public static let road: DiaryID = "road"
-    public static let hills: DiaryID = "hills"
-    public static let water: DiaryID = "water"
-    public static let mobility: DiaryID = "mobility"
-    public static let legacyAll: [DiaryID] = [barbell, dumbbell, calisthenics, road, hills, water, mobility]
 }
 
 /// Easy is a first step, Medium a keen amateur after months, Hard years of

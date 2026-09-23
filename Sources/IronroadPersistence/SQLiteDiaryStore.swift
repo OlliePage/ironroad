@@ -142,15 +142,15 @@ public struct SQLiteDiaryStore: DiaryStore {
             // below, which answers false — never true — for an empty task
             // list, so the caller would see `diary_tier_incomplete` for a
             // diary that does not exist rather than `diary_not_found`.
-            guard !LegacyDiaryCatalogue.tasks(in: diary, tier: tier).isEmpty else {
+            guard !DiaryCatalogue.builtIn.tasks(in: diary, tier: tier).isEmpty else {
                 throw DiaryStoreError.notFound
             }
             guard DiaryBook.tierIsComplete(diary, tier, completions: materialised.completedTaskIDs) else {
                 throw DiaryStoreError.tierIncomplete
             }
             // Read the reward back off the payload just materialised, rather
-            // than calling `DiaryRewards` a second time, so the claim receipt
-            // always shows the same item names the book itself displays.
+            // than reading the catalogue's rewards a second time, so the claim
+            // receipt always shows the same item names the book itself displays.
             guard let tierPayload = materialised.payload.diaries.first(where: { $0.id == diary })?
                 .tiers.first(where: { $0.tier == tier }) else {
                 throw DiaryStoreError.invalid("unknown_tier")
@@ -195,7 +195,7 @@ public struct SQLiteDiaryStore: DiaryStore {
         let massByDate = resolving
         let evidence = DiaryEvidence(sets: sets, healthOutings: healthOutings,
             bodyMass: { massByDate[$0] }, pauses: pauses, now: date)
-        let standings = DiaryJudge.evaluate(evidence, tasks: LegacyDiaryCatalogue.tasks, rules: rules)
+        let standings = DiaryJudge.evaluate(evidence, tasks: DiaryCatalogue.builtIn.tasks, rules: rules)
 
         let existing = Set(try String.fetchAll(db, sql: "SELECT task_id FROM diary_task_completion WHERE user_id = ?",
             arguments: [user.rawValue]))
@@ -206,7 +206,7 @@ public struct SQLiteDiaryStore: DiaryStore {
                 INSERT OR IGNORE INTO diary_task_completion
                     (user_id, task_id, catalogue_version, completed_at, evidence_ref, evidence_summary, recorded_at, seen_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
-                """, arguments: [user.rawValue, standing.taskID, LegacyDiaryCatalogue.version,
+                """, arguments: [user.rawValue, standing.taskID, DiaryBook.builtInCatalogueVersion,
                                   completion.occurredAt.timeIntervalSince1970, completion.evidenceRef,
                                   completion.summary, date.timeIntervalSince1970])
             // `existing` already excludes this task id, so `OR IGNORE` only
@@ -220,7 +220,7 @@ public struct SQLiteDiaryStore: DiaryStore {
         let claims = try readStoredClaims(in: db, for: user)
         let evidenceSince = try readEvidenceSince(in: db, for: user)
         let payload = DiaryBook.payload(standings: standings, completions: completions, claims: claims,
-            evidenceSince: evidenceSince, tasks: LegacyDiaryCatalogue.tasks)
+            evidenceSince: evidenceSince, tasks: DiaryCatalogue.builtIn.tasks)
         return MaterialisedDiaries(payload: payload, newlyCompleted: inserted,
             completedTaskIDs: Set(completions.map(\.taskID)))
     }

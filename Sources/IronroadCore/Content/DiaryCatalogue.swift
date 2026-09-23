@@ -26,10 +26,10 @@ public struct DiaryRewardLine: Sendable, Equatable {
     }
 }
 
-/// The runtime shape of a checked `ContentDocument`: the same kind of
-/// 125-task catalogue `LegacyDiaryCatalogue` hard-codes, built instead from
-/// rows Ollie edits. `init` refuses to build one from a document
-/// `ContentChecker` rejects, so a bad row never reaches the judge.
+/// The runtime shape of a checked `ContentDocument`: the diaries, tasks,
+/// movements and rewards every consumer reads, built from rows Ollie edits
+/// rather than a hard-coded Swift list. `init` refuses to build one from a
+/// document `ContentChecker` rejects, so a bad row never reaches the judge.
 public struct DiaryCatalogue: Sendable, Equatable {
     public let document: ContentDocument
     public let diaries: [DiaryDefinition]            // by position, then id

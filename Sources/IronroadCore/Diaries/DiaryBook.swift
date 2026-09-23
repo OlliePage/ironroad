@@ -6,6 +6,13 @@ import Foundation
 /// Hevy edit has since removed the set that earned it.
 public enum DiaryBook {
 
+    /// Until Task 5 makes the catalogue version a parameter, the built-in
+    /// list always reports this version — the server seeds itself with the
+    /// same number for the built-in list (Task 6), so a stored completion's
+    /// `catalogue_version` column and a fresh payload's `catalogueVersion`
+    /// agree from the first release.
+    public static let builtInCatalogueVersion = 0
+
     public struct StoredCompletion: Sendable, Equatable {
         public let taskID: String
         public let completedAt: Date
@@ -37,15 +44,15 @@ public enum DiaryBook {
         completions: [StoredCompletion],
         claims: [StoredClaim],
         evidenceSince: Date?,
-        tasks: [DiaryTask] = LegacyDiaryCatalogue.tasks
+        tasks: [DiaryTask] = DiaryCatalogue.builtIn.tasks
     ) -> DiariesPayload {
         let stored = Dictionary(completions.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
         let standing = Dictionary(standings.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
         let claimed = Dictionary(claims.map { (key($0.diary, $0.tier), $0) }, uniquingKeysWith: { first, _ in first })
 
-        let diaries = DiaryID.legacyAll.map { diary -> DiaryPayload in
+        let diaries = DiaryCatalogue.builtIn.diaries.map { definition -> DiaryPayload in
             let tiers = DiaryTier.allCases.compactMap { tier -> DiaryTierPayload? in
-                let tierTasks = tasks.filter { $0.diary == diary && $0.tier == tier }
+                let tierTasks = tasks.filter { $0.diary == definition.id && $0.tier == tier }
                 guard !tierTasks.isEmpty else { return nil }
                 let taskPayloads = tierTasks.map { task -> DiaryTaskPayload in
                     if let done = stored[task.id] {
@@ -59,24 +66,26 @@ public enum DiaryBook {
                                             completedAt: nil, evidence: nil, progress: progress)
                 }
                 let completed = taskPayloads.filter(\.isComplete).count
-                let claim = claimed[key(diary, tier)]
-                let items = DiaryRewards.items(diary: diary, tier: tier).map {
-                    DiaryRewardItemPayload(itemID: $0.rawValue, name: ItemCatalog.item($0)?.name ?? $0.rawValue)
+                let claim = claimed[key(definition.id, tier)]
+                // One payload item per reward line (every built-in line pays
+                // quantity 1; Task 5 adds a quantity to the payload itself).
+                let items = DiaryCatalogue.builtIn.rewards(diary: definition.id, tier: tier).map {
+                    DiaryRewardItemPayload(itemID: $0.itemID.rawValue, name: ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue)
                 }
                 let reward = DiaryRewardPayload(items: items, claimable: completed == taskPayloads.count && claim == nil,
                                                 claimedAt: claim?.claimedAt)
                 return DiaryTierPayload(tier: tier, name: DiaryCopy.tierName(tier), tasks: taskPayloads,
                                         completedCount: completed, taskCount: taskPayloads.count, reward: reward)
             }
-            return DiaryPayload(id: diary, name: DiaryCopy.name(diary), motto: DiaryCopy.motto(diary), tiers: tiers)
+            return DiaryPayload(id: definition.id, name: definition.name, motto: definition.motto, tiers: tiers)
         }
-        return DiariesPayload(catalogueVersion: LegacyDiaryCatalogue.version, evidenceSince: evidenceSince,
+        return DiariesPayload(catalogueVersion: builtInCatalogueVersion, evidenceSince: evidenceSince,
                               diaries: diaries, notices: notices(completions: completions, tasks: tasks))
     }
 
     /// True when every task of the tier has a stored completion.
     public static func tierIsComplete(_ diary: DiaryID, _ tier: DiaryTier, completions: Set<String>,
-                                      tasks: [DiaryTask] = LegacyDiaryCatalogue.tasks) -> Bool {
+                                      tasks: [DiaryTask] = DiaryCatalogue.builtIn.tasks) -> Bool {
         let tierTasks = tasks.filter { $0.diary == diary && $0.tier == tier }
         return !tierTasks.isEmpty && tierTasks.allSatisfy { completions.contains($0.id) }
     }
@@ -94,19 +103,26 @@ public enum DiaryBook {
         }
 
         var finishers = Set<String>()
-        for diary in DiaryID.legacyAll {
-            for tier in DiaryTier.allCases where tierIsComplete(diary, tier, completions: done, tasks: tasks) {
-                let tierCompletions = known.filter { byTask[$0.taskID]?.diary == diary && byTask[$0.taskID]?.tier == tier }
+        for definition in DiaryCatalogue.builtIn.diaries {
+            for tier in DiaryTier.allCases where tierIsComplete(definition.id, tier, completions: done, tasks: tasks) {
+                let tierCompletions = known.filter {
+                    byTask[$0.taskID]?.diary == definition.id && byTask[$0.taskID]?.tier == tier
+                }
                 if let last = tierCompletions.max(by: precedes) { finishers.insert(last.taskID) }
             }
         }
 
+        // A task whose diary the catalogue no longer defines is skipped,
+        // the same "bad data is skipped, never thrown" rule the judge
+        // itself follows — it should never happen for a built-in task, but
+        // a notice is not the place to find out otherwise.
         return known.filter { $0.seenAt == nil }.sorted(by: precedes).compactMap { completion in
-            guard let task = byTask[completion.taskID] else { return nil }
+            guard let task = byTask[completion.taskID], let definition = DiaryCatalogue.builtIn.definition(task.diary)
+            else { return nil }
             return DiaryNoticePayload(
                 taskID: task.id, diary: task.diary, tier: task.tier, completedAt: completion.completedAt,
-                message: DiaryCopy.taskNotice(task.diary, task.tier),
-                tierMessage: finishers.contains(task.id) ? DiaryCopy.tierNotice(task.diary, task.tier) : nil)
+                message: DiaryCopy.taskNotice(definition, task.tier),
+                tierMessage: finishers.contains(task.id) ? DiaryCopy.tierNotice(definition, task.tier) : nil)
         }
     }
 
