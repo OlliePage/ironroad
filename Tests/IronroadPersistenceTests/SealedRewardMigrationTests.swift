@@ -191,13 +191,16 @@ struct SealedRewardMigrationTests {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/IronroadPersistence/SealedRewardOutcomeMigration.swift")
-        let source = try String(contentsOf: url, encoding: .utf8).uppercased()
-        #expect(source.contains("CREATE TABLE GAME_EVENT_REWARD"))
+        let source = try String(contentsOf: url, encoding: .utf8)
+        // Only the SQL literals: the prose explains the hazard by name.
+        let literals = source.components(separatedBy: "\"\"\"").enumerated()
+            .filter { $0.offset % 2 == 1 }.map { $0.element.uppercased() }
+        #expect(literals.contains { $0.contains("CREATE TABLE GAME_EVENT_REWARD") })
         // `MigrationPortabilityTests` reads only Database.swift, so this file's
         // SQL is guarded here: constraints live in CREATE TABLE, never on an
         // added column, and nothing newer than production's SQLite 3.37.
         for construct in ["ADD COLUMN", "DROP COLUMN", "RENAME COLUMN", "RETURNING", ") STRICT", "GENERATED ALWAYS"] {
-            #expect(!source.contains(construct), "\(construct) in the v53 migration")
+            #expect(!literals.contains { $0.contains(construct) }, "\(construct) in the v53 migration")
         }
     }
 
