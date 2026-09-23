@@ -166,14 +166,15 @@ func writeEquipmentDrop(
           EquipmentCatalog.item(drop.itemID).slot == drop.slot
     else { throw SQLiteEquipmentStoreError.invalidDrop }
 
-    // `it-repeat-drops` (Task 1): the roll itself has no notion of ownership
-    // any more (`EquipmentDropTable.roll`), so the same item can legitimately
-    // win again. `equipment_drop` still keys on `(user_id, item_id)` -- one
-    // row per item per user -- until Task 2's migration gives every copy its
-    // own row. Until then, a second winning roll for an item already held is
-    // a no-op here rather than a thrown uniqueness violation: the audited
-    // roll happened and is logged by the caller, but only the first copy is
-    // ever stored, exactly as production already behaved before this task.
+    // TRANSITIONAL (`it-repeat-drops` Task 1, removed by Task 2's
+    // `v43-repeat-equipment-drops` migration): the roll itself has no notion
+    // of ownership any more (`EquipmentDropTable.roll`), so the same item can
+    // legitimately win again. But `equipment_drop` still keys on
+    // `(user_id, item_id)` -- one row per item per user -- until that
+    // migration widens the primary key to `(user_id, source_workout_id,
+    // item_id)`. Until then, a second copy of an already-held item cannot be
+    // stored at all, so its insert is skipped here: the win is validated but
+    // not persisted, and nothing logs it. Delete this guard once v43 lands.
     let alreadyOwned = try Bool.fetchOne(db, sql: """
         SELECT EXISTS(SELECT 1 FROM equipment_drop WHERE user_id = ? AND item_id = ?)
         """, arguments: [user.rawValue, drop.itemID.rawValue]) ?? false

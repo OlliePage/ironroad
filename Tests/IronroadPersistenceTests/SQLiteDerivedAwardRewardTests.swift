@@ -175,8 +175,8 @@ struct SQLiteDerivedAwardRewardTests {
         #expect(ironFrameQuantity == 2)
     }
 
-    @Test("An item already owned is never dropped twice, even on a second winning roll")
-    func ownedItemIsNotDroppedTwice() async throws {
+    @Test("TRANSITIONAL (removed by the v43 migration): a second winning roll for an already-owned item is silently not stored")
+    func ownedItemIsNotDroppedTwiceUntilV43Migration() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteDerivedAwardStore(database: database, dropRoll: { 0 })
         let first = request(awardID: "derived-11111111-1111-4111-8111-111111111111")
@@ -187,9 +187,13 @@ struct SQLiteDerivedAwardRewardTests {
         let second = request(awardID: "derived-22222222-2222-4222-8222-222222222222", occurredAt: secondOccurredAt)
         // `it-repeat-drops` (this task) lets the Barbell win again at the roll
         // itself (`EquipmentDropTable.roll` has no notion of ownership at
-        // all); the store's `writeEquipmentDrop` is the one that still keeps
-        // this a no-op, because `equipment_drop`'s `(user_id, item_id)`
-        // primary key cannot hold a second copy until Task 2's migration.
+        // all). But `equipment_drop`'s `(user_id, item_id)` primary key
+        // cannot hold a second copy until Task 2's `v43-repeat-equipment-drops`
+        // migration widens it, so `writeEquipmentDrop` skips the second
+        // insert rather than throwing -- the win is validated but not
+        // persisted, and this is not logged anywhere. This test pins that
+        // transitional behaviour; delete it (or replace it with the "second
+        // copy allowed" case) once v43 lands.
         let secondResult = try await store.record(second, source: source, receivedAt: secondOccurredAt, for: .owner)
         guard case .recorded = secondResult else { Issue.record("Expected .recorded, got \(secondResult)"); return }
 
