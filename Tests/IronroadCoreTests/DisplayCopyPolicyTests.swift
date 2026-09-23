@@ -260,12 +260,19 @@ struct DisplayCopyPolicyTests {
         .appendingPathComponent("fixtures", isDirectory: true)
         .appendingPathComponent("exercise-templates.json", isDirectory: false)
 
-    @Test("Every built-in Hevy exercise template title is either caught by the banned exercise vocabulary or named as not an exercise")
+    // The Linux CI image copies only Sources and Tests (Dockerfile), so the
+    // coverage test runs where the fixture exists and is skipped there, as
+    // `CommittedFixturesTests` is, rather than failing for want of a file.
+    static var fixtureExists: Bool {
+        FileManager.default.fileExists(atPath: fixtureURL.path)
+    }
+
+    @Test(
+        "Every built-in Hevy exercise template title is either caught by the banned exercise vocabulary or named as not an exercise",
+        .enabled(if: DisplayCopyPolicyTests.fixtureExists,
+                 "qa/fixtures/exercise-templates.json is not present in this checkout (the Linux CI image copies Sources and Tests only)")
+    )
     func curatedListCoversTheFixture() throws {
-        try #require(
-            FileManager.default.fileExists(atPath: Self.fixtureURL.path),
-            "qa/fixtures/exercise-templates.json is not present in this checkout"
-        )
         let data = try Data(contentsOf: Self.fixtureURL)
         let rows = try JSONDecoder().decode([FixtureRow].self, from: data)
         let builtIn = rows.filter { !$0.isCustom }
