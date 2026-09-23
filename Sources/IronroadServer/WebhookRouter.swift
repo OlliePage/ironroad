@@ -783,6 +783,7 @@ public enum WebhookRouter {
                 switch try await equipment.update(
                     slot: slot,
                     itemID: update.itemID,
+                    copyID: update.copyID,
                     at: now(),
                     for: currentUser.user(origin: .apiRequest)
                 ) {

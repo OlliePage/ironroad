@@ -28,7 +28,7 @@ struct HealthRewardVisibilityTests {
         }
         #expect(owned.0 == [.ironboundBarbell] && owned.1 == [.ironboundBarbell])
         let result = try await SQLiteEquipmentStore(database: database)
-            .update(slot: .weapon, itemID: .ironboundBarbell, at: occurredAt.addingTimeInterval(60), for: .owner)
+            .update(slot: .weapon, itemID: .ironboundBarbell, copyID: nil, at: occurredAt.addingTimeInterval(60), for: .owner)
         guard case .updated(let state) = result else { Issue.record("Expected .updated, got \(result)"); return }
         #expect(state.equippedItemIDs == [.ironboundBarbell])
     }

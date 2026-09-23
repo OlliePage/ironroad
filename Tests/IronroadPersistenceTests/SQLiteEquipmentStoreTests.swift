@@ -9,6 +9,8 @@ import Testing
 @Suite("SQLite equipment")
 struct SQLiteEquipmentStoreTests {
     private static let occurredAt = Date(timeIntervalSince1970: 1_788_270_000)
+    private static let later = Date(timeIntervalSince1970: 1_788_270_500)
+    private static let pendingWorkoutID = "equipment-workout-pending"
 
     @Test("A drop is atomic, hidden while XP is pending, then equippable")
     func terminalVisibilityAndEquip() async throws {
@@ -69,6 +71,7 @@ struct SQLiteEquipmentStoreTests {
         let update = try await equipmentStore.update(
             slot: .weapon,
             itemID: .ironboundBarbell,
+            copyID: nil,
             at: Date(timeIntervalSince1970: 1_788_270_300),
             for: .owner
         )
@@ -82,6 +85,7 @@ struct SQLiteEquipmentStoreTests {
         guard case .updated(let unequipped) = try await equipmentStore.update(
             slot: .weapon,
             itemID: nil,
+            copyID: nil,
             at: Date(timeIntervalSince1970: 1_788_270_400),
             for: .owner
         ) else {
@@ -89,6 +93,186 @@ struct SQLiteEquipmentStoreTests {
             return
         }
         #expect(unequipped.equippedItemIDs.isEmpty)
+    }
+
+    @Test("Equipping a named copy wears that copy, not another")
+    func equipNamedCopy() async throws {
+        let (store, first, second) = try await twoTerminalBarbells()
+        guard case .updated(let state) = try await store.update(
+            slot: .weapon, itemID: .ironboundBarbell,
+            copyID: second, at: Self.later, for: .owner
+        ) else { Issue.record("expected update"); return }
+        #expect(state.items.first { $0.isEquipped }?.copyID == second)
+        #expect(state.items.first { $0.copyID == first }?.isEquipped == false)
+    }
+
+    @Test("An item-only request equips the oldest held copy")
+    func legacyEquipsOldest() async throws {
+        let (store, first, _) = try await twoTerminalBarbells()
+        guard case .updated(let state) = try await store.update(
+            slot: .weapon, itemID: .ironboundBarbell,
+            copyID: nil, at: Self.later, for: .owner
+        ) else { Issue.record("expected update"); return }
+        #expect(state.items.first { $0.isEquipped }?.copyID == first)
+    }
+
+    @Test("Discarding the worn copy unequips it in the same transaction and keeps its record")
+    func discardWorn() async throws {
+        let (store, first, second) = try await twoTerminalBarbells()
+        _ = try await store.update(
+            slot: .weapon, itemID: .ironboundBarbell,
+            copyID: first, at: Self.later, for: .owner
+        )
+        guard case .discarded(let state) = try await store.discard(
+            copyID: first, at: Self.later, for: .owner
+        ) else { Issue.record("expected discard"); return }
+        #expect(state.items.map(\.copyID) == [second])
+        #expect(state.equippedItemIDs.isEmpty)
+    }
+
+    @Test("Discarding twice is harmless, and unknown or pending copies are not found")
+    func discardIdempotentAndBounded() async throws {
+        let (store, first, _) = try await twoTerminalBarbells()
+        guard case .discarded(let once) = try await store.discard(copyID: first, at: Self.later, for: .owner),
+              case .discarded(let twice) = try await store.discard(copyID: first, at: Self.later, for: .owner)
+        else { Issue.record("expected discards"); return }
+        #expect(once == twice)
+        #expect(try await store.discard(copyID: "ironbound_barbell@nope", at: Self.later, for: .owner) == .notFound)
+        #expect(try await store.discard(copyID: pendingBarbellCopyID(), at: Self.later, for: .owner) == .notFound)
+    }
+
+    @Test("A discarded copy cannot be equipped")
+    func discardedNotEquippable() async throws {
+        let (store, first, _) = try await twoTerminalBarbells()
+        _ = try await store.discard(copyID: first, at: Self.later, for: .owner)
+        #expect(try await store.update(
+            slot: .weapon, itemID: .ironboundBarbell, copyID: first,
+            at: Self.later, for: .owner
+        ) == .itemNotOwned)
+    }
+
+    @Test("Dropping the worn copy removes the XP boost on the next workout")
+    func discardWornRemovesXPBoost() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteEquipmentStore(database: database)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let copyID = try await ownTerminalBarbell(workoutID: "equipment-workout-boost", in: database)
+
+        guard case .updated = try await store.update(
+            slot: .weapon, itemID: .ironboundBarbell, copyID: copyID,
+            at: Self.later, for: .owner
+        ) else { Issue.record("expected update"); return }
+        #expect(try await scoreStore.equipmentState().equippedItemIDs == [.ironboundBarbell])
+
+        guard case .discarded = try await store.discard(copyID: copyID, at: Self.later, for: .owner) else {
+            Issue.record("expected discard"); return
+        }
+        #expect(try await scoreStore.equipmentState().equippedItemIDs.isEmpty)
+    }
+
+    /// Commits a Barbell drop tied to `workoutID` and finalizes its Energy XP
+    /// outcome so the copy becomes terminal (owned, app-visible). Mirrors the
+    /// setup in `terminalVisibilityAndEquip`. Returns the copy id.
+    @discardableResult
+    private func ownTerminalBarbell(
+        workoutID: String,
+        acquiredAt: Date? = nil,
+        in database: IronroadDatabase
+    ) async throws -> String {
+        let dropAt = acquiredAt ?? Self.occurredAt
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let workout = Self.workout(id: workoutID, occurredAt: dropAt)
+        let drop = WorkoutEquipmentDrop(
+            itemID: .ironboundBarbell,
+            slot: .weapon,
+            baseWorkoutXP: 100,
+            roll: 0.01,
+            chance: 0.02,
+            acquiredAt: dropAt
+        )
+        try await scoreStore.commit(
+            workoutID: workout.id,
+            xpBySkill: [.chest: 100],
+            kind: .earned,
+            occurredAt: dropAt,
+            rollingBests: [:],
+            workout: workout,
+            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
+            equipmentDrops: [drop]
+        )
+
+        let energyStore = SQLiteRecoveryEnergyXPStore(database: database)
+        let challenge = try #require(
+            try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.first
+        )
+        _ = try await energyStore.apply(RecoveryEnergyXPAttestationPayload(
+            formulaVersion: challenge.formulaVersion,
+            evidenceVersion: challenge.evidenceVersion,
+            workoutID: challenge.workoutID,
+            challenge: challenge.challenge,
+            preWorkoutBalance: 50,
+            energyRulesVersion: challenge.energyRulesVersion,
+            storeInstanceID: "equipment-tests",
+            ledgerRevision: 1,
+            workoutCursor: challenge.requiredDebitCursor,
+            computedAt: dropAt.addingTimeInterval(200),
+            evidenceStatus: .complete
+        ), for: .owner)
+
+        return "\(EquipmentItemID.ironboundBarbell.rawValue)@\(workoutID)"
+    }
+
+    /// Commits a Barbell drop tied to `Self.pendingWorkoutID` and leaves its
+    /// Energy XP outcome pending, so the copy exists but stays invisible
+    /// (`readEquipmentState` hides pending-workout copies).
+    private func ownPendingBarbell(in database: IronroadDatabase) async throws {
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let workout = Self.workout(id: Self.pendingWorkoutID, occurredAt: Self.occurredAt)
+        let drop = WorkoutEquipmentDrop(
+            itemID: .ironboundBarbell,
+            slot: .weapon,
+            baseWorkoutXP: 100,
+            roll: 0.01,
+            chance: 0.02,
+            acquiredAt: Self.occurredAt
+        )
+        try await scoreStore.commit(
+            workoutID: workout.id,
+            xpBySkill: [.chest: 100],
+            kind: .earned,
+            occurredAt: Self.occurredAt,
+            rollingBests: [:],
+            workout: workout,
+            recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
+            equipmentDrops: [drop]
+        )
+    }
+
+    /// Two terminal (owned, equippable) Barbell copies from two different
+    /// workouts, plus one pending copy (`pendingBarbellCopyID()`) that stays
+    /// hidden. Returns the store and the copy ids in acquisition order.
+    private func twoTerminalBarbells() async throws -> (SQLiteEquipmentStore, String, String) {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteEquipmentStore(database: database)
+        let first = try await ownTerminalBarbell(
+            workoutID: "equipment-workout-first",
+            acquiredAt: Self.occurredAt,
+            in: database
+        )
+        let second = try await ownTerminalBarbell(
+            workoutID: "equipment-workout-second",
+            acquiredAt: Self.occurredAt.addingTimeInterval(60),
+            in: database
+        )
+        try await ownPendingBarbell(in: database)
+        return (store, first, second)
+    }
+
+    /// A copy id whose source workout's Energy XP outcome is still pending,
+    /// so it must never be equippable, discardable, or visible. Deterministic
+    /// from `Self.pendingWorkoutID`, which `twoTerminalBarbells` seeds.
+    private func pendingBarbellCopyID() -> String {
+        "\(EquipmentItemID.ironboundBarbell.rawValue)@\(Self.pendingWorkoutID)"
     }
 
     @Test("A failed drop insert rolls back XP, trace, debit and award key")
@@ -177,9 +361,12 @@ struct SQLiteEquipmentStoreTests {
             .recentWorkouts(limit: 10, for: .owner).isEmpty)
     }
 
-    private static func workout() -> WorkoutDetailPayload {
+    private static func workout(
+        id: String = "equipment-workout",
+        occurredAt: Date = occurredAt
+    ) -> WorkoutDetailPayload {
         let debit = RecoveryEnergyWorkoutDebit(
-            workoutID: "equipment-workout",
+            workoutID: id,
             startedAt: occurredAt.addingTimeInterval(-3_600),
             occurredAt: occurredAt,
             title: "Chest Day",
@@ -187,7 +374,7 @@ struct SQLiteEquipmentStoreTests {
             formulaVersion: 1
         )
         return WorkoutDetailPayload(
-            id: "equipment-workout",
+            id: id,
             title: "Chest Day",
             startedAt: occurredAt.addingTimeInterval(-3_600),
             endedAt: occurredAt,

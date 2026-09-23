@@ -37,6 +37,7 @@ struct EquipmentRouteTests {
         func update(
             slot: EquipmentSlot,
             itemID: EquipmentItemID?,
+            copyID: String?,
             at date: Date,
             for user: UserID
         ) -> EquipmentSlotUpdateResult {
@@ -49,6 +50,10 @@ struct EquipmentRouteTests {
             }
             value = Self.payload(equipped: itemID != nil)
             return .updated(value)
+        }
+
+        func discard(copyID: String, at date: Date, for user: UserID) -> EquipmentDiscardResult {
+            .notFound
         }
 
         func recordedUpdates() -> [(EquipmentSlot, EquipmentItemID?)] { updates }
