@@ -7,24 +7,41 @@ import WidgetKit
 /// tiny frame. Bound the actual pixels before passing artwork to the widget.
 @MainActor
 enum WatchComplicationArtwork {
-    static let maximumPixelSize = 56 // Largest icon: 28 points on a 2x Watch.
+    nonisolated static let maximumPixelSize = 56 // Largest icon: 28 points on a 2x Watch.
     private static let images: [WatchComplicationMetric: CGImage] = Dictionary(
         uniqueKeysWithValues: WatchComplicationMetric.allCases.compactMap { metric in
-            guard let source = UIImage(named: metric.asset)?.cgImage,
-                  let context = CGContext(data: nil, width: maximumPixelSize, height: maximumPixelSize,
-                    bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-            let scale = min(CGFloat(maximumPixelSize) / CGFloat(source.width),
-                            CGFloat(maximumPixelSize) / CGFloat(source.height))
-            let width = CGFloat(source.width) * scale
-            let height = CGFloat(source.height) * scale
-            context.interpolationQuality = .none
-            context.draw(source, in: CGRect(x: (CGFloat(maximumPixelSize) - width) / 2,
-                y: (CGFloat(maximumPixelSize) - height) / 2, width: width, height: height))
-            return context.makeImage().map { (metric, $0) }
+            bounded(asset: metric.asset).map { (metric, $0) }
         })
 
-    private static let masks = images.compactMapValues { source -> CGImage? in
+    private static let masks = images.compactMapValues(mask)
+
+    static func image(for metric: WatchComplicationMetric, monochrome: Bool = false) -> CGImage? {
+        monochrome ? masks[metric] : images[metric]
+    }
+
+    /// Skill art is bounded on demand rather than held for all sixteen tiles:
+    /// timeline renders are rare and the extension's memory budget is small.
+    static func image(asset: String, monochrome: Bool = false) -> CGImage? {
+        guard let image = bounded(asset: asset) else { return nil }
+        return monochrome ? mask(image) : image
+    }
+
+    nonisolated private static func bounded(asset: String) -> CGImage? {
+        guard let source = UIImage(named: asset)?.cgImage,
+              let context = CGContext(data: nil, width: maximumPixelSize, height: maximumPixelSize,
+                bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let scale = min(CGFloat(maximumPixelSize) / CGFloat(source.width),
+                        CGFloat(maximumPixelSize) / CGFloat(source.height))
+        let width = CGFloat(source.width) * scale
+        let height = CGFloat(source.height) * scale
+        context.interpolationQuality = .none
+        context.draw(source, in: CGRect(x: (CGFloat(maximumPixelSize) - width) / 2,
+            y: (CGFloat(maximumPixelSize) - height) / 2, width: width, height: height))
+        return context.makeImage()
+    }
+
+    nonisolated private static func mask(_ source: CGImage) -> CGImage? {
         let count = maximumPixelSize * maximumPixelSize * 4
         var pixels = [UInt8](repeating: 0, count: count)
         return pixels.withUnsafeMutableBytes { bytes in
@@ -45,9 +62,57 @@ enum WatchComplicationArtwork {
             return context.makeImage()
         }
     }
+}
 
-    static func image(for metric: WatchComplicationMetric, monochrome: Bool = false) -> CGImage? {
-        monochrome ? masks[metric] : images[metric]
+enum WatchComplicationStyle {
+    static let gold = Color(red: 0.93, green: 0.72, blue: 0.34)
+    /// Circular tokens stop growing here so the value stays proportionate.
+    static let maximumTokenSide: CGFloat = 44
+}
+
+/// Bounded artwork, a luminance mask on tinted faces, or the symbol when the
+/// art is missing.
+struct WatchComplicationIcon: View {
+    let symbol: String
+    let artwork: @MainActor (_ monochrome: Bool) -> CGImage?
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    var body: some View {
+        let image = artwork(renderingMode != .fullColor).map {
+            Image(decorative: $0, scale: 2, orientation: .up)
+        } ?? Image(systemName: symbol)
+        image.resizable()
+            .renderingMode(renderingMode == .fullColor ? .original : .template)
+            .interpolation(.none).scaledToFit().foregroundStyle(WatchComplicationStyle.gold).widgetAccentable()
+    }
+}
+
+/// The square, size-capped design surface of a circular or corner slot.
+struct WatchComplicationSlot<Content: View>: View {
+    @ViewBuilder let content: (_ side: CGFloat) -> Content
+
+    var body: some View {
+        GeometryReader { geometry in
+            let side = min(geometry.size.width, geometry.size.height, WatchComplicationStyle.maximumTokenSide)
+            content(side)
+                .frame(width: side, height: side)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+/// A symbol over a large value: every circular token except the Kinetics coin.
+struct WatchComplicationIconValue<Icon: View>: View {
+    let side: CGFloat
+    let value: String
+    @ViewBuilder let icon: Icon
+
+    var body: some View {
+        VStack(spacing: -1) {
+            icon.frame(width: side * 0.53, height: side * 0.53)
+            Text(value).font(.system(size: side * 0.49, weight: .bold, design: .rounded))
+                .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(.white).widgetAccentable()
+        }
     }
 }
 
@@ -58,7 +123,7 @@ struct WatchComplicationView: View {
     let family: WidgetFamily
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.isLuminanceReduced) private var luminanceReduced
-    private let gold = Color(red: 0.93, green: 0.72, blue: 0.34)
+    private let gold = WatchComplicationStyle.gold
 
     private var value: String {
         reading.map { $0.value.formatted(.number.notation(.compactName)) } ?? "—"
@@ -113,20 +178,9 @@ struct WatchComplicationView: View {
     }
 
     private var circular: some View {
-        GeometryReader { geometry in
-            let side = min(geometry.size.width, geometry.size.height, 44)
-            Group {
-                if metric == .kinetics { coin }
-                else {
-                    VStack(spacing: -1) {
-                        icon.frame(width: side * 0.53, height: side * 0.53)
-                        Text(value).font(.system(size: side * 0.49, weight: .bold, design: .rounded))
-                            .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(.white).widgetAccentable()
-                    }
-                }
-            }
-            .frame(width: side, height: side)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        WatchComplicationSlot { side in
+            if metric == .kinetics { coin }
+            else { WatchComplicationIconValue(side: side, value: value) { icon } }
         }
     }
 
@@ -136,12 +190,9 @@ struct WatchComplicationView: View {
     }
 
     private var icon: some View {
-        let artwork = WatchComplicationArtwork.image(for: metric, monochrome: renderingMode != .fullColor).map {
-            Image(decorative: $0, scale: 2, orientation: .up)
-        } ?? Image(systemName: metric.symbol)
-        return artwork.resizable()
-            .renderingMode(renderingMode == .fullColor ? .original : .template)
-            .interpolation(.none).scaledToFit().foregroundStyle(gold).widgetAccentable()
+        WatchComplicationIcon(symbol: metric.symbol) { [metric] in
+            WatchComplicationArtwork.image(for: metric, monochrome: $0)
+        }
     }
 }
 
