@@ -18,7 +18,8 @@ struct PhoneBagItemMenuTests {
         let rows = PhoneBagItemMenu.lampRows(lampName: "Greater Lamp")
         #expect(rows.map(\.action) == [.rub, .examine, .cancel])
         #expect(rows.map(\.accessibilityLabel) == ["Rub Greater Lamp", "Examine Greater Lamp", "Cancel"])
-        #expect(rows.allSatisfy(\.isEnabled))
+        let allEnabled = rows.allSatisfy { $0.isEnabled }
+        #expect(allEnabled)
     }
 
     @Test("The popup is as tall as the rows it shows, so the equipment menu keeps its size")
