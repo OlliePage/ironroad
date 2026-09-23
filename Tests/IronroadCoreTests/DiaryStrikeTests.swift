@@ -300,4 +300,103 @@ struct DiaryStrikeTests {
         let groupStanding = DiaryJudge.evaluate(dupEvidence, tasks: [totalTask])[0]
         #expect(groupStanding.completion?.linkedRefs == ["dup-a", "dup-b"])
     }
+
+    // MARK: - Fix round 2: notices remember the whole activity; streaks date to the crossing session
+
+    @Test("A notice announced on one duplicate copy is not re-announced when that copy is deleted and its twin ticks alone")
+    func noticeSurvivesADuplicateCopyBeingDeleted() throws {
+        let task = DiaryTask("test.notice-dup", "road", .easy, "A test task.", .logOuting([.running]))
+        let watch = outing("watch", .running, startHours: 0, minutes: 30, metres: 5_000)
+        let phone = outing("phone", .running, startHours: 0, minutes: 30, metres: 5_050)
+        let firstEvidence = DiaryEvidence(sets: [], healthOutings: [watch, phone], now: at(hours: 24 * 400))
+
+        let firstTick = DiaryJudge.evaluate(firstEvidence, tasks: [task])[0]
+        let firstCompletion = try #require(firstTick.completion)
+        #expect(firstCompletion.evidenceRef == "phone")   // sorts before "watch" on an equal end time
+
+        let announceAt = at(hours: 1)
+        let announced = DiaryBook.noticeUpdates(standings: [firstTick], states: [], at: announceAt)
+        #expect(announced.count == 1)
+
+        // "phone" is deleted; "watch" ticks alone, its own `linkedRefs`
+        // today naming only itself.
+        let afterDeletion = DiaryEvidence(sets: [], healthOutings: [watch], now: at(hours: 24 * 400))
+        let secondTick = DiaryJudge.evaluate(afterDeletion, tasks: [task])[0]
+        #expect(secondTick.completion?.evidenceRef == "watch")
+        #expect(secondTick.completion?.linkedRefs == ["watch"])
+
+        // No fresh announcement: whatever comes back is a re-point, its own
+        // `noticedAt` still the original announcement time, never the call's.
+        let afterDeletionUpdates = DiaryBook.noticeUpdates(standings: [secondTick], states: announced, at: at(hours: 2))
+        #expect(afterDeletionUpdates.allSatisfy { $0.noticedAt == announceAt })
+    }
+
+    @Test("A notice announced on a group tick is not re-announced when the group's last-ending member — its evidenceRef — is deleted")
+    func noticeSurvivesAGroupsLastEndingMemberBeingDeleted() throws {
+        let task = DiaryTask("test.notice-group", "road", .medium, "A test task.", .totalDistance([.running], metres: 3_000))
+        let hevy = hevyRunningSet("w1", startHours: 0, minutes: 20, metres: 3_000)
+        let health = outing("h1", .running, startHours: 0, minutes: 30, metres: 3_500)   // ends later: the group's id
+        let firstEvidence = DiaryEvidence(sets: [hevy], healthOutings: [health], now: at(hours: 24 * 400))
+
+        let firstTick = DiaryJudge.evaluate(firstEvidence, tasks: [task])[0]
+        let firstCompletion = try #require(firstTick.completion)
+        #expect(firstCompletion.evidenceRef == "h1")
+
+        let announceAt = at(hours: 1)
+        let announced = DiaryBook.noticeUpdates(standings: [firstTick], states: [], at: announceAt)
+        #expect(announced.count == 1)
+
+        // "h1" is deleted; the Hevy side alone still reaches 3,000 m, as its
+        // own new one-member group.
+        let afterDeletion = DiaryEvidence(sets: [hevy], healthOutings: [], now: at(hours: 24 * 400))
+        let secondTick = DiaryJudge.evaluate(afterDeletion, tasks: [task])[0]
+        #expect(secondTick.completion?.evidenceRef == "hevy:w1:running")
+
+        let afterDeletionUpdates = DiaryBook.noticeUpdates(standings: [secondTick], states: announced, at: at(hours: 2))
+        #expect(afterDeletionUpdates.allSatisfy { $0.noticedAt == announceAt })
+    }
+
+    @Test("A streak dates to the session that crosses the week's minimum, not the last of the week; a later session in the same week does not move it")
+    func weeksInARowDatesToTheCrossingSessionNotTheLastOfTheWeek() {
+        let task = DiaryTask("test.streak-date", "mobility", .hard, "A test task.",
+                             .weeksInARow(DiaryOutingKind.mobility, weeks: 3, minimumSecondsPerWeek: 600))
+        let week = 7 * 24.0
+        let week3Crossing = outing("w3-cross", .yoga, startHours: 2 * week, minutes: 12)   // 720s ≥ 600s: crosses alone
+        let baseOutings = [
+            outing("w1", .yoga, startHours: 0, minutes: 15),
+            outing("w2", .stretching, startHours: week, minutes: 10),
+            week3Crossing
+        ]
+        let baseEvidence = DiaryEvidence(sets: [], healthOutings: baseOutings, now: at(hours: 24 * 400))
+        let baseTicked = DiaryJudge.evaluate(baseEvidence, tasks: [task])[0]
+        #expect(baseTicked.completion?.evidenceRef == "w3-cross")
+        let baseOccurredAt = baseTicked.completion?.occurredAt
+
+        // A later session in the SAME completing week, well after the one
+        // that already crossed the minimum on its own.
+        let week3Later = outing("w3-later", .pilates, startHours: 2 * week + 24, minutes: 20)
+        let laterEvidence = DiaryEvidence(sets: [], healthOutings: baseOutings + [week3Later], now: at(hours: 24 * 400))
+        let laterTicked = DiaryJudge.evaluate(laterEvidence, tasks: [task])[0]
+        #expect(laterTicked.completion?.evidenceRef == "w3-cross")
+        #expect(laterTicked.completion?.occurredAt == baseOccurredAt)
+    }
+
+    @Test("A streak's completing week dates to whichever session's cumulative duration first reaches the minimum, even when that is neither the first nor the last session of the week")
+    func weeksInARowDatesToTheCumulativeCrossingSession() {
+        let task = DiaryTask("test.streak-cumulative", "mobility", .hard, "A test task.",
+                             .weeksInARow(DiaryOutingKind.mobility, weeks: 2, minimumSecondsPerWeek: 600))
+        let week = 7 * 24.0
+        // The completing week (the second) holds three separate sessions:
+        // s1 (300s) alone is short of 600s; s1 + s2 (420s) reaches 720s — s2
+        // is the crossing session; s3 (180s) arrives even later and must
+        // not move the tick.
+        let s1 = outing("s1", .yoga, startHours: week, minutes: 5)
+        let s2 = outing("s2", .stretching, startHours: week + 3, minutes: 7)
+        let s3 = outing("s3", .pilates, startHours: week + 6, minutes: 3)
+        let outings = [outing("w1", .yoga, startHours: 0, minutes: 15), s1, s2, s3]
+        let evidence = DiaryEvidence(sets: [], healthOutings: outings, now: at(hours: 24 * 400))
+
+        let ticked = DiaryJudge.evaluate(evidence, tasks: [task])[0]
+        #expect(ticked.completion?.evidenceRef == "s2")
+    }
 }

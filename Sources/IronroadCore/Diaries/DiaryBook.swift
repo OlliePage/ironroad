@@ -32,18 +32,25 @@ public enum DiaryBook {
     }
 
     /// The evidence a task's notice last announced, and whether the phone
-    /// has seen it. Kept even while the task is unticked, so evidence that
-    /// re-syncs to the same result (a Hevy resync, a strike restored)
-    /// announces nothing twice.
+    /// has seen it. `linkedRefs` remembers the activity's whole known
+    /// duplicate cluster as of the last announcement or re-point — not just
+    /// today's `DiaryCompletion.linkedRefs` — so a copy the state has once
+    /// seen can later be deleted from evidence entirely and the notice still
+    /// recognises whichever copy remains as the same activity (fix round 2,
+    /// it-diaries, 2026-09-23). Kept even while the task is unticked, so
+    /// evidence that re-syncs to the same result (a Hevy resync, a strike
+    /// restored) announces nothing twice.
     public struct NoticeState: Sendable, Equatable {
         public let taskID: String
         public let evidenceRef: String
+        public let linkedRefs: Set<String>
         public let noticedAt: Date
         public let seenAt: Date?
 
-        public init(taskID: String, evidenceRef: String, noticedAt: Date, seenAt: Date?) {
+        public init(taskID: String, evidenceRef: String, linkedRefs: Set<String>, noticedAt: Date, seenAt: Date?) {
             self.taskID = taskID
             self.evidenceRef = evidenceRef
+            self.linkedRefs = linkedRefs
             self.noticedAt = noticedAt
             self.seenAt = seenAt
         }
@@ -71,34 +78,40 @@ public enum DiaryBook {
     }
 
     /// The `NoticeState` rows to upsert after a fresh judge pass. A ticked
-    /// task with no state, or whose state's `evidenceRef` is outside the
-    /// tick's `linkedRefs` (a genuinely different activity), is announced: a
-    /// new state carrying the tick's `evidenceRef`, `noticedAt` set to
-    /// `date` and `seenAt` nil — an entry whose `noticedAt` equals `date` is
-    /// always a new announcement (Task 6 counts only these as newly
-    /// completed). A ticked task whose state's `evidenceRef` is inside
-    /// `linkedRefs` but no longer equal to it — the same activity, now
-    /// ticking on a different copy of it — is returned *re-pointed*: the
-    /// tick's `evidenceRef` with the state's own `noticedAt` and `seenAt`
-    /// carried over unchanged, so a duplicate arriving, being promoted, or
-    /// replacing the copy that ticked first never raises a second notice or
-    /// re-opens one already seen; an entry whose `noticedAt` is earlier than
-    /// `date` is always a re-point, never a new completion. An unticked task
-    /// is left exactly as it was — unticking, whether from a strike or a
-    /// raised target, is never itself a reason to touch its notice state.
+    /// task with no state, or whose state's `linkedRefs` shares nothing with
+    /// the tick's `linkedRefs` (a genuinely different activity), is
+    /// announced: a new state carrying the tick's `evidenceRef` and
+    /// `linkedRefs`, `noticedAt` set to `date` and `seenAt` nil — an entry
+    /// whose `noticedAt` equals `date` is always a new announcement (Task 6
+    /// counts only these as newly completed). When the two sets overlap —
+    /// the same activity, however its evidence has moved — the state is
+    /// returned *re-pointed* whenever the tick's `evidenceRef` differs from
+    /// the state's, or the tick's `linkedRefs` names an id the state does
+    /// not yet hold: the tick's `evidenceRef`, `linkedRefs` widened to the
+    /// *union* of the two (so a copy the state has once seen is remembered
+    /// even after it is later deleted from evidence and drops out of the
+    /// live `linkedRefs` — this is what lets a re-point survive the
+    /// originally-announced copy going away, which `DiaryCompletion
+    /// .linkedRefs` alone cannot: it only ever reflects today's evidence),
+    /// `noticedAt` and `seenAt` carried over unchanged — an entry whose
+    /// `noticedAt` is earlier than `date` is always a re-point, never a new
+    /// completion. Otherwise — evidence unchanged and nothing new to
+    /// remember — nothing. An unticked task is left exactly as it was: its
+    /// state keeps its set, so a returning copy of the same activity is
+    /// still recognised — unticking, whether from a strike or a raised
+    /// target, is never itself a reason to touch its notice state.
     public static func noticeUpdates(standings: [DiaryStanding], states: [NoticeState], at date: Date) -> [NoticeState] {
         let stateByTask = Dictionary(states.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
         return standings.compactMap { standing -> NoticeState? in
             guard let completion = standing.completion else { return nil }
-            guard let existing = stateByTask[standing.taskID] else {
-                return NoticeState(taskID: standing.taskID, evidenceRef: completion.evidenceRef, noticedAt: date, seenAt: nil)
-            }
-            if existing.evidenceRef == completion.evidenceRef { return nil }
-            if completion.linkedRefs.contains(existing.evidenceRef) {
+            guard let existing = stateByTask[standing.taskID], !existing.linkedRefs.isDisjoint(with: completion.linkedRefs) else {
                 return NoticeState(taskID: standing.taskID, evidenceRef: completion.evidenceRef,
-                                   noticedAt: existing.noticedAt, seenAt: existing.seenAt)
+                                   linkedRefs: completion.linkedRefs, noticedAt: date, seenAt: nil)
             }
-            return NoticeState(taskID: standing.taskID, evidenceRef: completion.evidenceRef, noticedAt: date, seenAt: nil)
+            let union = existing.linkedRefs.union(completion.linkedRefs)
+            guard existing.evidenceRef != completion.evidenceRef || union != existing.linkedRefs else { return nil }
+            return NoticeState(taskID: standing.taskID, evidenceRef: completion.evidenceRef,
+                               linkedRefs: union, noticedAt: existing.noticedAt, seenAt: existing.seenAt)
         }
     }
 
@@ -182,13 +195,13 @@ public enum DiaryBook {
         return latest
     }
 
-    /// A notice is pending for a task that is ticked now, whose remembered
-    /// state's evidence ref is inside the tick's `linkedRefs` and whose
-    /// `seenAt` is nil — the wider `linkedRefs` check, not strict equality,
-    /// so a state that has not yet been re-pointed to a new duplicate copy
-    /// (`noticeUpdates` runs first in the normal flow, but this stays
-    /// correct even a beat behind it) still reads as the same pending
-    /// notice rather than a phantom new one. Pending notices are ordered by
+    /// A notice is pending for a task that is ticked now and whose
+    /// remembered state's `linkedRefs` overlaps the tick's `linkedRefs` —
+    /// the same activity by either's account, so a state that has not yet
+    /// been re-pointed to a new duplicate copy (`noticeUpdates` runs first
+    /// in the normal flow, but this stays correct even a beat behind it)
+    /// still reads as the same pending notice rather than a phantom new one
+    /// — and whose `seenAt` is nil. Pending notices are ordered by
     /// completion date, then catalogue order;
     /// the tier message rides on the notice of the tier's latest completion
     /// while the tier is complete (by the same live standings, not by which
@@ -219,7 +232,7 @@ public enum DiaryBook {
 
         let pending = ticked.filter { entry in
             guard let state = stateByTask[entry.taskID] else { return false }
-            return entry.completion.linkedRefs.contains(state.evidenceRef) && state.seenAt == nil
+            return !state.linkedRefs.isDisjoint(with: entry.completion.linkedRefs) && state.seenAt == nil
         }
         return pending.sorted(by: precedes).compactMap { entry in
             guard let task = byTask[entry.taskID], let definition = catalogue.definition(task.diary) else { return nil }

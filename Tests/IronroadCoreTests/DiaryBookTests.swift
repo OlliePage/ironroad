@@ -143,7 +143,8 @@ struct DiaryBookTests {
     func noticeUpdatesForNewEvidence() {
         let standing = ticked("a.easy.t0", at: Self.now, ref: "ref-1")
         let first = DiaryBook.noticeUpdates(standings: [standing], states: [], at: Self.now)
-        #expect(first == [DiaryBook.NoticeState(taskID: "a.easy.t0", evidenceRef: "ref-1", noticedAt: Self.now, seenAt: nil)])
+        #expect(first == [DiaryBook.NoticeState(taskID: "a.easy.t0", evidenceRef: "ref-1", linkedRefs: ["ref-1"],
+                                                noticedAt: Self.now, seenAt: nil)])
 
         let again = DiaryBook.noticeUpdates(standings: [standing], states: first, at: Self.now.addingTimeInterval(60))
         #expect(again.isEmpty)
@@ -161,17 +162,19 @@ struct DiaryBookTests {
         let retickAt = Self.now.addingTimeInterval(120)
         let afterRetick = DiaryBook.noticeUpdates(
             standings: [ticked(taskID, at: retickAt, ref: "ref-2")], states: firstStates, at: retickAt)
-        #expect(afterRetick == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "ref-2", noticedAt: retickAt, seenAt: nil)])
+        #expect(afterRetick == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "ref-2", linkedRefs: ["ref-2"],
+                                                       noticedAt: retickAt, seenAt: nil)])
     }
 
-    @Test("Evidence identity is the activity: a duplicate copy taking over re-points without a new notice, a copy going away afterwards announces nothing, and a genuinely new activity still announces")
-    func noticeUpdatesFollowsTheActivityNotTheRecording() {
+    @Test("NoticeState remembers the whole duplicate cluster: a duplicate taking over re-points without a new notice, the originally-announced copy later going away still announces nothing, and a genuinely new activity still announces")
+    func noticeStateRemembersTheWholeClusterAcrossACopyGoingAway() {
         let taskID = "a.easy.t0"
 
         // Copy A ticks first; A and B are the same run's two recordings.
         let announced = DiaryBook.noticeUpdates(
             standings: [ticked(taskID, at: Self.now, ref: "A", linkedRefs: ["A", "B"])], states: [], at: Self.now)
-        #expect(announced == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "A", noticedAt: Self.now, seenAt: nil)])
+        #expect(announced == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "A", linkedRefs: ["A", "B"],
+                                                     noticedAt: Self.now, seenAt: nil)])
 
         // B becomes the winning copy of the very same activity: re-pointed,
         // not a new notice — `noticedAt`/`seenAt` carry over from `announced`.
@@ -179,11 +182,14 @@ struct DiaryBookTests {
         let repointed = DiaryBook.noticeUpdates(
             standings: [ticked(taskID, at: repointedAt, ref: "B", linkedRefs: ["A", "B"])],
             states: announced, at: repointedAt)
-        #expect(repointed == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "B", noticedAt: Self.now, seenAt: nil)])
+        #expect(repointed == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "B", linkedRefs: ["A", "B"],
+                                                     noticedAt: Self.now, seenAt: nil)])
         #expect(repointed.first?.noticedAt != repointedAt)   // a re-point, not a fresh announcement
 
-        // A is deleted; only B is left (its cluster is now just itself).
-        // The state already points at B, so nothing changes — no notice.
+        // A — the copy originally announced — is deleted; only B is left,
+        // whose own `linkedRefs` today is just `["B"]`. The state's own
+        // remembered cluster still includes "A", so it still overlaps B's,
+        // and the state already points at B: no notice.
         let afterADeleted = DiaryBook.noticeUpdates(
             standings: [ticked(taskID, at: repointedAt, ref: "B", linkedRefs: ["B"])],
             states: repointed, at: Self.now.addingTimeInterval(120))
@@ -195,7 +201,8 @@ struct DiaryBookTests {
         let newActivity = DiaryBook.noticeUpdates(
             standings: [ticked(taskID, at: newActivityAt, ref: "C", linkedRefs: ["C"])],
             states: repointed, at: newActivityAt)
-        #expect(newActivity == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "C", noticedAt: newActivityAt, seenAt: nil)])
+        #expect(newActivity == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "C", linkedRefs: ["C"],
+                                                       noticedAt: newActivityAt, seenAt: nil)])
     }
 
     // MARK: - payload: notices
@@ -204,7 +211,7 @@ struct DiaryBookTests {
     func acknowledgedNoticeIsHidden() throws {
         let catalogue = try Self.catalogue()
         let taskID = catalogue.tasks[0].id
-        let state = DiaryBook.NoticeState(taskID: taskID, evidenceRef: "r1", noticedAt: Self.now, seenAt: Self.now)
+        let state = DiaryBook.NoticeState(taskID: taskID, evidenceRef: "r1", linkedRefs: ["r1"], noticedAt: Self.now, seenAt: Self.now)
         let payload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0, standings: [ticked(taskID, at: Self.now, ref: "r1")],
                                         strikes: [], noticeStates: [state], claims: [], evidenceSince: nil)
         #expect(payload.notices.isEmpty)
@@ -218,8 +225,8 @@ struct DiaryBookTests {
         let early = Self.now.addingTimeInterval(-3_600)
         let standings = [ticked(earlyID, at: early, ref: "r1"), ticked(lateID, at: Self.now, ref: "r2")]
         let states = [
-            DiaryBook.NoticeState(taskID: earlyID, evidenceRef: "r1", noticedAt: early, seenAt: nil),
-            DiaryBook.NoticeState(taskID: lateID, evidenceRef: "r2", noticedAt: Self.now, seenAt: nil)
+            DiaryBook.NoticeState(taskID: earlyID, evidenceRef: "r1", linkedRefs: ["r1"], noticedAt: early, seenAt: nil),
+            DiaryBook.NoticeState(taskID: lateID, evidenceRef: "r2", linkedRefs: ["r2"], noticedAt: Self.now, seenAt: nil)
         ]
         let payload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0, standings: standings, strikes: [],
                                         noticeStates: states, claims: [], evidenceSince: nil)
@@ -237,8 +244,8 @@ struct DiaryBookTests {
         // before t1) can break the tie.
         let standings = [ticked(secondID, at: Self.now, ref: "r2"), ticked(firstID, at: Self.now, ref: "r1")]
         let states = [
-            DiaryBook.NoticeState(taskID: firstID, evidenceRef: "r1", noticedAt: Self.now, seenAt: nil),
-            DiaryBook.NoticeState(taskID: secondID, evidenceRef: "r2", noticedAt: Self.now, seenAt: nil)
+            DiaryBook.NoticeState(taskID: firstID, evidenceRef: "r1", linkedRefs: ["r1"], noticedAt: Self.now, seenAt: nil),
+            DiaryBook.NoticeState(taskID: secondID, evidenceRef: "r2", linkedRefs: ["r2"], noticedAt: Self.now, seenAt: nil)
         ]
         let payload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0, standings: standings, strikes: [],
                                         noticeStates: states, claims: [], evidenceSince: nil)
@@ -299,7 +306,7 @@ struct DiaryBookTests {
         let catalogue = try Self.catalogue()
         let knownTaskID = catalogue.tasks[0].id
         let strike = DiaryBook.Strike(taskID: "ghost.easy.z", evidenceRef: "r", evidenceSummary: "s", struckAt: Self.now)
-        let state = DiaryBook.NoticeState(taskID: "ghost.easy.z", evidenceRef: "r", noticedAt: Self.now, seenAt: nil)
+        let state = DiaryBook.NoticeState(taskID: "ghost.easy.z", evidenceRef: "r", linkedRefs: ["r"], noticedAt: Self.now, seenAt: nil)
         // Two distinct orphan claim shapes: a diary the catalogue does not
         // define at all, and a diary it does define whose named tier simply
         // has no tasks (`a`'s only tier is easy).

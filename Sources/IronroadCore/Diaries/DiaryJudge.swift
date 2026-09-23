@@ -12,9 +12,17 @@ public struct DiaryCompletion: Sendable, Equatable {
     /// just `[evidenceRef]` (its own workout id); a raw outing's or a
     /// group's includes every copy `DiaryOutings.groups` folded together —
     /// evidence identity is the activity, not the recording (fix round 1,
-    /// it-diaries, 2026-09-23), so a strike naming any one of them holds even
-    /// after arrival order, a deletion, or a later sync changes which copy
-    /// `evidenceRef` itself points at.
+    /// it-diaries, 2026-09-23). A strike naming any one of them holds once a
+    /// duplicate copy arrives or is promoted to survivor, because
+    /// `Context.strikingOut(_:)` re-expands the struck ref against today's
+    /// groups on every judge pass. It survives the *named* copy itself later
+    /// being deleted only because the store (Task 6) writes a strike row for
+    /// every id in `linkedRefs` at strike time — this type alone cannot
+    /// remember a duplicate once its own evidence is gone: a ref no current
+    /// group folds expands to itself only (`Context.cluster(of:)`). A
+    /// notice's own memory of the cluster, `DiaryBook.NoticeState
+    /// .linkedRefs`, is what survives that deletion independently (fix round
+    /// 2, it-diaries, 2026-09-23).
     public let linkedRefs: Set<String>
 
     public init(occurredAt: Date, evidenceRef: String, summary: String, linkedRefs: Set<String>) {
@@ -581,14 +589,13 @@ private struct Context {
         var calendar = Calendar(identifier: .iso8601)
         calendar.timeZone = TimeZone(identifier: rules.weekTimeZoneIdentifier) ?? TimeZone(secondsFromGMT: 0)!
         var totals: [Date: Double] = [:]
-        var lastGroup: [Date: DiaryOutingGroup] = [:]
+        var groupsByWeek: [Date: [DiaryOutingGroup]] = [:]
         for group in groups {
             let duration = group.durationSeconds(for: kinds)
             guard duration > 0, let week = calendar.dateInterval(of: .weekOfYear, for: group.endedAt)?.start
             else { continue }
             totals[week, default: 0] += duration
-            if let current = lastGroup[week], current.endedAt >= group.endedAt { continue }
-            lastGroup[week] = group
+            groupsByWeek[week, default: []].append(group)
         }
         guard let first = totals.keys.min(), let last = totals.keys.max() else {
             return (nil, DiaryProgress(fraction: 0, text: "best 0 of \(target) weeks in a row"))
@@ -604,8 +611,9 @@ private struct Context {
                 if (totals[week] ?? 0) >= minimumSeconds {
                     streak += 1
                     best = max(best, streak)
-                    if streak >= target, let group = lastGroup[week] {
-                        return (completion(group, "\(target) weeks in a row"), nil)
+                    if streak >= target,
+                       let crossing = crossingGroup(groupsByWeek[week] ?? [], kinds: kinds, minimumSeconds: minimumSeconds) {
+                        return (completion(crossing, "\(target) weeks in a row"), nil)
                     }
                 } else {
                     streak = 0
@@ -615,5 +623,24 @@ private struct Context {
         }
         return (nil, DiaryProgress(fraction: Double(best) / Double(max(1, target)),
                                    text: "best \(best) of \(target) weeks in a row"))
+    }
+
+    /// The group, among one week's groups taken in end-time order (ties by
+    /// group id), whose running duration first reaches `minimumSeconds` —
+    /// the session that actually crossed the week's own minimum, not merely
+    /// the week's last session, which live judging could otherwise move
+    /// every time a further session lands in an already-complete week (fix
+    /// round 2, it-diaries, 2026-09-23). Which week completes the streak,
+    /// pauses, `best`/progress and the summary wording are all unchanged by
+    /// this — only which group of an already-qualifying week `completion`
+    /// dates the tick to.
+    private func crossingGroup(_ weekGroups: [DiaryOutingGroup], kinds: Set<DiaryOutingKind>, minimumSeconds: Double)
+        -> DiaryOutingGroup? {
+        var sum = 0.0
+        for group in weekGroups.sorted(by: { $0.endedAt != $1.endedAt ? $0.endedAt < $1.endedAt : $0.id < $1.id }) {
+            sum += group.durationSeconds(for: kinds)
+            if sum >= minimumSeconds { return group }
+        }
+        return nil
     }
 }

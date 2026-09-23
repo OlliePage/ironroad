@@ -121,7 +121,8 @@ public enum DiarySamples {
         }.sorted { $0.1.occurredAt < $1.1.occurredAt }
         let unseen = Set(done.suffix(3).map(\.0))
         let noticeStates = done.map { taskID, completion in
-            DiaryBook.NoticeState(taskID: taskID, evidenceRef: completion.evidenceRef, noticedAt: completion.occurredAt,
+            DiaryBook.NoticeState(taskID: taskID, evidenceRef: completion.evidenceRef, linkedRefs: completion.linkedRefs,
+                                  noticedAt: completion.occurredAt,
                                   seenAt: unseen.contains(taskID) ? nil : completion.occurredAt)
         }
         // Claimed at or after the tier's own latest completion — never

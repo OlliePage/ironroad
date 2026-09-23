@@ -190,8 +190,12 @@ public enum DiaryOutings {
             membersByRoot[root, default: []].append(nodes[index])
             foldedByRoot[root, default: []].formUnion(foldedByNode[index])
         }
+        // `foldedByRoot[root]` is always present here: both dictionaries are
+        // filled from the very same `nodes.indices` loop above, for the very
+        // same `root` each time, so every key of `membersByRoot` is also a
+        // key of `foldedByRoot`.
         return membersByRoot.map { root, members in
-            DiaryOutingGroup(members: members, foldedIDs: foldedByRoot[root] ?? Set(members.map(\.id)))
+            DiaryOutingGroup(members: members, foldedIDs: foldedByRoot[root]!)
         }.sorted {
             $0.endedAt != $1.endedAt ? $0.endedAt < $1.endedAt : $0.id < $1.id
         }
