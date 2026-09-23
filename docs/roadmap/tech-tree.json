@@ -6502,7 +6502,7 @@
       "id": "sh-bag-menu-placement",
       "area": "shell",
       "title": "Bag menu beside the tapped item",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The bag item menu grows (bigger text, the item name once as a gold heading, verb-only rows) and opens full width below or above the tapped slot with a pointer, never covering it; the tapped slot is highlighted while the menu is open. Ollie, 2026-09-23.",
       "depends": [
@@ -6510,10 +6510,10 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneBagItemMenuTests.swift",
-        "design/reviews/2026-09-23-bag-menu-placement/README.md"
+        "design/reviews/2026-09-23-bag-menu-placement/README.md",
+        "https://github.com/OlliePage/ironroad/pull/135"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/menu-tooltip-improvements-1cb7ff"
+      "updated": "2026-09-23"
     },
     {
       "id": "ch-exercise-pictures",
