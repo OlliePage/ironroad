@@ -239,8 +239,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
 
     public func equipmentState() async throws -> EquipmentStatePayload {
         try await database.writer.read { db in
-            // Pending drops count as already owned for uniqueness, but cannot be
-            // equipped or returned by the public equipment store yet.
+            // `includePending: true` changes nothing here: the only reader of
+            // this result is `equippedItemIDs` (for XP boosts), and `update()`
+            // never equips a copy while its outcome is pending, so a pending
+            // row's `equipped_at` is always NULL regardless of this flag.
             try readEquipmentState(from: db, includePending: true, for: user)
         }
     }
