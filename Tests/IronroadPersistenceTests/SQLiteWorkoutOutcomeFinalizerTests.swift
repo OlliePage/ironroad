@@ -219,7 +219,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(outcome.totalXP == 132)
             #expect(outcome.skillAwards.map(\.skill) == [.chest])
             #expect(outcome.skillAwards.first?.xpAwarded == 132)
-            #expect(outcome.presentation.contentVersion == 2)
+            #expect(outcome.presentation.contentVersion == 3)
             #expect(outcome.presentation.category == .levelUp)
             #expect(outcome.seenAt == nil)
             #expect(outcome.reward == nil)
@@ -801,7 +801,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 arguments: [eventID]
             )
             #expect(outcome.presentation == frozen)
-            #expect(outcome.presentation.contentVersion == 2)
+            #expect(outcome.presentation.contentVersion == 3)
             #expect(deliveryCount == 1)
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
         }
@@ -847,7 +847,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             ).presentation
         }
         #expect(after == before)
-        #expect(after.contentVersion == 2)
+        #expect(after.contentVersion == 3)
     }
 
     @Test("Push disabled still finalises a readable outcome without a delivery")
@@ -1086,7 +1086,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
 }
 
 private struct FutureContentProvider: WorkoutOutcomeContentProviding {
-    let contentVersion = 2
+    let contentVersion = 4
 
     func content(
         for key: WorkoutOutcomeContentKey,

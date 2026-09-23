@@ -166,6 +166,12 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         }
     }
 
+    /// The result screen opened this workout's drop through the same route,
+    /// so the row stops offering a casket the bag already holds.
+    func dropWasOpened(workoutID: String) {
+        drops.markOpened(workoutID)
+    }
+
     func cancelRefresh() {
         refreshGeneration &+= 1
         isLoading = false

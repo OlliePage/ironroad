@@ -1620,9 +1620,9 @@ private struct PhoneWorkoutDropButton: View {
 }
 
 /// The Roadwarden reward casket, reused as the generic session-drop casket
-/// rather than drawing new art. The lid sits where the casket reveal puts it
-/// (39 of 300 points above the base).
-private struct PhoneDropCasketIcon: View {
+/// (and the clue scroll's casket in the bag) rather than drawing new art. The
+/// lid sits where the casket reveal puts it (39 of 300 points above the base).
+struct PhoneDropCasketIcon: View {
     let isOpen: Bool
 
     var body: some View {
@@ -1740,7 +1740,7 @@ struct PhoneWorkoutDropResultSheet: View {
     }
 }
 
-private struct PhoneDropItemRow: View {
+struct PhoneDropItemRow: View {
     let stack: ItemStack
 
     private var name: String {

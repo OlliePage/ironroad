@@ -356,7 +356,7 @@ struct ScoringReplayAgreementTests {
         let raw = 8.0 * 100 * pow(1 / (1 + 8.0 / 30), 2.5)
         let expectedCurrent = raw * pow(0.5, 39.0 / 28)
         let stats = try #require(outcome.progression?.skills.first { $0.skill == .chest })
-        #expect(outcome.schemaVersion == 2 && outcome.presentation.contentVersion == 2)
+        #expect(outcome.schemaVersion == 2 && outcome.presentation.contentVersion == 3)
         #expect(abs(outcome.totalXP - raw) < 1e-9)
         #expect(stats.totalXPBefore == 0)
         #expect(abs(stats.totalXPAfter - expectedCurrent) < 1e-9)

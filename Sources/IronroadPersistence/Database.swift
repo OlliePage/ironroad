@@ -1886,6 +1886,15 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+        // `nt-reward-reveal`: a finished workout's result may carry a frozen
+        // reference to its unopened drop bundle, in a new insert-only child
+        // of `game_event` written by the terminal writer. Outcomes finalised
+        // earlier have no row and read as "no reward" for ever, whatever their
+        // workout holds. The presentation table is rebuilt because its v10
+        // CHECKs admit only the summary and level-up headlines.
+        migrator.registerMigration("v53-outcome-sealed-reward", foreignKeyChecks: .deferred) { db in
+            try migrateSealedRewardOutcomes(in: db)
+        }
         return migrator
     }
 }
