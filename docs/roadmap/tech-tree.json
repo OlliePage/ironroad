@@ -1126,7 +1126,7 @@
       "id": "it-lamps",
       "area": "items",
       "title": "Lamps and lamp grades",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Lamps in four grades, spent from the bag one at a time; a batch-spend control applies several sequentially under one confirmation; lamps never merge. Checked under decision 27: at level 94 the grade term gives 41,347 against the session term's 4,315. Decisions 3 and 27.",
       "depends": [
@@ -1135,7 +1135,8 @@
       "evidence": [
         "ironroad-app-spec.md#lamp-grades"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-23",
+      "session": "claude/it-lamps — spend lamps from the bag as granted XP, with a batch-spend confirmation"
     },
     {
       "id": "it-collection-log",
@@ -2446,7 +2447,7 @@
       "id": "fi-world-amendments",
       "area": "fights",
       "title": "World contract amendments",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "den and gather node kinds, the boss table becoming a species registry, den and gather placement and per-biome rates, boss_camp_gap_min. Owed to the world contract, not written.",
       "depends": [
@@ -2456,7 +2457,8 @@
       "evidence": [
         "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-23",
+      "session": "claude/fi-world-amendments — amend the world contract: den and gather kinds, species registry pointer, placement rules and parameters pending generator 1.1.0"
     },
     {
       "id": "fi-bosses",
@@ -2708,7 +2710,7 @@
       "id": "sh-workout-log",
       "area": "shell",
       "title": "Workout log screen",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Reverse-chronological sessions with XP earned, the per-skill breakdown and the multiplier, and the session's unopened drop on its row. The ledger exists; the screen does not.",
       "depends": [
@@ -2717,7 +2719,8 @@
       "evidence": [
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-23",
+      "session": "claude/sh-workout-log — unopened drop on each workout-log row, opened from the phone"
     },
     {
       "id": "sh-onboarding",
@@ -5773,7 +5776,7 @@
       "id": "sh-complication-skill-picker",
       "area": "shell",
       "title": "Skill and total-level complications",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Extend the first Fitness/Energy/Kinetics release with the original selectable skill, total level and lowest skill choices. Never fix every complication to the lowest skill.",
       "depends": [
@@ -5783,7 +5786,8 @@
         "ironroad-app-spec.md#screens",
         "docs/product/2026-09-13-watch-complications.md"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-23",
+      "session": "claude/sh-complication-skill-picker — configurable Watch complication: any skill, total level or lowest skill"
     },
     {
       "id": "sh-fitness-wiki-native",
