@@ -6533,7 +6533,7 @@
       "id": "qa-linux-test-image-data",
       "area": "quality",
       "title": "Linux test image carries its test data",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The manual Linux CI job ran swift test in the Dockerfile build stage, which holds only the manifest, Sources, the shared orchestration folder and Tests, so 44 tests in 15 files that find committed data by walking up from #filePath failed for want of a file (46 of 2,459 in a macOS run over exactly the image's inputs, 2026-09-23). A test stage built FROM build, after the release build, copies qa/calibration, qa/fixtures, qa/push, assets/world and Apps/Fixtures/Notifications (under 1 MB) and commits a Git snapshot of them, because ironroad-calibrate refuses to run outside a repository; the CI job builds and runs that stage, and the production image still copies only the server binary from build, so it is unchanged. Proven on the branch: 2,459 of 2,459 pass on macOS over exactly the stage's inputs, and the CI job's own steps on ARM64 Linux (pinned swift:6.2.4-jammy, BuildKit) pass 2,458 of 2,458 plus the production smoke test. Hosted Actions was not run.",
       "depends": [
@@ -6544,10 +6544,10 @@
         ".dockerignore",
         ".github/workflows/ci.yml",
         "Dockerfile",
-        "docs/lessons-learned.md#a-full-linux-test-run-needs-the-source-fixtures"
+        "docs/lessons-learned.md#a-full-linux-test-run-needs-the-source-fixtures",
+        "https://github.com/OlliePage/ironroad/pull/131"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/keen-williamson-b56ffc"
+      "updated": "2026-09-23"
     }
   ],
   "branches": [
