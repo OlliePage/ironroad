@@ -3257,17 +3257,18 @@
     {
       "id": "sh-dev-app",
       "area": "shell",
-      "title": "A dev app beside the real one",
-      "status": "blocked",
+      "title": "Re-point the one app",
+      "status": "out",
       "size": "M",
-      "summary": "A second instance of the app on the same phone, pointed at the dev server: its own bundle id, Keychain and icon, so both worlds are available at once instead of re-typing a server address. Ollie asked for this; re-pointing the single app is the free alternative and the decision has not been taken.",
-      "blocker": "Ollie: a second app on the phone, or re-point the one app",
+      "summary": "Decided by Ollie 2026-09-06 (\"repointing in the settings of the one app i have\"): no second app on the phone. Settings switches the one app between Prod and Dev and fills in the server address and keys. A second app would need its own bundle id, signing profile, icon and Keychain. PR #43 recorded this as out; the 2026-09-06 stale-checkout restore (55303168) brought back the pre-decision copy, corrected 2026-09-24.",
       "depends": [
         "pl-dev-deploy",
         "sh-connection"
       ],
-      "evidence": [],
-      "updated": "2026-09-06",
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/43"
+      ],
+      "updated": "2026-09-24",
       "releaseExemption": "Optional developer-only second app; the production game does not require it."
     },
     {
@@ -4973,17 +4974,16 @@
       "id": "qa-ironroad-editor-reopen",
       "area": "quality",
       "title": "Reopen the relocated Ironroad project",
-      "status": "blocked",
+      "status": "live",
       "size": "S",
-      "summary": "Reopen Codex at the relocated project root through its supported UI; trust configuration and Claude history paths are preserved separately.",
+      "summary": "Reopen Codex at the relocated project root. Done by Ollie on 2026-09-19: Codex trusts /Users/ollie/Developer/ironroad (~/.codex/config.toml) and its sessions have worked there since.",
       "depends": [
         "pl-ironroad-workspace-move"
       ],
       "evidence": [
         "docs/operations/ironroad-rename-completion.md"
       ],
-      "updated": "2026-09-13",
-      "blocker": "Ollie: reopen the project at ~/Developer/ironroad; Codex exposes no saved-project path setter and Computer Use access is denied."
+      "updated": "2026-09-24"
     },
     {
       "id": "ch-body-uv-seams",
