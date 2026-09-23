@@ -288,7 +288,9 @@ private struct PhoneWorkoutRow: View {
                     .padding(.top, 15)
             }
 
-            if !workout.detailsAvailable {
+            // A Health award never had exercises to record; "summary only"
+            // would suggest something is missing.
+            if !workout.detailsAvailable, !DerivedAwards.isDerivedAwardID(workout.id) {
                 PhoneLogRecordFlag(
                     title: "SUMMARY ONLY",
                     colour: IronroadStyle.lagging
@@ -444,16 +446,21 @@ struct PhoneWorkoutDetailScreen: View {
                 seed: 3_402
             )
 
-            if !detail.detailsAvailable {
-                legacySummaryPanel(message: detail.detailMessage)
-            } else if DerivedAwards.isDerivedAwardID(detail.id) {
+            // The server marks every Health award detailsAvailable = false,
+            // so it must be recognised before the legacy summary panel, or it
+            // is described as predating detailed history.
+            if let kind = DerivedAwards.healthAwardKind(
+                awardID: detail.id,
+                skills: detail.attributions.compactMap { Skill(rawValue: $0.skill) }
+            ) {
                 PhoneLogMessagePanel(
                     title: "RECORDED IN APPLE HEALTH",
-                    message: detail.detailMessage
-                        ?? "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone.",
+                    message: detail.detailMessage ?? healthAwardMessage(kind),
                     icon: .pixels(PhoneLogPixelArt.scroll),
                     seed: 3_403
                 )
+            } else if !detail.detailsAvailable {
+                legacySummaryPanel(message: detail.detailMessage)
             } else if detail.exercises.isEmpty {
                 PhoneLogMessagePanel(
                     title: detail.totalXP > 0 ? "NO EXERCISE DETAIL" : "NO XP AWARDED",
@@ -505,6 +512,17 @@ struct PhoneWorkoutDetailScreen: View {
             ) {
                 Task { await viewModel.refresh() }
             }
+        }
+    }
+
+    private func healthAwardMessage(_ kind: HealthAwardKind) -> String {
+        switch kind {
+        case .mindfulSession:
+            "Credited on this iPhone from a mindful session recorded in Apple Health. The session's details stayed on the phone."
+        case .mobilitySession:
+            "Credited on this iPhone from a mobility session recorded in Apple Health. The session's details stayed on the phone."
+        case .recordedWorkout:
+            "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone."
         }
     }
 
