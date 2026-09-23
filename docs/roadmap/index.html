@@ -712,7 +712,9 @@ bash tools/roadmap/publish_pages.sh</pre>
       tip.hidden = false;
       const scale = plot.querySelector('svg').getBoundingClientRect().width / geom.W;
       const right = cx * scale + 12;
-      tip.style.left = `${right + tip.offsetWidth > plot.clientWidth ? cx * scale - 12 - tip.offsetWidth : right}px`;
+      const preferred = right + tip.offsetWidth > plot.clientWidth ? cx * scale - 12 - tip.offsetWidth : right;
+      // On a narrow chart neither side has room, so keep the readout inside the chart.
+      tip.style.left = `${Math.max(0, Math.min(plot.clientWidth - tip.offsetWidth, preferred))}px`;
     }
 
     function hide() {

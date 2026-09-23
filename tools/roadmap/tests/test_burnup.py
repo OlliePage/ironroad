@@ -156,6 +156,33 @@ class BurnupHistoryTests(unittest.TestCase):
     def test_a_repository_without_graph_history_has_no_burnup(self):
         self.assertIsNone(builder.burnup(self.root, "HEAD"))
 
+    def test_older_history_is_thinned_before_any_graph_is_read(self):
+        times = (
+            "2026-09-19T10:05:00+01:00",
+            "2026-09-19T10:20:00+01:00",
+            "2026-09-19T10:40:00+01:00",
+            "2026-09-22T09:00:00+01:00",
+        )
+        for i, when in enumerate(times):
+            self.commit_graph(
+                graph(*(node(f"n{k}", "open") for k in range(i + 1))), when
+            )
+        read = []
+        real = builder.graphs_at
+
+        def counting(root, refs):
+            read.extend(refs)
+            return real(root, refs)
+
+        with patch.object(builder, "graphs_at", counting):
+            points = builder.burnup(self.root, "HEAD")["points"]
+        # 10:20 was superseded within its hour, so its graph is never read.
+        self.assertEqual(len(read), 3)
+        self.assertEqual(
+            [(p["t"][11:16], p["total"]) for p in points],
+            [("10:05", 1), ("10:40", 3), ("09:00", 4)],
+        )
+
     def test_only_published_pages_carry_the_burnup(self):
         self.commit_graph(graph(node("a", "open")), "2026-09-20T10:00:00+01:00")
         published, committed = self.root / "published", self.root / "committed"

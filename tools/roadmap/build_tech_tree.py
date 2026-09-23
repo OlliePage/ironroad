@@ -362,33 +362,29 @@ BURNUP_DETAIL = timedelta(hours=48)
 
 
 def graphs_at(root: Path, refs: list[str]) -> list[dict | None]:
-    """The graph at each ref, read through one `git cat-file --batch` process."""
-    if not refs:
-        return []
-    names = "".join(f"{ref}:{GRAPH_REL}\n" for ref in refs).encode()
-    try:
-        out = subprocess.run(["git", "-C", str(root), "cat-file", "--batch"], input=names,
-                             capture_output=True, timeout=120).stdout
-    except Exception:
-        return [None] * len(refs)
+    """The graph at each ref, read one at a time through a single `git cat-file
+    --batch` process, so only one version of the graph is held in memory."""
     graphs: list[dict | None] = []
-    pos = 0
-    for _ in refs:
-        end = out.find(b"\n", pos)
-        if end < 0:
-            break
-        header = out[pos:end].split()
-        if len(header) != 3:  # "<name> missing"
-            graphs.append(None)
-            pos = end + 1
-            continue
-        size = int(header[2])
-        body = out[end + 1:end + 1 + size]
-        pos = end + 1 + size + 1
-        try:
-            graphs.append(json.loads(body))
-        except json.JSONDecodeError:
-            graphs.append(None)
+    if not refs:
+        return graphs
+    try:
+        with subprocess.Popen(["git", "-C", str(root), "cat-file", "--batch"], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+            for ref in refs:
+                proc.stdin.write(f"{ref}:{GRAPH_REL}\n".encode())
+                proc.stdin.flush()
+                header = proc.stdout.readline().split()
+                if len(header) != 3:  # "<name> missing", or git has stopped
+                    graphs.append(None)
+                    continue
+                body = proc.stdout.read(int(header[2]) + 1)[:-1]  # the object, then its newline
+                try:
+                    graphs.append(json.loads(body))
+                except json.JSONDecodeError:
+                    graphs.append(None)
+            proc.stdin.close()
+    except (OSError, ValueError):
+        pass
     return graphs + [None] * (len(refs) - len(graphs))
 
 
@@ -407,25 +403,33 @@ def thin_points(points: list[dict]) -> list[dict]:
 
 def burnup(root: Path, ref: str) -> dict | None:
     """Finished and total size points after each first-parent change to the graph
-    on `ref`, oldest first. The page's percentage is the ratio of the two."""
+    on `ref`, oldest first. The page's percentage is the ratio of the two. Commits
+    are thinned by date before any graph is read, so publishing stays quick while
+    the roadmap's history grows."""
     out = git(root, "log", "--first-parent", "--format=%H%x1f%h%x1f%cI", ref, "--", GRAPH_REL)
-    rows = [line.split("\x1f") for line in reversed(out.splitlines()) if line.count("\x1f") == 2]
-    points: list[dict] = []
+    commits: list[dict] = []
     previous: tuple[datetime, str] | None = None
-    for (_, short, date), tree in zip(rows, graphs_at(root, [r[0] for r in rows])):
+    for line in reversed(out.splitlines()):
+        if line.count("\x1f") != 2:
+            continue
+        full, short, date = line.split("\x1f")
+        when = datetime.fromisoformat(date)
+        if previous and when < previous[0]:
+            when, date = previous  # a commit dated before its parent must not run the line backwards
+        previous = (when, date)
+        commits.append({"t": date, "full": full, "hash": short})
+    commits = thin_points(commits)
+    points: list[dict] = []
+    for commit, tree in zip(commits, graphs_at(root, [c["full"] for c in commits])):
         if not tree:
             continue
         try:
             overall = compute(tree)["overall"]
         except Exception:
             continue
-        when = datetime.fromisoformat(date)
-        if previous and when < previous[0]:
-            when, date = previous  # a commit dated before its parent must not run the line backwards
-        previous = (when, date)
-        points.append({"t": date, "hash": short, "total": overall["weighted"],
+        points.append({"t": commit["t"], "hash": commit["hash"], "total": overall["weighted"],
                        "done": overall["earned"], "pct": overall["exact"]})
-    return {"points": thin_points(points)} if points else None
+    return {"points": points} if points else None
 
 
 # ------------------------------------------------------------------ render
