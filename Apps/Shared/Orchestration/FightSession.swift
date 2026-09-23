@@ -64,10 +64,56 @@ public struct FightSession: Sendable, Equatable {
         public let resistances: [String]?
     }
 
+    /// What the enemy is winding up, shown at every reveal state
+    /// (docs/product/2026-09-08-intent-only-combat.md). Under rules v2 an
+    /// enemy only attacks, and each species has one heavier move.
+    public enum AttackKind: Sendable, Equatable, CaseIterable {
+        /// The species' heaviest move, the one `heaviestEvery` schedules.
+        case heavy
+        case strike
+
+        public init(moveIndex: Int, of species: Species) {
+            self = moveIndex == species.heaviestMoveIndex ? .heavy : .strike
+        }
+    }
+
+    /// The kind is always shown; the move's name and gloss only once learned.
     public enum IntentPanel: Sendable, Equatable {
         case staggered
-        case unknown(tell: String?)
-        case revealed(move: String, gloss: String, tell: String?)
+        case unknown(kind: AttackKind, tell: String?)
+        case revealed(kind: AttackKind, move: String, gloss: String, tell: String?)
+    }
+
+    public enum EnemyPose: Sendable, Equatable {
+        case idle
+        case windUp(AttackKind)
+        case staggered
+    }
+
+    /// PLACEHOLDER until `fi-creature-art` registers each creature's wind-up
+    /// drawing (docs/art/visual-standard.md): a transform on the existing
+    /// art so the wind-up reads at all, anchored at the feet so the creature
+    /// stays grounded. Held still under Reduce Motion, which VS-07 allows:
+    /// the pose must stay readable, only the movement goes.
+    public struct StagePose: Sendable, Equatable {
+        public let scale: Double
+        /// Positive leans away from the player, who stands to the left.
+        public let leanDegrees: Double
+        public let opacity: Double
+
+        public static let idle = StagePose(scale: 1, leanDegrees: 0, opacity: 1)
+        public static let strikeWindUp = StagePose(scale: 1.03, leanDegrees: 3, opacity: 1)
+        public static let heavyWindUp = StagePose(scale: 1.06, leanDegrees: 7, opacity: 1)
+        public static let staggered = StagePose(scale: 1, leanDegrees: -8, opacity: 0.85)
+
+        public static func placeholder(for pose: EnemyPose) -> StagePose {
+            switch pose {
+            case .idle: idle
+            case .windUp(.strike): strikeWindUp
+            case .windUp(.heavy): heavyWindUp
+            case .staggered: staggered
+            }
+        }
     }
 
     public var turn: Int { state.turn }
@@ -128,10 +174,20 @@ public struct FightSession: Sendable, Equatable {
         if state.enemyStaggered { return .staggered }
         guard let intent = state.intent else { return .staggered }
         let move = species.moves[intent]
+        let kind = AttackKind(moveIndex: intent, of: species)
         if revealState == .killedRepeatedly {
-            return .revealed(move: move.name, gloss: FightCopy.gloss(for: move, of: species), tell: move.tell)
+            return .revealed(kind: kind, move: move.name, gloss: FightCopy.gloss(for: kind), tell: move.tell)
         }
-        return .unknown(tell: move.tell)
+        return .unknown(kind: kind, tell: move.tell)
+    }
+
+    /// The enemy's intent is chosen at the start of every turn, so while the
+    /// player chooses it is always winding something up.
+    public var enemyPose: EnemyPose {
+        if state.isOver { return .idle }
+        if state.enemyStaggered { return .staggered }
+        guard let intent = state.intent else { return .idle }
+        return .windUp(AttackKind(moveIndex: intent, of: species))
     }
 
     /// Lit prayers, as the plate's condition word. Ward reads "WARDED" — the
