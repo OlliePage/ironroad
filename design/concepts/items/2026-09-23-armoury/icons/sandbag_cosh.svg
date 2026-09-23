@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="66" cy="114" rx="40" ry="5" fill="#000" opacity=".28"/>
+  <g transform="rotate(-38 64 64)" stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- wrist strap -->
+    <path d="M18 60 C 6 55, -3 64, 2 74 C 7 84, 19 77, 20 67" fill="none" stroke="#2b1a0f" stroke-width="8"/>
+    <path d="M18 60 C 6 55, -3 64, 2 74 C 7 84, 19 77, 20 67" fill="none" stroke="#95602f" stroke-width="4"/>
+    <path d="M16 60 C 8 57, 1 63, 4 70" fill="none" stroke="#e0b07a" stroke-width="1.5" stroke-opacity=".7"/>
+    <!-- rope cinch at neck -->
+    <path d="M24 58 C 28 66, 28 72, 24 80" fill="none" stroke="#2b1a0f" stroke-width="6"/>
+    <path d="M24 58 C 28 66, 28 72, 24 80" fill="none" stroke="#cdb783" stroke-width="3"/>
+    <!-- lumpy stitched sandbag body -->
+    <path d="M26 60 C 22 54, 34 46, 50 45 C 68 44, 92 48, 104 58 C 112 65, 111 78, 100 84 C 86 91, 60 91, 42 87 C 30 84, 22 73, 26 60 Z" fill="url(#ir-linen)"/>
+    <!-- seam lines -->
+    <g fill="none" stroke="#857452" stroke-width="1.6" stroke-opacity=".7">
+      <path d="M40 49 C 46 60, 46 76, 40 86"/>
+      <path d="M62 45 C 66 58, 66 78, 62 90"/>
+      <path d="M86 51 C 90 62, 90 76, 84 86"/>
+    </g>
+    <!-- stitch dashes -->
+    <g stroke="#5a4c33" stroke-width="1.4" stroke-opacity=".8">
+      <path d="M38 51 l4 2 M39 57 l4 2 M39 63 l4 2 M39 69 l4 2 M39 75 l4 2 M40 81 l4 2"/>
+    </g>
+    <!-- worn lumps / creases -->
+    <path d="M50 50 C 56 54, 58 62, 54 68" fill="none" stroke="#a8966d" stroke-width="1.6" stroke-opacity=".6"/>
+    <path d="M78 54 C 84 58, 86 68, 80 74" fill="none" stroke="#a8966d" stroke-width="1.6" stroke-opacity=".6"/>
+    <!-- highlight -->
+    <path d="M32 58 C 40 52, 54 48, 66 47" fill="none" stroke="#fff3d6" stroke-width="1.8" stroke-opacity=".55"/>
+    <!-- torn seam with sand trickling -->
+    <path d="M96 60 l3 3" fill="none" stroke="#5a4c33" stroke-width="1.6" stroke-opacity=".8"/>
+    <g fill="#d2b27e" stroke="none">
+      <circle cx="99" cy="66" r="1.4"/><circle cx="102" cy="71" r="1.1"/><circle cx="104" cy="76" r="1.3"/><circle cx="106" cy="82" r="1"/>
+    </g>
+  </g>
+</g>
+</svg>

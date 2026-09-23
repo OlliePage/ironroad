@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="118" rx="38" ry="4" fill="#000" opacity=".25"/>
+  <circle cx="64" cy="74" r="30" fill="url(#ir-glow)" opacity=".35"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M40 20 C44 14 84 14 88 20 L100 34 C104 60 104 90 98 112 C86 118 42 118 30 112 C24 90 24 60 28 34 Z" fill="url(#ir-indigo)"/>
+    <path d="M42 22 C46 17 82 17 86 22 L96 34 C100 58 100 88 95 108 C84 113 44 113 33 108 C28 88 28 58 32 34 Z" fill="none" stroke="url(#ir-gold)" stroke-width="4"/>
+    <g fill="none" stroke="#8f94d6" stroke-width="1.6" stroke-opacity=".5">
+      <path d="M50 30 C46 56 46 86 50 108"/><path d="M78 30 C82 56 82 86 78 108"/>
+    </g>
+    <path d="M36 32 C34 54 34 80 38 104" fill="none" stroke="#20234a" stroke-width="1.6" stroke-opacity=".5"/>
+    <!-- collar -->
+    <path d="M40 20 C48 26 80 26 88 20 C82 16 46 16 40 20 Z" fill="#40372c" stroke-width="2"/>
+    <!-- closed-eye sigil -->
+    <path d="M40 68 C50 58 78 58 88 68 C78 78 50 78 40 68 Z" fill="none" stroke="url(#ir-gold)" stroke-width="3.4"/>
+    <path d="M40 68 C50 71 78 71 88 68" fill="none" stroke="url(#ir-gold)" stroke-width="2.2" stroke-opacity=".8"/>
+    <path d="M50 74 L48 78 M64 76 L64 80 M78 74 L80 78" fill="none" stroke="url(#ir-gold)" stroke-width="1.8" stroke-opacity=".7"/>
+  </g>
+</g>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="114" rx="36" ry="5" fill="#000" opacity=".28"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round">
+    <!-- swollen book body, bulging fused pages -->
+    <path d="M32 32 C 30 30, 34 26, 40 26 L 86 26 C 92 26, 96 30, 94 34
+      C 100 40, 100 84, 94 92 C 96 96, 92 100, 86 100 L 40 100 C 34 100, 30 96, 32 92
+      C 26 84, 26 40, 32 32 Z" fill="url(#ir-linen)"/>
+    <!-- front cover, slightly darker, warped -->
+    <path d="M40 26 C 46 30, 46 96, 40 100 C 34 100, 30 96, 32 92 C 26 84, 26 40, 32 32 C 30 30, 34 26, 40 26 Z"
+      fill="#a8966d"/>
+    <!-- fused page edges, wavy stacked lines showing swelling -->
+    <g fill="none" stroke="#857452" stroke-width="1.6" stroke-opacity=".7">
+      <path d="M44 30 C 40 46, 40 80, 44 96"/>
+      <path d="M48 29 C 44 46, 44 80, 48 97"/>
+      <path d="M52 28 C 48 46, 48 80, 52 98"/>
+    </g>
+    <!-- green-bronze clasp -->
+    <rect x="58" y="56" width="16" height="20" rx="3" fill="url(#ir-verdigris)" stroke-width="2.2"/>
+    <path d="M62 56 V 48 C 62 44, 70 44, 70 48 V 56" fill="none" stroke="url(#ir-verdigris)" stroke-width="3.5"/>
+  </g>
+  <!-- water trickle from the corner, thin translucent streaks -->
+  <path d="M36 98 C 35 104, 33 110, 30 116" fill="none" stroke="#9fc8d6" stroke-width="2.2" stroke-opacity=".55" stroke-linecap="round"/>
+  <path d="M44 99 C 43 104, 45 108, 42 114" fill="none" stroke="#9fc8d6" stroke-width="1.8" stroke-opacity=".45" stroke-linecap="round"/>
+  <ellipse cx="34" cy="118" rx="7" ry="2.4" fill="#9fc8d6" opacity=".4"/>
+  <!-- damp mould blotches on the cover -->
+  <ellipse cx="80" cy="44" rx="7" ry="5" fill="#3f5a44" opacity=".4" transform="rotate(20 80 44)"/>
+  <ellipse cx="82" cy="78" rx="6" ry="4" fill="#3f5a44" opacity=".35" transform="rotate(-10 82 78)"/>
+  <!-- highlight, upper-left cover edge -->
+  <path d="M34 34 C 32 50, 32 76, 34 90" fill="none" stroke="#fff3d6" stroke-width="1.5" stroke-opacity=".4" stroke-linecap="round"/>
+</g>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="116" rx="24" ry="4" fill="#000" opacity=".28"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M46 54 Q40 60 40 74 L40 100 Q40 110 64 111 Q88 110 88 100 L88 74 Q88 60 82 54 Z" fill="#4a1108"/>
+    <path d="M46 54 Q52 50 64 50 Q76 50 82 54 L74 60 Q64 56 54 60 Z" fill="#5c1a10"/>
+    <ellipse cx="64" cy="44" rx="12" ry="4" fill="url(#ir-iron)"/>
+    <rect x="58" y="32" width="12" height="14" fill="#4a1108"/>
+    <path d="M58 20 Q56 30 60 34 L68 34 Q72 30 70 20 Q64 16 58 20 Z" fill="url(#ir-wood)"/>
+    <path d="M44 62 Q40 78 42 98" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity=".4"/>
+    <path d="M40 74 L88 74" fill="none" stroke="#2b1a0f" stroke-width="1.5" stroke-opacity=".4"/>
+    <path d="M42 98 Q64 106 86 98" fill="none" stroke="#7a2418" stroke-width="1.6" stroke-opacity=".5"/>
+  </g>
+</g>
+</svg>

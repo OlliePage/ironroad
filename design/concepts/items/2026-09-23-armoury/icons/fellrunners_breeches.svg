@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="112" rx="34" ry="4" fill="#000" opacity=".26"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M40 22 C 52 26, 76 26, 88 22 C 92 34, 92 46, 88 58 L 92 96 C 84 102, 74 102, 68 96 L 66 58 L 62 58 L 60 96 C 54 102, 44 102, 36 96 L 40 58 C 36 46, 36 34, 40 22 Z" fill="url(#ir-moss)"/>
+    <path d="M40 22 C 52 26, 76 26, 88 22 C 84 28, 44 28, 40 22 Z" fill="#33461e"/>
+    <g fill="none" stroke="#40372c" stroke-width="1.6" stroke-opacity=".7">
+      <path d="M50 32 C 48 42, 47 50, 47 58"/>
+      <path d="M78 32 C 80 42, 81 50, 81 58"/>
+    </g>
+    <path d="M46 30 C 44 40, 43 48, 44 56" fill="none" stroke="#d3e2b8" stroke-width="1.5" stroke-opacity=".4"/>
+    <path d="M46 24 C 54 28, 74 28, 82 24" fill="none" stroke="#2b1a0f" stroke-width="6"/>
+    <path d="M46 24 C 54 28, 74 28, 82 24" fill="none" stroke="url(#ir-heather)" stroke-width="3"/>
+    <g fill="#6e4226" opacity=".55" stroke="none">
+      <ellipse cx="42" cy="88" rx="5" ry="3"/>
+      <ellipse cx="88" cy="92" rx="6" ry="3.5"/>
+      <ellipse cx="70" cy="96" rx="4" ry="2.5"/>
+    </g>
+  </g>
+</g>
+</svg>

@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+<defs>
+  <!-- Materials. Each gradient runs light (top-left) to dark (bottom-right) in three or four
+       hard bands, the "three or four shade bands" of the approved fight treatment. Light comes
+       from the upper left in every icon. -->
+  <linearGradient id="ir-iron" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#b3b8bb"/><stop offset=".28" stop-color="#b3b8bb"/>
+    <stop offset=".28" stop-color="#858c92"/><stop offset=".62" stop-color="#858c92"/>
+    <stop offset=".62" stop-color="#565c62"/><stop offset="1" stop-color="#3e4348"/>
+  </linearGradient>
+  <linearGradient id="ir-blackiron" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#6c7178"/><stop offset=".25" stop-color="#6c7178"/>
+    <stop offset=".25" stop-color="#3d4148"/><stop offset=".6" stop-color="#3d4148"/>
+    <stop offset=".6" stop-color="#23262b"/><stop offset="1" stop-color="#16181c"/>
+  </linearGradient>
+  <linearGradient id="ir-bluesteel" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#b9cde6"/><stop offset=".28" stop-color="#b9cde6"/>
+    <stop offset=".28" stop-color="#6f8db3"/><stop offset=".62" stop-color="#6f8db3"/>
+    <stop offset=".62" stop-color="#3d5475"/><stop offset="1" stop-color="#2a3a55"/>
+  </linearGradient>
+  <linearGradient id="ir-bronze" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ecc37e"/><stop offset=".28" stop-color="#ecc37e"/>
+    <stop offset=".28" stop-color="#b98542"/><stop offset=".62" stop-color="#b98542"/>
+    <stop offset=".62" stop-color="#7a5023"/><stop offset="1" stop-color="#5a3915"/>
+  </linearGradient>
+  <linearGradient id="ir-gold" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff0b8"/><stop offset=".25" stop-color="#fff0b8"/>
+    <stop offset=".25" stop-color="#e2b95a"/><stop offset=".6" stop-color="#e2b95a"/>
+    <stop offset=".6" stop-color="#a87b27"/><stop offset="1" stop-color="#7a5616"/>
+  </linearGradient>
+  <linearGradient id="ir-verdigris" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#a9d6bf"/><stop offset=".3" stop-color="#a9d6bf"/>
+    <stop offset=".3" stop-color="#5e9c86"/><stop offset=".65" stop-color="#5e9c86"/>
+    <stop offset=".65" stop-color="#346454"/><stop offset="1" stop-color="#244a3e"/>
+  </linearGradient>
+  <linearGradient id="ir-leather" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#c98f58"/><stop offset=".3" stop-color="#c98f58"/>
+    <stop offset=".3" stop-color="#95602f"/><stop offset=".65" stop-color="#95602f"/>
+    <stop offset=".65" stop-color="#62391a"/><stop offset="1" stop-color="#4a2a12"/>
+  </linearGradient>
+  <linearGradient id="ir-darkleather" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#8a5a3a"/><stop offset=".3" stop-color="#8a5a3a"/>
+    <stop offset=".3" stop-color="#5e3a22"/><stop offset=".65" stop-color="#5e3a22"/>
+    <stop offset=".65" stop-color="#3b2313"/><stop offset="1" stop-color="#2a180c"/>
+  </linearGradient>
+  <linearGradient id="ir-linen" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f6ecd2"/><stop offset=".3" stop-color="#f6ecd2"/>
+    <stop offset=".3" stop-color="#d8c79f"/><stop offset=".65" stop-color="#d8c79f"/>
+    <stop offset=".65" stop-color="#a8966d"/><stop offset="1" stop-color="#857452"/>
+  </linearGradient>
+  <linearGradient id="ir-wool" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#a99b88"/><stop offset=".3" stop-color="#a99b88"/>
+    <stop offset=".3" stop-color="#7d6f5e"/><stop offset=".65" stop-color="#7d6f5e"/>
+    <stop offset=".65" stop-color="#554a3d"/><stop offset="1" stop-color="#40372c"/>
+  </linearGradient>
+  <linearGradient id="ir-wood" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#d7a86e"/><stop offset=".3" stop-color="#d7a86e"/>
+    <stop offset=".3" stop-color="#a47440"/><stop offset=".65" stop-color="#a47440"/>
+    <stop offset=".65" stop-color="#6c4722"/><stop offset="1" stop-color="#523418"/>
+  </linearGradient>
+  <linearGradient id="ir-palewood" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f0dcb4"/><stop offset=".3" stop-color="#f0dcb4"/>
+    <stop offset=".3" stop-color="#d2b27e"/><stop offset=".65" stop-color="#d2b27e"/>
+    <stop offset=".65" stop-color="#9f7f4e"/><stop offset="1" stop-color="#7d6139"/>
+  </linearGradient>
+  <linearGradient id="ir-stone" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#9c9a93"/><stop offset=".3" stop-color="#9c9a93"/>
+    <stop offset=".3" stop-color="#6c6a63"/><stop offset=".65" stop-color="#6c6a63"/>
+    <stop offset=".65" stop-color="#46443f"/><stop offset="1" stop-color="#34332f"/>
+  </linearGradient>
+  <linearGradient id="ir-rubber" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#5a5a5c"/><stop offset=".3" stop-color="#5a5a5c"/>
+    <stop offset=".3" stop-color="#363638"/><stop offset=".65" stop-color="#363638"/>
+    <stop offset=".65" stop-color="#1f1f21"/><stop offset="1" stop-color="#141416"/>
+  </linearGradient>
+  <linearGradient id="ir-chalk" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#ffffff"/>
+    <stop offset=".4" stop-color="#e6e1d4"/><stop offset=".75" stop-color="#e6e1d4"/>
+    <stop offset=".75" stop-color="#bdb6a4"/><stop offset="1" stop-color="#a39c8a"/>
+  </linearGradient>
+  <linearGradient id="ir-moss" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#9fb86f"/><stop offset=".3" stop-color="#9fb86f"/>
+    <stop offset=".3" stop-color="#6c8a45"/><stop offset=".65" stop-color="#6c8a45"/>
+    <stop offset=".65" stop-color="#445c29"/><stop offset="1" stop-color="#33461e"/>
+  </linearGradient>
+  <linearGradient id="ir-heather" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#c7a2de"/><stop offset=".3" stop-color="#c7a2de"/>
+    <stop offset=".3" stop-color="#9368b3"/><stop offset=".65" stop-color="#9368b3"/>
+    <stop offset=".65" stop-color="#5f3f7c"/><stop offset="1" stop-color="#4a2f62"/>
+  </linearGradient>
+  <linearGradient id="ir-crimson" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#e58a7a"/><stop offset=".3" stop-color="#e58a7a"/>
+    <stop offset=".3" stop-color="#b0402f"/><stop offset=".65" stop-color="#b0402f"/>
+    <stop offset=".65" stop-color="#76241a"/><stop offset="1" stop-color="#561910"/>
+  </linearGradient>
+  <linearGradient id="ir-indigo" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#8f94d6"/><stop offset=".3" stop-color="#8f94d6"/>
+    <stop offset=".3" stop-color="#4f559c"/><stop offset=".65" stop-color="#4f559c"/>
+    <stop offset=".65" stop-color="#2e3266"/><stop offset="1" stop-color="#20234a"/>
+  </linearGradient>
+  <linearGradient id="ir-honey" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffe08a"/><stop offset=".3" stop-color="#ffe08a"/>
+    <stop offset=".3" stop-color="#f0ab2e"/><stop offset=".65" stop-color="#f0ab2e"/>
+    <stop offset=".65" stop-color="#b86f10"/><stop offset="1" stop-color="#8c520a"/>
+  </linearGradient>
+  <linearGradient id="ir-glass" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
+    <stop offset=".35" stop-color="#ffffff" stop-opacity=".12"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity=".04"/>
+  </linearGradient>
+  <linearGradient id="ir-earthen" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#d9a37a"/><stop offset=".3" stop-color="#d9a37a"/>
+    <stop offset=".3" stop-color="#a86b43"/><stop offset=".65" stop-color="#a86b43"/>
+    <stop offset=".65" stop-color="#6e4226"/><stop offset="1" stop-color="#55311b"/>
+  </linearGradient>
+  <radialGradient id="ir-ember" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#fff2b0"/><stop offset=".35" stop-color="#ffb54a"/>
+    <stop offset=".75" stop-color="#e2571c"/><stop offset="1" stop-color="#8f2a0c"/>
+  </radialGradient>
+  <radialGradient id="ir-glow" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#ffe6a8" stop-opacity=".85"/>
+    <stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/>
+  </radialGradient>
+
+  <!-- Painted grain, applied once per icon on its outermost group. -->
+  <filter id="ir-grain" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0" result="g"/>
+    <feComposite in="g" in2="SourceGraphic" operator="in" result="gi"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gi"/></feMerge>
+  </filter>
+  <!-- Soft glow for enchanted things; use sparingly (epic and legendary only). -->
+  <filter id="ir-soft" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="3"/>
+  </filter>
+</defs>
+</svg>
