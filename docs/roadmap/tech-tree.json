@@ -6419,21 +6419,21 @@
       "id": "it-armoury-raster-pass",
       "area": "items",
       "title": "Armoury image-generated item candidates",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Image-generated Armoury: initial six icons, then six five-piece armour sets, five weapons, three capes and six shake/ingredient/grip supplies. Art delivery only; mechanics and runtime exports separate.",
       "depends": [
         "it-item-concepts"
       ],
       "evidence": [
+        "design/concepts/items/2026-09-23-armoury-expansion/verification.md",
         "design/concepts/items/2026-09-23-armoury-imagegen/README.md",
         "design/concepts/items/2026-09-23-armoury-imagegen/manifest.json",
         "design/concepts/items/2026-09-23-armoury-imagegen/verification.md"
       ],
       "updated": "2026-09-23",
       "releaseExemption": "Art candidates for owner review only; approving the look and integrating items into runtime are separate deliverables.",
-      "branch": "Codex/armoury-imagegen",
-      "session": "Codex/armoury-imagegen — Expand the approved item-art direction into six five-piece armour sets, five weapons, three capes and shake supplies"
+      "branch": "Codex/armoury-imagegen"
     },
     {
       "id": "pr-activity-scorer",
