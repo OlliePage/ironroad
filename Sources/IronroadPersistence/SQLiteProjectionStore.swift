@@ -112,8 +112,9 @@ func projectionState(before entry: ProjectionEntry, at date: Date, in db: Databa
     let totals = try readTotals(in: db, for: user)
     try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0) }))
     let (stream, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
+    let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: date)
     return try Projection.replay(stream: stream.filter { $0.precedes(entry) }, versions: ScoringVersion.registry,
-                                 evaluateDecayThrough: date)
+                                 evaluateDecayThrough: date, decayPauses: pauses)
 }
 
 /// Legacy W1-only histories retain their timeout behavior. Once this row or
@@ -179,7 +180,9 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
         }
     }
     let (entries, context) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
-    let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now)
+    let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: now)
+    let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now,
+                                      decayPauses: pauses)
     let ids = context.occurredAtByWorkoutID.filter { anchor == nil || $0.value >= anchor! }.keys.sorted()
     for id in ids where !context.frozenWorkoutIDs.contains(id) {
         try db.execute(sql: "DELETE FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned'", arguments: [user.rawValue, id])
@@ -224,7 +227,15 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
             """, arguments: [user.rawValue, row.workoutID, row.baseXPBeforeP, row.unmodifiedBaseXP])
     }
     let bases = Dictionary(uniqueKeysWithValues: state.baseAwards.map { ($0.workoutID, $0) })
-    for id in ids where !context.derivedAwardIDs.contains(id) {
+    // A Health session recorded since stage 1 stores its nine unit rolls like
+    // a Hevy session and reconciles from them. One recorded earlier has none
+    // and stays skipped, so replay never mints retroactive luck for it.
+    let rolledDerivedIDs = Set(try String.fetchAll(db, sql: """
+        SELECT DISTINCT roll.workout_id FROM session_drop_roll roll
+        JOIN derived_award award ON award.user_id = roll.user_id AND award.award_id = roll.workout_id
+        WHERE roll.user_id = ?
+        """, arguments: [user.rawValue]))
+    for id in ids where !context.derivedAwardIDs.contains(id) || rolledDerivedIDs.contains(id) {
         try reconcileUnopenedSessionDrops(workoutID: id,
             baseWorkoutXP: context.deletedWorkoutIDs.contains(id) ? 0 : bases[id]?.unmodifiedBaseXP,
             occurredAt: context.occurredAtByWorkoutID[id]!, in: db, for: user)

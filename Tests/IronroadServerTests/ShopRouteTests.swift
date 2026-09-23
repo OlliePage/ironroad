@@ -212,7 +212,8 @@ struct ShopRouteTests {
             (ShopTransactionRefusal.worn, "worn"),
             (ShopTransactionRefusal.ledgerSide, "ledger_side"),
             (ShopTransactionRefusal.unknownItem, "unknown_item"),
-            (ShopTransactionRefusal.insufficientHeld, "insufficient_held")
+            (ShopTransactionRefusal.insufficientHeld, "insufficient_held"),
+            (ShopTransactionRefusal.heldForOpenFight, "held_for_open_fight")
         ]
     )
     func sellRefusalAnswers409ShopRefuses(scenario: (refusal: ShopTransactionRefusal, reason: String)) async throws {
@@ -329,7 +330,7 @@ struct ShopRouteTests {
     @Test(
         "A sell-only refusal reaching the buy route (unreachable in practice) answers a neutral reason, not unknown_item",
         arguments: [
-            ShopTransactionRefusal.isCoins, .worn, .ledgerSide, .insufficientHeld
+            ShopTransactionRefusal.isCoins, .worn, .ledgerSide, .insufficientHeld, .heldForOpenFight
         ]
     )
     func buyCrossVerbFallthroughReasonIsNeutral(refusal: ShopTransactionRefusal) async throws {

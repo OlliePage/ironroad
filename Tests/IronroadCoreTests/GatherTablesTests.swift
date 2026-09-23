@@ -14,6 +14,18 @@ struct GatherTablesTests {
         #expect(GatherTables.table(id)?.id == id)
     }
 
+    /// W-GEN-03's cross-registry half: the world contract's per-biome gather
+    /// tables (Appendix A, pending generator 1.1.0) must name tables this
+    /// registry holds, or a generated gather node would roll nothing.
+    @Test("Every biome's gather tables in the world contract are tables the app holds",
+          arguments: WorldRegistry.biomeRates)
+    func worldBiomeGatherTablesResolve(rates: WorldBiomeRates) {
+        #expect(!rates.gatherTables.isEmpty, "\(rates.biome)")
+        for id in rates.gatherTables {
+            #expect(GatherTables.table(id) != nil, "\(rates.biome): \(id)")
+        }
+    }
+
     @Test("An unknown table id resolves to nil")
     func unknownTableIDIsNil() {
         #expect(GatherTables.table("not-a-real-table") == nil)

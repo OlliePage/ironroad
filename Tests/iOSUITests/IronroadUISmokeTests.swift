@@ -117,6 +117,8 @@ final class IronroadUISmokeTests: XCTestCase {
 
     func testGridsUseThePanelHeightAndAllSkillsRemainReachable() {
         assertVisible("phone.skills.screen")
+        XCTAssertFalse(element("phone.skills.group.primary").exists)
+        XCTAssertFalse(element("phone.skills.group.ancillary").exists)
         XCTAssertTrue(button("phone.skills.prayer").isHittable)
         XCTAssertGreaterThan(element("phone.skills.grid").frame.height, element("phone.shell.overlay").frame.height * 0.65)
         let skills = XCTAttachment(screenshot: app.screenshot())
@@ -410,15 +412,32 @@ final class IronroadUISmokeTests: XCTestCase {
         )
 
         assertLabel("phone.fight.turn", is: "Turn 1")
+        assertIntentIsKindWithoutNumbers()
         element("phone.fight.end-turn").tap()
         let secondTurn = element("phone.fight.turn")
         let advanced = NSPredicate(format: "label == %@", "Turn 2")
         expectation(for: advanced, evaluatedWith: secondTurn)
         waitForExpectations(timeout: 5)
+        assertIntentIsKindWithoutNumbers()
 
         button("phone.navigation.bag").tap()
         assertVisible("phone.fight.bag")
         XCTAssertTrue(element("phone.fight.card.eat-stew").exists)
+    }
+
+    /// Intent only (docs/product/2026-09-08-intent-only-combat.md): the demo
+    /// bandit is only encountered, so VoiceOver hears the attack kind and
+    /// never the move's name or any number.
+    private func assertIntentIsKindWithoutNumbers(file: StaticString = #filePath, line: UInt = #line) {
+        let intent = element("phone.fight.intent")
+        XCTAssertTrue(intent.waitForExistence(timeout: 5), "Missing the intent panel", file: file, line: line)
+        let label = intent.label
+        XCTAssertTrue(
+            label.hasPrefix("Intent: heavy attack.") || label.hasPrefix("Intent: strike."),
+            "the intent names its kind: \(label)", file: file, line: line
+        )
+        XCTAssertTrue(label.contains("Move unknown."), "an encountered move stays unnamed: \(label)", file: file, line: line)
+        XCTAssertNil(label.rangeOfCharacter(from: .decimalDigits), "the intent states a number: \(label)", file: file, line: line)
     }
 
     private func open(navigation: String, screen: String) {

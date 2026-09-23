@@ -34,7 +34,7 @@ struct SQLiteSkillPetTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [.chest: 0]
             )
         }
@@ -59,7 +59,7 @@ struct SQLiteSkillPetTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [.chest: 0]
         )
         #expect(won == [.chest])
@@ -84,7 +84,7 @@ struct SQLiteSkillPetTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [.chest: 0.999]
         )
         #expect(won.isEmpty)
@@ -108,7 +108,7 @@ struct SQLiteSkillPetTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [.chest: 0, .back: 0]
         )
         #expect(won == [.chest])
@@ -131,7 +131,7 @@ struct SQLiteSkillPetTests {
             rollingBests: [:],
             workout: first,
             recoveryEnergyDebit: try #require(first.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [.chest: 0]
         )
         #expect(won1 == [.chest])
@@ -146,7 +146,7 @@ struct SQLiteSkillPetTests {
             rollingBests: [:],
             workout: second,
             recoveryEnergyDebit: try #require(second.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [.chest: 0]
         )
         #expect(won2.isEmpty)
@@ -170,7 +170,7 @@ struct SQLiteSkillPetTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [.chest: 0]
         )
 
@@ -183,7 +183,7 @@ struct SQLiteSkillPetTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [.chest: 0]
             )
         }
@@ -207,7 +207,7 @@ struct SQLiteSkillPetTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [.chest: 0]
         )
 
@@ -279,7 +279,7 @@ struct SQLiteSkillPetTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [.chest: 0]
         )
         try await Self.finalizeOutcome(database: database, at: Self.occurredAt)
@@ -319,7 +319,7 @@ struct SQLiteSkillPetTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [.chest: 0]
         )
         try await database.writer.write { db in
@@ -352,7 +352,7 @@ struct SQLiteSkillPetTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [.chest: 1.0]
             )
         }
@@ -367,7 +367,7 @@ struct SQLiteSkillPetTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [.chest: 0.5]
         )
     }

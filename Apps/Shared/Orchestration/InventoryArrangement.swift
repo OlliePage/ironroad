@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// Stable item identities keep a changing coin balance in its chosen slot.
 struct InventoryArrangement: Codable, Equatable, Sendable {
@@ -26,6 +27,37 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
         }
     }
 
+    /// Partial readers may discover items, but cannot establish absence for
+    /// companion-only items or a newer read on the other device.
+    mutating func includeMissing(availableIDs: [String]) {
+        reconcile(availableIDs: slots.compactMap { $0 } + availableIDs)
+    }
+
+    /// The Watch's `includeMissing` path never establishes absence (see
+    /// above), so a raw legacy key such as `"ironbound_barbell"` is never
+    /// cleared there — it would sit at its old slot forever while
+    /// `includeMissing` also discovers the real copy id and places it in a
+    /// second slot, showing the same item twice and persisting that
+    /// duplicate on the next move. Resolving legacy keys first, in the same
+    /// call, is what keeps the Watch's read-only reordering path consistent
+    /// with `PhoneInventoryScreen.reconcile()`, which does the same two
+    /// steps in the same order.
+    mutating func includeMissing(
+        availableIDs: [String],
+        resolvingLegacyKeysAgainst copies: [OwnedEquipmentItemPayload]
+    ) {
+        self = mappingLegacyEquipmentKeys(to: copies)
+        includeMissing(availableIDs: availableIDs)
+    }
+
+    /// Hide facts known by a partial reader without changing canonical order
+    /// or freeing those positions for newly discovered identities.
+    func projected(hidingIDs: Set<String>) -> Self {
+        var projection = self
+        projection.slots = slots.map { $0.flatMap { hidingIDs.contains($0) ? nil : $0 } }
+        return projection
+    }
+
     @discardableResult
     mutating func move(_ id: String, to destination: Int) -> Bool {
         guard isValid, slots.indices.contains(destination),
@@ -33,6 +65,35 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
         slots.swapAt(source, destination)
         if let index = slots.firstIndex(of: Self.currencyID) { preferredCurrencySlot = index }
         return true
+    }
+
+    /// The bag key format changed from an item id to a copy id once the same
+    /// item could be owned more than once (spec: "Copy identifier"). A slot
+    /// still holding the old, pre-repeat-drops key is remapped to the oldest
+    /// held copy of that item that is not already sitting in another slot —
+    /// an old Watch build can write a legacy key back into a layout that
+    /// already has that item's oldest copy placed elsewhere, and mapping both
+    /// to the same copy id would duplicate it, fail `isValid`, and reset the
+    /// player's whole bag (fixer pass). When every held copy of the item is
+    /// already placed, the slot is cleared instead; several legacy slots of
+    /// the same item are resolved oldest-first, one copy id per slot. A
+    /// legacy key with no held copy at all is left exactly as it is — still
+    /// the raw item id — for `reconcile(availableIDs:)` to clear.
+    func mappingLegacyEquipmentKeys(to copies: [OwnedEquipmentItemPayload]) -> InventoryArrangement {
+        var result = self
+        for legacyID in EquipmentItemID.allCases {
+            let legacySlotIndices = result.slots.indices.filter { result.slots[$0] == legacyID.rawValue }
+            guard !legacySlotIndices.isEmpty else { continue }
+            let orderedCopies = copies
+                .filter { $0.item.id == legacyID }
+                .sorted { ($0.acquiredAt, $0.sourceWorkoutID) < ($1.acquiredAt, $1.sourceWorkoutID) }
+            guard !orderedCopies.isEmpty else { continue }
+            for slotIndex in legacySlotIndices {
+                let placed = Set(result.slots.compactMap { $0 })
+                result.slots[slotIndex] = orderedCopies.first { !placed.contains($0.copyID) }?.copyID
+            }
+        }
+        return result
     }
 }
 
@@ -83,9 +144,62 @@ enum InventoryQuantity {
     }
 }
 
-/// Phone owns the monotonic layout revision; Watch never sends a competing arrangement.
+/// Both devices advance a logical revision. Concurrent edits use a fixed
+/// writer ordering, so delivery order never changes the eventual result.
 struct InventoryArrangementTransfer: Codable, Equatable, Sendable {
+    enum Writer: String, Codable, Sendable { case phone, watch }
     var revision: Int64 = 0
     var arrangement = InventoryArrangement()
+    var writer: Writer = .phone
     var isValid: Bool { revision >= 0 && revision < Int64.max && arrangement.isValid }
+
+    init(revision: Int64 = 0, arrangement: InventoryArrangement = .init(), writer: Writer = .phone) {
+        self.revision = revision
+        self.arrangement = arrangement
+        self.writer = writer
+    }
+
+    private enum CodingKeys: String, CodingKey { case revision, arrangement, writer }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        revision = try values.decode(Int64.self, forKey: .revision)
+        arrangement = try values.decode(InventoryArrangement.self, forKey: .arrangement)
+        writer = try values.decodeIfPresent(Writer.self, forKey: .writer) ?? .phone
+    }
+
+    func isNewer(than other: Self) -> Bool {
+        guard isValid else { return false }
+        return revision > other.revision
+            || (revision == other.revision && writer == .phone && other.writer == .watch)
+    }
+}
+
+/// A Watch may change presentation order only in its currently paired account
+/// and connection epoch. No credentials or equipment mutations are representable.
+struct InventoryArrangementWatchTransfer: Codable, Equatable, Sendable {
+    let scope: String
+    let companionGeneration: Int64
+    let inventory: InventoryArrangementTransfer
+
+    var isValid: Bool {
+        !scope.isEmpty && scope.utf8.count <= 256 && companionGeneration >= 0
+            && inventory.isValid && inventory.writer == .watch
+    }
+
+    func matches(scope: String, companionGeneration: Int64) -> Bool {
+        isValid && self.scope == scope && self.companionGeneration == companionGeneration
+    }
+}
+
+/// A read already in flight when a companion layout arrived cannot establish
+/// that one of its identities has disappeared. Dates are local read barriers,
+/// never cross-device revision ordering.
+enum InventoryReadFreshness {
+    static func canReconcile(companionAcceptedAt: Date?, equipmentReadStartedAt: Date?,
+                             skillsReadStartedAt: Date?) -> Bool {
+        guard let barrier = companionAcceptedAt else { return true }
+        guard let equipment = equipmentReadStartedAt, let skills = skillsReadStartedAt else { return false }
+        return equipment > barrier && skills > barrier
+    }
 }

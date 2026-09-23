@@ -1774,6 +1774,118 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v39-random-events") { db in
             try migrateRandomEvents(in: db)
         }
+        // Atrophy's manual pause (`docs/superpowers/specs/2026-09-15-decay-pause-design.md`):
+        // one row per pause, open while `ended_at` is NULL. The *effective*,
+        // allowance-truncated interval list is derived in Core at each read;
+        // nothing here ever stores a truncated value.
+        migrator.registerMigration("v40-decay-pause") { db in
+            try db.execute(sql: """
+                CREATE TABLE decay_pause (
+                    user_id    TEXT NOT NULL,
+                    pause_id   TEXT NOT NULL,
+                    started_at REAL NOT NULL,
+                    ended_at   REAL,
+                    created_at REAL NOT NULL,
+                    PRIMARY KEY (user_id, pause_id)
+                );
+                CREATE INDEX decay_pause_user_started ON decay_pause(user_id, started_at);
+                """)
+        }
+        migrator.registerMigration("v41-decay-digest") { db in
+            try migrateDecayDigests(in: db)
+        }
+        // Stage 1 of source-neutral outcomes: a result may come from Apple
+        // Health as well as Hevy. A rebuild, as SQLite cannot widen a CHECK.
+        migrator.registerMigration("v42-health-outcome-source", foreignKeyChecks: .deferred) { db in
+            try migrateOutcomeSources(in: db)
+        }
+        // Ollie, 2026-09-22: the same item can drop any number of times, and a
+        // dropped copy keeps its find record. The old key (user_id, item_id)
+        // was the database form of "one ever"; each copy is now keyed by the
+        // workout that found it. See the 2026-09-22 repeat-drops spec.
+        migrator.registerMigration("v43-repeat-equipment-drops") { db in
+            try db.execute(sql: """
+                CREATE TABLE equipment_drop_v43 (
+                    user_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    slot TEXT NOT NULL,
+                    source_workout_id TEXT NOT NULL,
+                    base_workout_xp DOUBLE NOT NULL CHECK (base_workout_xp > 0),
+                    roll DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    chance DOUBLE NOT NULL CHECK (chance > 0 AND chance <= 1),
+                    acquired_at DOUBLE NOT NULL,
+                    equipped_at DOUBLE,
+                    discarded_at DOUBLE,
+                    PRIMARY KEY (user_id, source_workout_id, item_id),
+                    CHECK (discarded_at IS NULL OR equipped_at IS NULL),
+                    FOREIGN KEY (source_workout_id)
+                        REFERENCES workout_log (workout_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO equipment_drop_v43
+                    (user_id, item_id, slot, source_workout_id, base_workout_xp,
+                     roll, chance, acquired_at, equipped_at, discarded_at)
+                SELECT user_id, item_id, slot, source_workout_id, base_workout_xp,
+                       roll, chance, acquired_at, equipped_at, NULL
+                FROM equipment_drop
+                """)
+            try db.execute(sql: "DROP TABLE equipment_drop")
+            try db.execute(sql: "ALTER TABLE equipment_drop_v43 RENAME TO equipment_drop")
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_equipment_one_item_per_equipped_slot
+                ON equipment_drop (user_id, slot)
+                WHERE equipped_at IS NOT NULL
+                """)
+        }
+        // Decision 10: a fight is an encounter, open until a win, a death or
+        // a Flee, and only one at a time. Before this the phone opened a fight
+        // whenever a den's card appeared and left it open on Walk On, so the
+        // rows still open here were never committed attempts. They close as
+        // abandoned: no submission and no outcome, so never a death and never
+        // a compendium count. `abandoned_reason` has no CHECK because an
+        // added column cannot carry one portably (MigrationPortabilityTests);
+        // `FightAbandonment` in `SQLiteFightStore` is its vocabulary. v44 is
+        // reserved for the diaries branch.
+        migrator.registerMigration("v45-open-encounters") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN abandoned_at DOUBLE")
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN abandoned_reason TEXT")
+            try db.execute(sql: """
+                UPDATE fight SET abandoned_at = ?, abandoned_reason = 'pre_encounter_rule'
+                WHERE submitted_at IS NULL
+                """, arguments: [Date().timeIntervalSince1970])
+            // The database form of "one at a time".
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_fight_one_open_encounter
+                ON fight (user_id)
+                WHERE submitted_at IS NULL AND abandoned_at IS NULL
+                """)
+        }
+        // Rubbing lamps (`it-lamps`): an append-only audit of each spend,
+        // written in the same transaction as the `bag_item` debit and the
+        // granted `xp_award`/`xp_event` rows it pays (one award per lamp, its
+        // id built from this row's `id`, `LampSpend.awardID`). `UNIQUE
+        // (user_id, request_id)` is what makes a retried
+        // `POST /bag/lamps/spend` a replay rather than a second spend. The
+        // XP itself lives only in the ledger; `xp` here is for audit.
+        migrator.registerMigration("v48-lamp-spend") { db in
+            try db.execute(sql: """
+                CREATE TABLE lamp_spend (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    request_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    skill TEXT NOT NULL,
+                    quantity INTEGER NOT NULL CHECK (quantity > 0),
+                    xp INTEGER NOT NULL CHECK (xp >= 0),
+                    level_before INTEGER NOT NULL,
+                    level_after INTEGER NOT NULL CHECK (level_after >= level_before),
+                    occurred_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, request_id)
+                )
+                """)
+        }
         return migrator
     }
 }

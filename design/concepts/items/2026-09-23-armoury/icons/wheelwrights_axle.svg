@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="116" rx="46" ry="5" fill="#000" opacity=".28"/>
+  <g filter="url(#ir-soft)">
+    <ellipse cx="64" cy="64" rx="30" ry="30" fill="url(#ir-glow)"/>
+  </g>
+  <g transform="rotate(-38 64 64)" stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- near wheel, lower-left, larger -->
+    <circle cx="18" cy="64" r="23" fill="url(#ir-wood)"/>
+    <circle cx="18" cy="64" r="23" fill="none" stroke="url(#ir-iron)" stroke-width="4.5"/>
+    <circle cx="18" cy="64" r="7" fill="url(#ir-blackiron)"/>
+    <g stroke="#6c4722" stroke-width="2" stroke-opacity=".8">
+      <path d="M18 64 L18 43"/><path d="M18 64 L37 53"/><path d="M18 64 L37 75"/><path d="M18 64 L18 85"/><path d="M18 64 L-1 75"/><path d="M18 64 L-1 53"/>
+    </g>
+    <path d="M4 52 A 23 23 0 0 1 18 41" fill="none" stroke="#fff3d6" stroke-width="1.8" stroke-opacity=".5"/>
+    <!-- thick iron axle -->
+    <rect x="36" y="58" width="56" height="12" rx="3" fill="url(#ir-iron)"/>
+    <path d="M40 60 H86" fill="none" stroke="#e8f1ff" stroke-width="1.6" stroke-opacity=".6"/>
+    <!-- gold maker's band at centre -->
+    <rect x="58" y="57" width="12" height="14" rx="2" fill="url(#ir-gold)"/>
+    <path d="M60 58 V70" fill="none" stroke="#fff0b8" stroke-width="1.4" stroke-opacity=".7"/>
+    <!-- far wheel, upper-right, slightly smaller -->
+    <circle cx="106" cy="52" r="19" fill="url(#ir-wood)"/>
+    <circle cx="106" cy="52" r="19" fill="none" stroke="url(#ir-iron)" stroke-width="4"/>
+    <circle cx="106" cy="52" r="6" fill="url(#ir-blackiron)"/>
+    <g stroke="#6c4722" stroke-width="1.8" stroke-opacity=".8">
+      <path d="M106 52 L106 34"/><path d="M106 52 L122 43"/><path d="M106 52 L122 61"/><path d="M106 52 L106 70"/><path d="M106 52 L90 61"/><path d="M106 52 L90 43"/>
+    </g>
+    <path d="M94 41 A 19 19 0 0 1 106 33" fill="none" stroke="#fff3d6" stroke-width="1.6" stroke-opacity=".5"/>
+  </g>
+</g>
+</svg>

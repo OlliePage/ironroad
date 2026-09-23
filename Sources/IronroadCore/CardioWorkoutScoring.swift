@@ -106,9 +106,9 @@ public enum CardioWorkoutScoring {
         /// The route's own cap, applied here so an award is never minted
         /// that the server would refuse.
         public var maximumXPPerAward: Double
-        /// The bands' denominator is the highest heart rate *held*, not
-        /// merely seen: a reading has to stand for at least this long,
-        /// summed within one workout, before it can be the maximum. A single
+        /// The bands' ceiling is the highest heart rate *held*, not merely
+        /// seen: a reading has to stand for at least this long, summed
+        /// within one workout, before it can be the maximum. A single
         /// five-second spike from a slipped strap or a cadence lock must
         /// never set the ceiling every later session is measured against;
         /// one such spike put a whole year of efforts a band low.
@@ -146,19 +146,24 @@ public enum CardioWorkoutScoring {
         public let skill: Skill
         public let source: DerivedAwardSource
         public let award: CardioXP.SessionAward
-        /// Duration-weighted median heart rate as a percentage of maximum,
-        /// nil on the kilocalorie path.
-        public let medianPercentOfMaximum: Double?
+        /// Duration-weighted median heart rate as a percentage of the scale
+        /// in use (`award.basis`), nil on the kilocalorie path.
+        public let medianIntensityPercent: Double?
         /// Minutes of heart-rate coverage that actually scored.
         public let scoredMinutes: Double
         /// Where the scored minutes fell, band by band; nil on the
         /// kilocalorie path. This is what lets a person compare the app's
         /// reading of a session with the zones Fitness showed them.
         public let bandMinutes: BandMinutes?
+        /// The resting heart rate the reserve scale measured from: the
+        /// caller's figure, or the version's assumption when the caller had
+        /// none. Nil on the percent-of-maximum scale and on the kilocalorie
+        /// path, where no resting rate is consulted.
+        public let restingHeartRate: Double?
     }
 
-    /// Minutes of a session in each MyZone band, plus the minutes below
-    /// band one that earned nothing.
+    /// Minutes of a session in each band, plus the minutes below band one
+    /// that earned nothing.
     public struct BandMinutes: Sendable, Equatable, Codable {
         public let belowBands: Double
         public let band1: Double
@@ -249,14 +254,24 @@ public enum CardioWorkoutScoring {
         return segments
     }
 
-    /// The spec's "median HR", weighted by how long each reading stood: with
-    /// evenly spaced samples this is the plain median, and with uneven
-    /// spacing it stops a burst of readings from outvoting a long stretch.
-    public static func medianPercentOfMaximum(
+    /// The spec's "median HR", weighted by how long each reading stood, and
+    /// placed on the scale in use: with evenly spaced samples this is the
+    /// plain median, and with uneven spacing it stops a burst of readings
+    /// from outvoting a long stretch. Nil when nothing scored or the
+    /// reference is unusable.
+    public static func medianIntensityPercent(
         segments: [CardioXP.HeartRateSegment],
-        maximumHeartRate: Double
+        reference: CardioXP.HeartRateReference,
+        constants: CardioXP.Constants = .default
     ) -> Double? {
-        guard maximumHeartRate.isFinite, maximumHeartRate > 0 else { return nil }
+        guard let median = medianHeartRate(segments: segments) else { return nil }
+        return try? CardioXP.intensityPercent(
+            beatsPerMinute: median, reference: reference, constants: constants
+        )
+    }
+
+    /// The duration-weighted median heart rate itself, in beats per minute.
+    public static func medianHeartRate(segments: [CardioXP.HeartRateSegment]) -> Double? {
         let ordered = segments
             .filter { $0.duration > 0 && $0.duration.isFinite }
             .sorted { $0.beatsPerMinute < $1.beatsPerMinute }
@@ -266,10 +281,10 @@ public enum CardioWorkoutScoring {
         for segment in ordered {
             cumulative += segment.duration
             if cumulative >= total / 2 {
-                return segment.beatsPerMinute / maximumHeartRate * 100
+                return segment.beatsPerMinute
             }
         }
-        return ordered.last.map { $0.beatsPerMinute / maximumHeartRate * 100 }
+        return ordered.last?.beatsPerMinute
     }
 
     // MARK: - Maximum heart rate and the band breakdown
@@ -303,26 +318,20 @@ public enum CardioWorkoutScoring {
         return nil
     }
 
-    /// Minutes in each band, using the same thresholds as
-    /// `CardioXP.pointsPerMinute` (bands four and five are told apart here
-    /// even though they pay the same).
+    /// Minutes in each band, on the same scale and thresholds as
+    /// `CardioXP.pointsPerMinute` (bands that pay the same are still told
+    /// apart here). Nil when the reference is unusable.
     public static func bandMinutes(
         segments: [CardioXP.HeartRateSegment],
-        maximumHeartRate: Double
+        reference: CardioXP.HeartRateReference,
+        constants: CardioXP.Constants = .default
     ) -> BandMinutes? {
-        guard maximumHeartRate.isFinite, maximumHeartRate > 0 else { return nil }
-        var minutes = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        var minutes = [Double](repeating: 0, count: CardioXP.Constants.bandCount + 1)
         for segment in segments where segment.duration.isFinite && segment.duration > 0 {
-            let percent = segment.beatsPerMinute / maximumHeartRate * 100
-            let band: Int
-            switch percent {
-            case ..<50: band = 0
-            case ..<60: band = 1
-            case ..<70: band = 2
-            case ..<80: band = 3
-            case ..<90: band = 4
-            default: band = 5
-            }
+            guard let percent = try? CardioXP.intensityPercent(
+                beatsPerMinute: segment.beatsPerMinute, reference: reference, constants: constants
+            ) else { return nil }
+            let band = CardioXP.band(atIntensityPercent: percent, constants: constants)
             minutes[band] += segment.duration / 60
         }
         return BandMinutes(
@@ -335,20 +344,26 @@ public enum CardioWorkoutScoring {
 
     /// Score one recorded workout under a scoring version.
     ///
-    /// Heart rate present: MyZone points over the bounded segments, at the
-    /// version's `mepScale` (50 under v2, decision 28), split into endurance
-    /// or conditioning on the duration-weighted median (walks and hikes are
-    /// always endurance). No heart rate at all: the kilocalorie fallback,
-    /// which needs body mass, and lands in endurance — **assumption**: with
-    /// no heart-rate record there is nothing to show a session was high
-    /// intensity, so it is not called conditioning on kilocalories alone.
-    /// Neither: `CardioXP.Error.noEvidence`, so the phone can keep the
-    /// workout waiting for a late-arriving heart-rate series rather than
-    /// awarding a guess.
+    /// Heart rate present: effort points over the bounded segments on the
+    /// version's scale and band table (percent of maximum with MyZone's
+    /// table under v1 to v3; heart-rate reserve with Fitness's zones and a
+    /// rising table under v4, decision 38), at the version's `mepScale`
+    /// (50 under v2 and v3; 35 under v4, decision 39), split into endurance or
+    /// conditioning on the duration-weighted median (walks and hikes are
+    /// always endurance). `restingHeartRate` is consulted only on the
+    /// reserve scale; nil there means the version's assumed figure, and the
+    /// figure actually used is returned in the score. No heart rate at all:
+    /// the kilocalorie fallback, which needs body mass, and lands in
+    /// endurance — **assumption**: with no heart-rate record there is
+    /// nothing to show a session was high intensity, so it is not called
+    /// conditioning on kilocalories alone. Neither: `CardioXP.Error.noEvidence`,
+    /// so the phone can keep the workout waiting for a late-arriving
+    /// heart-rate series rather than awarding a guess.
     public static func score(
         _ workout: RecordedCardioWorkout,
         bodyMassKilograms: Double?,
         maximumHeartRate: Double,
+        restingHeartRate: Double? = nil,
         version: ScoringVersion = .current,
         constants: Constants = .default
     ) throws -> Score {
@@ -362,10 +377,14 @@ public enum CardioWorkoutScoring {
             throw Error.tooShort
         }
 
+        let reference = CardioXP.HeartRateReference(
+            maximumHeartRate: maximumHeartRate,
+            restingHeartRate: restingHeartRate
+        )
         let segments = segments(for: workout, constants: constants)
         let award = try CardioXP.sessionXP(
             heartRate: segments,
-            maximumHeartRate: maximumHeartRate,
+            reference: reference,
             activeEnergyKilocalories: workout.activeEnergyKilocalories,
             bodyMassKilograms: bodyMassKilograms,
             constants: version.cardio
@@ -374,19 +393,26 @@ public enum CardioWorkoutScoring {
         let median: Double?
         let bands: BandMinutes?
         let skill: Skill
+        let resting: Double?
         switch award.path {
         case .myZoneEffortPoints:
-            median = medianPercentOfMaximum(segments: segments, maximumHeartRate: maximumHeartRate)
-            bands = bandMinutes(segments: segments, maximumHeartRate: maximumHeartRate)
+            median = medianIntensityPercent(
+                segments: segments, reference: reference, constants: version.cardio
+            )
+            bands = bandMinutes(segments: segments, reference: reference, constants: version.cardio)
             skill = try CardioXP.classify(
-                medianPercentOfMaximum: median ?? 0,
+                medianIntensityPercent: median ?? 0,
                 activityKind: workout.activity.activityKind,
                 constants: version.cardio
             )
+            resting = try version.cardio.intensityBasis == .reserve
+                ? CardioXP.restingHeartRate(for: reference, constants: version.cardio)
+                : nil
         case .metMinutes:
             median = nil
             bands = nil
             skill = .endurance
+            resting = nil
         }
 
         guard let source = source(for: skill) else {
@@ -399,15 +425,17 @@ public enum CardioWorkoutScoring {
             xp: min(award.xp, constants.maximumXPPerAward),
             path: award.path,
             mepTotal: award.mepTotal,
-            metMinutes: award.metMinutes
+            metMinutes: award.metMinutes,
+            basis: award.basis
         )
         return Score(
             skill: skill,
             source: source,
             award: clamped,
-            medianPercentOfMaximum: median,
+            medianIntensityPercent: median,
             scoredMinutes: segments.reduce(0) { $0 + $1.duration } / 60,
-            bandMinutes: bands
+            bandMinutes: bands,
+            restingHeartRate: resting
         )
     }
 
@@ -420,6 +448,7 @@ public enum CardioWorkoutScoring {
         for workout: RecordedCardioWorkout,
         bodyMassKilograms: Double?,
         maximumHeartRate: Double,
+        restingHeartRate: Double? = nil,
         version: ScoringVersion = .current,
         constants: Constants = .default
     ) throws -> DerivedAwardRequest {
@@ -427,6 +456,7 @@ public enum CardioWorkoutScoring {
             workout,
             bodyMassKilograms: bodyMassKilograms,
             maximumHeartRate: maximumHeartRate,
+            restingHeartRate: restingHeartRate,
             version: version,
             constants: constants
         )

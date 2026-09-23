@@ -60,8 +60,8 @@ struct WatchSettingsScreen: View {
             }
             WatchMasterPanel {
                 Text("Watch face").foregroundStyle(WatchMasterStyle.gold)
-                Text("Fitness, Energy and Kinetics")
-                Text("Touch and hold your watch face, choose Edit, then Complications. Pick a slot and select Ironroad.")
+                Text("Power, Energy, Kinetics and Skills")
+                Text("Touch and hold your watch face, choose Edit, then Complications. Pick a slot and select Ironroad. Skills offers each skill, Total level or Lowest skill.")
                     .foregroundStyle(WatchMasterStyle.muted)
                 Text("Open Ironroad once after updating to share your readings. A clock marks an older reading.")
                     .foregroundStyle(WatchMasterStyle.muted)

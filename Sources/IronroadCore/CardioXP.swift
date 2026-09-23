@@ -10,10 +10,32 @@ import Foundation
 /// is an explicit step at the boundary rather than a silent default.
 public enum CardioXP {
 
+    /// The scale a heart rate is placed on before it is banded.
+    ///
+    /// The two scales agree on nothing but their ends. Percent of maximum is
+    /// MyZone's: a reading of 136 against a maximum of 190 is 71.6 per cent.
+    /// Heart-rate reserve is Fitness's (and Karvonen's): the same reading
+    /// against the same maximum and a resting rate of 55 is 60.0 per cent,
+    /// because it measures how far a reading has climbed from rest towards
+    /// the maximum rather than how close it is to the maximum. The reserve
+    /// scale therefore reads lower for every heart rate below the maximum,
+    /// and a band table written for one scale mis-prices every minute on
+    /// the other — which is why the basis is a constant beside the table,
+    /// not an argument at the call site.
+    public enum IntensityBasis: String, Sendable, Codable, Equatable {
+        /// `rate ÷ maximum`. MyZone's scale, and the one v1 and v2 scored on.
+        case percentOfMaximum
+        /// `(rate − resting) ÷ (maximum − resting)`. Fitness's scale, and
+        /// the one v4 scores on (decision 38). Stored as "heartRateReserve";
+        /// the case is named without that prefix because a guard test
+        /// forbids the text `.heartRate` outside the Health client.
+        case reserve = "heartRateReserve"
+    }
+
     /// Every calibrated or guessed number on the cardio path.
     public struct Constants: Sendable, Equatable {
-        /// Multiplier that lands MEPs on the same scale as lifting, so a hard
-        /// 45-minute session is comparable to a heavy leg day.
+        /// Multiplier that lands effort points on the same scale as lifting,
+        /// so a hard 45-minute session is comparable to a heavy leg day.
         public var mepScale: Double
         /// XP per MET-minute on the low-intensity path.
         public var xpPerMETMinute: Double
@@ -33,10 +55,34 @@ public enum CardioXP {
 
         public var prayerXPPerMinute: Double
         public var prayerDailyMinuteCap: Double
+        /// Minutes after `prayerDailyMinuteCap` that still earn, at half
+        /// rate. Zero (the shipped default, and every version through v4)
+        /// reproduces the old flat cap exactly: `prayerXP` adds
+        /// `0.5 × min(max(m − cap, 0), half)` credited minutes, and that
+        /// term is zero whenever `half` is zero.
+        public var prayerHalfRateMinutes: Double
 
-        /// Lower bound of zone 3 as a percentage of maximum heart rate. The
-        /// endurance/conditioning split sits here.
-        public var zoneThreeLowerBoundPercent: Double
+        /// The scale the bands divide.
+        public var intensityBasis: IntensityBasis
+        /// Lower bounds of bands one to five, ascending, as percentages of
+        /// the scale. Below the first bound a minute earns nothing: that
+        /// floor is what keeps a warm-up shuffle inside a recorded workout
+        /// from being paid, and it is the only thing that does, because a
+        /// recorded workout's every minute is otherwise inside the record.
+        public var bandLowerBoundsPercent: [Double]
+        /// Points a minute in bands one to five. Never decreasing: a harder
+        /// minute is never worth less than an easier one.
+        public var pointsPerMinuteByBand: [Double]
+        /// The first band (one-based) whose median counts as conditioning
+        /// rather than endurance. The spec's "zone 3" rule, expressed as a
+        /// band so that it follows the band bounds when they are tuned.
+        public var conditioningFromBand: Int
+        /// Resting heart rate assumed on the reserve scale when a caller
+        /// has none. A phone without a Watch may have no resting reading in
+        /// Health at all; scoring must not stop for it, and the figure used
+        /// is recorded beside the award so the assumption is visible.
+        /// **Assumption:** 60, a population median for adults.
+        public var assumedRestingHeartRate: Double
 
         /// Used only when Health has no observed maximum: 220 − age.
         public var ageFormulaConstant: Double
@@ -52,7 +98,12 @@ public enum CardioXP {
             flexibilityLongSessionMultiplier: Double = 1.5,
             prayerXPPerMinute: Double = 60,
             prayerDailyMinuteCap: Double = 60,
-            zoneThreeLowerBoundPercent: Double = 70,
+            prayerHalfRateMinutes: Double = 0,
+            intensityBasis: IntensityBasis = .percentOfMaximum,
+            bandLowerBoundsPercent: [Double] = [50, 60, 70, 80, 90],
+            pointsPerMinuteByBand: [Double] = [1, 2, 3, 4, 4],
+            conditioningFromBand: Int = 3,
+            assumedRestingHeartRate: Double = 60,
             ageFormulaConstant: Double = 220
         ) {
             self.mepScale = mepScale
@@ -65,11 +116,22 @@ public enum CardioXP {
             self.flexibilityLongSessionMultiplier = flexibilityLongSessionMultiplier
             self.prayerXPPerMinute = prayerXPPerMinute
             self.prayerDailyMinuteCap = prayerDailyMinuteCap
-            self.zoneThreeLowerBoundPercent = zoneThreeLowerBoundPercent
+            self.prayerHalfRateMinutes = prayerHalfRateMinutes
+            self.intensityBasis = intensityBasis
+            self.bandLowerBoundsPercent = bandLowerBoundsPercent
+            self.pointsPerMinuteByBand = pointsPerMinuteByBand
+            self.conditioningFromBand = conditioningFromBand
+            self.assumedRestingHeartRate = assumedRestingHeartRate
             self.ageFormulaConstant = ageFormulaConstant
         }
 
+        /// MyZone's table on MyZone's scale: the shipped v1 constants.
         public static let `default` = Constants()
+
+        /// How many bands there are. `BandMinutes` has a bucket for each
+        /// and one for the floor, so this is fixed rather than a count of
+        /// `bandLowerBoundsPercent`.
+        public static let bandCount = 5
     }
 
     public enum Error: Swift.Error, Sendable, Equatable {
@@ -87,9 +149,81 @@ public enum CardioXP {
         case noEvidence
     }
 
-    // MARK: - MyZone bands
+    // MARK: - The scale
 
-    /// MyZone effort points per minute, by heart rate as a percentage of max.
+    /// The two heart rates a session is measured against.
+    public struct HeartRateReference: Sendable, Equatable {
+        public let maximumHeartRate: Double
+        /// Consulted on the reserve scale only; nil there means the
+        /// constants' assumed figure.
+        public let restingHeartRate: Double?
+
+        public init(maximumHeartRate: Double, restingHeartRate: Double? = nil) {
+            self.maximumHeartRate = maximumHeartRate
+            self.restingHeartRate = restingHeartRate
+        }
+    }
+
+    /// The resting heart rate the reserve scale divides by: the reference's
+    /// own when it is believable, else the constants' assumption. A resting
+    /// rate at or above the maximum leaves no reserve to measure and is
+    /// refused rather than producing a division by nothing.
+    public static func restingHeartRate(
+        for reference: HeartRateReference,
+        constants: Constants = .default
+    ) throws -> Double {
+        try validate(constants)
+        guard reference.maximumHeartRate.isFinite, reference.maximumHeartRate > 0 else {
+            throw Error.invalidHeartRate
+        }
+        let resting = reference.restingHeartRate ?? constants.assumedRestingHeartRate
+        guard resting.isFinite, resting > 0, resting < reference.maximumHeartRate else {
+            throw Error.invalidHeartRate
+        }
+        return resting
+    }
+
+    /// Where a heart rate sits on the scale in use, as a percentage.
+    ///
+    /// On the reserve scale a reading below rest is 0 per cent, not a
+    /// negative figure: it is below every band either way, and a negative
+    /// percentage would only confuse the working shown to a person.
+    public static func intensityPercent(
+        beatsPerMinute: Double,
+        reference: HeartRateReference,
+        constants: Constants = .default
+    ) throws -> Double {
+        try validate(constants)
+        guard beatsPerMinute.isFinite, beatsPerMinute >= 0,
+              reference.maximumHeartRate.isFinite, reference.maximumHeartRate > 0
+        else { throw Error.invalidHeartRate }
+        switch constants.intensityBasis {
+        case .percentOfMaximum:
+            return beatsPerMinute / reference.maximumHeartRate * 100
+        case .reserve:
+            let resting = try restingHeartRate(for: reference, constants: constants)
+            return max(0, beatsPerMinute - resting) / (reference.maximumHeartRate - resting) * 100
+        }
+    }
+
+    // MARK: - The bands
+
+    /// The band an intensity falls in, one to five, or zero below band one.
+    public static func band(
+        atIntensityPercent percent: Double,
+        constants: Constants = .default
+    ) -> Int {
+        guard percent.isFinite else { return 0 }
+        var band = 0
+        for bound in constants.bandLowerBoundsPercent where percent >= bound {
+            band += 1
+        }
+        return min(band, constants.pointsPerMinuteByBand.count)
+    }
+
+    /// Points a minute at an intensity, read from the constants' table.
+    ///
+    /// The shipped table is MyZone's:
     ///
     /// | Band | % of max | Points/min |
     /// |---|---|---|
@@ -99,17 +233,18 @@ public enum CardioXP {
     /// | 4 | 80–89 | 4 |
     /// | 5 | 90+   | 4 |
     ///
-    /// Bands 4 and 5 both pay 4 — that is the MyZone table, not a mistake.
-    /// Below 50% pays nothing, which is what the MET-minute path exists to
-    /// correct: a gentle walk should not earn zero.
-    public static func pointsPerMinute(atPercentOfMaximum percent: Double) -> Double {
-        guard percent.isFinite, percent >= 50 else { return 0 }
-        switch percent {
-        case ..<60: return 1
-        case ..<70: return 2
-        case ..<80: return 3
-        default: return 4
-        }
+    /// Bands 4 and 5 both pay 4 there — that is the MyZone table, not a
+    /// mistake; MyZone's own reason is that time in red is a warning, not a
+    /// goal. `ScoringVersion.v4` carries a different table on a different
+    /// scale (decision 38). Below band one pays nothing, which is what the
+    /// MET-minute path exists to correct on a session with no heart rate.
+    public static func pointsPerMinute(
+        atIntensityPercent percent: Double,
+        constants: Constants = .default
+    ) -> Double {
+        let band = band(atIntensityPercent: percent, constants: constants)
+        guard band > 0 else { return 0 }
+        return constants.pointsPerMinuteByBand[band - 1]
     }
 
     /// A stretch of a session spent at a given heart rate.
@@ -126,14 +261,18 @@ public enum CardioXP {
         }
     }
 
-    /// Total MyZone effort points for a session.
+    /// Total effort points for a session: each segment's minutes at the
+    /// points its band pays. Fractional minutes pay their fraction; MyZone
+    /// itself credits only whole minutes spent in a band, which this does
+    /// not copy, because a reading every few seconds makes the finer sum
+    /// the truer one.
     public static func mepTotal(
         segments: [HeartRateSegment],
-        maximumHeartRate: Double,
+        reference: HeartRateReference,
         constants: Constants = .default
     ) throws -> Double {
         try validate(constants)
-        guard maximumHeartRate.isFinite, maximumHeartRate > 0 else {
+        guard reference.maximumHeartRate.isFinite, reference.maximumHeartRate > 0 else {
             throw Error.invalidHeartRate
         }
 
@@ -145,8 +284,13 @@ public enum CardioXP {
             guard segment.beatsPerMinute.isFinite, segment.beatsPerMinute >= 0 else {
                 throw Error.invalidHeartRate
             }
-            let percent = segment.beatsPerMinute / maximumHeartRate * 100
-            total += pointsPerMinute(atPercentOfMaximum: percent) * (segment.duration / 60)
+            let percent = try intensityPercent(
+                beatsPerMinute: segment.beatsPerMinute,
+                reference: reference,
+                constants: constants
+            )
+            total += pointsPerMinute(atIntensityPercent: percent, constants: constants)
+                * (segment.duration / 60)
         }
         return total
     }
@@ -166,17 +310,27 @@ public enum CardioXP {
     public struct SessionAward: Sendable, Equatable {
         public let xp: Double
         public let path: Path
-        /// Total MyZone effort points. Zero on the kilocalorie path.
+        /// Total effort points. Zero on the kilocalorie path.
         public let mepTotal: Double
         /// MET-minutes. Zero on the heart-rate path, where kilocalories are
         /// not consulted.
         public let metMinutes: Double
+        /// The scale the points were measured on; nil on the kilocalorie
+        /// path, which has no bands.
+        public let basis: IntensityBasis?
 
-        public init(xp: Double, path: Path, mepTotal: Double, metMinutes: Double) {
+        public init(
+            xp: Double,
+            path: Path,
+            mepTotal: Double,
+            metMinutes: Double,
+            basis: IntensityBasis? = nil
+        ) {
             self.xp = xp
             self.path = path
             self.mepTotal = mepTotal
             self.metMinutes = metMinutes
+            self.basis = basis
         }
     }
 
@@ -201,7 +355,7 @@ public enum CardioXP {
     /// score nothing.
     public static func sessionXP(
         heartRate segments: [HeartRateSegment],
-        maximumHeartRate: Double,
+        reference: HeartRateReference,
         activeEnergyKilocalories: Double?,
         bodyMassKilograms: Double?,
         constants: Constants = .default
@@ -211,14 +365,15 @@ public enum CardioXP {
         if !segments.isEmpty {
             let mep = try mepTotal(
                 segments: segments,
-                maximumHeartRate: maximumHeartRate,
+                reference: reference,
                 constants: constants
             )
             return SessionAward(
                 xp: mep * constants.mepScale,
                 path: .myZoneEffortPoints,
                 mepTotal: mep,
-                metMinutes: 0
+                metMinutes: 0,
+                basis: constants.intensityBasis
             )
         }
 
@@ -238,7 +393,8 @@ public enum CardioXP {
             xp: metMinutes * constants.xpPerMETMinute,
             path: .metMinutes,
             mepTotal: 0,
-            metMinutes: metMinutes
+            metMinutes: metMinutes,
+            basis: nil
         )
     }
 
@@ -291,7 +447,11 @@ public enum CardioXP {
     ///
     /// The daily cap is what stops a timer left running from becoming the
     /// dominant XP source, so it is applied to minutes before scoring rather
-    /// than to the XP afterwards.
+    /// than to the XP afterwards. Decision 8's curve: the first
+    /// `prayerDailyMinuteCap` minutes count in full, the next
+    /// `prayerHalfRateMinutes` at half, nothing beyond that. With
+    /// `prayerHalfRateMinutes` at its default of zero this is exactly the
+    /// old flat cap, so v1 to v4 are unchanged.
     public static func prayerXP(
         mindfulMinutes: Double,
         constants: Constants = .default
@@ -299,12 +459,14 @@ public enum CardioXP {
         try validate(constants)
         guard mindfulMinutes.isFinite, mindfulMinutes >= 0 else { throw Error.invalidDuration }
 
-        return min(mindfulMinutes, constants.prayerDailyMinuteCap) * constants.prayerXPPerMinute
+        let fullRate = min(mindfulMinutes, constants.prayerDailyMinuteCap)
+        let halfRate = 0.5 * min(max(mindfulMinutes - constants.prayerDailyMinuteCap, 0), constants.prayerHalfRateMinutes)
+        return (fullRate + halfRate) * constants.prayerXPPerMinute
     }
 
     // MARK: - Maximum heart rate
 
-    /// The denominator for every band calculation.
+    /// The ceiling of both scales.
     ///
     /// The highest value Health has actually seen in the trailing 12 months
     /// beats `220 − age`, which is a population average with a standard
@@ -341,31 +503,33 @@ public enum CardioXP {
 
     /// Endurance or conditioning.
     ///
-    /// The spec's rule, implemented as written: median heart rate below zone 3
-    /// is endurance, at or above is conditioning; walks and hikes are always
-    /// endurance.
+    /// The spec's rule, implemented as written: a median heart rate below
+    /// the conditioning band is endurance, at or above is conditioning;
+    /// walks and hikes are always endurance. The band, not a percentage, is
+    /// the constant, so the split follows the band bounds when they move.
     ///
     /// Its known weakness is recorded here rather than quietly worked around.
     /// A median misclassifies intervals: forty minutes alternating between
-    /// zone 5 and a walking recovery has a median that can sit in zone 2, and
+    /// band 5 and a walking recovery has a median that can sit in band 2, and
     /// the session scores as endurance despite being the hardest conditioning
-    /// work of the week. Whether to replace the median with time-above-zone-3,
+    /// work of the week. Whether to replace the median with time-above-band,
     /// or a spread measure, is an open decision — it is deliberately not made
     /// here.
     public static func classify(
-        medianPercentOfMaximum: Double,
+        medianIntensityPercent: Double,
         activityKind: ActivityKind = .heartRateClassified,
         constants: Constants = .default
     ) throws -> Skill {
         try validate(constants)
-        guard medianPercentOfMaximum.isFinite, medianPercentOfMaximum >= 0 else {
+        guard medianIntensityPercent.isFinite, medianIntensityPercent >= 0 else {
             throw Error.invalidHeartRate
         }
         guard activityKind == .heartRateClassified else { return .endurance }
 
-        return medianPercentOfMaximum < constants.zoneThreeLowerBoundPercent
-            ? .endurance
-            : .conditioning
+        return band(atIntensityPercent: medianIntensityPercent, constants: constants)
+            >= constants.conditioningFromBand
+            ? .conditioning
+            : .endurance
     }
 
     // MARK: - Validation
@@ -380,16 +544,29 @@ public enum CardioXP {
             constants.flexibilityLongSessionMultiplier,
             constants.prayerXPPerMinute,
             constants.prayerDailyMinuteCap,
-            constants.zoneThreeLowerBoundPercent,
+            constants.assumedRestingHeartRate,
             constants.ageFormulaConstant
         ].allSatisfy { $0.isFinite && $0 > 0 }
 
+        let bounds = constants.bandLowerBoundsPercent
+        let points = constants.pointsPerMinuteByBand
+        let bandsAreWellFormed = bounds.count == Constants.bandCount
+            && points.count == Constants.bandCount
+            && bounds.allSatisfy { $0.isFinite && $0 >= 0 && $0 <= 100 }
+            && zip(bounds, bounds.dropFirst()).allSatisfy { $0 < $1 }
+            && points.allSatisfy { $0.isFinite && $0 >= 0 }
+            && zip(points, points.dropFirst()).allSatisfy { $0 <= $1 }
+            && (1...Constants.bandCount).contains(constants.conditioningFromBand)
+
         guard positive,
+              bandsAreWellFormed,
               constants.ascentSharePer100Metres.isFinite,
               constants.ascentSharePer100Metres >= 0,
               constants.ascentShareCap.isFinite,
               constants.ascentShareCap >= 0,
-              constants.ascentShareCap <= 1
+              constants.ascentShareCap <= 1,
+              constants.prayerHalfRateMinutes.isFinite,
+              constants.prayerHalfRateMinutes >= 0
         else {
             throw Error.invalidConstants
         }

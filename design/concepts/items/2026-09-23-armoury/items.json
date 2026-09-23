@@ -1,0 +1,5354 @@
+[
+ {
+  "id": "blued_steel_barbell",
+  "name": "Blued-Steel Barbell",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "uncommon",
+  "req": [
+   "chest",
+   25
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Press",
+    15,
+    1,
+    0
+   ],
+   [
+    "Slam",
+    18,
+    2,
+    15
+   ]
+  ],
+  "twoHanded": true,
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 120,
+  "xp": "+10% Chest and Quads XP from barbell exercises",
+  "needs": [
+   "quads-barbell-tag"
+  ],
+  "lore": "Tempered blue in the quarry forges, where no smith will talk to a stranger until the bar is loaded.",
+  "concept": "The Barbell's first upgrade. Same one-ended mace build, blued steel shaft, three bronze-rimmed plates.",
+  "art": "One-ended barbell mace on a diagonal, grip lower-left, plates upper-right, like the Ironbound Barbell. Shaft blued steel with a cool blue sheen; leather-wrapped grip with wrist loop; three iron plates with thin bronze rims.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": true
+ },
+ {
+  "id": "star_iron_barbell",
+  "name": "Star-Iron Barbell",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "rare",
+  "req": [
+   "quads",
+   50
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Press",
+    23,
+    1,
+    0
+   ],
+   [
+    "Slam",
+    27,
+    2,
+    25
+   ]
+  ],
+  "twoHanded": true,
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 320,
+  "xp": "+20% Chest, Quads and Back XP from barbell exercises",
+  "needs": [
+   "back-quads-barbell-tag"
+  ],
+  "lore": "Plates cut from a stone that fell burning onto the high fell. Heavier than any iron has a right to be.",
+  "concept": "Meteoric iron plates with a silvery Widmanstatten crosshatch; the requirement moves from Chest to Quads, a quiet nod to the second big barbell lift.",
+  "art": "Barbell mace, diagonal. Plates are dark meteoric iron with a pale etched crosshatch pattern and a faint blue-white rim light; knurled steel shaft; dark red leather grip with a steel pommel cap and wrist loop.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": true
+ },
+ {
+  "id": "lodestone_barbell",
+  "name": "Lodestone Barbell",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "epic",
+  "req": [
+   "back",
+   75
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Press",
+    31,
+    1,
+    0
+   ],
+   [
+    "Groundshaker",
+    36,
+    2,
+    30
+   ]
+  ],
+  "twoHanded": true,
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 900,
+  "xp": "+35% XP in every skill from barbell exercises",
+  "needs": [
+   "any-skill-barbell-tag"
+  ],
+  "lore": "Loose iron creeps towards it in the dark. The old smiths would not keep one under their roof.",
+  "concept": "End-grade barbell. Plates of black lodestone bound in gold, with iron filings standing up along their edges like frost. The requirement is Back, the third lift.",
+  "art": "Barbell mace, diagonal. Plates are glossy black lodestone discs bound with gold bands; tiny spiky iron filings bristle along the plate edges; gilded shaft collars; black leather grip with gold wire wrap; heather-purple glint.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": true
+ },
+ {
+  "id": "hex_iron",
+  "name": "Hex Iron",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "biceps",
+   1
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Knock",
+    8,
+    1,
+    0
+   ],
+   [
+    "Hammer",
+    10,
+    2,
+    0
+   ]
+  ],
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 15,
+  "xp": "+5% Biceps XP from dumbbell exercises",
+  "needs": [
+   "dumbbell-tag"
+  ],
+  "lore": "A six-sided weight from a merchant's scale, long since turned to harder work.",
+  "concept": "A single hexagonal dumbbell carried as a club. The first rung of the dumbbell line.",
+  "art": "A single hex dumbbell held as a club, diagonal: two hexagonal cast-iron heads on a short knurled handle, one head bigger/nearer; worn black paint chipped to bare iron on the edges.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "globe_dumbbell",
+  "name": "Globe Dumbbell",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "rare",
+  "req": [
+   "shoulders",
+   40
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Knock",
+    17,
+    1,
+    0
+   ],
+   [
+    "Counterweight",
+    20,
+    2,
+    20
+   ]
+  ],
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 300,
+  "xp": "+12% Shoulders, Biceps and Triceps XP from dumbbell exercises",
+  "needs": [
+   "dumbbell-tag"
+  ],
+  "lore": "Two hollow globes packed with shot. The founder who filled them left no other mark.",
+  "concept": "The Victorian strongman's globe dumbbell: two iron spheres on a short bar, a filler plug in one. Pretty enough to hang on a wall.",
+  "art": "Victorian globe dumbbell: two large polished dark-iron spheres joined by a short thick handle, diagonal; one sphere shows a brass screw plug; warm highlights; subtle engraved band around each globe.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "inchworths_dumbbell",
+  "name": "Inchworth's Dumbbell",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "legendary",
+  "req": [
+   "forearms",
+   80
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Crushing Grip",
+    33,
+    1,
+    0
+   ],
+   [
+    "Unyielding",
+    38,
+    2,
+    35
+   ]
+  ],
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 2400,
+  "xp": "+40% XP in every skill from dumbbell exercises",
+  "needs": [
+   "any-skill-dumbbell-tag"
+  ],
+  "lore": "Its handle is thicker than any hand can close around. Inchworth's could. No one has seen Inchworth since.",
+  "concept": "A nod to the Thomas Inch 'unliftable' dumbbell: one enormous globe dumbbell whose handle is as thick as a wrist. The requirement is Forearms, because grip is the whole story.",
+  "art": "One huge single globe dumbbell with a very thick short handle, diagonal, heavier and rounder than the Globe Dumbbell; dark bronze-black iron with a gold maker's ring and a faint ember-orange rim glow; chalk marks on the handle.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": true
+ },
+ {
+  "id": "cast_iron_kettlebell",
+  "name": "Cast-Iron Kettlebell",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "glutes",
+   10
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Arc",
+    10,
+    1,
+    0
+   ],
+   [
+    "Heave",
+    12,
+    2,
+    0
+   ]
+  ],
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 20,
+  "xp": "+5% Glutes XP",
+  "needs": [
+   "broad-skill-boost"
+  ],
+  "lore": "A market weight, cast for the grain trade. The grain trade is gone. The weight remains.",
+  "concept": "A plain market kettlebell, the girya the whole tradition grew from, swung on a short leather strap.",
+  "art": "A classic round cast-iron kettlebell with a thick handle, rough black-iron casting texture, a stamped weight mark that is just an abstract glyph (no numbers or letters), a short leather strap looped through the handle.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "kettlebell_morningstar",
+  "name": "Kettlebell Morningstar",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "rare",
+  "req": [
+   "glutes",
+   35
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Arc",
+    17,
+    1,
+    0
+   ],
+   [
+    "Bell Toll",
+    21,
+    2,
+    25
+   ]
+  ],
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 280,
+  "xp": "+12% Glutes and Hamstrings XP",
+  "needs": [
+   "broad-skill-boost"
+  ],
+  "lore": "A market weight hammered full of spikes and chained to a haft, by someone with no better iron to hand.",
+  "concept": "A kettlebell with forged spikes, chained to a short haft.",
+  "art": "Morningstar: a short wooden haft with iron bands, a chain, and on the end a round iron kettlebell studded with short forged spikes; handle of the kettlebell visible on top.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "coal_kettle",
+  "name": "Coal Kettle",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "epic",
+  "req": [
+   "hamstrings",
+   60
+  ],
+  "dmg": "fire",
+  "moves": [
+   [
+    "Scatter Coals",
+    25,
+    1,
+    0
+   ],
+   [
+    "Stoke",
+    29,
+    2,
+    0
+   ]
+  ],
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 650,
+  "xp": "+22% Glutes, Hamstrings and Core XP",
+  "needs": [
+   "broad-skill-boost"
+  ],
+  "lore": "It holds live coals from dusk until dawn, and burns the hands that carry it for as long.",
+  "concept": "A kettlebell-shaped brazier full of live coals: the kettlebell becomes a fire weapon, and only a lifter would clock the silhouette.",
+  "art": "A kettlebell-shaped iron brazier with pierced vent holes glowing orange, live coals heaped in the open top, embers and a little smoke rising, wrapped handle.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "sandbag_cosh",
+  "name": "Sandbag Cosh",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "core",
+   1
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Thump",
+    8,
+    1,
+    0
+   ],
+   [
+    "Wallop",
+    10,
+    2,
+    0
+   ]
+  ],
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "overt",
+  "sell": 8,
+  "lore": "Sand and sailcloth on a strap. It carries badly, strikes dully and never breaks.",
+  "concept": "A stitched canvas sandbag on a wrist strap. The strongman's most honest tool.",
+  "art": "A lumpy stitched sailcloth sandbag, cinched at one end with rope, with a leather carrying strap; sand trickling from one seam.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "plate_flail",
+  "name": "Plate Flail",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "uncommon",
+  "req": [
+   "forearms",
+   15
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Whirl",
+    11,
+    1,
+    0
+   ],
+   [
+    "Flail",
+    13,
+    2,
+    20
+   ]
+  ],
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 45,
+  "lore": "Two iron plates on a chain. They toll like a cracked bell as they come round.",
+  "concept": "Two small weight plates hung from a chain on a short handle.",
+  "art": "Flail: short wooden handle with iron cap, a chain, and two small round iron weight plates with centre holes threaded on the chain end, overlapping.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "larch_caber",
+  "name": "Larch Caber",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "uncommon",
+  "req": [
+   "back",
+   45
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Topple",
+    21,
+    1,
+    0
+   ],
+   [
+    "Toss",
+    25,
+    2,
+    25
+   ]
+  ],
+  "twoHanded": true,
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 110,
+  "lore": "A whole larch, stripped. The fell folk toss these at their gatherings, and at whatever comes down from the high ground.",
+  "concept": "The Highland games caber as a two-handed club: a strength tradition from exactly the part of the world Ironroad draws on.",
+  "art": "A long stripped larch trunk, diagonal, slightly tapered, bark stripped to pale wood with a few knots, the thick end bound with an iron hoop and a rope grip at the thin end.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": true
+ },
+ {
+  "id": "braemar_hammer",
+  "name": "Braemar Hammer",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "rare",
+  "req": [
+   "triceps",
+   30
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Spin",
+    15,
+    1,
+    0
+   ],
+   [
+    "Release",
+    19,
+    2,
+    20
+   ]
+  ],
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 180,
+  "lore": "An iron ball on a willow cane, thrown for distance at the gatherings. The fell folk have always thrown it at other things too.",
+  "concept": "The Highland heavy-events hammer: a round iron head on a long whippy cane.",
+  "art": "Highland throwing hammer: a round iron ball on a long thin flexible willow cane with a wrapped leather grip at the end, diagonal, slight bend in the cane.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "wheelwrights_axle",
+  "name": "Wheelwright's Axle",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "legendary",
+  "req": [
+   "quads",
+   75
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Roll Out",
+    32,
+    1,
+    0
+   ],
+   [
+    "Axlebreak",
+    38,
+    2,
+    35
+   ]
+  ],
+  "twoHanded": true,
+  "sources": [
+   "boss",
+   "workout"
+  ],
+  "boss": [
+   "The Quarry King",
+   25
+  ],
+  "nod": "subtle",
+  "sell": 2600,
+  "lore": "Two cartwheels on an axle as thick as a wrist. Many have tried to raise it. The road remembers the few.",
+  "concept": "A nod to Apollon's Wheels, the railway axle the strongman Louis Uni made famous: a thick iron axle with a spoked cartwheel at each end.",
+  "art": "A thick iron axle on a diagonal with a heavy wooden spoked cartwheel with iron tyre at each end, one wheel nearer and larger; gold-leaf maker's band in the middle of the axle.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": true
+ },
+ {
+  "id": "stack_pin_dirk",
+  "name": "Stack-Pin Dirk",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "forearms",
+   5
+  ],
+  "dmg": "pierce",
+  "moves": [
+   [
+    "Stab",
+    8,
+    1,
+    0
+   ],
+   [
+    "Pin",
+    10,
+    2,
+    0
+   ]
+  ],
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "overt",
+  "sell": 10,
+  "lore": "A long pin that once held a stack of iron weights. Sharpened, it holds a point just as well.",
+  "concept": "The weight-stack selector pin, lengthened into a rondel dagger. The pull-ring pommel gives it away.",
+  "art": "A slim rondel-style dagger whose blade is a long round steel pin with a sharpened tip; pommel is a steel ring; short leather-wrapped grip; small disc guard.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "chalked_hatchet",
+  "name": "Chalked Hatchet",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "shoulders",
+   10
+  ],
+  "dmg": "slash",
+  "moves": [
+   [
+    "Chop",
+    10,
+    1,
+    0
+   ],
+   [
+    "Hack",
+    12,
+    2,
+    0
+   ]
+  ],
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "subtle",
+  "sell": 12,
+  "lore": "The haft is white with chalk where the hand goes. A slipped grip has ended better fighters.",
+  "concept": "An ordinary hatchet whose ash haft is chalked white where the hand goes.",
+  "art": "A small hatchet, diagonal: iron head with a bright bevel, ash haft, the grip half dusted white with chalk and a white chalk handprint smudge.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "skipping_rope_lash",
+  "name": "Skipping-Rope Lash",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "uncommon",
+  "req": [
+   "calves",
+   20
+  ],
+  "dmg": "slash",
+  "moves": [
+   [
+    "Lash",
+    13,
+    1,
+    0
+   ],
+   [
+    "Crack",
+    16,
+    2,
+    0
+   ]
+  ],
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 40,
+  "lore": "A weighted cord between brass handles. It whistles as it turns, and it does not stop turning.",
+  "concept": "A weighted skipping rope used as a whip. The requirement is Calves, which anyone who has used one will understand.",
+  "art": "A weighted skipping rope coiled into a loose whip shape: two turned brass-capped wooden handles and a thick braided leather cord looping between them.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "hex_bar_halberd",
+  "name": "Hex-Bar Halberd",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "rare",
+  "req": [
+   "hamstrings",
+   40
+  ],
+  "dmg": "slash",
+  "moves": [
+   [
+    "Hook",
+    18,
+    1,
+    0
+   ],
+   [
+    "Sweep",
+    22,
+    2,
+    20
+   ]
+  ],
+  "twoHanded": true,
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 260,
+  "lore": "A six-sided frame of bar iron, beaten into a hooked blade by a smith who wasted nothing.",
+  "concept": "A trap-bar frame reforged: the hexagon survives as the halberd's head.",
+  "art": "Halberd, diagonal: long iron-banded wooden pole; the head is a flat hexagonal iron frame with the outer edge ground into an axe blade and a hook, a spike on top.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "fellrunners_spear",
+  "name": "Fellrunner's Spear",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "epic",
+  "req": [
+   "calves",
+   70
+  ],
+  "dmg": "pierce",
+  "moves": [
+   [
+    "Long Stride",
+    29,
+    1,
+    0
+   ],
+   [
+    "Downhill Charge",
+    34,
+    2,
+    0
+   ]
+  ],
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 800,
+  "lore": "Light enough to carry up the fell, sharp enough to meet what waits at the top.",
+  "concept": "Fell running is the north's own hill race. A light ash spear with a leaf blade and a heather-dyed pennant.",
+  "art": "A long slender ash spear, diagonal, leaf-shaped polished steel head with a thin blue sheen, a small heather-purple pennant tied below the head, leather binding at the grip.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": false
+ },
+ {
+  "id": "tidewrack_greatsword",
+  "name": "Tidewrack Greatsword",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "epic",
+  "req": [
+   "back",
+   70
+  ],
+  "dmg": "slash",
+  "moves": [
+   [
+    "Undertow",
+    30,
+    1,
+    0
+   ],
+   [
+    "Breaker",
+    35,
+    2,
+    25
+   ]
+  ],
+  "twoHanded": true,
+  "sources": [
+   "boss",
+   "fight"
+  ],
+  "boss": [
+   "The Drowned Warden",
+   8
+  ],
+  "nod": "world",
+  "sell": 850,
+  "lore": "It was raised from the causeway at low tide, still dripping. It has never quite dried.",
+  "concept": "The Drowned Warden's blade: barnacled, green with verdigris, forever wet.",
+  "art": "Two-handed greatsword, diagonal, broad blade with verdigris-green bronze fittings, barnacles and a strand of kelp on the crossguard, water droplets, a cold teal glint.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": false
+ },
+ {
+  "id": "linen_vest",
+  "name": "Linen Vest",
+  "kind": "armour",
+  "slot": "body",
+  "rarity": "common",
+  "req": [
+   "endurance",
+   1
+  ],
+  "defence": 3,
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "subtle",
+  "sell": 4,
+  "lore": "Undyed linen, sleeveless, darned at the seams. Nothing to catch, nothing to spare.",
+  "concept": "The sleeveless vest the approved character already wears: a tank top that passes for peasant linen.",
+  "art": "A sleeveless undyed linen vest with a scooped neck, rough weave, a darned patch, sweat-darkened at the collar.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "hobnailed_boots",
+  "name": "Hobnailed Boots",
+  "kind": "armour",
+  "slot": "feet",
+  "rarity": "common",
+  "req": [
+   "endurance",
+   5
+  ],
+  "defence": 2,
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "world",
+  "sell": 6,
+  "lore": "Iron nails driven through thick soles. The long road wears through everything else first.",
+  "art": "A pair of brown leather ankle boots with thick soles lined with iron hobnails, laces of rawhide, scuffed toes.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "linen_wrist_wraps",
+  "name": "Linen Wrist-Wraps",
+  "kind": "armour",
+  "slot": "hands",
+  "rarity": "common",
+  "req": [
+   "flexibility",
+   1
+  ],
+  "defence": 1,
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "overt",
+  "sell": 3,
+  "lore": "Bound tight before anything heavy. The wrists remember the times they were not.",
+  "concept": "Lifters' wrist wraps in hand-spun linen, with a thumb loop.",
+  "art": "A pair of rolled linen wrist wraps, one rolled up, one partly unwound, with a thumb loop and a small bronze toggle.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "bumper_plate_buckler",
+  "name": "Bumper-Plate Buckler",
+  "kind": "armour",
+  "slot": "shield",
+  "rarity": "common",
+  "req": [
+   "endurance",
+   10
+  ],
+  "defence": 5,
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 14,
+  "lore": "A thick plate with a yielding rim and a strap riveted behind. Blows that should break it glance away.",
+  "concept": "A thick rimmed weight plate with a strap riveted to the back: a round shield hiding in plain sight.",
+  "art": "A round buckler that is clearly a thick weight plate: black rim, steel centre hub with a hole, a raised lip ring, riveted leather strap at the edge.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "iron_plate_targe",
+  "name": "Iron Plate Targe",
+  "kind": "armour",
+  "slot": "shield",
+  "rarity": "uncommon",
+  "req": [
+   "endurance",
+   30
+  ],
+  "defence": 10,
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 70,
+  "lore": "Cast iron faced with oxhide and studded in brass, in the manner of the old clans of the fell.",
+  "concept": "A Highland targe built on a cast-iron plate. The centre boss is the plate's hub.",
+  "art": "A round Highland targe: oxhide face with a Celtic knotwork tooled border, rows of brass studs, a central iron boss.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "basalt_tower_shield",
+  "name": "Basalt Tower Shield",
+  "kind": "armour",
+  "slot": "shield",
+  "rarity": "common",
+  "req": [
+   "endurance",
+   60
+  ],
+  "defence": 18,
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "world",
+  "sell": 150,
+  "lore": "Quarried, not forged. Ugly and heavy, and it has outlasted every smith who sneered at it.",
+  "concept": "Late-grade and common on purpose: an ordinary slab of basalt with iron straps. Proof that level and rarity are separate.",
+  "art": "A tall rectangular slab of dark grey hexagonal-jointed basalt, iron straps bolted across it, chipped edges.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "heather_kilt",
+  "name": "Heather Kilt",
+  "kind": "armour",
+  "slot": "legs",
+  "rarity": "epic",
+  "req": [
+   "flexibility",
+   10
+  ],
+  "defence": 5,
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 400,
+  "lore": "Woven in the purple of the high moor in late summer, when the heather is full and the days already shortening.",
+  "concept": "Rare and early on purpose: a fashion piece with modest stats, worn by Highland games athletes and anyone who wants to look like one.",
+  "art": "A pleated kilt in heather-purple and moss-green tartan, leather strap buckles, a silver kilt pin, folded as if laid out.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "blackiron_helm",
+  "name": "Blackiron Helm",
+  "kind": "armour",
+  "slot": "head",
+  "rarity": "uncommon",
+  "req": [
+   "flexibility",
+   75
+  ],
+  "defence": 16,
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "world",
+  "sell": 500,
+  "set": "blackiron",
+  "lore": "Black iron from the forge road, folded until it would take no more dents. The last smiths of the road made nothing lighter.",
+  "art": "A closed great-helm in blackened iron, narrow eye slit, riveted brow band, a faint blue-black sheen, dented once and polished.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": false
+ },
+ {
+  "id": "blackiron_cuirass",
+  "name": "Blackiron Cuirass",
+  "kind": "armour",
+  "slot": "body",
+  "rarity": "uncommon",
+  "req": [
+   "endurance",
+   80
+  ],
+  "defence": 32,
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "world",
+  "sell": 800,
+  "set": "blackiron",
+  "lore": "Black iron from the forge road, folded until it would take no more dents. The last smiths of the road made nothing lighter.",
+  "art": "A blackened iron breastplate with a raised central ridge and gold-bronze edging, leather side straps, a faint blue-black sheen.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": false
+ },
+ {
+  "id": "blackiron_greaves",
+  "name": "Blackiron Greaves",
+  "kind": "armour",
+  "slot": "legs",
+  "rarity": "uncommon",
+  "req": [
+   "flexibility",
+   85
+  ],
+  "defence": 24,
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "world",
+  "sell": 650,
+  "set": "blackiron",
+  "lore": "Black iron from the forge road, folded until it would take no more dents. The last smiths of the road made nothing lighter.",
+  "art": "A pair of blackened iron greaves with articulated knee cops, bronze rivets, leather straps.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": false
+ },
+ {
+  "id": "abbey_cowl",
+  "name": "Abbey Cowl",
+  "kind": "armour",
+  "slot": "head",
+  "rarity": "uncommon",
+  "req": [
+   "prayer",
+   5
+  ],
+  "defence": 1,
+  "set": "abbey",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 20,
+  "xp": "+2% Prayer XP",
+  "fight": "+2 Chi",
+  "needs": [
+   "prayer-requirement",
+   "chi-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "Grey wool, worn thin at the brow by years bowed over stone.",
+  "art": "A deep hooded cowl of undyed grey-brown wool, rope tie at the throat, soft folds.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "abbey_robe",
+  "name": "Abbey Robe",
+  "kind": "armour",
+  "slot": "body",
+  "rarity": "uncommon",
+  "req": [
+   "prayer",
+   10
+  ],
+  "defence": 2,
+  "set": "abbey",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 30,
+  "xp": "+3% Prayer XP",
+  "fight": "+3 Chi",
+  "needs": [
+   "prayer-requirement",
+   "chi-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "The brothers of the drowned abbey sat for hours in these, in silence, while the water rose.",
+  "concept": "RuneScape's monk's robe, from Ironroad's own drowned abbey. The Prayer XP comes from sitting still: it rolls on days with meditation minutes.",
+  "art": "A long grey-brown wool monk's robe laid flat, wide sleeves, a knotted rope belt, a small bronze abbey badge on the breast.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "abbey_robe_skirt",
+  "name": "Abbey Robe Skirt",
+  "kind": "armour",
+  "slot": "legs",
+  "rarity": "uncommon",
+  "req": [
+   "prayer",
+   10
+  ],
+  "defence": 1,
+  "set": "abbey",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 25,
+  "xp": "+2% Prayer XP",
+  "fight": "+2 Chi",
+  "needs": [
+   "prayer-requirement",
+   "chi-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "Heavy enough to kneel in on cold flagstones, and to be buried in.",
+  "art": "The lower half of a grey-brown wool monk's robe: long heavy skirt with a rope waist tie.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "rope_sandals",
+  "name": "Rope Sandals",
+  "kind": "armour",
+  "slot": "feet",
+  "rarity": "common",
+  "req": [
+   "prayer",
+   1
+  ],
+  "defence": 0,
+  "set": "abbey",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 5,
+  "xp": "+1% Prayer XP",
+  "needs": [
+   "prayer-requirement",
+   "derived-award-boost"
+  ],
+  "lore": "Plaited rope soles, quiet on stone. The brothers went nowhere in haste.",
+  "art": "A pair of plaited rope-soled sandals with leather thongs.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "breath_counting_beads",
+  "name": "Breath-Counting Beads",
+  "kind": "trinket",
+  "slot": "neck",
+  "rarity": "uncommon",
+  "req": [
+   "prayer",
+   20
+  ],
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 40,
+  "xp": "+6% Prayer XP",
+  "fight": "+3 Chi",
+  "needs": [
+   "prayer-requirement",
+   "chi-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "One bead for each breath in, one for each breath out. The count matters less than keeping it.",
+  "concept": "Prayer beads, as asked. The name had to avoid 'prayer': the game's word check bars skill names from item names, so the beads are named for what you do with them.",
+  "art": "A loop of wooden prayer beads (mala), warm brown wood beads, one larger bronze guru bead and a small tassel of undyed wool.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "drowned_abbots_rosary",
+  "name": "Drowned Abbot's Rosary",
+  "kind": "trinket",
+  "slot": "neck",
+  "rarity": "epic",
+  "req": [
+   "prayer",
+   60
+  ],
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 700,
+  "xp": "+15% Prayer XP",
+  "fight": "+6 Chi",
+  "needs": [
+   "prayer-requirement",
+   "chi-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "The abbot's own beads, washed ashore long after the abbey went under. His count was never finished.",
+  "concept": "The late-grade prayer upgrade. It cannot drop from the Drowned Abbot himself, because fights never pay XP gear, so the lore has it wash ashore instead.",
+  "art": "A rosary of pale sea-worn pearls and green-bronze beads with a small verdigris abbey medallion, a tiny barnacle and a strand of seaweed caught on it.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "fellrunners_cap",
+  "name": "Fellrunner's Cap",
+  "kind": "armour",
+  "slot": "head",
+  "rarity": "uncommon",
+  "req": [
+   "endurance",
+   15
+  ],
+  "defence": 2,
+  "set": "fellrunner",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 20,
+  "xp": "+2% Endurance XP",
+  "fight": "+3% chance to flee",
+  "needs": [
+   "flee-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "Waxed linen with a short peak. The rain on the fell comes sideways.",
+  "art": "A waxed dark-green linen cap with a short peak and a heather-purple band.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "fellrunners_vest",
+  "name": "Fellrunner's Vest",
+  "kind": "armour",
+  "slot": "body",
+  "rarity": "uncommon",
+  "req": [
+   "endurance",
+   20
+  ],
+  "defence": 4,
+  "set": "fellrunner",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 30,
+  "xp": "+3% Endurance and Conditioning XP",
+  "fight": "+5% chance to flee",
+  "needs": [
+   "flee-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "Light enough to forget, until the wind off the tops finds you.",
+  "concept": "The fell runner's kit: RuneScape's Graceful outfit, reimagined for the moors. It rolls on days with runs, walks or rides.",
+  "art": "A light sleeveless waxed-linen vest in moss green with a heather-purple chest stripe and a small pinned cloth number square that is blank (no digits).",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "fellrunners_breeches",
+  "name": "Fellrunner's Breeches",
+  "kind": "armour",
+  "slot": "legs",
+  "rarity": "uncommon",
+  "req": [
+   "endurance",
+   20
+  ],
+  "defence": 3,
+  "set": "fellrunner",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 25,
+  "xp": "+2% Endurance XP",
+  "fight": "+3% chance to flee",
+  "needs": [
+   "flee-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "Cut above the knee. By noon the bog has claimed the rest.",
+  "art": "Short moss-green breeches cut above the knee, mud splashed up the legs, a drawstring waist.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "fellrunners_studs",
+  "name": "Fellrunner's Studs",
+  "kind": "armour",
+  "slot": "feet",
+  "rarity": "uncommon",
+  "req": [
+   "endurance",
+   25
+  ],
+  "defence": 2,
+  "set": "fellrunner",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 30,
+  "xp": "+3% Endurance XP",
+  "fight": "+5% chance to flee",
+  "needs": [
+   "flee-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "Iron studs in thin soles, for wet grass, loose scree and the long way down.",
+  "art": "A pair of light low leather shoes with thin soles and prominent iron studs, bright heather laces, mud on the heels.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "medal_of_the_long_road",
+  "name": "Medal of the Long Road",
+  "kind": "trinket",
+  "slot": "neck",
+  "rarity": "epic",
+  "req": [
+   "endurance",
+   70
+  ],
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 750,
+  "xp": "+12% Endurance XP",
+  "fight": "+10 hit points",
+  "needs": [
+   "max-hp-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "Struck in bronze for those who finished the long road. Fewer finished than began it.",
+  "concept": "A finisher's medal on a ribbon, worn in the amulet slot. Everyone who has run a long race owns one of these.",
+  "art": "A heavy round bronze medal on a wide heather-purple and gold striped ribbon; the medal shows an embossed winding road over a hill; warm bronze shine.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": false
+ },
+ {
+  "id": "willow_weave_wrap",
+  "name": "Willow-Weave Wrap",
+  "kind": "armour",
+  "slot": "body",
+  "rarity": "uncommon",
+  "req": [
+   "flexibility",
+   15
+  ],
+  "defence": 3,
+  "set": "willow",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 25,
+  "xp": "+3% Flexibility XP",
+  "needs": [
+   "derived-award-boost"
+  ],
+  "lore": "Pale willow bast, loosely woven, so it bends wherever the body does.",
+  "concept": "The mobility set, completing the existing Willow Wreath visitor reward. Rolls on days with yoga or mobility minutes.",
+  "art": "A loose wrap-over tunic of pale green-gold woven willow bast, soft drape, a willow-leaf embroidered hem.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "willow_weave_trousers",
+  "name": "Willow-Weave Trousers",
+  "kind": "armour",
+  "slot": "legs",
+  "rarity": "uncommon",
+  "req": [
+   "flexibility",
+   15
+  ],
+  "defence": 2,
+  "set": "willow",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 20,
+  "xp": "+2% Flexibility XP",
+  "needs": [
+   "derived-award-boost"
+  ],
+  "lore": "Wide at the hip, tied at the ankle, and never in the way.",
+  "art": "Loose wide pale willow-bast trousers gathered and tied at the ankles.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "barefoot_bindings",
+  "name": "Barefoot Bindings",
+  "kind": "armour",
+  "slot": "feet",
+  "rarity": "common",
+  "req": [
+   "flexibility",
+   5
+  ],
+  "defence": 0,
+  "set": "willow",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 5,
+  "xp": "+1% Flexibility XP",
+  "needs": [
+   "derived-award-boost"
+  ],
+  "lore": "Strips of soft hide that keep the ground close and the feet honest.",
+  "art": "A pair of soft hide foot bindings, toes and heel bare, wrapped strips tied at the ankle.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "knurled_gauntlets",
+  "name": "Knurled Gauntlets",
+  "kind": "armour",
+  "slot": "hands",
+  "rarity": "rare",
+  "req": [
+   "endurance",
+   30
+  ],
+  "defence": 4,
+  "set": "ironbound",
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 220,
+  "xp": "+8% Forearms XP",
+  "fight": "+5% hit chance",
+  "needs": [
+   "hit-bonus",
+   "broad-skill-boost"
+  ],
+  "lore": "The palms are cut in a fine diamond pattern, like the grip of a good bar. What they hold, they keep.",
+  "concept": "Knurling is the crosshatch cut into a barbell so it doesn't slip. Here it is on the palms of a pair of gauntlets.",
+  "art": "A pair of steel-and-leather gauntlets, one palm up showing a fine diamond knurled crosshatch across the palm plate, chalk dust in the grooves.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "strongmans_harness",
+  "name": "Strongman's Harness",
+  "kind": "armour",
+  "slot": "body",
+  "rarity": "uncommon",
+  "req": [
+   "endurance",
+   35
+  ],
+  "defence": 12,
+  "set": "ironbound",
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 160,
+  "xp": "+5% Back XP",
+  "needs": [
+   "broad-skill-boost"
+  ],
+  "lore": "A broad lever-buckled belt and straps enough to drag a laden cart. Its marks take days to fade.",
+  "concept": "A thick lever-buckle belt with shoulder straps and a towing ring: the strongman's truck-pull harness as body armour.",
+  "art": "A heavy leather harness: very wide belt with a steel lever buckle, crossed shoulder straps, an iron towing ring at the back, rivets.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "quilted_knee_wraps",
+  "name": "Quilted Knee-Wraps",
+  "kind": "armour",
+  "slot": "legs",
+  "rarity": "uncommon",
+  "req": [
+   "flexibility",
+   25
+  ],
+  "defence": 7,
+  "set": "ironbound",
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 90,
+  "xp": "+5% Quads XP",
+  "needs": [
+   "broad-skill-boost"
+  ],
+  "lore": "Quilted linen bound tight, for the bottom of a deep crouch and the hard climb out of it.",
+  "art": "Linen breeches with thick quilted padding wrapped tightly around both knees with crisscross red-and-cream binding.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "wooden_heeled_boots",
+  "name": "Wooden-Heeled Boots",
+  "kind": "armour",
+  "slot": "feet",
+  "rarity": "rare",
+  "req": [
+   "flexibility",
+   40
+  ],
+  "defence": 4,
+  "set": "ironbound",
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 240,
+  "xp": "+8% Quads XP from barbell exercises",
+  "needs": [
+   "quads-barbell-tag"
+  ],
+  "lore": "Raised hardwood heels and a strap across the instep. They let a body sink lower and rise the stronger for it.",
+  "concept": "Old weightlifting shoes had stacked wooden heels. Wear them to find more Quads XP under the bar.",
+  "art": "A pair of stiff brown leather boots with raised stacked hardwood heels, a single wide strap with a steel buckle across the instep.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "chalk_pouch",
+  "name": "Chalk Pouch",
+  "kind": "trinket",
+  "slot": "ammunition",
+  "rarity": "common",
+  "req": [
+   "forearms",
+   5
+  ],
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "overt",
+  "sell": 6,
+  "fight": "Your first Chalk Up each fight is free and uses no chalk",
+  "needs": [
+   "chalked-state"
+  ],
+  "lore": "Enough chalk for a whole fight, if the hands are sparing.",
+  "concept": "Chalk in the ammunition slot: it makes the first Chalk Up of every fight free.",
+  "art": "A small leather drawstring pouch spilling white chalk powder, a white puff cloud and a chalk block half out of the mouth.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "quarry_kings_chalk",
+  "name": "Quarry King's Chalk",
+  "kind": "trinket",
+  "slot": "ammunition",
+  "rarity": "rare",
+  "req": [
+   "forearms",
+   40
+  ],
+  "sources": [
+   "boss"
+  ],
+  "boss": [
+   "The Quarry King",
+   6
+  ],
+  "nod": "overt",
+  "sell": 260,
+  "fight": "Start every fight Chalked; +5% critical chance",
+  "needs": [
+   "chalked-state",
+   "crit-bonus"
+  ],
+  "lore": "Ground from the Quarry King's own seam. Whatever is held with it stays held.",
+  "art": "A block of luminous white chalk carved with a small crown mark, in a bronze-banded cup, faint glow.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "book_of_hours",
+  "name": "Book of Hours",
+  "kind": "armour",
+  "slot": "shield",
+  "rarity": "uncommon",
+  "req": [
+   "prayer",
+   5
+  ],
+  "defence": 1,
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 25,
+  "xp": "+2% Prayer XP",
+  "fight": "+2 Chi",
+  "needs": [
+   "prayer-requirement",
+   "chi-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "A prayer for every hour of the day. One page is worn thinner than the rest.",
+  "concept": "The first holy book: a medieval book of hours carried in the off hand.",
+  "art": "A small thick book of hours bound in worn red leather with brass corners and a brass clasp, a ribbon marker hanging out, held slightly open at an angle.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "memento_mori_ring",
+  "name": "Memento Mori Ring",
+  "kind": "trinket",
+  "slot": "ring",
+  "rarity": "rare",
+  "req": [
+   "prayer",
+   30
+  ],
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 240,
+  "xp": "+5% Prayer XP",
+  "fight": "+3 Chi",
+  "needs": [
+   "prayer-requirement",
+   "chi-bonus",
+   "derived-award-boost"
+  ],
+  "lore": "Remember that you will die. It was never meant as a threat.",
+  "concept": "The Stoics kept death in view, and Tudor mourning rings carried a small skull for the same reason.",
+  "art": "A heavy gold ring whose bezel is a small carved white-enamel skull, black enamel in the engraved band, warm gold shine.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "book_of_the_dead",
+  "name": "Book of the Dead",
+  "kind": "armour",
+  "slot": "shield",
+  "rarity": "epic",
+  "req": [
+   "prayer",
+   70
+  ],
+  "defence": 3,
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 900,
+  "xp": "+15% Prayer XP",
+  "fight": "+6 Chi; 15% more damage against the dead; aura sight as if Prayer were 20 levels higher",
+  "needs": [
+   "prayer-requirement",
+   "chi-bonus",
+   "derived-award-boost",
+   "undead-bonus",
+   "aura-sight"
+  ],
+  "lore": "Read aloud to the dying, to guide them through what lies between one life and the next. The drowned monks read it to the living as well.",
+  "concept": "After the Tibetan Book of the Dead, read to the dying to guide them through the bardo. In a world of revenants, wights and drowned monks it is also a field guide: more damage against the dead, like RuneScape's salve amulet, and a deeper aura sight.",
+  "art": "A large ancient book bound in dark indigo cloth over boards, a gold mandala-like wheel tooled on the cover, loose prayer-flag coloured ribbons (muted red, gold, blue) as markers, a faint pale glow at the page edges, soft ir-glow behind.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": false
+ },
+ {
+  "id": "pearl_divers_goggles",
+  "name": "Pearl-Diver's Goggles",
+  "kind": "armour",
+  "slot": "head",
+  "rarity": "uncommon",
+  "req": [
+   "endurance",
+   10
+  ],
+  "defence": 1,
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 30,
+  "xp": "+4% Endurance XP from swims",
+  "fight": "+5% hit chance against drowned and bog creatures",
+  "needs": [
+   "swim-tag",
+   "derived-award-boost",
+   "hit-bonus-vs-kind"
+  ],
+  "lore": "Brass and glass, sealed with tallow. The shingle divers wore them into water no one else would enter.",
+  "concept": "Swimming goggles as a pearl diver's brass-rimmed pair. They roll only on days with a swim.",
+  "art": "A pair of old brass-rimmed diving goggles with round clear glass lenses, a stitched leather strap looping behind, water droplets on the glass.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "night_divers_goggles",
+  "name": "Night-Diver's Goggles",
+  "kind": "armour",
+  "slot": "head",
+  "rarity": "rare",
+  "req": [
+   "endurance",
+   40
+  ],
+  "defence": 3,
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 260,
+  "xp": "+10% Endurance XP from swims",
+  "fight": "Immune to poison; +10% hit chance against drowned and bog creatures",
+  "needs": [
+   "swim-tag",
+   "derived-award-boost",
+   "hit-bonus-vs-kind",
+   "poison-status"
+  ],
+  "lore": "Green glass ground by the drowned monks, for reading in the dark beneath the water. Some of what they read is still down there.",
+  "concept": "The pun: swimming goggles crossed with night-vision goggles. Sealed lenses keep poison out of the eyes, which would matter once the Moss Witch's Blight can poison.",
+  "art": "A pair of brass diving goggles with thick round green glass lenses that glow faintly as if lit from inside, riveted side shields, a moss-green rubberised strap, a soft green glow.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "tin_whistle",
+  "name": "Tin Whistle",
+  "kind": "trinket",
+  "slot": "neck",
+  "rarity": "rare",
+  "req": null,
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 90,
+  "fight": "+1 Stamina on your first turn",
+  "needs": [
+   "opening-stamina"
+  ],
+  "lore": "One sharp note, and every head turns. The old drill-masters wore them on a cord.",
+  "concept": "The coach's whistle, as a folk tin whistle on a cord. Rare but no level: small, shiny, useful from day one.",
+  "art": "A slim tin whistle on a braided leather cord, bright tinned metal with a brass mouthpiece and six finger holes.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "collar_ring",
+  "name": "Collar Ring",
+  "kind": "trinket",
+  "slot": "ring",
+  "rarity": "common",
+  "req": null,
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "overt",
+  "sell": 5,
+  "fight": "+1 max hit",
+  "needs": [
+   "max-hit-bonus"
+  ],
+  "lore": "A spring clip bent to fit a finger. It still bites.",
+  "art": "A ring made from a spring barbell collar clip: coiled spring steel with two little squeeze handles, bent into a ring shape.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "ring_of_the_second_wind",
+  "name": "Ring of the Second Wind",
+  "kind": "trinket",
+  "slot": "ring",
+  "rarity": "epic",
+  "req": [
+   "endurance",
+   50
+  ],
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 600,
+  "fight": "Once a fight, when Stamina runs out, regain 3",
+  "needs": [
+   "second-wind"
+  ],
+  "lore": "When the lungs give out, it gives a little more. Never as much as was lost.",
+  "art": "A silver ring set with a pale blue swirling stone that looks like trapped wind, tiny wing engravings either side.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "torc_of_the_fell",
+  "name": "Torc of the Fell",
+  "kind": "trinket",
+  "slot": "neck",
+  "rarity": "rare",
+  "req": [
+   "endurance",
+   45
+  ],
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "world",
+  "sell": 280,
+  "fight": "+12 hit points",
+  "needs": [
+   "max-hp-bonus"
+  ],
+  "lore": "Twisted gold from a hill-fort barrow. Its owner did not give it up willingly.",
+  "art": "A Celtic twisted-gold torc with round terminals, open at the front, warm gold.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "forge_born_cape",
+  "name": "Forge-Born Cape",
+  "kind": "trinket",
+  "slot": "cape",
+  "rarity": "epic",
+  "req": [
+   "endurance",
+   50
+  ],
+  "sources": [
+   "boss"
+  ],
+  "boss": [
+   "The Anvil",
+   8
+  ],
+  "nod": "world",
+  "sell": 700,
+  "defence": 5,
+  "fight": "Take 20% less fire damage",
+  "needs": [
+   "fire-resistance"
+  ],
+  "lore": "Woven from the ash the Anvil leaves behind. Fire slides from it as it once slid from the Anvil.",
+  "concept": "RuneScape's fire cape: the trophy you wear to show you beat the forge.",
+  "art": "A cape of dark woven ash-grey cloth with glowing molten-orange veins running through it like cooling lava, ember sparks at the hem.",
+  "status": "new",
+  "moves": [],
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "belted_plaid",
+  "name": "Belted Plaid",
+  "kind": "cosmetic",
+  "slot": "cape",
+  "rarity": "epic",
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 300,
+  "lore": "Nine yards of tartan, pleated and belted by hand before first light. A cloak by day and a bed by night.",
+  "art": "A great kilt / belted plaid cloak in heather and moss tartan draped over a shoulder with a round silver brooch.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "gilded_laurel",
+  "name": "Gilded Laurel",
+  "kind": "cosmetic",
+  "slot": "head",
+  "rarity": "legendary",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 1500,
+  "lore": "The oldest games crowned the strongest and the swiftest with leaves. These leaves will not wither.",
+  "concept": "The victor's wreath of the ancient games, in gold. RuneScape's party hat: no stats, no level, and the thing everyone asks about.",
+  "art": "A laurel wreath of gold leaves tied with a heather-purple ribbon, bright gleam.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "cape_of_the_still_hour",
+  "name": "Cape of the Still Hour",
+  "kind": "award",
+  "slot": "cape",
+  "rarity": "legendary",
+  "req": [
+   "prayer",
+   99
+  ],
+  "sources": [
+   "award"
+  ],
+  "nod": "subtle",
+  "sell": 0,
+  "xp": "Halves decay in Prayer while worn",
+  "needs": [
+   "mastery-cape",
+   "decay-modifier"
+  ],
+  "lore": "Given, never found.",
+  "concept": "RuneScape's skillcape: one per skill, awarded at 99, never dropped. Three of fifteen shown.",
+  "art": "A long cape of deep indigo wool with a pale gold border and an embroidered closed-eye sigil.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": false
+ },
+ {
+  "id": "cape_of_the_long_road",
+  "name": "Cape of the Long Road",
+  "kind": "award",
+  "slot": "cape",
+  "rarity": "legendary",
+  "req": [
+   "endurance",
+   99
+  ],
+  "sources": [
+   "award"
+  ],
+  "nod": "subtle",
+  "sell": 0,
+  "xp": "Halves decay in Endurance while worn",
+  "needs": [
+   "mastery-cape",
+   "decay-modifier"
+  ],
+  "lore": "Given, never found.",
+  "concept": "RuneScape's skillcape: one per skill, awarded at 99, never dropped. Three of fifteen shown.",
+  "art": "A long cape of moss-green wool with a gold border and an embroidered winding road.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": false
+ },
+ {
+  "id": "cape_of_the_iron_bar",
+  "name": "Cape of the Iron Bar",
+  "kind": "award",
+  "slot": "cape",
+  "rarity": "legendary",
+  "req": [
+   "chest",
+   99
+  ],
+  "sources": [
+   "award"
+  ],
+  "nod": "subtle",
+  "sell": 0,
+  "xp": "Halves decay in Chest while worn",
+  "needs": [
+   "mastery-cape",
+   "decay-modifier"
+  ],
+  "lore": "Given, never found.",
+  "concept": "RuneScape's skillcape: one per skill, awarded at 99, never dropped. Three of fifteen shown.",
+  "art": "A long cape of iron-grey wool with a gold border and an embroidered barbell-mace sigil.",
+  "status": "new",
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "end",
+  "heavy": false
+ },
+ {
+  "id": "mug_of_raw_eggs",
+  "name": "Mug of Raw Eggs",
+  "kind": "food",
+  "rarity": "common",
+  "heals": 8,
+  "sources": [
+   "fight",
+   "gather",
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 1,
+  "lore": "Cracked into a mug and taken in one swallow. Not pleasant, but it does the work.",
+  "concept": "The boxer's breakfast of the old films. Cheap and common.",
+  "art": "A chipped earthenware mug full of cracked raw eggs, a yolk sliding over the rim, eggshells beside it.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "bowl_of_porridge",
+  "name": "Bowl of Porridge",
+  "kind": "food",
+  "rarity": "common",
+  "heals": 18,
+  "sources": [
+   "fight",
+   "gather",
+   "workout",
+   "shop"
+  ],
+  "nod": "subtle",
+  "sell": 3,
+  "lore": "Oats, salt and water. The fell folk were raised on little else.",
+  "art": "A wooden bowl of steaming oat porridge with a horn spoon standing up in it, a pinch of salt.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "kipper",
+  "name": "Kipper",
+  "kind": "food",
+  "rarity": "common",
+  "heals": 22,
+  "sources": [
+   "fight",
+   "gather",
+   "shop"
+  ],
+  "nod": "world",
+  "sell": 4,
+  "lore": "Salted, opened flat and smoked over oak.",
+  "art": "A split golden-brown smoked kipper herring on a scrap of paper.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "curds_and_whey",
+  "name": "Curds and Whey",
+  "kind": "food",
+  "rarity": "uncommon",
+  "heals": 25,
+  "fight": "Heals 25 and restores 1 Stamina",
+  "sources": [
+   "fight",
+   "gather",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 6,
+  "needs": [
+   "stamina-restore"
+  ],
+  "lore": "Milk turned and pressed. What remains feeds those who do heavy work.",
+  "concept": "Whey is where protein powder comes from; in a world without tubs, it comes in a bowl.",
+  "art": "A small stoneware crock of white curds in pale whey with a wooden spoon.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "wild_honeycomb",
+  "name": "Wild Honeycomb",
+  "kind": "food",
+  "rarity": "uncommon",
+  "heals": 12,
+  "fight": "Heals 12 and restores 2 Stamina",
+  "sources": [
+   "gather",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 6,
+  "needs": [
+   "stamina-restore"
+  ],
+  "lore": "Cut from a hollow oak at the price of many stings.",
+  "concept": "The runner's energy gel, as it was before sachets.",
+  "art": "A dripping slab of golden wild honeycomb on a leaf, a bee on the edge.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "roast_hen_and_barley",
+  "name": "Roast Hen and Barley",
+  "kind": "food",
+  "rarity": "uncommon",
+  "heals": 40,
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "subtle",
+  "sell": 9,
+  "lore": "The same plain supper in the same battered tin. It sustains, and that is all it is asked to do.",
+  "concept": "Chicken and rice, meal-prepped, in a battered tin.",
+  "art": "An open battered tin lunch box with a roast chicken leg on a bed of barley and greens.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "fell_haggis",
+  "name": "Fell Haggis",
+  "kind": "food",
+  "rarity": "rare",
+  "heals": 75,
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "world",
+  "sell": 20,
+  "lore": "Oatmeal, suet and the parts of the sheep no one names, boiled in a bag. It keeps for weeks.",
+  "art": "A plump round haggis tied with string on a wooden board, steam rising, a sprig of heather.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "pitch_black_brew",
+  "name": "Pitch-Black Brew",
+  "kind": "potion",
+  "rarity": "common",
+  "fight": "Restores 2 Stamina",
+  "sources": [
+   "fight",
+   "gather",
+   "workout",
+   "shop"
+  ],
+  "nod": "subtle",
+  "sell": 5,
+  "needs": [
+   "stamina-restore"
+  ],
+  "lore": "Bitter and black. It clears the head and quickens the hand, for a while.",
+  "concept": "Black coffee, the original pre-lift ritual.",
+  "art": "A small corked stoneware flask with black liquid and a single roasted bean tied to the cord.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "smelling_salts",
+  "name": "Smelling Salts",
+  "kind": "potion",
+  "rarity": "uncommon",
+  "fight": "+30% max hit for one turn",
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 10,
+  "needs": [
+   "one-turn-duration"
+  ],
+  "lore": "One breath and the world turns sharp and near. It does not stay that way.",
+  "concept": "Powerlifters still sniff ammonia before a heavy attempt. In Ironroad it buys one enormous blow.",
+  "art": "A small cut-glass vial with a silver screw cap and white crystals inside, a sharp pale vapour curling out.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "beetroot_tonic",
+  "name": "Beetroot Tonic",
+  "kind": "potion",
+  "rarity": "uncommon",
+  "fight": "+1 Stamina at the start of each turn, for 3 turns",
+  "sources": [
+   "gather",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 10,
+  "needs": [
+   "stamina-regen-potion"
+  ],
+  "lore": "Earthy and dark red. The fell folk take it before a long climb.",
+  "concept": "Beetroot juice is the endurance athlete's legal edge.",
+  "art": "A round glass bottle of deep crimson-purple beetroot juice, cork stopper, a small beetroot with leaves tied to the neck.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "wintergreen_liniment",
+  "name": "Wintergreen Liniment",
+  "kind": "potion",
+  "rarity": "common",
+  "fight": "Heals 5 at the start of each turn, for 4 turns",
+  "sources": [
+   "fight",
+   "gather",
+   "workout",
+   "shop"
+  ],
+  "nod": "subtle",
+  "sell": 6,
+  "needs": [
+   "heal-over-time"
+  ],
+  "lore": "Rubbed into the joints, it drives the ache elsewhere for a time. Only for a time.",
+  "art": "A flat tin of green liniment balm, lid off, with a sprig of wintergreen leaves and red berries.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "oxblood_draught",
+  "name": "Oxblood Draught",
+  "kind": "potion",
+  "rarity": "rare",
+  "fight": "+30% max hit for 3 turns",
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 25,
+  "lore": "Dark, salty and faintly warm. Those who drink it seldom ask what it is.",
+  "concept": "The greater Strength Draught. Creatine comes from red meat; so does this.",
+  "art": "A heavy dark-red glass potion bottle with a horn stopper and an iron ring, liquid dark red.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "jug_of_whey",
+  "name": "Jug of Whey",
+  "kind": "ingredient",
+  "rarity": "common",
+  "sources": [
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 2,
+  "needs": [
+   "mixing"
+  ],
+  "lore": "Pour it into a shaker flask. It keeps poorly on its own.",
+  "concept": "Protein, before tubs. On its own it does nothing; poured into an Empty Shaker Flask it becomes a Whey Shake. Workout-only, because what it makes touches XP.",
+  "art": "A stoneware jug of pale whey with a cloth cover tied with string.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "creatine_salts",
+  "name": "Creatine Salts",
+  "kind": "ingredient",
+  "rarity": "uncommon",
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 5,
+  "needs": [
+   "mixing"
+  ],
+  "lore": "Fine white crystals that taste of nothing. The strong swear by them without quite knowing why.",
+  "concept": "Creatine, as asked. Stirred into a Whey Shake it adds an XP bump to your next workout.",
+  "art": "A folded paper twist opened to show fine white crystalline powder, a tiny horn scoop beside it.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "tingleroot",
+  "name": "Tingleroot",
+  "kind": "ingredient",
+  "rarity": "common",
+  "sources": [
+   "fight",
+   "gather",
+   "workout"
+  ],
+  "nod": "subtle",
+  "sell": 2,
+  "needs": [
+   "mixing"
+  ],
+  "lore": "Chewed raw, it starts the lips and fingers prickling, and the blood with them.",
+  "concept": "The pre-workout tingle, from a root. Mixed into Pitch-Black Brew it makes Red Mist Draught.",
+  "art": "A pale knobbly root with fine hair roots and a sprig of spiky leaves, small sparkle marks around it to suggest a prickle.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "fell_wolfs_heart",
+  "name": "Fell Wolf's Heart",
+  "kind": "ingredient",
+  "rarity": "uncommon",
+  "sources": [
+   "fight"
+  ],
+  "nod": "world",
+  "sell": 6,
+  "needs": [
+   "mixing"
+  ],
+  "lore": "Still warm. The Fell Wolf does not give it up easily.",
+  "concept": "Dropped by the Fell Wolf alone. Mixed into Pitch-Black Brew it makes Wolfblood Brew.",
+  "art": "A dark red heart wrapped in a scrap of wolf-grey fur, tied with twine.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "pine_resin",
+  "name": "Pine Resin",
+  "kind": "ingredient",
+  "rarity": "common",
+  "sources": [
+   "fight",
+   "gather"
+  ],
+  "nod": "subtle",
+  "sell": 2,
+  "needs": [
+   "mixing"
+  ],
+  "lore": "Sticky and golden. It will not wash off, which is its whole use.",
+  "concept": "Strongmen smear tacky resin on their forearms for the stones. Mixed into chalk it makes Tacky Chalk.",
+  "art": "A lump of golden amber pine resin on a curl of pine bark, one drip hanging.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "chalk_block",
+  "name": "Chalk Block",
+  "kind": "consumable",
+  "rarity": "common",
+  "sources": [
+   "fight",
+   "gather",
+   "workout",
+   "shop"
+  ],
+  "nod": "overt",
+  "sell": 1,
+  "fight": "Chalk Up: Chalked for 3 turns, and 1 more for every 25 Forearms levels",
+  "needs": [
+   "chalked-state"
+  ],
+  "lore": "A pinch, a clap of the hands, and the grip holds.",
+  "concept": "Grip, as a fight state. While Chalked, heavy weapons (every barbell, the caber, the axle and Inchworth's Dumbbell) hit 25% harder and anything else gains 10% hit chance. Grip strength is Forearms, so a stronger grip keeps the chalk working longer.",
+  "art": "A small rough block of white chalk with a thumb-worn dip in the top, a puff of dust beside it.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "iron_plate",
+  "name": "Iron Plate",
+  "kind": "ingredient",
+  "rarity": "common",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "nod": "overt",
+  "sell": 4,
+  "needs": [
+   "loading"
+  ],
+  "lore": "A single cast plate, to be loaded onto a bar. The weight is the point.",
+  "concept": "Loads one extra plate onto any barbell.",
+  "art": "A single round cast-iron weight plate with a centre hub hole and a raised rim, seen at a slight angle so it reads as a thick disc.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "whey_shake",
+  "name": "Whey Shake",
+  "kind": "ledger",
+  "rarity": "common",
+  "sources": [
+   "mix"
+  ],
+  "recipe": [
+   "empty_shaker_flask",
+   "jug_of_whey"
+  ],
+  "nod": "overt",
+  "sell": 0,
+  "xp": "Pauses decay in every lifting skill for two days",
+  "needs": [
+   "mixing",
+   "multi-skill-decay-pause"
+  ],
+  "lore": "Shaken until smooth. It guards what the body has built.",
+  "concept": "Protein protects muscle, so the shake protects levels: a two-day pause on decay across every lifting skill. The junk Empty Shaker Flask finally has a use.",
+  "art": "A tall leather-bound shaker flask with a screw cap, pale creamy froth foaming out of the top and a drip running down the side.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "creatine_shake",
+  "name": "Creatine Shake",
+  "kind": "ledger",
+  "rarity": "uncommon",
+  "sources": [
+   "mix"
+  ],
+  "recipe": [
+   "whey_shake",
+   "creatine_salts"
+  ],
+  "nod": "overt",
+  "sell": 0,
+  "xp": "Pauses decay in every lifting skill for two days, and +10% on the next lifting XP you earn",
+  "needs": [
+   "mixing",
+   "multi-skill-decay-pause",
+   "next-workout-boost"
+  ],
+  "lore": "Gritty at the bottom. The strong drink it anyway.",
+  "concept": "The headless arrow finished: a Whey Shake with creatine stirred in. It stacks with every other bonus, like all XP multipliers in the game.",
+  "art": "The same leather-bound shaker flask as the Whey Shake, froth on top with white crystals glittering in it, and a faint warm gold glow behind.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "red_mist_draught",
+  "name": "Red Mist Draught",
+  "kind": "potion",
+  "rarity": "uncommon",
+  "sources": [
+   "mix"
+  ],
+  "recipe": [
+   "pitch_black_brew",
+   "tingleroot"
+  ],
+  "nod": "subtle",
+  "sell": 12,
+  "fight": "+40% max hit and 20% less hit chance for 3 turns; free on your first turn",
+  "needs": [
+   "mixing",
+   "accuracy-penalty",
+   "free-first-turn"
+  ],
+  "lore": "The ears ring, the skin prickles and the world narrows to one thing. Aim is the first casualty.",
+  "concept": "The pre-workout as rage: more power, worse aim. Free on the first turn, so it works as the drink you have before the fight.",
+  "art": "A squat dark flask shaped like the Pitch-Black Brew, blood-red liquid glowing through it, red vapour curling off, a sprig of tingleroot tied at the neck.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "wolfblood_brew",
+  "name": "Wolfblood Brew",
+  "kind": "potion",
+  "rarity": "rare",
+  "sources": [
+   "mix"
+  ],
+  "recipe": [
+   "pitch_black_brew",
+   "fell_wolfs_heart"
+  ],
+  "nod": "world",
+  "sell": 30,
+  "fight": "Costs 12 hit points to drink; +50% max hit and 15% less defence for 3 turns",
+  "needs": [
+   "mixing",
+   "hp-cost",
+   "defence-penalty"
+  ],
+  "lore": "It tastes of iron. It takes a little of the drinker's blood to make room for the wolf's.",
+  "concept": "Health for strength, the trade RuneScape's Zamorak brew makes.",
+  "art": "A dark ceramic flask with a band of grey wolf fur round its middle, deep crimson liquid at the neck, a single fang tied to the cord.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "tacky_chalk",
+  "name": "Tacky Chalk",
+  "kind": "consumable",
+  "rarity": "uncommon",
+  "sources": [
+   "mix"
+  ],
+  "recipe": [
+   "chalk_block",
+   "pine_resin"
+  ],
+  "nod": "overt",
+  "sell": 5,
+  "fight": "Chalked for the rest of the fight",
+  "needs": [
+   "mixing",
+   "chalked-state"
+  ],
+  "lore": "Chalk cut with resin, for the stones. Once it is on, nothing leaves the hand.",
+  "concept": "Chalk cut with resin, the strongman's tacky for the stones.",
+  "art": "A lump of chalk marbled with streaks of golden resin, sticky strings pulling away from it.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "live": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "loaded_ironbound_barbell",
+  "name": "Loaded Ironbound Barbell",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "chest",
+   10
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Press",
+    11,
+    1,
+    0
+   ],
+   [
+    "Slam",
+    13,
+    2,
+    10
+   ]
+  ],
+  "twoHanded": true,
+  "sources": [
+   "mix"
+  ],
+  "recipe": [
+   "ironbound_barbell",
+   "iron_plate"
+  ],
+  "nod": "overt",
+  "sell": 44,
+  "xp": "+5% Chest XP from barbell exercises",
+  "needs": [
+   "loading"
+  ],
+  "lore": "One more plate. There is always one more plate.",
+  "concept": "Any barbell takes one extra plate: +2 power on both attacks and a little stagger, for a requirement five to ten levels higher, since heavier needs stronger. The plate comes off again whenever you like.",
+  "art": "Exactly the Ironbound Barbell exemplar, but with one extra, slightly larger iron plate loaded on the outside of the stack and a steel spring collar clip holding it on.",
+  "status": "new",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "set": null,
+  "boss": null,
+  "live": null,
+  "grade": "early",
+  "heavy": true
+ },
+ {
+  "id": "bent_collar_clip",
+  "name": "Bent Collar Clip",
+  "kind": "junk",
+  "rarity": "junk",
+  "sources": [
+   "fight",
+   "gather"
+  ],
+  "nod": "overt",
+  "sell": 1,
+  "lore": "It no longer closes.",
+  "art": "A bent, rusty spring collar clip, one handle snapped.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "frayed_skipping_rope",
+  "name": "Frayed Skipping Rope",
+  "kind": "junk",
+  "rarity": "junk",
+  "sources": [
+   "fight",
+   "gather"
+  ],
+  "nod": "overt",
+  "sell": 1,
+  "lore": "Snapped mid-turn and left where it fell.",
+  "art": "A tangle of frayed rope with one cracked wooden handle.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "cracked_iron_plate",
+  "name": "Cracked Iron Plate",
+  "kind": "junk",
+  "rarity": "junk",
+  "sources": [
+   "fight",
+   "gather"
+  ],
+  "nod": "overt",
+  "sell": 3,
+  "lore": "Dropped once too often. The crack runs right through.",
+  "art": "A small round iron weight plate with a jagged crack through it.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "sweat_stained_towel",
+  "name": "Sweat-Stained Towel",
+  "kind": "junk",
+  "rarity": "junk",
+  "sources": [
+   "fight",
+   "gather"
+  ],
+  "nod": "overt",
+  "sell": 1,
+  "lore": "Stiff with old salt. No one has claimed it.",
+  "art": "A crumpled grubby grey linen towel with dark stains.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "odd_glove",
+  "name": "Odd Glove",
+  "kind": "junk",
+  "rarity": "junk",
+  "sources": [
+   "fight",
+   "gather"
+  ],
+  "nod": "overt",
+  "sell": 1,
+  "lore": "A single worn glove. Its twin is somewhere on the road.",
+  "art": "A single worn fingerless leather glove, stitching coming apart.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "empty_shaker_flask",
+  "name": "Empty Shaker Flask",
+  "kind": "junk",
+  "rarity": "junk",
+  "sources": [
+   "fight",
+   "gather"
+  ],
+  "nod": "overt",
+  "sell": 1,
+  "lore": "A chalky crust has dried in the bottom.",
+  "art": "An empty tall leather-bound flask with a whisk ball visible through a crack, crusty residue.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "Junk on its own, and the vessel every shake is mixed in.",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "bog_iron_lump",
+  "name": "Bog-Iron Lump",
+  "kind": "junk",
+  "rarity": "junk",
+  "sources": [
+   "fight",
+   "gather"
+  ],
+  "nod": "world",
+  "sell": 2,
+  "lore": "Rust-red ore from the causeway mud. A smith might have a use for it.",
+  "art": "A knobbly lump of rust-orange bog iron ore with mud on it.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "wolf_chewed_boot",
+  "name": "Wolf-Chewed Boot",
+  "kind": "junk",
+  "rarity": "junk",
+  "sources": [
+   "fight",
+   "gather"
+  ],
+  "nod": "world",
+  "sell": 1,
+  "lore": "Torn by teeth and left behind. Its owner was less fortunate.",
+  "art": "A single leather boot with ragged tooth marks and a torn sole.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "drowned_hymnal",
+  "name": "Drowned Hymnal",
+  "kind": "junk",
+  "rarity": "junk",
+  "sources": [
+   "fight",
+   "gather"
+  ],
+  "nod": "world",
+  "sell": 4,
+  "lore": "Its pages have swollen into a single soft brick. The words are gone.",
+  "art": "A waterlogged swollen book with a green-bronze clasp, pages fused, a trickle of water.",
+  "status": "new",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "concept": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "moor_cudgel",
+  "name": "Moor Cudgel",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "back",
+   1
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Clout",
+    8,
+    1,
+    0
+   ],
+   [
+    "Heavy Clout",
+    10,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 12,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "rusted_dirk",
+  "name": "Rusted Dirk",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "forearms",
+   1
+  ],
+  "dmg": "pierce",
+  "moves": [
+   [
+    "Stab",
+    7,
+    1,
+    0
+   ],
+   [
+    "Lunge",
+    9,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 10,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "wood_axe",
+  "name": "Woodcutter's Axe",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "shoulders",
+   5
+  ],
+  "dmg": "slash",
+  "moves": [
+   [
+    "Chop",
+    9,
+    1,
+    0
+   ],
+   [
+    "Cleave",
+    11,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 14,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "pitch_torch",
+  "name": "Pitch Torch",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "triceps",
+   5
+  ],
+  "dmg": "fire",
+  "moves": [
+   [
+    "Scorch",
+    7,
+    1,
+    0
+   ],
+   [
+    "Flare",
+    9,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 10,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "iron_maul",
+  "name": "Iron Maul",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "uncommon",
+  "req": [
+   "back",
+   25
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Heavy Blow",
+    16,
+    1,
+    0
+   ],
+   [
+    "Stagger",
+    12,
+    2,
+    25
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "sell": 60,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "ash_spear",
+  "name": "Ash Spear",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "chest",
+   20
+  ],
+  "dmg": "pierce",
+  "moves": [
+   [
+    "Thrust",
+    14,
+    1,
+    0
+   ],
+   [
+    "Lunge",
+    17,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 55,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "quarry_blade",
+  "name": "Quarry Blade",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "uncommon",
+  "req": [
+   "biceps",
+   25
+  ],
+  "dmg": "slash",
+  "moves": [
+   [
+    "Slash",
+    15,
+    1,
+    0
+   ],
+   [
+    "Riposte",
+    13,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "sell": 60,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "ember_brand",
+  "name": "Ember Brand",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "uncommon",
+  "req": [
+   "shoulders",
+   30
+  ],
+  "dmg": "fire",
+  "moves": [
+   [
+    "Sear",
+    15,
+    1,
+    0
+   ],
+   [
+    "Blaze",
+    18,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout"
+  ],
+  "sell": 65,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "reeve_hammer",
+  "name": "Reeve's Hammer",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "rare",
+  "req": [
+   "quads",
+   55
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Crush",
+    24,
+    1,
+    0
+   ],
+   [
+    "Earthshaker",
+    28,
+    2,
+    25
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "boss",
+   "fight"
+  ],
+  "boss": [
+   "The Iron Reeve",
+   8
+  ],
+  "sell": 220,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "hart_spear",
+  "name": "Hart Spear",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "rare",
+  "req": [
+   "glutes",
+   50
+  ],
+  "dmg": "pierce",
+  "moves": [
+   [
+    "Pierce",
+    22,
+    1,
+    0
+   ],
+   [
+    "Impale",
+    26,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "boss",
+   "fight"
+  ],
+  "boss": [
+   "The Pale Hart",
+   8
+  ],
+  "sell": 210,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "abbot_blade",
+  "name": "Abbot's Blade",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "rare",
+  "req": [
+   "hamstrings",
+   55
+  ],
+  "dmg": "slash",
+  "moves": [
+   [
+    "Rend",
+    23,
+    1,
+    0
+   ],
+   [
+    "Sunder",
+    27,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "boss",
+   "fight"
+  ],
+  "boss": [
+   "The Drowned Abbot",
+   8
+  ],
+  "sell": 220,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "ash_king_brand",
+  "name": "Ash King's Brand",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "epic",
+  "req": [
+   "calves",
+   60
+  ],
+  "dmg": "fire",
+  "moves": [
+   [
+    "Immolate",
+    24,
+    1,
+    0
+   ],
+   [
+    "Conflagration",
+    28,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "boss"
+  ],
+  "boss": [
+   "The Ash King",
+   8
+  ],
+  "sell": 240,
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "ironbound_barbell",
+  "name": "Ironbound Barbell",
+  "kind": "weapon",
+  "slot": "weapon",
+  "rarity": "common",
+  "req": [
+   "chest",
+   1
+  ],
+  "dmg": "crush",
+  "moves": [
+   [
+    "Press",
+    9,
+    1,
+    0
+   ],
+   [
+    "Slam",
+    11,
+    2,
+    0
+   ]
+  ],
+  "status": "existing",
+  "twoHanded": true,
+  "sources": [
+   "workout"
+  ],
+  "nod": "overt",
+  "sell": 40,
+  "xp": "+5% Chest XP from barbell exercises",
+  "live": "up to 1 in 4 (live today: 25% cap at 1,250 base XP)",
+  "lore": "A plate-loaded weapon wrapped for one more heavy lift.",
+  "concept": "The one item with art today, and the register everything else is set against.",
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "needs": [],
+  "set": null,
+  "boss": null,
+  "art": "",
+  "recipe": null,
+  "grade": "early",
+  "heavy": true
+ },
+ {
+  "id": "leather_jerkin",
+  "name": "Leather Jerkin",
+  "kind": "armour",
+  "slot": "body",
+  "rarity": "common",
+  "req": [
+   "endurance",
+   1
+  ],
+  "defence": 6,
+  "set": "leather",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 8,
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "leather_hood",
+  "name": "Leather Hood",
+  "kind": "armour",
+  "slot": "head",
+  "rarity": "common",
+  "req": [
+   "flexibility",
+   1
+  ],
+  "defence": 3,
+  "set": "leather",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 5,
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "leather_leggings",
+  "name": "Leather Leggings",
+  "kind": "armour",
+  "slot": "legs",
+  "rarity": "common",
+  "req": [
+   "flexibility",
+   5
+  ],
+  "defence": 4,
+  "set": "leather",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 6,
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "early",
+  "heavy": false
+ },
+ {
+  "id": "chain_hauberk",
+  "name": "Chain Hauberk",
+  "kind": "armour",
+  "slot": "body",
+  "rarity": "common",
+  "req": [
+   "endurance",
+   25
+  ],
+  "defence": 14,
+  "set": "chain",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 50,
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "chain_coif",
+  "name": "Chain Coif",
+  "kind": "armour",
+  "slot": "head",
+  "rarity": "common",
+  "req": [
+   "flexibility",
+   20
+  ],
+  "defence": 7,
+  "set": "chain",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 30,
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "chain_leggings",
+  "name": "Chain Leggings",
+  "kind": "armour",
+  "slot": "legs",
+  "rarity": "common",
+  "req": [
+   "flexibility",
+   30
+  ],
+  "defence": 10,
+  "set": "chain",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 40,
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "mid",
+  "heavy": false
+ },
+ {
+  "id": "plate_cuirass",
+  "name": "Plate Cuirass",
+  "kind": "armour",
+  "slot": "body",
+  "rarity": "uncommon",
+  "req": [
+   "endurance",
+   55
+  ],
+  "defence": 24,
+  "set": "plate",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 200,
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "plate_helm",
+  "name": "Plate Helm",
+  "kind": "armour",
+  "slot": "head",
+  "rarity": "uncommon",
+  "req": [
+   "flexibility",
+   50
+  ],
+  "defence": 12,
+  "set": "plate",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 120,
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "plate_greaves",
+  "name": "Plate Greaves",
+  "kind": "armour",
+  "slot": "legs",
+  "rarity": "uncommon",
+  "req": [
+   "flexibility",
+   60
+  ],
+  "defence": 18,
+  "set": "plate",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "workout",
+   "shop"
+  ],
+  "sell": 160,
+  "moves": [],
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "late",
+  "heavy": false
+ },
+ {
+  "id": "bread",
+  "name": "Bread",
+  "kind": "food",
+  "rarity": "common",
+  "heals": 12,
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "gather",
+   "workout",
+   "shop"
+  ],
+  "sell": 2,
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "stew",
+  "name": "Stew",
+  "kind": "food",
+  "rarity": "common",
+  "heals": 30,
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "gather",
+   "workout",
+   "shop"
+  ],
+  "sell": 6,
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "pie",
+  "name": "Pie",
+  "kind": "food",
+  "rarity": "uncommon",
+  "heals": 60,
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "gather",
+   "workout",
+   "shop"
+  ],
+  "sell": 15,
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "strength_draught",
+  "name": "Strength Draught",
+  "kind": "potion",
+  "rarity": "common",
+  "fight": "+20% max hit for 3 turns",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "gather",
+   "workout",
+   "shop"
+  ],
+  "sell": 8,
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "hawkeye_tonic",
+  "name": "Hawkeye Tonic",
+  "kind": "potion",
+  "rarity": "common",
+  "fight": "+15% accuracy for 3 turns",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "gather",
+   "workout",
+   "shop"
+  ],
+  "sell": 8,
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "stoneskin_draught",
+  "name": "Stoneskin Draught",
+  "kind": "potion",
+  "rarity": "common",
+  "fight": "+20% defence for 3 turns",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight",
+   "gather",
+   "workout",
+   "shop"
+  ],
+  "sell": 8,
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "tattered_cape",
+  "name": "Tattered Cape",
+  "kind": "cosmetic",
+  "slot": "cape",
+  "rarity": "common",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "fight"
+  ],
+  "sell": 3,
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "preservation_potion",
+  "name": "Preservation Potion",
+  "kind": "ledger",
+  "rarity": "common",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "workout"
+  ],
+  "sell": 0,
+  "live": "up to 1 in 10 (live today)",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "bonus_xp_potion",
+  "name": "Bonus XP Potion",
+  "kind": "ledger",
+  "rarity": "common",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "workout"
+  ],
+  "sell": 0,
+  "live": "up to 1 in 10 (live today)",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "lamp_lesser",
+  "name": "Lesser Lamp",
+  "kind": "ledger",
+  "rarity": "common",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "workout"
+  ],
+  "sell": 0,
+  "live": "up to 1 in 5 (live today)",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "lamp_standard",
+  "name": "Standard Lamp",
+  "kind": "ledger",
+  "rarity": "common",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "workout"
+  ],
+  "sell": 0,
+  "live": "up to 1 in 12.5 (live today)",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "lamp_greater",
+  "name": "Greater Lamp",
+  "kind": "ledger",
+  "rarity": "common",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "workout"
+  ],
+  "sell": 0,
+  "live": "up to 1 in 33 (live today)",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "lamp_radiant",
+  "name": "Radiant Lamp",
+  "kind": "ledger",
+  "rarity": "common",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "workout"
+  ],
+  "sell": 0,
+  "live": "up to 1 in 200 (live today)",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "fragments",
+  "name": "Cosmetic fragments (three sets)",
+  "kind": "ledger",
+  "rarity": "common",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "workout"
+  ],
+  "sell": 0,
+  "live": "up to 1 in 2 (live today)",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "set": null,
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "concept": "",
+  "art": "",
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "llama_wool_scarf",
+  "name": "Llama Wool Scarf",
+  "kind": "cosmetic",
+  "slot": "neck",
+  "rarity": "uncommon",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "award"
+  ],
+  "sell": 3,
+  "set": null,
+  "concept": "Paid once by a random-event visitor; never rolled.",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "roadwarden_boots",
+  "name": "Roadwarden's Boots",
+  "kind": "cosmetic",
+  "slot": "feet",
+  "rarity": "uncommon",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "award"
+  ],
+  "sell": 3,
+  "set": null,
+  "concept": "Paid once by a random-event visitor; never rolled.",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "stoker_gauntlets",
+  "name": "Stoker's Gauntlets",
+  "kind": "cosmetic",
+  "slot": "hands",
+  "rarity": "uncommon",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "award"
+  ],
+  "sell": 3,
+  "set": null,
+  "concept": "Paid once by a random-event visitor; never rolled.",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "quarryman_ring",
+  "name": "Quarryman's Ring",
+  "kind": "cosmetic",
+  "slot": "ring",
+  "rarity": "uncommon",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "award"
+  ],
+  "sell": 3,
+  "set": null,
+  "concept": "Paid once by a random-event visitor; never rolled.",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "ironbelly_sash",
+  "name": "Ironbelly Sash",
+  "kind": "cosmetic",
+  "slot": "cape",
+  "rarity": "uncommon",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "award"
+  ],
+  "sell": 3,
+  "set": null,
+  "concept": "Paid once by a random-event visitor; never rolled.",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ },
+ {
+  "id": "willow_wreath",
+  "name": "Willow Wreath",
+  "kind": "cosmetic",
+  "slot": "head",
+  "rarity": "uncommon",
+  "status": "existing",
+  "nod": "world",
+  "sources": [
+   "award"
+  ],
+  "sell": 3,
+  "set": "willow",
+  "concept": "Paid once by a random-event visitor; never rolled.",
+  "req": null,
+  "moves": [],
+  "defence": 0,
+  "heals": 0,
+  "fight": "",
+  "xp": "",
+  "needs": [],
+  "twoHanded": false,
+  "dmg": null,
+  "boss": null,
+  "lore": "",
+  "art": "",
+  "live": null,
+  "recipe": null,
+  "grade": "any",
+  "heavy": false
+ }
+]

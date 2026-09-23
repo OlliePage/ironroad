@@ -55,6 +55,56 @@ inspect signed-phone captures. Keep that engineering proof separate from art
 approval. `tools/character/runtime/README.md` records the tested path. Also retain
 normal simulator signing when running the existing Keychain persistence tests;
 disabling signing caused eight unrelated assertions that disappeared when signed.
+
+## Xcode 27 migration rehearsal module maps
+
+*2026-09-19*
+
+The deployment rehearsal's 22 database tests and REPL library built, but its
+standalone import failed with missing `CNIOAtomics`. SwiftPM's Xcode build layout
+puts generated maps under `.build/out/Intermediates.noindex/GeneratedModuleMaps`
+as `<Module>.modulemap`; the helper only finds files named `module.modulemap`.
+Pass those generated files explicitly with `-Xcc -fmodule-map-file=<path>` when
+running the migration-only Swift helper. Do not mistake a successful library
+build for a successful migration. The September 19 release separately booted
+the exact amd64 production image twice against the fresh snapshot copy and
+verified the migration ledger, integrity and protected table contents.
+
+## Formula approval is not approval to redesign a screen
+
+*2026-09-19*
+
+Ollie approved primary/ancillary roles and 70/30 Power weighting, but not a
+redesigned Skills tab. Group headings, reordered tiles and extra scrolling were
+rejected before PR #110 merged. Restore the existing grid and retain the weighted
+calculation. Treat changes to a formula's inputs separately from changes to the
+screen that displays them; do not turn internal roles into visible sections
+without an explicit presentation request.
+
+## Independent companion payload revisions
+
+### An unchanged energy snapshot can still carry a new bag
+*2026-09-19*
+
+The full Watch suite caught two existing inventory sync failures: the adapter
+only processed inventory after accepting a newer energy snapshot. A bag-only
+phone change and an idempotent redelivery therefore failed. Keep inventory's
+revision independent, but permit it only in the exact persisted phone scope and
+snapshot with no newer connection adoption pending. Test old/foreign contexts,
+secure-storage recovery and failed connection switches as well as duplicate
+bags; loosening the ownership replay guard itself would break those barriers.
+
+## Swift 6.4 native test macros
+
+### Expand nested requirements into local values
+*2026-09-19*
+
+Xcode 27 rejected two existing Inventory connection tests with recursive
+expansion of `#require`: both parsed a value with another `#require` inside
+its argument. Unwrap the context, then parse and unwrap the transfer on separate
+lines. Keep the assertion intact. This was caught by the native compile gate;
+the portable package does not build app-only test sources.
+
 ## Remote sessions without a toolchain
 
 ### A Claude Code web container can edit Swift but cannot compile it
@@ -194,6 +244,24 @@ authorisation, so the system dropped the alert silently.
 and answers the permission prompt, then push. And keep exactly one simulator
 booted around `ironroad-qa reset`: run during the native UI tests, it removed
 the test simulator's Ironroad Energy documents, exactly as `qa-rig.md` warns.
+
+## Simulator qualification
+
+### Keychain tests need a signed simulator host
+*2026-09-15*
+
+**What happened.** PR #100's iPhone tests were first run with
+`CODE_SIGNING_ALLOWED=NO`, copied from a compile-only gate. Connection saves
+and Keychain reads failed across otherwise unrelated body-mass, notification
+and workout tests; the compiled app had no entitlements. Rebuilding the same
+sources with simulator ad-hoc signing (`CODE_SIGN_IDENTITY=-`,
+`CODE_SIGNING_ALLOWED=YES`) made all 83 XCTest and 321 Swift tests pass.
+
+**What to do.** Use unsigned builds for compile checks only. Execute native
+Keychain tests with a signed simulator host and inspect its entitlements when
+several save/scope tests fail together. Do not weaken account-isolation tests
+to accommodate an unsigned host. This does not require physical-device
+provisioning or production credentials.
 
 ## Merging and concurrent agents
 
@@ -762,6 +830,25 @@ suite in the production Docker build stage, mount both `scripts` and
 `qa/fixtures` read-only under `/build`; the Dockerfile copies neither directory.
 Retain the real fixture assertion and rerun the complete gate after correcting
 the test context.
+
+**15 September update.** The full 2,279-test suite also needs `qa/calibration`
+and `Apps/Fixtures` (including notification payloads). The real calibration CLI
+requires a Git revision, so include a committed snapshot of the exported inputs
+and `.gitignore`; the latter keeps build/dependency directories out of the brand
+scan. Keep this test-only context outside the unchanged production Dockerfile.
+Verify the container's tracked input bytes against that snapshot before running
+the full gate; don't skip the CLI's provenance check.
+
+**23 September update.** The manual Linux CI job still tested in the build
+stage, so 44 tests failed there for want of a file. The Dockerfile now has a
+`test` stage, built from `build` after the release compile, that copies
+`Apps/Fixtures/Notifications`, `assets/world`, `qa/calibration`, `qa/fixtures`
+and `qa/push` and commits a Git snapshot of what it holds for the calibration
+CLI. The job builds and tests in that stage, and the production stage is
+unchanged. On any Docker host, `docker build --target test -t ironroad-test .`
+then `docker run --rm ironroad-test swift test` is the CI job's Linux run, with
+nothing to mount. A test that reads another folder needs a `COPY` line in that
+stage.
 
 ### Keep database snapshots real across Swift concurrency boundaries
 *2026-09-09*

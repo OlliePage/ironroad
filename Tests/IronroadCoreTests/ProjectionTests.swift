@@ -266,6 +266,40 @@ struct ProjectionTests {
         close(credited(.conditioning), probeXP)
     }
 
+    @Test("Under v4 endurance and conditioning take P too, at the skill's own level")
+    func cardioTakesPUnderV4() throws {
+        // Decision 39: from v4 the two cardio skills join the multiplier's
+        // list. The phone submits base XP; the projection multiplies it by
+        // P at the level the skill held before the entry, exactly as it
+        // does for prayer.
+        let thresholdXP = Double(LevelCurve.xp(forLevel: 50))
+        let setup = DerivedAwardEntry(
+            id: "setup", occurredAt: epoch, scoringVersion: ScoringVersion.v1.id,
+            xpBySkill: [.endurance: thresholdXP, .conditioning: thresholdXP, .prayer: thresholdXP],
+            source: "healthkit.workout.endurance"
+        )
+        let probeXP = 500.0
+        let probe = DerivedAwardEntry(
+            id: "probe", occurredAt: daysAfterEpoch(1), scoringVersion: ScoringVersion.v4.id,
+            xpBySkill: [.endurance: probeXP, .conditioning: probeXP, .prayer: probeXP],
+            source: "healthkit.workout.endurance"
+        )
+
+        let state = try Projection.replay(
+            stream: [.derivedAward(setup), .derivedAward(probe)],
+            versions: versions,
+            evaluateDecayThrough: daysAfterEpoch(1)
+        )
+
+        let factor = ScoringVersion.v4.levelMultiplier(forLevel: 50)
+        func credited(_ skill: Skill) -> Double? {
+            state.xpEvents.first { $0.workoutID == "probe" && $0.skill == skill }?.xp
+        }
+        close(credited(.endurance), probeXP * factor, tolerance: 1e-6)
+        close(credited(.conditioning), probeXP * factor, tolerance: 1e-6)
+        close(credited(.prayer), probeXP * factor, tolerance: 1e-6)
+    }
+
     @Test("A workout with a pending Energy outcome contributes nothing")
     func pendingEnergyContributesNothing() throws {
         let ex = exercise(id: "bench", sets: [normalSet(weight: 90, reps: 5)])
@@ -416,6 +450,59 @@ struct ProjectionTests {
         // would be roughly 2.5x too high.
         #expect(ScoringVersion.v1.lifting.workingSetScale == 100)
         #expect(ScoringVersion.v2.lifting.workingSetScale == 250)
+    }
+
+    @Test("A decay pause stops the projection's clock: rows resume shifted by the pause, and a pause over the whole gap writes none")
+    func decayPauseShiftsTheProjectedRows() throws {
+        // Atrophy's manual pause (`docs/superpowers/specs/2026-09-15-decay-pause-design.md`)
+        // reaches the projection through `Projection.replay(decayPauses:)`,
+        // the path every account with recorded history decays along.
+        let feedXP = 200_000.0
+        let feedDate = epoch
+        let award = DerivedAwardEntry(
+            id: "feed", occurredAt: feedDate, scoringVersion: ScoringVersion.v1.id,
+            xpBySkill: [.prayer: feedXP], source: "healthkit.mindful-minutes"
+        )
+
+        // Paused from day 10 to day 20, evaluated at day 40: effective
+        // elapsed time is 30 days, so the total removed equals an unpaused
+        // replay evaluated at day 30.
+        let pause = SkillDecay.PauseInterval(start: daysAfterEpoch(10), end: daysAfterEpoch(20))
+        let paused = try Projection.replay(
+            stream: [.derivedAward(award)], versions: versions,
+            evaluateDecayThrough: daysAfterEpoch(40), decayPauses: [pause]
+        )
+        let unpausedAtThirty = try Projection.replay(
+            stream: [.derivedAward(award)], versions: versions, evaluateDecayThrough: daysAfterEpoch(30)
+        )
+        let pausedRemoved = paused.decayEvents.filter { $0.skill == .prayer }.reduce(0.0) { $0 + $1.xpRemoved }
+        let unpausedRemoved = unpausedAtThirty.decayEvents.filter { $0.skill == .prayer }
+            .reduce(0.0) { $0 + $1.xpRemoved }
+        #expect(abs(pausedRemoved - unpausedRemoved) < 1e-6)
+        #expect(abs((paused.totals[.prayer]?.decayed ?? 0) - unpausedRemoved) < 1e-6)
+
+        // No row is dated inside the pause: the clock stood still there.
+        let pausedDays = Set(paused.decayEvents.filter { $0.skill == .prayer }.map(\.evaluatedDay))
+        let firstPausedDay = Int((daysAfterEpoch(10).timeIntervalSince1970 / secondsPerDay).rounded(.down))
+        let lastPausedDay = Int((daysAfterEpoch(20).timeIntervalSince1970 / secondsPerDay).rounded(.down))
+        // Grace is 7 days, so rows before the pause exist; rows for the
+        // paused days themselves may exist only when they remove nothing.
+        let removedInsidePause = paused.decayEvents
+            .filter { $0.skill == .prayer && $0.evaluatedDay >= firstPausedDay && $0.evaluatedDay < lastPausedDay }
+            .reduce(0.0) { $0 + $1.xpRemoved }
+        #expect(removedInsidePause == 0)
+        #expect(!pausedDays.isEmpty)
+
+        // A pause covering the whole gap past grace writes no removal at
+        // all: 7 days of grace, then paused until the evaluation instant.
+        let wholeGap = SkillDecay.PauseInterval(start: daysAfterEpoch(1), end: daysAfterEpoch(40))
+        let stopped = try Projection.replay(
+            stream: [.derivedAward(award)], versions: versions,
+            evaluateDecayThrough: daysAfterEpoch(40), decayPauses: [wholeGap]
+        )
+        let stoppedRemoved = stopped.decayEvents.filter { $0.skill == .prayer }.reduce(0.0) { $0 + $1.xpRemoved }
+        #expect(stoppedRemoved == 0)
+        #expect((stopped.totals[.prayer]?.decayed ?? 0) == 0)
     }
 
     @Test("Decay rows match SkillDecay.amountToRemove, day for day, across a 60-day gap")

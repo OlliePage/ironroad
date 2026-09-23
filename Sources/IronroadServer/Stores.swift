@@ -7,16 +7,33 @@ public enum EquipmentSlotUpdateResult: Sendable, Equatable {
     case slotMismatch
 }
 
+/// `discard` is world state, not a soft delete: the row survives with
+/// `discardedAt` set (spec: "Ownership and storage"). Discarding an
+/// already-discarded copy is idempotent and still returns `.discarded`.
+public enum EquipmentDiscardResult: Sendable, Equatable {
+    case discarded(EquipmentStatePayload)
+    case notFound
+}
+
 /// Server-authoritative inventory and loadout. The iPhone may request a slot
 /// change, but it never invents ownership or calculates progression effects.
 public protocol EquipmentStore: Sendable {
     func state(for user: UserID) async throws -> EquipmentStatePayload
+    /// `copyID` names which owned copy to equip; `nil` equips the oldest held
+    /// copy of `itemID`, so an older client body without `copyID` still works
+    /// (spec: "Server interface").
     func update(
         slot: EquipmentSlot,
         itemID: EquipmentItemID?,
+        copyID: String?,
         at date: Date,
         for user: UserID
     ) async throws -> EquipmentSlotUpdateResult
+    func discard(
+        copyID: String,
+        at date: Date,
+        for user: UserID
+    ) async throws -> EquipmentDiscardResult
 }
 import HevyKit
 
@@ -52,6 +69,24 @@ public protocol SkillDecayStore: Sendable {
     /// Cumulative XP decay has removed, by skill, for `SkillXPStore.totals`
     /// to subtract. A skill decay has never evaluated is absent, not zero.
     func decayedBySkill(for user: UserID) async throws -> [Skill: Double]
+}
+
+/// Atrophy's manual pause: one hold on every skill's decay clock at once,
+/// capped at the UTC calendar year's allowance
+/// (`docs/superpowers/specs/2026-09-15-decay-pause-design.md`). `state` and
+/// `end` never fail on their own account -- ending an inactive pause is a
+/// no-op that returns the current state; `start` is idempotent while a pause
+/// is already open, and throws `DecayPauseError.allowanceExhausted` only when
+/// starting a *new* one would have no allowance left, which the route maps
+/// to 409.
+public protocol DecayPauseStore: Sendable {
+    func state(at now: Date, for user: UserID) async throws -> DecayPauseStatePayload
+    func start(at now: Date, for user: UserID) async throws -> DecayPauseStatePayload
+    func end(at now: Date, for user: UserID) async throws -> DecayPauseStatePayload
+}
+
+public enum DecayPauseError: Error, Equatable, Sendable {
+    case allowanceExhausted
 }
 
 /// Per-exercise rolling e1RM, needed during server-side ingest.

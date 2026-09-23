@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import IronroadCore
 import SwiftUI
 import Testing
 @testable import Ironroad
@@ -7,6 +8,31 @@ import Testing
 @Suite("Watch workout style exports")
 @MainActor
 struct WatchWorkoutStyleTests {
+    @Test("Watch risk markers speak the registered warning without active decay")
+    func forecastMarkerAccessibility() {
+        var snapshot = PreviewSkillState.skills[0]
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        snapshot.decayWarning = .init(generatedAt: at, validUntil: at.addingTimeInterval(300), forecastAt: at.addingTimeInterval(172_800))
+        #expect(WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
+        #expect(!snapshot.isDecaying)
+        snapshot.decayWarning = nil
+        #expect(!WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
+    }
+
+    @Test("Empty exercise panel copy names Apple Health for a derived award and keeps the Hevy summary copy otherwise")
+    func healthDetailCopy() {
+        let healthCopy = WatchWorkoutDetailCopy.emptyExercisePanel(
+            workoutID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+            detailMessage: nil
+        )
+        #expect(healthCopy.title == "RECORDED IN APPLE HEALTH")
+        #expect(healthCopy.message == "Recorded in Apple Health and scored on your iPhone. There is no set list for this session.")
+
+        let hevyCopy = WatchWorkoutDetailCopy.emptyExercisePanel(workoutID: "hevy-1", detailMessage: nil)
+        #expect(hevyCopy.title == "SUMMARY SAVED")
+        #expect(hevyCopy.message == "This workout predates detailed set history. Its awarded XP is still included.")
+    }
+
     @Test("Export actual workout cards and launcher at small, wide and large-text sizes")
     func exportWorkoutComponents() throws {
         for (name, width, size): (String, CGFloat, DynamicTypeSize) in [

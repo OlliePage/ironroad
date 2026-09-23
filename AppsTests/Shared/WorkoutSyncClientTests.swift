@@ -5,6 +5,33 @@ import Testing
 
 @Suite("Workout source status client")
 struct WorkoutSyncClientTests {
+    @Test("Only skills requests advertise the forecast capability and decode coherent numeric-date forecasts")
+    func skillsForecastCapabilityAndValidation() async throws {
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        let payload = liveSkillForecastFixture(at: at)
+        let recorder = SyncHTTPRecorder(status: 200, body: try JSONEncoder().encode(payload))
+        let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid/api")!, readKey: "read",
+            transport: { try await recorder.send($0) })
+        let decoded = try await client.skills()
+        #expect(decoded == payload)
+        let request = try #require(await recorder.requests.first)
+        #expect(request.value(forHTTPHeaderField: "X-Ironroad-Decay-Forecast") == "1")
+        #expect(request.url?.path == "/api/skills")
+        let syncRecorder = SyncHTTPRecorder(status: 200, body: try JSONEncoder().encode(workoutSyncFixture()))
+        _ = try await SkillsAPIClient(baseURL: URL(string: "https://example.invalid/api")!, readKey: "read",
+            transport: { try await syncRecorder.send($0) }).workoutSync()
+        #expect(await syncRecorder.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Decay-Forecast") == nil)
+        var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(payload)) as? [String: Any])
+        var rows = try #require(object["skills"] as? [[String: Any]])
+        rows[0]["totalXP"] = 175
+        object["skills"] = rows
+        let bad = SyncHTTPRecorder(status: 200, body: try JSONSerialization.data(withJSONObject: object))
+        let badClient = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read",
+            transport: { try await bad.send($0) })
+        do { _ = try await badClient.skills(); Issue.record("Accepted incoherent skill forecast") }
+        catch let error as SkillsAPIError { #expect(error == .malformedResponse) }
+    }
+
     @Test("Status uses the real route's numeric dates and only the raw read credential")
     func numericDatesAndReadCredential() async throws {
         let payload = workoutSyncFixture()

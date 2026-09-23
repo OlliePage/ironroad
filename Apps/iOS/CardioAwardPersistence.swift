@@ -54,6 +54,26 @@ enum CardioMaximumHeartRateSource: String, Codable, Sendable, Equatable {
     }
 }
 
+/// Where the resting heart rate the reserve scale measures from came from.
+enum CardioRestingHeartRateSource: String, Codable, Sendable, Equatable {
+    /// The median of the daily resting rates the Watch wrote to Health
+    /// over the last fortnight.
+    case health
+    /// The scoring version's assumed figure, because Health had no resting
+    /// rate to read.
+    case assumed
+    /// Entered by hand in Settings.
+    case manual
+
+    var title: String {
+        switch self {
+        case .health: "Health's resting rate over the last fortnight"
+        case .assumed: "assumed, no resting rate in Health"
+        case .manual: "set by you"
+        }
+    }
+}
+
 /// Where one recorded workout is on its way to becoming an award.
 enum CardioAwardWorkoutState: String, Codable, Sendable, Equatable {
     /// Read from Health, but not yet scorable: its heart-rate series or
@@ -73,6 +93,14 @@ enum CardioAwardWorkoutState: String, Codable, Sendable, Equatable {
 /// rate: samples are read, scored and forgotten; only the finished figure
 /// stays.
 struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case state, activity, start, end, awardID, skill, xp, note, updatedAt
+        case randomEventAwardAccepted, points, scoredMinutes
+        // Keep the shipped document key; intensityBasis identifies its scale.
+        case medianIntensityPercent = "medianPercentOfMaximum"
+        case maximumHeartRate, bandMinutes, intensityBasis, restingHeartRate
+    }
+
     var state: CardioAwardWorkoutState
     let activity: CardioActivity
     let start: Date
@@ -89,9 +117,15 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
     var randomEventAwardAccepted: Bool? = nil
     var points: Double? = nil
     var scoredMinutes: Double? = nil
-    var medianPercentOfMaximum: Double? = nil
+    /// The median on the scale in use (`intensityBasis`).
+    var medianIntensityPercent: Double? = nil
     var maximumHeartRate: Double? = nil
     var bandMinutes: CardioWorkoutScoring.BandMinutes? = nil
+    /// The scale the bands were measured on, and the resting rate the
+    /// reserve scale measured from; nil for awards scored before v4 and on
+    /// the kilocalorie path.
+    var intensityBasis: CardioXP.IntensityBasis? = nil
+    var restingHeartRate: Double? = nil
 }
 
 /// A queued `POST /awards/derived`, with the exact bytes that will be sent.
@@ -131,6 +165,14 @@ struct CardioAwardOutboxRequest: Codable, Sendable, Equatable {
 }
 
 struct CardioAwardRecordedSummary: Codable, Sendable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case awardID, skill, xp, occurredAt, recordedAt, duplicate
+        case points, scoredMinutes
+        // Keep the shipped document key; intensityBasis identifies its scale.
+        case medianIntensityPercent = "medianPercentOfMaximum"
+        case maximumHeartRate, bandMinutes, intensityBasis, restingHeartRate
+    }
+
     let awardID: String
     let skill: Skill
     let xp: Double
@@ -143,9 +185,11 @@ struct CardioAwardRecordedSummary: Codable, Sendable, Equatable {
     /// written before they existed still decode.
     var points: Double? = nil
     var scoredMinutes: Double? = nil
-    var medianPercentOfMaximum: Double? = nil
+    var medianIntensityPercent: Double? = nil
     var maximumHeartRate: Double? = nil
     var bandMinutes: CardioWorkoutScoring.BandMinutes? = nil
+    var intensityBasis: CardioXP.IntensityBasis? = nil
+    var restingHeartRate: Double? = nil
 }
 
 struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
@@ -153,6 +197,9 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
     /// What a hand-entered maximum may be. Below 100 no adult's maximum
     /// lies; above 230 none has been recorded. **Assumption.**
     static let manualMaximumRange: ClosedRange<Double> = 100...230
+    /// What a hand-entered resting rate may be. Below 30 is a trained
+    /// athlete asleep; above 100 is not rest. **Assumption.**
+    static let manualRestingRange: ClosedRange<Double> = 30...100
 
     var schemaVersion: Int
     var storeInstanceID: String
@@ -177,6 +224,16 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
     /// A figure set by hand in Settings. Takes precedence over Health while
     /// present; nil returns to Health's figure.
     var maximumHeartRateOverride: Double? = nil
+    /// The resting heart rate the reserve scale measures from (Health's
+    /// fortnight median, the version's assumption, or the manual figure),
+    /// with when it was read and where it came from. Optional so documents
+    /// written before v4 still decode.
+    var restingHeartRate: Double? = nil
+    var restingHeartRateReadAt: Date? = nil
+    var restingHeartRateSource: CardioRestingHeartRateSource? = nil
+    /// A resting rate set by hand in Settings. Takes precedence over
+    /// Health while present; nil returns to Health's figure.
+    var restingHeartRateOverride: Double? = nil
     var workoutsByID: [String: CardioAwardWorkoutRecord]
     var outboxByAwardID: [String: CardioAwardOutboxRequest]
     var recordedAwardCount: Int
@@ -207,6 +264,9 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
               revision >= 0,
               activationAt.timeIntervalSince1970.isFinite,
               recordedAwardCount >= 0,
+              (restingHeartRateOverride.map({
+                  $0.isFinite && CardioAwardLocalDocument.manualRestingRange.contains($0)
+              }) ?? true),
               workoutsByID.count <= 10_000,
               outboxByAwardID.count <= 1_000,
               maximumHeartRateOverride.map({

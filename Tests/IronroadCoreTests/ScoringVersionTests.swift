@@ -87,6 +87,74 @@ struct ScoringVersionTests {
         #expect(v3.cardio == v2.cardio)
     }
 
+    @Test("v4 is v3 with the cardio bands on heart-rate reserve, cardio under P at 35 a point, and nothing else moved")
+    func v4IsV3PlusReserveBands() {
+        let v3 = ScoringVersion.v3
+        let v4 = ScoringVersion.v4
+
+        #expect(v4.id == 4)
+        #expect(v4.lifting == v3.lifting)
+        #expect(v4.levelMultiplierCoefficient == v3.levelMultiplierCoefficient)
+        #expect(v4.strengthExponent == v3.strengthExponent)
+        // Decision 39: the two cardio skills join the multiplier's list, so
+        // every one of the fifteen skills now takes `P` at its own level.
+        #expect(v4.skillsTakingLevelMultiplier == v3.skillsTakingLevelMultiplier.union([.endurance, .conditioning]))
+        #expect(v4.skillsTakingLevelMultiplier.contains(.endurance))
+        #expect(v4.skillsTakingLevelMultiplier.contains(.conditioning))
+        #expect(!v3.skillsTakingLevelMultiplier.contains(.endurance))
+        #expect(v4.muscleMemory == v3.muscleMemory)
+        #expect(v4.decay == v3.decay)
+
+        // Decision 38: the scale and the table change; decision 39: the rate
+        // moves to 35 with `P`. The prayer rate and every other cardio
+        // constant are v3's.
+        #expect(v4.cardio.intensityBasis == .reserve)
+        #expect(v4.cardio.bandLowerBoundsPercent == [30, 60, 70, 80, 90])
+        #expect(v4.cardio.pointsPerMinuteByBand == [2, 3, 4, 5, 6])
+        #expect(v4.cardio.conditioningFromBand == 2)
+        #expect(v4.cardio.mepScale == 35)
+        #expect(v3.cardio.mepScale == 50)
+        #expect(v4.cardio.prayerXPPerMinute == v3.cardio.prayerXPPerMinute)
+        #expect(v4.cardio.xpPerMETMinute == v3.cardio.xpPerMETMinute)
+        #expect(v4.cardio.assumedRestingHeartRate == 60)
+        var v3CardioOnReserve = v3.cardio
+        v3CardioOnReserve.intensityBasis = .reserve
+        v3CardioOnReserve.bandLowerBoundsPercent = [30, 60, 70, 80, 90]
+        v3CardioOnReserve.pointsPerMinuteByBand = [2, 3, 4, 5, 6]
+        v3CardioOnReserve.conditioningFromBand = 2
+        v3CardioOnReserve.mepScale = 35
+        #expect(v4.cardio == v3CardioOnReserve)
+
+        // v3 itself is untouched: MyZone's table on percent of maximum.
+        #expect(v3.cardio.intensityBasis == .percentOfMaximum)
+        #expect(v3.cardio.bandLowerBoundsPercent == [50, 60, 70, 80, 90])
+        #expect(v3.cardio.pointsPerMinuteByBand == [1, 2, 3, 4, 4])
+    }
+
+    @Test("v5 is v4 with decision 8's prayer half-rate curve, and nothing else moved")
+    func v5IsV4PlusThePrayerCurve() {
+        let v4 = ScoringVersion.v4
+        let v5 = ScoringVersion.v5
+
+        #expect(v5.id == 5)
+        #expect(v5.lifting == v4.lifting)
+        #expect(v5.levelMultiplierCoefficient == v4.levelMultiplierCoefficient)
+        #expect(v5.strengthExponent == v4.strengthExponent)
+        #expect(v5.skillsTakingLevelMultiplier == v4.skillsTakingLevelMultiplier)
+        #expect(v5.muscleMemory == v4.muscleMemory)
+        #expect(v5.decay == v4.decay)
+
+        #expect(v5.cardio.prayerHalfRateMinutes == 30)
+        #expect(v4.cardio.prayerHalfRateMinutes == 0)
+        var v4CardioWithHalfRate = v4.cardio
+        v4CardioWithHalfRate.prayerHalfRateMinutes = 30
+        #expect(v5.cardio == v4CardioWithHalfRate)
+
+        // v4 itself is untouched: the flat 60-minute cap it was registered
+        // with (decision 5).
+        #expect(v4.cardio.prayerHalfRateMinutes == 0)
+    }
+
     @Test("The level multiplier's shape: P = 1 + coefficient × (level/99)²")
     func levelMultiplierShape() {
         let v2 = ScoringVersion.v2
@@ -108,21 +176,28 @@ struct ScoringVersionTests {
         #expect(ScoringVersion.registry[ScoringVersion.v1.id] == ScoringVersion.v1)
         #expect(ScoringVersion.registry[ScoringVersion.v2.id] == ScoringVersion.v2)
         #expect(ScoringVersion.registry[ScoringVersion.v3.id] == ScoringVersion.v3)
+        #expect(ScoringVersion.registry[ScoringVersion.v4.id] == ScoringVersion.v4)
+        #expect(ScoringVersion.registry[ScoringVersion.v5.id] == ScoringVersion.v5)
 
         #expect(ScoringVersion.supported(id: ScoringVersion.v1.id) == ScoringVersion.v1)
         #expect(ScoringVersion.supported(id: ScoringVersion.v2.id) == ScoringVersion.v2)
+        #expect(ScoringVersion.supported(id: ScoringVersion.v5.id) == ScoringVersion.v5)
 
-        let unknownID = [ScoringVersion.v1.id, ScoringVersion.v2.id, ScoringVersion.v3.id].max()! + 1
+        let unknownID = [
+            ScoringVersion.v1.id, ScoringVersion.v2.id, ScoringVersion.v3.id,
+            ScoringVersion.v4.id, ScoringVersion.v5.id
+        ].max()! + 1
         #expect(ScoringVersion.supported(id: unknownID) == nil)
         #expect(ScoringVersion.registry[unknownID] == nil)
     }
 
-    @Test("current is v3: the grill's calibration plus timed holds")
+    @Test("current is v5: the grill's calibration, timed holds, the cardio bands on reserve, and the prayer half-rate curve")
     func currentIsRegistered() {
-        // New ingests stamp `v3`: v2's base, P and S with the hold tempo
-        // switched on (2026-09-14). The earlier v1→v2 flip, which waited for
-        // `Projection.replay` and `CalibrationTests` to land, is history.
-        #expect(ScoringVersion.current == ScoringVersion.v3)
+        // New ingests stamp `v5`: v4's base, P, S, hold tempo and reserve
+        // bands, plus decision 8's prayer half-rate curve. The phone stamps
+        // derived awards with the same id, so the server must carry v5
+        // before a phone scores under it.
+        #expect(ScoringVersion.current == ScoringVersion.v5)
         #expect(ScoringVersion.supported(id: ScoringVersion.current.id) == ScoringVersion.current)
     }
 }

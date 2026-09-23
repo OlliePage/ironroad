@@ -5,6 +5,44 @@ import XCTest
 
 @MainActor
 final class PhoneCorrectionPresentationTests: XCTestCase {
+    func testDecayDigestDetailNamesForecastWithoutWorkoutReveal() async throws {
+        let digest = try phoneDecayDigestFixture()
+        let server = MixedInboxHTTPServer(items: [.decayDigest(digest)])
+        let client = server.client()
+        let inbox = PhoneOutcomeInbox(clientProvider: { client })
+        await inbox.handle(userInfo: phonePushPayload(eventID: digest.id), origin: .response)
+        XCTAssertEqual(inbox.presentedDetail, .decayDigest(digest))
+        let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .decayDigest(digest), inbox: inbox,
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "decay-digest-detail", until: {
+            $0.contains("projected") && $0.contains("chest")
+        })
+        XCTAssertTrue(text.contains("projected") && text.contains("chest"), text)
+        XCTAssertTrue(text.contains("before any new xp"), text)
+        for absent in ["skip", "workout xp", "reward", "stats at this update"] { XCTAssertFalse(text.contains(absent), text) }
+        let ids = await acknowledgedIDs(on: server, count: 1)
+        XCTAssertEqual(ids, [digest.id])
+    }
+
+    func testDecayDigestBannerKeepsCountedCopyAndOpensDetail() async throws {
+        let digest = try phoneDecayDigestFixture()
+        let server = MixedInboxHTTPServer(items: [.decayDigest(digest)])
+        let client = server.client()
+        let inbox = PhoneOutcomeInbox(clientProvider: { client })
+        await inbox.handle(userInfo: phonePushPayload(eventID: digest.id), origin: .foreground)
+        let host = try WorkoutViewHost(PhoneOutcomeBanner(content: .decayDigest(digest), renderIdentity: inbox.presentationIdentity,
+            open: { inbox.selectBanner() }, dismiss: { inbox.dismissBanner(eventID: digest.id) },
+            didRenderCanonical: { await inbox.didRenderCanonical($0) }))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "decay-digest-banner", until: { $0.contains("1 skill") })
+        XCTAssertTrue(text.contains("1 skill"), text)
+        XCTAssertFalse(text.contains("chest"), text)
+        inbox.selectBanner()
+        XCTAssertEqual(inbox.presentedDetail?.id, digest.id)
+        XCTAssertEqual(inbox.presentedDetail?.item?.presentation.category, .decayWarning)
+    }
+
     func testConstructedCorrectionCannotAcknowledgeAReplacementScope() async throws {
         let correction = try phoneCorrectionFixture()
         let server = MixedInboxHTTPServer(items: [.correction(correction)])

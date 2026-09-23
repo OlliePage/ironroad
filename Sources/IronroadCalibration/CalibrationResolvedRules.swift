@@ -82,7 +82,8 @@ public struct CalibrationResolvedRules: Codable, Sendable {
             flexibilityLongSessionMultiplier = constants.flexibilityLongSessionMultiplier
             prayerXPPerMinute = constants.prayerXPPerMinute
             prayerDailyMinuteCap = constants.prayerDailyMinuteCap
-            zoneThreeLowerBoundPercent = constants.zoneThreeLowerBoundPercent
+            // Preserve the calibration artifact field while Core stores all five edges.
+            zoneThreeLowerBoundPercent = constants.bandLowerBoundsPercent[2]
             ageFormulaConstant = constants.ageFormulaConstant
         }
     }

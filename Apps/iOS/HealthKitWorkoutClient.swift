@@ -33,6 +33,12 @@ protocol CardioHealthReading: AnyObject {
     func maximumHeartRate(inYearEnding end: Date) async throws -> Double?
     /// The age-formula fallback's input, when Health knows a date of birth.
     func ageInYears(at date: Date) throws -> Double?
+    /// Health's resting heart rate: the median of the daily figures the
+    /// Watch wrote in the `days` ending at `end`, or nil when there are
+    /// none. The reserve scale's second input (decision 38), and the same
+    /// figure Fitness measures its own zones from. A daily summary written
+    /// by the Watch, never a heart-rate sample, and never scored as effort.
+    func restingHeartRate(inDaysEnding end: Date, days: Int) async throws -> Double?
 }
 
 /// Reads recorded workouts, and only recorded workouts, from Apple Health.
@@ -42,9 +48,13 @@ protocol CardioHealthReading: AnyObject {
 /// heart-rate *sample* query this client makes is bounded by one workout's
 /// start and end (`boundedHeartRateSamples`), including the reads
 /// `maximumHeartRate(inYearEnding:)` makes per recorded workout to answer
-/// one sustained maximum; nothing ambient is ever fetched. Raw samples are
-/// translated into `RecordedCardioWorkout` values here and go no further
-/// than `CardioAwardStore`'s in-memory scoring; nothing raw is persisted or
+/// one sustained maximum; nothing ambient is ever fetched. The one other
+/// heart-rate figure read here, `restingHeartRate(inDaysEnding:days:)`, is
+/// the Watch's daily resting summary — a single number a day that Fitness
+/// itself measures its zones from — and it is an input to the scale, never
+/// a minute that scores. Raw samples are translated into
+/// `RecordedCardioWorkout` values here and go no further than
+/// `CardioAwardStore`'s in-memory scoring; nothing raw is persisted or
 /// sent.
 @MainActor
 final class HealthKitWorkoutClient: CardioHealthReading {
@@ -84,7 +94,10 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         var types: Set<HKObjectType> = [
             HKObjectType.workoutType(),
             HKQuantityType(.heartRate),
-            HKQuantityType(.activeEnergyBurned)
+            HKQuantityType(.activeEnergyBurned),
+            // The reserve scale's resting rate: a daily figure the Watch
+            // writes, read as a median over the last fortnight.
+            HKQuantityType(.restingHeartRate)
         ]
         // The age formula is the maximum-heart-rate fallback only; asking
         // for it here means a phone with no heart-rate history can still
@@ -292,6 +305,46 @@ final class HealthKitWorkoutClient: CardioHealthReading {
             }
             healthStore.execute(query)
         }
+    }
+
+    /// The median of Health's daily resting heart rates over the trailing
+    /// `days`. A median, not the latest: the Watch's daily figure wobbles
+    /// by a few beats with sleep and a late coffee, and a band boundary is
+    /// only a few beats wide. Nil when Health has none (no Watch, or one
+    /// that never wrote the figure), which the store answers with the
+    /// version's assumed rate and says so on the page.
+    func restingHeartRate(inDaysEnding end: Date, days: Int) async throws -> Double? {
+        guard isHealthDataAvailable else {
+            throw HealthKitWorkoutClientError.healthDataUnavailable
+        }
+        let start = end.addingTimeInterval(-Double(max(days, 1)) * 86_400)
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
+        let unit = Self.beatsPerMinute
+        let readings: [Double] = try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: HKQuantityType(.restingHeartRate),
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: nil
+            ) { _, samples, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                continuation.resume(returning: (samples ?? []).compactMap { sample in
+                    guard let quantity = sample as? HKQuantitySample else { return nil }
+                    let value = quantity.quantity.doubleValue(for: unit)
+                    return value.isFinite && value > 0 ? value : nil
+                })
+            }
+            healthStore.execute(query)
+        }
+        let ordered = readings.sorted()
+        guard !ordered.isEmpty else { return nil }
+        let middle = ordered.count / 2
+        return ordered.count.isMultiple(of: 2)
+            ? (ordered[middle - 1] + ordered[middle]) / 2
+            : ordered[middle]
     }
 
     func ageInYears(at date: Date) throws -> Double? {

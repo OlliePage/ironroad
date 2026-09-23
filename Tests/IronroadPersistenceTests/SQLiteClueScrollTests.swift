@@ -89,7 +89,7 @@ struct SQLiteClueScrollTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll
@@ -154,8 +154,8 @@ struct SQLiteClueScrollTests {
         try await Self.commit(
             store, workout: winning, at: Self.occurredAt.addingTimeInterval(1), clueScrollRoll: 0.01
         )
-        let row: Row? = try await database.writer.read { db in
-            try Row.fetchOne(
+        let row = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db, sql: "SELECT source, source_ref FROM clue_scroll WHERE user_id = 'owner'"
             )
         }
@@ -245,7 +245,7 @@ struct SQLiteClueScrollTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: [],
             clueScrollRoll: 0.02,
@@ -253,8 +253,8 @@ struct SQLiteClueScrollTests {
         )
         #expect(result.clueScrollOutcome == .issued(ref: "w-chance"))
 
-        let row: Row? = try await database.writer.read { db in
-            try Row.fetchOne(
+        let row = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db, sql: "SELECT roll, chance FROM clue_scroll WHERE source_ref = 'w-chance'"
             )
         }
@@ -276,7 +276,7 @@ struct SQLiteClueScrollTests {
                 rollingBests: [:],
                 workout: losingWorkout,
                 recoveryEnergyDebit: try #require(losingWorkout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: [],
                 clueScrollRoll: 0.5,
@@ -335,7 +335,7 @@ struct SQLiteClueScrollTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: [],
             clueScrollRoll: 0.01,
@@ -436,8 +436,8 @@ struct SQLiteClueScrollTests {
             )
         }
 
-        let scroll: Row? = try await database.writer.read { db in
-            try Row.fetchOne(
+        let scroll = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db,
                 sql: """
                     SELECT completed_at, completed_workout_id FROM clue_scroll
@@ -446,14 +446,14 @@ struct SQLiteClueScrollTests {
                 arguments: [ref]
             )
         }
-        #expect((scroll?["completed_at"] as Double?) != nil)
+        #expect((scroll?.optional("completed_at") as Double?) != nil)
         #expect(scroll?["completed_workout_id"] == lastWorkoutID)
 
         // The pre-existing session-drop roll of 3 and the reward's own
         // `rewardFragments` (2) must be summed into one row, not two.
         let completingWorkoutID = lastWorkoutID
-        let dropRow: Row? = try await database.writer.read { db in
-            try Row.fetchOne(
+        let dropRow = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db,
                 sql: "SELECT quantity, roll, chance FROM session_drop WHERE workout_id = ? AND item_id = ?",
                 arguments: [completingWorkoutID, generated.rewardItemID.rawValue]
@@ -501,8 +501,8 @@ struct SQLiteClueScrollTests {
         let workout = Self.workout(id: ref, skill: skillA, secondarySkill: skillB, at: Self.occurredAt)
         try await Self.commit(store, workout: workout, at: Self.occurredAt, clueScrollRoll: 0.01)
 
-        let scroll: Row? = try await database.writer.read { db in
-            try Row.fetchOne(
+        let scroll = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db,
                 sql: """
                     SELECT completed_at FROM clue_scroll
@@ -512,7 +512,7 @@ struct SQLiteClueScrollTests {
             )
         }
         #expect(scroll != nil, "the scroll must actually have been issued for this test to prove anything")
-        #expect((scroll?["completed_at"] as Double?) == nil)
+        #expect((scroll?.optional("completed_at") as Double?) == nil)
     }
 
     // MARK: - Migration

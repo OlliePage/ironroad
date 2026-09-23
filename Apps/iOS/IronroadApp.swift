@@ -9,6 +9,7 @@ struct IronroadApp: App {
     @StateObject private var viewModel: SkillGridViewModel
     @StateObject private var energyStore: RecoveryEnergyStore
     @StateObject private var cardioStore: CardioAwardStore
+    @StateObject private var prayerStore: PrayerAwardStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     private let runsLiveRefreshes: Bool
 
@@ -79,6 +80,9 @@ struct IronroadApp: App {
         // Created at launch, like the Energy store, so a HealthKit background
         // delivery that wakes the app finds a store already listening.
         _cardioStore = StateObject(wrappedValue: CardioAwardStore(settings: settings))
+        // Mindful minutes for Prayer share cardio's reasoning: a Health
+        // background delivery must find a listening store at launch.
+        _prayerStore = StateObject(wrappedValue: PrayerAwardStore(settings: settings))
         let notifications = PhoneNotificationCoordinator.shared
         if !isUISmokeTest {
             notifications.configure(settings: settings)
@@ -99,6 +103,11 @@ struct IronroadApp: App {
                     PhoneSkillSetLedgerDemoScreen(settings: settings)
                         .environmentObject(settings)
                         .preferredColorScheme(.dark)
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-demo-drop-log"
+                ) {
+                    PhoneWorkoutDropDemoScreen()
+                        .preferredColorScheme(.dark)
                 } else {
                     rootScreen
                 }
@@ -111,7 +120,7 @@ struct IronroadApp: App {
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
             notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
-            cardioStore: cardioStore)
+            cardioStore: cardioStore, prayerStore: prayerStore)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
     }

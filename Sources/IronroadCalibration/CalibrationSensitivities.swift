@@ -17,7 +17,7 @@ public enum CalibrationSensitivities {
         func opportunity(_ q: Double) throws -> (expected: Double, any: Double) {
             let chances: [Double]
             if c.control == "registered-v2" { chances = [] }
-            else if c.control == "registered-v2-barbell" { chances = [WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: q)] }
+            else if c.control == "registered-v2-barbell" { chances = [CalibrationRunner.releasedV2BarbellChance(baseWorkoutXP: q)] }
             else {
                 chances = try c.items.map { try CalibrationRunner.entryChance(quality: q, reference: qReference, density: c.density, rate: $0.rate) }
             }
@@ -102,7 +102,7 @@ public enum CalibrationSensitivities {
             for modality in m.sensitivities.modalities {
                 let base = try CardioXP.sessionXP(heartRate: modality.segments.map {
                     .init(beatsPerMinute: $0.heartRate, duration: $0.minutes * 60)
-                }, maximumHeartRate: m.sensitivities.cardioMaximumHeartRate,
+                }, reference: .init(maximumHeartRate: m.sensitivities.cardioMaximumHeartRate),
                     activeEnergyKilocalories: modality.activeKilocalories,
                     bodyMassKilograms: reference.mass, constants: c.version.cardio)
                 let attributed = Dictionary(uniqueKeysWithValues: modality.attribution.map { (Skill(rawValue: $0.key)!, base.xp * $0.value) })

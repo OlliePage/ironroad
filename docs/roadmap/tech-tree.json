@@ -527,18 +527,22 @@
     {
       "id": "pr-flex-prayer",
       "area": "progression",
-      "title": "Flexibility and Prayer XP",
-      "status": "designed",
+      "title": "Prayer XP from mindful minutes",
+      "status": "live",
       "size": "M",
-      "summary": "Prayer at 136 XP per credited minute (60 full, 30 half, none beyond 90; sleep-overlap minutes excluded, Assumption A3: no exclusion when sleep recovery is off), with the full level multiplier P: ten minutes a day reaches 83 in year one and 99 in 3.3 years. Flexibility takes the same P and curve at a rate that has never been set. Decisions 8, 29 and 30.",
+      "summary": "Prayer at 136 base XP per credited minute from Health mindful sessions, one derived award per session on decision 8's curve (60 full, 30 half, none beyond 90 a local day; minutes asleep excluded when sleep recovery is on), under the full level multiplier P, carried by scoring version 5: ten minutes a day reaches 83 in year one and 99 in 3.3 years. Built to docs/superpowers/specs/2026-09-15-prayer-xp-design.md and merged in PR #105 on 2026-09-15. Flexibility's half moved to pr-flexibility-xp, which waits on its rate. Decisions 8, 29 and 30.",
       "depends": [
         "pr-derived-awards"
       ],
       "evidence": [
         "HANDOVER.md#still-open",
-        "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136"
+        "Sources/IronroadCore/PrayerCredit.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136",
+        "docs/superpowers/specs/2026-09-15-prayer-xp-design.md",
+        "https://github.com/OlliePage/ironroad/pull/105",
+        "production award 22 Sept 2026 19:08: 3 mindful minutes from Apple Watch, +408.37 Prayer XP, level 1 to 5, iPhone 0.1.0 (1713), Fly v11"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-22"
     },
     {
       "id": "pr-strength-standards",
@@ -611,17 +615,20 @@
       "id": "pr-pause",
       "area": "progression",
       "title": "Decay pause",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
       "summary": "A manual toggle for injury, illness or a planned deload that suspends decay and pile rot, capped at four weeks a year; needs a settings surface and the year-boundary rule.",
       "depends": [
         "pr-decay"
       ],
       "evidence": [
-        "ironroad-app-spec.md#atrophy",
-        "HANDOVER.md#still-outside-mvp"
+        "HANDOVER.md#still-outside-mvp",
+        "Sources/IronroadCore/SkillDecay.swift",
+        "docs/superpowers/specs/2026-09-15-decay-pause-design.md",
+        "https://github.com/OlliePage/ironroad/pull/105",
+        "ironroad-app-spec.md#atrophy"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-15"
     },
     {
       "id": "pr-aerobic-efficiency",
@@ -918,7 +925,7 @@
       "id": "nt-reward-reveal",
       "area": "outcomes",
       "title": "Sealed reward in the outcome",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Outcome content version 2: the session's sealed drop and a completed clue scroll travel in the push and the reveal, opened from the row rather than read. Phase 2 of the outcomes design.",
       "depends": [
@@ -929,13 +936,14 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-23",
+      "session": "claude/nt-reward-reveal — Sealed reward travels in the workout outcome push and reveal; opened from the row via openDrop"
     },
     {
       "id": "nt-decay-warnings",
       "area": "outcomes",
       "title": "Decay warnings",
-      "status": "paused",
+      "status": "merged",
       "size": "M",
       "summary": "One push a week at most during a layoff, counting rather than naming (three skills drop a level in the next few days); tapping it shows which; tile markers and the inbox carry the detail. Decision 23.",
       "depends": [
@@ -943,12 +951,11 @@
         "nt-outcomes"
       ],
       "evidence": [
-        "ironroad-app-spec.md#notifications",
-        "docs/roadmap/2026-09-09-active-work-audit.md"
+        "docs/operations/2026-09-16-weekly-decay-digest.md",
+        "docs/roadmap/2026-09-09-active-work-audit.md",
+        "ironroad-app-spec.md#notifications"
       ],
-      "updated": "2026-09-09",
-      "branch": "n1-digest",
-      "pauseReason": "Reviewed pure fold is preserved on n1-digest. Resume tasks 2–5: copy, reserved v32 migration, persistence and wiring, after the existing workout workstream."
+      "updated": "2026-09-22"
     },
     {
       "id": "nt-rollback",
@@ -1120,31 +1127,40 @@
       "id": "it-lamps",
       "area": "items",
       "title": "Lamps and lamp grades",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Lamps in four grades, spent from the bag one at a time; a batch-spend control applies several sequentially under one confirmation; lamps never merge. Checked under decision 27: at level 94 the grade term gives 41,347 against the session term's 4,315. Decisions 3 and 27.",
       "depends": [
         "it-drop-table"
       ],
       "evidence": [
+        "AppsTests/iOS/PhoneBagItemMenuTests.swift",
+        "Tests/IronroadAppOrchestrationTests/LampSpendPresentationTests.swift",
+        "Tests/IronroadCoreTests/LampSpendTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteLampStoreTests.swift",
+        "Tests/IronroadServerTests/LampRouteTests.swift",
+        "docs/superpowers/plans/2026-09-23-it-lamps.md",
         "ironroad-app-spec.md#lamp-grades"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-23"
     },
     {
       "id": "it-collection-log",
       "area": "items",
-      "title": "Collection log",
+      "title": "Collection log of items",
       "status": "designed",
       "size": "M",
-      "summary": "Muscle-group sections with filled/total counts, tier pips, sessions and best e1RM per entry, and the strength-standards strip beneath. Mostly a view over data the server already serves.",
+      "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
-        "in-read-api"
+        "in-read-api",
+        "it-catalogue",
+        "it-repeat-drops"
       ],
       "evidence": [
+        "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "ironroad-app-spec.md#collection-log"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-22"
     },
     {
       "id": "it-pets",
@@ -1184,16 +1200,18 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
-        "pr-skills"
+        "pr-skills",
+        "pl-content-pipeline"
       ],
       "evidence": [
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-22",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — Flesh out and build the diaries: seven domains Easy to Elite, ticked automatically from Hevy and Health, kept on the server, shown on the phone under Achievements"
     },
     {
       "id": "it-collection-log-server",
@@ -1201,7 +1219,7 @@
       "title": "Collection log on the server",
       "status": "merged",
       "size": "M",
-      "summary": "GET /collection-log: every library template is a slot grouped by muscle group so the log mirrors the skill grid (filled/total per group); a filled slot carries sessions logged, best e1RM, lifetime volume and first-logged date, and its tier (logged once, 10 sessions, 100 sessions). A projection over the immutable workout trace and the exercise template cache; nothing is written. The phone screen is it-collection-log.",
+      "summary": "GET /collection-log: every library template is a slot grouped by muscle group so the log mirrors the skill grid (filled/total per group); a filled slot carries sessions logged, best e1RM, lifetime volume and first-logged date, and its tier (logged once, 10 sessions, 100 sessions). A projection over the immutable workout trace and the exercise template cache; nothing is written. Despite its name this is the per-lift record read; the phone screen for it is sh-skill-records (2026-09-22).",
       "depends": [
         "in-read-api"
       ],
@@ -1301,17 +1319,20 @@
       "id": "it-quests-ui",
       "area": "items",
       "title": "The clue scroll in the bag",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie (2026-09-14): a clue scroll is a bag item, as in OSRS: one slot, dragged like any other item, tapped to lay the clue open on screen with its countable progress, a casket in its slot when done. GET /quests stays the read; whether the phone folds it into the grid or the server exposes a bag row is this node's call. Decision 20's no-expiry and one-open rules stand; its container clause is withdrawn. The Quests panel is freed for the random-event visitor.",
       "depends": [
         "it-quests"
       ],
       "evidence": [
+        "Tests/IronroadAppOrchestrationTests/ClueScrollBagTests.swift",
         "docs/product/2026-09-14-clue-scrolls-in-the-bag.md",
+        "docs/superpowers/plans/2026-09-23-it-quests-ui.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-14"
+      "updated": "2026-09-23",
+      "branch": "claude/it-quests-ui"
     },
     {
       "id": "it-drop-reroll",
@@ -1375,7 +1396,9 @@
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
-        "ch-garments"
+        "ch-garments",
+        "it-self-serve-catalogue",
+        "it-item-concepts"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
@@ -1471,16 +1494,23 @@
       "id": "wd-generator-swift",
       "area": "world",
       "title": "Generator in Swift",
-      "status": "open",
+      "status": "merged",
       "size": "L",
       "summary": "Port the reference generator into IronroadCore against the golden regions so the app and server agree byte for byte, as the avatar's key port already does.",
       "depends": [
         "wd-generator"
       ],
       "evidence": [
-        "docs/world/world-contract.md"
+        "Sources/IronroadCore/World",
+        "Tests/IronroadCoreTests/WorldGeneratorParityTests.swift",
+        "assets/world/parity/1.0.0/generator-sweep.json",
+        "docs/world/2026-09-22-generator-swift-port.md",
+        "docs/world/world-contract.md",
+        "https://github.com/OlliePage/ironroad/pull/115",
+        "tools/world/emit_swift_registry.py",
+        "tools/world/parity_sweep.py"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-22"
     },
     {
       "id": "wd-journey-view",
@@ -1595,7 +1625,7 @@
       "id": "wd-journey-phone",
       "area": "world",
       "title": "Move Points on the phone",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "SkillsAPIClient reads GET /journey and posts spends; the avatar's leg comes from the server and a spend is a tap on the road, walking through every node on the way; IRONROAD_DEMO_LEG retired. Xcode-gated.",
       "depends": [
@@ -1607,7 +1637,8 @@
         "docs/superpowers/plans/2026-09-05-linux-workstreams.md",
         "docs/product/2026-09-02-world-map-and-journey-progression.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-23",
+      "session": "claude/wd-journey-phone — phone journey: server position, tap-to-walk spends with retry-safe ordinals, arrivals in order"
     },
     {
       "id": "wd-shop-ui",
@@ -1664,7 +1695,8 @@
       "size": "S",
       "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
-        "wd-generator-swift"
+        "wd-generator-swift",
+        "wd-generator-dry-pool"
       ],
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#death"
@@ -1947,7 +1979,7 @@
       "id": "ch-style-anchor",
       "area": "character",
       "title": "Character style anchor",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "USER-approved character/fight references and Closer map framing pinned with source/prompt/hash provenance (AD-016/018/019). Approves the target, not a finished mesh or live renderer. Earlier C painterly reference superseded.",
       "depends": [
@@ -1956,10 +1988,10 @@
       "evidence": [
         "design/style/approved-visuals.json",
         "docs/art/visual-standard.md",
+        "https://github.com/OlliePage/ironroad/pull/48",
         "tools/art/tests/test_validate_art.py"
       ],
-      "updated": "2026-09-08",
-      "branch": "codex/v-rising-art-concepts"
+      "updated": "2026-09-23"
     },
     {
       "id": "ch-body-script",
@@ -2145,23 +2177,27 @@
       "id": "ch-mesh-inputs",
       "area": "character",
       "title": "Generated meshes as script inputs",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract §6.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
+        "docs/art/art-pipeline-contract.md",
+        "docs/art/decision-log.md",
         "docs/superpowers/plans/2026-09-07-generated-mesh-inputs.md",
-        "docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md"
+        "docs/superpowers/plans/2026-09-23-ch-mesh-inputs-addendum.md",
+        "docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md",
+        "tools/art/tests/test_validate_art.py"
       ],
-      "updated": "2026-09-07"
+      "updated": "2026-09-23"
     },
     {
       "id": "ch-vrising-art-direction",
       "area": "character",
       "title": "V Rising-inspired art direction concepts",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Contract review and three visual candidates for a human, dimensional protagonist and matching world and props. Concept proposals only; no replacement style anchor or production asset approval.",
       "depends": [
@@ -2174,10 +2210,10 @@
         "design/concepts/character/2026-09-08-v-rising-a-game-realism.png",
         "design/concepts/character/2026-09-08-v-rising-b-naturalistic.png",
         "design/concepts/character/2026-09-08-v-rising-c-sculpted-clarity.png",
-        "docs/art/2026-09-08-miniature-3d-art-review.md"
+        "docs/art/2026-09-08-miniature-3d-art-review.md",
+        "https://github.com/OlliePage/ironroad/pull/48"
       ],
-      "updated": "2026-09-08",
-      "branch": "codex/v-rising-art-concepts"
+      "updated": "2026-09-23"
     },
     {
       "id": "ch-visual-standard",
@@ -2420,7 +2456,7 @@
       "id": "fi-world-amendments",
       "area": "fights",
       "title": "World contract amendments",
-      "status": "open",
+      "status": "merged",
       "size": "S",
       "summary": "den and gather node kinds, the boss table becoming a species registry, den and gather placement and per-biome rates, boss_camp_gap_min. Owed to the world contract, not written.",
       "depends": [
@@ -2428,9 +2464,15 @@
         "wd-contract"
       ],
       "evidence": [
-        "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract"
+        "Tests/IronroadCoreTests/GatherTablesTests.swift",
+        "Tests/IronroadCoreTests/SpeciesRegistryTests.swift",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract",
+        "docs/superpowers/plans/2026-09-23-fi-world-amendments.md",
+        "tools/world/tests/test_emit_swift_registry.py",
+        "tools/world/tests/test_foundations.py",
+        "tools/world/tests/test_generate.py"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-23"
     },
     {
       "id": "fi-bosses",
@@ -2468,7 +2510,7 @@
       "id": "fi-open-encounter",
       "area": "fights",
       "title": "Open encounters",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Issuing a seed opens an encounter; a second POST /fights answers 409 encounter_open while one is unresolved; GET /fights/open returns the same seed and board to resume; it closes only by a win, a death or a Flee. Decision 10.",
       "depends": [
@@ -2477,9 +2519,16 @@
         "fi-client"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#10-encounters-are-server-side-objects-open-until-resolved"
+        "AppsTests/Shared/FightEncounterClientTests.swift",
+        "AppsTests/iOS/PhoneFightCoordinatorTests.swift",
+        "Tests/IronroadPersistenceTests/OpenEncounterMigrationTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteFightStoreTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteShopStoreTests.swift",
+        "Tests/IronroadServerTests/FightRouteTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#10-encounters-are-server-side-objects-open-until-resolved",
+        "docs/superpowers/plans/2026-09-23-fi-open-encounter.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-23"
     },
     {
       "id": "fi-flee",
@@ -2501,7 +2550,7 @@
       "id": "fi-damage-skills",
       "area": "fights",
       "title": "Damage from the weapon's lifting skills",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Each weapon names the lifting skills it reads (a maul back and shoulders, a bow back and forearms, a blade forearms and triceps, a shield core); max hit is the mean of the worn weapon's skills. The naked hand: Punch reads chest and triceps, Kick quads and glutes (Assumption A6). Decision 18.",
       "depends": [
@@ -2511,7 +2560,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#18-damage-comes-from-the-weapons-named-lifting-skills"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-23",
+      "session": "claude/fi-damage-skills — Per-weapon damage skills: max hit from the wielded weapon's lifting skills under a new frozen CombatRules v3"
     },
     {
       "id": "fi-hit-points",
@@ -2550,7 +2600,7 @@
       "id": "fi-telegraph",
       "area": "fights",
       "title": "Intent-only enemy telegraphs",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
       "summary": "Always show wound-up pose and attack-kind icon/accessible label; reveal name/gloss via the compendium. Never show predicted damage/range, including accessibility. Actual damage/MISS/CRIT only after resolution; true bestiary ceilings are fi-bestiary-max-hit. USER 2026-09-08 amends decision 36.",
       "depends": [
@@ -2558,9 +2608,14 @@
         "ch-visual-standard"
       ],
       "evidence": [
-        "docs/product/2026-09-08-intent-only-combat.md"
+        "Tests/IronroadAppOrchestrationTests/FightCopyTests.swift",
+        "Tests/IronroadAppOrchestrationTests/FightSessionTests.swift",
+        "Tests/IronroadCoreTests/FightStateTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
+        "docs/product/2026-09-08-intent-only-combat.md",
+        "docs/superpowers/plans/2026-09-23-fi-telegraph.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-23"
     },
     {
       "id": "fi-creature-art",
@@ -2598,7 +2653,7 @@
       "id": "fi-fight-art-direction",
       "area": "fights",
       "title": "Fight art and card-stage visual direction",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Record the preferred closer-map framing; review fight art, rendering and interface contracts; propose a clearer phone fight screen and a matching two-treatment character study without runtime changes.",
       "depends": [
@@ -2609,10 +2664,10 @@
         "design/concepts/fight/2026-09-08-closer-hero-fight-iphone17pro-v3.png",
         "design/concepts/fight/2026-09-08-fight-comparison.html",
         "design/concepts/fight/2026-09-08-world-fight-same-traveller.png",
-        "docs/art/2026-09-08-fight-art-review.md"
+        "docs/art/2026-09-08-fight-art-review.md",
+        "https://github.com/OlliePage/ironroad/pull/48"
       ],
-      "updated": "2026-09-08",
-      "branch": "codex/v-rising-art-concepts"
+      "updated": "2026-09-23"
     },
     {
       "id": "sh-iphone",
@@ -2681,16 +2736,21 @@
       "id": "sh-workout-log",
       "area": "shell",
       "title": "Workout log screen",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Reverse-chronological sessions with XP earned, the per-skill breakdown and the multiplier, and the session's unopened drop on its row. The ledger exists; the screen does not.",
       "depends": [
         "in-read-api"
       ],
       "evidence": [
+        "AppsTests/Shared/SessionDropClientTests.swift",
+        "AppsTests/iOS/WorkoutLogDropTests.swift",
+        "Tests/IronroadAppOrchestrationTests/WorkoutLogDropsTests.swift",
+        "Tests/iOSUITests/IronroadWorkoutDropTests.swift",
+        "docs/superpowers/plans/2026-09-23-sh-workout-log.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-23"
     },
     {
       "id": "sh-onboarding",
@@ -3151,14 +3211,19 @@
       "id": "pl-dev-auth",
       "area": "platform",
       "title": "Harden the dev routes for the internet",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
       "summary": "The seven /dev routes were written for loopback. Exposed publicly they need a credential of production strength, a refusal that does not distinguish a wrong key from a missing one, and a decision about whether the destructive reset is reachable at all.",
       "depends": [
         "pl-dev-deploy"
       ],
-      "evidence": [],
-      "updated": "2026-09-06"
+      "evidence": [
+        "Tests/IronroadQATests/QADevRouteAuthParityTests.swift",
+        "docs/operations/dev-server.md",
+        "docs/superpowers/plans/2026-09-23-pl-dev-auth.md",
+        "https://github.com/OlliePage/ironroad/pull/140"
+      ],
+      "updated": "2026-09-23"
     },
     {
       "id": "pl-dev-rename",
@@ -3423,7 +3488,10 @@
         "pl-phone-feedback-release",
         "sh-inventory-notifications-release",
         "sh-watch-honeycomb-text-fit",
-        "sh-complication-art"
+        "sh-complication-art",
+        "sh-watch-inventory-parity",
+        "nt-source-neutral-outcomes",
+        "nt-quiet-hours"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3448,7 +3516,11 @@
         "qa-art-validator",
         "qa-character-suites",
         "qa-full-game-roadmap",
-        "qa-pr49-record-preservation"
+        "qa-pr49-record-preservation",
+        "qa-fullscreen-outcome-flake",
+        "qa-fixture-tests-linux-skip",
+        "qa-linux-test-image-data",
+        "qa-python-pin"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3487,7 +3559,13 @@
         "pr-personal-record-bonus",
         "pr-kinetics-conversion-contract",
         "pr-timed-holds",
-        "pr-cardio-heart-rate-reserve"
+        "pr-cardio-heart-rate-reserve",
+        "pr-decay-account-isolation",
+        "pr-flexibility-xp",
+        "pr-activity-scoring",
+        "pr-deadlift-standard-matcher",
+        "nt-decay-warning-ux",
+        "nt-source-plugins"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3566,7 +3644,10 @@
         "fi-progression-loot-sources",
         "it-random-events-health",
         "it-random-events-ui",
-        "it-roadwarden-native-acceptance"
+        "it-roadwarden-native-acceptance",
+        "sh-skill-records",
+        "it-achievements",
+        "ch-exercise-pictures"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3597,7 +3678,9 @@
         "sh-watch-activity-trends",
         "sh-watch-next-unlock",
         "sh-watch-inventory-grid",
-        "sh-complication-skill-picker"
+        "sh-complication-skill-picker",
+        "sh-cardio-workout-details",
+        "sh-health-award-history"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3615,6 +3698,7 @@
         "wd-contract",
         "wd-generator",
         "wd-generator-swift",
+        "wd-generator-linux-parity",
         "wd-composer",
         "wd-route-map",
         "wd-shortcuts",
@@ -3685,7 +3769,8 @@
         "go-companions",
         "go-living-world",
         "go-friends",
-        "qa-release-rehearsal"
+        "qa-release-rehearsal",
+        "sh-power-forge-feedback"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -4517,7 +4602,7 @@
       "id": "fi-bestiary-max-hit",
       "area": "fights",
       "title": "Bestiary damage ceilings, not scaling stats",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Derive true Max Hit from shared versioned engine arithmetic including crits before defence/Block, respecting reveal gates and conditional or multi-hit labels. Endpoint tests prove ceilings and no RNG consumption. Do not expose raw species.maxHit as damage.",
       "depends": [
@@ -4525,9 +4610,14 @@
         "ch-visual-standard"
       ],
       "evidence": [
-        "docs/product/2026-09-08-intent-only-combat.md"
+        "Tests/IronroadAppOrchestrationTests/FightCopyTests.swift",
+        "Tests/IronroadCoreTests/FightPayloadsTests.swift",
+        "Tests/IronroadCoreTests/MaxHitTests.swift",
+        "Tests/IronroadServerTests/FightRouteTests.swift",
+        "docs/product/2026-09-08-intent-only-combat.md",
+        "docs/superpowers/plans/2026-09-23-fi-bestiary-max-hit.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-09-23",
       "releaseRequired": true
     },
     {
@@ -4661,16 +4751,18 @@
       "id": "pl-workout-history-scoping",
       "area": "platform",
       "title": "Scope workout history for real accounts",
-      "status": "open",
+      "status": "merged",
       "size": "M",
-      "summary": "Close the explicit HANDOVER seam: writeWorkoutHistory stamps user_id on workout_log, workout_exercise and workout_set rather than using the owner default. Prove independent histories for two accounts and review read joins; notification scoping did not fix this.",
+      "summary": "Workout history and skill-ledger reads now scope trace rows, metadata and Energy joins by account; skill totals also scope earned and muscle-memory Energy effects. PR #104 passes 2,283 tests on macOS and pinned Linux. Global workout IDs remain unchanged; authentication and deployment are separate.",
       "depends": [
         "pl-user-seams"
       ],
       "evidence": [
-        "docs/roadmap/2026-09-08-full-game-audit.md"
+        "docs/operations/2026-09-15-workout-history-scoping.md",
+        "docs/roadmap/2026-09-08-full-game-audit.md",
+        "https://github.com/OlliePage/ironroad/pull/104"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-09-22",
       "releaseRequired": true
     },
     {
@@ -4974,7 +5066,7 @@
       "id": "ch-kinetics-pouch-lore",
       "area": "character",
       "title": "Kinetics waist pouch lore and outfit continuity",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Record the user-directed coin bag in close-up art, the tunic avatar and every outfit; asset implementation remains future work.",
       "depends": [],
@@ -4983,8 +5075,7 @@
         "docs/art/decision-log.md",
         "docs/art/handover.md"
       ],
-      "updated": "2026-09-10",
-      "branch": "codex/kinetics-forge-concept"
+      "updated": "2026-09-23"
     },
     {
       "id": "nt-phone-level-up-surfaces",
@@ -5091,6 +5182,72 @@
       "updated": "2026-09-15"
     },
     {
+      "id": "nt-source-neutral-outcomes",
+      "area": "outcomes",
+      "title": "Same result and notifications whatever app recorded it",
+      "status": "merged",
+      "size": "L",
+      "summary": "Stage 1: an Apple Health session produces the same result card, per-skill level-up congratulations, result push, inbox entry on phone and Watch, Kinetics and reward rolls (same odds) as a Hevy workout, under the same notification switches, with no Energy rows for Health. Migration v42-health-outcome-source lets a stored result come from Apple Health. Decisions A and B taken by Ollie on 22 September 2026. Stage 2, Hevy as one pluggable source, is nt-source-plugins.",
+      "depends": [
+        "nt-outcomes",
+        "nt-per-skill-level-up-delivery",
+        "pr-derived-awards"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-22-health-results-parity-qualification.md",
+        "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md",
+        "https://github.com/OlliePage/ironroad/pull/120"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "nt-decay-warning-ux",
+      "area": "outcomes",
+      "title": "Decay warnings: named, definite, explained",
+      "status": "designed",
+      "size": "M",
+      "summary": "Ollie's 22 Sep design review of the built decay warnings: no hedged copy (it will drop unless you practise), pushes name the skills with the skill's pixel art (reverses decision 23), and XP history shows a row for every nightly decay. Open: rich push with a Pause action, a notice when a level actually drops, muscle memory on the result. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
+      "depends": [
+        "nt-decay-warnings",
+        "nt-level-up-art-payload"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "nt-quiet-hours",
+      "area": "outcomes",
+      "title": "Quiet hours: no notifications 10pm to 6am",
+      "status": "designed",
+      "size": "S",
+      "summary": "Ollie, 22 Sep: no notifications of any kind between 10pm and 6am; anything due then waits until 6am. Covers decay warnings, workout results, level-ups and corrections. Assumed until confirmed: the phone's local time, and held items merged into one push. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md.",
+      "depends": [
+        "nt-outbox"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "nt-source-plugins",
+      "area": "outcomes",
+      "title": "Every activity app is a swappable plugin",
+      "status": "designed",
+      "size": "L",
+      "summary": "Stage 2 of docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md: each app (Hevy, Apple Health, future Strava or Garmin) becomes an adapter that reports a recorded activity with its evidence; one commit path replaces the Hevy and Health paths; rewards declare the evidence they need; workout wire names gain versioned activity aliases. Planned together with pr-activity-scoring phases 2 and 3 so the two do not build competing commit paths. Asked for by Ollie on 22 September 2026.",
+      "depends": [
+        "nt-source-neutral-outcomes",
+        "pr-activity-scoring"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
       "id": "sh-watch-inventory-grid",
       "area": "shell",
       "title": "Watch 28-slot inventory and item inspection",
@@ -5137,9 +5294,9 @@
       "id": "pr-xp-pacing-calibration",
       "area": "progression",
       "title": "Calibrate progression pacing after real workout use",
-      "status": "paused",
+      "status": "merged",
       "size": "M",
-      "summary": "PR #96 reviewed: provenance and SSD helper fixes; 2,198 macOS tests pass. Two repeated 780-career checks match all previous results. Platform gates wait for internal free space >=20 GiB; no runtime values selected.",
+      "summary": "PR #96 merged and platform-qualified at ea767311: 2,205 Linux Swift 6.2.4 tests pass, the Dockerfile image builds, and the fresh macOS Release server builds. Interactive offline calibration is verified; no runtime balance values selected or deployment performed.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term"
@@ -5154,11 +5311,10 @@
         "docs/operations/2026-09-09-xp-calibration-deferred.md",
         "docs/superpowers/plans/2026-09-10-progression-calibration.md",
         "https://github.com/OlliePage/ironroad/pull/63",
-        "https://github.com/OlliePage/ironroad/pull/96"
+        "https://github.com/OlliePage/ironroad/pull/96",
+        "https://github.com/OlliePage/ironroad/pull/96#issuecomment-5679023710"
       ],
-      "updated": "2026-09-15",
-      "branch": "Codex/progression-calibration",
-      "pauseReason": "Interactive visual report verified: 2205 macOS tests and two identical 448-career runs. Linux, Docker and fresh Release server gates await internal disk reserve above 20 GiB."
+      "updated": "2026-09-15"
     },
     {
       "id": "pr-equipment-xp-plan",
@@ -5209,12 +5365,15 @@
       "summary": "E1: select measured rules, unify workout/generic ownership, version effects and define restricted Watch item authority before runtime fan-out.",
       "depends": [
         "pr-xp-pacing-calibration",
-        "it-catalogue"
+        "it-catalogue",
+        "it-repeat-drops"
       ],
       "evidence": [
+        "docs/product/2026-09-06-grill-session-decisions.md#40-gear-is-the-engine-across-the-late-gaps-pacing-is-counted-in-workouts",
+        "docs/product/2026-09-10-equipment-led-progression-and-loot.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-09-15"
     },
     {
       "id": "fi-progression-loot-sources",
@@ -5376,7 +5535,9 @@
       "size": "M",
       "summary": "E3: existing phone inventory/equipment/results consume the canonical server item contract and perform reliable open/equip mutations.",
       "depends": [
-        "it-progression-contracts"
+        "it-progression-contracts",
+        "sh-bag-item-menu",
+        "sh-bag-menu-placement"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
@@ -5402,15 +5563,14 @@
       "id": "sh-kinetics-forge-concept",
       "area": "shell",
       "title": "Kinetics workout forge concept archive",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Preserve the XP tally, mould, hammer strike and coin banking visual concept; no runtime changes.",
       "depends": [],
       "evidence": [
         "design/concepts/kinetics/README.md"
       ],
-      "updated": "2026-09-10",
-      "branch": "codex/kinetics-forge-concept",
+      "updated": "2026-09-23",
       "releaseExemption": "Review concept only; shipped forging is covered by pr-kinetics-workout-release and pl-kinetics-device-release."
     },
     {
@@ -5434,15 +5594,14 @@
       "id": "pr-kinetics-conversion-contract",
       "area": "progression",
       "title": "Fixed XP to Kinetics design rate",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Lock 4000 eligible workout XP per Kinetic, retained skill XP and carry-forward remainder; link calibration and first-slice handovers.",
       "depends": [],
       "evidence": [
         "docs/product/2026-09-10-kinetics-forging.md"
       ],
-      "updated": "2026-09-10",
-      "branch": "codex/kinetics-forge-concept"
+      "updated": "2026-09-23"
     },
     {
       "id": "pr-kinetics-workout-release",
@@ -5653,17 +5812,21 @@
       "id": "sh-complication-skill-picker",
       "area": "shell",
       "title": "Skill and total-level complications",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
       "summary": "Extend the first Fitness/Energy/Kinetics release with the original selectable skill, total level and lowest skill choices. Never fix every complication to the lowest skill.",
       "depends": [
         "sh-complication"
       ],
       "evidence": [
-        "ironroad-app-spec.md#screens",
-        "docs/product/2026-09-13-watch-complications.md"
+        "AppsTests/watchOS/WatchComplicationTests.swift",
+        "AppsTests/watchOS/WatchSkillComplicationTests.swift",
+        "Tests/IronroadCoreTests/HeadlineNumbersTests.swift",
+        "docs/product/2026-09-13-watch-complications.md",
+        "docs/superpowers/plans/2026-09-23-sh-complication-skill-picker.md",
+        "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-13"
+      "updated": "2026-09-23"
     },
     {
       "id": "sh-fitness-wiki-native",
@@ -5698,6 +5861,90 @@
         "docs/operations/2026-09-13-watch-complication-art-release.md"
       ],
       "updated": "2026-09-13"
+    },
+    {
+      "id": "sh-watch-inventory-parity",
+      "area": "shell",
+      "title": "Watch inventory shape and drag parity",
+      "status": "merged",
+      "size": "M",
+      "summary": "Uniform Watch inventory slots and persistent move/swap gestures with companion arrangement synchronisation.",
+      "depends": [
+        "sh-inventory-notifications-release"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-16-watch-inventory-parity.md"
+      ],
+      "updated": "2026-09-16"
+    },
+    {
+      "id": "sh-cardio-workout-details",
+      "area": "shell",
+      "title": "Cardio workout details on phone and Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
+      "session": "Codex/cardio-workout-details — Restore descriptive cardio history and local Health details on phone and paired Watch",
+      "depends": [
+        "pr-cardio"
+      ],
+      "evidence": [],
+      "updated": "2026-09-16"
+    },
+    {
+      "id": "sh-power-forge-feedback",
+      "area": "shell",
+      "title": "Power level and workout reward presentation",
+      "status": "merged",
+      "size": "L",
+      "summary": "Approved 70/30 weighted Power (sample 21), realistic three-strike forge, whole-number XP and skill reward cards. Original phone/Watch Skills layouts retained with no visible Primary/Ancillary groups. Native, portable, Linux and Release gates qualified.",
+      "depends": [
+        "sh-fitness-wiki-native",
+        "nt-level-up-feedback"
+      ],
+      "evidence": [
+        "design/reviews/2026-09-19-power-forge-feedback/README.md",
+        "https://github.com/OlliePage/ironroad/pull/110"
+      ],
+      "updated": "2026-09-19"
+    },
+    {
+      "id": "sh-health-award-history",
+      "area": "shell",
+      "title": "Name Apple Health awards in skill history",
+      "status": "merged",
+      "size": "S",
+      "summary": "Skill history rows for XP the phone sends in from Apple Health (mindful sessions, recorded Health workouts, mobility) say what they were and carry a matching glyph, instead of the untraced-Hevy wording 'Workout XP', a '?' marker and 'Exercise detail wasn't recorded'. Untraced Hevy workouts get a dumbbell glyph rather than '?'. Found in Ollie's Prayer acceptance on 22 September 2026.",
+      "depends": [
+        "pr-flex-prayer",
+        "pr-cardio"
+      ],
+      "evidence": [
+        "Apps/iOS/PhoneAdventureLogScreen.swift",
+        "Apps/iOS/PhoneSkillDetailScreen.swift",
+        "Sources/IronroadCore/DerivedAwards.swift",
+        "Tests/IronroadCoreTests/DerivedAwardsTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/118"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "sh-bag-item-menu",
+      "area": "shell",
+      "title": "Bag item menu and tap-to-unequip",
+      "status": "live",
+      "size": "M",
+      "summary": "Tapping a bag item opens a RuneScape-style menu (Equip, Examine, Cancel) instead of a separate page; tapping a filled worn slot unequips it; a two-handed weapon greys out the shield slot. Phone and Watch copy; no server change. Ollie, 2026-09-22.",
+      "depends": [
+        "it-equipment-screen",
+        "it-catalogue"
+      ],
+      "evidence": [
+        "Ollie accepted on his iPhone 17 Pro, Ironroad 0.1.0 (1838) from master e079ea6, 23 Sept 2026: bag menu Equip/Examine/Cancel, tap worn slot to unequip, shield slot greyed while the two-handed barbell is worn",
+        "design/reviews/2026-09-22-bag-item-menu/README.md",
+        "https://github.com/OlliePage/ironroad/pull/123"
+      ],
+      "updated": "2026-09-23"
     },
     {
       "id": "pl-device-update-selection",
@@ -5768,6 +6015,79 @@
       "releaseExemption": "Historical retirement of the obsolete owner deployment; current production readiness is tracked by go-server-current."
     },
     {
+      "id": "pl-project-regen-decay-prayer",
+      "area": "platform",
+      "title": "Regenerate the Xcode project for decay pause and prayer XP",
+      "status": "merged",
+      "size": "S",
+      "summary": "PR 105 merged nine Swift files without regenerating Ironroad.xcodeproj, so regenerate-project.sh --check failed and make update stopped before building.",
+      "depends": [
+        "pr-pause",
+        "pr-flex-prayer"
+      ],
+      "evidence": [
+        "Ironroad.xcodeproj/project.pbxproj",
+        "scripts/regenerate-project.sh"
+      ],
+      "updated": "2026-09-17",
+      "releaseExemption": "Build repair for already-merged work; the deliverables it unblocks (pr-pause, pr-flex-prayer) carry the release path."
+    },
+    {
+      "id": "pl-device-updater-watch-delivery",
+      "area": "platform",
+      "title": "Let the iPhone deliver the Watch app during updates",
+      "status": "merged",
+      "size": "S",
+      "summary": "The Mac-to-Watch developer tunnel drops often. A paired update installs the phone over USB, waits a bounded time for the phone to deliver the embedded Watch app, and installs directly only if the Watch is still behind.",
+      "depends": [
+        "pl-device-updater"
+      ],
+      "evidence": [
+        "docs/operations/app-updates.md",
+        "scripts/tests/test_update_apps.py",
+        "scripts/update_apps.py"
+      ],
+      "updated": "2026-09-17",
+      "releaseExemption": "Owner-only updater install route, not a distributed game capability."
+    },
+    {
+      "id": "pl-power-forge-rollout",
+      "area": "platform",
+      "title": "Deploy Power and workout rewards to server and devices",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Fly v11 and iPhone 0.1.0 (1713) deployed and verified from 553cb806. Fresh snapshot, migration preservation and exact-image Linux startup checks pass. Watch update remains unverified after lock and developer-tunnel failures.",
+      "depends": [
+        "sh-power-forge-feedback"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-19-power-forge-release.md"
+      ],
+      "updated": "2026-09-19",
+      "releaseExemption": "Owner-specific September 19 rollout receipt; the implemented feature and its production release path are tracked by sh-power-forge-feedback.",
+      "blocker": "Owner: unlock the Watch and keep it near the Mac/iPhone with Wi-Fi enabled; then rerun the updater and independently verify its installed build."
+    },
+    {
+      "id": "pl-health-results-release",
+      "area": "platform",
+      "title": "Release Apple Health results parity to server and devices",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Take a Fly snapshot, restore it to an isolated volume and non-serving Machine, download the database, rehearse migrations up to v42-health-outcome-source on a disposable copy, then deploy the server and update the phone and Watch. The rehearsal runs from Ollie's laptop (flyctl) through scripts/snapshot_rehearsal.py, which prints every command and confirms before each production mutation. Authorised by Ollie on 23 September 2026 (prepare the rehearsal); deployment still needs his go-ahead.",
+      "depends": [
+        "nt-source-neutral-outcomes",
+        "pl-backups"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-health-results-release.md",
+        "https://github.com/OlliePage/ironroad/pull/128",
+        "scripts/snapshot_rehearsal.py"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there.",
+      "blocker": "Ollie: on the laptop, git pull master in ~/Developer/ironroad, start Docker, run python3 scripts/snapshot_rehearsal.py all and answer yes at each Fly and registry prompt (up to six). Deploy only after it reports PASSED, following docs/operations/2026-09-23-health-results-release.md."
+    },
+    {
       "id": "it-random-events",
       "area": "items",
       "title": "Random events",
@@ -5790,7 +6110,7 @@
       "id": "it-random-events-server",
       "area": "items",
       "title": "Random events on the server",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "A random_event table and store; the arrival draw after each scored Hevy workout and each derived award, one live visit at a time with a five-day gap; the two lifting visitors judged beside the clue-scroll judge inside the score commit; the lamp and cosmetic granted through session_drop; an arrival push through the outbox; GET /events. Health visitors stay off until it-random-events-health.",
       "depends": [
@@ -5800,7 +6120,8 @@
       "evidence": [
         "docs/product/2026-09-14-random-events.md"
       ],
-      "updated": "2026-09-14"
+      "updated": "2026-09-23",
+      "session": "claude/it-random-events-server — Lifting visitors (Quarryman, Ironbelly) drawn and judged inside the Hevy score commit, behind a server flag that stays off until the visitor UI ships"
     },
     {
       "id": "it-random-events-health",
@@ -5888,15 +6209,35 @@
       "id": "pr-cardio-heart-rate-reserve",
       "area": "progression",
       "title": "Cardio bands on heart-rate reserve",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
-      "session": "Codex/qualify-cardio-v4 — Qualify PR100 on Mac; preserve historical cardio explanation metadata and verify v4 gates",
       "depends": [
         "pr-cardio-maximum-heart-rate"
       ],
-      "evidence": [],
+      "evidence": [
+        "design/reviews/2026-09-15-cardio-v4/README.md",
+        "design/reviews/2026-09-15-cardio-v4/qualification.json",
+        "docs/operations/2026-09-15-pr100-qualification.md",
+        "https://github.com/OlliePage/ironroad/commit/9f2d3164319a568ceb55b48a63b8fe0149c50222",
+        "https://github.com/OlliePage/ironroad/pull/100"
+      ],
       "updated": "2026-09-15"
+    },
+    {
+      "id": "pr-decay-account-isolation",
+      "area": "progression",
+      "title": "Account-scoped legacy XP decay",
+      "status": "merged",
+      "size": "S",
+      "summary": "Prevent another account’s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
+      "depends": [
+        "pr-decay"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-16-decay-account-isolation.md"
+      ],
+      "updated": "2026-09-22"
     },
     {
       "id": "qa-pr49-record-preservation",
@@ -5913,6 +6254,543 @@
         "https://github.com/OlliePage/ironroad/pull/103"
       ],
       "updated": "2026-09-15"
+    },
+    {
+      "id": "pr-flexibility-xp",
+      "area": "progression",
+      "title": "Flexibility XP",
+      "status": "designed",
+      "size": "S",
+      "summary": "Flexibility earned from Health mobility work under the full level multiplier P (decision 29) with decision 8's daily curve (60 minutes full, 30 at half, nothing beyond 90). Ollie set the rate at 68 base XP a credited minute, half of Prayer's, on 2026-09-22 in the activity-scoring plan (D3): yoga feeds Flexibility, Pilates splits 50/50 with Core, and duration is the measurement, so there is no duration-only discount. Split from pr-flex-prayer on 2026-09-15 when the Prayer half merged in PR #105.",
+      "depends": [
+        "pr-derived-awards"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "pr-cardio-source-agnostic-plan",
+      "area": "progression",
+      "title": "Plan cardio scoring across sources",
+      "status": "merged",
+      "size": "M",
+      "summary": "Documentation deliverable: an evidence-backed staged plan for shared activity scoring, performance-sensitive calibration, Hevy and Health adapters, cross-source reconciliation, versioned release and a targeted September 19 rowing correction. No new XP rates or runtime behaviour are approved by completion of this plan.",
+      "depends": [],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22",
+      "releaseExemption": "Review plan only; completion does not claim implemented cardio scoring. Runtime delivery nodes must be registered and connected to the production goal when the calibration and implementation scope are settled."
+    },
+    {
+      "id": "pr-activity-calibration",
+      "area": "progression",
+      "title": "Calibrate source-agnostic activity scoring",
+      "status": "merged",
+      "size": "M",
+      "summary": "Phase 1 of the activity-scoring plan: a sanitised fixture of the 19 September Hevy row, an isolated candidate scorer built to Ollie's 22 September decisions, invariant tests, researched reference paces and duration estimates, and a deterministic comparison report against lifting for Ollie's sign-off. No production scoring changes.",
+      "depends": [
+        "pr-cardio-source-agnostic-plan",
+        "pr-cardio"
+      ],
+      "evidence": [
+        "docs/product/2026-09-22-activity-scoring-amendment.md",
+        "qa/calibration/activity-scoring/report.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "pr-activity-scoring",
+      "area": "progression",
+      "title": "Score activities the same from Hevy and Health",
+      "status": "designed",
+      "size": "L",
+      "summary": "Phases 2 to 4 of the activity-scoring plan, built in five stages to Ollie's signed-off calibration: pr-activity-scorer, in-hevy-activity, pr-health-activity, in-activity-identity and sh-activity-receipts. Complete when all five are live.",
+      "depends": [
+        "pr-activity-calibration",
+        "sh-activity-receipts"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md",
+        "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "qa-pr105-qualification",
+      "area": "quality",
+      "title": "Qualify the uncompiled decay-pause and Prayer merge",
+      "status": "merged",
+      "size": "S",
+      "summary": "PR #105 merged decay pause and Prayer XP to master without ever being compiled: this repository's environment has no Swift toolchain, so both features were written against the specs by mirroring neighbouring code and reviewed by reading. Ollie has Swift locally. This node carries the runbook he runs, the ranked list of what is most likely to fail first, and the fixes that come back from it, until the shared suite and the native iPhone tests pass on the merged source.",
+      "depends": [
+        "pr-pause",
+        "pr-flex-prayer"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-19-pr105-local-qualification.md",
+        "https://github.com/OlliePage/ironroad/pull/111"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "wd-generator-dry-pool",
+      "area": "world",
+      "title": "Regions the generator refuses",
+      "status": "merged",
+      "size": "S",
+      "summary": "The parity sweep found the reference generator refuses about one region in two hundred (3 of 595 ordinary cases): two forks plus the campfire-gap rule leave no candidate node for an event, so W-GRAPH-04 fails and the region cannot start. Needs a contract decision before regions start in the app: a documented reseed on refusal (every accepted region unchanged) or a generator 1.1.0 placement rule. Evidence and example seeds in docs/world/2026-09-22-generator-swift-port.md.",
+      "depends": [
+        "wd-generator-swift"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/World/WorldGenerator.swift",
+        "assets/world/parity/1.0.0/generator-sweep.json",
+        "docs/world/world-contract.md",
+        "https://github.com/OlliePage/ironroad/pull/116",
+        "tools/world/ironroad_world/generate.py",
+        "tools/world/tests/test_generate.py"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "wd-generator-linux-parity",
+      "area": "world",
+      "title": "Generator parity on Linux",
+      "status": "merged",
+      "size": "S",
+      "summary": "The Swift world generator's golden checks pass on the Linux server image as well as on Apple platforms, so a server and a phone generate the same world.",
+      "depends": [
+        "wd-generator-swift"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/WorldGeneratorParityTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/129"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "it-repeat-drops",
+      "area": "items",
+      "title": "Repeat equipment drops and dropping items",
+      "status": "merged",
+      "size": "L",
+      "summary": "Ollie, 2026-09-22: any item can drop again (no once-per-lifetime rule), each copy is its own bag item, Drop discards one copy after a warning while keeping its find record, and equipment odds move to table rows tuned toward about one equipment drop per fortnight of training with no pity. Settles the duplicates question left open in the 2026-09-10 equipment design.",
+      "depends": [
+        "it-barbell",
+        "it-drop-table"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteEquipmentStoreTests.swift",
+        "docs/superpowers/plans/2026-09-23-repeat-equipment-drops.md",
+        "docs/superpowers/specs/2026-09-22-repeat-equipment-drops-design.md"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "it-self-serve-catalogue",
+      "area": "items",
+      "title": "Self-serve item catalogue",
+      "status": "open",
+      "size": "L",
+      "summary": "Ollie, 2026-09-22: add items without spending tokens. Every item (name, slot, two-handed, stats, XP bonus, drop odds, sell price) becomes a row in a repository SQLite file he edits in DataGrip; art is a PNG dropped in a folder named by item id; a validator refuses bad odds, missing art, duplicate ids and unknown effect kinds; one publish command sends the list and art to the server and the phone downloads them, so no app rebuild. New effect kinds still need code once. Not the live database edited by hand: a tracked file keeps history and review. Builds on it-repeat-drops (odds as table rows) and serves it-equipment-ladder's sixty to seventy items.",
+      "depends": [
+        "it-catalogue",
+        "it-repeat-drops",
+        "pl-content-pipeline"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "sh-skill-records",
+      "area": "shell",
+      "title": "Personal records and lifetime counts in each skill",
+      "status": "active",
+      "size": "M",
+      "summary": "Tapping a skill opens its lifts: sessions, best e1RM, lifetime volume, first-logged date and the lifts never tried. Each lift carries lifetime counts of sessions, sets and reps, a count line after each workout in the way OSRS reports a boss kill count, and milestone notices at round numbers (100th session, 10,000th rep). The server adds set and rep totals to the existing per-lift read. Question 2 of the 2026-09-22 collections record.",
+      "session": "claude/skill-records — Design record splitting collection log, personal records, achievements and quests; mockups; then build per-skill records",
+      "depends": [
+        "it-collection-log-server",
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/product/2026-09-22-collections-achievements-and-quests.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "it-achievements",
+      "area": "items",
+      "title": "Achievements",
+      "status": "designed",
+      "size": "M",
+      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, the five strength standards and, once fights are live, fight tasks, each tiered Easy to Elite with points and unlocks. Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
+      "depends": [
+        "it-diaries",
+        "pr-strength-standards",
+        "sh-skill-records"
+      ],
+      "evidence": [
+        "docs/product/2026-09-22-collections-achievements-and-quests.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "it-item-concepts",
+      "area": "items",
+      "title": "Item concepts and the drop table",
+      "status": "merged",
+      "size": "M",
+      "summary": "Ollie, 2026-09-23: a design session for the items beyond the Barbell. Concept art and stats for weapons, armour, jewellery, food, potions and junk, with nods to real training carried by gym objects rather than exercise names, and one drop table giving rarity, level requirement, source and odds. Rarity and level are separate axes. Design only: every number is a proposal for it-progression-contracts to calibrate, and nothing enters the game until Ollie picks items for it-equipment-ladder.",
+      "depends": [
+        "it-catalogue"
+      ],
+      "evidence": [
+        "PR #134",
+        "design/concepts/items/2026-09-23-armoury/armoury.html",
+        "docs/product/2026-09-23-item-concepts-and-drop-table.md"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "it-armoury-raster-pass",
+      "area": "items",
+      "title": "Armoury image-generated item candidates",
+      "status": "branch",
+      "size": "L",
+      "summary": "Image-generated Armoury: initial six icons, then six five-piece armour sets, five weapons, three capes and six shake/ingredient/grip supplies. Art delivery only; mechanics and runtime exports separate.",
+      "depends": [
+        "it-item-concepts"
+      ],
+      "evidence": [
+        "design/concepts/items/2026-09-23-armoury-expansion/verification.md",
+        "design/concepts/items/2026-09-23-armoury-imagegen/README.md",
+        "design/concepts/items/2026-09-23-armoury-imagegen/manifest.json",
+        "design/concepts/items/2026-09-23-armoury-imagegen/verification.md"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Art candidates for owner review only; approving the look and integrating items into runtime are separate deliverables.",
+      "branch": "Codex/armoury-imagegen"
+    },
+    {
+      "id": "pr-activity-scorer",
+      "area": "progression",
+      "title": "Shared activity scorer and scoring version 6",
+      "status": "active",
+      "size": "M",
+      "summary": "Stage 1: the signed-off rules in IronroadCore as ActivityScoring, carried by scoring version 6, registered but not current, with a test pinning Core to the signed-off calibration report. No live effect.",
+      "depends": [
+        "pr-activity-calibration"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
+      ],
+      "updated": "2026-09-22",
+      "session": "claude/activity-scoring-build — Stage 1: port the signed-off activity rules into IronroadCore as a shared scorer and scoring version 6, registered but not current"
+    },
+    {
+      "id": "in-hevy-activity",
+      "area": "ingest",
+      "title": "Score Hevy distance and duration rows",
+      "status": "designed",
+      "size": "M",
+      "summary": "Stage 2: Hevy cardio rows (distance/duration sets, skipped today) scored on the server through the shared scorer and kept in the replayable workout record, behind ACTIVITY_SCORING_ENABLED, off until linking exists.",
+      "depends": [
+        "pr-activity-scorer"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "pr-health-activity",
+      "area": "progression",
+      "title": "Score Health workouts through the shared scorer",
+      "status": "designed",
+      "size": "M",
+      "summary": "Stage 3: phone Health workouts scored through the shared scorer, awards that credit several skills, and the D6 workout summary on the wire; old clients keep working. Absorbs decision 17's muscle map from pr-cardio-attribution. Off until linking exists.",
+      "depends": [
+        "pr-activity-scorer",
+        "pr-cardio"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "pr-deadlift-standard-matcher",
+      "area": "progression",
+      "title": "Strength standards match the real exercise library",
+      "status": "merged",
+      "size": "S",
+      "summary": "The 2x deadlift standard could never be awarded: Hevy files Deadlift (Barbell) under glutes, which its matcher did not accept. Adds glutes, narrows bench, squat and pull-up to the plain lift (kipping and scapular pull-ups no longer count as strict), and a test pins every standard to the owner's captured library.",
+      "depends": [
+        "pr-strength-standards"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/StrengthStandards.swift",
+        "Tests/IronroadCoreTests/StrengthStandardsTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/126"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "in-activity-identity",
+      "area": "ingest",
+      "title": "One award per real activity across Hevy and Health",
+      "status": "designed",
+      "size": "L",
+      "summary": "Stage 4: auto-link sure cross-source matches, 'Same activity?' candidates for doubtful ones, and audited revisions where the final figure wins and one-off rewards stand (decisions D4 and D5).",
+      "depends": [
+        "in-hevy-activity",
+        "pr-health-activity"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "sh-activity-receipts",
+      "area": "shell",
+      "title": "Explained activity receipts and switch-on",
+      "status": "designed",
+      "size": "M",
+      "summary": "Stage 5: receipts on phone and Watch that name the method and both sources, v6 becomes current, server before phone, the single previewed 19 September correction, then ACTIVITY_SCORING_ENABLED on.",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "sh-bag-menu-placement",
+      "area": "shell",
+      "title": "Bag menu beside the tapped item",
+      "status": "merged",
+      "size": "S",
+      "summary": "The bag item menu grows (bigger text, the item name once as a gold heading, verb-only rows) and opens full width below or above the tapped slot with a pointer, never covering it; the tapped slot is highlighted while the menu is open. Ollie, 2026-09-23.",
+      "depends": [
+        "sh-bag-item-menu"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneBagItemMenuTests.swift",
+        "design/reviews/2026-09-23-bag-menu-placement/README.md",
+        "https://github.com/OlliePage/ironroad/pull/135"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "ch-exercise-pictures",
+      "area": "character",
+      "title": "Exercise pictures in the app's style",
+      "status": "active",
+      "size": "M",
+      "summary": "One pixel-art picture per exercise, drawn in the style of the skill icons (tan skin, working muscles in red, dark outline) so records and count lines show the lift itself instead of an item. Generated with the Codex CLI's built-in image tool against the approved bench press picture as the style reference, cleaned to a 64 x 64 grid with a transparent background, prompts kept beside each file, and reviewed by Ollie. First batch covers only exercises already logged on the app (2026-09-22); the rest of the movement table follows once the sample set is approved. GymVisual was priced and rejected: about 150 dollars and it breaks the look.",
+      "session": "claude/skill-records — All 13 exercises logged since joining are drawn (design/concepts/records/exercises); waiting on Ollie's review of the sample set",
+      "depends": [
+        "ch-visual-standard",
+        "sh-skill-records"
+      ],
+      "evidence": [
+        "design/concepts/records/2026-09-22-movement-bench-press.prompt.txt",
+        "docs/product/2026-09-22-collections-achievements-and-quests.md",
+        "design/concepts/records/exercises/sample-set.md",
+        "design/concepts/records/exercises/sample-set-sheet.png"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "qa-fullscreen-outcome-flake",
+      "area": "quality",
+      "title": "Stable full-screen outcome iPhone test",
+      "status": "merged",
+      "size": "S",
+      "summary": "testFullScreenOutcomeKeepsForegroundReadsActive failed about half its runs on the Mac mini (2026-09-22). Probing showed the test's own wait giving up after 11-18 ms while the app's refresh arrived 32-89 ms later: the shared waits counted 10,000 Task.yield() calls rather than measuring time. XCTest printed a Gestures InvalidTransition message, but the thrown value was the test's timeout. waitForCalls, waitForSleeps and waitForWorkoutRefresh now use a five-second clock deadline; 12 consecutive passes on iPhone 17 Pro (iOS 26.5) and the six suites sharing the helpers green (62 tests).",
+      "depends": [
+        "qa-swift-suite",
+        "nt-inbox-recovery"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneWorkoutRefreshCoordinatorTests.swift",
+        "AppsTests/iOS/WorkoutReadModelTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/124"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "qa-fixture-tests-linux-skip",
+      "area": "quality",
+      "title": "Fixture tests skip on the Linux image",
+      "status": "merged",
+      "size": "S",
+      "summary": "DisplayCopyPolicyTests.curatedListCoversTheFixture demanded qa/fixtures/exercise-templates.json through #require, so the manual server-linux job failed: it tests in the Dockerfile's build stage, which copies Package.swift, Package.resolved, Sources, Apps/Shared/Orchestration and Tests but never qa/. The test now skips, with its reason, only in a checkout without the qa/fixtures directory; wherever the directory exists a missing fixture still fails. It and StrengthStandardsTests read the fixture through one shared test-only loader, ExerciseTemplatesFixture. The Linux job's other missing-data failures are qa-linux-test-image-data.",
+      "depends": [
+        "qa-swift-suite",
+        "qa-ci"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/DisplayCopyPolicyTests.swift",
+        "Tests/IronroadCoreTests/ExerciseTemplatesFixture.swift",
+        "https://github.com/OlliePage/ironroad/pull/130",
+        "master ffd035ae (PR #130)"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "qa-linux-test-image-data",
+      "area": "quality",
+      "title": "Linux test image carries its test data",
+      "status": "merged",
+      "size": "S",
+      "summary": "The manual Linux CI job ran swift test in the Dockerfile build stage, which holds only the manifest, Sources, the shared orchestration folder and Tests, so 44 tests in 15 files that find committed data by walking up from #filePath failed for want of a file (46 of 2,459 in a macOS run over exactly the image's inputs, 2026-09-23). A test stage built FROM build, after the release build, copies qa/calibration, qa/fixtures, qa/push, assets/world and Apps/Fixtures/Notifications (under 1 MB) and commits a Git snapshot of them, because ironroad-calibrate refuses to run outside a repository; the CI job builds and runs that stage, and the production image still copies only the server binary from build, so it is unchanged. Proven on the branch: 2,459 of 2,459 pass on macOS over exactly the stage's inputs, and the CI job's own steps on ARM64 Linux (pinned swift:6.2.4-jammy, BuildKit) pass 2,458 of 2,458 plus the production smoke test. Hosted Actions was not run.",
+      "depends": [
+        "qa-swift-suite",
+        "qa-ci"
+      ],
+      "evidence": [
+        ".dockerignore",
+        ".github/workflows/ci.yml",
+        "Dockerfile",
+        "docs/lessons-learned.md#a-full-linux-test-run-needs-the-source-fixtures",
+        "https://github.com/OlliePage/ironroad/pull/131"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "pl-content-pipeline",
+      "area": "platform",
+      "title": "Shared content pipeline",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie, 2026-09-23: game content lives in content/ironroad-content.sqlite, edited in DataGrip; one check refuses bad rows in plain words and writes a compiled copy; one publish command sends it to the server, which re-checks it, keeps numbered versions and switches at once, so the phone picks it up with no app release. Diaries are the first tenant; the item catalogue (it-self-serve-catalogue) adds its tables next. A new kind of check still needs code once.",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — Content pipeline: the DataGrip file, its check and the check tool are built, and the app now runs from the file; strikes and notices next",
+      "depends": [
+        "it-catalogue"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "qa-migration-rehearsal-portability",
+      "area": "quality",
+      "title": "Portable migration rehearsal on explicit storage paths",
+      "status": "branch",
+      "size": "S",
+      "summary": "Run disposable-database migration rehearsal with explicit build/cache paths and standard or Xcode generated module maps; retain production-target guards and verify synthetic data.",
+      "depends": [
+        "pl-runbook",
+        "qa-swift-suite"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-migration-rehearsal-portability.md",
+        "https://github.com/OlliePage/ironroad/pull/145",
+        "scripts/tests/test_rehearse_sqlite_migrations.py",
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-23",
+      "branch": "Codex/migration-rehearsal-portability"
+    },
+    {
+      "id": "qa-python-pin",
+      "area": "quality",
+      "title": "The Python gate builds on the pinned 3.11",
+      "status": "merged",
+      "size": "S",
+      "summary": "scripts/test-python.sh built .venv from whatever python3 resolved to (3.14 on the Mac mini), so three world tests failed W-MAN-01 on a clean master: the character contract section 11.6 pins Python 3.11 on major.minor, the world contract inherits it, and every golden manifest's fingerprint covers the toolchain. The gate now builds the venv from a 3.11 interpreter (python3.11 on PATH, else uv's managed 3.11) and rebuilds a venv made on any other Python.",
+      "depends": [
+        "qa-python-toolchain"
+      ],
+      "evidence": [
+        "HANDOVER.md",
+        "master e1f20af (PR #146)",
+        "scripts/test-python.sh"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "it-approved-asset-library",
+      "area": "items",
+      "title": "Approved Armoury asset library",
+      "status": "branch",
+      "size": "S",
+      "summary": "One versioned directory containing all 48 approved Armoury PNG masters and their prompts, with stable asset IDs, checksums, portable asset-store paths, a JSON manifest and a flat CSV for the future SQLite item catalogue. Art approval is recorded; game registration, balance and runtime exports remain separate.",
+      "depends": [
+        "it-armoury-raster-pass"
+      ],
+      "evidence": [
+        "design/items/approved/armoury-v1/README.md",
+        "design/items/approved/armoury-v1/catalogue.csv",
+        "design/items/approved/armoury-v1/manifest.json",
+        "design/items/approved/armoury-v1/verification.md",
+        "tools/art/approved_item_assets.py"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Approved source-art library and future import metadata only; runtime exports, item registration and content publication are separate deliverables.",
+      "branch": "Codex/armoury-imagegen"
+    },
+    {
+      "id": "it-armoury-balance-draft",
+      "area": "items",
+      "title": "Armoury item balance draft",
+      "status": "branch",
+      "size": "M",
+      "summary": "Reviewable first-pass names, skill requirements, combat statistics, XP boosts and consumable rules linked to every approved Armoury asset. Draft values remain separate from approved artwork and live item definitions.",
+      "depends": [
+        "it-approved-asset-library",
+        "it-item-concepts"
+      ],
+      "evidence": [
+        "design/items/approved/armoury-v1/balance-draft/README.md",
+        "design/items/approved/armoury-v1/balance-draft/catalogue.csv",
+        "design/items/approved/armoury-v1/balance-draft/catalogue.json",
+        "design/items/approved/armoury-v1/balance-draft/verification.md"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Draft item design for owner review only; calibration, content schema and runtime integration have their own deliverables.",
+      "branch": "Codex/armoury-imagegen"
+    },
+    {
+      "id": "ch-asset-inventory-plan",
+      "area": "character",
+      "title": "Whole-game asset inventory and production plan",
+      "status": "branch",
+      "size": "M",
+      "summary": "Evidence-based visual inventory across native assets, procedural renderers, approved source art and concepts, with missing-asset batches and acceptance gates. Planning only; asset generation and integration follow review.",
+      "depends": [
+        "ch-art-contract",
+        "ch-visual-standard"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-23-game-asset-production.md"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Inventory and proposed production sequence only; creation, integration, device qualification and approval remain separate deliverables.",
+      "branch": "codex/asset-inventory-plan"
+    },
+    {
+      "id": "ch-asset-inspiration",
+      "area": "character",
+      "title": "Missing-asset inspiration renders",
+      "status": "branch",
+      "size": "M",
+      "summary": "Proposed directions for missing rewards, Lowlands and Moor Bandit; concept evidence only, no runtime integration.",
+      "depends": [
+        "ch-asset-inventory-plan"
+      ],
+      "evidence": [
+        "design/concepts/inspiration/2026-09-23-missing-assets/review-notes.md"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
+      "branch": "codex/asset-inspiration"
     }
   ],
   "branches": [
@@ -6209,7 +7087,7 @@
       "ahead": 0,
       "files": 0,
       "last": "2026-09-07T09:09:03+01:00",
-      "note": "143 commits behind audit master; 0 unique commits.",
+      "note": "143 commits behind audit master; 0 unique commits. This branch's only commit added the ch-mesh-inputs spec, plan and roadmap node (docs only) -- it never touched validate_art.py or the contract text. The implementation landed separately via ch-mesh-inputs (2026-09-23), not this branch; do not read 'merged' here as the feature having shipped.",
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "f7989d3e8570d0f9858d8491a1ca492e9e9de8c6",

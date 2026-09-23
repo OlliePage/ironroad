@@ -88,6 +88,14 @@ def claims(graph: dict | None, branch: str) -> list[dict]:
             and (n.get("session") or "").split(" — ", 1)[0] == branch]
 
 
+def checkpoints(graph: dict | None, branch: str) -> list[dict]:
+    """Nodes this branch has released to `branch` or `paused`: its own record on the graph."""
+    if not graph or not branch or branch in ("master", "HEAD"):
+        return []
+    return [n for n in graph.get("nodes", []) if n.get("status") in ("branch", "paused")
+            and n.get("branch") == branch]
+
+
 def is_work_path(rel: str) -> bool:
     rel = rel.replace(os.sep, "/")
     if rel in EXEMPT_FILES:
@@ -194,9 +202,21 @@ def mode_bash() -> None:
         if mb:
             work = {p for p in changed_paths(root, mb, "HEAD") if is_work_path(p)}
             if work and GRAPH_REL not in changed_paths(root, mb, "HEAD"):
-                deny(f"Roadmap contract: this branch changes {len(work)} work file(s) but {GRAPH_REL} has not moved "
-                     f"since it left master. Claim or move the node this work is for ({CLAIM_CMD}; when done "
-                     f"{RELEASE_CMD}), commit the graph and both built pages, then push.")
+                # Rule 5 pushes every claim straight to master, so a branch that
+                # has merged master back in carries a graph identical to the
+                # merge base's. That claim *is* the graph having moved with the
+                # work; refusing here only forces a cosmetic re-claim on every
+                # merge of master (seen on claude/vibrant-wright-vjn826,
+                # 2026-09-15). Accept when the base graph already holds this
+                # branch's active claim, or a node this branch released to
+                # `branch` or `paused` (a paused checkpoint pushed to master
+                # under rule 5 and merged back looked unclaimed, same branch,
+                # later that day); deny only when no node was ever claimed.
+                base_graph = graph_at(root, mb)
+                if not (base_graph and (claims(base_graph, br) or checkpoints(base_graph, br))):
+                    deny(f"Roadmap contract: this branch changes {len(work)} work file(s) but {GRAPH_REL} has not moved "
+                         f"since it left master. Claim or move the node this work is for ({CLAIM_CMD}; when done "
+                         f"{RELEASE_CMD}), commit the graph and both built pages, then push.")
         ok, out = run_check(root)
         if not ok:
             deny("Roadmap contract: the built pages are stale or the graph is invalid. Run "
@@ -266,8 +286,10 @@ def mode_stop() -> None:
     changed = changed_paths(root, mb, None)
     work = {p for p in changed if is_work_path(p)}
     # Same rule as `bash` and `ci`: work that already moved the graph (a claim
-    # released with evidence and committed) is not unclaimed work.
-    if not work or claims(graph, br) or GRAPH_REL in changed:
+    # released with evidence and committed) is not unclaimed work, and neither
+    # is work whose node this branch has paused or released to `branch` and
+    # whose checkpoint master already carries (rule 5, merged back in).
+    if not work or claims(graph, br) or checkpoints(graph, br) or GRAPH_REL in changed:
         return
     sample = ", ".join(sorted(work)[:5]) + (" …" if len(work) > 5 else "")
     print(json.dumps({"decision": "block",
@@ -330,7 +352,8 @@ def mode_ci(argv: list[str]) -> int:
     mb = out if rc == 0 and out else base
     changed = changed_paths(root, mb, head)
     work = {p for p in changed if is_work_path(p)}
-    if work and GRAPH_REL not in changed:
+    base_graph = graph_at(root, mb)
+    if work and GRAPH_REL not in changed and not (claims(base_graph, br) or checkpoints(base_graph, br)):
         findings.append(f"{len(work)} work file(s) changed but {GRAPH_REL} did not: "
                         + ", ".join(sorted(work)[:8]))
     ok, out = run_check(root)

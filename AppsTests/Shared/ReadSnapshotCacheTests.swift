@@ -5,6 +5,29 @@ import Testing
 
 @Suite("Scoped read snapshots")
 struct ReadSnapshotCacheTests {
+    @Test("Skill caches keep totals while removing fresh, stale and future warning snapshots")
+    func forecastIsNeverRestoredFromCache() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = ReadSnapshotCache<SkillsPayload>.skills(rootURL: directory)
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        for generatedAt in [at, at.addingTimeInterval(-301), at.addingTimeInterval(30)] {
+            let payload = liveSkillForecastFixture(at: generatedAt)
+            try cache.save(payload, at: at, scope: "a")
+            let restored = try #require(try cache.load(scope: "a"))
+            #expect(restored.value.skills == payload.skills && restored.value.totalLevel == payload.totalLevel)
+            #expect(restored.value.decayForecast == nil)
+            let persisted = try JSONDecoder().decode(CachedReadSnapshot<SkillsPayload>.self,
+                from: Data(contentsOf: cache.fileURL(scope: "a")))
+            #expect(persisted.value.decayForecast == nil)
+            // A pre-existing cache containing a forecast is also stripped on load.
+            try JSONEncoder().encode(CachedReadSnapshot(schemaVersion: 1, scope: "a", savedAt: at, value: payload))
+                .write(to: cache.fileURL(scope: "a"))
+            #expect(try cache.load(scope: "a")?.value.decayForecast == nil)
+            #expect(try cache.load(scope: "a")?.value.skills == payload.skills)
+        }
+    }
+
     @Test("Read snapshots reconstruct and isolate both payload kinds and read scopes")
     func reconstructionAndIsolation() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

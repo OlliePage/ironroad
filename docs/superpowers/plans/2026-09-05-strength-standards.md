@@ -79,11 +79,11 @@ primary muscle group, `is_custom`), in the style of `ScoringWorkoutProcessor.tag
 
 | Standard id | Title must contain (case-insensitive) | Must not contain | Type | Primary group |
 |---|---|---|---|---|
-| `bench-press` | "bench press" and "barbell" | "incline", "decline", "close grip" | weight_reps | chest |
+| `bench-press` | "bench press" and "barbell" | "incline", "decline", "close grip", "wide grip", "feet up" | weight_reps | chest |
 | `overhead-press` | "overhead press" or "military press", and "barbell" | "seated", "push press" | weight_reps | shoulders |
-| `squat` | "squat" and "barbell" | "front", "box", "pause", "hack", "split", "bulgarian", "goblet", "zercher" | weight_reps | quadriceps |
-| `deadlift` | "deadlift" and "barbell" | "romanian", "stiff", "sumo", "deficit", "trap bar", "hex", "single leg", "rdl" | weight_reps | lower_back or hamstrings |
-| `pull-up` | "pull up" or "pull-up" or "pullup" | "assisted", "weighted", "band", "machine", "negative", "chin" | bodyweight_reps or reps_only | lats or upper_back |
+| `squat` | "squat" and "barbell" | "front", "box", "pause", "hack", "split", "bulgarian", "goblet", "zercher", "sumo" | weight_reps | quadriceps |
+| `deadlift` | "deadlift" and "barbell" | "romanian", "stiff", "sumo", "deficit", "trap bar", "hex", "single leg", "rdl" | weight_reps | glutes, lower_back or hamstrings |
+| `pull-up` | "pull up" or "pull-up" or "pullup" | "assisted", "weighted", "band", "machine", "negative", "chin", "kipping", "scapular", "wide", "ring", "sternum" | bodyweight_reps or reps_only | lats or upper_back |
 
 **Decision:** matching by title rather than a hard-coded list of template ids, because the
 library's ids are not in the repository and the Barbell precedent already matches by title.
@@ -91,6 +91,17 @@ The matcher lives in `StrengthStandardsRegistry` as data (arrays of strings and 
 so a mismatch is fixed by editing a registry entry, never the engine. Every string above is a
 registry constant. The pull-up "must not contain chin" keeps chin-ups out because the spec says
 pull-ups; **Assumption** flagged for Ollie.
+
+**Amended 2026-09-22 (roadmap node `pr-deadlift-standard-matcher`).** The table above now shows
+the amended matchers. As first written, before the owner's exercise library was captured, it was
+wrong in both directions. Hevy files `Deadlift (Barbell)` under `glutes`, which the deadlift did
+not accept, so the 2× deadlift could never be awarded. Several library lookalikes also matched
+that should not, which is why the bench press now turns away "wide grip" and "feet up", the
+squat "sumo", and the pull-up "kipping", "scapular", "wide", "ring" and "sternum". Each standard
+now counts only its plain lift (for the overhead press, either of the library's two names for
+it), and `StrengthStandardsTests` pins every standard to
+`qa/fixtures/exercise-templates.json`. `StrengthStandardsRegistry` is the table of record from
+here on.
 
 ## Design
 
@@ -268,7 +279,10 @@ including the QA server's `Entrypoint.swift`, and pass the same).
   the spec's "never re-evaluate" sentence as a test); stale measured mass → achieved but
   `verified` false, configured mass → verified; progress for an unachieved standard; pull-ups
   with weight 0 and nil qualify, with weight 5 do not; non-finite values skipped; payload
-  round-trips; `requirement` text for each.
+  round-trips; `requirement` text for each. Added 2026-09-22: every standard is pinned to the
+  owner's captured library in `qa/fixtures/exercise-templates.json`, naming exactly the real
+  templates it accepts and the lookalikes it turns away (skipped where that file is absent, as
+  in the Linux CI image).
 - `Tests/IronroadPersistenceTests/SQLiteStrengthStandardsStoreTests.swift`: seed the template
   cache and trace directly in SQL (copy the helpers' shape from
   `SQLiteCollectionLogStoreTests.swift`); a bench at 1.0× body mass is achieved on the right

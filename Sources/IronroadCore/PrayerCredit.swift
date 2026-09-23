@@ -1,0 +1,111 @@
+import Foundation
+
+/// Turns a mindful session, and the day's running total, into the credited
+/// minutes and XP decision 8's curve describes: the first
+/// `CardioXP.Constants.prayerDailyMinuteCap` minutes of a day count in full,
+/// the next `prayerHalfRateMinutes` at half, nothing beyond that.
+///
+/// Pure: no HealthKit, no clock of its own, no I/O. The phone reads sessions
+/// and sleep intervals through `HealthKitMindfulClient` and
+/// `HealthKitSleepClient`, then calls in here to size each session's award.
+public enum PrayerCredit {
+
+    /// One mindful session, as read from Health. `id` is the sample's own
+    /// UUID (lowercased), matching the convention every other HealthKit
+    /// adapter in the app uses for a derived award's identity.
+    public struct Session: Sendable, Equatable, Identifiable {
+        public let id: String
+        public let start: Date
+        public let end: Date
+
+        public init(id: String, start: Date, end: Date) {
+            self.id = id
+            self.start = start
+            self.end = end
+        }
+    }
+
+    /// Minutes of `session` not overlapping any interval in `sleep`. Sleep
+    /// intervals are unioned first so two overlapping sleep samples (Health
+    /// can carry both a phone and a Watch reading for the same stretch)
+    /// never subtract the same minute twice.
+    public static func creditableMinutes(
+        of session: Session,
+        excludingSleep sleep: [DateInterval]
+    ) -> Double {
+        guard session.end > session.start else { return 0 }
+        let totalSeconds = session.end.timeIntervalSince(session.start)
+
+        let clippedToSession: [DateInterval] = sleep.compactMap { interval in
+            let start = max(interval.start, session.start)
+            let end = min(interval.end, session.end)
+            guard end > start else { return nil }
+            return DateInterval(start: start, end: end)
+        }
+        let overlapSeconds = union(clippedToSession)
+            .reduce(0.0) { $0 + $1.end.timeIntervalSince($1.start) }
+
+        return max(0, totalSeconds - overlapSeconds) / 60
+    }
+
+    /// Merges overlapping or touching intervals into disjoint ones, sorted
+    /// by start. `intervals` need not already be sorted or disjoint.
+    private static func union(_ intervals: [DateInterval]) -> [DateInterval] {
+        guard !intervals.isEmpty else { return [] }
+        let sorted = intervals.sorted { $0.start < $1.start }
+        var merged: [DateInterval] = [sorted[0]]
+        for interval in sorted.dropFirst() {
+            let last = merged[merged.count - 1]
+            if interval.start <= last.end {
+                merged[merged.count - 1] = DateInterval(
+                    start: last.start, end: max(last.end, interval.end)
+                )
+            } else {
+                merged.append(interval)
+            }
+        }
+        return merged
+    }
+
+    /// `"yyyy-MM-dd"` of `date` in `calendar`. The phone passes
+    /// `Calendar.current`, so this is the phone's local calendar day; a
+    /// fixed `Calendar` with an explicit `TimeZone` pins a boundary in
+    /// tests. No `DateFormatter` and no `String(format:)` — the latter has
+    /// unreliable formatting behaviour on Linux for some `Foundation`
+    /// builds (see `IronroadQA/QACredentials.swift`) — so the components are
+    /// read straight from the calendar and zero-padded by hand, and this
+    /// runs identically on Darwin and Linux.
+    public static func dayKey(for date: Date, calendar: Calendar) -> String {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        let year = zeroPadded(components.year ?? 0, width: 4)
+        let month = zeroPadded(components.month ?? 0, width: 2)
+        let day = zeroPadded(components.day ?? 0, width: 2)
+        return "\(year)-\(month)-\(day)"
+    }
+
+    private static func zeroPadded(_ value: Int, width: Int) -> String {
+        let text = String(value)
+        guard text.count < width else { return text }
+        return String(repeating: "0", count: width - text.count) + text
+    }
+
+    /// The award for one session: the increase in decision 8's curve between
+    /// the day's credited minutes before this session and after it. Never
+    /// negative — the curve is non-decreasing in its input — and zero once
+    /// the day is already at or past its ceiling (75 credited minutes under
+    /// v5's constants).
+    public static func awardXP(
+        sessionMinutes: Double,
+        dayMinutesBefore: Double,
+        constants: CardioXP.Constants
+    ) throws -> Double {
+        guard sessionMinutes.isFinite, sessionMinutes >= 0 else {
+            throw CardioXP.Error.invalidDuration
+        }
+        let before = try CardioXP.prayerXP(mindfulMinutes: dayMinutesBefore, constants: constants)
+        let after = try CardioXP.prayerXP(
+            mindfulMinutes: dayMinutesBefore + sessionMinutes, constants: constants
+        )
+        return max(0, after - before)
+    }
+}

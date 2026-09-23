@@ -11,6 +11,10 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
     }
 
     public func unseen(limit: Int, for user: UserID) async throws -> WorkoutOutcomePage {
+        try await unseen(limit: limit, includeDecayDigests: true, for: user)
+    }
+
+    public func unseen(limit: Int, includeDecayDigests: Bool, for user: UserID) async throws -> WorkoutOutcomePage {
         guard (1...50).contains(limit) else {
             throw WorkoutOutcomeStoreError.validation
         }
@@ -24,11 +28,14 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
                 UNION ALL
                 SELECT 'correction' AS kind, event_id, finalized_at
                 FROM correction_event WHERE user_id = ? AND seen_at IS NULL
+                UNION ALL
+                SELECT 'decay_digest' AS kind, event_id, finalized_at
+                FROM decay_digest_event WHERE user_id = ? AND seen_at IS NULL AND ? = 1
                 """
             let unseenCount = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM (\(selection))",
-                                               arguments: [user.rawValue, user.rawValue]) ?? 0
+                                               arguments: [user.rawValue, user.rawValue, user.rawValue, includeDecayDigests]) ?? 0
             let rows = try Row.fetchAll(db, sql: selection + " ORDER BY finalized_at ASC, event_id ASC LIMIT ?",
-                                       arguments: [user.rawValue, user.rawValue, limit + 1])
+                                       arguments: [user.rawValue, user.rawValue, user.rawValue, includeDecayDigests, limit + 1])
             let items = try rows.prefix(limit).map { row -> ProgressionInboxItem in
                 let eventID: String = row["event_id"]
                 switch row["kind"] as String {
@@ -38,6 +45,11 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
                         throw WorkoutOutcomeStoreError.corruption
                     }
                     return .correction(value)
+                case "decay_digest":
+                    guard let value = try readStoredDecayDigest(eventID: eventID, for: user, from: db) else {
+                        throw WorkoutOutcomeStoreError.corruption
+                    }
+                    return .decayDigest(value)
                 default: throw WorkoutOutcomeStoreError.corruption
                 }
             }
@@ -98,6 +110,25 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
             try db.execute(sql: "UPDATE correction_event SET seen_at = ? WHERE user_id = ? AND event_id = ? AND seen_at IS NULL",
                            arguments: [at.timeIntervalSince1970, user.rawValue, eventID])
             return try readStoredCorrection(eventID: eventID, for: user, from: db)
+        }
+    }
+
+    public func decayDigest(eventID: String, for user: UserID) async throws -> DecayDigestOutcomePayload? {
+        guard WorkoutOutcomeIdentifiers.isValidEventID(eventID) else { throw WorkoutOutcomeStoreError.validation }
+        return try await database.writer.read { db in try readStoredDecayDigest(eventID: eventID, for: user, from: db) }
+    }
+
+    public func markDecayDigestSeen(eventID: String, at: Date, for user: UserID) async throws -> DecayDigestOutcomePayload? {
+        guard WorkoutOutcomeIdentifiers.isValidEventID(eventID), at.timeIntervalSince1970.isFinite,
+              at.timeIntervalSince1970 >= -62_135_596_800, at.timeIntervalSince1970 < 253_402_300_800 else {
+            throw WorkoutOutcomeStoreError.validation
+        }
+        return try await database.writer.write { db in
+            guard let current = try readStoredDecayDigest(eventID: eventID, for: user, from: db) else { return nil }
+            guard at >= current.finalizedAt else { throw WorkoutOutcomeStoreError.validation }
+            try db.execute(sql: "UPDATE decay_digest_event SET seen_at = ? WHERE user_id = ? AND event_id = ? AND seen_at IS NULL",
+                           arguments: [at.timeIntervalSince1970, user.rawValue, eventID])
+            return try readStoredDecayDigest(eventID: eventID, for: user, from: db)
         }
     }
 

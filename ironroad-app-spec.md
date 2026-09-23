@@ -48,7 +48,7 @@ has been silently overwritten.
 | Source | Gives you | Used for |
 |---|---|---|
 | Hevy public API | Sets, reps, weight, set type, exercise template with primary/secondary muscle groups | All lifting XP |
-| Apple HealthKit | Workouts, heart rate samples, mindful minutes, VO2 max; recorded workouts only: heart-rate minutes inside a workout count, ambient heart rate never (decision 16) | Cardio, flexibility, meditation, fitness level |
+| Apple HealthKit | Workouts, heart rate samples, mindful minutes, VO2 max; recorded workouts only: heart-rate minutes inside a workout count, ambient heart rate never (decision 16) | Cardio, flexibility, meditation, power level |
 
 Hevy API notes: key from `hevy.com/settings?developer`, requires Pro. Endpoints under `/v1/workouts` (list + detail) and `/v1/exercise_templates`. Webhooks are required, not optional — they're what makes a level-up push arrive while you're still in the gym. See Architecture.
 
@@ -63,7 +63,7 @@ make the server silently disagree with the source attribution.
 
 Attribution comes from the Hevy exercise template's muscle group fields. Primary muscle gets 100% of the set's XP; secondary gets 33%. A set can therefore feed two skills.
 
-**Cardio (2):** endurance (steady state) and conditioning (high intensity). Both fed from HealthKit heart rate samples rather than distance, so rowing, running, and bike all count on the same terms. Split by session: if median HR sits below zone 3, it's endurance; above, conditioning. Walks and hikes are endurance by definition regardless of what their heart rate does. A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
+**Cardio (2):** endurance (steady state) and conditioning (high intensity). Both fed from HealthKit heart rate samples rather than distance, so rowing, running, and bike all count on the same terms. Split by session: the duration-weighted median below the version's conditioning band credits endurance; at or above it credits conditioning (band 3 on percentage of maximum under v1–v3; band 2 on reserve under v4). Walks and hikes are endurance by definition regardless of what their heart rate does. A cardio session also feeds muscle groups: running feeds endurance at 100 per cent and conditioning, calves, quads and hamstrings at 33; cycling quads and glutes; swimming back, shoulders and core; rowing back, hamstrings and core; walking and hiking endurance and calves, quads and glutes (decision 17; the walking row is an assumption).
 
 **Flexibility (1):** yoga, mobility, stretching and cool-down workouts from Health. Scored on minutes.
 
@@ -155,7 +155,7 @@ Session XP for a muscle group is the sum of its attributed set XP.
 
 ## Cardio XP (MyZone bands)
 
-Points per minute by heart rate as a percentage of max:
+Points per minute by heart rate on the scoring version's scale. Under versions 1 to 3 the scale is percentage of maximum heart rate and the table is MyZone's:
 
 | Band | % of max HR | Points/min |
 |---|---|---|
@@ -165,9 +165,21 @@ Points per minute by heart rate as a percentage of max:
 | 4 | 80–89 | 4 |
 | 5 | 90+ | 4 |
 
-Max HR: take the highest observed value in HealthKit over the trailing 12 months, not `220 − age`. Fall back to the age formula only if there's no data.
+Under version 4 (decision 38) the scale is heart-rate reserve, `(HR − resting) ÷ (max − resting)`, the scale Fitness measures its zones on; bands two to five are Fitness's zones two to five, band one's floor is where MyZone's grey band starts for a typical resting and maximum rate, and the points are MyZone's read off at the heart rates each reserve band covers, rising through the top two bands:
 
-Multiply the raw MEP total by 50 (decision 28). Cardio takes no level multiplier; a test asserts the cardio and lifting arcs stay within a stated tolerance, because two unrelated mechanisms tracing the same curve is a coincidence that needs a guard.
+| Band | % of reserve | Points/min | MyZone at the same heart rate |
+|---|---|---|---|
+| 1 | 30–59 | 2 | grey to green, 1–3 |
+| 2 | 60–69 | 3 | green, 3 |
+| 3 | 70–79 | 4 | yellow, 4 |
+| 4 | 80–89 | 5 | yellow to red, 4 |
+| 5 | 90+ | 6 | red, 4 |
+
+Fractional minutes pay their fraction (MyZone credits whole minutes only). Decisions 38 and 39 settle this version's table, rate and level multiplier; future tuning requires another version.
+
+Max HR: the highest rate *held* for thirty seconds inside a workout recorded in HealthKit over the trailing 12 months (pr-cardio-maximum-heart-rate), not a single spike and not `220 − age`. Fall back to the age formula only if there's no data; a hand-set figure in Settings comes first. Resting HR, for the reserve scale: the median of Health's daily figures over the trailing fortnight; a hand-set figure first; an assumed 60 when Health has none, written beside the award so the assumption is visible.
+
+Under versions 2 and 3, multiply the raw point total by 50 with no level multiplier (decision 28). Under version 4, multiply by 35 and apply the level multiplier `P` at the cardio skill's own level, as every other skill does (decision 39): the phone submits the base figure and the server applies `P`. Decision 28's arc-parity test is retired; decision 39 pins session parity instead, ten hard minutes worth about 1.2 of a working set at equal levels, and records what the arcs become. The endurance/conditioning split is the band the duration-weighted median falls in: band 3 on percentage of maximum (70 per cent), band 2 on reserve (60 per cent, the nearest boundary to the same heart rate).
 
 ### The AFK path — low-intensity volume
 
@@ -216,13 +228,25 @@ Calibration target: a five-day lifter maxes in five years; someone training hard
 
 **Total level** — sum of all fifteen skill levels. Max 1,485.
 
-**Fitness level** — the combat-level analogue. Weighted so that balance matters and your worst skill drags:
+**Power level** — 70% of the primary skills' average plus 30% of the ancillary
+skills' average, rounded once to the nearest integer. Range 1–99. Ollie's approved
+September 19 split supersedes the old Fitness formula and the initial equal-mean draft.
+
+- Primary: Chest, Back, Quads, Hamstrings, Glutes, Endurance, Conditioning.
+- Ancillary: Shoulders, Biceps, Triceps, Forearms, Calves, Core, Flexibility, Prayer.
 
 ```
-base    = (mean(lifting levels) + min(lifting levels)) / 2
-cardio  = (endurance + conditioning) / 2
-fitness = 0.5 × base + 0.4 × cardio + 0.1 × (flexibility + prayer)/2
+power = round(0.70 × mean(primary levels) + 0.30 × mean(ancillary levels))
+      = round((8 × sum(primary levels) + 3 × sum(ancillary levels)) / 80)
 ```
+
+The supplied total-280 profile gives Power 21 (primary sum 173, ancillary sum 107).
+Total level alone no longer determines Power. Missing skills count as 1; inputs
+are clamped to 1–99 before arithmetic. This changes the headline and its future
+congratulations, not XP, Kinetics, decay, or combat balance. Combat v1 retains its
+existing weighted input under `HeadlineNumbers.legacyCombatLevel`. Existing
+`fitness` storage and notification identifiers remain stable. See
+[the amendment](docs/product/2026-09-19-power-and-workout-rewards.md).
 
 **Aerobic efficiency** — the honest fitness measure, independent of XP. Pace or power per heartbeat:
 
@@ -293,7 +317,7 @@ The floor matters. Without one, six months off takes you to zero, which is both 
 
 **Pause.** A manual toggle for injury, illness or a planned deload that suspends decay. Cap it at four weeks a year so it stays honest.
 
-Fitness level and aerobic efficiency need no decay logic — they're measured rather than accumulated, so they fall on their own.
+Power level needs no separate decay logic: it is recalculated from the displayed skill levels. Aerobic efficiency follows its measured inputs.
 
 ### Notifications
 
@@ -335,9 +359,9 @@ Lock each standard to your body mass on the day of the qualifying lift. Never re
 
 ### Weigh-ins
 
-Body mass is an input to lifting XP through the strength term, to hit points, to fitness level and to the strength standards, as a seven-day rolling average (decisions 6, 19, 35). The reward-the-act framing and the cutting objection are withdrawn: a 2.7 per cent effect is not a driver of behaviour.
+Body mass is an input to lifting XP through the strength term, to hit points and to the strength standards, as a seven-day rolling average (decisions 6, 19, 35). The reward-the-act framing and the cutting objection are withdrawn: a 2.7 per cent effect is not a driver of behaviour.
 
-**Stale data greys out derived stats.** Body mass older than 14 days marks fitness level and strength standards as unverified — still shown, not awarded, until you re-weigh. No XP either way.
+**Stale data greys out derived stats.** Body mass older than 14 days marks strength standards as unverified — still shown, not awarded, until you re-weigh. No XP either way.
 
 **Consistency is a collection log entry.** "Weighed in weekly for 12 consecutive weeks", cosmetic reward, indifferent to which direction the number moved.
 
@@ -502,23 +526,24 @@ confetti framing below were all computed at the pre-decision-27 base and
 have not been recalibrated against decision 27 (open item, end of this
 subsection).
 
-A lamp pays the greater of two amounts, in the skill it is spent on:
+**Decided (Ollie, 2026-09-23): the session term is withdrawn.** "Okay not
+based on a session, but the current level. That's how OSRS works." A lamp
+pays only its grade's share of the next level of the skill it is spent on,
+priced at that skill's current level when the lamp is rubbed:
 
 ```text
-lampXP = max( grade × nextLevelCost , gradeMultiplier × sessionXP )
+lampXP = ceil( grade × nextLevelCost(current level) )
 ```
 
-This is the same device the cardio section already uses to reconcile the MEP and
-MET-minute paths, and for the same reason: neither measure is right across the
-whole range.
+The earlier formula, `max(grade × nextLevelCost, gradeMultiplier ×
+sessionXP)`, and its crossover at about level 74 no longer apply. At low
+levels a level is cheap, so a lamp pays little there: a Lesser lamp at
+level 10 pays 5 XP and a Radiant at level 50 pays 2,653. Each lamp is
+rounded up to whole XP, so four Radiant lamps are always at least a whole
+level, and a batch is rubbed one lamp at a time (decision 3), each priced
+at the level it lands on. Built as `LampSpend` (`it-lamps`).
 
-The percentage path only overtakes the session path at about **level 74**. Below
-that, levels are cheap and a percentage of one is negligible, so a low-level
-lamp keeps paying what it always did. Above it, the percentage takes over and the
-lamp stays meaningful for life — that mechanism holds at any base, even
-though the specific numbers below have not been checked against this one.
-
-Every figure below — the crossover level above, the sessions-saved counts in
+Every figure below — the sessions-saved counts in
 the table, and the two sentences after it — was computed at the
 pre-decision-27 base and awaits recalibration against decision 27 (open
 item, end of this subsection). Of the figures in this subsection, the grade
@@ -557,7 +582,8 @@ three weeks" count) — against decision 27, and reconcile decision 27's own
 lamp check, which quotes "the session term's 4,315" at level 94, with this
 section's worked example, which gives roughly 5 to 9 per cent of a level
 for the same case depending on whether `S` is applied. The three do not
-currently agree.
+currently agree. (The session term and its crossover were withdrawn on
+2026-09-23, above; the percentages remain open.)
 
 ### The Whetstone is the late-game carrot
 
@@ -725,11 +751,9 @@ Pets have no mechanical effect at all: they sit on the skill tile and on the wat
 
 > **Superseded by *Lamp grades* in Rewards, which is binding.** Session-sized
 > lamps decay into confetti at high level — at 94 a lamp is 2% of a level. A
-> lamp now pays `max(grade × nextLevelCost, gradeMultiplier × sessionXP)`, so
-> the session-scaled values below still describe the low-level case, said to
-> hold below about level 79. Both figures were computed at the
-> pre-decision-27 base and are not yet recalibrated (see *Lamp grades*' open
-> item). Above level 79 the grade percentage takes over.
+> lamp now pays its grade's share of the next level at the skill's current
+> level; the session term was withdrawn on 2026-09-23 (see *Lamp grades*), so
+> the session-scaled values below describe no current lamp.
 
 Several distinct lamp types, each with a different pull:
 
@@ -772,7 +796,7 @@ Skill detail shows both. Decay applies to the total — atrophy doesn't care whe
 
 ## Screens
 
-**Skill grid (main).** Total level and fitness level at the top. Below, a fixed 15-tile grid — order never changes, so muscle memory works the way the RuneScape skill panel does. Each tile: icon, level, thin progress ring to next level.
+**Skill grid (main).** Total level and power level at the top. Below, a fixed 15-tile grid — order never changes, so muscle memory works the way the RuneScape skill panel does. Each tile: icon, level, thin progress ring to next level. Keep the original ungrouped layout and tile order; Primary/Ancillary roles are not shown on the Skills tab.
 
 Vertical scroll if the grid doesn't fit, never horizontal. Fixed order is the point, and horizontal paging would hide skills behind a gesture.
 
@@ -780,7 +804,7 @@ No imbalance tint. OSRS doesn't colour-code your weak skills and neither does th
 
 Icons should be approximate, characterful and fun rather than anatomically correct. Fifteen skills as tiny glyphs won't read literally at any size, so don't try.
 
-**Headline placement (decisions 14 and 19).** Total level leads the Home card and the widget, and only ever rises. Fitness level appears on the character and fight screens as a headline that no mechanic reads. Aerobic efficiency lives inside the endurance skill detail and nowhere else.
+**Headline placement (decisions 14 and 19).** Total level leads the Home card and the widget, and only ever rises. Power level appears on the character and fight screens as a headline that no mechanic reads. Aerobic efficiency lives inside the endurance skill detail and nowhere else.
 
 **Skill detail.** Tap a tile: XP over time, current level and XP to next, earned vs granted XP split, and which exercises have fed it, ranked by contribution.
 
@@ -813,7 +837,8 @@ Tabbed alongside the bag: pets, collection log, quests.
 **September 13 first release:** Ollie requested independently selectable **Fitness**,
 **Energy** and **Kinetics** complications. Their current facts, supported slots,
 refresh and setup contract is in [the complication amendment](docs/product/2026-09-13-watch-complications.md).
-The selected-skill/total-level/lowest-skill picker above remains a later extension.
+The selected-skill/total-level/lowest-skill picker above followed on September 23 as
+the configurable **Skills** complication, described in the same amendment.
 
 ## Build order
 
@@ -826,7 +851,7 @@ The selected-skill/total-level/lowest-skill picker above remains a later extensi
 
 ## Architecture
 
-**XP is a projection of the raw workout stream (decision 4).** The immutable per-set trace is the only authoritative state. XP, levels, peaks, the decay log, the muscle-memory ledger, fitness level and the Move Point balance are deterministic projections replayed from it. Correct a workout in Hevy and the projection replays; levels may roll back, with a correction notification. What never replays is the world: visited nodes, resolved fights, gathers, purchases, sales, opened drops, pets won, region progress. Unopened drops re-roll at the corrected size. The promise that survives: nothing is ever taken from training that actually happened.
+**XP is a projection of the raw workout stream (decision 4).** The immutable per-set trace is the only authoritative state. XP, levels, peaks, the decay log, the muscle-memory ledger, power level and the Move Point balance are deterministic projections replayed from it. Correct a workout in Hevy and the projection replays; levels may roll back, with a correction notification. What never replays is the world: visited nodes, resolved fights, gathers, purchases, sales, opened drops, pets won, region progress. Unopened drops re-roll at the corrected size. The promise that survives: nothing is ever taken from training that actually happened.
 
 **Every workout is stamped with its scoring version (decision 5).** Replay uses the stamped version, so tuning a constant touches only later sessions; re-scoring history is a named, announced one-off.
 
@@ -868,7 +893,7 @@ raw Health data on-device, and submit an idempotent derived award to the server.
 >
 > **Aesthetic:** dark mode primary. Not a fantasy pastiche and not a generic fitness app — think the density and legibility of a good stat screen crossed with modern iOS. Deep near-black background, one saturated accent for progress, restrained use of colour. Typography should feel numeric and confident: large tabular figures for levels, tight tracking. Avoid gradients-on-everything and avoid glassmorphism.
 >
-> **Screen 1 — Skill Grid.** Header showing Total Level (large) and Fitness Level (secondary). Below it, a fixed grid of 15 skill tiles: chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, core, endurance, conditioning, flexibility, prayer. Each tile shows an icon, the level as a large numeral, and a thin circular or linear progress indicator toward the next level. Tile order is fixed and never re-sorts; if the grid overflows it scrolls vertically, never horizontally. Icons should be approximate, characterful and fun rather than anatomically correct — design all fifteen. No colour-coding of weak skills; skills currently decaying show a downward marker and a backwards-running progress ring. Show a realistic state: most skills between 40 and 70, one actively decaying.
+> **Screen 1 — Skill Grid.** Header showing Total Level (large) and Power Level (secondary). Below it, a fixed grid of 15 skill tiles: chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, core, endurance, conditioning, flexibility, prayer. Each tile shows an icon, the level as a large numeral, and a thin circular or linear progress indicator toward the next level. Tile order is fixed and never re-sorts; if the grid overflows it scrolls vertically, never horizontally. Icons should be approximate, characterful and fun rather than anatomically correct — design all fifteen. No colour-coding of weak skills; skills currently decaying show a downward marker and a backwards-running progress ring. Show a realistic state: most skills between 40 and 70, one actively decaying. Keep the original ungrouped layout and tile order; Primary/Ancillary roles are not shown on the Skills tab.
 >
 > **Screen 2 — Skill Detail (quads).** XP-over-time chart, current level with XP remaining to next level, an earned-vs-granted XP split shown as a subtle two-tone bar, and a ranked list of exercises contributing XP with their share. Also design a lamp allocation sheet: the player holds a focused lamp worth one session's XP and picks which of the fifteen skills to spend it on, with each option previewing the resulting level gain.
 >
