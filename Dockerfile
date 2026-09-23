@@ -45,6 +45,16 @@ COPY qa/calibration ./qa/calibration
 COPY qa/fixtures ./qa/fixtures
 COPY qa/push ./qa/push
 
+# `ironroad-calibrate` stamps each report with `git rev-parse HEAD` and
+# refuses to run outside a repository, and .dockerignore keeps `.git` out, so
+# the stage commits a snapshot of the files it holds for the calibration CLI
+# test to run against. That revision identifies these inputs, not a master
+# commit; nothing but the test runs the tool in this image.
+RUN git init --quiet --initial-branch=test-image \
+    && git add Package.swift Package.resolved Sources Apps Tests assets qa \
+    && git -c user.name="Ironroad test image" -c user.email=test-image@ironroad.invalid \
+        commit --quiet --message "Linux test image inputs"
+
 # The slim official image still supplies the Swift runtime while keeping the
 # deployed machine small. Its digest is reviewed and refreshed with the build
 # image above rather than floating independently.

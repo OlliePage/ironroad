@@ -235,8 +235,9 @@ jobs:
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       # The `test` stage is `build` plus the committed data that calibration,
-      # world-generator and notification tests read (see the Dockerfile).
-      # Testing in `build` itself failed 44 of them for want of a file.
+      # world-generator and notification tests read, and a Git snapshot of it
+      # for the calibration CLI (see the Dockerfile). Testing in `build` itself
+      # failed 44 of those tests for want of a file.
       - name: Build Linux test image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
