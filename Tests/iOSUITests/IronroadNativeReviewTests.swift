@@ -78,7 +78,11 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.wiki.article.kinetics").waitForExistence(timeout: 5))
         capture("09-wiki-kinetics")
 
-        open("quests", screen: "phone.quests.screen")
+        // The Quests tab shows the visitor's notice board (2026-09-14 amendment,
+        // docs/product/2026-09-14-clue-scrolls-in-the-bag.md; implemented in
+        // 1f3c24a1). With no active visitor its identifier is "event.quiet",
+        // not the old "phone.quests.screen".
+        open("quests", screen: "event.quiet")
         capture("10-quests-retained")
         open("inventory", screen: "phone.inventory.screen")
         let coinSlots = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Kinetics'"))
