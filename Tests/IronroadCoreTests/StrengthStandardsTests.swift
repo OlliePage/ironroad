@@ -221,9 +221,9 @@ struct StrengthStandardsTests {
         .appendingPathComponent("fixtures", isDirectory: true)
         .appendingPathComponent("exercise-templates.json", isDirectory: false)
 
-    // The Linux CI image copies only Sources and Tests (Dockerfile), so the
-    // library test runs where the fixture exists and is skipped there, as
-    // `CommittedFixturesTests` is, rather than failing for want of a file.
+    // Skipped rather than failed where the fixture is absent, as
+    // `CommittedFixturesTests` is. The Linux CI job has it: the Dockerfile's
+    // `test` stage copies `qa/fixtures` in beside `Sources` and `Tests`.
     static var fixtureExists: Bool {
         FileManager.default.fileExists(atPath: fixtureURL.path)
     }
@@ -240,7 +240,7 @@ struct StrengthStandardsTests {
     @Test(
         "Each standard accepts exactly its own lift from the owner's captured Hevy library",
         .enabled(if: StrengthStandardsTests.fixtureExists,
-                 "qa/fixtures/exercise-templates.json is not present in this checkout (the Linux CI image copies Sources and Tests only)"),
+                 "qa/fixtures/exercise-templates.json is not present in this checkout; the Linux job copies it into the Dockerfile's test stage"),
         arguments: [
             (
                 "bench-press",

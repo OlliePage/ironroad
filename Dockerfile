@@ -28,6 +28,23 @@ COPY Tests ./Tests
 
 RUN swift build -c release --product ironroad-server
 
+# The Linux CI job runs `swift test` in this stage, not in `build`. Tests of
+# committed data (scoring calibration, the world generator's goldens,
+# notification payloads) find it by walking up from their own source file, so
+# it must sit at the same relative paths as in the repository. It is copied
+# after the release build so a fixture edit never invalidates that cached
+# layer, and in a stage of its own so the production image, which takes only
+# the server binary from `build`, never carries it. Named folders, not all of
+# `qa/` and `assets/`: `qa/data` and `qa/certs` hold the local QA rig's
+# database and private key, and no Swift test reads the character art. A test
+# that reads another folder needs a line here.
+FROM build AS test
+COPY Apps/Fixtures/Notifications ./Apps/Fixtures/Notifications
+COPY assets/world ./assets/world
+COPY qa/calibration ./qa/calibration
+COPY qa/fixtures ./qa/fixtures
+COPY qa/push ./qa/push
+
 # The slim official image still supplies the Swift runtime while keeping the
 # deployed machine small. Its digest is reviewed and refreshed with the build
 # image above rather than floating independently.

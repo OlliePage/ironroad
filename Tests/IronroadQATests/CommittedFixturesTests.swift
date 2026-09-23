@@ -4,12 +4,11 @@ import HevyKit
 
 @testable import IronroadQA
 
-// The Linux CI image's Docker build copies only `Sources`, `Tests` and
-// `Apps/Shared/Orchestration` (Dockerfile:18-24), so `qa/fixtures` never
-// reaches that checkout. A test that failed for want of a directory would
-// prove nothing about fixture fidelity, so this suite is gated on the
-// directory's existence and runs for real only where it can: on the owner's
-// macOS checkout and the Apple CI job.
+// The Linux CI job runs this suite in the Dockerfile's `test` stage, which
+// copies `qa/fixtures` in beside `Sources` and `Tests`. A checkout without
+// it, such as the `build` stage beneath, would fail for want of a directory
+// and prove nothing about fixture fidelity, so the suite is gated on the
+// directory's existence and skips there instead.
 @Suite("Committed fixtures")
 struct CommittedFixturesTests {
     static let fixturesDirectory = URL(fileURLWithPath: #filePath)
@@ -26,7 +25,7 @@ struct CommittedFixturesTests {
     @Test(
         "Every committed fixture decodes as its expected type",
         .enabled(if: CommittedFixturesTests.fixturesDirectoryExists,
-                 "qa/fixtures is not present in this checkout (the Linux CI image copies Sources and Tests only)")
+                 "qa/fixtures is not present in this checkout; the Linux job copies it into the Dockerfile's test stage")
     )
     func everyFixtureDecodes() throws {
         let readmeURL = Self.fixturesDirectory.appendingPathComponent("README.md")
