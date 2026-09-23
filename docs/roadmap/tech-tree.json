@@ -2542,7 +2542,7 @@
       "id": "fi-damage-skills",
       "area": "fights",
       "title": "Damage from the weapon's lifting skills",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Each weapon names the lifting skills it reads (a maul back and shoulders, a bow back and forearms, a blade forearms and triceps, a shield core); max hit is the mean of the worn weapon's skills. The naked hand: Punch reads chest and triceps, Kick quads and glutes (Assumption A6). Decision 18.",
       "depends": [
@@ -2552,7 +2552,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#18-damage-comes-from-the-weapons-named-lifting-skills"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-23",
+      "session": "claude/fi-damage-skills — Per-weapon damage skills: max hit from the wielded weapon's lifting skills under a new frozen CombatRules v3"
     },
     {
       "id": "fi-hit-points",
