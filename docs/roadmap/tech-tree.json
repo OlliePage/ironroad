@@ -6756,6 +6756,22 @@
       "updated": "2026-09-23",
       "releaseExemption": "Draft item design for owner review only; calibration, content schema and runtime integration have their own deliverables.",
       "branch": "Codex/armoury-imagegen"
+    },
+    {
+      "id": "ch-asset-inventory-plan",
+      "area": "character",
+      "title": "Whole-game asset inventory and production plan",
+      "status": "active",
+      "size": "M",
+      "summary": "Evidence-based visual inventory across native assets, procedural renderers, approved source art and concepts, with missing-asset batches and acceptance gates. Planning only; asset generation and integration follow review.",
+      "depends": [
+        "ch-art-contract",
+        "ch-visual-standard"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23",
+      "releaseExemption": "Inventory and proposed production sequence only; creation, integration, device qualification and approval remain separate deliverables.",
+      "session": "codex/asset-inventory-plan — Inventory actual game assets and approved work, brainstorm coverage gaps, and propose a staged asset production plan"
     }
   ],
   "branches": [
