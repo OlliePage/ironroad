@@ -2,22 +2,26 @@
 """Snapshot-backed migration rehearsal for a production release.
 
 Runs sections 2 and 3 of docs/operations/production-runbook.md from the
-operator's Mac, which needs `fly` signed in to the ironroad app plus `swift`
-and `sqlite3`. Every command is printed before it runs. Each production
-mutation (a snapshot, a restored volume, an isolated Machine, stopping that
-Machine) asks for a typed "yes" first. Nothing is ever deleted: the rehearsal
-volume and Machine are kept until the drill is signed off, as the runbook
-requires, and cleanup is a separate reviewed action.
+operator's Mac, which needs `fly` signed in to the ironroad app plus `swift`,
+`sqlite3` and, for the boot check, Docker. Every command is printed before it
+runs, and long output streams as it arrives. Each production mutation (a
+snapshot, a restored volume, an isolated Machine, starting or stopping that
+Machine, pushing the release image) asks for a typed "yes" first. Nothing is
+ever deleted: the rehearsal volume and Machine are kept until the drill is
+signed off, as the runbook requires, and cleanup is a separate reviewed action.
 
 Private database copies stay under this checkout's shared Git directory in
 ironroad-rehearsals/<label>/, mode 0700 directories and 0600 files, never in
-the working tree.
+the working tree. Every download, rehearsal attempt and boot check gets its
+own numbered folder, copy and log; an earlier attempt's copy is never reused.
 
-    python3 scripts/snapshot_rehearsal.py all        # every step, in order
-    python3 scripts/snapshot_rehearsal.py status     # what has been done
-    python3 scripts/snapshot_rehearsal.py <step>     # inventory | snapshot |
-                                                     # restore | fetch | stop |
-                                                     # rehearse | report
+    python3 scripts/snapshot_rehearsal.py all            # every rehearsal step, in order
+    python3 scripts/snapshot_rehearsal.py status         # what has been done
+    python3 scripts/snapshot_rehearsal.py <step>         # inventory | snapshot | restore |
+                                                         # fetch | stop | rehearse |
+                                                         # bootcheck | report
+    python3 scripts/snapshot_rehearsal.py predeploy      # before AND after `fly deploy`
+    python3 scripts/snapshot_rehearsal.py freshsnapshot  # a new snapshot just before deploy
 """
 
 import argparse
@@ -26,9 +30,12 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import shlex
 import subprocess
 import sys
+import threading
+import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,56 +43,238 @@ APP = "ironroad"
 REGION = "lhr"
 CANONICAL_VOLUME_NAME = "ironroad_data"
 DATABASE = "ironroad.sqlite"
+DATABASE_FILES = (DATABASE, DATABASE + "-wal", DATABASE + "-shm")
 FLY = os.environ.get("IRONROAD_FLY", "fly")
-STEPS = ("inventory", "snapshot", "restore", "fetch", "stop", "rehearse", "report")
+DOCKER = os.environ.get("IRONROAD_DOCKER", "docker")
+STEPS = (
+    "inventory",
+    "snapshot",
+    "restore",
+    "fetch",
+    "stop",
+    "rehearse",
+    "bootcheck",
+    "report",
+)
+EXTRA_STEPS = ("predeploy", "freshsnapshot", "status")
+LABEL_PATTERN = r"[a-z0-9-]{1,10}"
+POLL_SECONDS = float(os.environ.get("IRONROAD_POLL_SECONDS", "5"))
+SNAPSHOT_WAIT_SECONDS = 900
+# The Mac's clock and Fly's can disagree by a few seconds. A snapshot missing
+# from the pre-request listing and stamped no earlier than this before the
+# request is accepted as the one this run asked for.
+CLOCK_ALLOWANCE = datetime.timedelta(seconds=60)
+# No document in this repository pins down Fly's snapshot status words, so
+# they are grouped by meaning. A status in none of these groups is shown to
+# the operator rather than guessed at.
+SNAPSHOT_DONE = {
+    "created",
+    "complete",
+    "completed",
+    "succeeded",
+    "success",
+    "ready",
+    "available",
+}
+SNAPSHOT_WAITING = {
+    "pending",
+    "running",
+    "scheduled",
+    "creating",
+    "in_progress",
+    "queued",
+    "started",
+}
+SNAPSHOT_FAILED = {"failed", "error", "errored", "cancelled", "canceled"}
+GONE = {"destroyed", "destroying", "pending_destroy", "deleted"}
+# Untracked files under these paths change what is built and rehearsed.
+BUILD_INPUTS = (
+    "Sources",
+    "Tests",
+    "Apps/Shared",
+    "Package.swift",
+    "Package.resolved",
+    "scripts",
+    "tools/qa",
+    "Dockerfile",
+    "fly.toml",
+)
+LISTENING = "Server started and listening"
+CLEAN_SHUTDOWN = "Shut down cleanly"
 
 
 class RehearsalError(Exception):
     pass
 
 
-def run(arguments, *, capture=True, check=True, timeout=600):
-    print("$ " + shlex.join(str(argument) for argument in arguments), flush=True)
-    result = subprocess.run(
-        [str(argument) for argument in arguments],
+class Result:
+    def __init__(self, returncode, stdout, stderr):
+        self.returncode = returncode
+        self.stdout = stdout
+        self.stderr = stderr
+
+
+class CommandFailed(RehearsalError):
+    def __init__(self, arguments, result):
+        super().__init__(f"`{shlex.join(arguments[:3])} …` exited {result.returncode}.")
+        self.result = result
+
+
+class CommandTimedOut(RehearsalError):
+    def __init__(self, arguments, seconds, result):
+        super().__init__(
+            f"`{shlex.join(arguments[:3])} …` did not finish within {seconds} seconds."
+        )
+        self.result = result
+
+
+def run(arguments, *, echo=True, check=True, timeout=600, cwd=None, log=None):
+    """Print the command, then stream its output while it runs.
+
+    stdout is shown unless `echo` is false (JSON listings are summarised
+    instead, and the /data listing is filtered); stderr is always shown. stdin
+    is closed, so a tool that wants to prompt fails at once instead of waiting
+    on a question nobody can see.
+    """
+    arguments = [str(argument) for argument in arguments]
+    print("$ " + shlex.join(arguments), flush=True)
+    lock = threading.Lock()
+    if log is not None:
+        log.write("$ " + shlex.join(arguments) + "\n")
+        log.flush()
+    process = subprocess.Popen(
+        arguments,
         text=True,
-        stdout=subprocess.PIPE if capture else None,
-        stderr=subprocess.PIPE if capture else None,
-        timeout=timeout,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        cwd=cwd,
+        bufsize=1,
     )
-    if capture:
-        if result.stdout.strip():
-            print(result.stdout.rstrip())
-        if result.stderr.strip():
-            print(result.stderr.rstrip(), file=sys.stderr)
+    collected = {"out": [], "err": []}
+
+    def pump(stream, key, terminal, show):
+        for line in stream:
+            collected[key].append(line)
+            with lock:
+                if show:
+                    terminal.write(line)
+                    terminal.flush()
+                if log is not None:
+                    log.write(line)
+                    log.flush()
+
+    threads = [
+        threading.Thread(
+            target=pump, args=(process.stdout, "out", sys.stdout, echo), daemon=True
+        ),
+        threading.Thread(
+            target=pump, args=(process.stderr, "err", sys.stderr, True), daemon=True
+        ),
+    ]
+    for thread in threads:
+        thread.start()
+    timed_out = False
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        process.kill()
+        process.wait()
+    for thread in threads:
+        thread.join(timeout=10)
+    result = Result(
+        process.returncode, "".join(collected["out"]), "".join(collected["err"])
+    )
+    if timed_out:
+        raise CommandTimedOut(arguments, timeout, result)
     if check and result.returncode:
-        raise RehearsalError(f"{arguments[0]} exited {result.returncode}.")
+        raise CommandFailed(arguments, result)
     return result
 
 
-def confirm(action):
-    print(f"\nPRODUCTION MUTATION: {action}")
-    answer = input('Type "yes" to continue, anything else to stop: ').strip()
-    if answer != "yes":
+def parse_json(text):
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        # Tolerate a notice printed ahead of the document (a flyctl update
+        # hint, say): parse from the first line that opens JSON.
+        lines = text.splitlines()
+        for index, line in enumerate(lines):
+            if line.lstrip().startswith(("[", "{")):
+                try:
+                    return json.loads("\n".join(lines[index:]))
+                except json.JSONDecodeError:
+                    continue
+        raise
+
+
+def json_output(arguments, *, timeout=300):
+    result = run(arguments, echo=False, timeout=timeout)
+    try:
+        value = parse_json(result.stdout)
+    except json.JSONDecodeError as error:
+        print(result.stdout.rstrip())
         raise RehearsalError(
-            "Stopped before the production change; nothing was changed by this step."
+            f"`{shlex.join(str(a) for a in arguments)}` did not return JSON."
+        ) from error
+    count = len(value) if isinstance(value, list) else 1
+    print(f"  ({count} JSON record{'' if count == 1 else 's'})")
+    return value
+
+
+def answer(prompt):
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        return ""
+
+
+def confirm(action, kind="PRODUCTION MUTATION"):
+    print(f"\n{kind}: {action}")
+    if answer('Type "yes" to continue, anything else to stop: ') != "yes":
+        raise RehearsalError(
+            "Stopped at your answer, before the change; nothing was changed by this step."
         )
 
 
 def ask_id(prompt, pattern):
     """IDs are read from stdin, never from arguments, and checked for shape."""
-    value = input(prompt).strip().strip("'\"").replace("\\", "")
+    value = answer(prompt).strip("'\"").replace("\\", "")
     if not re.fullmatch(pattern, value):
         raise RehearsalError(f"{value!r} does not look like the expected identifier.")
     return value
 
 
-def json_output(arguments):
-    output = run(arguments).stdout
+def now():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+
+
+def parse_time(value):
+    """Fly prints RFC 3339 with up to nine fractional digits; Python 3.9 takes six."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip().replace("Z", "+00:00")
+    text = re.sub(r"^(\d{4}-\d\d-\d\d) ", r"\1T", text)
+    text = re.sub(r"(\.\d{6})\d+", r"\1", text)
     try:
-        return json.loads(output)
-    except json.JSONDecodeError as error:
-        raise RehearsalError(f"{arguments[0]} did not return JSON.") from error
+        parsed = datetime.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+    return parsed
+
+
+def field(record, *names):
+    """Case-insensitive lookup: `fly releases --json` keys are capitalised."""
+    if not isinstance(record, dict):
+        return None
+    lowered = {key.lower(): value for key, value in record.items()}
+    for name in names:
+        if name.lower() in lowered:
+            return lowered[name.lower()]
+    return None
 
 
 class State:
@@ -96,10 +285,10 @@ class State:
             capture_output=True,
             check=True,
         ).stdout.strip()
-        base = (ROOT / common).resolve() / "ironroad-rehearsals"
-        self.directory = base / label
+        self.base = (ROOT / common).resolve() / "ironroad-rehearsals"
+        self.directory = self.base / label
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        os.chmod(base, 0o700)
+        os.chmod(self.base, 0o700)
         os.chmod(self.directory, 0o700)
         self.path = self.directory / "state.json"
         self.values = (
@@ -113,8 +302,12 @@ class State:
 
     def update(self, **values):
         self.values.update(values)
-        self.path.write_text(json.dumps(self.values, indent=2, sort_keys=True) + "\n")
-        os.chmod(self.path, 0o600)
+        # Write beside, then replace: an interrupted write never leaves a
+        # half-written receipt where the last good one was.
+        temporary = self.path.with_name("state.json.writing")
+        temporary.write_text(json.dumps(self.values, indent=2, sort_keys=True) + "\n")
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, self.path)
 
     def require(self, *keys):
         missing = [key for key in keys if not self.values.get(key)]
@@ -124,77 +317,297 @@ class State:
             )
 
 
-def now():
-    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+def private_directory(path):
+    path.mkdir(mode=0o700, parents=True, exist_ok=False)
+    os.chmod(path, 0o700)
+    return path
 
 
-def inventory(state):
-    """READ-ONLY: the serving Machine, its image and its canonical volume."""
-    machines = json_output([FLY, "machine", "list", "-a", APP, "--json"])
-    serving = [
-        m
-        for m in machines
-        if m.get("state") == "started"
-        and any(
-            mount.get("volume") for mount in (m.get("config") or {}).get("mounts") or []
-        )
+def next_numbered(parent, prefix):
+    number = 1
+    while (parent / f"{prefix}-{number}").exists():
+        number += 1
+    return number
+
+
+def private_file(path, text):
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w") as handle:
+        handle.write(text)
+
+
+# ---------------------------------------------------------------- Fly reads
+
+
+def mount_volumes(machine):
+    config = machine.get("config") or {}
+    return [
+        mount.get("volume")
+        for mount in config.get("mounts") or []
+        if mount.get("volume")
     ]
-    if len(serving) != 1:
-        for machine in machines:
-            print(
-                f"  {machine.get('id')}  {machine.get('state')}  {(machine.get('config') or {}).get('image')}"
-            )
-        raise RehearsalError(
-            f"Expected exactly one started Machine with a volume, found {len(serving)}."
-        )
-    machine = serving[0]
-    image = machine["config"]["image"]
-    volume = machine["config"]["mounts"][0]["volume"]
+
+
+def lifecycle(record):
+    return str(record.get("state") or "").lower()
+
+
+def describe(machine):
+    config = machine.get("config") or {}
+    metadata = config.get("metadata") or {}
+    flags = [
+        key for key in ("fly_process_group", "fly_platform_version") if key in metadata
+    ]
+    image_ref = machine.get("image_ref") or {}
+    return (
+        f"{machine.get('id')}  {machine.get('state')}  image={config.get('image')}"
+        f"  digest={image_ref.get('digest') or '-'}  volumes={','.join(mount_volumes(machine)) or '-'}"
+        f"  services={len(config.get('services') or [])}  deploy-metadata={','.join(flags) or 'none'}"
+    )
+
+
+def read_machines():
+    machines = json_output([FLY, "machine", "list", "-a", APP, "--json"])
+    if not isinstance(machines, list):
+        raise RehearsalError("`fly machine list --json` did not return a list.")
+    return machines
+
+
+def read_volumes():
     volumes = json_output([FLY, "volumes", "list", "-a", APP, "--json"])
-    named = [v for v in volumes if v.get("id") == volume]
-    if not named or named[0].get("name") != CANONICAL_VOLUME_NAME:
+    if not isinstance(volumes, list):
+        raise RehearsalError("`fly volumes list --json` did not return a list.")
+    return volumes
+
+
+def serving_identity(machines, volumes):
+    """The serving Machine is the one the ironroad_data volume is attached to.
+
+    Deriving it from the volume rather than from "the started Machine" means a
+    started rehearsal Machine can never be mistaken for it.
+    """
+    canonical = [
+        v
+        for v in volumes
+        if v.get("name") == CANONICAL_VOLUME_NAME and lifecycle(v) not in GONE
+    ]
+    if len(canonical) != 1:
         raise RehearsalError(
-            f"The serving Machine's volume {volume} is not named {CANONICAL_VOLUME_NAME}."
+            f"Expected exactly one {CANONICAL_VOLUME_NAME} volume, found {len(canonical)}; "
+            "the runbook's topology does not hold, so nothing more is done."
         )
+    volume = canonical[0]
+    attached = volume.get("attached_machine_id") or ""
+    mounting = [m for m in machines if volume.get("id") in mount_volumes(m)]
+    if attached:
+        if any(m.get("id") != attached for m in mounting):
+            raise RehearsalError(
+                f"{volume.get('id')} says it is attached to {attached}, but another Machine lists it as a mount."
+            )
+        matches = [m for m in machines if m.get("id") == attached]
+        if len(matches) != 1:
+            raise RehearsalError(
+                f"The attached Machine {attached} is not in `fly machine list`."
+            )
+        machine = matches[0]
+    else:
+        if len(mounting) != 1:
+            raise RehearsalError(
+                f"{volume.get('id')} has no attached_machine_id in the listing, and {len(mounting)} Machines mount it."
+            )
+        machine = mounting[0]
+        print(
+            "  (the volume listing has no attached_machine_id; used the one Machine that mounts it)"
+        )
+    return machine, volume
+
+
+def read_topology(state=None):
+    """Read Machines and volumes; once inventory is recorded, insist it still holds."""
+    machines = read_machines()
+    volumes = read_volumes()
+    serving, canonical = serving_identity(machines, volumes)
+    if state is not None and state["serving_machine"]:
+        if (
+            serving.get("id") != state["serving_machine"]
+            or canonical.get("id") != state["canonical_volume"]
+        ):
+            raise RehearsalError(
+                f"The serving Machine or canonical volume changed since inventory "
+                f"(recorded {state['serving_machine']} / {state['canonical_volume']}, now "
+                f"{serving.get('id')} / {canonical.get('id')}). Stop and start again with a new --label."
+            )
+    return machines, volumes, serving, canonical
+
+
+def verify_rehearsal_machine(state, machines, serving):
+    """The rehearsal Machine must be the isolated one this run made or adopted."""
+    matches = [m for m in machines if m.get("id") == state["rehearsal_machine"]]
+    if len(matches) != 1:
+        raise RehearsalError(
+            f"The rehearsal Machine {state['rehearsal_machine']} is not listed."
+        )
+    machine = matches[0]
+    config = machine.get("config") or {}
+    problems = []
+    if machine.get("id") == serving.get("id"):
+        problems.append("it is the Machine attached to ironroad_data")
+    volumes = mount_volumes(machine)
+    if volumes != [state["rehearsal_volume"]]:
+        problems.append(
+            f"it mounts {volumes or 'nothing'}, not only {state['rehearsal_volume']}"
+        )
+    if state["canonical_volume"] in volumes:
+        problems.append("it mounts the canonical volume")
+    if config.get("services"):
+        problems.append(
+            f"it has {len(config['services'])} service(s), so the proxy could route to it"
+        )
+    metadata = config.get("metadata") or {}
+    for key in ("fly_process_group", "fly_platform_version"):
+        if key in metadata:
+            problems.append(
+                f"its metadata has {key}={metadata[key]!r}, so `fly deploy` would manage it"
+            )
+    command = (config.get("init") or {}).get("cmd")
+    if command and list(command) != ["sleep", "infinity"]:
+        problems.append(f"its command is {command}, not sleep infinity")
+    if lifecycle(machine) in GONE:
+        problems.append(f"it is {machine.get('state')}")
+    print("  rehearsal Machine: " + describe(machine))
+    if problems:
+        raise RehearsalError(
+            f"Refusing to use {machine.get('id')}: " + "; ".join(problems) + "."
+        )
+    return machine
+
+
+def wait_for_machine(state, wanted, timeout=300):
+    """Poll `fly machine list` until the rehearsal Machine is in a wanted state,
+    re-checking its isolation on every read."""
+    deadline = time.monotonic() + timeout
+    last = None
+    while True:
+        machines, _, serving, _ = read_topology(state)
+        machine = verify_rehearsal_machine(state, machines, serving)
+        current = lifecycle(machine)
+        if current != last:
+            print(f"  {machine.get('id')} is {current}.")
+            last = current
+        if current in wanted:
+            return machine
+        if current in GONE or current == "failed":
+            raise RehearsalError(
+                f"The rehearsal Machine is {current}; it cannot be used."
+            )
+        if time.monotonic() > deadline:
+            raise RehearsalError(
+                f"The rehearsal Machine is still {current} after {timeout} seconds "
+                f"(wanted {', '.join(sorted(wanted))}). Re-run the same command to keep waiting."
+            )
+        time.sleep(POLL_SECONDS)
+
+
+def releases():
+    # --image asks flyctl to include each release's image reference.
+    listed = json_output([FLY, "releases", "-a", APP, "--image", "--json"])
+    if not isinstance(listed, list) or not listed:
+        raise RehearsalError("`fly releases --json` returned no releases.")
+
+    def version(release):
+        try:
+            return int(str(field(release, "version")).lstrip("v"))
+        except ValueError:
+            return -1
+
+    return max(listed, key=version), listed
+
+
+def release_image(release):
+    image = field(release, "imageref", "image_ref", "image")
+    if isinstance(image, dict):
+        return json.dumps(image, sort_keys=True)
+    return str(image or "")
+
+
+# -------------------------------------------------------------------- steps
+
+
+def inventory(state, options):
+    """READ-ONLY: the serving Machine, its exact image, its volume and release."""
+    if state["inventory_at"]:
+        print(
+            f"Inventory recorded at {state['inventory_at']}: serving Machine "
+            f"{state['serving_machine']}, volume {state['canonical_volume']}. Checking it still holds."
+        )
+        read_topology(state)
+        return
+    machines, volumes, serving, canonical = read_topology()
+    for machine in machines:
+        print("  " + describe(machine))
+    if lifecycle(serving) != "started":
+        raise RehearsalError(
+            f"The Machine attached to {CANONICAL_VOLUME_NAME}, {serving.get('id')}, is {serving.get('state')}, not started."
+        )
+    config = serving.get("config") or {}
+    image_ref = serving.get("image_ref") or {}
+    digest = image_ref.get("digest") or ""
+    newest, _ = releases()
+    newest_image = release_image(newest)
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        print(
+            "The Machine listing carries no image digest. Run `fly image show -a ironroad` "
+            "in another terminal and paste the sha256 digest it shows."
+        )
+        digest = ask_id("Image digest (sha256:...): ", r"sha256:[0-9a-f]{64}")
+        if digest not in newest_image and digest not in json.dumps(serving):
+            raise RehearsalError(
+                "That digest is in neither the newest release's image nor the Machine's record; refusing it."
+            )
+    registry = image_ref.get("registry") or "registry.fly.io"
+    repository = image_ref.get("repository") or APP
+    digest_ref = f"{registry}/{repository}@{digest}"
+    retention = canonical.get("snapshot_retention")
     state.update(
-        serving_machine=machine["id"],
-        image=image,
-        canonical_volume=volume,
+        serving_machine=serving["id"],
+        canonical_volume=canonical["id"],
+        image=config.get("image"),
+        image_ref=image_ref,
+        image_digest_ref=digest_ref,
+        release_version=field(newest, "version"),
+        release_status=field(newest, "status"),
+        release_created_at=field(newest, "createdat", "created_at"),
+        release_image=newest_image,
+        release_image_matches_serving=(digest in newest_image)
+        if newest_image
+        else None,
+        canonical_snapshot_retention=retention,
+        canonical_auto_backup_enabled=canonical.get("auto_backup_enabled"),
+        other_machines_at_inventory=[
+            describe(m) for m in machines if m.get("id") != serving.get("id")
+        ],
         inventory_at=now(),
     )
     print(
-        f"\nServing Machine {machine['id']}, image {image}, canonical volume {volume}."
+        f"\nServing Machine {serving['id']} (attached to {canonical['id']}), image {digest_ref}, "
+        f"release v{state['release_version']} ({state['release_status']})."
     )
-
-
-def snapshot(state):
-    state.require("canonical_volume")
-    if state["snapshot_id"]:
+    if newest_image and digest not in newest_image:
         print(
-            f"Snapshot {state['snapshot_id']} already taken at {state['snapshot_at']}; skipping."
+            "NOTE: the newest release's image reference does not show this digest; the receipt records both."
         )
-        return
-    confirm(
-        f"create a snapshot of the canonical volume {state['canonical_volume']} "
-        "(read-only for the serving database; Fly keeps it for the volume's retention period)."
-    )
-    created = json_output(
-        [
-            FLY,
-            "volumes",
-            "snapshots",
-            "create",
-            state["canonical_volume"],
-            "-a",
-            APP,
-            "--json",
-        ]
-    )
-    snapshot_id = created.get("id") if isinstance(created, dict) else None
-    if not snapshot_id:
-        snapshot_id = ask_id(
-            "Paste the new snapshot ID from the output above: ", r"vs_[A-Za-z0-9]+"
+    if isinstance(retention, int) and retention < 14:
+        print(
+            f"WARNING: the canonical volume keeps snapshots for {retention} days; section 2 of the "
+            "runbook asks for at least 14. Changing it is a separate production mutation (runbook section 2)."
         )
+    elif retention is None:
+        print(
+            "NOTE: the listing does not show the volume's snapshot retention; check `fly volumes show`."
+        )
+
+
+def snapshot_list(state):
     listed = json_output(
         [
             FLY,
@@ -207,133 +620,608 @@ def snapshot(state):
             "--json",
         ]
     )
-    if not any(item.get("id") == snapshot_id for item in listed):
+    if not isinstance(listed, list):
         raise RehearsalError(
-            f"Snapshot {snapshot_id} is not in the volume's snapshot list; do not deploy."
+            "`fly volumes snapshots list --json` did not return a list."
         )
-    state.update(snapshot_id=snapshot_id, snapshot_at=now())
-    print(
-        f"\nSnapshot {snapshot_id} is listed. It is not a tested backup until the rehearsal passes."
-    )
+    # Read each field whatever its key casing; "status" stays absent, rather
+    # than empty, when the listing has no status at all.
+    snapshots = []
+    for item in listed:
+        record = {
+            "id": field(item, "id"),
+            "created_at": field(item, "created_at", "createdat"),
+            "size": field(item, "size"),
+            "retention_days": field(item, "retention_days", "retentiondays"),
+        }
+        if field(item, "status") is not None:
+            record["status"] = field(item, "status")
+        snapshots.append(record)
+    return snapshots
 
 
-def restore(state):
-    state.require("snapshot_id", "image")
-    if not state["rehearsal_volume"]:
-        name = "ironroad_rehearsal_" + state["label"].replace("-", "")
-        confirm(
-            f"create a NEW volume {name} from snapshot {state['snapshot_id']} "
-            "(billable; the canonical volume is not touched)."
+def find_new_snapshot(state, key, timeout):
+    """Accept exactly one snapshot that was absent before the request and was
+    stamped at or after it, then wait until Fly reports it complete.
+
+    Returns the snapshot, None when no new snapshot appeared, or False when it
+    appeared but is not complete yet.
+    """
+    before = set(state[key + "_before_ids"] or [])
+    requested = parse_time(state[key + "_requested_at"])
+    earliest = requested - CLOCK_ALLOWANCE if requested else None
+    deadline = time.monotonic() + timeout
+    chosen = None
+    last_status = None
+    ignored = set()
+    while True:
+        listed = snapshot_list(state)
+        eligible = []
+        for item in listed:
+            if not item.get("id") or item.get("id") in before:
+                continue
+            created = parse_time(item.get("created_at"))
+            if created is not None and earliest is not None and created < earliest:
+                if item.get("id") not in ignored:
+                    print(
+                        f"  ignoring {item.get('id')}: created {item.get('created_at')}, before the request"
+                    )
+                    ignored.add(item.get("id"))
+                continue
+            eligible.append(item)
+        if chosen is None and len(eligible) > 1:
+            print("More than one new snapshot appeared after the request:")
+            for item in eligible:
+                print(
+                    f"  {item.get('id')}  created {item.get('created_at')}  status {item.get('status')}"
+                )
+            picked = ask_id(
+                "Paste the ID of the snapshot this run requested: ", r"vs_[A-Za-z0-9]+"
+            )
+            if picked not in {item.get("id") for item in eligible}:
+                raise RehearsalError(
+                    f"{picked} is not one of the new snapshots listed above."
+                )
+            chosen = picked
+        elif chosen is None and len(eligible) == 1:
+            chosen = eligible[0].get("id")
+            print(f"  new snapshot {chosen}, created {eligible[0].get('created_at')}")
+        current = next((item for item in eligible if item.get("id") == chosen), None)
+        if current is not None:
+            if "status" not in current:
+                print(
+                    f"The listing shows no status for {chosen}. Check `fly volumes snapshots list "
+                    f"{state['canonical_volume']} -a {APP}` in another terminal."
+                )
+                if (
+                    answer(
+                        'Type "complete" once it shows the snapshot complete, anything else to stop: '
+                    )
+                    != "complete"
+                ):
+                    raise RehearsalError(
+                        "Stopped while the snapshot's completion is unconfirmed; re-run to resume."
+                    )
+                return current
+            status = str(current.get("status") or "").lower()
+            size = current.get("size")
+            if status != last_status:
+                print(f"  {chosen}: status {status}, size {size}")
+                last_status = status
+            if status in SNAPSHOT_FAILED:
+                raise RehearsalError(
+                    f"Snapshot {chosen} reports {status}; do not deploy."
+                )
+            if status in SNAPSHOT_DONE and (not isinstance(size, int) or size > 0):
+                return current
+        if time.monotonic() > deadline:
+            if (
+                current is not None
+                and last_status not in SNAPSHOT_WAITING
+                and last_status not in SNAPSHOT_DONE
+            ):
+                print(
+                    f"Snapshot {chosen} reports status {last_status!r}, which this script does not recognise."
+                )
+                if (
+                    answer(
+                        'Type "complete" if `fly volumes snapshots list` shows it finished, anything else to stop: '
+                    )
+                    == "complete"
+                ):
+                    return current
+            return None if current is None else False
+        time.sleep(POLL_SECONDS)
+
+
+def take_snapshot(state, key, purpose):
+    """Shared by `snapshot` (for the rehearsal) and `freshsnapshot` (just before deploy)."""
+    state.require("canonical_volume")
+    if state[key + "_id"]:
+        print(
+            f"Snapshot {state[key + '_id']} already recorded at {state[key + '_at']}; skipping."
         )
-        created = json_output(
+        return
+    earlier = state[key + "_requested_at"]
+    if earlier:
+        print(
+            f"An earlier run requested a snapshot at {earlier}. Looking for it before anything else."
+        )
+        found = find_new_snapshot(state, key, SNAPSHOT_WAIT_SECONDS)
+        if found:
+            return record_snapshot(state, key, found)
+        if found is False:
+            raise RehearsalError(
+                "The requested snapshot is listed but not complete yet. Re-run the same command to keep waiting."
+            )
+        prompt = (
+            f"create ANOTHER snapshot of the canonical volume {state['canonical_volume']} ({purpose}). "
+            f"The request made at {earlier} produced no snapshot that can be seen now."
+        )
+    else:
+        prompt = (
+            f"create a snapshot of the canonical volume {state['canonical_volume']} ({purpose}). "
+            "The serving database is not changed; Fly keeps the snapshot for the volume's retention period."
+        )
+    confirm(prompt)
+    before = [item.get("id") for item in snapshot_list(state) if item.get("id")]
+    state.update(**{key + "_requested_at": now(), key + "_before_ids": before})
+    # No --json: whether this command honours it is uncertain, and nothing
+    # below reads its output. The listing decides which snapshot is ours.
+    try:
+        created = run(
             [
                 FLY,
                 "volumes",
+                "snapshots",
                 "create",
-                name,
-                "--snapshot-id",
-                state["snapshot_id"],
-                "--region",
-                REGION,
+                state["canonical_volume"],
                 "-a",
                 APP,
-                "--json",
-                "--yes",
-            ]
+            ],
+            check=False,
         )
-        volume = created.get("id") if isinstance(created, dict) else None
-        if not volume:
-            volume = ask_id(
-                "Paste the new volume ID from the output above: ", r"vol_[A-Za-z0-9]+"
+        if created.returncode:
+            print(
+                f"The create command exited {created.returncode}; checking whether a snapshot was made anyway."
             )
-        state.update(rehearsal_volume=volume, rehearsal_volume_name=name)
-    if not state["rehearsal_machine"]:
-        confirm(
-            f"start an ISOLATED Machine running only `sleep infinity` with volume "
-            f"{state['rehearsal_volume']} at /data: no public ports, no DNS, restart policy no."
+    except CommandTimedOut as error:
+        print(f"{error} Checking whether a snapshot was made anyway.")
+    found = find_new_snapshot(state, key, SNAPSHOT_WAIT_SECONDS)
+    if found is None:
+        raise RehearsalError(
+            "No new snapshot is listed. Do not deploy. Re-run the same command: it looks again "
+            "before it offers to create another."
         )
-        result = run(
-            [
-                FLY,
-                "machine",
-                "run",
-                state["image"],
-                "sleep",
-                "infinity",
-                "-a",
-                APP,
-                "-r",
-                REGION,
-                "--volume",
-                f"{state['rehearsal_volume']}:/data",
-                "--skip-dns-registration",
-                "--restart",
-                "no",
-                "--detach",
-            ]
+    if found is False:
+        raise RehearsalError(
+            "The new snapshot is listed but not complete yet. Re-run the same command to keep waiting."
         )
-        found = re.findall(r"\b([0-9a-f]{14})\b", result.stdout + result.stderr)
-        machine = (
-            found[0]
-            if len(set(found)) == 1
-            else ask_id(
-                "Paste the new isolated Machine ID from the output above: ",
-                r"[0-9a-f]{14}",
-            )
-        )
-        if machine == state["serving_machine"]:
-            raise RehearsalError(
-                "That is the serving Machine's ID; refusing to use it."
-            )
-        state.update(rehearsal_machine=machine, restored_at=now())
+    record_snapshot(state, key, found)
+
+
+def record_snapshot(state, key, found):
+    state.update(
+        **{
+            key + "_id": found.get("id"),
+            key + "_created_at": found.get("created_at"),
+            key + "_status": found.get("status"),
+            key + "_size": found.get("size"),
+            key + "_retention_days": found.get("retention_days"),
+            key + "_at": now(),
+        }
+    )
     print(
-        f"\nIsolated Machine {state['rehearsal_machine']} holds volume {state['rehearsal_volume']}."
+        f"\nSnapshot {found.get('id')} is complete (created {found.get('created_at')}, "
+        f"retention {found.get('retention_days') or 'not shown'} days). "
+        "It is not a tested backup until the rehearsal passes."
     )
 
 
-def fetch(state):
-    """READ-ONLY on the isolated Machine: download the database and its sidecars."""
-    state.require("rehearsal_machine")
-    if state["rehearsal_machine"] == state["serving_machine"]:
-        raise RehearsalError("Refusing to read from the serving Machine.")
-    download = state.directory / "download"
-    download.mkdir(mode=0o700, exist_ok=True)
-    if (download / DATABASE).exists():
-        print(f"{download / DATABASE} already downloaded; skipping.")
-        return
-    machine = ["-a", APP, "--machine", state["rehearsal_machine"]]
-    listing = run([FLY, "ssh", "sftp", "find", "/data", *machine]).stdout
-    present = [
-        name
-        for name in (DATABASE, DATABASE + "-wal", DATABASE + "-shm")
-        if re.search(r"(^|/)" + re.escape(name) + r"\s*$", listing, re.MULTILINE)
+def snapshot(state, options):
+    take_snapshot(state, "snapshot", "for the rehearsal")
+
+
+def freshsnapshot(state, options):
+    take_snapshot(state, "predeploy_snapshot", "immediately before `fly deploy`")
+
+
+def rehearsal_volume_name(state):
+    return "ironroad_rehearsal_" + state["label"].replace("-", "")
+
+
+def rehearsal_volume_candidates(state, volumes, name):
+    """Volumes this run may adopt: the rehearsal name, from this run's snapshot."""
+    snapshot_created = parse_time(state["snapshot_created_at"])
+    candidates = []
+    for volume in volumes:
+        if volume.get("name") != name or lifecycle(volume) in GONE:
+            continue
+        if volume.get("id") == state["canonical_volume"]:
+            continue
+        source = volume.get("snapshot_id")
+        created = parse_time(volume.get("created_at"))
+        if source:
+            if source != state["snapshot_id"]:
+                print(
+                    f"  {volume.get('id')} is named {name} but came from {source}; not adopted."
+                )
+                continue
+        elif (
+            created is None
+            or snapshot_created is None
+            or created < snapshot_created - CLOCK_ALLOWANCE
+        ):
+            print(
+                f"  {volume.get('id')} is named {name}, but the listing cannot show it came from "
+                f"{state['snapshot_id']} (no snapshot_id; created {volume.get('created_at')}); not adopted."
+            )
+            continue
+        candidates.append(volume)
+    return candidates
+
+
+def machines_on(volume_id, machines):
+    return [
+        m
+        for m in machines
+        if volume_id in mount_volumes(m) and lifecycle(m) not in GONE
     ]
+
+
+def restore(state, options):
+    state.require("snapshot_id", "image_digest_ref", "serving_machine")
+    name = rehearsal_volume_name(state)
+    if not state["rehearsal_volume"]:
+        _, volumes, _, _ = read_topology(state)
+        candidates = rehearsal_volume_candidates(state, volumes, name)
+        if len(candidates) > 1:
+            raise RehearsalError(
+                f"{len(candidates)} volumes named {name} came from {state['snapshot_id']}: "
+                + ", ".join(v.get("id") for v in candidates)
+                + ". Decide which to keep before re-running; nothing was created."
+            )
+        if candidates:
+            volume = candidates[0]
+            print(
+                f"Adopting existing volume {volume.get('id')} ({name}, from {state['snapshot_id']}) instead of creating one."
+            )
+            state.update(
+                rehearsal_volume=volume["id"],
+                rehearsal_volume_name=name,
+                rehearsal_volume_adopted=True,
+            )
+        else:
+            if state["volume_create_requested_at"]:
+                print(
+                    f"An earlier run asked Fly to create {name} at {state['volume_create_requested_at']}, "
+                    "and no matching volume is listed now."
+                )
+            confirm(
+                f"create a NEW volume {name} from snapshot {state['snapshot_id']} in {REGION} "
+                f"(billable; the canonical volume is not touched). A check just now found no existing "
+                f"volume named {name} from that snapshot, so this is not a second copy."
+            )
+            state.update(volume_create_requested_at=now(), rehearsal_volume_name=name)
+            reported = None
+            try:
+                created = run(
+                    [
+                        FLY,
+                        "volumes",
+                        "create",
+                        name,
+                        "--snapshot-id",
+                        state["snapshot_id"],
+                        "--region",
+                        REGION,
+                        "-a",
+                        APP,
+                        "--json",
+                        "--yes",
+                    ],
+                    check=False,
+                )
+                try:
+                    parsed = parse_json(created.stdout)
+                    reported = parsed.get("id") if isinstance(parsed, dict) else None
+                except json.JSONDecodeError:
+                    print(
+                        "  (the create output is not JSON; the volume listing decides)"
+                    )
+                if created.returncode:
+                    print(
+                        f"The create command exited {created.returncode}; checking whether the volume exists anyway."
+                    )
+            except CommandTimedOut as error:
+                print(f"{error} Checking whether the volume exists anyway.")
+            _, volumes, _, _ = read_topology(state)
+            candidates = rehearsal_volume_candidates(state, volumes, name)
+            if len(candidates) != 1:
+                raise RehearsalError(
+                    f"After the create, {len(candidates)} matching volumes named {name} are listed. "
+                    "Re-run the same command: it adopts exactly one matching volume and never creates a second."
+                )
+            if reported and reported != candidates[0].get("id"):
+                raise RehearsalError(
+                    f"flyctl reported {reported}, but the listing shows {candidates[0].get('id')}; stopping so you can look."
+                )
+            state.update(
+                rehearsal_volume=candidates[0]["id"], rehearsal_volume_adopted=False
+            )
+            print(f"Recorded rehearsal volume {candidates[0]['id']}.")
+    if not state["rehearsal_machine"]:
+        machines, _, _, _ = read_topology(state)
+        mounting = machines_on(state["rehearsal_volume"], machines)
+        if len(mounting) > 1:
+            raise RehearsalError(
+                f"{len(mounting)} Machines mount {state['rehearsal_volume']}; decide which to keep before re-running."
+            )
+        if mounting:
+            print(
+                f"Adopting existing Machine {mounting[0].get('id')}, which already mounts "
+                f"{state['rehearsal_volume']}, instead of creating one."
+            )
+            state.update(
+                rehearsal_machine=mounting[0]["id"],
+                rehearsal_machine_adopted=True,
+                restored_at=now(),
+            )
+        else:
+            if state["machine_run_requested_at"]:
+                print(
+                    f"An earlier run asked Fly for a Machine at {state['machine_run_requested_at']}, "
+                    "and no Machine mounts the rehearsal volume now."
+                )
+            confirm(
+                f"start an ISOLATED Machine running only `sleep infinity` from the serving image "
+                f"{state['image_digest_ref']} with volume {state['rehearsal_volume']} at /data: no services, "
+                "no DNS, restart policy no. A check just now found no Machine on that volume, so this is not a second one."
+            )
+            state.update(machine_run_requested_at=now())
+            output = ""
+            try:
+                result = run(
+                    [
+                        FLY,
+                        "machine",
+                        "run",
+                        state["image_digest_ref"],
+                        "sleep",
+                        "infinity",
+                        "-a",
+                        APP,
+                        "-r",
+                        REGION,
+                        "--volume",
+                        f"{state['rehearsal_volume']}:/data",
+                        "--skip-dns-registration",
+                        "--restart",
+                        "no",
+                        "--detach",
+                    ],
+                    check=False,
+                )
+                output = result.stdout + result.stderr
+                if result.returncode:
+                    print(
+                        f"`fly machine run` exited {result.returncode}; checking whether the Machine exists anyway."
+                    )
+            except CommandTimedOut as error:
+                output = error.result.stdout + error.result.stderr
+                print(f"{error} Checking whether the Machine exists anyway.")
+            machines, _, _, _ = read_topology(state)
+            mounting = machines_on(state["rehearsal_volume"], machines)
+            if len(mounting) != 1:
+                raise RehearsalError(
+                    f"After `fly machine run`, {len(mounting)} Machines mount {state['rehearsal_volume']}. "
+                    "Re-run the same command: it adopts exactly one and never starts a second."
+                )
+            printed = set(re.findall(r"\b([0-9a-f]{14})\b", output))
+            if len(printed) == 1 and printed != {mounting[0].get("id")}:
+                raise RehearsalError(
+                    f"flyctl printed {printed.pop()}, but the listing shows {mounting[0].get('id')}; stopping so you can look."
+                )
+            state.update(
+                rehearsal_machine=mounting[0]["id"],
+                rehearsal_machine_adopted=False,
+                restored_at=now(),
+            )
+    machines, _, serving, _ = read_topology(state)
+    machine = verify_rehearsal_machine(state, machines, serving)
+    state.update(
+        rehearsal_machine_verified_at=now(),
+        rehearsal_machine_image=(machine.get("config") or {}).get("image"),
+    )
+    print(
+        f"\nIsolated Machine {state['rehearsal_machine']} holds volume {state['rehearsal_volume']}; "
+        "it has no services and no deploy metadata, and it is not the serving Machine."
+    )
+
+
+def fetch(state, options):
+    """READ-ONLY on the isolated Machine: download the database and its sidecars."""
+    state.require("rehearsal_machine", "rehearsal_volume")
+    if state["fetched_at"] and state["download_dir"]:
+        print(
+            f"Already downloaded into {state['download_dir']} at {state['fetched_at']}; skipping."
+        )
+        return
+    machines, _, serving, _ = read_topology(state)
+    machine = verify_rehearsal_machine(state, machines, serving)
+    if lifecycle(machine) in ("stopped", "suspended"):
+        confirm(
+            f"start the isolated Machine {state['rehearsal_machine']} again to read its volume "
+            "(it runs only sleep; the serving Machine is not touched)."
+        )
+        run([FLY, "machine", "start", state["rehearsal_machine"], "-a", APP])
+    wait_for_machine(state, {"started"})
+    number = next_numbered(state.directory, "download")
+    download = private_directory(state.directory / f"download-{number}")
+    target = ["-a", APP, "--machine", state["rehearsal_machine"]]
+    listing = None
+    for attempt in range(1, 7):
+        # Not echoed: /data also holds the webhook archive, whose filenames
+        # stay private. Only the three database filenames are shown.
+        result = run(
+            [FLY, "ssh", "sftp", "find", "/data", *target], echo=False, check=False
+        )
+        if result.returncode == 0:
+            listing = result.stdout
+            break
+        print(
+            f"  sftp is not ready yet (exit {result.returncode}); try {attempt} of 6."
+        )
+        time.sleep(max(POLL_SECONDS, 1) * 2)
+    if listing is None:
+        raise RehearsalError(
+            "Could not list /data on the isolated Machine; re-run the same command to retry."
+        )
+    lines = [line.strip() for line in listing.splitlines() if line.strip()]
+    present = [name for name in DATABASE_FILES if f"/data/{name}" in lines]
+    for name in present:
+        print(f"  /data/{name}")
+    print(f"  ({len(lines) - len(present)} other entries under /data not shown)")
     if DATABASE not in present:
         raise RehearsalError(f"/data/{DATABASE} is not on the restored volume.")
+    sizes = {}
     for name in present:
         run(
-            [FLY, "ssh", "sftp", "get", f"/data/{name}", str(download / name), *machine]
+            [FLY, "ssh", "sftp", "get", f"/data/{name}", download / name, *target],
+            timeout=1800,
         )
         os.chmod(download / name, 0o600)
-    state.update(downloaded=present, fetched_at=now())
+        sizes[name] = (download / name).stat().st_size
+    if not sizes.get(DATABASE):
+        raise RehearsalError(
+            f"The downloaded {DATABASE} is empty; re-run to download into a fresh folder."
+        )
+    state.update(
+        download_dir=str(download),
+        downloaded=present,
+        downloaded_bytes=sizes,
+        fetched_at=now(),
+    )
     print(f"\nDownloaded {', '.join(present)} into {download}.")
 
 
-def stop(state):
-    state.require("rehearsal_machine")
+def stop(state, options):
+    state.require("rehearsal_machine", "rehearsal_volume")
     if state["stopped_at"]:
-        print(f"Isolated Machine already stopped at {state['stopped_at']}; skipping.")
+        print(
+            f"Isolated Machine stopped at {state['stopped_at']}; skipping. `predeploy` re-checks it."
+        )
         return
-    confirm(
-        f"stop the isolated Machine {state['rehearsal_machine']} (reversible; it is kept, not destroyed)."
-    )
-    run([FLY, "machine", "stop", state["rehearsal_machine"], "-a", APP])
+    machines, _, serving, _ = read_topology(state)
+    machine = verify_rehearsal_machine(state, machines, serving)
+    current = lifecycle(machine)
+    if current == "stopped":
+        print(
+            f"{machine.get('id')} is already stopped; recording that without changing anything."
+        )
+        state.update(stopped_at=now())
+        return
+    if current != "stopping":
+        confirm(
+            f"stop the isolated Machine {state['rehearsal_machine']} (checked just now: it mounts only "
+            f"{state['rehearsal_volume']}, has no services and is not the serving Machine; reversible, it is kept)."
+        )
+        try:
+            run(
+                [FLY, "machine", "stop", state["rehearsal_machine"], "-a", APP],
+                check=False,
+            )
+        except CommandTimedOut as error:
+            print(f"{error} Checking its state anyway.")
+    wait_for_machine(state, {"stopped"})
     state.update(stopped_at=now())
 
 
-def rehearse(state):
-    """LOCAL: consolidate the download and apply this checkout's migrations to a copy."""
-    state.require("downloaded")
+def registered_migrations(text):
+    return re.findall(r'registerMigration\("([^"]+)"', text)
+
+
+def git(*arguments, check=True, echo=False):
+    return run(["git", "-C", ROOT, *arguments], check=check, echo=echo, timeout=300)
+
+
+def check_git_tree():
+    """The rehearsal must describe exactly what master will deploy."""
+    tracked = git("status", "--porcelain", "--untracked-files=no").stdout.strip()
+    if tracked:
+        print(tracked)
+        raise RehearsalError(
+            "The checkout has uncommitted changes to tracked files, so the rehearsal would test code "
+            "that is not on master. Commit or discard them (this script does neither) and re-run."
+        )
+    untracked = [
+        line
+        for line in git(
+            "status", "--porcelain", "--untracked-files=all", "--", *BUILD_INPUTS
+        ).stdout.splitlines()
+        if line.startswith("??")
+    ]
+    if untracked:
+        print("\n".join(untracked))
+        raise RehearsalError(
+            "Untracked files sit inside the build inputs listed above, so the build would differ from master."
+        )
+    git("fetch", "origin", "master", echo=True)
+    head = git("rev-parse", "HEAD").stdout.strip()
+    origin = git("rev-parse", "origin/master").stdout.strip()
+    contained = (
+        git(
+            "merge-base", "--is-ancestor", "HEAD", "origin/master", check=False
+        ).returncode
+        == 0
+    )
+    if not contained:
+        raise RehearsalError(
+            f"HEAD {head[:12]} is not on origin/master ({origin[:12]}). Production is deployed from "
+            "master, so rehearsing a commit master does not contain proves nothing about the deploy. "
+            "Check out an up-to-date master and re-run."
+        )
+    here = registered_migrations(
+        (ROOT / "Sources/IronroadPersistence/Database.swift").read_text()
+    )
+    there = registered_migrations(
+        git("show", "origin/master:Sources/IronroadPersistence/Database.swift").stdout
+    )
+    if head != origin:
+        if here != there:
+            raise RehearsalError(
+                f"origin/master ({origin[:12]}) registers migrations this checkout ({head[:12]}) does not: "
+                f"{', '.join(there[len(here) :]) or 'a different order'}. Update to master and re-run."
+            )
+        print(
+            f"NOTE: HEAD {head[:12]} is behind origin/master {origin[:12]} but registers the same "
+            "migrations. Deploy exactly the rehearsed commit (the boot check builds it), or rehearse again."
+        )
+    else:
+        print(f"HEAD {head[:12]} equals origin/master.")
+    return head, origin, here
+
+
+def sqlite(database, *commands, check=True):
+    return run(
+        ["sqlite3", "-readonly", database, *commands], echo=False, check=check
+    ).stdout
+
+
+def ledger(database):
+    exists = sqlite(
+        database,
+        "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='grdb_migrations';",
+    ).strip()
+    if exists != "1":
+        return []
+    rows = sqlite(database, "SELECT identifier FROM grdb_migrations ORDER BY rowid;")
+    return [line for line in rows.splitlines() if line]
+
+
+def rehearse(state, options):
+    """LOCAL: a fresh copy of the download per attempt, migrated by this checkout."""
+    state.require("downloaded", "download_dir")
     if " " in str(ROOT):
         # The migration helper imports the persistence module through the Swift
         # REPL, which splits a checkout path at its spaces ("2TB SSD_Storage").
@@ -341,127 +1229,680 @@ def rehearse(state):
             f"Run this step from a checkout whose path has no spaces; {ROOT} has one. "
             "The laptop's ~/Developer/ironroad works."
         )
-    head = subprocess.run(
-        ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
-        text=True,
-        capture_output=True,
-        check=True,
-    ).stdout.strip()
-    registered = re.findall(
-        r'registerMigration\("([^"]+)"',
-        (ROOT / "Sources/IronroadPersistence/Database.swift").read_text(),
+    head, origin, registered = check_git_tree()
+    if state["rehearsal_passed_attempt"] and state["rehearsal_source"] == head:
+        print(
+            f"Attempt {state['rehearsal_passed_attempt']} already passed from {head[:12]}; skipping."
+        )
+        return
+    attempts_root = state.directory / "attempts"
+    attempts_root.mkdir(mode=0o700, exist_ok=True)
+    number = next_numbered(attempts_root, "attempt")
+    directory = private_directory(attempts_root / f"attempt-{number}")
+    copy = directory / f"ironroad-{state['label']}.attempt-{number}.rehearsal.sqlite"
+    log_path = directory / "rehearsal.log"
+    record = {
+        "attempt": number,
+        "source": head,
+        "origin_master": origin,
+        "head_equals_origin_master": head == origin,
+        "download": state["download_dir"],
+        "copy": str(copy),
+        "log": str(log_path),
+        "started_at": now(),
+        "exit": None,
+    }
+    attempts = list(state["rehearsal_attempts"] or []) + [record]
+    # A new attempt supersedes any earlier result until it finishes.
+    state.update(
+        rehearsal_attempts=attempts,
+        rehearsal_passed_attempt=None,
+        rehearsed_at=None,
+        rehearsal_exit=None,
     )
     print(
-        f"Rehearsing migrations from checkout {head[:12]}; newest registered: {registered[-1]}."
+        f"Attempt {number}: migrations from {head[:12]}, newest registered {registered[-1]}.\n"
+        f"Fresh copy: {copy}\nLog: {log_path}"
     )
-    copy = state.directory / f"ironroad-{state['label']}.rehearsal.sqlite"
-    if not copy.exists():
+    with open(log_path, "w") as log:
+        os.chmod(log_path, 0o600)
         run(
             [
                 ROOT / "scripts/verify-sqlite-backup.sh",
-                state.directory / "download" / DATABASE,
+                Path(state["download_dir"]) / DATABASE,
                 copy,
             ],
-            capture=False,
+            log=log,
         )
-    log = state.directory / "rehearsal.log"
-    with open(log, "w") as handle:
-        os.chmod(log, 0o600)
-        print(
-            "$ "
-            + shlex.join(
-                [
-                    str(ROOT / "scripts/rehearse-sqlite-migrations.sh"),
-                    str(copy),
-                    "--confirm-disposable-copy",
-                ]
-            ),
-            flush=True,
-        )
-        result = subprocess.run(
+        before = ledger(copy)
+        result = run(
             [
                 ROOT / "scripts/rehearse-sqlite-migrations.sh",
                 copy,
                 "--confirm-disposable-copy",
             ],
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+            check=False,
             timeout=3600,
+            log=log,
         )
-        handle.write(result.stdout)
-    print(result.stdout.rstrip())
+    after = ledger(copy)
+    record.update(
+        exit=result.returncode,
+        finished_at=now(),
+        ledger_before=before,
+        ledger_after=after,
+    )
     state.update(
-        rehearsal_source=head,
-        newest_migration=registered[-1],
-        rehearsal_log=str(log),
+        rehearsal_attempts=attempts,
         rehearsal_exit=result.returncode,
+        rehearsal_log=str(log_path),
     )
     if result.returncode:
         raise RehearsalError(
-            f"The migration rehearsal failed (exit {result.returncode}); do not deploy."
+            f"Attempt {number} failed (exit {result.returncode}); do not deploy. Its copy and log stay in "
+            f"{directory}. Re-running starts attempt {number + 1} from a fresh copy of the download."
         )
-    state.update(rehearsed_at=now())
+    state.update(
+        rehearsal_passed_attempt=number,
+        rehearsal_source=head,
+        newest_migration=registered[-1],
+        rehearsed_ledger=after,
+        appended_migrations=after[len(before) :],
+        rehearsed_at=now(),
+    )
+    print(
+        f"\nAttempt {number} passed. Appended: {', '.join(after[len(before) :]) or 'nothing'}."
+    )
 
 
-def report(state):
+def protected_tables(database):
+    """The migration helper's protected list plus every table with a foreign
+    key to game_event, read from the helper so the two cannot drift."""
+    text = (ROOT / "scripts/rehearse-sqlite-migrations.sh").read_text()
+    block = re.search(r"^protected_tables=\(\n(.*?)^\)", text, re.S | re.M)
+    if not block:
+        raise RehearsalError(
+            "Could not read protected_tables from the migration helper."
+        )
+    names = re.findall(r"^\s+([a-z_0-9]+)\s*$", block.group(1), re.M)
+    children = sqlite(
+        database,
+        "SELECT DISTINCT m.name FROM sqlite_schema m JOIN pragma_foreign_key_list(m.name) f "
+        "WHERE m.type='table' AND lower(f.\"table\")='game_event' ORDER BY m.name;",
+    ).split()
+    return names + [name for name in children if name not in names]
+
+
+def fingerprints(database, tables):
+    """Mirrors table_fingerprint in rehearse-sqlite-migrations.sh."""
+    existing = set(
+        sqlite(database, "SELECT name FROM sqlite_schema WHERE type='table';").split()
+    )
+    values = {}
+    for table in tables:
+        if table not in existing:
+            values[table] = "absent"
+        elif table == "xp_event":
+            values[table] = sqlite(
+                database,
+                "SELECT COUNT(*) || ':' || printf('%.17g', COALESCE(SUM(xp), 0)) FROM xp_event;",
+            ).strip()
+        elif table == "game_event":
+            count = sqlite(database, "SELECT COUNT(*) FROM game_event;").strip()
+            digest = sqlite(database, ".sha3sum game_event", check=False).strip()
+            values[table] = f"{count}:{digest}"
+        else:
+            values[table] = sqlite(database, f"SELECT COUNT(*) FROM {table};").strip()
+    return values
+
+
+def boot_environment(path):
+    """Disposable credentials, and every outbound or background path disabled.
+
+    PUSH_ENABLED=false builds no APNs client. IRONROAD_IMPORT_INTERVAL_SECONDS=0
+    and IRONROAD_RECONCILE_INTERVAL_SECONDS=0 build no Hevy discovery or
+    reconciliation service (ServerComposition.swift). The failed-ingest retry
+    waits its full, maximum interval before a first pass. With `--network
+    none` nothing could leave the container regardless. The Energy timeout
+    sweep and decay evaluator still run at boot, as they do in production;
+    the protected-table comparison would show any row they changed.
+    """
+
+    def token():
+        return secrets.token_urlsafe(36)
+
+    values = {
+        "HEVY_API_KEY": token(),
+        "HEVY_WEBHOOK_SECRET": "Bearer " + token(),
+        "BODY_MASS_KG": "80",
+        "READ_API_KEY": token(),
+        "APP_WRITE_API_KEY": token(),
+        "NOTIFICATION_WRITE_API_KEY": token(),
+        "PUSH_ENABLED": "false",
+        "DECAY_DIGEST_ENABLED": "false",
+        "IRONROAD_IMPORT_INTERVAL_SECONDS": "0",
+        "IRONROAD_RECONCILE_INTERVAL_SECONDS": "0",
+        "FAILED_INGEST_RETRY_INTERVAL_SECONDS": "86400",
+        "WORKOUT_XP_FINALIZATION_POLICY": "immediateNeutral",
+        "PORT": "8080",
+        "DATABASE_PATH": "/data/ironroad.sqlite",
+        "WEBHOOK_ARCHIVE_DIR": "/data/webhook-archive",
+    }
+    private_file(path, "".join(f"{key}={value}\n" for key, value in values.items()))
+    return sorted(values)
+
+
+def bootcheck(state, options):
+    """Boot the exact amd64 release image twice on a copy of the snapshot."""
+    if options.skip_bootcheck:
+        state.update(
+            bootcheck={
+                "status": "not run",
+                "reason": "--skip-bootcheck was given",
+                "attempt": state["rehearsal_passed_attempt"],
+                "at": now(),
+            }
+        )
+        print("BOOT CHECK NOT RUN (--skip-bootcheck). The report records this.")
+        return
+    state.require(
+        "rehearsal_passed_attempt",
+        "rehearsal_source",
+        "download_dir",
+        "rehearsed_ledger",
+    )
+    previous = state["bootcheck"] or {}
+    if (
+        previous.get("status") == "passed"
+        and previous.get("attempt") == state["rehearsal_passed_attempt"]
+        and previous.get("source") == state["rehearsal_source"]
+    ):
+        print(
+            f"Boot check passed at {previous.get('finished_at')} for attempt {previous.get('attempt')}; skipping."
+        )
+        return
+    head, _, registered = check_git_tree()
+    if head != state["rehearsal_source"]:
+        raise RehearsalError(
+            f"The checkout is at {head[:12]} but attempt {state['rehearsal_passed_attempt']} rehearsed "
+            f"{state['rehearsal_source'][:12]}. Run `rehearse` again first."
+        )
+    if run(
+        [DOCKER, "version", "--format", "{{.Server.Version}}"], check=False, timeout=60
+    ).returncode:
+        raise RehearsalError(
+            "Docker is not running here. Start it (with its disk on the external drive), then re-run "
+            "`bootcheck`. Only if you accept deploying without this check, re-run with --skip-bootcheck; "
+            "the report then says the boot check was not run."
+        )
+    if state["release_image_source"] != head or not state["release_image_pushed_at"]:
+        tag = f"rehearsed-{head[:12]}"
+        confirm(
+            f"build commit {head[:12]} on Fly's remote builder and push it to the app's registry as "
+            f"registry.fly.io/{APP}:{tag}. This does not deploy, create a release or change any Machine.",
+            kind="REGISTRY PUSH",
+        )
+        state.update(
+            release_image_source=head,
+            release_image_tag_ref=f"registry.fly.io/{APP}:{tag}",
+            release_image_pushed_at=None,
+            release_image_digest_ref=None,
+            release_image_build_requested_at=now(),
+        )
+        built = run(
+            [
+                FLY,
+                "deploy",
+                "--build-only",
+                "--push",
+                "--remote-only",
+                "--image-label",
+                tag,
+                "-a",
+                APP,
+            ],
+            cwd=ROOT,
+            timeout=3600,
+        )
+        named = set(
+            re.findall(
+                r"registry\.fly\.io/" + APP + r":[A-Za-z0-9_.-]+",
+                built.stdout + built.stderr,
+            )
+        )
+        if len(named) == 1 and named != {state["release_image_tag_ref"]}:
+            print(f"flyctl named the image {next(iter(named))}; using that name.")
+            state.update(release_image_tag_ref=next(iter(named)))
+        state.update(release_image_pushed_at=now())
+    tag_ref = state["release_image_tag_ref"]
+    if not state["release_image_digest_ref"]:
+        confirm(
+            "log Docker in to registry.fly.io and pull the release image for linux/amd64. This writes a "
+            "registry credential to ~/.docker/config.json and downloads the image into Docker's disk:\n"
+            f"  {FLY} auth docker\n  {DOCKER} pull --platform linux/amd64 {tag_ref}",
+            kind="LOCAL CHANGE",
+        )
+        run([FLY, "auth", "docker"])
+        run([DOCKER, "pull", "--platform", "linux/amd64", tag_ref], timeout=1800)
+        inspected = json_output([DOCKER, "image", "inspect", tag_ref])
+        info = inspected[0] if isinstance(inspected, list) and inspected else {}
+        if info.get("Architecture") != "amd64" or info.get("Os") != "linux":
+            raise RehearsalError(
+                f"The pulled image is {info.get('Os')}/{info.get('Architecture')}, not linux/amd64 like production."
+            )
+        digests = sorted(
+            {
+                d
+                for d in info.get("RepoDigests") or []
+                if d.startswith(f"registry.fly.io/{APP}@sha256:")
+            }
+        )
+        if len(digests) != 1:
+            raise RehearsalError(
+                f"Expected one registry.fly.io digest for {tag_ref}, found {digests}."
+            )
+        state.update(
+            release_image_digest_ref=digests[0], release_image_platform="linux/amd64"
+        )
+    image = state["release_image_digest_ref"]
+    number = next_numbered(state.directory, "bootcheck")
+    directory = private_directory(state.directory / f"bootcheck-{number}")
+    data = private_directory(directory / "data")
+    if "," in str(data):
+        raise RehearsalError(
+            f"{data} contains a comma, which Docker's --mount syntax cannot carry."
+        )
+    record = {
+        "status": "running",
+        "number": number,
+        "attempt": state["rehearsal_passed_attempt"],
+        "source": head,
+        "image": image,
+        "directory": str(directory),
+        "started_at": now(),
+        "boots": [],
+    }
+    state.update(bootcheck=record)
+    prefix = f"ironroad-bootcheck-{state['label']}-{number}"
+    isolated = ["--platform", "linux/amd64", "--pull", "never", "--network", "none"]
+    printed = run(
+        [
+            DOCKER,
+            "run",
+            "--name",
+            f"{prefix}-ledger",
+            *isolated,
+            image,
+            "./ironroad-server",
+            "--print-migrations",
+        ]
+    )
+    if [line for line in printed.stdout.splitlines() if line.strip()] != registered:
+        record.update(
+            status="failed",
+            reason="the image's registered migrations differ from the checkout's",
+        )
+        state.update(bootcheck=record)
+        raise RehearsalError(
+            "The release image does not register the checkout's migrations; do not deploy it."
+        )
+    # A copy of the snapshot as downloaded, not the macOS-migrated copy: the
+    # image must apply the migrations itself with the container's SQLite,
+    # which is where v7 failed in September.
+    run(
+        [
+            ROOT / "scripts/verify-sqlite-backup.sh",
+            Path(state["download_dir"]) / DATABASE,
+            data / DATABASE,
+        ]
+    )
+    environment = directory / "boot.env"
+    record["environment_names"] = boot_environment(environment)
+    tables = protected_tables(data / DATABASE)
+    before = fingerprints(data / DATABASE, tables)
+    record.update(protected_tables=tables, fingerprints_before=before)
+    expected = state["rehearsed_ledger"]
+    for boot in (1, 2):
+        name = f"{prefix}-boot{boot}"
+        run(
+            [
+                DOCKER,
+                "run",
+                "-d",
+                "--name",
+                name,
+                *isolated,
+                # The host user owns the private copy; running as that user keeps
+                # it at mode 0600 instead of opening it to the image's UID 10001.
+                "--user",
+                f"{os.getuid()}:{os.getgid()}",
+                "--env-file",
+                environment,
+                "--mount",
+                f"type=bind,source={data},target=/data",
+                image,
+            ]
+        )
+        listened = False
+        deadline = time.monotonic() + 900
+        while time.monotonic() < deadline:
+            logs = run([DOCKER, "logs", name], echo=False, check=False)
+            if LISTENING in logs.stdout + logs.stderr:
+                listened = True
+                break
+            running = run(
+                [DOCKER, "inspect", "--format", "{{.State.Running}}", name],
+                echo=False,
+                check=False,
+            )
+            if running.stdout.strip() != "true":
+                break
+            time.sleep(POLL_SECONDS)
+        run([DOCKER, "stop", "--time", "120", name], timeout=300, check=False)
+        exit_code = run(
+            [DOCKER, "inspect", "--format", "{{.State.ExitCode}}", name], echo=False
+        ).stdout.strip()
+        logs = run([DOCKER, "logs", name], echo=False, check=False)
+        log_path = directory / f"boot{boot}.log"
+        private_file(log_path, logs.stdout + logs.stderr)
+        integrity = sqlite(data / DATABASE, "PRAGMA integrity_check;").strip()
+        foreign = sqlite(data / DATABASE, "PRAGMA foreign_key_check;").strip()
+        after_ledger = ledger(data / DATABASE)
+        after = fingerprints(data / DATABASE, tables)
+        changed = {
+            table: [before[table], after[table]]
+            for table in tables
+            if before[table] != "absent" and before[table] != after[table]
+        }
+        checks = {
+            "listened": listened,
+            "exit_code_0": exit_code == "0",
+            "shut_down_cleanly": CLEAN_SHUTDOWN in logs.stdout + logs.stderr,
+            "integrity_ok": integrity == "ok",
+            "foreign_keys_ok": foreign == "",
+            "ledger_matches_rehearsal": after_ledger == expected,
+            "protected_tables_unchanged": not changed,
+        }
+        record["boots"].append(
+            {
+                "boot": boot,
+                "container": name,
+                "log": str(log_path),
+                "exit_code": exit_code,
+                "checks": checks,
+                "changed_tables": changed,
+                "ledger_last": after_ledger[-1:] or None,
+            }
+        )
+        state.update(bootcheck=record)
+        for check, ok in checks.items():
+            print(f"  boot {boot}: {check:<28} {'pass' if ok else 'FAIL'}")
+        if not all(checks.values()):
+            record.update(status="failed", finished_at=now())
+            state.update(bootcheck=record)
+            detail = f" Changed: {changed}." if changed else ""
+            raise RehearsalError(
+                f"Boot {boot} of the release image failed a check; do not deploy. Log: {log_path}.{detail}"
+            )
+    record.update(status="passed", finished_at=now())
+    state.update(bootcheck=record)
+    print(
+        f"\nThe release image {image} booted twice on a copy of the snapshot, applied the ledger through "
+        f"{expected[-1] if expected else '(none)'}, and left the protected tables unchanged. "
+        f"The containers {prefix}-* are kept, not removed."
+    )
+
+
+def deploy_command(state):
+    return f"fly deploy -a {APP} --image {state['release_image_digest_ref']} --ha=false --strategy immediate"
+
+
+def predeploy(state, options):
+    """READ-ONLY: run before AND after `fly deploy`. The rehearsal Machine must
+    be stopped and unmanaged; other non-serving Machines are recorded, so a
+    deploy that touched one shows up as a change between the two runs."""
+    state.require(
+        "rehearsal_machine", "rehearsal_volume", "serving_machine", "canonical_volume"
+    )
+    machines = read_machines()
+    volumes = read_volumes()
+    serving, canonical = serving_identity(machines, volumes)
+    if canonical.get("id") != state["canonical_volume"]:
+        raise RehearsalError(
+            f"The canonical volume is now {canonical.get('id')}, not {state['canonical_volume']}."
+        )
+    problems = []
+    if serving.get("id") != state["serving_machine"]:
+        problems.append(
+            f"the serving Machine is now {serving.get('id')}, not {state['serving_machine']}"
+        )
+    rehearsal = verify_rehearsal_machine(state, machines, serving)
+    if lifecycle(rehearsal) != "stopped":
+        problems.append(
+            f"the rehearsal Machine is {rehearsal.get('state')}, not stopped"
+        )
+    newest, history_of_releases = releases()
+    by_digest = {}
+    for item in history_of_releases:
+        found = re.search(r"sha256:[0-9a-f]{64}", release_image(item))
+        if found:
+            by_digest.setdefault(found.group(0), field(item, "version"))
+    others = []
+    for machine in machines:
+        if machine.get("id") in (serving.get("id"), rehearsal.get("id")):
+            continue
+        config = machine.get("config") or {}
+        digest = (machine.get("image_ref") or {}).get("digest")
+        metadata = config.get("metadata") or {}
+        others.append(
+            {
+                "id": machine.get("id"),
+                "state": machine.get("state"),
+                "image": config.get("image"),
+                "digest": digest,
+                "release_with_this_image": by_digest.get(digest),
+                "deploy_metadata": sorted(
+                    k
+                    for k in ("fly_process_group", "fly_platform_version")
+                    if k in metadata
+                ),
+                "services": len(config.get("services") or []),
+                "volumes": mount_volumes(machine),
+            }
+        )
+    record = {
+        "at": now(),
+        "release_version": field(newest, "version"),
+        "serving_machine": serving.get("id"),
+        "serving_state": serving.get("state"),
+        "serving_digest": (serving.get("image_ref") or {}).get("digest"),
+        "rehearsal_machine": rehearsal.get("id"),
+        "rehearsal_state": rehearsal.get("state"),
+        "rehearsal_image": (rehearsal.get("config") or {}).get("image"),
+        "rehearsal_digest": (rehearsal.get("image_ref") or {}).get("digest"),
+        "other_machines": others,
+    }
+    for machine in others:
+        if machine["deploy_metadata"] or machine["services"]:
+            problems.append(
+                f"non-serving Machine {machine['id']} has "
+                f"{', '.join(machine['deploy_metadata']) or 'no deploy metadata'} and {machine['services']} service(s)"
+            )
+    history = list(state["predeploy_checks"] or [])
+    if history:
+        last = history[-1]
+        if (last.get("rehearsal_digest"), last.get("rehearsal_image")) != (
+            record["rehearsal_digest"],
+            record["rehearsal_image"],
+        ):
+            problems.append(
+                "the rehearsal Machine's image changed since the previous check"
+            )
+        earlier = {m["id"]: m for m in last.get("other_machines") or []}
+        for machine in others:
+            old = earlier.get(machine["id"])
+            if old and (old.get("digest"), old.get("image")) != (
+                machine["digest"],
+                machine["image"],
+            ):
+                problems.append(
+                    f"non-serving Machine {machine['id']} changed image since the previous check"
+                )
+        if last.get("serving_digest") != record["serving_digest"]:
+            print(
+                f"The serving image changed since the previous check (newest release now v{record['release_version']})."
+            )
+    record["problems"] = problems
+    state.update(predeploy_checks=history + [record])
+    print(
+        f"\nServing Machine {serving.get('id')}: {serving.get('state')}, newest release v{record['release_version']}."
+    )
+    print(f"Rehearsal Machine {rehearsal.get('id')}: {rehearsal.get('state')}.")
+    for machine in others:
+        release = machine["release_with_this_image"]
+        print(
+            f"Other Machine {machine['id']}: {machine['state']}, image {machine['image']}, "
+            f"{('the image of release v' + str(release)) if release else 'an image not in the release history'}, "
+            f"deploy metadata {', '.join(machine['deploy_metadata']) or 'none'}."
+        )
+    for key in ("predeploy_snapshot", "snapshot"):
+        created = parse_time(state[key + "_created_at"])
+        if created:
+            minutes = int(
+                (datetime.datetime.now(datetime.timezone.utc) - created).total_seconds()
+                // 60
+            )
+            print(
+                f"The newest recorded snapshot, {state[key + '_id']}, is {minutes} minutes old. Before deploying: "
+                "unless you are deploying in the same sitting as that snapshot, run `freshsnapshot` first."
+            )
+            break
+    if state["release_image_digest_ref"]:
+        print("Deploy exactly the boot-checked image:\n  " + deploy_command(state))
+    if problems:
+        raise RehearsalError("Not ready: " + "; ".join(problems) + ".")
+    print("Pre-deploy check passed.")
+
+
+def report(state, options):
     print(json.dumps(state.values, indent=2, sort_keys=True))
-    passed = state["rehearsal_exit"] == 0
+    passed = bool(state["rehearsal_passed_attempt"]) and state["rehearsal_exit"] == 0
+    boot = state["bootcheck"] or {}
+    current = boot.get("attempt") == state["rehearsal_passed_attempt"]
+    if boot.get("status") == "passed" and current:
+        boot_line = f"Boot check PASSED on {boot.get('image')}"
+    elif boot.get("status") == "not run":
+        boot_line = "Boot check NOT RUN (skipped with --skip-bootcheck)"
+    elif boot.get("status") and current:
+        boot_line = f"Boot check {boot['status'].upper()}"
+    else:
+        boot_line = "Boot check not yet run for the current attempt"
     print(
         "\nRehearsal "
-        + ("PASSED" if passed else "has not passed")
-        + f". Receipt: {state.path}"
+        + (
+            f"PASSED (attempt {state['rehearsal_passed_attempt']})"
+            if passed
+            else "has not passed"
+        )
+        + f". {boot_line}. Receipt: {state.path}"
     )
+    ready = passed and boot.get("status") == "passed" and current
+    print("Ready to deploy: " + ("yes, once `predeploy` passes" if ready else "no"))
+    if ready:
+        print("Deploy command, after `predeploy`:\n  " + deploy_command(state))
     if state["rehearsal_machine"]:
         print(
             f"The isolated Machine {state['rehearsal_machine']} and volume {state['rehearsal_volume']} are kept "
-            "until the drill is signed off. Before deploying, confirm the Machine is stopped; "
-            "destroying it and the volume is a separate reviewed cleanup."
+            "until the drill is signed off. Run `predeploy` before and after `fly deploy`; destroying them is a "
+            "separate reviewed cleanup."
         )
 
 
-def status(state):
-    for step, key in zip(
-        STEPS,
-        (
-            "inventory_at",
-            "snapshot_at",
-            "restored_at",
-            "fetched_at",
-            "stopped_at",
-            "rehearsed_at",
-            None,
-        ),
-    ):
-        if key:
-            print(f"  {step:<10} {'done ' + state[key] if state[key] else 'not yet'}")
+STATUS_KEYS = {
+    "inventory": "inventory_at",
+    "snapshot": "snapshot_at",
+    "restore": "restored_at",
+    "fetch": "fetched_at",
+    "stop": "stopped_at",
+    "rehearse": "rehearsed_at",
+    "freshsnapshot": "predeploy_snapshot_at",
+}
+
+
+def status(state, options):
+    for step in STEPS[:-1] + ("freshsnapshot",):
+        if step == "bootcheck":
+            print(
+                f"  {step:<13} {(state['bootcheck'] or {}).get('status') or 'not yet'}"
+            )
+        else:
+            value = state[STATUS_KEYS[step]]
+            print(f"  {step:<13} {'done ' + value if value else 'not yet'}")
+    attempts = state["rehearsal_attempts"] or []
+    if attempts:
+        print(
+            "  attempts      "
+            + ", ".join(f"{a['attempt']} exit {a.get('exit')}" for a in attempts)
+        )
+    checks = state["predeploy_checks"] or []
+    if checks:
+        print(f"  predeploy     {len(checks)} run(s), last {checks[-1]['at']}")
     print(f"Receipt: {state.path}")
+
+
+def other_labels(state):
+    return sorted(
+        path.name
+        for path in state.base.iterdir()
+        if path.is_dir()
+        and path.name != state["label"]
+        and (path / "state.json").exists()
+    )
 
 
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
-        "step", nargs="?", default="status", choices=(*STEPS, "all", "status")
+        "step", nargs="?", default="status", choices=(*STEPS, "all", *EXTRA_STEPS)
     )
     parser.add_argument(
         "--label",
         default=datetime.date.today().isoformat(),
-        help="rehearsal folder name, default today's date",
+        help="rehearsal folder name: 1-10 of a-z, 0-9 and '-'; default today's date",
+    )
+    parser.add_argument(
+        "--skip-bootcheck",
+        action="store_true",
+        help="record the exact-image boot check as NOT RUN instead of running it",
     )
     options = parser.parse_args(argv)
+    if not re.fullmatch(LABEL_PATTERN, options.label):
+        parser.error("--label must be 1-10 characters of a-z, 0-9 and '-'.")
     state = State(options.label)
+    others = other_labels(state)
+    if others:
+        print(
+            f"Other rehearsal folders exist: {', '.join(others)}. To resume one, pass --label <name>."
+        )
     steps = STEPS if options.step == "all" else (options.step,)
+    functions = {name: globals()[name] for name in STEPS + EXTRA_STEPS}
     try:
         for step in steps:
             print(f"\n== {step} ==", flush=True)
-            {"status": status, **{name: globals()[name] for name in STEPS}}[step](state)
-    except (
-        RehearsalError,
-        subprocess.TimeoutExpired,
-        subprocess.CalledProcessError,
-    ) as error:
+            functions[step](state, options)
+    except RehearsalError as error:
         print(f"\nSTOPPED: {error}", file=sys.stderr)
+        print(
+            f"Progress is saved in {state.path}; re-run the same command to resume.",
+            file=sys.stderr,
+        )
         return 1
+    except KeyboardInterrupt:
+        print(
+            f"\nInterrupted. Progress is saved in {state.path}; re-run to resume.",
+            file=sys.stderr,
+        )
+        return 130
     return 0
 
 
