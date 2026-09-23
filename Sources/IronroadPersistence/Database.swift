@@ -1886,6 +1886,11 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+        // `it-random-events-server`: a lifting visitor's arrival push. Additive
+        // only; v49 as assigned (v44 is the diaries branch's).
+        migrator.registerMigration("v49-visitor-arrival-push") { db in
+            try migrateVisitorArrivalPush(in: db)
+        }
         return migrator
     }
 }

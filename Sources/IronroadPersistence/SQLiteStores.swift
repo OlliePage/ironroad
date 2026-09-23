@@ -154,6 +154,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// `it-quests`'s odds and generation numbers, read by the clue-scroll
     /// judge/issue step the `clueScrollRoll:` commit overload runs.
     private let clueScrollRules: ClueScrollRules
+    /// `it-random-events-server`: whether the Quarryman and the Ironbelly are
+    /// drawn and judged beside the clue scrolls, and the rules they read.
+    private let liftingVisitorsEnabled: Bool
+    private let randomEventRules: RandomEventRules
 
     public init(
         database: IronroadDatabase,
@@ -165,7 +169,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         muscleMemoryRules: MuscleMemory.Rules = .default,
         clueScrollRules: ClueScrollRules = .default,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
-        deliveryCreationEnabled: Bool = false
+        deliveryCreationEnabled: Bool = false,
+        liftingVisitorsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default
     ) {
         self.database = database
         self.bodyMassResolver = bodyMassResolver
@@ -177,6 +183,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.now = now
         self.user = user
         self.clueScrollRules = clueScrollRules
+        self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.randomEventRules = randomEventRules
         self.eventIDGenerator = {
             "evt_" + UUID().uuidString
                 .replacingOccurrences(of: "-", with: "")
@@ -203,10 +211,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         },
         apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
-        terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none
+        terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none,
+        liftingVisitorsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default
     ) {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
+        self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.randomEventRules = randomEventRules
         self.database = database
         self.bodyMassResolver = bodyMassResolver
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
@@ -769,6 +781,11 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 ).outcome
             } else {
                 clueScrollOutcome = .lost
+            }
+            if liftingVisitorsEnabled {
+                try runLiftingVisitors(workout: workout, occurredAt: occurredAt, now: committedAt,
+                    rules: randomEventRules, bodyMassResolver: bodyMassResolver,
+                    deliveryCreationEnabled: deliveryCreationEnabled, in: db, for: user)
             }
             if scoringInput == nil { try write(bests: rollingBests, to: db, for: user) }
             try writePendingWorkoutEventShell(
