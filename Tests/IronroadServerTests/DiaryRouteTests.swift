@@ -63,6 +63,45 @@ struct DiaryRouteTests {
         }
     }
 
+    @Test("A store the flag has switched off answers 503 diaries_unavailable, same as no store at all")
+    func disabledStoreAnswersUnavailable() async throws {
+        let store = DiaryStub()
+        await store.setError(.unavailable)
+        try await application(store: store).test(.router) { client in
+            try await client.execute(uri: "/diaries", method: .get, headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diaries_unavailable")
+            }
+            try await client.execute(
+                uri: "/diaries/outings", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: Self.validOutingsBody)
+            ) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diaries_unavailable")
+            }
+            try await client.execute(
+                uri: "/diaries/seen", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"taskIDs":[]}"#)
+            ) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diaries_unavailable")
+            }
+            try await client.execute(
+                uri: "/diaries/barbell/easy/claim", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .serviceUnavailable)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diaries_unavailable")
+            }
+        }
+    }
+
     private actor DiaryStub: DiaryStore {
         var error: DiaryStoreError?
         var diariesPayload = DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [], notices: [])
@@ -131,14 +170,24 @@ struct DiaryRouteTests {
             try await client.execute(uri: "/diaries", method: .get, headers: [.authorization: Self.writeKey]) { response in
                 #expect(response.status == .unauthorized)
             }
-            // The read key is the wrong scope for a write route.
-            try await client.execute(
-                uri: "/diaries/outings", method: .post, headers: [.authorization: Self.readKey]
-            ) { response in
-                #expect(response.status == .unauthorized)
+            // The read key is the wrong scope for every write route.
+            for uri in ["/diaries/outings", "/diaries/seen", "/diaries/barbell/easy/claim"] {
+                try await client.execute(
+                    uri: uri, method: .post, headers: [.authorization: Self.readKey]
+                ) { response in
+                    #expect(response.status == .unauthorized, "\(uri)")
+                }
+            }
+            // No credential at all is the same refusal as the wrong one.
+            for uri in ["/diaries/outings", "/diaries/seen", "/diaries/barbell/easy/claim"] {
+                try await client.execute(uri: uri, method: .post) { response in
+                    #expect(response.status == .unauthorized, "\(uri)")
+                }
             }
         }
         #expect(await store.recordedSubmissions.isEmpty)
+        #expect(await store.acknowledgements.isEmpty)
+        #expect(await store.claims.isEmpty)
     }
 
     @Test("An oversize outings body answers 413")
@@ -156,6 +205,55 @@ struct DiaryRouteTests {
             }
         }
         #expect(await store.recordedSubmissions.isEmpty)
+    }
+
+    @Test("An oversize seen or claim body answers 413")
+    func oversizeSeenAndClaimBodiesAnswer413() async throws {
+        let store = DiaryStub()
+        try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/seen", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(data: Data(repeating: 0x20, count: WebhookRouter.maximumDiarySeenBodyBytes + 1))
+            ) { response in
+                #expect(response.status == .contentTooLarge)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "payload_too_large")
+            }
+            try await client.execute(
+                uri: "/diaries/barbell/easy/claim", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(data: Data(repeating: 0x20, count: WebhookRouter.maximumDiaryClaimBodyBytes + 1))
+            ) { response in
+                #expect(response.status == .contentTooLarge)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "payload_too_large")
+            }
+        }
+        #expect(await store.acknowledgements.isEmpty)
+        #expect(await store.claims.isEmpty)
+    }
+
+    @Test("A claim body of exactly the byte cap that is still not {} answers 400, not 413")
+    func claimBodyAtExactLimitButNotEmptyObjectAnswers400() async throws {
+        let store = DiaryStub()
+        let prefix = "{\"n\":\""
+        let suffix = "\"}"
+        let fillerLength = WebhookRouter.maximumDiaryClaimBodyBytes - prefix.utf8.count - suffix.utf8.count
+        let body = prefix + String(repeating: "x", count: fillerLength) + suffix
+        #expect(body.utf8.count == WebhookRouter.maximumDiaryClaimBodyBytes)
+        try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/barbell/easy/claim", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: body)
+            ) { response in
+                #expect(response.status == .badRequest)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "invalid_request")
+            }
+        }
+        #expect(await store.claims.isEmpty)
     }
 
     @Test("An outing with an extra key answers 400 before it reaches the store")
@@ -196,6 +294,38 @@ struct DiaryRouteTests {
                 #expect(envelope.error.reason == "invalid_id")
             }
         }
+    }
+
+    @Test("Malformed or empty JSON on a write route answers 400, never 503")
+    func malformedBodyAnswers400() async throws {
+        // Regression for the Important finding in fix round 1:
+        // `JSONSerialization.jsonObject(with:)` throws its own Foundation
+        // error for exactly these three shapes, none of which
+        // `validateJSONShape`'s byte-level scan rejects on its own (an empty
+        // body never enters its loop; "not json" has no brackets to
+        // unbalance; "tru" is a plain run of bytes between a balanced brace
+        // pair). Before the shared-helper fix that error was neither a
+        // `DecodingError` nor a `StrictJSONError`, so it escaped every
+        // route's catch clauses and answered 503 `service_unavailable`
+        // instead of 400 `invalid_request`.
+        let store = DiaryStub()
+        try await application(store: store).test(.router) { client in
+            for uri in ["/diaries/outings", "/diaries/seen"] {
+                for raw in ["", "not json", #"{"outings": tru}"#] {
+                    try await client.execute(
+                        uri: uri, method: .post,
+                        headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                        body: ByteBuffer(string: raw)
+                    ) { response in
+                        #expect(response.status == .badRequest, "\(uri) body=\(raw)")
+                        let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                        #expect(envelope.error.code == "invalid_request", "\(uri) body=\(raw)")
+                    }
+                }
+            }
+        }
+        #expect(await store.recordedSubmissions.isEmpty)
+        #expect(await store.acknowledgements.isEmpty)
     }
 
     @Test("An unknown diary or tier answers 404")

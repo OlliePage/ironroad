@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import Logging
 
 /// Everything the server needs, read from the environment.
 ///
@@ -689,5 +690,25 @@ public struct ServerConfiguration: Sendable, Equatable {
             webhookPath: path,
             archiveDirectory: URL(fileURLWithPath: environment["WEBHOOK_ARCHIVE_DIR"] ?? "./webhook-archive")
         )
+    }
+}
+
+extension ServerConfiguration {
+    /// Shared by both entrypoints, called once diaries are confirmed
+    /// enabled. Takes `diariesEnabled` as a plain `Bool` rather than reading
+    /// an instance property, because the QA entrypoint holds a
+    /// `QAServerConfiguration` — a distinct type with its own
+    /// `diariesEnabled` — never a `ServerConfiguration` of its own to call an
+    /// instance method on.
+    ///
+    /// Log-only, never a boot refusal: `DiaryJudge` itself falls back to UTC
+    /// week boundaries when the identifier does not resolve, so a broken
+    /// value here would otherwise misplace streak weeks with nothing in the
+    /// log to explain it.
+    public static func warnIfDiaryTimeZoneInvalid(diariesEnabled: Bool, logger: Logger) {
+        guard diariesEnabled, TimeZone(identifier: DiaryRules.default.weekTimeZoneIdentifier) == nil else { return }
+        logger.error("Diary week time zone identifier does not resolve; streak weeks fall back to UTC", metadata: [
+            "identifier": .string(DiaryRules.default.weekTimeZoneIdentifier)
+        ])
     }
 }

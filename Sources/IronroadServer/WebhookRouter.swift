@@ -622,12 +622,13 @@ public enum WebhookRouter {
             } catch { return diaryFailure(error) }
         }
 
-        // Every outing object repeats the same handful of keys, so
-        // `decodeExactJSON`'s document-wide duplicate scan cannot be used —
-        // the same reason a fight's play list uses `decodeFightJSON` below.
-        // Neither scanner looks inside array elements, so each outing's own
-        // key set is checked by hand afterwards with `JSONSerialization`,
-        // catching an extra field `JSONDecoder` would otherwise ignore.
+        // The duplicate-key scan is document-wide, so it is off for this
+        // body (the outings repeat keys by design, as a fight's play list
+        // does). Each outing's exact key set is then checked by hand with
+        // `JSONSerialization`. Not detected: a key repeated inside one
+        // outing object, or a repeated top-level `outings` key — the same
+        // fight choice-list precedent leaves those alone, since only an
+        // authenticated app-write caller can send one.
         router.post("/diaries/outings") { request, _ -> Response in
             guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
@@ -2336,16 +2337,23 @@ private func derivedAwardInvalidMessage(_ error: DerivedAwardValidationError) ->
 
 /// Exact top-level keys, then normal decoding. The duplicate-key scan inside
 /// `validateJSONShape` is document-wide and cannot be used on a choice list,
-/// whose objects repeat the same key by design; every other check (nesting
-/// depth, string/grammar validity) still runs, so a malformed body is caught
-/// before `JSONSerialization` ever sees it.
+/// whose objects repeat the same key by design; every other structural check
+/// (nesting depth, string/grammar validity) still runs. `validateJSONShape`
+/// is a byte-level scan, not a full parse, so it does not reject everything
+/// `JSONSerialization` would — an empty body, trailing garbage after a
+/// balanced document, or a malformed token like `tru` all pass it. The `try?`
+/// below is load-bearing, not decorative: `JSONSerialization.jsonObject`
+/// throws its own Foundation error for exactly those cases, and an
+/// un-silenced `try` would let that error escape as neither a `DecodingError`
+/// nor a `StrictJSONError`, past every route's own catch clauses, and read as
+/// an unrelated service failure instead of the malformed request it is.
 private func decodeFightJSON<Value: Decodable>(
     _ type: Value.Type,
     from data: Data,
     keys: Set<String>
 ) throws -> Value {
     try validateJSONShape(data, allowingDuplicateKeys: true)
-    guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+    guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
           Set(object.keys) == keys else {
         throw StrictJSONError.invalid
     }
@@ -2358,7 +2366,7 @@ private func decodeExactJSON<Value: Decodable>(
     keys: Set<String>
 ) throws -> Value {
     try validateJSONShape(data)
-    guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+    guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
           Set(object.keys) == keys else {
         throw StrictJSONError.invalid
     }
