@@ -1839,6 +1839,29 @@ public struct IronroadDatabase: Sendable {
                 WHERE equipped_at IS NOT NULL
                 """)
         }
+        // Decision 10: a fight is an encounter, open until a win, a death or
+        // a Flee, and only one at a time. Before this the phone opened a fight
+        // whenever a den's card appeared and left it open on Walk On, so the
+        // rows still open here were never committed attempts. They close as
+        // abandoned: no submission and no outcome, so never a death and never
+        // a compendium count. `abandoned_reason` has no CHECK because an
+        // added column cannot carry one portably (MigrationPortabilityTests);
+        // `FightAbandonment` in `SQLiteFightStore` is its vocabulary. v44 is
+        // reserved for the diaries branch.
+        migrator.registerMigration("v45-open-encounters") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN abandoned_at DOUBLE")
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN abandoned_reason TEXT")
+            try db.execute(sql: """
+                UPDATE fight SET abandoned_at = ?, abandoned_reason = 'pre_encounter_rule'
+                WHERE submitted_at IS NULL
+                """, arguments: [Date().timeIntervalSince1970])
+            // The database form of "one at a time".
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_fight_one_open_encounter
+                ON fight (user_id)
+                WHERE submitted_at IS NULL AND abandoned_at IS NULL
+                """)
+        }
         // Rubbing lamps (`it-lamps`): an append-only audit of each spend,
         // written in the same transaction as the `bag_item` debit and the
         // granted `xp_award`/`xp_event` rows it pays (one award per lamp, its

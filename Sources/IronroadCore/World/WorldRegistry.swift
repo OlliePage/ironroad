@@ -24,12 +24,28 @@ public struct WorldBiome: Sendable, Equatable {
     public let tails: [String]
 }
 
+/// §2.8: the world's read of the species registry's bosses. The generator
+/// reads `id`, `name`, `tier` and `lean`; `weakness` and `art` are carried so
+/// W-BOSS-04 can hold the two registries together.
 public struct WorldBoss: Sendable, Equatable {
     public let ordinal: Int
     public let id: String
     public let name: String
     public let tier: Int
     public let lean: String
+    public let weakness: String
+    public let art: String
+}
+
+/// Appendix A's per-biome rates, pending generator 1.1.0 (§4.10). Generator
+/// 1.0.0 reads none of them.
+public struct WorldBiomeRates: Sendable, Equatable {
+    public let biome: String
+    /// The chance, in a thousand, that one wild-encounter roll on a leg of
+    /// this biome lands.
+    public let encounterPerMille: Int
+    /// `GatherTables` ids, in the order a gather node's draw indexes them.
+    public let gatherTables: [String]
 }
 
 /// Appendix A. Every field is part of the stored region document, so the

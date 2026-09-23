@@ -37,9 +37,19 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
         case .replayMismatch:
             "The server's replay disagrees with this fight. Nothing was recorded."
         case .fightRetired:
-            "This fight was opened under retired rules. Open a new one."
+            // 410 means either fight_rules_retired or fight_abandoned; this
+            // copy is true of both.
+            "This fight can no longer be finished, so nothing was recorded. Start a new one."
         }
     }
+}
+
+/// `POST /fights` answers 409 for exactly one reason: another encounter is
+/// still open. A result rather than a `SkillsAPIError` case, because the
+/// caller resumes rather than reports it.
+enum FightOpenResult: Sendable, Equatable {
+    case opened(FightTicketPayload)
+    case encounterOpen
 }
 
 struct SkillsAPIClient: Sendable {
@@ -173,11 +183,35 @@ struct SkillsAPIClient: Sendable {
 
     // MARK: Fights, bag and pile
 
-    func openFight(speciesID: String) async throws -> FightTicketPayload {
-        try await sendAPI(
-            try writeRequest(path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID)),
-            as: FightTicketPayload.self
-        )
+    /// Issues the seed, which opens the encounter (decision 10). The header
+    /// tells the server this build understands `409 encounter_open`; without
+    /// it an older build is handed the open encounter back instead.
+    func openFight(speciesID: String) async throws -> FightOpenResult {
+        var request = try writeRequest(path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID))
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Encounters")
+        do {
+            return .opened(try await sendAPI(request, as: FightTicketPayload.self))
+        } catch SkillsAPIError.conflict {
+            return .encounterOpen
+        }
+    }
+
+    /// The unresolved encounter to resume, with its original seed and board,
+    /// or nil when nothing is open. A server from before open encounters also
+    /// answers 404 here, but it has no preview route either, so every den tap
+    /// then fails: deploy the server before installing this phone build.
+    func openEncounter() async throws -> FightTicketPayload? {
+        do {
+            return try await sendAPI(try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?),
+                                     as: FightTicketPayload.self)
+        } catch SkillsAPIError.server(status: 404) {
+            return nil
+        }
+    }
+
+    /// The encounter card's numbers before the player commits; no seed.
+    func fightPreview(speciesID: String) async throws -> FightPreviewPayload {
+        try await sendAPI(readRequest(path: ["fights", "preview", speciesID]), as: FightPreviewPayload.self)
     }
 
     func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
@@ -215,6 +249,23 @@ struct SkillsAPIClient: Sendable {
             try writeRequest(path: ["bag", "worn", slot.rawValue], method: "PUT",
                              body: WornSlotUpdateRequest(itemID: itemID)),
             as: BagPayload.self
+        )
+    }
+
+    /// `GET /drops`. The route writes RFC 3339 dates, so it decodes through
+    /// `sendAPI`; the plain `get` path would reject every bundle.
+    func drops() async throws -> SessionDropsPayload {
+        try await sendAPI(readRequest(path: ["drops"]), as: SessionDropsPayload.self)
+    }
+
+    /// `POST /drops/{workoutID}/open`. The server credits the bag at most
+    /// once and answers a repeat with `duplicate: true` and the same items,
+    /// so a retry after a lost response is safe. Its `409` (the workout's
+    /// Energy result is not final yet) surfaces here as `.conflict`.
+    func openDrop(workoutID: String) async throws -> OpenDropsResponse {
+        try await sendAPI(
+            try writeRequest(path: ["drops", workoutID, "open"], method: "POST", body: nil as Data?),
+            as: OpenDropsResponse.self
         )
     }
 

@@ -2,15 +2,17 @@ import IronroadCore
 import SwiftUI
 
 /// Risk before the fight (invariant 9): the species beside your own numbers,
-/// the carried weapon's type against the weakness, and Flee's lock.
+/// the carried weapon's type against the weakness, and Flee's lock. A fight
+/// already open (decision 10) shows the same card with Resume and Later;
+/// Later leaves it open.
 struct FightEncounterCard: View {
-    let ticket: FightTicketPayload
+    let encounter: FightEncounter
     let revealState: RevealState
     let fight: () -> Void
     let walkOn: () -> Void
 
-    private var species: Species { ticket.species }
-    private var character: CombatStatistics { ticket.input.character }
+    private var species: Species { encounter.species }
+    private var character: CombatStatistics { encounter.character }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -41,9 +43,16 @@ struct FightEncounterCard: View {
             Text(fleeLine)
                 .font(.system(size: 12))
                 .foregroundStyle(character.escape < species.escapeThreshold ? IronroadStyle.decayText : IronroadStyle.muted)
+            if encounter.isResuming {
+                Text("This fight is still open. Nothing else can start until it ends.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("phone.fight.encounter.still-open")
+            }
             HStack(spacing: 8) {
                 Button(action: walkOn) {
-                    Text("WALK ON")
+                    Text(encounter.isResuming ? "LATER" : "WALK ON")
                         .font(IronroadStyle.gameFont(size: 15))
                         .foregroundStyle(IronroadStyle.cream)
                         .frame(maxWidth: .infinity)
@@ -53,7 +62,7 @@ struct FightEncounterCard: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.fight.encounter.walk-on")
                 Button(action: fight) {
-                    Text("FIGHT")
+                    Text(encounter.isResuming ? "RESUME" : "FIGHT")
                         .font(IronroadStyle.gameFont(size: 18))
                         .foregroundStyle(IronroadStyle.levelUp)
                         .frame(maxWidth: .infinity)
@@ -86,8 +95,8 @@ struct FightEncounterCard: View {
     }
 
     private var weaponLine: String {
-        let moves = FightHand.attackMoves(weapon: ticket.input.weapon)
-        let name = ticket.input.weapon.flatMap { ItemCatalog.item($0)?.name } ?? "Bare hands"
+        let moves = FightHand.attackMoves(weapon: encounter.weapon)
+        let name = encounter.weapon.flatMap { ItemCatalog.item($0)?.name } ?? "Bare hands"
         let types = Set(moves.map { $0.type.cardLabel.lowercased() }).sorted().joined(separator: " and ")
         guard revealState != .undiscovered else { return "\(name): \(types). Its weakness is unknown." }
         let hitsWeakness = moves.contains { $0.type == species.weakness }
