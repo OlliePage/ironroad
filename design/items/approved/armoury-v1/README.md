@@ -14,9 +14,12 @@ Approval covers the appearance of the images. Game-item registration, statistics
 | [manifest.json](manifest.json) | Authoritative asset IDs, approval, store paths, hashes, dimensions, six art families and source provenance |
 | [catalogue.csv](catalogue.csv) | The same 48 assets as flat rows for a future SQLite staging import |
 | [verification.md](verification.md) | Copy, catalogue and import checks |
+| [balance-draft/](balance-draft/README.md) | First-pass names, requirements, statistics and boosts for all 48 assets, with separate JSON and CSV proposal data |
 
 There is one canonical copy each of Rope Sandals and Creatine Shake, although both appeared in two reviews.
 All masters are 1254 × 1254 transparent RGBA PNGs. Their original bytes total **40,115,027 bytes** (38.26 MiB).
+
+The balance draft is awaiting review. AD-032 approves the artwork; it does not approve those numerical proposals or register their items in the game.
 
 The library includes six complete five-piece armour families—Ironbound, Blackiron, Abbey, Still-Hour, Fellrunner and Tidewalker—plus the five requested weapons, three capes and six provisions.
 It also retains the first batch's Blued-Steel Barbell, Book of the Dead, Night-Diver's Goggles and Red Mist Draught.
@@ -65,4 +68,3 @@ The checker is read-only and also accepts a relocated package directory. It need
 Do not rewrite an approved master in place: a changed image needs an explicit approval and a new pack version or versioned variant.
 
 The originals retain soft alpha edges and fine shading. Strict pixel-grid cleanup, consistent occupied area, platform resolutions and actual-device review remain part of the future export pass.
-
