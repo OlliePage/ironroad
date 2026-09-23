@@ -876,6 +876,23 @@ installing a phone build from this change:** the new phone reads the preview
 route on every den tap, and an older server answers 404 there. The plan's
 assumptions are in `docs/superpowers/plans/2026-09-23-fi-open-encounter.md`.
 
+**Fight rules v3: damage from the weapon's lifting skills (decision 18,
+`fi-damage-skills`, 2026-09-23).** Each attack scales by the mean of the
+lifting skills `DamageSkills` names for it: a maul back and shoulders, a blade
+forearms and triceps, Punch chest and triceps, Kick quads and glutes (A6).
+Every other weapon's pair is an assumption in that one table, reasoned in
+`docs/superpowers/plans/2026-09-23-fi-damage-skills.md`. The figures are
+snapshotted per attack card at open (`CombatStatistics.maxHitByAttack`), so a
+table edit changes new fights only. `CombatRules.v3` is frozen beside v2, and
+a fight given no rules runs under the version its input names, so every v2
+log still replays byte for byte (golden `ce361afe81335e0c`; v3 golden
+`7d1e8d5178f586b7`). The phone names the newest rules it can play in
+`X-Ironroad-Fight-Rules` on `POST /fights` and the preview; the server opens
+the newest it supports at or below that, and v2 for a build that sends no
+header, so the installed phone keeps playing until it updates. The encounter
+card's MAX HIT is now the true ceiling of your best attack against the
+creature (`MaxHit.playerCeiling`), neutral while it is undiscovered.
+
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a
 commit that moves it must say which number changed and why. A `twoRoutes` or
