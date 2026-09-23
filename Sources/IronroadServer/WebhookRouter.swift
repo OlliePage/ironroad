@@ -2234,6 +2234,9 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
     case .insufficientHeld:
         return apiError(.conflict, code: "shop_refuses",
             message: "Not enough of that item is held.", reason: "insufficient_held")
+    case .heldForOpenFight:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "That is packed for the fight still open. Finish it first.", reason: "held_for_open_fight")
     case .notInStock, .insufficientCoins:
         // Unreachable: `ShopStore.sell` never returns either case. Kept only
         // so the switch stays exhaustive; the reason is neutral rather than
@@ -2259,7 +2262,7 @@ private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
     case .insufficientCoins:
         return apiError(.conflict, code: "insufficient_coins",
             message: "Not enough coins for that purchase.")
-    case .isCoins, .worn, .ledgerSide, .insufficientHeld:
+    case .isCoins, .worn, .ledgerSide, .insufficientHeld, .heldForOpenFight:
         // Unreachable: `ShopStore.buy` never returns any of these
         // sell-only cases. Kept only so the switch stays exhaustive; the
         // reason is neutral rather than borrowing another case's meaning.
