@@ -56,7 +56,7 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
-**MIGRATION REHEARSAL PORTABILITY — 2026-09-23.** Branch
+**MIGRATION REHEARSAL PORTABILITY — 2026-09-23.** [PR #145](https://github.com/OlliePage/ironroad/pull/145), branch
 `Codex/migration-rehearsal-portability`, node `qa-migration-rehearsal-portability`,
 repairs explicit external build/cache paths, compiler module-map discovery,
 closed-WAL validation and fail-closed migration execution. The snapshot caller

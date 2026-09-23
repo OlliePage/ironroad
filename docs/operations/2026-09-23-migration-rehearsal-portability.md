@@ -1,7 +1,7 @@
 # Migration rehearsal portability — 23 September 2026
 
 Roadmap node: `qa-migration-rehearsal-portability`. Branch:
-`Codex/migration-rehearsal-portability`. Base: `f0b208612f936d815df64c4d7032416aa8aab020`.
+`Codex/migration-rehearsal-portability`. PR: [#145](https://github.com/OlliePage/ironroad/pull/145). Base: `f0b208612f936d815df64c4d7032416aa8aab020`.
 
 ## Problem and implementation
 
