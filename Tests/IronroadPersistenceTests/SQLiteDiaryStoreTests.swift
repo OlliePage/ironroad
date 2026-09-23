@@ -131,13 +131,6 @@ private func seedPause(_ database: IronroadDatabase, id: String, startedAt: Date
     }
 }
 
-private func completionCount(_ database: IronroadDatabase, for user: UserID = .owner) async throws -> Int {
-    try await database.writer.read { db in
-        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM diary_task_completion WHERE user_id = ?",
-                         arguments: [user.rawValue]) ?? 0
-    }
-}
-
 private func outingRowCount(_ database: IronroadDatabase, for user: UserID = .owner) async throws -> Int {
     try await database.writer.read { db in
         try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM diary_outing WHERE user_id = ?",
@@ -182,27 +175,60 @@ private func londonWeek(_ offset: Int) -> Date {
     return calendar.date(byAdding: .weekOfYear, value: offset, to: mondayAnchor)!.addingTimeInterval(12 * 3_600)
 }
 
-/// The five exercises (and their library templates) that together tick
-/// every Easy Barbell task: the four named lifts, plus a fifth distinct
-/// barbell lift so `barbell.easy.five-lifts` (5 distinct lifts) also ticks.
-private let easyBarbellLibrary: [(id: String, title: String, type: String, group: String, custom: Bool)] = [
-    ("bench", "Bench Press (Barbell)", "weight_reps", "chest", false),
-    ("squat", "Squat (Barbell)", "weight_reps", "quadriceps", false),
-    ("deadlift", "Deadlift (Barbell)", "weight_reps", "glutes", false),
-    ("ohp", "Overhead Press (Barbell)", "weight_reps", "shoulders", false),
-    ("row", "Bent Over Row (Barbell)", "weight_reps", "back", false)
+/// One exercise template every lift-based test in this file reuses.
+private let pressLibrary: [(id: String, title: String, type: String, group: String, custom: Bool)] = [
+    ("press", "Press", "weight_reps", "chest", false)
 ]
 
-private let easyBarbellExercises: [(templateID: String?, sets: [(weight: Double?, repetitions: Double?, setType: String)])] = [
-    ("bench", [(100, 5, "normal")]),
-    ("squat", [(100, 5, "normal")]),
-    ("deadlift", [(100, 5, "normal")]),
-    ("ohp", [(50, 5, "normal")]),
-    ("row", [(80, 5, "normal")])
-]
+/// The reward quantity every "claim" diary test reuses, so a test can assert
+/// on the exact number without repeating a magic literal (ruling 5: a claim
+/// pays each reward line's own quantity, not a fixed one).
+private let claimRewardQuantity = 3
 
-private func makeStore(_ database: IronroadDatabase, enabled: Bool = true) -> SQLiteDiaryStore {
-    SQLiteDiaryStore(database: database, bodyMass: SQLiteBodyMassProvider(database: database), enabled: enabled)
+/// Two diaries, hand-built for these tests alone — no real task id, diary or
+/// count (the plan's Global Constraints). "test" covers every check kind
+/// these tests exercise directly: a plain lift, a body-mass-ratio lift, a
+/// two-week streak, and two distance tasks a single long run clears
+/// together (so catalogue order is observable in `newlyCompleted`). "claim"
+/// is one task on its own, kept separate so the reward tests never have to
+/// fully complete "test"'s four-task easy tier just to exercise a claim.
+private func testCatalogue() throws -> DiaryCatalogue {
+    let document = ContentDocument(
+        diaries: [
+            DiaryRow(id: "test", position: 1, name: "Test", motto: "Keep moving forward.", icon: "barbell"),
+            DiaryRow(id: "claim", position: 2, name: "Claim", motto: "Keep moving forward.", icon: "barbell")
+        ],
+        movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press")],
+        tasks: [
+            DiaryTaskRow(id: "test.easy.lift-a", diaryID: "test", tier: "easy", position: 1,
+                        text: "Log a working set of the press.", checkKind: "log_lift", movement: "press"),
+            DiaryTaskRow(id: "test.easy.two-weeks", diaryID: "test", tier: "easy", position: 2,
+                        text: "Do two weeks in a row.", checkKind: "weeks_in_a_row", activities: "yoga",
+                        minutes: 10, weeks: 2),
+            DiaryTaskRow(id: "test.easy.short-run", diaryID: "test", tier: "easy", position: 3,
+                        text: "Cover 1 km in one run.", checkKind: "activity_distance", activities: "running",
+                        metres: 1_000),
+            DiaryTaskRow(id: "test.easy.long-run", diaryID: "test", tier: "easy", position: 4,
+                        text: "Cover 3 km in one run.", checkKind: "activity_distance", activities: "running",
+                        metres: 3_000),
+            DiaryTaskRow(id: "test.medium.press-ratio", diaryID: "test", tier: "medium", position: 1,
+                        text: "Press three quarters of your body mass for 5.", checkKind: "load_for_reps",
+                        movement: "press", repetitions: 5, bodyMassRatio: 0.75),
+            DiaryTaskRow(id: "claim.easy.only", diaryID: "claim", tier: "easy", position: 1,
+                        text: "Log a working set of the press.", checkKind: "log_lift", movement: "press")
+        ],
+        rewards: [DiaryRewardRow(diaryID: "claim", tier: "easy", itemID: "lamp_lesser", quantity: claimRewardQuantity)])
+    return try DiaryCatalogue(document: document)
+}
+
+private func makeSource() throws -> DiaryCatalogueSource {
+    DiaryCatalogueSource(version: 1, catalogue: try testCatalogue())
+}
+
+private func makeStore(_ database: IronroadDatabase, source: DiaryCatalogueSource,
+                       bodyMass: SQLiteBodyMassProvider? = nil, enabled: Bool = true) -> SQLiteDiaryStore {
+    SQLiteDiaryStore(database: database, bodyMass: bodyMass ?? SQLiteBodyMassProvider(database: database),
+                     source: source, enabled: enabled)
 }
 
 @Suite("SQLite diary store")
@@ -211,7 +237,7 @@ struct SQLiteDiaryStoreTests {
     @Test("A disabled store throws unavailable")
     func disabledStoreThrowsUnavailable() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database, enabled: false)
+        let store = makeStore(database, source: try makeSource(), enabled: false)
         await #expect(throws: DiaryStoreError.unavailable) {
             _ = try await store.diaries(at: now, for: .owner)
         }
@@ -220,7 +246,7 @@ struct SQLiteDiaryStoreTests {
     @Test("A disabled store throws unavailable from every write method too")
     func disabledStoreThrowsUnavailableOnWrites() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database, enabled: false)
+        let store = makeStore(database, source: try makeSource(), enabled: false)
 
         await #expect(throws: DiaryStoreError.unavailable) {
             _ = try await store.recordOutings(.init(outings: []), at: now, for: .owner)
@@ -229,87 +255,62 @@ struct SQLiteDiaryStoreTests {
             _ = try await store.acknowledge(.init(taskIDs: []), at: now, for: .owner)
         }
         await #expect(throws: DiaryStoreError.unavailable) {
-            _ = try await store.claimReward(diary: "barbell", tier: .easy, at: now, for: .owner)
+            _ = try await store.claimReward(diary: "claim", tier: .easy, at: now, for: .owner)
+        }
+        await #expect(throws: DiaryStoreError.unavailable) {
+            _ = try await store.strike(taskID: "test.easy.lift-a", at: now, for: .owner)
+        }
+        await #expect(throws: DiaryStoreError.unavailable) {
+            _ = try await store.restore(taskID: "test.easy.lift-a", at: now, for: .owner)
         }
     }
 
-    @Test("A committed barbell bench set ticks the bench-press task with the workout's end as completedAt")
-    func benchSetTicksTask() async throws {
+    @Test("A committed working set ticks the lift task with the workout's end as completedAt")
+    func liftSetTicksTask() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, [("bench", "Bench Press (Barbell)", "weight_reps", "chest", false)])
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("bench", [(100, 5, "normal")])])
-        let store = makeStore(database)
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
 
         let payload = try await store.diaries(at: now, for: .owner)
-        let bench = task(payload, "barbell.easy.bench-press")
+        let lift = task(payload, "test.easy.lift-a")
 
-        #expect(bench?.completedAt == firstDay)
-        #expect(bench?.evidence?.contains("Bench Press") == true)
+        #expect(lift?.completedAt == firstDay)
+        #expect(lift?.evidence?.contains("Press") == true)
     }
 
-    @Test("A tick survives the workout it came from being soft-deleted afterward")
-    func tickSurvivesDeletion() async throws {
+    @Test("A soft-deleted workout drops out of evidence: the next read shows the task it ticked as unticked")
+    func deletedWorkoutUnticks() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, [("bench", "Bench Press (Barbell)", "weight_reps", "chest", false)])
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("bench", [(100, 5, "normal")])])
-        let store = makeStore(database)
-        _ = try await store.diaries(at: now, for: .owner)
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
+        let before = try await store.diaries(at: now, for: .owner)
+        #expect(task(before, "test.easy.lift-a")?.completedAt == firstDay)
 
         try await markDeleted(database, workoutID: "w1", at: now)
-        let payload = try await store.diaries(at: now, for: .owner)
+        let after = try await store.diaries(at: now, for: .owner)
 
-        #expect(task(payload, "barbell.easy.bench-press")?.completedAt == firstDay)
-    }
-
-    @Test("A workout soft-deleted before its first read is never evaluated, so its task is never ticked")
-    func deletedBeforeFirstReadNeverTicks() async throws {
-        let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, [("bench", "Bench Press (Barbell)", "weight_reps", "chest", false)])
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("bench", [(100, 5, "normal")])])
-        try await markDeleted(database, workoutID: "w1", at: now)
-        let store = makeStore(database)
-
-        let payload = try await store.diaries(at: now, for: .owner)
-
-        #expect(task(payload, "barbell.easy.bench-press")?.completedAt == nil)
-        #expect(try await completionCount(database) == 0)
-    }
-
-    @Test("A second read inserts no further completion rows")
-    func secondReadInsertsNothingNew() async throws {
-        let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, [("bench", "Bench Press (Barbell)", "weight_reps", "chest", false)])
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("bench", [(100, 5, "normal")])])
-        let store = makeStore(database)
-
-        _ = try await store.diaries(at: now, for: .owner)
-        let firstCount = try await completionCount(database)
-        _ = try await store.diaries(at: now, for: .owner)
-        let secondCount = try await completionCount(database)
-
-        #expect(firstCount == 1)
-        #expect(secondCount == firstCount)
+        #expect(task(after, "test.easy.lift-a")?.completedAt == nil)
     }
 
     @Test("A second user's workout never ticks the first user's tasks, and their outings never cross either")
     func userIsolation() async throws {
         let database = try IronroadDatabase.inMemory()
         let userB = try UserID("user-b")
-        try await seedLibrary(database, [("bench", "Bench Press (Barbell)", "weight_reps", "chest", false)])
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("bench", [(100, 5, "normal")])],
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])],
                               user: userB)
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
         _ = try await store.recordOutings(.init(outings: [
             outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .running, endedAt: now,
-                  durationSeconds: 1_500, distanceMetres: 5_000)
+                  durationSeconds: 900, distanceMetres: 1_500)
         ]), at: now, for: userB)
 
         let payloadA = try await store.diaries(at: now, for: .owner)
 
-        #expect(task(payloadA, "barbell.easy.bench-press")?.completedAt == nil)
-        #expect(task(payloadA, "road.easy.run-5km")?.completedAt == nil)
-        #expect(try await completionCount(database, for: .owner) == 0)
-        #expect(try await completionCount(database, for: userB) > 0)
+        #expect(task(payloadA, "test.easy.lift-a")?.completedAt == nil)
+        #expect(task(payloadA, "test.easy.short-run")?.completedAt == nil)
     }
 
     // MARK: - Body mass (Important: the bridge from the store's SQLiteBodyMassProvider to the judge)
@@ -317,45 +318,42 @@ struct SQLiteDiaryStoreTests {
     @Test("A configured body mass verifies a load-for-repetitions task")
     func configuredBodyMassTicksLoadTask() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, [("bench", "Bench Press (Barbell)", "weight_reps", "chest", false)])
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("bench", [(65, 5, "normal")])])
-        let store = SQLiteDiaryStore(
-            database: database,
-            bodyMass: SQLiteBodyMassProvider(database: database, configured: { _, _, _ in 80 }),
-            enabled: true
-        )
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(65, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource(),
+            bodyMass: SQLiteBodyMassProvider(database: database, configured: { _, _, _ in 80 }))
 
         let payload = try await store.diaries(at: now, for: .owner)
 
         // 65 kg is 0.8125 x an 80 kg body mass, clearing the 0.75x-for-5 bar.
-        #expect(task(payload, "barbell.medium.bench-75pc-x5")?.completedAt == firstDay)
+        #expect(task(payload, "test.medium.press-ratio")?.completedAt == firstDay)
     }
 
     @Test("A measured weigh-in from the day before the workout also verifies a load-for-repetitions task")
     func measuredBodyMassTicksLoadTask() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, [("bench", "Bench Press (Barbell)", "weight_reps", "chest", false)])
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("bench", [(65, 5, "normal")])])
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(65, 5, "normal")])])
         try await seedBodyMassReading(database, kilograms: 80, measuredAt: firstDay.addingTimeInterval(-86_400))
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
 
         let payload = try await store.diaries(at: now, for: .owner)
 
-        #expect(task(payload, "barbell.medium.bench-75pc-x5")?.completedAt == firstDay)
+        #expect(task(payload, "test.medium.press-ratio")?.completedAt == firstDay)
     }
 
     @Test("With no body mass at all, a load-for-repetitions task stays incomplete with a body-mass progress message")
     func noBodyMassLeavesLoadTaskIncomplete() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, [("bench", "Bench Press (Barbell)", "weight_reps", "chest", false)])
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("bench", [(65, 5, "normal")])])
-        let store = makeStore(database)
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(65, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
 
         let payload = try await store.diaries(at: now, for: .owner)
-        let mediumBench = task(payload, "barbell.medium.bench-75pc-x5")
+        let pressRatio = task(payload, "test.medium.press-ratio")
 
-        #expect(mediumBench?.completedAt == nil)
-        #expect(mediumBench?.progress?.text == "Needs a recorded body mass")
+        #expect(pressRatio?.completedAt == nil)
+        #expect(pressRatio?.progress?.text == "Needs a recorded body mass")
     }
 
     // MARK: - Pauses
@@ -378,25 +376,25 @@ struct SQLiteDiaryStoreTests {
         // Open (`ended_at` NULL): closed at the read date below, which falls
         // inside week 1's calendar span so it cannot also swallow week 2.
         try await seedPause(database, id: "pause-1", startedAt: week1, endedAt: nil)
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
         let readDate = week1.addingTimeInterval(2 * 86_400)
 
         let payload = try await store.diaries(at: readDate, for: .owner)
 
-        #expect(task(payload, "mobility.easy.two-weeks")?.completedAt == week2)
+        #expect(task(payload, "test.easy.two-weeks")?.completedAt == week2)
     }
 
     @Test("A reversed pause row (end before start) is skipped rather than crashing")
     func reversedPauseRowIsSkipped() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, [("bench", "Bench Press (Barbell)", "weight_reps", "chest", false)])
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("bench", [(100, 5, "normal")])])
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
         try await seedPause(database, id: "reversed", startedAt: now, endedAt: firstDay)
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
 
         let payload = try await store.diaries(at: now, for: .owner)
 
-        #expect(task(payload, "barbell.easy.bench-press")?.completedAt == firstDay)
+        #expect(task(payload, "test.easy.lift-a")?.completedAt == firstDay)
     }
 
     // MARK: - Outings
@@ -404,9 +402,9 @@ struct SQLiteDiaryStoreTests {
     @Test("Recording a new outing counts it as recorded")
     func recordOutingsRecordsNew() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
         let submission = DiaryOutingSubmission(outings: [
-            outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .walking, endedAt: now, distanceMetres: 2_000)
+            outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .walking, endedAt: now, distanceMetres: 500)
         ])
 
         let receipt = try await store.recordOutings(submission, at: now, for: .owner)
@@ -420,9 +418,9 @@ struct SQLiteDiaryStoreTests {
     @Test("Recording the same outing twice counts the second as a duplicate")
     func recordOutingsDuplicate() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
         let submission = DiaryOutingSubmission(outings: [
-            outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .walking, endedAt: now, distanceMetres: 2_000)
+            outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .walking, endedAt: now, distanceMetres: 500)
         ])
         _ = try await store.recordOutings(submission, at: now, for: .owner)
 
@@ -437,14 +435,14 @@ struct SQLiteDiaryStoreTests {
     @Test("Recording an outing id again with different content counts it as a conflict and leaves the stored row untouched")
     func recordOutingsConflict() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
         let id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
         _ = try await store.recordOutings(.init(outings: [
-            outing(id: id, kind: .walking, endedAt: now, distanceMetres: 2_000)
+            outing(id: id, kind: .walking, endedAt: now, distanceMetres: 500)
         ]), at: now, for: .owner)
 
         let receipt = try await store.recordOutings(.init(outings: [
-            outing(id: id, kind: .walking, endedAt: now, distanceMetres: 3_000)
+            outing(id: id, kind: .walking, endedAt: now, distanceMetres: 900)
         ]), at: now, for: .owner)
 
         #expect(receipt.recorded == 0)
@@ -454,14 +452,14 @@ struct SQLiteDiaryStoreTests {
         let storedDistance = try await database.writer.read { db in
             try Double.fetchOne(db, sql: "SELECT distance_metres FROM diary_outing WHERE outing_id = ?", arguments: [id])
         }
-        #expect(storedDistance == 2_000)
+        #expect(storedDistance == 500)
     }
 
     @Test("More outings than the submission limit are refused with too_many_outings, before any is written")
     func recordOutingsTooMany() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database)
-        let template = outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .walking, endedAt: now, distanceMetres: 2_000)
+        let store = makeStore(database, source: try makeSource())
+        let template = outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .walking, endedAt: now, distanceMetres: 500)
         let submission = DiaryOutingSubmission(
             outings: Array(repeating: template, count: DiaryRules.default.maximumOutingsPerSubmission + 1))
 
@@ -474,10 +472,10 @@ struct SQLiteDiaryStoreTests {
     @Test("An invalid outing refuses the whole batch with its reason, before any is written")
     func recordOutingsInvalidBatchRefused() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
         let submission = DiaryOutingSubmission(outings: [
-            outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .walking, endedAt: now, distanceMetres: 2_000),
-            outing(id: "not-a-uuid", kind: .running, endedAt: now, distanceMetres: 5_000)
+            outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .walking, endedAt: now, distanceMetres: 500),
+            outing(id: "not-a-uuid", kind: .running, endedAt: now, distanceMetres: 1_500)
         ])
 
         await #expect(throws: DiaryStoreError.invalid("invalid_id")) {
@@ -486,23 +484,18 @@ struct SQLiteDiaryStoreTests {
         #expect(try await outingRowCount(database) == 0)
     }
 
-    @Test("An outing that finishes a 5 km run appears in newlyCompleted, in exact catalogue order")
+    @Test("An outing that clears two distance tasks at once appears in newlyCompleted, in exact catalogue order")
     func recordOutingsNewlyCompleted() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
         let submission = DiaryOutingSubmission(outings: [
-            // 40 minutes: slow enough to clear neither medium's 30-minute nor
-            // hard's 25-minute 5 km pace bar, so only the two distance tasks
-            // below complete — deliberately, not by accident of a fast pace.
             outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .running, endedAt: now,
-                  durationSeconds: 2_400, distanceMetres: 5_000)
+                  durationSeconds: 1_800, distanceMetres: 3_500)
         ])
 
         let receipt = try await store.recordOutings(submission, at: now, for: .owner)
 
-        // The same 5 km run also clears the 1 km bar, so both road tasks
-        // complete together; catalogue order lists run-1km before run-5km.
-        #expect(receipt.newlyCompleted == ["road.easy.run-1km", "road.easy.run-5km"])
+        #expect(receipt.newlyCompleted == ["test.easy.short-run", "test.easy.long-run"])
     }
 
     @Test("A stored outing whose kind no longer parses is skipped, not thrown, so other outings still tick")
@@ -515,17 +508,17 @@ struct SQLiteDiaryStoreTests {
                 VALUES (?, ?, 'unicycling', ?, ?, ?, ?, NULL, '{}', ?)
                 """, arguments: [UserID.owner.rawValue, "bad-kind-outing",
                                   now.addingTimeInterval(-1_800).timeIntervalSince1970, now.timeIntervalSince1970,
-                                  1_800, 5_000, now.timeIntervalSince1970])
+                                  1_800, 1_500, now.timeIntervalSince1970])
         }
         let submission = DiaryOutingSubmission(outings: [
             outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", kind: .running, endedAt: now,
-                  durationSeconds: 1_500, distanceMetres: 5_000)
+                  durationSeconds: 900, distanceMetres: 1_500)
         ])
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
 
         let receipt = try await store.recordOutings(submission, at: now, for: .owner)
 
-        #expect(receipt.newlyCompleted.contains("road.easy.run-5km"))
+        #expect(receipt.newlyCompleted.contains("test.easy.short-run"))
     }
 
     // MARK: - Acknowledgements
@@ -533,23 +526,23 @@ struct SQLiteDiaryStoreTests {
     @Test("Acknowledging a notice clears it and returns the acknowledged count")
     func acknowledgeClearsNotice() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, [("bench", "Bench Press (Barbell)", "weight_reps", "chest", false)])
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("bench", [(100, 5, "normal")])])
-        let store = makeStore(database)
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
         let before = try await store.diaries(at: now, for: .owner)
-        #expect(before.notices.contains { $0.taskID == "barbell.easy.bench-press" })
+        #expect(before.notices.contains { $0.taskID == "test.easy.lift-a" })
 
-        let receipt = try await store.acknowledge(.init(taskIDs: ["barbell.easy.bench-press"]), at: now, for: .owner)
+        let receipt = try await store.acknowledge(.init(taskIDs: ["test.easy.lift-a"]), at: now, for: .owner)
 
         #expect(receipt.acknowledged == 1)
         let after = try await store.diaries(at: now, for: .owner)
-        #expect(after.notices.contains { $0.taskID == "barbell.easy.bench-press" } == false)
+        #expect(after.notices.contains { $0.taskID == "test.easy.lift-a" } == false)
     }
 
     @Test("Acknowledging more task ids than the limit is refused with too_many_task_ids")
     func acknowledgeTooManyTaskIDs() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
         let tooMany = (0..<(DiaryRules.default.maximumAcknowledgedTasks + 1)).map { "task-\($0)" }
 
         await #expect(throws: DiaryStoreError.invalid("too_many_task_ids")) {
@@ -557,61 +550,237 @@ struct SQLiteDiaryStoreTests {
         }
     }
 
+    // MARK: - Notices
+
+    @Test("A notice announces once, stays hidden once acknowledged, and announces again only for new evidence")
+    func noticesAnnounceOnceAndAgainOnlyForNewEvidence() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
+
+        let firstRead = try await store.diaries(at: now, for: .owner)
+        #expect(firstRead.notices.contains { $0.taskID == "test.easy.lift-a" })
+
+        _ = try await store.acknowledge(.init(taskIDs: ["test.easy.lift-a"]), at: now, for: .owner)
+        let secondRead = try await store.diaries(at: now, for: .owner)
+        #expect(secondRead.notices.contains { $0.taskID == "test.easy.lift-a" } == false)
+
+        // Genuinely new evidence: w1 is gone, and w2 — a different workout —
+        // is what ticks the task now, so its evidenceRef is disjoint from
+        // what the notice state remembers.
+        try await markDeleted(database, workoutID: "w1", at: now)
+        try await seedWorkout(database, id: "w2", endedAt: firstDay.addingTimeInterval(86_400),
+            exercises: [("press", [(100, 5, "normal")])])
+        let thirdRead = try await store.diaries(at: now.addingTimeInterval(200), for: .owner)
+
+        #expect(thirdRead.notices.contains { $0.taskID == "test.easy.lift-a" })
+        #expect(task(thirdRead, "test.easy.lift-a")?.completedAt == firstDay.addingTimeInterval(86_400))
+    }
+
+    // MARK: - Strikes
+
+    @Test("Striking a ticked task unticks it and shows the struck-out evidence")
+    func strikeUnticksAndShowsStrike() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
+        _ = try await store.diaries(at: now, for: .owner)
+
+        let payload = try await store.strike(taskID: "test.easy.lift-a", at: now, for: .owner)
+
+        let lift = task(payload, "test.easy.lift-a")
+        #expect(lift?.completedAt == nil)
+        #expect(lift?.strike?.evidence.contains("Press") == true)
+        #expect(lift?.strike?.struckAt == now)
+    }
+
+    @Test("Restoring a struck task ticks it again")
+    func restoreTicksAgain() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
+        _ = try await store.diaries(at: now, for: .owner)
+        _ = try await store.strike(taskID: "test.easy.lift-a", at: now, for: .owner)
+
+        let payload = try await store.restore(taskID: "test.easy.lift-a", at: now.addingTimeInterval(60), for: .owner)
+
+        let lift = task(payload, "test.easy.lift-a")
+        #expect(lift?.completedAt == firstDay)
+        #expect(lift?.strike == nil)
+    }
+
+    @Test("A strike survives its evidence vanishing; restore still removes it once a second workout re-ticks the task")
+    func strikeOnVanishedEvidenceIsHarmless() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
+        _ = try await store.diaries(at: now, for: .owner)
+        _ = try await store.strike(taskID: "test.easy.lift-a", at: now, for: .owner)
+
+        try await markDeleted(database, workoutID: "w1", at: now)
+        try await seedWorkout(database, id: "w2", endedAt: firstDay.addingTimeInterval(86_400),
+            exercises: [("press", [(100, 5, "normal")])])
+        let ticked = try await store.diaries(at: now.addingTimeInterval(120), for: .owner)
+        #expect(task(ticked, "test.easy.lift-a")?.completedAt == firstDay.addingTimeInterval(86_400))
+
+        let restored = try await store.restore(taskID: "test.easy.lift-a", at: now.addingTimeInterval(180), for: .owner)
+
+        #expect(task(restored, "test.easy.lift-a")?.strike == nil)
+        #expect(task(restored, "test.easy.lift-a")?.completedAt == firstDay.addingTimeInterval(86_400))
+    }
+
+    @Test("Striking a task that is not currently ticked throws taskNotDone")
+    func strikeOnUntickedTaskThrowsTaskNotDone() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = makeStore(database, source: try makeSource())
+        await #expect(throws: DiaryStoreError.taskNotDone) {
+            _ = try await store.strike(taskID: "test.easy.lift-a", at: now, for: .owner)
+        }
+    }
+
+    @Test("Restoring a task with no strike on record throws taskNotStruck")
+    func restoreWithoutStrikeThrowsTaskNotStruck() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = makeStore(database, source: try makeSource())
+        await #expect(throws: DiaryStoreError.taskNotStruck) {
+            _ = try await store.restore(taskID: "test.easy.lift-a", at: now, for: .owner)
+        }
+    }
+
+    @Test("Striking or restoring an unknown task throws notFound")
+    func strikeAndRestoreUnknownTaskThrowNotFound() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = makeStore(database, source: try makeSource())
+        await #expect(throws: DiaryStoreError.notFound) {
+            _ = try await store.strike(taskID: "nope.easy.ghost", at: now, for: .owner)
+        }
+        await #expect(throws: DiaryStoreError.notFound) {
+            _ = try await store.restore(taskID: "nope.easy.ghost", at: now, for: .owner)
+        }
+    }
+
+    @Test("A strike, notice and claim naming a task and tier a republish deletes are ignored, and the claim stays recorded")
+    func retiredTaskLeavesOrphansHarmless() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(60, 5, "normal")])])
+
+        let oldDocument = ContentDocument(
+            diaries: [
+                DiaryRow(id: "test", position: 1, name: "Test", motto: "Keep moving forward.", icon: "barbell"),
+                DiaryRow(id: "retired", position: 2, name: "Retired", motto: "Keep moving forward.", icon: "barbell")
+            ],
+            movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press")],
+            tasks: [
+                DiaryTaskRow(id: "test.easy.lift-a", diaryID: "test", tier: "easy", position: 1,
+                            text: "Log a working set of the press.", checkKind: "log_lift", movement: "press"),
+                DiaryTaskRow(id: "retired.easy.only-task", diaryID: "retired", tier: "easy", position: 1,
+                            text: "Log a working set of the press.", checkKind: "log_lift", movement: "press")
+            ],
+            rewards: [DiaryRewardRow(diaryID: "retired", tier: "easy", itemID: "lamp_lesser", quantity: 1)])
+        let source = DiaryCatalogueSource(version: 1, catalogue: try DiaryCatalogue(document: oldDocument))
+        let store = makeStore(database, source: source)
+
+        _ = try await store.diaries(at: now, for: .owner)
+        let claim = try await store.claimReward(diary: "retired", tier: .easy, at: now, for: .owner)
+        #expect(claim.duplicate == false)
+        _ = try await store.strike(taskID: "retired.easy.only-task", at: now, for: .owner)
+        #expect(try await claimRowCount(database) == 1)
+
+        let newDocument = ContentDocument(
+            diaries: [DiaryRow(id: "test", position: 1, name: "Test", motto: "Keep moving forward.", icon: "barbell")],
+            movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press")],
+            tasks: [DiaryTaskRow(id: "test.easy.lift-a", diaryID: "test", tier: "easy", position: 1,
+                                 text: "Log a working set of the press.", checkKind: "log_lift", movement: "press")],
+            rewards: [])
+        source.replace(with: .init(version: 2, catalogue: try DiaryCatalogue(document: newDocument)))
+
+        let payload = try await store.diaries(at: now, for: .owner)
+        #expect(payload.diaries.map(\.id) == ["test"])
+        #expect(task(payload, "test.easy.lift-a")?.completedAt == firstDay)
+        #expect(try await claimRowCount(database) == 1)
+    }
+
     // MARK: - Reward claims
 
     @Test("Claiming an incomplete tier throws tierIncomplete")
     func claimIncompleteTierThrows() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
         await #expect(throws: DiaryStoreError.tierIncomplete) {
-            _ = try await store.claimReward(diary: "barbell", tier: .easy, at: now, for: .owner)
+            _ = try await store.claimReward(diary: "claim", tier: .easy, at: now, for: .owner)
         }
     }
 
     @Test("Claiming a well-shaped but unknown diary throws notFound and writes no claim row")
     func claimUnknownDiaryThrowsNotFound() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
 
-        // "strongman" parses as a valid `DiaryID` (it is shaped like one)
-        // but names no diary the catalogue knows, unlike "barbell" above,
-        // which is shaped the same way but has zero completed tasks.
+        // "nope" parses as a valid `DiaryID` (it is shaped like one) but
+        // names no diary the catalogue knows, unlike "claim" above, which
+        // is shaped the same way but has zero completed tasks.
         await #expect(throws: DiaryStoreError.notFound) {
-            _ = try await store.claimReward(diary: "strongman", tier: .easy, at: now, for: .owner)
+            _ = try await store.claimReward(diary: "nope", tier: .easy, at: now, for: .owner)
         }
         #expect(try await claimRowCount(database) == 0)
     }
 
-    @Test("Completing every Easy Barbell task and claiming credits one lamp_lesser to the bag and records the claim")
-    func claimCompleteTierCreditsLamp() async throws {
+    @Test("Completing the tier and claiming credits each reward line's own quantity to the bag and records the claim")
+    func claimCompleteTierCreditsRewardByQuantity() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, easyBarbellLibrary)
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: easyBarbellExercises)
-        let store = makeStore(database)
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
 
-        let receipt = try await store.claimReward(diary: "barbell", tier: .easy, at: now, for: .owner)
+        let receipt = try await store.claimReward(diary: "claim", tier: .easy, at: now, for: .owner)
 
         #expect(receipt.duplicate == false)
         #expect(receipt.items.map(\.itemID) == ["lamp_lesser"])
+        #expect(receipt.items.map(\.quantity) == [claimRewardQuantity])
         #expect(receipt.claimedAt == now)
-        #expect(try await bagQuantity(database, item: "lamp_lesser") == 1)
+        #expect(try await bagQuantity(database, item: "lamp_lesser") == claimRewardQuantity)
     }
 
     @Test("A second claim of an already-claimed tier returns duplicate and credits nothing more")
     func secondClaimIsDuplicate() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await seedLibrary(database, easyBarbellLibrary)
-        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: easyBarbellExercises)
-        let store = makeStore(database)
-        let first = try await store.claimReward(diary: "barbell", tier: .easy, at: now, for: .owner)
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
+        let first = try await store.claimReward(diary: "claim", tier: .easy, at: now, for: .owner)
 
         let later = now.addingTimeInterval(3_600)
-        let second = try await store.claimReward(diary: "barbell", tier: .easy, at: later, for: .owner)
+        let second = try await store.claimReward(diary: "claim", tier: .easy, at: later, for: .owner)
 
         #expect(second.duplicate == true)
         #expect(second.claimedAt == first.claimedAt)
-        #expect(second.items.map(\.itemID) == ["lamp_lesser"])
-        #expect(try await bagQuantity(database, item: "lamp_lesser") == 1)
+        #expect(second.items.map(\.quantity) == [claimRewardQuantity])
+        #expect(try await bagQuantity(database, item: "lamp_lesser") == claimRewardQuantity)
+    }
+
+    @Test("A claim is kept forever, even once its task unticks live")
+    func claimSurvivesUntick() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try makeSource())
+        let claim = try await store.claimReward(diary: "claim", tier: .easy, at: now, for: .owner)
+        #expect(claim.duplicate == false)
+
+        _ = try await store.strike(taskID: "claim.easy.only", at: now.addingTimeInterval(60), for: .owner)
+        let payload = try await store.diaries(at: now.addingTimeInterval(60), for: .owner)
+
+        let tier = payload.diaries.first { $0.id == "claim" }?.tiers.first { $0.tier == .easy }
+        #expect(tier?.reward.claimedAt == now)
+        #expect(tier?.reward.claimable == false)
+        #expect(task(payload, "claim.easy.only")?.completedAt == nil)
+        #expect(try await claimRowCount(database) == 1)
+        #expect(try await bagQuantity(database, item: "lamp_lesser") == claimRewardQuantity)
     }
 
     @Test("A stored claim row whose diary or tier no longer parses throws rather than being silently dropped")
@@ -619,7 +788,7 @@ struct SQLiteDiaryStoreTests {
         let database = try IronroadDatabase.inMemory()
         try await database.writer.write { db in
             // A space makes this shape-invalid under `DiaryID`'s validation,
-            // unlike a hyphenated string such as "not-a-diary", which is a
+            // unlike a hyphenated string such as "nope", which is a
             // well-shaped (if unknown) id now that ids are free text rather
             // than a closed case list — that scenario is `claimReward`'s
             // `notFound`, not a corrupt row, and is covered separately.
@@ -628,7 +797,7 @@ struct SQLiteDiaryStoreTests {
                 VALUES (?, ?, ?, ?, ?)
                 """, arguments: [UserID.owner.rawValue, "not a diary", "easy", now.timeIntervalSince1970, "[]"])
         }
-        let store = makeStore(database)
+        let store = makeStore(database, source: try makeSource())
 
         await #expect(throws: SQLiteDiaryStoreError.corruptClaim) {
             _ = try await store.diaries(at: now, for: .owner)

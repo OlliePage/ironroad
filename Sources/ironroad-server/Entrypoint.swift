@@ -162,6 +162,7 @@ struct Entrypoint {
             diariesEnabled: configuration.diariesEnabled,
             refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
         )
+        ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
 
         let settings = ServerSettings(
             webhookSecret: configuration.webhookSecret,

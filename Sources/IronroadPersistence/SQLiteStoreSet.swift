@@ -48,6 +48,20 @@ public struct SQLiteStoreSet: Sendable {
     public let bodyMassProvider: SQLiteBodyMassProvider
     public let decayPause: SQLiteDecayPauseStore
     public let diaries: SQLiteDiaryStore
+    public let content: SQLiteContentStore
+    /// The catalogue every diary request reads through: the latest
+    /// published `content_version` row, or the built-in list when there is
+    /// none. Shared, mutable reference — `content.publish` swaps it in
+    /// place, so this same instance always reflects the running server's
+    /// current list.
+    public let diaryCatalogueSource: DiaryCatalogueSource
+    /// Set when the latest published `content_version` row no longer builds
+    /// under the running code's checker (an item a published document once
+    /// named has since left `ItemCatalog`, say): `diaryCatalogueSource`
+    /// above already fell back to serving `(0, .builtIn)` by construction,
+    /// and this names the version and the reason so the entrypoint can log
+    /// it at boot rather than the fallback passing unnoticed.
+    public let contentFallback: (version: Int, problems: [ContentProblem])?
 
     public init(
         database: IronroadDatabase,
@@ -193,7 +207,43 @@ public struct SQLiteStoreSet: Sendable {
             archiveCount: monitoringArchiveCount
         )
         self.projection = SQLiteProjectionStore(database: database, bodyMassResolver: datedBodyMassResolver, deliveryCreationEnabled: deliveryCreationEnabled)
-        self.diaries = SQLiteDiaryStore(database: database, bodyMass: bodyMassProvider, enabled: diariesEnabled)
+        let (catalogueSource, fallback) = Self.loadCatalogueSource(database: database)
+        self.diaryCatalogueSource = catalogueSource
+        self.contentFallback = fallback
+        self.content = SQLiteContentStore(database: database, source: catalogueSource)
+        self.diaries = SQLiteDiaryStore(database: database, bodyMass: bodyMassProvider, source: catalogueSource,
+            enabled: diariesEnabled)
+    }
+
+    /// The latest published `content_version` row, decoded and rebuilt with
+    /// `DiaryCatalogue(document:)`, or `(0, .builtIn)` when there is none or
+    /// the latest row no longer builds under the running code's checker —
+    /// log-only, never a boot refusal (`ServerConfiguration
+    /// .logContentFallback`, called from both entrypoints, is the other
+    /// half of this). A genuine read error is treated the same as "no row
+    /// yet": by the time this runs, `IronroadDatabase(path:)` has already
+    /// confirmed the database opens and migrates, so a plain `SELECT`
+    /// failing here would be a graver problem this fallback cannot usefully
+    /// diagnose anyway.
+    private static func loadCatalogueSource(
+        database: IronroadDatabase
+    ) -> (source: DiaryCatalogueSource, fallback: (version: Int, problems: [ContentProblem])?) {
+        guard let row = try? database.writer.read({ db in
+            try Row.fetchOne(db, sql: "SELECT version, body_json FROM content_version ORDER BY version DESC LIMIT 1")
+        }) else {
+            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn), nil)
+        }
+        let version: Int = row["version"]
+        let bodyJSON: String = row["body_json"]
+        do {
+            let document = try APIJSONCoding.decode(ContentDocument.self, from: Data(bodyJSON.utf8))
+            let catalogue = try DiaryCatalogue(document: document)
+            return (DiaryCatalogueSource(version: version, catalogue: catalogue), nil)
+        } catch let failure as ContentCheckFailure {
+            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn), (version, failure.problems))
+        } catch {
+            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn), (version, []))
+        }
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -235,7 +285,8 @@ public struct SQLiteStoreSet: Sendable {
             bodyMass: bodyMass,
             bodyMassProvider: bodyMassProvider,
             decayPause: decayPause,
-            diaries: diaries
+            diaries: diaries,
+            content: content
         )
     }
 }

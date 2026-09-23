@@ -6,11 +6,9 @@ import Foundation
 /// a permanent tick: `payload(catalogue:catalogueVersion:…)` rebuilds the
 /// whole book from live evidence every time it is called (spec §3, *Live
 /// judging*: "nothing is locked in"). A stored *claim* is the one thing that
-/// is kept forever, exactly as before.
-///
-/// `DiaryBook+PermanentCompletions.swift` keeps the completions-based API
-/// this replaces, unchanged in behaviour, for `SQLiteDiaryStore` until a
-/// later task rewrites the store around this file's live API.
+/// is kept forever, exactly as before. `SQLiteDiaryStore` (Task 6) is built
+/// on this API; the completions-based API it replaced (`DiaryBook
+/// +PermanentCompletions.swift`) is gone.
 public enum DiaryBook {
 
     /// A task struck against one piece of evidence: the judge then ignores

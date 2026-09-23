@@ -107,14 +107,18 @@ struct DiaryRouteTests {
         var diariesPayload = DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [], notices: [])
         var outingReceipt = DiaryOutingReceipt(recorded: 0, duplicates: 0, conflicts: [], newlyCompleted: [])
         var acknowledgementReceipt = DiaryAcknowledgementReceipt(acknowledged: 0)
+        var strikePayload = DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [], notices: [])
         private(set) var recordedSubmissions: [DiaryOutingSubmission] = []
         private(set) var acknowledgements: [DiaryAcknowledgement] = []
         private(set) var claims: [(diary: DiaryID, tier: DiaryTier)] = []
+        private(set) var strikes: [String] = []
+        private(set) var restores: [String] = []
 
         func setError(_ value: DiaryStoreError?) { error = value }
         func setDiariesPayload(_ value: DiariesPayload) { diariesPayload = value }
         func setOutingReceipt(_ value: DiaryOutingReceipt) { outingReceipt = value }
         func setAcknowledgementReceipt(_ value: DiaryAcknowledgementReceipt) { acknowledgementReceipt = value }
+        func setStrikePayload(_ value: DiariesPayload) { strikePayload = value }
 
         func diaries(at date: Date, for user: UserID) async throws -> DiariesPayload {
             if let error { throw error }
@@ -140,6 +144,16 @@ struct DiaryRouteTests {
             if let error { throw error }
             claims.append((diary, tier))
             return DiaryRewardClaimReceipt(diary: diary, tier: tier, items: [], claimedAt: date, duplicate: false)
+        }
+        func strike(taskID: String, at date: Date, for user: UserID) async throws -> DiariesPayload {
+            if let error { throw error }
+            strikes.append(taskID)
+            return strikePayload
+        }
+        func restore(taskID: String, at date: Date, for user: UserID) async throws -> DiariesPayload {
+            if let error { throw error }
+            restores.append(taskID)
+            return strikePayload
         }
     }
 

@@ -711,4 +711,17 @@ extension ServerConfiguration {
             "identifier": .string(DiaryRules.default.weekTimeZoneIdentifier)
         ])
     }
+
+    /// Shared by both entrypoints, called once the store set is built. The
+    /// store set itself already fell back to serving `(0, .builtIn)` by the
+    /// time this can fire — logging only makes that fallback visible rather
+    /// than silent. Log-only, never a boot refusal, exactly like
+    /// `warnIfDiaryTimeZoneInvalid` above.
+    public static func logContentFallback(_ fallback: (version: Int, problems: [ContentProblem])?, logger: Logger) {
+        guard let fallback else { return }
+        logger.error("Published content version no longer builds; serving the built-in list", metadata: [
+            "version": .stringConvertible(fallback.version),
+            "problems": .string(fallback.problems.map(\.description).joined(separator: "; "))
+        ])
+    }
 }

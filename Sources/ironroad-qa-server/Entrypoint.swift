@@ -282,6 +282,7 @@ struct Entrypoint {
             diariesEnabled: configuration.diariesEnabled,
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
+        ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
 
         let settings = ServerSettings(
             webhookSecret: configuration.webhookSecret,

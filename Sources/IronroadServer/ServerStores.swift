@@ -91,6 +91,11 @@ public struct ServerStores: Sendable {
     /// `POST /diaries/{diary}/{tier}/claim`. Same reason again: optional so a
     /// router built without it serves all four routes as 503.
     public let diaries: (any DiaryStore)?
+    /// `POST /content` (Task 7). Optional so a router built without it
+    /// serves the route as 503; unlike `diaries`, a concrete store set builds
+    /// this whether or not diaries are enabled, since Ollie can publish and
+    /// rehearse a list before `DIARIES_ENABLED` is ever flipped on.
+    public let content: (any ContentStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -128,13 +133,15 @@ public struct ServerStores: Sendable {
         bodyMass: (any BodyMassStore)? = nil,
         bodyMassProvider: (any BodyMassProviding)? = nil,
         decayPause: (any DecayPauseStore)? = nil,
-        diaries: (any DiaryStore)? = nil
+        diaries: (any DiaryStore)? = nil,
+        content: (any ContentStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
         self.bodyMassProvider = bodyMassProvider
         self.decayPause = decayPause
         self.diaries = diaries
+        self.content = content
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards

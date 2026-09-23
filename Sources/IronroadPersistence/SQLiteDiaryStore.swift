@@ -18,34 +18,41 @@ func migrateDiaries(in db: Database) throws {
             distance_metres REAL, ascent_metres REAL,
             payload_json TEXT NOT NULL, recorded_at REAL NOT NULL,
             PRIMARY KEY (user_id, outing_id));
-        CREATE TABLE diary_task_completion (
-            user_id TEXT NOT NULL, task_id TEXT NOT NULL, catalogue_version INTEGER NOT NULL,
-            completed_at REAL NOT NULL, evidence_ref TEXT NOT NULL, evidence_summary TEXT NOT NULL,
-            recorded_at REAL NOT NULL, seen_at REAL,
-            PRIMARY KEY (user_id, task_id));
         CREATE TABLE diary_reward_claim (
             user_id TEXT NOT NULL, diary_id TEXT NOT NULL, tier TEXT NOT NULL,
             claimed_at REAL NOT NULL, items_json TEXT NOT NULL,
             PRIMARY KEY (user_id, diary_id, tier));
+        CREATE TABLE diary_strike (
+            user_id TEXT NOT NULL, task_id TEXT NOT NULL, evidence_ref TEXT NOT NULL,
+            evidence_summary TEXT NOT NULL, struck_at REAL NOT NULL,
+            PRIMARY KEY (user_id, task_id, evidence_ref));
+        CREATE TABLE diary_notice (
+            user_id TEXT NOT NULL, task_id TEXT NOT NULL, evidence_ref TEXT NOT NULL,
+            linked_refs TEXT NOT NULL,
+            noticed_at REAL NOT NULL, seen_at REAL,
+            PRIMARY KEY (user_id, task_id));
+        CREATE TABLE content_version (
+            version INTEGER PRIMARY KEY, published_at REAL NOT NULL, sha256 TEXT NOT NULL, body_json TEXT NOT NULL);
         """)
 }
 
-/// Diaries read the immutable workout trace and the Health outings the phone
-/// has submitted, tick tasks permanently the moment either shows a task
-/// satisfied, and pay a tier's reward once. A stored tick or claim never
-/// unwinds, even when the evidence that earned it is later edited or
-/// soft-deleted — `DiaryBook`'s own rule, enforced here by never reading a
-/// stored completion back out of the judge's standings.
+/// Diaries judge the immutable workout trace and the Health outings the
+/// phone has submitted live, on every call — nothing is locked in
+/// (`DiaryBook.swift`, spec §3). The three genuinely stateful tables are
+/// strikes, remembered notice evidence and claims; a claim, once stored, is
+/// kept forever exactly as before.
 public struct SQLiteDiaryStore: DiaryStore {
     private let database: IronroadDatabase
     private let bodyMass: SQLiteBodyMassProvider
+    private let source: DiaryCatalogueSource
     private let enabled: Bool
     private let rules: DiaryRules
 
-    public init(database: IronroadDatabase, bodyMass: SQLiteBodyMassProvider, enabled: Bool = false,
-                rules: DiaryRules = .default) {
+    public init(database: IronroadDatabase, bodyMass: SQLiteBodyMassProvider, source: DiaryCatalogueSource,
+                enabled: Bool = false, rules: DiaryRules = .default) {
         self.database = database
         self.bodyMass = bodyMass
+        self.source = source
         self.enabled = enabled
         self.rules = rules
     }
@@ -53,7 +60,9 @@ public struct SQLiteDiaryStore: DiaryStore {
     public func diaries(at date: Date, for user: UserID) async throws -> DiariesPayload {
         try validate(date)
         return try await database.writer.write { db in
-            try materialise(in: db, for: user, at: date).payload
+            let snapshot = source.current
+            let evidence = try currentEvidence(in: db, for: user, at: date)
+            return try materialise(in: db, for: user, at: date, snapshot: snapshot, evidence: evidence).payload
         }
     }
 
@@ -67,6 +76,7 @@ public struct SQLiteDiaryStore: DiaryStore {
             if let reason = outing.validate(now: date, rules: rules) { throw DiaryStoreError.invalid(reason) }
         }
         return try await database.writer.write { db in
+            let snapshot = source.current
             var recorded = 0
             var duplicates = 0
             var conflicts: [String] = []
@@ -89,7 +99,8 @@ public struct SQLiteDiaryStore: DiaryStore {
                                       canonical, date.timeIntervalSince1970])
                 recorded += 1
             }
-            let materialised = try materialise(in: db, for: user, at: date)
+            let evidence = try currentEvidence(in: db, for: user, at: date)
+            let materialised = try materialise(in: db, for: user, at: date, snapshot: snapshot, evidence: evidence)
             return DiaryOutingReceipt(recorded: recorded, duplicates: duplicates, conflicts: conflicts,
                                       newlyCompleted: materialised.newlyCompleted)
         }
@@ -114,7 +125,7 @@ public struct SQLiteDiaryStore: DiaryStore {
             let arguments = StatementArguments(arrayLiteral: date.timeIntervalSince1970, user.rawValue)
                 + StatementArguments(request.taskIDs)
             try db.execute(sql: """
-                UPDATE diary_task_completion SET seen_at = ?
+                UPDATE diary_notice SET seen_at = ?
                 WHERE user_id = ? AND seen_at IS NULL AND task_id IN (\(placeholders))
                 """, arguments: arguments)
             return DiaryAcknowledgementReceipt(acknowledged: db.changesCount)
@@ -125,7 +136,7 @@ public struct SQLiteDiaryStore: DiaryStore {
                             for user: UserID) async throws -> DiaryRewardClaimReceipt {
         try validate(date)
         return try await database.writer.write { db in
-            let materialised = try materialise(in: db, for: user, at: date)
+            let snapshot = source.current
             if let existing = try Row.fetchOne(db, sql: """
                 SELECT claimed_at, items_json FROM diary_reward_claim WHERE user_id = ? AND diary_id = ? AND tier = ?
                 """, arguments: [user.rawValue, diary.rawValue, tier.rawValue]) {
@@ -135,36 +146,88 @@ public struct SQLiteDiaryStore: DiaryStore {
                 return DiaryRewardClaimReceipt(diary: diary, tier: tier, items: items,
                     claimedAt: Date(timeIntervalSince1970: claimedAt), duplicate: true)
             }
-            // Ids are now validated by shape, not by case membership, so a
-            // well-formed but unknown diary (or a tier the catalogue has no
-            // tasks for) reaches here rather than being refused at the
-            // route. Left unchecked it would fall into `tierIsComplete`
-            // below, which answers false — never true — for an empty task
-            // list, so the caller would see `diary_tier_incomplete` for a
-            // diary that does not exist rather than `diary_not_found`.
-            guard !DiaryCatalogue.builtIn.tasks(in: diary, tier: tier).isEmpty else {
+            // A well-formed but unknown diary (or a tier the catalogue has no
+            // tasks for) throws here rather than falling into
+            // `tierIsComplete`, which answers false — never true — for an
+            // empty task list: that would surface `diary_tier_incomplete`
+            // for a diary that does not exist rather than `diary_not_found`.
+            guard !snapshot.catalogue.tasks(in: diary, tier: tier).isEmpty else {
                 throw DiaryStoreError.notFound
             }
-            guard DiaryBook.tierIsComplete(diary, tier, completions: materialised.completedTaskIDs) else {
+            let evidence = try currentEvidence(in: db, for: user, at: date)
+            let materialised = try materialise(in: db, for: user, at: date, snapshot: snapshot, evidence: evidence)
+            guard DiaryBook.tierIsComplete(diary, tier, standings: materialised.standings, catalogue: snapshot.catalogue)
+            else {
                 throw DiaryStoreError.tierIncomplete
             }
-            // Read the reward back off the payload just materialised, rather
-            // than reading the catalogue's rewards a second time, so the claim
-            // receipt always shows the same item names the book itself displays.
-            guard let tierPayload = materialised.payload.diaries.first(where: { $0.id == diary })?
-                .tiers.first(where: { $0.tier == tier }) else {
-                throw DiaryStoreError.invalid("unknown_tier")
+            let lines = snapshot.catalogue.rewards(diary: diary, tier: tier)
+            let items = lines.map { line in
+                DiaryRewardItemPayload(itemID: line.itemID.rawValue,
+                                       name: ItemCatalog.item(line.itemID)?.name ?? line.itemID.rawValue,
+                                       quantity: line.quantity)
             }
-            let items = tierPayload.reward.items
             let itemsJSON = String(decoding: try APIJSONCoding.encode(items), as: UTF8.self)
             try db.execute(sql: """
                 INSERT INTO diary_reward_claim (user_id, diary_id, tier, claimed_at, items_json)
                 VALUES (?, ?, ?, ?, ?)
                 """, arguments: [user.rawValue, diary.rawValue, tier.rawValue, date.timeIntervalSince1970, itemsJSON])
             for item in items {
-                try bagAdjust(db, item: ItemID(rawValue: item.itemID), by: 1, at: date, for: user)
+                try bagAdjust(db, item: ItemID(rawValue: item.itemID), by: item.quantity, at: date, for: user)
             }
             return DiaryRewardClaimReceipt(diary: diary, tier: tier, items: items, claimedAt: date, duplicate: false)
+        }
+    }
+
+    public func strike(taskID: String, at date: Date, for user: UserID) async throws -> DiariesPayload {
+        try validate(date)
+        return try await database.writer.write { db in
+            let snapshot = source.current
+            guard snapshot.catalogue.task(taskID) != nil else { throw DiaryStoreError.notFound }
+            let evidence = try currentEvidence(in: db, for: user, at: date)
+            let existingStrikes = try readStrikes(in: db, for: user)
+            let beforeStandings = DiaryJudge.evaluate(evidence, tasks: snapshot.catalogue.tasks,
+                strikes: DiaryBook.strikeMap(existingStrikes), rules: rules)
+            guard let completion = beforeStandings.first(where: { $0.taskID == taskID })?.completion else {
+                throw DiaryStoreError.taskNotDone
+            }
+            // One row per id in the tick's whole duplicate cluster, all at
+            // the same instant: a plain INSERT, because the judge guarantees
+            // a ticked task's cluster holds no already-struck id, so a key
+            // clash here is a bug that must fail loudly rather than being
+            // swallowed by `OR IGNORE`.
+            for ref in completion.linkedRefs {
+                try db.execute(sql: """
+                    INSERT INTO diary_strike (user_id, task_id, evidence_ref, evidence_summary, struck_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """, arguments: [user.rawValue, taskID, ref, completion.summary, date.timeIntervalSince1970])
+            }
+            return try materialise(in: db, for: user, at: date, snapshot: snapshot, evidence: evidence,
+                                   forcedSeenTaskID: taskID).payload
+        }
+    }
+
+    public func restore(taskID: String, at date: Date, for user: UserID) async throws -> DiariesPayload {
+        try validate(date)
+        return try await database.writer.write { db in
+            let snapshot = source.current
+            guard snapshot.catalogue.task(taskID) != nil else { throw DiaryStoreError.notFound }
+            guard let latestStruckAt = try Double.fetchOne(db, sql: """
+                SELECT MAX(struck_at) FROM diary_strike WHERE user_id = ? AND task_id = ?
+                """, arguments: [user.rawValue, taskID]) else {
+                throw DiaryStoreError.taskNotStruck
+            }
+            // Every row of the task's latest `struck_at`, whatever evidence
+            // it names: `strike` may have written several (one per linked
+            // id), and a row can outlive the evidence it names entirely
+            // (the workout it points at soft-deleted since), which is
+            // harmless here — this delete only keys on the task and the
+            // instant, never on whether that evidence still exists.
+            try db.execute(sql: """
+                DELETE FROM diary_strike WHERE user_id = ? AND task_id = ? AND struck_at = ?
+                """, arguments: [user.rawValue, taskID, latestStruckAt])
+            let evidence = try currentEvidence(in: db, for: user, at: date)
+            return try materialise(in: db, for: user, at: date, snapshot: snapshot, evidence: evidence,
+                                   forcedSeenTaskID: taskID).payload
         }
     }
 
@@ -173,11 +236,60 @@ public struct SQLiteDiaryStore: DiaryStore {
         guard date.timeIntervalSince1970.isFinite else { throw DiaryStoreError.invalid("invalid_date") }
     }
 
-    /// Judges the evidence as it stands now, permanently ticks any task the
-    /// judge finds satisfied that has no stored row yet, and rebuilds the
-    /// payload from storage — never from the judge's standings directly — so
-    /// a tick or claim already on record always wins over a later edit.
-    private func materialise(in db: Database, for user: UserID, at date: Date) throws -> MaterialisedDiaries {
+    // MARK: - Materialisation
+
+    /// Judges `evidence` against `snapshot.catalogue` with the strikes on
+    /// record right now, upserts every task's notice state
+    /// (`DiaryBook.noticeUpdates`) and builds the payload from the updated
+    /// rows — never from the judge's standings directly, so `forcedSeenTaskID`
+    /// (a person's own strike or restore) can override what the general pass
+    /// would otherwise have announced for that one task.
+    ///
+    /// `forcedSeenTaskID`, when given, is excluded from the general upsert
+    /// pass; if the judge now ticks it, its notice state is instead written
+    /// with the tick's own evidence, `noticedAt` and `seenAt` both `date` —
+    /// seen the instant it is written, so a person's own swipe never raises
+    /// a "Well done!" for that task. If the task is not ticked, nothing is
+    /// written for it at all: an unticked task's state is always left
+    /// exactly as it was.
+    private func materialise(
+        in db: Database, for user: UserID, at date: Date, snapshot: DiaryCatalogueSource.Snapshot,
+        evidence: DiaryEvidence, forcedSeenTaskID: String? = nil
+    ) throws -> Materialised {
+        let strikes = try readStrikes(in: db, for: user)
+        let standings = DiaryJudge.evaluate(evidence, tasks: snapshot.catalogue.tasks,
+            strikes: DiaryBook.strikeMap(strikes), rules: rules)
+
+        let existingStates = try readNoticeStates(in: db, for: user)
+        let updates = DiaryBook.noticeUpdates(standings: standings, states: existingStates, at: date)
+        for update in updates where update.taskID != forcedSeenTaskID {
+            try upsertNoticeState(db, update, for: user)
+        }
+        if let forcedSeenTaskID, let completion = standings.first(where: { $0.taskID == forcedSeenTaskID })?.completion {
+            try upsertNoticeState(db, DiaryBook.NoticeState(
+                taskID: forcedSeenTaskID, evidenceRef: completion.evidenceRef, linkedRefs: completion.linkedRefs,
+                noticedAt: date, seenAt: date
+            ), for: user)
+        }
+
+        let refreshedStates = try readNoticeStates(in: db, for: user)
+        let claims = try readStoredClaims(in: db, for: user)
+        let evidenceSince = try readEvidenceSince(in: db, for: user)
+        let payload = DiaryBook.payload(catalogue: snapshot.catalogue, catalogueVersion: snapshot.version,
+            standings: standings, strikes: strikes, noticeStates: refreshedStates, claims: claims,
+            evidenceSince: evidenceSince)
+        // Catalogue order for free: `standings` follows `snapshot.catalogue
+        // .tasks`, and `noticeUpdates` maps over `standings` preserving
+        // order, so `updates` already is catalogue order.
+        let newlyCompleted = updates
+            .filter { $0.noticedAt == date && $0.taskID != forcedSeenTaskID }
+            .map(\.taskID)
+        return Materialised(payload: payload, standings: standings, newlyCompleted: newlyCompleted)
+    }
+
+    /// The immutable Hevy trace and the Health outings the phone has
+    /// submitted, resolved into one `DiaryEvidence` the judge reads.
+    private func currentEvidence(in db: Database, for user: UserID, at date: Date) throws -> DiaryEvidence {
         let sets = try readSets(in: db, for: user)
         let healthOutings = try readStoredOutings(in: db, for: user)
         let pauses = try readPauses(in: db, for: user, now: date)
@@ -193,53 +305,27 @@ public struct SQLiteDiaryStore: DiaryStore {
         // Rebound as a `let` so the `@Sendable` closure below captures an
         // immutable snapshot rather than the loop's mutable box.
         let massByDate = resolving
-        let evidence = DiaryEvidence(sets: sets, healthOutings: healthOutings,
+        return DiaryEvidence(sets: sets, healthOutings: healthOutings,
             bodyMass: { massByDate[$0] }, pauses: pauses, now: date)
-        let standings = DiaryJudge.evaluate(evidence, tasks: DiaryCatalogue.builtIn.tasks, rules: rules)
-
-        let existing = Set(try String.fetchAll(db, sql: "SELECT task_id FROM diary_task_completion WHERE user_id = ?",
-            arguments: [user.rawValue]))
-        var inserted: [String] = []
-        for standing in standings {
-            guard let completion = standing.completion, !existing.contains(standing.taskID) else { continue }
-            try db.execute(sql: """
-                INSERT OR IGNORE INTO diary_task_completion
-                    (user_id, task_id, catalogue_version, completed_at, evidence_ref, evidence_summary, recorded_at, seen_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
-                """, arguments: [user.rawValue, standing.taskID, DiaryBook.builtInCatalogueVersion,
-                                  completion.occurredAt.timeIntervalSince1970, completion.evidenceRef,
-                                  completion.summary, date.timeIntervalSince1970])
-            // `existing` already excludes this task id, so `OR IGNORE` only
-            // fires here on a same-transaction race that cannot happen
-            // (one writer). Checked anyway so "actually inserted" is true by
-            // construction rather than by the pre-filter's absence alone.
-            if db.changesCount == 1 { inserted.append(standing.taskID) }
-        }
-
-        let completions = try readStoredCompletions(in: db, for: user)
-        let claims = try readStoredClaims(in: db, for: user)
-        let evidenceSince = try readEvidenceSince(in: db, for: user)
-        let payload = DiaryBook.payload(standings: standings, completions: completions, claims: claims,
-            evidenceSince: evidenceSince, tasks: DiaryCatalogue.builtIn.tasks)
-        return MaterialisedDiaries(payload: payload, newlyCompleted: inserted,
-            completedTaskIDs: Set(completions.map(\.taskID)))
     }
 }
 
-// MARK: - Materialisation
-
-private struct MaterialisedDiaries {
+private struct Materialised {
     let payload: DiariesPayload
-    /// Task ids this call's `INSERT OR IGNORE` actually inserted (`db.changesCount == 1`), in catalogue order.
+    let standings: [DiaryStanding]
+    /// Task ids this call's notice updates newly announced (`noticedAt ==
+    /// date`), in catalogue order — a re-point keeps its earlier date and
+    /// never appears here.
     let newlyCompleted: [String]
-    let completedTaskIDs: Set<String>
 }
+
+// MARK: - Reads
 
 /// The immutable Hevy trace, scoped to this user at every join so a shared
 /// workout id could never pull in another account's exercises or sets (the
 /// house form: `SQLiteStrengthStandardsStore.swift`'s `readObservations`). A
-/// soft-deleted workout drops out here — and only here: its stored ticks
-/// stay exactly as recorded, because materialisation never removes a row.
+/// soft-deleted workout drops out here, and stays out on every later
+/// read — nothing stores a tick, so there is nothing left to reconcile.
 private func readSets(in db: Database, for user: UserID) throws -> [DiarySetEvidence] {
     try Row.fetchAll(db, sql: """
         SELECT wl.workout_id, wl.started_at, wl.ended_at, we.exercise_index, ws.set_index,
@@ -312,20 +398,48 @@ private func readPauses(in db: Database, for user: UserID, now date: Date) throw
     }
 }
 
-private func readStoredCompletions(in db: Database, for user: UserID) throws -> [DiaryBook.StoredCompletion] {
+private func readStrikes(in db: Database, for user: UserID) throws -> [DiaryBook.Strike] {
     try Row.fetchAll(db, sql: """
-        SELECT task_id, completed_at, evidence_summary, seen_at FROM diary_task_completion WHERE user_id = ?
+        SELECT task_id, evidence_ref, evidence_summary, struck_at FROM diary_strike WHERE user_id = ?
         """, arguments: [user.rawValue]).map { row in
-        let completedAt: Double = row["completed_at"]
-        let seenAt: Double? = row["seen_at"]
-        return DiaryBook.StoredCompletion(
-            taskID: row["task_id"], completedAt: Date(timeIntervalSince1970: completedAt),
-            summary: row["evidence_summary"], seenAt: seenAt.map(Date.init(timeIntervalSince1970:)))
+        let struckAt: Double = row["struck_at"]
+        return DiaryBook.Strike(taskID: row["task_id"], evidenceRef: row["evidence_ref"],
+            evidenceSummary: row["evidence_summary"], struckAt: Date(timeIntervalSince1970: struckAt))
     }
 }
 
-/// Unlike a stored completion or outing row, a claim row that fails to parse
-/// is thrown rather than skipped: dropping it would make its tier look
+/// A row whose `linked_refs` JSON fails to decode is skipped rather than
+/// thrown — the same "bad data is skipped, never thrown" rule stored outings
+/// follow: a notice is advisory, never something a dropped row could make
+/// pay out or unlock twice, unlike a claim.
+private func readNoticeStates(in db: Database, for user: UserID) throws -> [DiaryBook.NoticeState] {
+    try Row.fetchAll(db, sql: """
+        SELECT task_id, evidence_ref, linked_refs, noticed_at, seen_at FROM diary_notice WHERE user_id = ?
+        """, arguments: [user.rawValue]).compactMap { row in
+        let linkedRefsJSON: String = row["linked_refs"]
+        guard let refs = try? APIJSONCoding.decode([String].self, from: Data(linkedRefsJSON.utf8)) else { return nil }
+        let noticedAt: Double = row["noticed_at"]
+        let seenAt: Double? = row["seen_at"]
+        return DiaryBook.NoticeState(
+            taskID: row["task_id"], evidenceRef: row["evidence_ref"], linkedRefs: Set(refs),
+            noticedAt: Date(timeIntervalSince1970: noticedAt), seenAt: seenAt.map(Date.init(timeIntervalSince1970:)))
+    }
+}
+
+private func upsertNoticeState(_ db: Database, _ state: DiaryBook.NoticeState, for user: UserID) throws {
+    let linkedRefsJSON = String(decoding: try APIJSONCoding.encode(state.linkedRefs.sorted()), as: UTF8.self)
+    try db.execute(sql: """
+        INSERT INTO diary_notice (user_id, task_id, evidence_ref, linked_refs, noticed_at, seen_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT (user_id, task_id) DO UPDATE SET
+            evidence_ref = excluded.evidence_ref, linked_refs = excluded.linked_refs,
+            noticed_at = excluded.noticed_at, seen_at = excluded.seen_at
+        """, arguments: [user.rawValue, state.taskID, state.evidenceRef, linkedRefsJSON,
+                          state.noticedAt.timeIntervalSince1970, state.seenAt?.timeIntervalSince1970])
+}
+
+/// Unlike a stored notice or outing row, a claim row that fails to parse is
+/// thrown rather than skipped: dropping it would make its tier look
 /// unclaimed again, and `claimReward` would pay it a second time.
 private func readStoredClaims(in db: Database, for user: UserID) throws -> [DiaryBook.StoredClaim] {
     try Row.fetchAll(db, sql: "SELECT diary_id, tier, claimed_at FROM diary_reward_claim WHERE user_id = ?",

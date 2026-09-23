@@ -602,6 +602,10 @@ public enum WebhookRouter {
             case .tierIncomplete:
                 return apiError(.conflict, code: "diary_tier_incomplete",
                     message: "Every task in the tier must be complete before its reward is claimed.")
+            case .taskNotDone:
+                return apiError(.conflict, code: "diary_task_not_done", message: "That task is not currently done.")
+            case .taskNotStruck:
+                return apiError(.conflict, code: "diary_task_not_struck", message: "That task has no strike on record.")
             case nil:
                 logger.error("Diary request failed", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",
