@@ -163,7 +163,7 @@ enum WatchWorkoutDetailCopy {
     static func emptyExercisePanel(workoutID: String, detailMessage: String?) -> (title: String, message: String) {
         if DerivedAwards.isDerivedAwardID(workoutID) {
             return ("RECORDED IN APPLE HEALTH",
-                    detailMessage ?? "Recorded in Apple Health and scored on your iPhone. The readings stayed on the phone.")
+                    detailMessage ?? "Recorded in Apple Health and scored on your iPhone. There is no set list for this session.")
         }
         return ("SUMMARY SAVED",
                 detailMessage ?? "This workout predates detailed set history. Its awarded XP is still included.")

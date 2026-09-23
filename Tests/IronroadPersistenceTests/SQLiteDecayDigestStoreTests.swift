@@ -151,7 +151,7 @@ struct SQLiteDecayDigestStoreTests {
     func preferencesAndClaims() async throws {
         let database = try IronroadDatabase.inMemory()
         try await seed(database)
-        // Stage 2 (`nt-source-neutral-outcomes`) opens and finishes this
+        // Stage 1 (`nt-source-neutral-outcomes`) opens and finishes this
         // seeded Health award's own result too; mark it seen, as a client
         // that already viewed it would, so the digest inbox count below
         // isolates the digest's own claim behaviour.

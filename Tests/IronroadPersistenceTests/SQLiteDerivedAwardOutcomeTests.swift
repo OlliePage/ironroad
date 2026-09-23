@@ -6,7 +6,7 @@ import Testing
 
 @testable import IronroadPersistence
 
-/// Stage 2 of `nt-source-neutral-outcomes`, Decision B: `SQLiteDerivedAwardStore.record`
+/// Stage 1 of `nt-source-neutral-outcomes`, Decision B: `SQLiteDerivedAwardStore.record`
 /// (`POST /awards/derived`) opens and finishes a Health session's result inside its
 /// own write transaction — the same per-skill level-up congratulations and pushes a
 /// Hevy workout gets, under the same preference switches. Every fetch happens inside
@@ -83,6 +83,10 @@ struct SQLiteDerivedAwardOutcomeTests {
             try Int.fetchOne(db, sql: "SELECT final_level FROM workout_level_up_notice WHERE skill = ?",
                               arguments: [Skill.prayer.rawValue])
         }
+        let storedPrayerPresentationJSON = try await database.writer.read { db in
+            try String.fetchOne(db, sql: "SELECT presentation_json FROM workout_level_up_notice WHERE skill = ?",
+                                 arguments: [Skill.prayer.rawValue])
+        }
         let counts = try await HealthSessionTestSupport.counts(database, tables: ["level_up_push_delivery", "push_delivery"])
 
         #expect(storedNoticeIDs == expected.map(\.notificationID))
@@ -92,6 +96,12 @@ struct SQLiteDerivedAwardOutcomeTests {
         let prayerNotice = try #require(expected.first { $0.subject == .skill(.prayer) })
         #expect(prayerNotice.finalLevel == totals.level)
         #expect(storedPrayerFinalLevel == totals.level)
+        let storedPrayerPresentation = try JSONDecoder().decode(
+            WorkoutOutcomePresentationPayload.self,
+            from: Data(try #require(storedPrayerPresentationJSON).utf8)
+        )
+        #expect(storedPrayerPresentation.title == "Congratulations!")
+        #expect(storedPrayerPresentation.body == "Your Prayer level is now \(totals.level).")
         #expect(counts == [expected.count * 2, 0])
     }
 

@@ -26,6 +26,7 @@ struct WatchWorkoutStyleTests {
             detailMessage: nil
         )
         #expect(healthCopy.title == "RECORDED IN APPLE HEALTH")
+        #expect(healthCopy.message == "Recorded in Apple Health and scored on your iPhone. There is no set list for this session.")
 
         let hevyCopy = WatchWorkoutDetailCopy.emptyExercisePanel(workoutID: "hevy-1", detailMessage: nil)
         #expect(hevyCopy.title == "SUMMARY SAVED")

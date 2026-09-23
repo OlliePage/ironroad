@@ -30,6 +30,13 @@ public struct SessionRewardDraws: Sendable, Equatable {
             baseWorkoutXP: baseWorkoutXP, unitRoll: dropRoll(),
             ownedItemIDs: ownedItemIDs, acquiredAt: occurredAt
         )
+        // The `> 0` gate below reads unmodified base XP -- the same figure
+        // the Barbell's own loot quality reads -- so equipment can never
+        // create a pet-rolling opportunity for itself or another item that a
+        // bare workout would not already have. The curve itself (`a` and `b`
+        // in `SQLiteSkillPetStore`) reads something different: the XP as
+        // written to `xp_event`, after the equipment modifier. See
+        // `writeSkillPetDrops` for why that is correct, not an inconsistency.
         var petRolls: [Skill: Double] = [:]
         for skill in Skill.allCases where (baseXPBySkill[skill] ?? 0) > 0 {
             petRolls[skill] = dropRoll()

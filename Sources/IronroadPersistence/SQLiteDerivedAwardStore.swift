@@ -11,7 +11,7 @@ import IronroadServer
 /// 1). The one genuinely new state is `derived_award` (migration
 /// `v15-derived-awards`), which exists solely to answer the idempotency
 /// question a retried `POST /awards/derived` asks: same body, or a changed
-/// one under the same id. Decision B (stage 2): a new, non-duplicate post
+/// one under the same id. Decision B (stage 1): a new, non-duplicate post
 /// also opens and finishes that award's result in the same transaction —
 /// the same per-skill level-up congratulations and pushes a Hevy workout
 /// gets, under the same preference switches (`openAndFinishHealthOutcome`).

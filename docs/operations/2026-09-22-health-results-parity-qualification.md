@@ -35,7 +35,7 @@ deployed and the phone/Watch pick it up:
    empty-exercise panel used to say "This workout predates detailed set
    history," which is false for a Health session — a mindful session never
    had set history to predate. It now reads "Recorded in Apple Health and
-   scored on your iPhone. The readings stayed on the phone," while a
+   scored on your iPhone. There is no set list for this session," while a
    genuinely old Hevy workout keeps the original wording.
 
 ## Evidence
@@ -183,7 +183,7 @@ migration reaches the live volume.
 **No retrospective notices: the 22 September Prayer levels stay silent.**
 The migration creates no result for awards recorded before this release, and
 replay never writes session-drop rolls or drops for a derived award that has
-no stored rolls (`SQLiteProjectionStore.swift:230` continues to gate on
+no stored rolls (`SQLiteProjectionStore.swift:233-238` continues to gate on
 this). Only a new, non-duplicate Health post opens a result.
 
 ## App gates (Task 9, cited not re-run)
@@ -199,10 +199,17 @@ exact commit, which is also this document's HEAD:
   (46mm)'`: 3 tests passed (`Test run with 3 tests in 1 suite passed after
   0.520 seconds.`); build succeeded.
 
-No app code has changed since `622b00e8`, so these gates were not re-run; see
-[Task 9's report](../../.superpowers/sdd/2026-09-22-health-results-parity/task-9-report.md)
-for the full detail (worktree-local; not part of this repository's tracked
-history).
+No app code has changed since `622b00e8`, so these gates were not re-run. The
+underlying runs: iOS at `-only-testing:IronroadTests/WorkoutOutcomeClientTests
+-only-testing:IronroadTests/PhoneOutcomeInboxTests` passed both new tests
+("A Health result enters the inbox like a Hevy workout", "A Health result
+decodes like a Hevy workout") and reported "Test run with 60 tests in 2
+suites passed after 5.123 seconds"; Watch at
+`-only-testing:IronroadWatchTests/WatchWorkoutStyleTests` passed "Empty
+exercise panel copy names Apple Health for a derived award and keeps the
+Hevy summary copy otherwise" and reported "Test run with 3 tests in 1 suite
+passed after 0.520 seconds"; both `xcodebuild` invocations reported
+`** BUILD SUCCEEDED **`.
 
 ## Status
 

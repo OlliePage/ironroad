@@ -18,7 +18,7 @@ struct ProjectionMutationTests {
         let source = try DerivedAwards.validate(request, now: instant)
         _ = try await SQLiteDerivedAwardStore(database: database).record(request, source: source,
             receivedAt: instant, scoringVersion: 1, for: .owner)
-        // Stage 2 (`nt-source-neutral-outcomes`) opens and finishes this
+        // Stage 1 (`nt-source-neutral-outcomes`) opens and finishes this
         // Health award's own result in the same write; mark it seen, exactly
         // as a client that already viewed it would, so the unseen count
         // below counts only the rescore's own correction.
