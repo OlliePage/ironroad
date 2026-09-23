@@ -1,9 +1,11 @@
 """Writes `Sources/IronroadCore/World/WorldRegistry+Data.swift` from the
 reference's `contract.py`, so the Swift port's registries are never retyped.
 Rerun after appending to a registry; `WorldGeneratorParityTests` checks the
-result against the parity sweep.
+result against the parity sweep, and `tests/test_emit_swift_registry.py`
+fails while the committed file is stale.
 
-    python tools/world/emit_swift_registry.py
+    python tools/world/emit_swift_registry.py            # rewrite the file
+    python tools/world/emit_swift_registry.py --check    # exit 1 if it is stale
 """
 
 import sys
@@ -46,7 +48,16 @@ w("")
 w("    /// §2.8.")
 w("    public static let bosses: [WorldBoss] = [")
 for b in c.BOSSES:
-    w(f"        WorldBoss(ordinal: {b.ordinal}, id: {s(b.id)}, name: {s(b.name)}, tier: {b.tier}, lean: {s(b.lean)}),")
+    w(f"        WorldBoss(")
+    w(f"            ordinal: {b.ordinal}, id: {s(b.id)}, name: {s(b.name)}, tier: {b.tier}, lean: {s(b.lean)},")
+    w(f"            weakness: {s(b.weakness)}, art: {s(b.art)}")
+    w(f"        ),")
+w("    ]")
+w("")
+w("    /// Appendix A's per-biome rates, pending generator 1.1.0 (§4.10).")
+w("    public static let biomeRates: [WorldBiomeRates] = [")
+for r in c.BIOME_RATES_1_1_0:
+    w(f"        WorldBiomeRates(biome: {s(r.biome)}, encounterPerMille: {r.encounter_per_mille}, gatherTables: {strs(r.gather_tables)}),")
 w("    ]")
 w("")
 w("    /// §4.5 step 21.")
@@ -67,5 +78,19 @@ def table(name, t):
 table("sinE9Table", c._SIN_E9_TABLE)
 table("cosE9Table", c._COS_E9_TABLE)
 w("}")
-OUTPUT.write_text("\n".join(out) + "\n")
-print(f"wrote {OUTPUT}")
+TEXT = "\n".join(out) + "\n"
+
+
+def main(argv: list[str]) -> int:
+    if argv == ["--check"]:
+        if OUTPUT.read_text() != TEXT:
+            print(f"emit_swift_registry: {OUTPUT.name} is stale; rerun without --check", file=sys.stderr)
+            return 1
+        return 0
+    OUTPUT.write_text(TEXT)
+    print(f"wrote {OUTPUT}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
