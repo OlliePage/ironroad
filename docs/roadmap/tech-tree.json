@@ -6512,7 +6512,7 @@
       "id": "qa-fixture-tests-linux-skip",
       "area": "quality",
       "title": "Fixture tests skip on the Linux image",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "DisplayCopyPolicyTests.curatedListCoversTheFixture demanded qa/fixtures/exercise-templates.json through #require, so the manual server-linux job failed: it tests in the Dockerfile's build stage, which copies Package.swift, Package.resolved, Sources, Apps/Shared/Orchestration and Tests but never qa/. The test now skips, with its reason, only in a checkout without the qa/fixtures directory; wherever the directory exists a missing fixture still fails. It and StrengthStandardsTests read the fixture through one shared test-only loader, ExerciseTemplatesFixture. The Linux job's other missing-data failures are qa-linux-test-image-data.",
       "depends": [
@@ -6522,10 +6522,10 @@
       "evidence": [
         "Tests/IronroadCoreTests/DisplayCopyPolicyTests.swift",
         "Tests/IronroadCoreTests/ExerciseTemplatesFixture.swift",
-        "https://github.com/OlliePage/ironroad/pull/130"
+        "https://github.com/OlliePage/ironroad/pull/130",
+        "master ffd035ae (PR #130)"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/dazzling-snyder-f29ed7"
+      "updated": "2026-09-23"
     },
     {
       "id": "qa-linux-test-image-data",
