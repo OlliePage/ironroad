@@ -11,6 +11,10 @@ public enum ShopTransactionRefusal: Sendable, Equatable {
     case ledgerSide
     /// Requested more than is currently held.
     case insufficientHeld
+    /// Food or a potion the open encounter's board counts on (decision 10):
+    /// resuming replays the fight with the bag it opened with, so selling it
+    /// would leave the fight unable to be submitted. Surplus still sells.
+    case heldForOpenFight
 
     // Buy-side (Decision 4): each its own named route response. There is no
     // full-bag refusal here because `SQLiteFightStore.submit` applies none

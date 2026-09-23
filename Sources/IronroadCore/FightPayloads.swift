@@ -33,6 +33,22 @@ public struct FightTicketPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// The encounter card before the player commits (invariant 9): the species
+/// beside the character's numbers and weapon as a fight would snapshot them
+/// now. It carries no seed, because issuing a seed opens an encounter
+/// (decision 10) and pressing Fight is the commitment.
+public struct FightPreviewPayload: Codable, Sendable, Equatable {
+    public let species: Species
+    public let character: CombatStatistics
+    public let weapon: ItemID?
+
+    public init(species: Species, character: CombatStatistics, weapon: ItemID?) {
+        self.species = species
+        self.character = character
+        self.weapon = weapon
+    }
+}
+
 public struct FightSubmitRequest: Codable, Sendable, Equatable {
     public let plays: [FightPlay]
     public let fingerprint: String
