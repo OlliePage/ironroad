@@ -306,7 +306,7 @@ The checker's messages (exact text; `<…>` is filled in):
 | Rule | Message |
 |---|---|
 | schema | `document: schema version <n> is not supported` |
-| diary id | `diary <id>: the id must be lowercase letters, digits and hyphens, starting with a letter` |
+| diary id | `diary <id>: the id must be lowercase letters, digits and hyphens, starting with a letter, at most 40 characters` |
 | task id | `diary_task <id>: the id must be "<diary>.<tier>.<name>" in lowercase letters, digits and hyphens` |
 | movement id | `movement <id>: the id must be lowercase letters, digits and hyphens, starting with a letter` |
 | duplicate | `<table> <id>: the id is used more than once` |
