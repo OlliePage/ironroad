@@ -16,6 +16,7 @@ struct PhoneRootScreen: View {
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
+    @StateObject private var petStore: PhonePetStore
     @StateObject private var lampSpends = PhoneLampSpendBook()
     @State private var presentsRandomEvent = false
     @State private var announcesRandomEvent = false
@@ -113,6 +114,7 @@ struct PhoneRootScreen: View {
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
+        _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
@@ -417,17 +419,20 @@ struct PhoneRootScreen: View {
             _ = await (energy, equipment, cardio, prayer)
             await randomEvents.refresh()
             await bagStore.refresh()
+            await petStore.refresh()
         }
         .onAppear {
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            petStore.setActive(runsLiveRefreshes && scenePhase == .active)
             decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, phase in
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive(runsLiveRefreshes && phase == .active)
+            petStore.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsLiveRefreshes && phase == .active)
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
@@ -441,6 +446,7 @@ struct PhoneRootScreen: View {
                     _ = await (energy, equipment, cardio, prayer, notifications)
                     await randomEvents.refresh()
                     await bagStore.refresh()
+                    await petStore.refresh()
                 }
             }
         }
@@ -715,15 +721,17 @@ struct PhoneRootScreen: View {
                 }
         case .inventory:
             NavigationStack {
-                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                    lampSpends: lampSpends, isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
-                    onBagChanged: {
-                        async let bag: Void = bagStore.refresh()
-                        async let skills: Void = viewModel.refresh()
-                        _ = await (bag, skills)
-                    })
-                    .toolbar(.hidden, for: .navigationBar)
+                PhoneBagTabs(pets: petStore) {
+                    PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
+                        lampSpends: lampSpends, isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                        bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                        onBagChanged: {
+                            async let bag: Void = bagStore.refresh()
+                            async let skills: Void = viewModel.refresh()
+                            _ = await (bag, skills)
+                        })
+                }
+                .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
             PhoneWikiScreen(skills: viewModel, topic: $wikiTopic)
