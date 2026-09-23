@@ -1,0 +1,75 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import IronroadAppOrchestration
+
+struct WorkoutLogDropsTests {
+    private let at = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func bundle(_ workoutID: String, _ state: SessionDropBundleState,
+                        _ items: [SessionDropItemPayload] = [.init(itemID: "lamp_lesser", quantity: 1)])
+        -> SessionDropBundlePayload {
+        .init(workoutID: workoutID, occurredAt: at, state: state, items: state == .pending ? [] : items)
+    }
+
+    @Test func onlyUnopenedBundlesReachTheirOwnRow() throws {
+        let drops = try WorkoutLogDrops(SessionDropsPayload(bundles: [
+            bundle("w-unopened", .unopened, [.init(itemID: "fragment_iron_frame", quantity: 1),
+                                             .init(itemID: "lamp_lesser", quantity: 2)]),
+            bundle("w-pending", .pending),
+            bundle("w-opened", .opened)
+        ], fragmentSets: []))
+        #expect(drops.unopened(for: "w-unopened")?.items.map(\.itemID) == ["fragment_iron_frame", "lamp_lesser"])
+        #expect(drops.unopened(for: "w-pending") == nil)
+        #expect(drops.unopened(for: "w-opened") == nil)
+        // A row older than the server's listing limit has no bundle at all.
+        #expect(drops.unopened(for: "w-not-listed") == nil)
+        #expect(WorkoutLogDrops.none.unopened(for: "w-unopened") == nil)
+    }
+
+    @Test func malformedListingsAreRejectedRatherThanGuessed() {
+        let malformed: [SessionDropsPayload] = [
+            .init(bundles: [bundle("w1", .unopened), bundle("w1", .opened)], fragmentSets: []),
+            .init(bundles: [bundle("w1", .unopened, [])], fragmentSets: []),
+            .init(bundles: [bundle("w1", .unopened, [.init(itemID: "lamp_lesser", quantity: 0)])], fragmentSets: []),
+            .init(bundles: [bundle("w1", .opened, [.init(itemID: "lamp_lesser", quantity: -1)])], fragmentSets: []),
+            .init(bundles: [bundle("w1", .unopened, [.init(itemID: "", quantity: 1)])], fragmentSets: []),
+            .init(bundles: [bundle("", .unopened)], fragmentSets: [])
+        ]
+        for payload in malformed {
+            #expect(throws: WorkoutLogDrops.InvalidPayload.self) { try WorkoutLogDrops(payload) }
+        }
+    }
+
+    @Test func openingRemovesOnlyThatWorkoutsDrop() throws {
+        var drops = try WorkoutLogDrops(SessionDropsPayload(
+            bundles: [bundle("w1", .unopened), bundle("w2", .unopened)], fragmentSets: []))
+        drops.markOpened("w1")
+        #expect(drops.unopened(for: "w1") == nil)
+        #expect(drops.unopened(for: "w2") != nil)
+    }
+
+    @Test func anOpenResponseMustAnswerTheWorkoutThatWasTapped() throws {
+        let response = OpenDropsResponse(workoutID: "w1", items: [
+            .init(itemID: "lamp_lesser", quantity: 1), .init(itemID: "preservation_potion", quantity: 1)
+        ], opened: true, duplicate: false)
+        let opened = try WorkoutLogDrops.opened(response, requestedWorkoutID: "w1")
+        #expect(opened.id == "w1")
+        #expect(opened.items == [.init(itemID: "lamp_lesser", quantity: 1),
+                                 .init(itemID: "preservation_potion", quantity: 1)])
+        #expect(opened.alreadyOpened == false)
+        let repeatOpen = OpenDropsResponse(workoutID: "w1", items: response.items, opened: true, duplicate: true)
+        #expect(try WorkoutLogDrops.opened(repeatOpen, requestedWorkoutID: "w1").alreadyOpened)
+
+        for bad in [
+            OpenDropsResponse(workoutID: "w2", items: response.items, opened: true, duplicate: false),
+            OpenDropsResponse(workoutID: "w1", items: response.items, opened: false, duplicate: false),
+            OpenDropsResponse(workoutID: "w1", items: [.init(itemID: "lamp_lesser", quantity: 0)],
+                              opened: true, duplicate: false)
+        ] {
+            #expect(throws: WorkoutLogDrops.InvalidPayload.self) {
+                try WorkoutLogDrops.opened(bad, requestedWorkoutID: "w1")
+            }
+        }
+    }
+}

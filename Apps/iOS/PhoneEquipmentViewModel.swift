@@ -41,8 +41,8 @@ final class PhoneEquipmentViewModel: ObservableObject {
         hasLoadedOnce && (settings == nil || loadedConfigurationVersion == settings?.configurationVersion)
     }
 
-    var weapon: OwnedEquipmentItemPayload? {
-        state.items.first { $0.item.slot == .weapon }
+    func item(copyID: String) -> OwnedEquipmentItemPayload? {
+        state.items.first { $0.id == copyID }
     }
 
     var equippedWeapon: OwnedEquipmentItemPayload? {
@@ -111,7 +111,28 @@ final class PhoneEquipmentViewModel: ObservableObject {
         }
     }
 
-    func setWeaponEquipped(_ equipped: Bool) async {
+    func equip(copyID: String) async {
+        guard let item = item(copyID: copyID) else { return }
+        await mutate { client in
+            try await client.updateEquipment(slot: item.item.slot, itemID: item.item.id, copyID: copyID)
+        }
+    }
+
+    func unequip(slot: EquipmentSlot) async {
+        await mutate { client in
+            try await client.updateEquipment(slot: slot, itemID: nil)
+        }
+    }
+
+    func discard(copyID: String) async {
+        await mutate { client in
+            try await client.discardEquipment(copyID: copyID)
+        }
+    }
+
+    private func mutate(
+        _ call: @escaping (SkillsAPIClient) async throws -> EquipmentStatePayload
+    ) async {
         guard let settings else { return }
         guard !isUpdating else { return }
         let configurationVersion = settings.configurationVersion
@@ -133,10 +154,6 @@ final class PhoneEquipmentViewModel: ObservableObject {
             errorMessage = SkillsAPIError.writeNotConfigured.errorDescription
             return
         }
-        if equipped, weapon == nil {
-            errorMessage = "The Ironbound Barbell hasn't dropped yet."
-            return
-        }
 
         generation &+= 1
         let currentGeneration = generation
@@ -151,14 +168,11 @@ final class PhoneEquipmentViewModel: ObservableObject {
             }
         }
         do {
-            let payload = try await client(
+            let payload = try await call(client(
                 url: readConfiguration.url,
                 readKey: readConfiguration.key,
                 appWriteKey: writeConfiguration.key
-            ).updateEquipment(
-                slot: .weapon,
-                itemID: equipped ? .ironboundBarbell : nil
-            )
+            ))
             guard currentGeneration == generation,
                   configurationVersion == settings.configurationVersion,
                   Self.matches(

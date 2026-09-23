@@ -47,6 +47,7 @@ public struct SQLiteStoreSet: Sendable {
     public let bodyMass: SQLiteBodyMassStore
     public let bodyMassProvider: SQLiteBodyMassProvider
     public let decayPause: SQLiteDecayPauseStore
+    public let lamps: SQLiteLampStore
 
     public init(
         database: IronroadDatabase,
@@ -64,6 +65,10 @@ public struct SQLiteStoreSet: Sendable {
         clueScrollRules: ClueScrollRules = .default,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        // `it-random-events-server`'s `LIFTING_VISITORS_ENABLED`: the
+        // Quarryman and the Ironbelly in the Hevy score commit and on
+        // `GET /events`. Independent of the Roadwarden's own gate above.
+        liftingVisitorsEnabled: Bool = false,
         // Configured fallback only. The graph wraps this once with dated
         // readings and supplies that same resolver to every causal writer,
         // live ingestion and standards. Nil never fabricates a mass.
@@ -97,6 +102,10 @@ public struct SQLiteStoreSet: Sendable {
         // (`Sources/IronroadServer/MonitoringFilesystem.swift`).
         monitoringFilesystemUsePercent: (@Sendable () throws -> Double)? = nil,
         monitoringArchiveCount: (@Sendable () throws -> Int)? = nil,
+        // The four lamp grades' shares of a level (`it-lamps`). `.default`
+        // is the spec's 2/5/10/25 per cent; tunable, not yet read from the
+        // environment.
+        lampRules: LampRules = .default,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
@@ -105,6 +114,8 @@ public struct SQLiteStoreSet: Sendable {
         self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider,
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
+        self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
+            bodyMassResolver: datedBodyMassResolver)
         self.ingestLedger = SQLiteIngestLedger(
             database: database,
             now: now,
@@ -121,7 +132,9 @@ public struct SQLiteStoreSet: Sendable {
             user: user,
             clueScrollRules: clueScrollRules,
             content: workoutOutcomeContent,
-            deliveryCreationEnabled: deliveryCreationEnabled
+            deliveryCreationEnabled: deliveryCreationEnabled,
+            liftingVisitorsEnabled: liftingVisitorsEnabled,
+            randomEventRules: randomEventRules
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
@@ -175,8 +188,11 @@ public struct SQLiteStoreSet: Sendable {
         self.collectionLog = SQLiteCollectionLogStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
-            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules)
-        self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled)
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules)
+        self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
+            liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
@@ -231,7 +247,8 @@ public struct SQLiteStoreSet: Sendable {
             projection: projection,
             bodyMass: bodyMass,
             bodyMassProvider: bodyMassProvider,
-            decayPause: decayPause
+            decayPause: decayPause,
+            lamps: lamps
         )
     }
 }

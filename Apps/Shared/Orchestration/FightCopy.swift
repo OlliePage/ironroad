@@ -13,9 +13,85 @@ public enum FightCopy {
     }
 
     /// What the intent panel says once the compendium has revealed the move.
-    public static func gloss(for move: EnemyMove, of species: Species) -> String {
-        let heaviest = species.moves.map(\.power).max() ?? move.power
-        return move.power >= heaviest ? "Big damage, unless blocked." : "A blow."
+    public static func gloss(for kind: FightSession.AttackKind) -> String {
+        switch kind {
+        case .heavy: "Big damage, unless blocked."
+        case .strike: "A blow."
+        }
+    }
+
+    public static func attackKindLabel(_ kind: FightSession.AttackKind) -> String {
+        switch kind {
+        case .heavy: "Heavy attack"
+        case .strike: "Strike"
+        }
+    }
+
+    /// Everything the intent panel shows, and what VoiceOver says for it.
+    /// Intent only (docs/product/2026-09-08-intent-only-combat.md): the kind
+    /// is always there, the move's name and gloss once learned, and never a
+    /// predicted number.
+    public struct IntentText: Sendable, Equatable {
+        public let header: String
+        /// An SF Symbol name.
+        public let symbol: String
+        /// Nil while the enemy reels.
+        public let kind: String?
+        /// The move's name, "?" until it is learned, or "Staggered".
+        public let name: String
+        public let gloss: String?
+        public let tell: String?
+        public let accessibilityLabel: String
+
+        public var visibleText: [String] { [header, kind, name, gloss, tell].compactMap { $0 } }
+    }
+
+    public static func intentSymbol(_ kind: FightSession.AttackKind) -> String {
+        switch kind {
+        case .heavy: "burst.fill"
+        case .strike: "bolt.fill"
+        }
+    }
+
+    public static func intentText(for panel: FightSession.IntentPanel) -> IntentText {
+        let header = "INTENT"
+        func spoken(_ parts: [String?]) -> String {
+            parts.compactMap { $0 }.joined(separator: " ")
+        }
+        switch panel {
+        case .staggered:
+            return IntentText(
+                header: header, symbol: "sparkles", kind: nil, name: "Staggered", gloss: nil, tell: nil,
+                accessibilityLabel: "Intent: staggered, it makes no move."
+            )
+        case .unknown(let kind, let tell):
+            let label = attackKindLabel(kind)
+            return IntentText(
+                header: header, symbol: intentSymbol(kind), kind: label, name: "?", gloss: nil, tell: tell,
+                accessibilityLabel: spoken(["Intent: \(label.lowercased()).", "Move unknown.", tell])
+            )
+        case .revealed(let kind, let move, let gloss, let tell):
+            let label = attackKindLabel(kind)
+            return IntentText(
+                header: header, symbol: intentSymbol(kind), kind: label, name: move, gloss: gloss, tell: tell,
+                accessibilityLabel: spoken(["Intent: \(label.lowercased()).", "\(move).", gloss, tell])
+            )
+        }
+    }
+
+    /// A bestiary ceiling as one line, for sight and VoiceOver alike. The
+    /// critical figure leads, because the ordinary top is not the ceiling
+    /// (docs/product/2026-09-08-intent-only-combat.md), and the baseline is
+    /// stated so the figure is not read as what reaches the player.
+    public static func maxHitLine(_ ceiling: MaxHitCeiling) -> String {
+        var line = "Max Hit \(ceiling.maximum)"
+        if ceiling.hits > 1 { line += " in total over \(ceiling.hits) hits" }
+        if let condition = ceiling.condition { line += " \(condition)" }
+        if ceiling.maximum > ceiling.withoutCritical {
+            line += ceiling.hits > 1 ? " with criticals" : " with a critical"
+            line += ", \(ceiling.withoutCritical) without"
+        }
+        return line + ". Before your defence and Block."
     }
 
     /// The last event worth a sentence, or an empty line.
@@ -110,8 +186,8 @@ public enum FightCopy {
     /// text — but because that text is a species move's own display
     /// string, already sampled by `FightSurfaceStyle.allDisplayStrings()`),
     /// sampled once per species so the drop table, move names and enemy
-    /// names in the interpolated lines vary too, plus one `gloss(for:of:)`
-    /// per move and one `lean(_:)` line per species.
+    /// names in the interpolated lines vary too, plus one `lean(_:)` line
+    /// per species; and once, every gloss and every intent the panel can show.
     private static func allSampleLines() -> [String] {
         var samples: [String] = []
         for species in SpeciesRegistry.all {
@@ -132,9 +208,23 @@ public enum FightCopy {
                 .buffExpired(effect: .accuracy), .ended(.won(drops: [])), .ended(.knockedOut), .ended(.fled)
             ]
             samples += events.compactMap { line(for: $0, species: species) }
-            samples += species.moves.map { gloss(for: $0, of: species) }
             samples.append(lean(species.lean))
+            samples.append(maxHitLine(MaxHit.ceiling(of: species)))
+            samples += species.moves.map { maxHitLine(MaxHit.ceiling(of: $0, species: species)) }
+            let panels = species.moves.indices.flatMap { index -> [FightSession.IntentPanel] in
+                let kind = FightSession.AttackKind(moveIndex: index, of: species)
+                let move = species.moves[index]
+                return [
+                    .unknown(kind: kind, tell: move.tell),
+                    .revealed(kind: kind, move: move.name, gloss: gloss(for: kind), tell: move.tell)
+                ]
+            }
+            for panel in panels + [.staggered] {
+                let text = intentText(for: panel)
+                samples += text.visibleText.filter { $0 != text.tell } + [text.accessibilityLabel]
+            }
         }
+        samples += FightSession.AttackKind.allCases.map { gloss(for: $0) }
         return samples
     }
 }

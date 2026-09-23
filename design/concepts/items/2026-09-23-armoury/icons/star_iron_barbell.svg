@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="66" cy="114" rx="42" ry="5" fill="#000" opacity=".28"/>
+  <g transform="rotate(-38 64 64)" stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="14" y="57" width="9" height="14" rx="3" fill="url(#ir-iron)"/>
+    <path d="M21 62 C 9 56, -1 66, 4 76 C 9 86, 21 78, 22 68" fill="none" stroke="#2b1a0f" stroke-width="8"/>
+    <path d="M21 62 C 9 56, -1 66, 4 76 C 9 86, 21 78, 22 68" fill="none" stroke="#8a3226" stroke-width="4"/>
+    <path d="M18 61 C 9 58, 2 65, 5 72" fill="none" stroke="#e08a6a" stroke-width="1.5" stroke-opacity=".7"/>
+    <rect x="19" y="56.5" width="29" height="15" rx="6" fill="url(#ir-crimson)"/>
+    <g stroke="#4a150e" stroke-width="1.6" stroke-opacity=".75" fill="none">
+      <path d="M25 57.5 L22 70.5"/><path d="M30 57.5 L27 70.5"/><path d="M35 57.5 L32 70.5"/><path d="M40 57.5 L37 70.5"/><path d="M45 57.5 L42 70.5"/>
+    </g>
+    <path d="M23 60 H44" fill="none" stroke="#f3b79e" stroke-width="1.8" stroke-opacity=".55"/>
+    <rect x="46" y="57.5" width="8" height="13" rx="2" fill="url(#ir-iron)"/>
+    <rect x="53" y="60.5" width="42" height="7" rx="2" fill="url(#ir-iron)"/>
+    <g stroke="#3b3f44" stroke-width="1.2" stroke-opacity=".6">
+      <path d="M58 61 L61 67"/><path d="M65 61 L68 67"/><path d="M72 61 L75 67"/><path d="M79 61 L82 67"/><path d="M86 61 L89 67"/>
+    </g>
+    <path d="M56 62.5 H92" fill="none" stroke="#eef1f4" stroke-width="1.3" stroke-opacity=".55"/>
+    <ellipse cx="93" cy="64" rx="6" ry="27" fill="url(#ir-blackiron)"/>
+    <ellipse cx="100" cy="64" rx="6" ry="27" fill="url(#ir-blackiron)"/>
+    <ellipse cx="107" cy="64" rx="6" ry="23" fill="url(#ir-blackiron)"/>
+    <ellipse cx="110" cy="64" rx="5" ry="23" fill="url(#ir-blackiron)"/>
+    <ellipse cx="110" cy="64" rx="1.8" ry="6" fill="#2b2f34" stroke-width="1.5"/>
+    <g fill="none" stroke="#cfd8e0" stroke-opacity=".5" stroke-width="1">
+      <path d="M89 52 L97 58"/><path d="M89 58 L97 52"/><path d="M89 68 L97 74"/><path d="M89 74 L97 68"/>
+      <path d="M104 48 L110 54"/><path d="M104 78 L110 72"/>
+    </g>
+    <g fill="none" stroke="#cfe3ff" stroke-opacity=".5" stroke-width="1.3">
+      <path d="M89 39 Q 93 37 97 39"/><path d="M96 43 Q 100 41 104 43"/><path d="M104.5 46 Q 107.5 44.5 110 46"/>
+    </g>
+  </g>
+</g>
+</svg>

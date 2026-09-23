@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="115" rx="40" ry="5" fill="#000" opacity=".28"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- cracked wooden handle, lower left -->
+    <rect x="10" y="60" width="30" height="12" rx="5" fill="url(#ir-wood)" transform="rotate(-18 25 66)"/>
+    <path d="M16 60 L 20 72" fill="none" stroke="#3a2410" stroke-width="1.6" stroke-opacity=".7" transform="rotate(-18 25 66)"/>
+    <path d="M30 59 L 33 73" fill="none" stroke="#5a3a16" stroke-width="3" stroke-opacity=".8" transform="rotate(-18 25 66)"/>
+    <!-- crack across the handle -->
+    <path d="M18 58 L 26 65 L 20 73" fill="none" stroke="#20140a" stroke-width="1.8" transform="rotate(-18 25 66)"/>
+    <!-- tangled rope body, looping coils -->
+    <path d="M32 64 C 50 40, 30 30, 44 20 C 60 8, 78 22, 66 36 C 54 50, 72 46, 78 60 C 86 78, 60 86, 50 70 C 44 60, 58 58, 60 70 C 62 82, 40 92, 34 78"
+      fill="none" stroke="#2b1a0f" stroke-width="8"/>
+    <path d="M32 64 C 50 40, 30 30, 44 20 C 60 8, 78 22, 66 36 C 54 50, 72 46, 78 60 C 86 78, 60 86, 50 70 C 44 60, 58 58, 60 70 C 62 82, 40 92, 34 78"
+      fill="none" stroke="url(#ir-earthen)" stroke-width="4"/>
+    <!-- frayed end flying off upper right, individual strands -->
+    <g stroke-width="2" stroke-opacity=".75">
+      <path d="M78 60 C 88 54, 98 50, 108 44" stroke="#c9945f"/>
+      <path d="M78 60 C 90 58, 100 56, 112 52" stroke="#a8734a"/>
+      <path d="M78 60 C 88 64, 98 68, 106 66" stroke="#c9945f"/>
+    </g>
+    <!-- second cracked handle, upper right, dangling free -->
+    <rect x="98" y="30" width="26" height="11" rx="5" fill="url(#ir-wood)" transform="rotate(28 111 35.5)"/>
+    <path d="M100 32 L 22 35 L 25 38" fill="none" transform="rotate(28 111 35.5)"/>
+    <path d="M104 30 L 108 41" fill="none" stroke="#5a3a16" stroke-width="2.6" stroke-opacity=".8" transform="rotate(28 111 35.5)"/>
+    <path d="M116 44 L 106 40 L 118 33" fill="none" stroke="#20140a" stroke-width="1.6" transform="rotate(28 111 35.5)"/>
+  </g>
+  <!-- highlight along the top rope coil -->
+  <path d="M46 22 C 58 12, 72 22, 64 34" fill="none" stroke="#f0d8b6" stroke-width="1.5" stroke-opacity=".5" stroke-linecap="round"/>
+</g>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="118" rx="38" ry="4" fill="#000" opacity=".25"/>
+  <circle cx="64" cy="74" r="30" fill="url(#ir-glow)" opacity=".35"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M40 20 C44 14 84 14 88 20 L100 34 C104 60 104 90 98 112 C86 118 42 118 30 112 C24 90 24 60 28 34 Z" fill="url(#ir-moss)"/>
+    <path d="M42 22 C46 17 82 17 86 22 L96 34 C100 58 100 88 95 108 C84 113 44 113 33 108 C28 88 28 58 32 34 Z" fill="none" stroke="url(#ir-gold)" stroke-width="4"/>
+    <g fill="none" stroke="#9fb86f" stroke-width="1.6" stroke-opacity=".5">
+      <path d="M50 30 C46 56 46 86 50 108"/><path d="M78 30 C82 56 82 86 78 108"/>
+    </g>
+    <path d="M36 32 C34 54 34 80 38 104" fill="none" stroke="#33461e" stroke-width="1.6" stroke-opacity=".5"/>
+    <!-- collar -->
+    <path d="M40 20 C48 26 80 26 88 20 C82 16 46 16 40 20 Z" fill="#40372c" stroke-width="2"/>
+    <!-- winding road sigil: a hill mound with a switchback road climbing it -->
+    <path d="M42 90 C42 74 52 62 64 62 C76 62 86 74 86 90 Z" fill="none" stroke="url(#ir-gold)" stroke-width="2" stroke-opacity=".75"/>
+    <path d="M46 88 C54 84 49 78 57 74 C65 70 60 65 68 61 C74 58 72 54 78 51" fill="none" stroke="url(#ir-gold)" stroke-width="3.6"/>
+  </g>
+</g>
+</svg>

@@ -51,8 +51,8 @@ public struct SessionDropRoll: Sendable, Equatable {
 ///
 /// **Assumption**: every rate below. The spec fixes the rarity words and the
 /// shape, not the numbers; they are chosen so every entry reaches its cap at
-/// the same 1,250 base XP the Barbell's own 25 % cap reaches, and are for
-/// Ollie to tune.
+/// the same 1,250 base XP (the Barbell's own cap point at release, before it
+/// moved to its own curve — Task 5b, 2026-09-23), and are for Ollie to tune.
 public struct SessionDropTable: Sendable, Equatable {
     public let entries: [SessionDropEntry]
 
@@ -70,8 +70,10 @@ public struct SessionDropTable: Sendable, Equatable {
         SessionDropEntry(itemID: "lamp_radiant", kind: .lamp, maximumChance: 0.005, baseXPPerUnitChance: 250_000)
     ])
 
-    /// `min(maximumChance, baseWorkoutXP / baseXPPerUnitChance)`, the
-    /// Barbell's own shape (`WorkoutDropTable.ironboundBarbellChance`).
+    /// `min(maximumChance, baseWorkoutXP / baseXPPerUnitChance)`. The Barbell
+    /// (`EquipmentDropTable.chance(for:baseWorkoutXP:)`) followed this same
+    /// single-cap shape at release, but now follows its own curve (Task 5b,
+    /// 2026-09-23); this session loot table's rows are unchanged.
     public static func chance(entry: SessionDropEntry, baseWorkoutXP: Double) -> Double {
         guard baseWorkoutXP.isFinite, baseWorkoutXP > 0 else { return 0 }
         return min(entry.maximumChance, baseWorkoutXP / entry.baseXPPerUnitChance)
@@ -84,8 +86,8 @@ public struct SessionDropTable: Sendable, Equatable {
     /// `dropRoll()` promises the Barbell and every pet roll. A malformed
     /// array (wrong length, or any element non-finite or outside `[0, 1)`)
     /// rolls nothing rather than trapping, the same recovery
-    /// `WorkoutDropTable.roll` gives a bad single roll; the persistence layer
-    /// re-validates independently before anything is written; see
+    /// `EquipmentDropTable.roll` gives a malformed roll array; the persistence
+    /// layer re-validates independently before anything is written; see
     /// `validate(sessionDrops:)`.
     public func roll(baseWorkoutXP: Double, unitRolls: [Double]) -> [SessionDropRoll] {
         guard unitRolls.count == entries.count + 1,

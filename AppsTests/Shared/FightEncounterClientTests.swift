@@ -1,0 +1,115 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+/// The phone's side of open encounters (decision 10): `POST /fights` names
+/// the capability and reads 409 as "one is open", `GET /fights/open` reads 404
+/// as "nothing open", and the preview carries no seed.
+@Suite("Fight encounter client")
+struct FightEncounterClientTests {
+    private static let base = URL(string: "https://example.invalid/api")!
+
+    private func makeClient(_ stub: FightServerStub) -> SkillsAPIClient {
+        SkillsAPIClient(baseURL: Self.base, readKey: "synthetic-read", appWriteKey: "synthetic-write",
+                        transport: { try await stub.send($0) })
+    }
+
+    @Test("Opening sends the capability header and reads 409 as an open encounter")
+    func openFightNamesTheCapability() async throws {
+        let stub = FightServerStub()
+        let ticket = FightFixtures.ticket()
+        await stub.reply("POST", "/api/fights", status: 201, body: try APIJSONCoding.encode(ticket))
+        await stub.reply("POST", "/api/fights", status: 409)
+        let client = makeClient(stub)
+
+        #expect(try await client.openFight(speciesID: "moor_bandit") == .opened(ticket))
+        #expect(try await client.openFight(speciesID: "reeve") == .encounterOpen)
+
+        let posts = await stub.requests("POST", "/api/fights")
+        #expect(posts.count == 2)
+        for request in posts {
+            #expect(request.value(forHTTPHeaderField: "X-Ironroad-Encounters") == "1")
+            #expect(request.value(forHTTPHeaderField: "Authorization") == "synthetic-write")
+        }
+        let body = try #require(posts.first?.httpBody)
+        #expect(try APIJSONCoding.decode(FightOpenRequest.self, from: body) == FightOpenRequest(speciesID: "moor_bandit"))
+    }
+
+    @Test("The open encounter is read with the write key; 404 is nothing open; other failures still throw")
+    func openEncounterReadsNotFoundAsNothing() async throws {
+        let stub = FightServerStub()
+        let ticket = FightFixtures.ticket(fightID: 11, species: "reeve", seed: 99)
+        await stub.reply("GET", "/api/fights/open", status: 200, body: try APIJSONCoding.encode(ticket))
+        await stub.reply("GET", "/api/fights/open", status: 404)
+        await stub.reply("GET", "/api/fights/open", status: 503)
+        let client = makeClient(stub)
+
+        #expect(try await client.openEncounter() == ticket)
+        #expect(try await client.openEncounter() == nil)
+        await #expect(throws: SkillsAPIError.server(status: 503)) {
+            try await client.openEncounter()
+        }
+        let reads = await stub.requests("GET", "/api/fights/open")
+        #expect(reads.allSatisfy { $0.value(forHTTPHeaderField: "Authorization") == "synthetic-write" })
+        #expect(reads.allSatisfy { $0.httpBody == nil })
+    }
+
+    @Test("The preview is a read-key GET for one species")
+    func previewIsARead() async throws {
+        let stub = FightServerStub()
+        let preview = FightFixtures.preview(species: "moor_bandit")
+        await stub.reply("GET", "/api/fights/preview/moor_bandit", status: 200, body: try APIJSONCoding.encode(preview))
+
+        #expect(try await makeClient(stub).fightPreview(speciesID: "moor_bandit") == preview)
+        let request = try #require(await stub.requests("GET", "/api/fights/preview/moor_bandit").first)
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "synthetic-read")
+    }
+}
+
+/// A fake server keyed by method and path. Each route answers its queued
+/// replies in order and repeats the last; an unstubbed route is a 404.
+actor FightServerStub {
+    private struct Reply { let status: Int; let body: Data }
+    private var replies: [String: [Reply]] = [:]
+    private var log: [URLRequest] = []
+
+    func reply(_ method: String, _ path: String, status: Int, body: Data = Data()) {
+        replies["\(method) \(path)", default: []].append(Reply(status: status, body: body))
+    }
+
+    func requests(_ method: String, _ path: String) -> [URLRequest] {
+        log.filter { ($0.httpMethod ?? "GET") == method && $0.url?.path == path }
+    }
+
+    var allRequests: [URLRequest] { log }
+
+    func send(_ request: URLRequest) throws -> (Data, URLResponse) {
+        log.append(request)
+        let key = "\(request.httpMethod ?? "GET") \(request.url?.path ?? "")"
+        var queue = replies[key] ?? []
+        let reply = queue.isEmpty ? Reply(status: 404, body: Data()) : queue[0]
+        if queue.count > 1 { queue.removeFirst() }
+        replies[key] = queue
+        let response = try #require(HTTPURLResponse(url: request.url!, statusCode: reply.status,
+            httpVersion: "HTTP/2", headerFields: ["Content-Type": "application/json"]))
+        return (reply.body, response)
+    }
+}
+
+enum FightFixtures {
+    static func ticket(fightID: Int64 = 7, species: SpeciesID = "moor_bandit", seed: UInt64 = 42) -> FightTicketPayload {
+        let input = FightInput(
+            character: CombatStatistics.project(levelsBySkill: [:]), weapon: nil, armourDefence: 0,
+            prayersUnlocked: [], bag: [], speciesID: species, seed: seed,
+            rulesVersion: CombatRules.default.schemaVersion
+        )
+        return FightTicketPayload(fightID: fightID, seed: SeedHex.encode(seed), input: input,
+                                  species: SpeciesRegistry.species(species)!)
+    }
+
+    static func preview(species: SpeciesID) -> FightPreviewPayload {
+        FightPreviewPayload(species: SpeciesRegistry.species(species)!,
+                            character: CombatStatistics.project(levelsBySkill: [:]), weapon: nil)
+    }
+}

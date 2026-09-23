@@ -117,7 +117,7 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                     entries.append(SkillLedgerEntryPayload(
                         id: "xp-\(award.id)",
                         workoutID: award.workoutID,
-                        workoutTitle: award.workoutTitle ?? fallbackTitle(for: award.kind),
+                        workoutTitle: award.workoutTitle ?? fallbackTitle(for: award.kind, workoutID: award.workoutID),
                         occurredAt: occurredAt,
                         exerciseIndex: nil,
                         exerciseTitle: nil,
@@ -247,6 +247,10 @@ private func readExerciseContributions(
     return result
 }
 
-private func fallbackTitle(for kind: String) -> String {
-    kind == XPKind.granted.rawValue ? "Granted XP" : "Workout"
+/// A lamp's award id names its grade (`LampSpend.awardID`), so its row reads
+/// as the lamp rather than as anonymous granted XP.
+private func fallbackTitle(for kind: String, workoutID: String) -> String {
+    guard kind == XPKind.granted.rawValue else { return "Workout" }
+    guard let grade = LampSpend.grade(fromAwardID: workoutID) else { return "Granted XP" }
+    return ItemCatalog.item(grade.itemID)?.name ?? "Granted XP"
 }

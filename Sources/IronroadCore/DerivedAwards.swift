@@ -259,6 +259,30 @@ public enum DerivedAwards {
     public static func isDerivedAwardID(_ id: String) -> Bool {
         id.hasPrefix(DerivedAwardConstants.awardIDPrefix)
     }
+
+    /// What a Health award was, for the history screens, or nil for a Hevy
+    /// workout. The server stores no source beside the award, but every
+    /// source credits its own skills, so the skills it paid identify it: a
+    /// meditation must never be shown as a workout (Ollie, 22 September).
+    /// Anything that is not solely mindfulness or mobility is a recorded
+    /// workout, which keeps cardio attributed to lifting skills correct too.
+    public static func healthAwardKind(awardID: String, skills: some Sequence<Skill>) -> HealthAwardKind? {
+        guard isDerivedAwardID(awardID) else { return nil }
+        let sources = Set(skills.flatMap { skill in
+            DerivedAwardSources.all.filter { $0.skills.contains(skill) }.map(\.id)
+        })
+        switch sources {
+        case ["healthkit.mindful-minutes"]: return .mindfulSession
+        case ["healthkit.flexibility"]: return .mobilitySession
+        default: return .recordedWorkout
+        }
+    }
+}
+
+public enum HealthAwardKind: Sendable, Equatable {
+    case mindfulSession
+    case mobilitySession
+    case recordedWorkout
 }
 
 /// The response to a successful `POST /awards/derived`, whether this call

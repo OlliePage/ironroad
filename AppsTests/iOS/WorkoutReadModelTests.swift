@@ -122,7 +122,8 @@ struct WorkoutReadModelTests {
         let oldAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "old-journey"))
         let currentAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "current-workouts"))
         let old = PhoneAdventureLogViewModel(settings: fixture.settings, cache: fixture.historyCache,
-            request: { _, _ in try await oldAPI.read() }, permitsRefresh: { journeySelected })
+            request: { _, _ in try await oldAPI.read() }, dropsRequest: noWorkoutDrops,
+            permitsRefresh: { journeySelected })
         await oldAPI.holdNext()
         let oldRead = Task { await old.refresh() }
         try await oldAPI.waitForCalls(1)
@@ -409,10 +410,27 @@ struct WorkoutReadFixture {
         SkillGridViewModel(settings: settings, cache: skillsCache, now: { date },
                           request: { _, _ in try await api.read() })
     }
-    func history(api: ControlledWorkoutRead<WorkoutListPayload>, date: Date = Date(timeIntervalSince1970: 1_800_000_000)) -> PhoneAdventureLogViewModel {
+    func history(api: ControlledWorkoutRead<WorkoutListPayload>,
+                 drops: ControlledWorkoutRead<SessionDropsPayload>? = nil,
+                 opener: DropOpenRecorder? = nil,
+                 date: Date = Date(timeIntervalSince1970: 1_800_000_000)) -> PhoneAdventureLogViewModel {
         PhoneAdventureLogViewModel(settings: settings, cache: historyCache, now: { date },
-                                   request: { _, _ in try await api.read() })
+                                   request: { _, _ in try await api.read() },
+                                   dropsRequest: { url, key in
+                                       guard let drops else { return try await noWorkoutDrops(url, key) }
+                                       return try await drops.read()
+                                   },
+                                   openDropRequest: { _, _, writeKey, workoutID in
+                                       guard let opener else { throw SkillsAPIError.transport }
+                                       return try await opener.open(writeKey: writeKey, workoutID: workoutID)
+                                   })
     }
+}
+
+/// Keeps a history model that is not about drops off the network: the
+/// production default reads `GET /drops` beside every `GET /workouts`.
+let noWorkoutDrops: @Sendable (URL, String) async throws -> SessionDropsPayload = { _, _ in
+    SessionDropsPayload(bundles: [], fragmentSets: [])
 }
 
 actor ControlledWorkoutRead<Value: Sendable> {
@@ -437,15 +455,21 @@ actor ControlledWorkoutRead<Value: Sendable> {
         return try captured.get()
     }
     func waitForCalls(_ expected: Int) async throws {
-        for _ in 0..<10_000 {
-            if calls >= expected { return }
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while calls < expected {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
             await Task.yield()
         }
-        throw WorkoutReadTestError.timedOut
     }
 }
 
 enum WorkoutReadTestError: Error { case timedOut }
+
+// A count of Task.yield() calls is not a timeout. On 22 September 2026, on a
+// loaded Mac mini simulator, 10,000 yields lasted 11-18 ms while the main actor
+// needed 32-89 ms to start the refresh the test awaited behind a full-screen
+// outcome, so the wait gave up before the app did. Bound waits by the clock.
+let workoutTestWaitLimit: Duration = .seconds(5)
 
 func liveSkillForecastFixture(at: Date) -> SkillsPayload {
     let base = workoutSkillsFixture(xp: 174)
