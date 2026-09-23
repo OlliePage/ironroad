@@ -103,24 +103,32 @@ func readDecayDigestForecast(at now: Date, forecastAt: Date, in db: Database, fo
 private func readDecaySnapshots(at now: Date, forecastAt: Date, in db: Database, for user: UserID,
                                bodyMassResolver: ProjectionBodyMassResolver) throws
     -> (current: [Skill: SkillTotals], future: [Skill: SkillTotals]) {
+    let totals = try readDecayedTotals(at: [now, forecastAt], in: db, for: user, bodyMassResolver: bodyMassResolver)
+    return (current: totals[0], future: totals[1])
+}
+
+/// Totals with decay evaluated up to each of `dates` from the source
+/// history, in the caller's transaction and never materialised: what
+/// `GET /skills` shows while the decay forecast is on. The lamp spend prices
+/// from the same read so it charges the level the phone was shown.
+func readDecayedTotals(at dates: [Date], in db: Database, for user: UserID,
+                       bodyMassResolver: ProjectionBodyMassResolver) throws -> [[Skill: SkillTotals]] {
     let rawPauses = try rawPauseIntervals(in: db, for: user)
-    let currentPauses = SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: now)
     // Open intervals continue into the forecast only while annual allowance remains.
-    let futurePauses = SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: forecastAt)
+    let pauses = dates.map { SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: $0) }
     let recorded = try Bool.fetchOne(db, sql: """
         SELECT EXISTS (SELECT 1 FROM workout_scoring_input WHERE user_id = ?)
             OR EXISTS (SELECT 1 FROM derived_award WHERE user_id = ?)
         """, arguments: [user.rawValue, user.rawValue]) ?? false
     if recorded {
         let (entries, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
-        let current = try Projection.replay(stream: entries, versions: ScoringVersion.registry,
-                                           evaluateDecayThrough: now, decayPauses: currentPauses)
-        let future = try Projection.replay(stream: entries, versions: ScoringVersion.registry,
-                                          evaluateDecayThrough: forecastAt, decayPauses: futurePauses)
-        return (current: current.totals, future: future.totals)
+        return try zip(dates, pauses).map { date, pauses in
+            try Projection.replay(stream: entries, versions: ScoringVersion.registry,
+                                  evaluateDecayThrough: date, decayPauses: pauses).totals
+        }
     }
     let baseline = try readLegacyDigestTotals(in: db, for: user)
-    func snapshot(at date: Date, pauses: [SkillDecay.PauseInterval]) throws -> [Skill: SkillTotals] {
+    return try zip(dates, pauses).map { date, pauses in
         try Dictionary(uniqueKeysWithValues: baseline.map { row in
             let planned = try legacyDecayPlan(row.skill, at: date, in: db, for: user,
                 rules: SkillDecay.Rules.default.group(for: row.skill), pausedIntervals: pauses)
@@ -128,8 +136,6 @@ private func readDecaySnapshots(at now: Date, forecastAt: Date, in db: Database,
                 decayed: row.decayed + planned.reduce(0) { $0 + $1.xpRemoved }, muscleMemory: row.muscleMemory))
         })
     }
-    return (current: try snapshot(at: now, pauses: currentPauses),
-            future: try snapshot(at: forecastAt, pauses: futurePauses))
 }
 
 /// Isolated scoped snapshot: legacy Stats/history scoping repairs are separate work.

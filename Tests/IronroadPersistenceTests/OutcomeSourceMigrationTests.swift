@@ -18,7 +18,9 @@ struct OutcomeSourceMigrationTests {
     func preservesEverything() throws {
         let queue = try v41Database()
         let before = try state(queue)
-        try IronroadDatabase.migrator.migrate(queue)
+        // Up to this migration only: a later one may add a table, which is
+        // not this migration's doing.
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v42-health-outcome-source")
         let after = try state(queue)
         #expect(after.rows == before.rows)
         #expect(after.schema == before.schema)
