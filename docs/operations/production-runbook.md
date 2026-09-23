@@ -497,6 +497,10 @@ and never deletes its copy.
 A quarterly restore drill, and every high-risk migration, should use the real
 snapshot rather than only a fixture:
 
+`scripts/snapshot_rehearsal.py all` runs sections 2 and 3 end to end from the operator's Mac.
+It prints every command, asks for a typed `yes` before each production mutation, resumes
+where it stopped, and never deletes anything. The steps below are what it does.
+
 1. **PRODUCTION MUTATION:** restore the snapshot into a *new*, explicitly named
    volume. Never overwrite or detach the canonical volume for a rehearsal.
 
