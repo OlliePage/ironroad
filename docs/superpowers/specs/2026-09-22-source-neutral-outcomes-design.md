@@ -1,7 +1,8 @@
 # The same result whatever app recorded it — design
 
 **Date:** 22 September 2026. **Owner:** Ollie. **Roadmap:** `nt-source-neutral-outcomes`.
-**Status:** decisions A and B taken by Ollie on 22 September 2026; stage 1 is being planned.
+**Status:** decisions A and B taken by Ollie on 22 September 2026; stage 1 is implemented on
+branch `claude/source-neutral-outcomes`, pending review and deployment.
 
 ## What Ollie asked for
 
