@@ -148,17 +148,20 @@ naming the table, the row and the column, in plain words, for example
 - (local check only) a movement that matches no built-in exercise in the captured Hevy library
   (`qa/fixtures/exercise-templates.json`); `check --movements` lists what each movement matches.
 
-It also prints warnings that do not block: an icon name outside the app's icon set (the phone will show a
-book), and a task whose wording no longer mentions the number its check uses (a hint that the text and the
-row may disagree).
+It also prints a warning that does not block: an icon name outside the app's icon set (the phone will show
+a book). (A proposed second warning, for wording that no longer mentions the check's number, was dropped
+on 23 September while planning: it would fire on "three quarters of your body mass" and teach the reader to
+ignore warnings.)
 
 ## 2. The readable copy, the tool and publishing
 
-**Readable copy.** The check writes `Sources/IronroadCore/Resources/ironroad-content.json`: the tables as
-JSON rows, sorted keys, one row per line group, so a pull request shows exactly which rows changed. It is
-committed with the SQLite file, and it is the list built into the server and the app (a SwiftPM resource
-of `IronroadCore`). A test reads the SQLite file and fails if the JSON copy is out of date, so a forgotten
-check cannot ship.
+**Readable copy.** The check writes `Sources/IronroadCore/Content/BuiltInContent.swift`: generated Swift
+holding the tables as pretty-printed JSON rows with sorted keys, so a pull request shows exactly which rows
+changed. It is committed with the SQLite file, and it is the list built into the server and the app. It is
+compiled Swift rather than a SwiftPM resource because the server image ships only the `ironroad-server`
+binary, and a missing resource bundle would crash `Bundle.module` at runtime (amended 23 September while
+planning). A test reads the SQLite file and fails if the compiled copy is out of date, so a forgotten check
+cannot ship.
 
 **The tool Ollie runs.** `python3 tools/content/content.py` (standard library only, inside the repository):
 - `check` builds and runs the Swift `ironroad-content` executable, which reads the SQLite file, runs the
@@ -184,8 +187,9 @@ deploying a build does not replace a published list (the tool says so when it pu
 
 **The key.** `CONTENT_PUBLISH_API_KEY` is a new optional secret, at least 32 random characters, distinct from
 the other keys, checked in constant time like them. Ollie creates it on the live server when he wants to
-publish there; until then live publishing is off. The QA server's `reset` adds one to `qa.env` when the file
-has none (filling an absence, as `reset` already does, never rotating an existing key).
+publish there; until then live publishing is off. The QA server's `reset` generates one for a fresh
+`qa.env`, and adds one to an existing `qa.env` that lacks it (filling an absence, never rotating an existing
+key).
 
 ## 3. How ticks behave
 
@@ -249,7 +253,8 @@ against the product record is replaced by the checker's own tests and the JSON-i
 **Server storage:** permanent completions go. The diaries' migration (`v43-diaries`) has never run on any
 deployed database — the diaries are off on the live server and the branch is unmerged — so it is rewritten
 in place rather than followed by another migration: `diary_outing` and `diary_reward_claim` stay;
-`diary_task_completion` is replaced by `diary_strike (user_id, task_id, evidence_ref, struck_at)` and
+`diary_task_completion` is replaced by `diary_strike (user_id, task_id, evidence_ref, evidence_summary,
+struck_at)` (the summary lets a struck task say what it ignores) and
 `diary_notice (user_id, task_id, evidence_ref, noticed_at, seen_at)`; `content_version (version, published_at,
 sha256, body_json)` is new. A QA database created from this branch before the change must be reset.
 
