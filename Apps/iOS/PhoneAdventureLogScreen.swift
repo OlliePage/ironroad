@@ -1620,9 +1620,9 @@ private struct PhoneWorkoutDropButton: View {
 }
 
 /// The Roadwarden reward casket, reused as the generic session-drop casket
-/// rather than drawing new art. The lid sits where the casket reveal puts it
-/// (39 of 300 points above the base).
-private struct PhoneDropCasketIcon: View {
+/// (and the clue scroll's casket in the bag) rather than drawing new art. The
+/// lid sits where the casket reveal puts it (39 of 300 points above the base).
+struct PhoneDropCasketIcon: View {
     let isOpen: Bool
 
     var body: some View {
@@ -1650,6 +1650,8 @@ private struct PhoneDropCasketIcon: View {
 struct PhoneWorkoutDropResultSheet: View {
     let opened: OpenedWorkoutDrop
     let workoutTitle: String
+    /// The bag's clue casket opens the same bundle under its own heading.
+    var eyebrow = "SESSION DROP"
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -1712,7 +1714,7 @@ struct PhoneWorkoutDropResultSheet: View {
                 .frame(width: 54, height: 54)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("SESSION DROP")
+                Text(eyebrow)
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.header)
