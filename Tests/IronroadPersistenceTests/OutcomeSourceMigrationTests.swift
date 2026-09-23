@@ -99,10 +99,12 @@ struct OutcomeSourceMigrationTests {
             // `v43-repeat-equipment-drops` migration rebuilds it (and drops
             // the `source_workout_id` column's old autoindex) independently
             // of this migration, so its schema legitimately changes across
-            // the same "migrate to head" call this test drives.
+            // the same "migrate to head" call this test drives. `fight` is
+            // excluded for the same reason: `v45-open-encounters` adds its
+            // abandonment columns and the one-open-encounter index.
             let schema = try SQLiteTestRowSnapshot.fetchAll(db, sql: """
                 SELECT type, name, tbl_name, sql FROM sqlite_master
-                WHERE name <> 'game_event' AND tbl_name <> 'equipment_drop'
+                WHERE name <> 'game_event' AND tbl_name NOT IN ('equipment_drop', 'fight')
                 ORDER BY type, name
                 """)
             let table = try String.fetchOne(db, sql: "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'game_event'") ?? ""
