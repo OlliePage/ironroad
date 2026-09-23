@@ -6014,17 +6014,20 @@
       "id": "pl-health-results-release",
       "area": "platform",
       "title": "Release Apple Health results parity to server and devices",
-      "status": "active",
+      "status": "blocked",
       "size": "S",
       "summary": "Take a Fly snapshot, restore it to an isolated volume and non-serving Machine, download the database, rehearse migrations up to v42-health-outcome-source on a disposable copy, then deploy the server and update the phone and Watch. The rehearsal runs from Ollie's laptop (flyctl) through scripts/snapshot_rehearsal.py, which prints every command and confirms before each production mutation. Authorised by Ollie on 23 September 2026 (prepare the rehearsal); deployment still needs his go-ahead.",
-      "session": "claude/health-results-release — Prepare the snapshot-backed migration rehearsal for the Health results release as an operator script",
       "depends": [
         "nt-source-neutral-outcomes",
         "pl-backups"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-23-health-results-release.md",
+        "scripts/snapshot_rehearsal.py"
+      ],
       "updated": "2026-09-23",
-      "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there."
+      "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there.",
+      "blocker": "Ollie: on the laptop, from ~/Developer/ironroad on current master, run python3 scripts/snapshot_rehearsal.py all and type yes at each of its four Fly steps; deployment follows only after it reports PASSED."
     },
     {
       "id": "it-random-events",

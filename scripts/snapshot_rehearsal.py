@@ -334,6 +334,13 @@ def stop(state):
 def rehearse(state):
     """LOCAL: consolidate the download and apply this checkout's migrations to a copy."""
     state.require("downloaded")
+    if " " in str(ROOT):
+        # The migration helper imports the persistence module through the Swift
+        # REPL, which splits a checkout path at its spaces ("2TB SSD_Storage").
+        raise RehearsalError(
+            f"Run this step from a checkout whose path has no spaces; {ROOT} has one. "
+            "The laptop's ~/Developer/ironroad works."
+        )
     head = subprocess.run(
         ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
         text=True,
@@ -389,12 +396,12 @@ def rehearse(state):
         newest_migration=registered[-1],
         rehearsal_log=str(log),
         rehearsal_exit=result.returncode,
-        rehearsed_at=now(),
     )
     if result.returncode:
         raise RehearsalError(
             f"The migration rehearsal failed (exit {result.returncode}); do not deploy."
         )
+    state.update(rehearsed_at=now())
 
 
 def report(state):

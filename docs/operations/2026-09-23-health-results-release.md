@@ -18,7 +18,10 @@ until it passes.
 ## 1. Rehearse on a snapshot (your laptop, about fifteen minutes)
 
 Run this on the Mac that has `fly` signed in to the ironroad app (the laptop),
-from the repository root, on an up-to-date master:
+from the repository root at `~/Developer/ironroad`, on an up-to-date master. The
+local step imports the server's database code through the Swift REPL, which cannot
+handle a folder path containing a space, so it cannot run from a checkout on the
+"2TB SSD_Storage" drive:
 
 ```sh
 python3 scripts/snapshot_rehearsal.py all
@@ -74,6 +77,15 @@ receive the Prayer congratulations, if a level was gained, and the result
 notification. The session should also appear in the inbox on both devices,
 with the meditating-figure marker in Prayer's history. Mindful sessions
 recorded before this release will stay silent.
+
+## Dry run on the Mac mini, 23 September
+
+Every step ran against a stand-in for `fly`, and each command printed exactly as
+listed above. The four production changes each waited for `yes`. The fetched copy
+was verified by the backup helper, and the migration helper's 22 database tests
+passed on the merged code. The final import then stopped, because that checkout's
+path contains a space. The script now refuses to start that step from such a folder.
+Nothing ran against Fly.
 
 ## Receipts
 
