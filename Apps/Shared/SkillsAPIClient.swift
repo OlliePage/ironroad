@@ -240,6 +240,14 @@ struct SkillsAPIClient: Sendable {
         try await sendAPI(readRequest(path: ["quests"]), as: QuestsPayload.self)
     }
 
+    /// `GET /pets`. The route writes with the default encoder, so the default
+    /// decoder reads its dates.
+    func pets() async throws -> SkillPetsPayload {
+        let payload = try await send(readRequest(path: ["pets"]), as: SkillPetsPayload.self)
+        do { try PetCollection.validate(payload) } catch { throw SkillsAPIError.malformedResponse }
+        return payload
+    }
+
     func bag() async throws -> BagPayload {
         try await sendAPI(readRequest(path: ["bag"]), as: BagPayload.self)
     }
