@@ -269,6 +269,15 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    /// Rubs lamps. The request id makes a retry safe: the server replays an
+    /// identical request rather than spending the lamps twice.
+    func spendLamps(_ request: LampSpendRequest) async throws -> LampSpendResponse {
+        try await sendAPI(
+            try writeRequest(path: ["bag", "lamps", "spend"], method: "POST", body: request),
+            as: LampSpendResponse.self
+        )
+    }
+
     func pile() async throws -> PilePayload {
         try await sendAPI(readRequest(path: ["pile"]), as: PilePayload.self)
     }

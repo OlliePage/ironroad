@@ -127,8 +127,8 @@ public enum ItemCatalog {
         ItemDefinition(id: "tattered_cape", name: "Tattered Cape", kind: .cosmetic, slot: .cape,
                        sellPrice: 3, assetName: "Item_tattered_cape"),
         // The session drop table's content (`it-drop-table`), all ledger-side:
-        // never a fight drop, never a hand card. Lamps spend into XP
-        // (`it-lamps`, not yet built); the Bonus XP and Preservation potions
+        // never a fight drop, never a hand card. Lamps are rubbed into
+        // granted XP (`LampSpend`); the Bonus XP and Preservation potions
         // are the ledger-side potions the spec names; fragments collect into
         // `FragmentSets`.
         ledgerSidePotion("preservation_potion", "Preservation Potion"),

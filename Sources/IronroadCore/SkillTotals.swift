@@ -67,7 +67,7 @@ public struct SkillTotals: Sendable, Equatable {
         self.muscleMemory = muscleMemory
     }
 
-    private static func level(forTotal total: Double) -> Int {
+    static func level(forTotal total: Double) -> Int {
         // Avoid converting an arbitrarily large Double to Int. Levels cap at
         // 99, so values beyond that threshold need no exact conversion.
         let maximumXP = Double(LevelCurve.xp(forLevel: LevelCurve.maximumLevel))
