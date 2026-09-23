@@ -604,6 +604,8 @@ struct PhoneRootScreen: View {
             destination = .skills
         case .openLoot:
             destination = .inventory
+        case .viewVisitor:
+            destination = .quests
         }
         // A stored destination action opens its panel; tab-button taps keep
         // their existing toggle behavior when that panel is already selected.

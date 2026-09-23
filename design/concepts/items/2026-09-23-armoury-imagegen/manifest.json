@@ -1,0 +1,172 @@
+{
+  "date": "2026-09-23",
+  "tool": "built-in image_gen.imagegen",
+  "sourceDesignCommit": "9dcdb513",
+  "baseCommit": "f0b20861",
+  "roadmapNode": "it-armoury-raster-pass",
+  "assets": [
+    {
+      "id": "blued_steel_barbell",
+      "path": "blued_steel_barbell.png",
+      "prompt": "blued_steel_barbell.prompt.txt",
+      "sha256": "9a8aa195f74ec9a08b7fadfdcc9f00083f1688c110e056d424249739f66590a9",
+      "bytes": 505236,
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "transparentPixels": 1279468,
+      "opaquePixels": 1189,
+      "partialAlphaPixels": 291859,
+      "visibleBoundingBoxAtAlpha128": [
+        42,
+        65,
+        1229,
+        1211
+      ],
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "proposed",
+      "nativeIntegration": false
+    },
+    {
+      "id": "book_of_the_dead",
+      "path": "book_of_the_dead.png",
+      "prompt": "book_of_the_dead.prompt.txt",
+      "sha256": "aaa88294629b8b129986e50bc1bd2ca94fb9fa2cde4564aaefc611ce48f450be",
+      "bytes": 1437551,
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "transparentPixels": 752000,
+      "opaquePixels": 1693,
+      "partialAlphaPixels": 818823,
+      "visibleBoundingBoxAtAlpha128": [
+        98,
+        90,
+        1175,
+        1175
+      ],
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "proposed",
+      "nativeIntegration": false
+    },
+    {
+      "id": "creatine_shake",
+      "path": "creatine_shake.png",
+      "prompt": "creatine_shake.prompt.txt",
+      "sha256": "3f2f08062e4e32d02b0aecc5b7266410a3ce9d393bcf8e36f74e760be5fe352a",
+      "bytes": 962981,
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "transparentPixels": 818195,
+      "opaquePixels": 1266,
+      "partialAlphaPixels": 753055,
+      "visibleBoundingBoxAtAlpha128": [
+        197,
+        61,
+        1073,
+        1207
+      ],
+      "cornerAlpha": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "status": "proposed",
+      "nativeIntegration": false
+    },
+    {
+      "id": "night_divers_goggles",
+      "path": "night_divers_goggles.png",
+      "prompt": "night_divers_goggles.prompt.txt",
+      "sha256": "02ebb8745dbdc549eb70c50314f24ae09a6bc9b5221e04b361f52053e2e79bbf",
+      "bytes": 825548,
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "transparentPixels": 1008567,
+      "opaquePixels": 2386,
+      "partialAlphaPixels": 561563,
+      "visibleBoundingBoxAtAlpha128": [
+        36,
+        314,
+        1235,
+        1029
+      ],
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "proposed",
+      "nativeIntegration": false
+    },
+    {
+      "id": "red_mist_draught",
+      "path": "red_mist_draught.png",
+      "prompt": "red_mist_draught.prompt.txt",
+      "sha256": "4ebc602491cb0dd9a5b019a51fff7460bb6b8fd8378ec6074edb7b054ede513a",
+      "bytes": 812082,
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "transparentPixels": 965988,
+      "opaquePixels": 2120,
+      "partialAlphaPixels": 604408,
+      "visibleBoundingBoxAtAlpha128": [
+        244,
+        110,
+        1127,
+        1184
+      ],
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "proposed",
+      "nativeIntegration": false
+    },
+    {
+      "id": "rope_sandals",
+      "path": "rope_sandals.png",
+      "prompt": "rope_sandals.prompt.txt",
+      "sha256": "0c66d579afbde2b45192decd72cef506a164f8b3b7a4b46006c8b7fe731ee86d",
+      "bytes": 1047811,
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "transparentPixels": 815427,
+      "opaquePixels": 2115,
+      "partialAlphaPixels": 754974,
+      "visibleBoundingBoxAtAlpha128": [
+        68,
+        138,
+        1205,
+        1186
+      ],
+      "cornerAlpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": "proposed",
+      "nativeIntegration": false
+    }
+  ],
+  "validation": "Read-only PNG inspection; generated image bytes preserved. All have genuine alpha and non-empty subjects. Soft alpha and faint fringe pixels remain; export cleanup and size normalization are pending."
+}
