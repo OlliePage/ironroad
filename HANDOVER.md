@@ -867,8 +867,14 @@ seed and board. Rows left open before the rule were closed by v45 as
 abandoned (`abandoned_reason = 'pre_encounter_rule'`), and an encounter
 under retired rules closes as `rules_retired` at the next open; neither is a
 death or a compendium count, and a late submission answers
-`410 fight_abandoned`. The plan's assumptions are in
-`docs/superpowers/plans/2026-09-23-fi-open-encounter.md`.
+`410 fight_abandoned`. An open row that no longer decodes or names a species
+the registry knows closes the same way (`unreadable`), so a renamed species
+cannot lock fights out. The shop will not sell food or potions the open
+encounter's bag snapshot counts on (`409 shop_refuses`, reason
+`held_for_open_fight`); surplus still sells. **Deploy the server before
+installing a phone build from this change:** the new phone reads the preview
+route on every den tap, and an older server answers 404 there. The plan's
+assumptions are in `docs/superpowers/plans/2026-09-23-fi-open-encounter.md`.
 
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a

@@ -126,6 +126,23 @@ Docs: README and HANDOVER fight paragraphs name the new routes and the rule.
 - **[ASSUMPTION] A6.** The resume card offers RESUME and LATER; LATER leaves
   the encounter open, so nothing else can start until it ends.
 
+Review round one (2026-09-23) added two protections:
+
+- An open row whose input no longer decodes, or names a species the registry
+  no longer knows, is never reported as open and closes as abandoned
+  (`unreadable`) at the next open, so a renamed species cannot lock fights
+  out.
+- **[ASSUMPTION] A7.** The shop refuses to sell food or potions the open
+  encounter's bag snapshot counts on (`409 shop_refuses`, reason
+  `held_for_open_fight`); surplus still sells. Chosen over a fight-specific
+  submit error because it removes the trap at its only source (selling is
+  the one way a consumable leaves the bag outside a fight), keeps the resumed
+  board exactly as issued, and needs no phone change: the phone has no shop.
+
+**Deploy order.** Deploy the server before installing a phone build from
+this change: the new phone reads the preview on every den tap, and an older
+server answers 404 there.
+
 There is no tunable number in this node; the rule is decision 10's.
 
 ## Steps

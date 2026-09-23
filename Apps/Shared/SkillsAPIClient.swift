@@ -37,7 +37,9 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
         case .replayMismatch:
             "The server's replay disagrees with this fight. Nothing was recorded."
         case .fightRetired:
-            "This fight was opened under retired rules. Open a new one."
+            // 410 means either fight_rules_retired or fight_abandoned; this
+            // copy is true of both.
+            "This fight can no longer be finished, so nothing was recorded. Start a new one."
         }
     }
 }
@@ -195,8 +197,9 @@ struct SkillsAPIClient: Sendable {
     }
 
     /// The unresolved encounter to resume, with its original seed and board,
-    /// or nil when nothing is open. A server from before open encounters has
-    /// no such route and also answers 404, which reads correctly as nothing open.
+    /// or nil when nothing is open. A server from before open encounters also
+    /// answers 404 here, but it has no preview route either, so every den tap
+    /// then fails: deploy the server before installing this phone build.
     func openEncounter() async throws -> FightTicketPayload? {
         do {
             return try await sendAPI(try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?),
