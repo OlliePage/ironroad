@@ -3,6 +3,7 @@ import GRDB
 import HevyKit
 import IronroadCore
 @testable import IronroadServer
+import Logging
 import Testing
 
 @testable import IronroadPersistence
@@ -332,6 +333,50 @@ struct SQLiteLiftingVisitorTests {
         #expect(completed.reward.map(\.itemID) == [visit.lampGrade.itemID.rawValue])
     }
 
+    // MARK: - A visitor is never a condition of the workout
+
+    @Test("A visit this build cannot read is skipped and logged, and the workout still scores")
+    func unreadableVisitSkipsOnlyTheVisitors() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await Self.commit(database, Self.workout("w0", Self.lifts(.chest, count: 30), endingAt: Self.day(0)))
+        let live = try Self.frozen(try #require(try await Self.events(database).first))
+        // A later build's visitor, then a rollback: this build cannot decode it.
+        try await database.writer.write { db in
+            let json = try #require(try String.fetchOne(db, sql: "SELECT payload_json FROM random_event"))
+            try db.execute(sql: """
+                INSERT INTO random_event(user_id, source_ref, arrived_at, payload_json) VALUES ('owner', 'future', ?, ?)
+                """, arguments: [Self.day(0.5).timeIntervalSince1970,
+                                 json.replacingOccurrences(of: "\"quarryman\"", with: "\"lantern_keeper\"")])
+        }
+        let recorder = LogRecorder()
+        let store = SQLiteWorkoutScoreStore(
+            database: database, now: { Self.day(1) }, user: .owner,
+            eventIDGenerator: { "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased() },
+            liftingVisitorsEnabled: true, randomEventRules: Self.certain,
+            visitorLogger: Logger(label: "test.visitors") { _ in CapturingLogHandler(recorder: recorder) }
+        )
+        // Enough to complete the live Quarryman, whose visit is judged first.
+        try await Self.commit(store, Self.workout("w1", Self.lifts(.chest, count: live.params.target), endingAt: Self.day(1)))
+
+        let scored = try await database.writer.read { db in
+            (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_award WHERE workout_id = 'w1'"),
+             try Double.fetchOne(db, sql: "SELECT SUM(xp) FROM xp_event WHERE workout_id = 'w1'"),
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_set WHERE workout_id = 'w1'"))
+        }
+        #expect(scored.0 == 1)
+        #expect((scored.1 ?? 0) > 0)
+        #expect(scored.2 == live.params.target)
+        // The judge's completion and grant were undone with the rest of the visitor work.
+        #expect(try await Self.events(database).map { $0.optional("completed_at") as Double? } == [nil, nil])
+        #expect(try await Self.bag(database).isEmpty)
+        #expect(try await Self.count(database, "random_event_reward") == 0)
+        let entries = recorder.entries
+        #expect(entries.count == 1)
+        #expect(entries.first?.level == .error)
+        #expect(entries.first?.text.contains("workoutID: w1") == true)
+        #expect(entries.first?.text.contains("lantern_keeper") == false)
+    }
+
     // MARK: - GET /events
 
     @Test("GET /events shows a live lifting visitor only while the flag is on")
@@ -495,5 +540,36 @@ private struct ChestTemplate: ExerciseTemplateProviding {
         ["exercise": HevyExerciseTemplate(id: "exercise", title: "Press", type: "weight_reps",
                                           primaryMuscleGroup: .chest, secondaryMuscleGroups: [], isCustom: false)]
             .filter { ids.contains($0.key) }
+    }
+}
+
+private final class LogRecorder: @unchecked Sendable {
+    struct Entry: Sendable {
+        let level: Logger.Level
+        let text: String
+    }
+
+    private let lock = NSLock()
+    private var recorded: [Entry] = []
+
+    var entries: [Entry] { lock.withLock { recorded } }
+
+    func record(_ entry: Entry) { lock.withLock { recorded.append(entry) } }
+}
+
+private struct CapturingLogHandler: LogHandler {
+    let recorder: LogRecorder
+    var metadata: Logger.Metadata = [:]
+    var logLevel: Logger.Level = .trace
+
+    subscript(metadataKey key: String) -> Logger.Metadata.Value? {
+        get { metadata[key] }
+        set { metadata[key] = newValue }
+    }
+
+    func log(level: Logger.Level, message: Logger.Message, metadata: Logger.Metadata?,
+             source: String, file: String, function: String, line: UInt) {
+        let fields = (metadata ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }
+        recorder.record(.init(level: level, text: ([message.description] + fields).joined(separator: " ")))
     }
 }

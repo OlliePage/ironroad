@@ -95,8 +95,12 @@ visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-sc
 **Server side, 2026-09-23 (`it-random-events-server`):** the Quarryman and the
 Ironbelly are drawn, judged and paid inside the Hevy score commit, with an
 arrival push (category `IRONROAD_VISITOR_ARRIVAL_V1`, migration v49), all behind
-`LIFTING_VISITORS_ENABLED`, which must stay off until `it-random-events-ui`
-lets the phone show them; see [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md).
+`LIFTING_VISITORS_ENABLED`; see [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md).
+Ollie decided on 2026-09-23: "keep random events off if it cant be shown". The
+flag stays off until `it-random-events-ui` ships and the phone can show lifting
+visitors; do not enable it before then. Since `it-random-events-guard` the
+visitor step runs in its own savepoint, so a visit the server cannot read is
+logged and skipped and the workout still scores.
 
 **TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
 adapter skipped every Hevy `duration` template before reading a set; that was
