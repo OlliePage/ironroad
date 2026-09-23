@@ -6545,7 +6545,7 @@
       "id": "pr-pause-repeat-fix",
       "area": "progression",
       "title": "Repeat decay pauses reply correctly",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Second-and-later decay pauses in a UTC year could reply with endsByAllowanceAt before startedAt when the just-opened pause's own effective interval was zero length and got dropped, leaking the previous pause's end; fix restricts SQLiteDecayPauseStore.state to only trust the last effective interval when it actually covers the open pause.",
       "depends": [
@@ -6554,8 +6554,7 @@
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteDecayPauseStoreTests.swift"
       ],
-      "updated": "2026-09-24",
-      "branch": "worktree-agent-ada25f8376481804e"
+      "updated": "2026-09-24"
     },
     {
       "id": "in-activity-identity",
