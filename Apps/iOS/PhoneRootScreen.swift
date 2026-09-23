@@ -598,8 +598,8 @@ struct PhoneRootScreen: View {
     }
 
     /// The result's sealed drop opens through the log's own idempotent route;
-    /// afterwards the retained bag and the log row reflect it, as they do
-    /// after an open from the row.
+    /// afterwards the retained bag, the log row and the bag's clue casket
+    /// reflect it, as they do after an open from the row.
     private func openSealedReward(_ dropID: String) async throws -> OpenDropsResponse {
         guard let configuration = settings.configuration else { throw SkillsAPIError.notConfigured }
         let response = try await SkillsAPIClient(
@@ -608,6 +608,7 @@ struct PhoneRootScreen: View {
         if response.workoutID == dropID, response.opened {
             workoutHistory.dropWasOpened(workoutID: dropID)
             await bagStore.refresh()
+            await clueScrolls.refresh()
         }
         return response
     }
