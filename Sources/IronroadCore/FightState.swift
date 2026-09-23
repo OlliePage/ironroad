@@ -349,21 +349,12 @@ public struct FightState: Sendable, Equatable {
             defer { cycleIndex += 1 }
             return cycleIndex % count
         case .heaviestEvery(let rounds):
-            let heaviest = heaviestMoveIndex
+            let heaviest = species.heaviestMoveIndex
             if turn % rounds == 0 { return heaviest }
             let others = species.moves.indices.filter { $0 != heaviest }
             guard !others.isEmpty else { return heaviest }
             return others[stream.draw(0, others.count - 1)]
         }
-    }
-
-    /// The first move with the greatest power.
-    private var heaviestMoveIndex: Int {
-        var best = 0
-        for index in species.moves.indices where species.moves[index].power > species.moves[best].power {
-            best = index
-        }
-        return best
     }
 
     // MARK: The enemy's turn
