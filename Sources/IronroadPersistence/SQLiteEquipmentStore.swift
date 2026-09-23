@@ -117,8 +117,8 @@ func readEquipmentState(
             FROM equipment_drop drop_row
             LEFT JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = drop_row.source_workout_id
-            WHERE drop_row.user_id = ? \(terminalClause)
-            ORDER BY drop_row.acquired_at, drop_row.item_id
+            WHERE drop_row.user_id = ? AND drop_row.discarded_at IS NULL \(terminalClause)
+            ORDER BY drop_row.acquired_at, drop_row.source_workout_id, drop_row.item_id
             """,
         arguments: [user.rawValue]
     )
@@ -165,20 +165,6 @@ func writeEquipmentDrop(
           drop.acquiredAt.timeIntervalSince1970.isFinite,
           EquipmentCatalog.item(drop.itemID).slot == drop.slot
     else { throw SQLiteEquipmentStoreError.invalidDrop }
-
-    // TRANSITIONAL (`it-repeat-drops` Task 1, removed by Task 2's
-    // `v43-repeat-equipment-drops` migration): the roll itself has no notion
-    // of ownership any more (`EquipmentDropTable.roll`), so the same item can
-    // legitimately win again. But `equipment_drop` still keys on
-    // `(user_id, item_id)` -- one row per item per user -- until that
-    // migration widens the primary key to `(user_id, source_workout_id,
-    // item_id)`. Until then, a second copy of an already-held item cannot be
-    // stored at all, so its insert is skipped here: the win is validated but
-    // not persisted, and nothing logs it. Delete this guard once v43 lands.
-    let alreadyOwned = try Bool.fetchOne(db, sql: """
-        SELECT EXISTS(SELECT 1 FROM equipment_drop WHERE user_id = ? AND item_id = ?)
-        """, arguments: [user.rawValue, drop.itemID.rawValue]) ?? false
-    guard !alreadyOwned else { return }
 
     try db.execute(
         sql: """

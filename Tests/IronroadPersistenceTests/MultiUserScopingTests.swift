@@ -239,17 +239,37 @@ struct MultiUserScopingTests {
         #expect(count == 2)
     }
 
-    @Test("One user still cannot hold the same catalogue item twice")
-    func equipmentStaysUniquePerUser() throws {
+    @Test("A user can now hold the same catalogue item more than once, from different workouts")
+    func equipmentCanRepeatFromDifferentWorkouts() throws {
+        // `it-repeat-drops` Task 2's `v43-repeat-equipment-drops` migration widened
+        // the primary key from (user_id, item_id) to (user_id, source_workout_id,
+        // item_id): "one ever" is now "one per find". This replaces the old
+        // "cannot hold the same item twice" expectation below with its opposite.
         let db = try queue()
         try db.write { db in
             try seedWorkout(db, id: "w1", user: "owner")
             try seedWorkout(db, id: "w2", user: "owner")
             try insertDrop(db, user: "owner", itemID: "ironbound_barbell", workoutID: "w1")
+            try insertDrop(db, user: "owner", itemID: "ironbound_barbell", workoutID: "w2")
+        }
+        let count = try db.read { db in
+            try Int.fetchOne(
+                db, sql: "SELECT COUNT(*) FROM equipment_drop WHERE user_id = 'owner' AND item_id = 'ironbound_barbell'"
+            ) ?? -1
+        }
+        #expect(count == 2)
+    }
+
+    @Test("The same workout still cannot drop the same item twice")
+    func equipmentStaysUniquePerWorkout() throws {
+        let db = try queue()
+        try db.write { db in
+            try seedWorkout(db, id: "w1", user: "owner")
+            try insertDrop(db, user: "owner", itemID: "ironbound_barbell", workoutID: "w1")
         }
         #expect(throws: (any Error).self) {
             try db.write { db in
-                try insertDrop(db, user: "owner", itemID: "ironbound_barbell", workoutID: "w2")
+                try insertDrop(db, user: "owner", itemID: "ironbound_barbell", workoutID: "w1")
             }
         }
     }

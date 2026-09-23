@@ -175,8 +175,8 @@ struct SQLiteDerivedAwardRewardTests {
         #expect(ironFrameQuantity == 2)
     }
 
-    @Test("TRANSITIONAL (removed by the v43 migration): a second winning roll for an already-owned item is silently not stored")
-    func ownedItemIsNotDroppedTwiceUntilV43Migration() async throws {
+    @Test("A second winning roll for an already-owned item stores a second copy")
+    func secondWinningRollStoresASecondCopy() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteDerivedAwardStore(database: database, dropRoll: { 0 })
         let first = request(awardID: "derived-11111111-1111-4111-8111-111111111111")
@@ -185,19 +185,21 @@ struct SQLiteDerivedAwardRewardTests {
 
         let secondOccurredAt = occurredAt.addingTimeInterval(3_600)
         let second = request(awardID: "derived-22222222-2222-4222-8222-222222222222", occurredAt: secondOccurredAt)
-        // `it-repeat-drops` (this task) lets the Barbell win again at the roll
-        // itself (`EquipmentDropTable.roll` has no notion of ownership at
-        // all). But `equipment_drop`'s `(user_id, item_id)` primary key
-        // cannot hold a second copy until Task 2's `v43-repeat-equipment-drops`
-        // migration widens it, so `writeEquipmentDrop` skips the second
-        // insert rather than throwing -- the win is validated but not
-        // persisted, and this is not logged anywhere. This test pins that
-        // transitional behaviour; delete it (or replace it with the "second
-        // copy allowed" case) once v43 lands.
+        // The roll itself has no notion of ownership (`EquipmentDropTable.roll`),
+        // so the same item can legitimately win again. `it-repeat-drops` Task 2's
+        // `v43-repeat-equipment-drops` migration widened `equipment_drop`'s
+        // primary key to `(user_id, source_workout_id, item_id)`, so this
+        // second win is now persisted as its own copy rather than silently
+        // dropped.
         let secondResult = try await store.record(second, source: source, receivedAt: secondOccurredAt, for: .owner)
         guard case .recorded = secondResult else { Issue.record("Expected .recorded, got \(secondResult)"); return }
 
-        let equipmentCount = try await HealthSessionTestSupport.counts(database, tables: ["equipment_drop"])[0]
-        #expect(equipmentCount == 1)
+        let equipmentState = try await SQLiteEquipmentStore(database: database).state(for: .owner)
+        let copyIDs = equipmentState.items.map(\.copyID)
+        #expect(Set(copyIDs) == [
+            "ironbound_barbell@\(first.awardID)",
+            "ironbound_barbell@\(second.awardID)"
+        ])
+        #expect(copyIDs.count == 2)
     }
 }
