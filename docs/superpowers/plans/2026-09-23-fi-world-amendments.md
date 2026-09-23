@@ -65,5 +65,5 @@ The fights document's line saying the contract "lives on an unmerged branch" bec
 - [x] Emitter and regenerated Swift data; W-BOSS-04 and gather-id tests red then green in Swift.
 - [x] Refresh the nine manifests (contract.py hash and fingerprint only) and confirm W-MAN-01.
 - [x] Fights document line.
-- [ ] Gates: world Python suite; `parity_sweep.py --check`; full Swift suite; `git diff origin/master -- tools/world` holds only intended lines.
+- [x] Gates: world Python suite; `parity_sweep.py --check`; full Swift suite; `git diff origin/master -- tools/world` holds only intended lines.
 - [ ] PR ready, claim left active, report to the strategist.
