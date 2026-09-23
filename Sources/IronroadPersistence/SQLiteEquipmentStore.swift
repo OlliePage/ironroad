@@ -51,17 +51,22 @@ public struct SQLiteEquipmentStore: EquipmentStore {
 
             let definition = EquipmentCatalog.item(itemID)
             guard definition.slot == slot else { return .slotMismatch }
+            // `LEFT JOIN`, not an `INNER JOIN`: a Health session's drop has
+            // no Energy row by design (Health has no recovery-energy debit),
+            // so a missing match must read as terminal (owned), the same
+            // `COALESCE(outcome.status, 'terminal')` `readSkillPets` uses,
+            // not silently exclude the item from ownership.
             let isOwned = try Bool.fetchOne(
                 db,
                 sql: """
                     SELECT EXISTS (
                         SELECT 1
                         FROM equipment_drop drop_row
-                        JOIN recovery_energy_xp_outcome outcome
+                        LEFT JOIN recovery_energy_xp_outcome outcome
                           ON outcome.workout_id = drop_row.source_workout_id
                         WHERE drop_row.item_id = ?
                           AND drop_row.user_id = ?
-                          AND outcome.status <> 'pending'
+                          AND COALESCE(outcome.status, 'terminal') <> 'pending'
                     )
                     """,
                 arguments: [itemID.rawValue, user.rawValue]
@@ -98,7 +103,11 @@ func readEquipmentState(
     includePending: Bool,
     for user: UserID
 ) throws -> EquipmentStatePayload {
-    let terminalClause = includePending ? "" : "AND outcome.status <> 'pending'"
+    // `LEFT JOIN`, not an `INNER JOIN`: a Health session's drop has no
+    // Energy row by design (Health has no recovery-energy debit), so a
+    // missing match must read as terminal (visible) rather than excluded,
+    // the same `COALESCE(outcome.status, 'terminal')` `readSkillPets` uses.
+    let terminalClause = includePending ? "" : "AND COALESCE(outcome.status, 'terminal') <> 'pending'"
     let rows = try Row.fetchAll(
         db,
         sql: """
@@ -106,7 +115,7 @@ func readEquipmentState(
                    drop_row.source_workout_id, drop_row.acquired_at,
                    drop_row.equipped_at
             FROM equipment_drop drop_row
-            JOIN recovery_energy_xp_outcome outcome
+            LEFT JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = drop_row.source_workout_id
             WHERE drop_row.user_id = ? \(terminalClause)
             ORDER BY drop_row.acquired_at, drop_row.item_id

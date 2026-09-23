@@ -18,6 +18,12 @@ struct ProjectionMutationTests {
         let source = try DerivedAwards.validate(request, now: instant)
         _ = try await SQLiteDerivedAwardStore(database: database).record(request, source: source,
             receivedAt: instant, scoringVersion: 1, for: .owner)
+        // Stage 1 (`nt-source-neutral-outcomes`) opens and finishes this
+        // Health award's own result in the same write; mark it seen, exactly
+        // as a client that already viewed it would, so the unseen count
+        // below counts only the rescore's own correction.
+        let recordedOutcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: request.awardID))
+        _ = try await SQLiteGameEventStore(database: database).markSeen(eventID: recordedOutcome.id, at: instant, for: .owner)
         let before = try await mutationRows(database)
         try await database.writer.write { db in
             try db.execute(sql: "CREATE TRIGGER fail_rescore_operation BEFORE INSERT ON scoring_rescore_operation BEGIN SELECT RAISE(ABORT, 'rescore failpoint'); END")
