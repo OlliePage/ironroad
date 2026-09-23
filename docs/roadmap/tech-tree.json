@@ -2446,7 +2446,7 @@
       "id": "fi-world-amendments",
       "area": "fights",
       "title": "World contract amendments",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "den and gather node kinds, the boss table becoming a species registry, den and gather placement and per-biome rates, boss_camp_gap_min. Owed to the world contract, not written.",
       "depends": [
@@ -2454,10 +2454,16 @@
         "wd-contract"
       ],
       "evidence": [
-        "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract"
+        "Tests/IronroadCoreTests/GatherTablesTests.swift",
+        "Tests/IronroadCoreTests/SpeciesRegistryTests.swift",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract",
+        "docs/superpowers/plans/2026-09-23-fi-world-amendments.md",
+        "tools/world/tests/test_emit_swift_registry.py",
+        "tools/world/tests/test_foundations.py",
+        "tools/world/tests/test_generate.py"
       ],
       "updated": "2026-09-23",
-      "session": "claude/fi-world-amendments — amend the world contract: den and gather kinds, species registry pointer, placement rules and parameters pending generator 1.1.0"
+      "branch": "claude/fi-world-amendments"
     },
     {
       "id": "fi-bosses",
@@ -3180,15 +3186,19 @@
       "id": "pl-dev-auth",
       "area": "platform",
       "title": "Harden the dev routes for the internet",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The seven /dev routes were written for loopback. Exposed publicly they need a credential of production strength, a refusal that does not distinguish a wrong key from a missing one, and a decision about whether the destructive reset is reachable at all.",
       "depends": [
         "pl-dev-deploy"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/IronroadQATests/QADevRouteAuthParityTests.swift",
+        "docs/operations/dev-server.md",
+        "docs/superpowers/plans/2026-09-23-pl-dev-auth.md"
+      ],
       "updated": "2026-09-23",
-      "session": "claude/pl-dev-auth — Hardening /dev routes: route-count test, constant-time 401 parity, reset-unreachable docs"
+      "branch": "claude/pl-dev-auth"
     },
     {
       "id": "pl-dev-rename",
@@ -4579,7 +4589,7 @@
       ],
       "updated": "2026-09-23",
       "releaseRequired": true,
-      "session": "claude/fi-bestiary-max-hit — Derive bestiary damage ceilings from shared engine arithmetic, gated by reveal state"
+      "session": "claude/fi-bestiary-max-hit — Ready for review: Max Hit ceilings from shared engine arithmetic, PR #137"
     },
     {
       "id": "fi-stage-motion",
