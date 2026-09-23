@@ -1,0 +1,11 @@
+origin: generated
+tool: built-in image_gen.imagegen
+date: 2026-09-23
+item-id: blued_steel_barbell
+status: proposed; owner visual approval and runtime integration pending
+reference 1: design/equipment-glyph-contact-sheet.png
+reference 2: design/items/ironbound-barbell-source.png
+prompt: Create ONE standalone Ironroad inventory-item image as a genuinely transparent PNG, square composition. Reference image 1 is STYLE ONLY: the game's equipment glyph contact sheet. Match its restrained old-school RuneScape pixel-art vocabulary crossed with a weathered souls-game inventory icon, but use muted real colours, not monochrome. Design for adult players. Coarse deliberate pixel clusters, crisp stepped silhouette, about 64x64 logical pixels enlarged cleanly, no smooth vector edges, no photorealism, no fine noisy texture. Dark warm-brown outline; broad 3-4 matte shade bands; soft upper-left lighting, subdued highlights, shadow falling lower-right. Northern British moor / quarry / drowned abbey world. One isolated object (a matched pair only when specified), visually centred, occupying 75-82% of square with every part inside 8% margins. Slight three-quarter inventory camera, no perspective scene. True transparent background and transparent holes, not a checkerboard painted into the image. No tile, frame, ground plane, lettering, numerals, labels, watermark, sparkle, glow, bloom, glossy plastic, cute face, or extra objects. Readable silhouette at 48 and 56 pixels. Do not reproduce the reference sheet, only the single requested item.
+
+Reference image 2 is SUBJECT/SILHOUETTE ONLY: Ironroad's existing one-ended barbell mace. Reinterpret that construction in reference 1's matte coarse pixel style. A single one-ended barbell mace lies diagonally from lower-left leather-wrapped grip to upper-right weighted head. Exactly three heavy iron plates grouped at the upper-right end only, thin tarnished bronze rims, cool desaturated blued-steel shaft, worn leather wrist loop at lower-left. Other end is only the grip, never a second stack. Material upgrade is restrained blue steel and old bronze, no glints, no shine, no engraved weights, no glowing rims. Strong readable simple silhouette, loop stays within margins.
+
