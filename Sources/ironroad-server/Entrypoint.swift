@@ -142,6 +142,7 @@ struct Entrypoint {
             deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
             clueScrollRules: clueScrollRules,
+            liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
             nodeRules: configuration.journeyNodeRules,
