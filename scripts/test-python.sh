@@ -5,7 +5,8 @@
 # `scripts/test.sh --python` calls after the Swift suite; it also runs
 # standalone.
 #
-# Creates `.venv` (gitignored, not committed) if it does not already exist
+# Creates `.venv` (gitignored, not committed) on the pinned Python 3.11 if it
+# does not already exist, rebuilds it if it was made on another Python,
 # and installs the pinned requirements from `tools/character/requirements.txt`
 # and `tools/world/requirements.txt` into it. `tools/art` has no requirements
 # of its own -- its tests import `ironroad_character` and `numpy`, both
@@ -52,11 +53,43 @@ case "${1-}" in
         ;;
 esac
 
+# The character contract (§11.6) pins Python 3.11 on major.minor and the
+# world contract (§11.4) inherits the pin. Every golden manifest records it
+# and its fingerprint covers it, so a venv on any other Python fails
+# T-MAN-02 and W-MAN-01 however correct the code is. The venv is therefore
+# built from a 3.11 interpreter, never from whatever `python3` resolves to,
+# and one made on another Python is rebuilt. `--system` stops uv answering
+# with this repository's own `.venv`.
+python_pin="3.11"
 venv="$repo_root/.venv"
+
+find_pinned_python() {
+    if command -v "python$python_pin" >/dev/null 2>&1; then
+        command -v "python$python_pin"
+    elif command -v uv >/dev/null 2>&1 && uv python find --system "$python_pin" 2>/dev/null; then
+        :
+    else
+        echo "error: Python $python_pin is not installed; install it with" >&2
+        echo "       'uv python install $python_pin' (or 'brew install python@$python_pin') and rerun." >&2
+        return 1
+    fi
+}
+
+venv_python=""
+if [ -x "$venv/bin/python" ]; then
+    venv_python="$("$venv/bin/python" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true)"
+fi
+
 venv_created=0
 if [ ! -d "$venv" ]; then
-    echo "note: creating $venv" >&2
-    python3 -m venv "$venv"
+    python="$(find_pinned_python)"
+    echo "note: creating $venv on Python $python_pin ($python)" >&2
+    "$python" -m venv "$venv"
+    venv_created=1
+elif [ "$venv_python" != "$python_pin" ]; then
+    python="$(find_pinned_python)"
+    echo "note: $venv is on Python ${venv_python:-unknown}, not the pinned $python_pin; rebuilding it from $python" >&2
+    "$python" -m venv --clear "$venv"
     venv_created=1
 fi
 
