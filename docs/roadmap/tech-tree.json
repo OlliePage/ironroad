@@ -6847,17 +6847,17 @@
       "id": "ch-exercise-pictures-routines",
       "area": "character",
       "title": "Exercise pictures for every routine exercise",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Extends ch-exercise-pictures from the 13 logged exercises to all 82 exercises in Ollie's Hevy routines (read from hevy.com/routines on 2026-09-23): 68 new pictures in the same style, matched by Hevy template ID including his custom exercises; Standing Military Press shares the overhead press picture and Seated Overhead Press shares the seated dumbbell press. Swimming and band pull-apart were redrawn after review.",
       "depends": [
         "ch-exercise-pictures"
       ],
       "evidence": [
-        "design/concepts/records/exercises/routines-set.md"
+        "design/concepts/records/exercises/routines-set.md",
+        "https://github.com/OlliePage/ironroad/pull/163"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/routine-exercise-pictures"
+      "updated": "2026-09-24"
     },
     {
       "id": "qa-ui-suite-green",
