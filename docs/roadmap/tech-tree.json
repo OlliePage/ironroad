@@ -6784,7 +6784,7 @@
       "status": "active",
       "size": "S",
       "summary": "The lifting-visitor step runs in its own savepoint inside the score transaction, so a bad visitor row is logged and skipped instead of rolling back the workout's XP. Ollie 2026-09-23: the flag stays off until the phone can show lifting visitors.",
-      "session": "claude/it-random-events-guard — visitor failures never cost workout XP; record Ollie's keep-off decision",
+      "session": "claude/it-random-events-guard — built and tested: savepoint around the visitor step, Ollie's keep-off decision recorded; PR opening",
       "depends": [
         "it-random-events-server"
       ],
