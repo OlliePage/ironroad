@@ -22,8 +22,10 @@ struct WorldMapAvatarMarker: View {
     /// camp-transition chain (crossfade, sit_down, unpack, ...) actually
     /// advances instead of stalling on its first clip forever.
     let onClipComplete: () -> Void
+    /// Where the avatar stands, spoken after "You are here".
+    let position: String?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.motion) private var motion
     @State private var animator = AvatarAnimator()
 
     private enum Metrics {
@@ -43,11 +45,13 @@ struct WorldMapAvatarMarker: View {
         presentation: AvatarPresentation? = nil,
         bake: LoadedBake? = nil,
         showsApproximateGlyph: Bool = false,
+        position: String? = nil,
         onClipComplete: @escaping () -> Void = {}
     ) {
         self.presentation = presentation
         self.bake = bake
         self.showsApproximateGlyph = showsApproximateGlyph
+        self.position = position
         self.onClipComplete = onClipComplete
     }
 
@@ -71,11 +75,14 @@ struct WorldMapAvatarMarker: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("You are here")
+        .accessibilityValue(position ?? "")
         .accessibilityIdentifier("phone.map.avatar")
     }
 
     private func animated(presentation: AvatarPresentation, bake: LoadedBake) -> some View {
-        TimelineView(.periodic(from: .now, by: Metrics.tickInterval)) { timeline in
+        // Paused under Reduce Motion: the animator holds frame 0, so the
+        // idle, cape and motes stand still (VS-07).
+        TimelineView(.animation(minimumInterval: Metrics.tickInterval, paused: motion.pausesLoops)) { timeline in
             Group {
                 if let sprite = bakedSprite(presentation: presentation, bake: bake) {
                     AvatarSpriteView(
@@ -94,12 +101,12 @@ struct WorldMapAvatarMarker: View {
         }
         .onAppear { configure(presentation: presentation, bake: bake) }
         .onChange(of: presentation.clip) { _, _ in configure(presentation: presentation, bake: bake) }
-        .onChange(of: reduceMotion) { _, _ in configure(presentation: presentation, bake: bake) }
+        .onChange(of: motion) { _, _ in configure(presentation: presentation, bake: bake) }
     }
 
     private func configure(presentation: AvatarPresentation, bake: LoadedBake) {
         guard let clip = bake.atlas.clip(named: presentation.clip) else { return }
-        animator.play(clip: clip, reduceMotion: reduceMotion, onComplete: onClipComplete)
+        animator.play(clip: clip, reduceMotion: motion.isReduced, onComplete: onClipComplete)
     }
 
     private var fallback: some View {

@@ -28,7 +28,7 @@ struct WorldMapView: View {
     /// Forwarded to `WorldMapAvatarMarker`; see its `onClipComplete` doc.
     var avatarOnClipComplete: () -> Void = {}
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.motion) private var motion
 
     private enum Metrics {
         static let avatarMovementAnimationDuration = 0.45
@@ -40,7 +40,7 @@ struct WorldMapView: View {
     }
 
     private var avatarMovementAnimation: Animation {
-        if !reduceMotion, avatarBake != nil, let avatarWalkDuration, avatarWalkDuration > 0 {
+        if avatarBake != nil, let avatarWalkDuration, avatarWalkDuration > 0 {
             return .linear(duration: avatarWalkDuration)
         }
         return .easeInOut(duration: Metrics.avatarMovementAnimationDuration)
@@ -96,6 +96,7 @@ struct WorldMapView: View {
                     presentation: avatarPresentation,
                     bake: avatarBake,
                     showsApproximateGlyph: avatarShowsApproximateGlyph,
+                    position: WorldMapAccessibility.position(region: region, avatarLegIndex: avatarLegIndex),
                     onClipComplete: avatarOnClipComplete
                 )
                     .position(x: CGFloat(focus.x), y: CGFloat(focus.y))
@@ -107,16 +108,14 @@ struct WorldMapView: View {
                 alignment: .topLeading
             )
             .offset(x: CGFloat(offset.x), y: CGFloat(offset.y))
+            // Under Reduce Motion the avatar is placed at its destination
+            // at once, with no walk (VS-07).
             .animation(
-                reduceMotion ? nil : avatarMovementAnimation,
+                motion.animation(avatarMovementAnimation),
                 value: avatarLegIndex
             )
             .animation(
-                reduceMotion
-                    ? nil
-                    : .easeInOut(
-                        duration: Metrics.overlayCameraAnimationDuration
-                    ),
+                motion.animation(.easeInOut(duration: Metrics.overlayCameraAnimationDuration)),
                 value: obscuredBottomFraction
             )
         }

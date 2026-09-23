@@ -44,6 +44,13 @@ COPY assets/world ./assets/world
 COPY qa/calibration ./qa/calibration
 COPY qa/fixtures ./qa/fixtures
 COPY qa/push ./qa/push
+# ReduceMotionGateTests scans these views' sources (ReduceMotionGateTests.coveredPaths).
+COPY Apps/iOS/Fight ./Apps/iOS/Fight
+COPY Apps/iOS/WorldMap ./Apps/iOS/WorldMap
+COPY Apps/iOS/PhoneSkillGridScreen.swift Apps/iOS/PhoneEnergyCard.swift Apps/iOS/PhoneEnergyDetailScreen.swift ./Apps/iOS/
+COPY Apps/watchOS/WatchSkillGridScreen.swift Apps/watchOS/WatchEnergyDetailScreen.swift Apps/watchOS/WatchResourceIsland.swift ./Apps/watchOS/
+COPY Apps/Shared/Avatar ./Apps/Shared/Avatar
+COPY Apps/Shared/RecoveryEnergyPresentation.swift ./Apps/Shared/
 
 # `ironroad-calibrate` stamps each report with `git rev-parse HEAD` and
 # refuses to run outside a repository, and .dockerignore keeps `.git` out, so

@@ -150,7 +150,7 @@ struct PhoneShellOverlay<Content: View>: View {
     let didDismiss: (ShellDestination) -> Void
     @ViewBuilder let content: (ShellDestination?) -> Content
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.motion) private var motion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var displayed: ShellDestination?
     @State private var reveal: CGFloat = 0
@@ -160,10 +160,12 @@ struct PhoneShellOverlay<Content: View>: View {
         wellFrame.insetBy(dx: PhoneShellOverlayLayout.panelInset, dy: PhoneShellOverlayLayout.verticalInset)
     }
     private var source: CGRect { displayed.flatMap { tabFrames[$0] } ?? .zero }
-    private var animation: Animation {
-        reduceMotion
-            ? .easeInOut(duration: PhoneShellOverlayLayout.reducedMotionDuration)
-            : .timingCurve(0.4, 0, 0.2, 1, duration: PhoneShellOverlayLayout.presentationAnimationDuration)
+    private var revealAnimation: Animation {
+        .timingCurve(0.4, 0, 0.2, 1, duration: PhoneShellOverlayLayout.presentationAnimationDuration)
+    }
+    /// Under Reduce Motion the panel fades rather than unfolding from its tab.
+    private var reducedRevealAnimation: Animation {
+        .easeInOut(duration: PhoneShellOverlayLayout.reducedMotionDuration)
     }
 
     var body: some View {
@@ -213,8 +215,8 @@ struct PhoneShellOverlay<Content: View>: View {
                 .accessibilityIdentifier(displayed == nil ? "phone.shell.overlay.hidden" : "phone.shell.overlay")
                 .accessibilityAction(.escape, onDismiss)
             }
-            .mask(PhonePanelReveal(progress: reduceMotion ? 1 : reveal, source: source, panel: panelFrame))
-            .opacity(displayed == nil ? 0 : reduceMotion ? Double(reveal) : 1)
+            .mask(PhonePanelReveal(progress: motion.isReduced ? 1 : reveal, source: source, panel: panelFrame))
+            .opacity(displayed == nil ? 0 : motion.isReduced ? Double(reveal) : 1)
             .allowsHitTesting(destination != nil)
             .accessibilityHidden(destination == nil)
         }
@@ -223,9 +225,10 @@ struct PhoneShellOverlay<Content: View>: View {
             let run = transitionID
             if let new {
                 displayed = new
-                withAnimation(animation) { reveal = 1 }
+                withAnimation(motion.animation(revealAnimation, reduced: reducedRevealAnimation)) { reveal = 1 }
             } else if let closing = displayed {
-                withAnimation(animation, completionCriteria: .removed) {
+                withAnimation(motion.animation(revealAnimation, reduced: reducedRevealAnimation),
+                              completionCriteria: .removed) {
                     reveal = 0
                 } completion: {
                     // A rapid second tap can reverse this close; its old

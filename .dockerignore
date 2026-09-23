@@ -10,6 +10,17 @@ Apps/**
 !Apps/Fixtures
 !Apps/Fixtures/Notifications
 !Apps/Fixtures/Notifications/**
+# ReduceMotionGateTests reads the Swift sources of the views it covers.
+!Apps/iOS/Fight
+!Apps/iOS/Fight/**
+!Apps/iOS/WorldMap
+!Apps/iOS/WorldMap/**
+!Apps/iOS/PhoneSkillGridScreen.swift
+!Apps/iOS/PhoneEnergyCard.swift
+!Apps/iOS/PhoneEnergyDetailScreen.swift
+!Apps/watchOS/WatchSkillGridScreen.swift
+!Apps/watchOS/WatchEnergyDetailScreen.swift
+!Apps/watchOS/WatchResourceIsland.swift
 design
 docs
 Ironroad.xcodeproj
