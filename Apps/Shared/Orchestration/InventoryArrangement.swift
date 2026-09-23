@@ -33,6 +33,23 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
         reconcile(availableIDs: slots.compactMap { $0 } + availableIDs)
     }
 
+    /// The Watch's `includeMissing` path never establishes absence (see
+    /// above), so a raw legacy key such as `"ironbound_barbell"` is never
+    /// cleared there — it would sit at its old slot forever while
+    /// `includeMissing` also discovers the real copy id and places it in a
+    /// second slot, showing the same item twice and persisting that
+    /// duplicate on the next move. Resolving legacy keys first, in the same
+    /// call, is what keeps the Watch's read-only reordering path consistent
+    /// with `PhoneInventoryScreen.reconcile()`, which does the same two
+    /// steps in the same order.
+    mutating func includeMissing(
+        availableIDs: [String],
+        resolvingLegacyKeysAgainst copies: [OwnedEquipmentItemPayload]
+    ) {
+        self = mappingLegacyEquipmentKeys(to: copies)
+        includeMissing(availableIDs: availableIDs)
+    }
+
     /// Hide facts known by a partial reader without changing canonical order
     /// or freeing those positions for newly discovered identities.
     func projected(hidingIDs: Set<String>) -> Self {

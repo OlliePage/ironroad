@@ -25,8 +25,10 @@ struct WatchInventoryScreen: View {
         var result = settings.inventoryArrangement
         // Add discoveries before hiding known absent items so the displayed
         // positions are exactly those a move will use in canonical storage.
+        // Legacy keys are resolved first so a pre-repeat-drops save doesn't
+        // show the same item twice (its old key plus the discovered copy id).
         if model.hasLoadedOnce, skills.kinetics != nil {
-            result.includeMissing(availableIDs: availableIDs)
+            result.includeMissing(availableIDs: availableIDs, resolvingLegacyKeysAgainst: bagItems)
         }
         var hidden = Set(model.items.filter(\.isEquipped).map { $0.id })
         if let wallet = skills.kinetics, wallet.balance == 0 {
@@ -162,8 +164,11 @@ struct WatchInventoryScreen: View {
         guard availableIDs.contains(id), model.hasLoadedOnce, skills.kinetics != nil else { return }
         // Presentation may hide equipped items or a spent wallet. A reorder
         // must preserve those identities and every companion-only placement.
+        // Legacy keys are resolved first so a persisted move can never carry
+        // a duplicate (the old key alongside the discovered copy id) into
+        // the shared arrangement.
         var next = settings.inventoryArrangement
-        next.includeMissing(availableIDs: availableIDs)
+        next.includeMissing(availableIDs: availableIDs, resolvingLegacyKeysAgainst: bagItems)
         guard next.move(id, to: destination) else { return }
         settings.saveInventoryArrangement(next)
     }

@@ -58,7 +58,7 @@ struct PhoneInventoryScreen: View {
                 }
                 .overlay(alignment: .topLeading) {
                     if let menuIndex, let menuItem = equipmentItem(at: menuIndex), let frame = slotFrames[menuIndex] {
-                        let menuSize = CGSize(width: 190, height: 187)
+                        let menuSize = CGSize(width: 190, height: PhoneBagItemMenu.popupHeight)
                         let gridHeight = rowHeight * 7 + 6 * 6
                         let anchor = menuAnchor(for: frame, containerSize: CGSize(width: proxy.size.width, height: gridHeight), menuSize: menuSize)
                         ZStack(alignment: .topLeading) {
@@ -356,7 +356,7 @@ enum PhoneBagItemMenu {
         var accessibilityLabel: String { [verb, itemName].compactMap { $0 }.joined(separator: " ") }
     }
 
-    enum Action: Hashable {
+    enum Action: Hashable, CaseIterable {
         case equip
         case drop
         case examine
@@ -374,6 +374,20 @@ enum PhoneBagItemMenu {
             Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.cancel")
         ]
+    }
+
+    /// `BagItemContextMenuView`'s own layout constants: each row is a 44pt
+    /// button (`menuRow`'s `minHeight: 44`), separated by a 1pt divider
+    /// between rows, inside 4pt of vertical padding top and bottom. Derived
+    /// from `Action.allCases.count` so a future row moves the popup's height
+    /// with it instead of silently clipping against a hand-picked constant.
+    static var popupHeight: CGFloat {
+        let rowHeight: CGFloat = 44
+        let dividerHeight: CGFloat = 1
+        let verticalPadding: CGFloat = 4
+        let rowCount = CGFloat(Action.allCases.count)
+        let dividerCount = max(0, rowCount - 1)
+        return rowCount * rowHeight + dividerCount * dividerHeight + verticalPadding * 2
     }
 }
 

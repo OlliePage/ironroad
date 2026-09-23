@@ -29,6 +29,34 @@ struct InventoryArrangementLegacyKeyTests {
         #expect(arrangement.mappingLegacyEquipmentKeys(to: []).slots[2] == "ironbound_barbell")
     }
 
+    /// The Watch's `arrangement` computed property and `move(_:to:)` (in
+    /// `Apps/watchOS/WatchEquipmentScreens.swift`) are private members of a
+    /// SwiftUI view and not directly testable, so this exercises the exact
+    /// shared, pure path both of them now call:
+    /// `includeMissing(availableIDs:resolvingLegacyKeysAgainst:)`. Before the
+    /// fix, that path called `includeMissing(availableIDs:)` alone, which
+    /// never establishes absence (by design, for a partial reader) and so
+    /// never cleared the raw legacy key: the Watch showed the Barbell twice
+    /// (its old key plus the newly discovered copy id), and a move persisted
+    /// that duplicate into the shared arrangement.
+    @Test("The Watch's combined migrate-then-include-missing path resolves the legacy key without duplicating it")
+    func watchPathResolvesLegacyKeyWithoutDuplication() throws {
+        var arrangement = try arrangementWithLegacyKey(at: 5)
+        let older = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-old",
+            acquiredAt: Date(timeIntervalSince1970: 0), isEquipped: false)
+        let newer = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-new",
+            acquiredAt: Date(timeIntervalSince1970: 100), isEquipped: false)
+        arrangement.includeMissing(
+            availableIDs: [older.copyID, newer.copyID],
+            resolvingLegacyKeysAgainst: [newer, older]
+        )
+        #expect(arrangement.slots[5] == "ironbound_barbell@w-old")
+        #expect(!arrangement.slots.contains("ironbound_barbell"))
+        let occupied = arrangement.slots.compactMap { $0 }
+        #expect(Set(occupied) == [older.copyID, newer.copyID])
+        #expect(occupied.count == 2)
+    }
+
     private func arrangementWithLegacyKey(at index: Int) throws -> InventoryArrangement {
         var slots: [String?] = Array(repeating: nil, count: InventoryArrangement.capacity)
         slots[index] = "ironbound_barbell"
