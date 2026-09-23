@@ -20,8 +20,14 @@ struct OutcomeSourceMigrationTests {
         let before = try state(queue)
         try IronroadDatabase.migrator.migrate(queue)
         let after = try state(queue)
-        #expect(after.rows == before.rows)
-        #expect(after.schema == before.schema)
+        // Migrating to head also runs every later migration, so a table a
+        // later one creates (`v48-lamp-spend`'s `lamp_spend`, say) appears
+        // here. It must arrive empty; every table that already existed must
+        // be untouched.
+        let added = Set(after.rows.keys).subtracting(before.rows.keys)
+        #expect(added.allSatisfy { after.rows[$0]?.isEmpty == true })
+        #expect(after.rows.filter { !added.contains($0.key) } == before.rows)
+        #expect(after.schema.filter { !added.contains($0["tbl_name"] as String) } == before.schema)
         #expect(after.table == before.table.replacingOccurrences(of: oldCheck, with: newCheck))
         #expect(after.table != before.table)
         let checks = try queue.read { db -> (Int?, String?, [String], [[String]]) in

@@ -310,7 +310,11 @@ struct SQLiteLampStoreTests {
                     """)
             }
         }
+        let spendRows = { () async throws -> [SQLiteTestRowSnapshot] in
+            try await database.writer.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM lamp_spend") }
+        }
         let rowsBefore = try await lampRows()
+        let spendsBefore = try await spendRows()
         let totalsBefore = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         #expect(rowsBefore.count == 3)
 
@@ -319,6 +323,7 @@ struct SQLiteLampStoreTests {
         )
 
         #expect(try await lampRows() == rowsBefore)
+        #expect(try await spendRows() == spendsBefore)
         #expect(try await SQLiteSkillXPStore(database: database).totals(for: .owner) == totalsBefore)
     }
 }

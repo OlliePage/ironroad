@@ -25,11 +25,12 @@ public enum LampSpendPresentation {
     public static let pickSkill = "Choose a skill"
     public static let lampsLabel = "Lamps"
     public static let working = "Rubbing…"
+    public static let levelsLoading = "Skill levels are still loading. Nothing can be rubbed until they arrive."
     public static let failureNotApplied = "Nothing was rubbed: the bag or the skill has changed. Check them and choose again."
     public static let failureUnreachable = "Couldn't reach the server. Trying again is safe: the same lamps are never rubbed twice."
     public static let failureWriteKey = "Add the app write key in Settings to rub lamps."
     public static let failureOther = "The server couldn't rub the lamps. Trying again is safe: the same lamps are never rubbed twice."
-    public static let staticCopy = [menuVerb, pickSkill, lampsLabel, working, failureNotApplied,
+    public static let staticCopy = [menuVerb, pickSkill, lampsLabel, working, levelsLoading, failureNotApplied,
                                     failureUnreachable, failureWriteKey, failureOther]
 
     /// Every skill, in the fixed grid order, with what `quantity` lamps of

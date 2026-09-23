@@ -30,8 +30,10 @@ struct PhoneLampSpendSheet: View {
 
     private var name: String { LampSpendPresentation.lampName(grade) }
     private var range: ClosedRange<Int>? { LampSpendPresentation.quantityRange(held: held) }
+    /// Empty until the skill model holds real levels: before its first read it
+    /// shows a level-1 seed, which would preview the wrong payout.
     private var options: [LampSpendPresentation.SkillOption] {
-        guard skills.hasLoadedOnce || !skills.snapshots.isEmpty else { return [] }
+        guard skills.hasLoadedOnce else { return [] }
         let totals = Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
         return LampSpendPresentation.options(grade: grade, quantity: quantity, totalXPBySkill: totals)
     }
@@ -58,7 +60,10 @@ struct PhoneLampSpendSheet: View {
                 if let errorMessage {
                     Section { Text(errorMessage).accessibilityIdentifier("phone.lamp.error") }
                 }
-                if range != nil {
+                if range != nil, !skills.hasLoadedOnce {
+                    Section { Text(LampSpendPresentation.levelsLoading).accessibilityIdentifier("phone.lamp.loading") }
+                }
+                if range != nil, skills.hasLoadedOnce {
                     Section(LampSpendPresentation.pickSkill) {
                         ForEach(options) { option in
                             Button { confirming = option } label: { row(option) }
