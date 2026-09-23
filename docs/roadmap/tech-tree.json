@@ -6322,7 +6322,7 @@
       "id": "it-repeat-drops",
       "area": "items",
       "title": "Repeat equipment drops and dropping items",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Ollie, 2026-09-22: any item can drop again (no once-per-lifetime rule), each copy is its own bag item, Drop discards one copy after a warning while keeping its find record, and equipment odds move to table rows tuned toward about one equipment drop per fortnight of training with no pity. Settles the duplicates question left open in the 2026-09-10 equipment design.",
       "depends": [
@@ -6330,11 +6330,12 @@
         "it-drop-table"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteEquipmentStoreTests.swift",
         "docs/superpowers/plans/2026-09-23-repeat-equipment-drops.md",
         "docs/superpowers/specs/2026-09-22-repeat-equipment-drops-design.md"
       ],
       "updated": "2026-09-23",
-      "session": "claude/repeat-equipment-drops — Build repeat equipment drops and Drop to the 2026-09-23 plan"
+      "branch": "claude/repeat-equipment-drops"
     },
     {
       "id": "it-self-serve-catalogue",
