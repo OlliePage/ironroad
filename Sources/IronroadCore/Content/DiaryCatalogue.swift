@@ -48,12 +48,16 @@ public struct DiaryCatalogue: Sendable, Equatable {
             .sorted { $0.position != $1.position ? $0.position < $1.position : $0.id < $1.id }
             .map { DiaryDefinition(id: DiaryID(rawValue: $0.id)!, name: $0.name, motto: $0.motto, icon: $0.icon) }
 
-        let diaryPosition = Dictionary(uniqueKeysWithValues: document.diaries.map { ($0.id, $0.position) })
+        // Each diary's index in `diaries` (already tie-broken by id), not
+        // its raw `position`: two diaries sharing a position would
+        // otherwise compare equal on that key and fall through to sort
+        // tasks tier-by-tier across diaries instead of diary-by-diary.
+        let diaryRank = Dictionary(uniqueKeysWithValues: diaries.enumerated().map { ($1.id.rawValue, $0) })
         self.tasks = document.tasks
             .sorted { lhs, rhs in
-                let leftPosition = diaryPosition[lhs.diaryID]!
-                let rightPosition = diaryPosition[rhs.diaryID]!
-                if leftPosition != rightPosition { return leftPosition < rightPosition }
+                let leftRank = diaryRank[lhs.diaryID]!
+                let rightRank = diaryRank[rhs.diaryID]!
+                if leftRank != rightRank { return leftRank < rightRank }
                 let leftTier = DiaryTier(rawValue: lhs.tier)!
                 let rightTier = DiaryTier(rawValue: rhs.tier)!
                 if leftTier != rightTier { return leftTier < rightTier }

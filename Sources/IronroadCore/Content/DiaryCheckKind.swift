@@ -69,17 +69,17 @@ extension DiaryCheckKind {
         switch self {
         case .logLift: return .logLift(matcher(row.movement))
         case .distinctLifts: return .distinctLifts(matcher(row.movement), count: row.count!)
-        case .repsInOneSet: return .repetitionsInSet(matcher(row.movement), repetitions: row.repetitions!)
+        case .repsInOneSet: return .repetitionsInSet(matcher(row.movement), repetitions: Double(row.repetitions!))
         case .loadForReps:
-            return .loadForRepetitions(matcher(row.movement), bodyMassRatio: row.bodyMassRatio!, repetitions: row.repetitions!)
+            return .loadForRepetitions(matcher(row.movement), bodyMassRatio: row.bodyMassRatio!, repetitions: Double(row.repetitions!))
         case .addedLoadForReps:
-            return .addedLoadForRepetitions(matcher(row.movement), bodyMassRatio: row.bodyMassRatio!, repetitions: row.repetitions!)
+            return .addedLoadForRepetitions(matcher(row.movement), bodyMassRatio: row.bodyMassRatio!, repetitions: Double(row.repetitions!))
         case .estimatedMax: return .estimatedMax(matcher(row.movement), bodyMassRatio: row.bodyMassRatio!)
         case .estimatedTotal: return .estimatedTotal(matcherList(row.movements), bodyMassRatio: row.bodyMassRatio!)
         case .hold: return .holdSeconds(matcher(row.movement), seconds: row.seconds!)
         case .volumeInOneSitting: return .volumeInSitting(matcher(row.movement), kilograms: row.kilograms!)
         case .totalVolume: return .lifetimeVolume(matcher(row.movement), kilograms: row.kilograms!)
-        case .totalReps: return .lifetimeRepetitions(matcher(row.movement), repetitions: row.repetitions!)
+        case .totalReps: return .lifetimeRepetitions(matcher(row.movement), repetitions: Double(row.repetitions!))
         case .logActivity: return .logOuting(Set(kinds))
         case .logEachActivity: return .logEachOuting(kinds.map { [$0] })
         case .activityDistance: return .outingDistance(Set(kinds), metres: row.metres!)

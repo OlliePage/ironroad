@@ -1,5 +1,20 @@
 import Foundation
 
+/// Lowercase letters, digits and hyphens: the one character rule shared by
+/// every slug-shaped column in the content pipeline — a diary id, a
+/// movement id, a task id's segments, and an icon name. A scalar walk, not
+/// a `$`-anchored regular expression, because ICU's `$` can also match just
+/// before a trailing line terminator.
+enum SlugShape {
+    static func isValid(_ value: String, requireLeadingLetter: Bool, maximumLength: Int? = nil) -> Bool {
+        let scalars = value.unicodeScalars
+        guard let first = scalars.first else { return false }
+        if let maximumLength, scalars.count > maximumLength { return false }
+        if requireLeadingLetter, !("a"..."z").contains(first) { return false }
+        return scalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "-" }
+    }
+}
+
 /// A diary's id and its name at once: a short slug that is also its
 /// identity, validated by shape rather than closed to a fixed case list, so
 /// `pl-content-pipeline` can later add diaries from a content file Ollie
@@ -47,18 +62,8 @@ public struct DiaryID: RawRepresentable, Codable, Hashable, Sendable, Comparable
 
     public static func < (lhs: DiaryID, rhs: DiaryID) -> Bool { lhs.rawValue < rhs.rawValue }
 
-    /// A character scan, not a `$`-anchored regular expression: ICU's `$`
-    /// also matches just before a single trailing line terminator (proven
-    /// against `NSRegularExpression.firstMatch` directly — `"road\n"`
-    /// matches `^[a-z][a-z0-9-]{0,39}$` there, even though the bridged
-    /// `String.range(of:options:.regularExpression)` this file used to call
-    /// happened not to reach that behaviour on this toolchain), so a scan
-    /// is the shape check that cannot regress onto it on any platform.
     private static func isValidShape(_ value: String) -> Bool {
-        let scalars = value.unicodeScalars
-        guard scalars.count >= 1, scalars.count <= 40 else { return false }
-        guard let first = scalars.first, ("a"..."z").contains(first) else { return false }
-        return scalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "-" }
+        SlugShape.isValid(value, requireLeadingLetter: true, maximumLength: 40)
     }
 
     // Temporary: the seven diaries exactly as the closed enum listed them,

@@ -26,7 +26,7 @@ struct ContentCheckerTests {
         id: String = "road.easy.press", diaryID: String = "road", tier: String = "easy", position: Int = 1,
         text: String = "Log a working set of the press.", detail: String? = nil, checkKind: String = "log_lift",
         movement: String? = "press", movements: String? = nil, activities: String? = nil,
-        count: Int? = nil, repetitions: Double? = nil, bodyMassRatio: Double? = nil, kilograms: Double? = nil,
+        count: Int? = nil, repetitions: Int? = nil, bodyMassRatio: Double? = nil, kilograms: Double? = nil,
         metres: Double? = nil, seconds: Double? = nil, minutes: Double? = nil, windowHours: Double? = nil,
         weeks: Int? = nil
     ) -> DiaryTaskRow {
@@ -82,7 +82,7 @@ struct ContentCheckerTests {
             rewards: [Self.reward(diaryID: longID)]
         )
         #expect(Self.problems(doc) == [
-            "diary \(longID): the id must be lowercase letters, digits and hyphens, starting with a letter"
+            "diary \(longID): the id must be lowercase letters, digits and hyphens, starting with a letter, at most 40 characters"
         ])
     }
 
@@ -112,6 +112,9 @@ struct ContentCheckerTests {
 
         let taskDoc = Self.document(tasks: [Self.task(), Self.task()])
         #expect(Self.problems(taskDoc) == ["diary_task road.easy.press: the id is used more than once"])
+
+        let rewardDoc = Self.document(rewards: [Self.reward(), Self.reward()])
+        #expect(Self.problems(rewardDoc) == ["diary_reward road.easy.test-lamp: the id is used more than once"])
     }
 
     @Test("A task id whose diary or tier segment disagrees with its row is refused")
@@ -224,6 +227,14 @@ struct ContentCheckerTests {
         ])
         #expect(Self.problems(negative) == ["diary_task road.easy.extra: seconds must be a positive number"])
 
+        // Not just "not negative": `.infinity > 0` is true, so this only
+        // stays refused while the `isFinite` check is still there.
+        let nonFinite = Self.document(tasks: [
+            Self.task(), Self.task(id: "road.easy.extra", checkKind: "activity_distance", movement: nil,
+                                    activities: "running", metres: .infinity)
+        ])
+        #expect(Self.problems(nonFinite) == ["diary_task road.easy.extra: metres must be a positive number"])
+
         let tooFewLifts = Self.document(tasks: [
             Self.task(), Self.task(id: "road.easy.extra", checkKind: "distinct_lifts", count: 1)
         ])
@@ -235,6 +246,27 @@ struct ContentCheckerTests {
                       movements: "press", bodyMassRatio: 5)
         ])
         #expect(Self.problems(tooFewMovements) == ["diary_task road.easy.extra: estimated_total needs at least 2 movements"])
+
+        let tooFewActivities = Self.document(tasks: [
+            Self.task(),
+            Self.task(id: "road.easy.extra", checkKind: "log_each_activity", movement: nil, activities: "running")
+        ])
+        #expect(Self.problems(tooFewActivities) == ["diary_task road.easy.extra: log_each_activity needs at least 2 activities"])
+    }
+
+    @Test("A movements or activities cell holding only separators refuses as unfilled, not as an unknown reference")
+    func listColumnOfOnlySeparators() {
+        let blankActivities = Self.document(tasks: [
+            Self.task(), Self.task(id: "road.easy.extra", checkKind: "log_activity", movement: nil, activities: " | ")
+        ])
+        #expect(Self.problems(blankActivities) == ["diary_task road.easy.extra: log_activity needs activities"])
+
+        let blankMovements = Self.document(tasks: [
+            Self.task(),
+            Self.task(id: "road.easy.extra", checkKind: "estimated_total", movement: nil,
+                      movements: " | ", bodyMassRatio: 5)
+        ])
+        #expect(Self.problems(blankMovements) == ["diary_task road.easy.extra: estimated_total needs movements"])
     }
 
     @Test("Task text and diary name must not be empty")
@@ -313,5 +345,20 @@ struct ContentCheckerTests {
         #expect(ContentChecker.warnings(in: doc) == [
             ContentProblem(table: "diary", row: "road", message: "icon \"unknown-icon\" is not in the app's icon set, so the phone will show a book")
         ])
+    }
+
+    // MARK: - ContentList.split
+
+    @Test("ContentList.split trims and drops empty entries, including a pasted trailing newline")
+    func splitList() {
+        #expect(ContentList.split("a | b|c ") == ["a", "b", "c"])
+        #expect(ContentList.split(nil) == [])
+        #expect(ContentList.split("") == [])
+        #expect(ContentList.split("   ") == [])
+        // A trailing newline must not survive into the entry: left as
+        // "chest\n" rather than "chest", it would no longer equal the
+        // excluded muscle group it was meant to exclude.
+        #expect(ContentList.split("chest\n|back") == ["chest", "back"])
+        #expect(ContentList.split(" | ") == [])
     }
 }

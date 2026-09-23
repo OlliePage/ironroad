@@ -16,9 +16,20 @@ struct DiaryCatalogueBuildTests {
     private static let m3 = DiaryLiftMatcher(id: "m3", allOf: ["m3"], types: ["weight_reps"])
     private static let matchers: [String: DiaryLiftMatcher] = ["m1": m1, "m2": m2, "m3": m3]
 
+    /// The diary and movements every `requirementMapping` case's row is
+    /// checked against, so the test also proves `columns` itself: a row
+    /// missing or overfilling a column for its kind would fail
+    /// `ContentChecker.problems`, not just build the wrong requirement.
+    private static let diaryRow = DiaryRow(id: "road", position: 1, name: "Road", motto: "Keep moving forward.", icon: "road")
+    private static let movementRows = [
+        MovementRow(id: "m1", types: "weight_reps", allOf: "m1"),
+        MovementRow(id: "m2", types: "weight_reps", allOf: "m2"),
+        MovementRow(id: "m3", types: "weight_reps", allOf: "m3")
+    ]
+
     private static func row(
         checkKind: String, movement: String? = nil, movements: String? = nil, activities: String? = nil,
-        count: Int? = nil, repetitions: Double? = nil, bodyMassRatio: Double? = nil, kilograms: Double? = nil,
+        count: Int? = nil, repetitions: Int? = nil, bodyMassRatio: Double? = nil, kilograms: Double? = nil,
         metres: Double? = nil, seconds: Double? = nil, minutes: Double? = nil, windowHours: Double? = nil,
         weeks: Int? = nil
     ) -> DiaryTaskRow {
@@ -28,7 +39,7 @@ struct DiaryCatalogueBuildTests {
                      metres: metres, seconds: seconds, minutes: minutes, windowHours: windowHours, weeks: weeks)
     }
 
-    @Test("Each of the 22 check kinds builds the requirement its row and numbers describe")
+    @Test("Each of the 22 check kinds builds the requirement its row and numbers describe, and passes the checker clean")
     func requirementMapping() {
         let cases: [(DiaryCheckKind, DiaryTaskRow, DiaryRequirement)] = [
             (.logLift, Self.row(checkKind: "log_lift", movement: "m1"), .logLift(Self.m1)),
@@ -74,9 +85,12 @@ struct DiaryCatalogueBuildTests {
             (.weeksInARow, Self.row(checkKind: "weeks_in_a_row", activities: "yoga", minutes: 10, weeks: 12),
              .weeksInARow(Set([.yoga]), weeks: 12, minimumSecondsPerWeek: 600))
         ]
-        #expect(cases.count == DiaryCheckKind.allCases.count)
+        #expect(Set(cases.map(\.0)) == Set(DiaryCheckKind.allCases))
         for (kind, row, expected) in cases {
             #expect(kind.requirement(for: row, movements: Self.matchers) == expected, "\(kind.rawValue)")
+
+            let document = ContentDocument(diaries: [Self.diaryRow], movements: Self.movementRows, tasks: [row], rewards: [])
+            #expect(ContentChecker.problems(in: document, knownItemIDs: []).isEmpty, "\(kind.rawValue)")
         }
     }
 
@@ -95,15 +109,54 @@ struct DiaryCatalogueBuildTests {
                      text: "Log a working set of the press.", checkKind: "log_lift", movement: "press")
     }
 
-    @Test("Diaries sort by position then id; tasks sort by diary position, tier, position then id")
+    @Test("Diaries sort by position then id; tasks sort by diary position, tier, position then id, each tied by id")
     func ordering() throws {
         let document = ContentDocument(
-            diaries: [Self.diary(id: "water", position: 2), Self.diary(id: "barbell", position: 1)],
+            diaries: [
+                Self.diary(id: "water", position: 2), Self.diary(id: "barbell", position: 1),
+                Self.diary(id: "ashes", position: 1)   // ties barbell's position; "ashes" < "barbell"
+            ],
             movements: [Self.movement()],
             tasks: [
                 Self.task(id: "water.hard.c", diaryID: "water", tier: "hard", position: 1),
                 Self.task(id: "barbell.easy.b", diaryID: "barbell", tier: "easy", position: 2),
                 Self.task(id: "barbell.medium.d", diaryID: "barbell", tier: "medium", position: 1),
+                Self.task(id: "barbell.easy.a", diaryID: "barbell", tier: "easy", position: 1),
+                // Ties barbell.easy.a's (diary, tier, position); "barbell.easy.aa" > "barbell.easy.a".
+                Self.task(id: "barbell.easy.aa", diaryID: "barbell", tier: "easy", position: 1),
+                Self.task(id: "ashes.easy.a", diaryID: "ashes", tier: "easy", position: 1)
+            ],
+            rewards: []
+        )
+        let catalogue = try DiaryCatalogue(document: document, knownItemIDs: [])
+
+        #expect(catalogue.diaries.map(\.id.rawValue) == ["ashes", "barbell", "water"])
+        #expect(catalogue.tasks.map(\.id) == [
+            "ashes.easy.a",
+            "barbell.easy.a", "barbell.easy.aa", "barbell.easy.b", "barbell.medium.d",
+            "water.hard.c"
+        ])
+        #expect(catalogue.tasks(in: "barbell", tier: .easy).map(\.id) == ["barbell.easy.a", "barbell.easy.aa", "barbell.easy.b"])
+        #expect(catalogue.task("barbell.medium.d")?.tier == .medium)
+        #expect(catalogue.task("no-such-task") == nil)
+        #expect(catalogue.definition("barbell")?.name == "Barbell")
+        #expect(catalogue.definition("hills") == nil)
+        #expect(catalogue.movements["press"] == Self.movement().matcher())
+    }
+
+    @Test("Two diaries sharing a position still group their tasks diary by diary, not interleaved tier by tier")
+    func tasksGroupByDiaryRankAcrossASharedPosition() throws {
+        // Both diaries at position 1: without ranking tasks by each diary's
+        // place in the sorted `diaries` list (rather than by this tied raw
+        // position), the sort falls through to tier next and interleaves
+        // barbell.easy, water.easy, barbell.medium, water.medium.
+        let document = ContentDocument(
+            diaries: [Self.diary(id: "water", position: 1), Self.diary(id: "barbell", position: 1)],
+            movements: [Self.movement()],
+            tasks: [
+                Self.task(id: "water.medium.a", diaryID: "water", tier: "medium", position: 1),
+                Self.task(id: "water.easy.a", diaryID: "water", tier: "easy", position: 1),
+                Self.task(id: "barbell.medium.a", diaryID: "barbell", tier: "medium", position: 1),
                 Self.task(id: "barbell.easy.a", diaryID: "barbell", tier: "easy", position: 1)
             ],
             rewards: []
@@ -112,14 +165,8 @@ struct DiaryCatalogueBuildTests {
 
         #expect(catalogue.diaries.map(\.id.rawValue) == ["barbell", "water"])
         #expect(catalogue.tasks.map(\.id) == [
-            "barbell.easy.a", "barbell.easy.b", "barbell.medium.d", "water.hard.c"
+            "barbell.easy.a", "barbell.medium.a", "water.easy.a", "water.medium.a"
         ])
-        #expect(catalogue.tasks(in: "barbell", tier: .easy).map(\.id) == ["barbell.easy.a", "barbell.easy.b"])
-        #expect(catalogue.task("barbell.medium.d")?.tier == .medium)
-        #expect(catalogue.task("no-such-task") == nil)
-        #expect(catalogue.definition("barbell")?.name == "Barbell")
-        #expect(catalogue.definition("hills") == nil)
-        #expect(catalogue.movements["press"] == Self.movement().matcher())
     }
 
     @Test("init throws a ContentCheckFailure carrying every problem the checker finds")
@@ -131,10 +178,10 @@ struct DiaryCatalogueBuildTests {
             tasks: [],
             rewards: []
         )
-        let expectedProblems = ContentChecker.problems(in: document, knownItemIDs: [])
-        #expect(expectedProblems.count > 1, "the fixture should trip more than one rule")
-
-        #expect(throws: ContentCheckFailure(problems: expectedProblems)) {
+        #expect(throws: ContentCheckFailure(problems: [
+            ContentProblem(table: "document", row: "", message: "schema version 2 is not supported"),
+            ContentProblem(table: "diary", row: "road", message: "the diary has no tasks")
+        ])) {
             try DiaryCatalogue(document: document, knownItemIDs: [])
         }
     }

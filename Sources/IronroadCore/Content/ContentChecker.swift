@@ -96,7 +96,8 @@ public enum ContentChecker {
         var seenIDs: Set<String> = []
         for row in document.diaries {
             if DiaryID(rawValue: row.id) == nil {
-                problems.append(problem("diary", row.id, "the id must be lowercase letters, digits and hyphens, starting with a letter"))
+                problems.append(problem("diary", row.id,
+                    "the id must be lowercase letters, digits and hyphens, starting with a letter, at most 40 characters"))
             }
             if seenIDs.contains(row.id) {
                 problems.append(problem("diary", row.id, "the id is used more than once"))
@@ -241,8 +242,12 @@ public enum ContentChecker {
     private static func isFilled(_ column: DiaryTaskColumn, in row: DiaryTaskRow) -> Bool {
         switch column {
         case .movement: isFilledText(row.movement)
-        case .movements: isFilledText(row.movements)
-        case .activities: isFilledText(row.activities)
+        // A list column counts as filled only once `ContentList.split` finds
+        // a real entry — a cell of only separators (" | ") is non-blank text
+        // but splits to no entries, and a row left that way could never be
+        // ticked, so it must report as missing rather than pass silently.
+        case .movements: !ContentList.split(row.movements).isEmpty
+        case .activities: !ContentList.split(row.activities).isEmpty
         case .count: row.count != nil
         case .repetitions: row.repetitions != nil
         case .bodyMassRatio: row.bodyMassRatio != nil
@@ -286,7 +291,11 @@ public enum ContentChecker {
                 return problem("diary_task", id, "\(column.rawValue) must be a positive number")
             }
             return nil
-        case .repetitions: return positiveNumberProblem(row.repetitions, column: column, id: id)
+        case .repetitions:
+            guard let repetitions = row.repetitions, repetitions > 0 else {
+                return problem("diary_task", id, "\(column.rawValue) must be a positive number")
+            }
+            return nil
         case .bodyMassRatio: return positiveNumberProblem(row.bodyMassRatio, column: column, id: id)
         case .kilograms: return positiveNumberProblem(row.kilograms, column: column, id: id)
         case .metres: return positiveNumberProblem(row.metres, column: column, id: id)
@@ -309,8 +318,14 @@ public enum ContentChecker {
         _ document: ContentDocument, declaredDiaryIDs: Set<String>, knownItemIDs: Set<String>
     ) -> [ContentProblem] {
         var problems: [ContentProblem] = []
+        var seenKeys: Set<String> = []
         for row in document.rewards {
             let key = "\(row.diaryID).\(row.tier).\(row.itemID)"
+            if seenKeys.contains(key) {
+                problems.append(problem("diary_reward", key, "the id is used more than once"))
+            }
+            seenKeys.insert(key)
+
             let tier = DiaryTier(rawValue: row.tier)
             if tier == nil {
                 problems.append(problem("diary_reward", key, "tier \"\(row.tier)\" must be easy, medium, hard or elite"))
@@ -358,27 +373,17 @@ public enum ContentChecker {
 
     // MARK: - Id and slug shape
 
-    /// Lowercase letters, digits and hyphens, starting with a letter, with
-    /// no length limit — movement ids, and a task id's diary and tier
-    /// segments. A plain scalar walk, not a `$`-anchored regular
-    /// expression: ICU's `$` can also match just before a trailing line
-    /// terminator (the fix applied to `DiaryID.isValidShape` for the same
-    /// reason), so a scan is the one shape check that cannot regress onto
-    /// that on any platform.
+    /// Movement ids and a task id's diary and tier segments: `SlugShape`
+    /// with no length limit, unlike a diary's own id
+    /// (`DiaryID`/`SlugShape.isValid(…, maximumLength: 40)`).
     private static func hasSlugShapeStartingWithLetter(_ value: String) -> Bool {
-        guard let first = value.unicodeScalars.first, ("a"..."z").contains(first) else { return false }
-        return value.unicodeScalars.allSatisfy(isSlugScalar)
+        SlugShape.isValid(value, requireLeadingLetter: true)
     }
 
-    /// Lowercase letters, digits and hyphens, with no start-of-string
-    /// requirement — a task id's name segment, and an icon name.
+    /// A task id's name segment, and an icon name: `SlugShape` with no
+    /// leading-letter requirement.
     private static func hasSlugShape(_ value: String) -> Bool {
-        guard !value.isEmpty else { return false }
-        return value.unicodeScalars.allSatisfy(isSlugScalar)
-    }
-
-    private static func isSlugScalar(_ scalar: Unicode.Scalar) -> Bool {
-        ("a"..."z").contains(scalar) || ("0"..."9").contains(scalar) || scalar == "-"
+        SlugShape.isValid(value, requireLeadingLetter: false)
     }
 
     private static func problem(_ table: String, _ row: String, _ message: String) -> ContentProblem {
