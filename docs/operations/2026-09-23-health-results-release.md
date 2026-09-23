@@ -47,13 +47,20 @@ Run it from `~/Developer/ironroad`, not from a checkout on the "2TB
 SSD_Storage" drive. The local step imports the server's database code through
 the Swift REPL, which cannot handle a folder path containing a space.
 
-Before it creates anything on Fly, the script checks three things on the
+Before it creates anything on Fly, the script checks four things on the
 laptop:
 
 - the folder path has no spaces;
-- the checkout has no uncommitted changes to tracked files and no untracked
-  files among the build inputs, and HEAD is on `origin/master`;
+- `swift` and `sqlite3` run;
+- the checkout is clean and on `origin/master`:
+  - no uncommitted changes to tracked files;
+  - no untracked or git-ignored files among the build inputs (`Sources`,
+    `Tests`, `scripts` and the like), except tool caches such as
+    `scripts/__pycache__/`, which nothing builds or copies;
 - Docker is running.
+
+It checks the git tree again right after you answer the registry-push prompt,
+so the image is built from exactly the rehearsed commit.
 
 If any of these fails, it stops without a snapshot, volume or Machine
 existing. It also looks at where Docker keeps its disk. If that disk appears to
@@ -126,7 +133,9 @@ copy is kept for inspection and never reused.
 
 Without `--label`, the script resumes the most recent rehearsal that has not
 yet been verified after deploy, so a run that crosses midnight does not start
-a second set. It says which label it chose. Every command it prints for you to
+a second set. It says which label it chose and how long ago that rehearsal
+started. If it started more than 48 hours ago, the script asks you to type
+`yes` before resuming it. Every command it prints for you to
 run next includes `--label`. The commands below show `--label <label>`; use
 the label the script printed. To check progress at any time, run
 `python3 scripts/snapshot_rehearsal.py status --label <label>`.
@@ -177,7 +186,14 @@ a limit of 30 minutes.
    - Docker is not holding the image.
 
    It records each older rehearsal Machine's image and the release it belongs
-   to. It then prints the deploy command.
+   to. Only when every check passes does it print the deploy command, with the
+   clock time by which to run it ("deploy before HH:MM local time"), 30
+   minutes after the newest snapshot. If that time passes, run `freshsnapshot`
+   and `predeploy` again.
+
+   If the release history or the Machine listing lacks the release version or
+   the serving image digest, `predeploy` stops rather than guess whether a
+   deploy has happened.
 5. Deploy with the command `predeploy` printed. It has this shape:
    `fly deploy -a ironroad --image registry.fly.io/ironroad@sha256:<digest> --only-machines <serving Machine ID> --ha=false --strategy immediate`.
    This is the runbook's section 4 command, plus two flags:
@@ -192,13 +208,21 @@ a limit of 30 minutes.
 6. `--strategy immediate` returns before the new server has finished its
    migrations. Wait, then run
    `python3 scripts/snapshot_rehearsal.py predeploy --label <label>` again.
-   It sees a newer release and checks the deploy. It fails, and asks you to run
-   it again in a minute, until the serving Machine's health checks pass. It
-   passes only when all of the following hold:
+   It sees a newer release or a changed serving image, and checks the deploy.
+   It fails, and asks you to run it again in a minute, until the serving
+   Machine's health checks pass. It also fails if the listing shows no health
+   checks at all, since `fly.toml` defines one on `/health`. It passes only
+   when all of the following hold:
    - the serving Machine runs the boot-checked digest;
-   - the newest release's image is that digest;
+   - the newest release shows that digest, or the tag the boot check pushed it
+     under;
    - the Machine is started with passing health checks;
    - the rehearsal Machine and the older stopped Machines kept their images.
+
+   If the only failing check is the newest release's image, and the serving
+   Machine does run the boot-checked digest, stop and ask for a review. Do not
+   roll back: production runs the checked image, and the release record may
+   simply name it in a form the script did not expect.
 
    If `fly deploy` had rewritten any of those Machines, this run names it. Stop
    and inspect it before anything else. The two runs are also the evidence of
