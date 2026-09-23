@@ -14,10 +14,13 @@ there's no separate save step, but the file is only as safe as your last commit,
 happy with a batch of changes (see "Checking and committing").
 
 DataGrip has a couple of habits worth knowing about before you hit them. It sometimes stores an
-empty-looking cell as an empty string rather than a true blank, and it's easy to leave a stray space or
-type a number into a text-shaped cell without noticing. The check below is forgiving of the first two — an
-empty-looking cell reads as blank, stray spaces are trimmed — and refuses the third with a plain message
-naming the table, the row and the column, not a raw SQL error.
+empty-looking cell as an empty string rather than a true blank, and it's easy to leave a stray space
+around a reference such as a movement id. The check is forgiving of both — an empty-looking cell reads as
+blank, stray spaces are trimmed. What it does refuse, with a plain message naming the table, the row and
+the column rather than a raw SQL error, is a value of the wrong shape for its column: text in a column
+that wants a number (typing `5 km` into `metres` refuses with `metres must be a number, not "5 km"`), or a
+decimal in a column that wants a whole number (typing `2.5` into `weeks` refuses with `weeks must be a
+whole number, not "2.5"`).
 
 ## The four tables
 
@@ -27,10 +30,13 @@ naming the table, the row and the column, not a raw SQL error.
   the app's built-in pictures (see "What still needs code" for an icon name the app doesn't recognise).
 - **`movement`** — one row per barbell, dumbbell or bodyweight lift a diary task can recognise in a Hevy
   set, e.g. `bench`, `squat`, `pull-up-strict`. Each row is a set of matching rules against Hevy's own
-  exercise titles and types, for example `bench`: type `weight_reps`, title contains "bench press" or
-  "barbell" (`all_of`), title contains none of "incline", "decline" or "close grip" (`none_of`), primary
-  muscle `chest`. You are never editing a Hevy title directly — you are editing the rule that decides
-  which of Hevy's real titles count.
+  exercise titles and types. Three columns are easy to mix up, so take them slowly: `any_of` needs at
+  least one of its listed words somewhere in the title, `all_of` needs every one of them, `none_of` needs
+  none of them. The real `bench` row is type `weight_reps`, `all_of` `bench press|barbell` — the title
+  must contain both "bench press" and "barbell" together, so "Bench Press (Barbell)" matches but "Bench
+  Press (Dumbbell)" does not — and `none_of` `incline|decline|close grip`, primary muscle `chest`. You are
+  never editing a Hevy title directly — you are editing the rule that decides which of Hevy's real titles
+  count.
 - **`diary_task`** — one row per task on a diary's Easy/Medium/Hard/Elite ladder: the text a player reads,
   which diary and tier it belongs to, its position within the tier, which of the 22 kinds of check ticks
   it, and that kind's own columns filled in (every other number column stays empty — see below).
@@ -118,8 +124,9 @@ it) and nobody else's phone talks to it, so a mistake there costs nothing. Once 
 run `publish` again and choose the live server.
 
 The tool prints the server's answer as a plain sentence either way: something like "Published version 4:
-2 tasks added (…), 1 changed (…). Now live: 7 diaries, 127 tasks." on success, or the same kind of
-plain-English problem list `check` would show if the server itself catches something. If a publish is
+2 tasks added (road.hard.trail-half-marathon, road.hard.trail-full-marathon); 1 changed
+(hills.medium.climb-1000m). Now live: 7 diaries, 127 tasks." on success, or the same kind of plain-English
+problem list `check` would show if the server itself catches something. If a publish is
 refused outright: a wrong or missing key means the server refused the publishing key; a mention of
 `CONTENT_PUBLISH_API_KEY` not being set means publishing isn't switched on for that server yet (see
 below); a file over 1 MiB (every diary, task and movement together — a long way off today's totals) is

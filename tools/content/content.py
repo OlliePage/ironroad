@@ -281,6 +281,7 @@ def cmd_publish() -> int:
 
     key = os.environ.get("CONTENT_PUBLISH_API_KEY")
     if key:
+        key = clean(key)
         print("Using CONTENT_PUBLISH_API_KEY from the environment.")
     else:
         key = clean(getpass.getpass("CONTENT_PUBLISH_API_KEY (input hidden): "))
@@ -328,10 +329,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str]) -> int:
     args = build_parser().parse_args(argv)
-    if args.command == "check":
-        return cmd_check(args.movements)
-    if args.command == "publish":
-        return cmd_publish()
+    try:
+        if args.command == "check":
+            return cmd_check(args.movements)
+        if args.command == "publish":
+            return cmd_publish()
+    except (EOFError, KeyboardInterrupt):
+        print("\nCancelled; nothing published.", file=sys.stderr)
+        return 1
     return 2
 
 

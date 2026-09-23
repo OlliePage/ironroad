@@ -6,6 +6,8 @@ Run: python3 -m unittest tools/content/test_content.py
 
 from __future__ import annotations
 
+import json
+import os
 import subprocess
 import sys
 import unittest
@@ -210,6 +212,7 @@ class PublishFlowTests(unittest.TestCase):
         # check ran, but export-json must never have been reached either.
         self.assertEqual(mock_run.call_count, 1)
 
+    @mock.patch.dict(os.environ)
     @mock.patch("content.urllib.request.urlopen")
     @mock.patch("content.getpass.getpass", return_value="a-live-key")
     @mock.patch("builtins.input")
@@ -217,6 +220,10 @@ class PublishFlowTests(unittest.TestCase):
     def test_request_carries_key_and_json_body(
         self, mock_run, mock_input, mock_getpass, mock_urlopen
     ):
+        # Isolated from whatever the real shell happens to export: without this,
+        # a CONTENT_PUBLISH_API_KEY already set in the environment running the
+        # suite would silently skip getpass and break the assertion below.
+        os.environ.pop("CONTENT_PUBLISH_API_KEY", None)
         exported_json = (
             '{"schemaVersion":1,"diaries":[],"movements":[],"tasks":[],"rewards":[]}'
         )
@@ -236,7 +243,7 @@ class PublishFlowTests(unittest.TestCase):
             "removed": [],
         }
         response = mock.MagicMock()
-        response.read.return_value = __import__("json").dumps(receipt).encode("utf-8")
+        response.read.return_value = json.dumps(receipt).encode("utf-8")
         response.__enter__.return_value = response
         mock_urlopen.return_value = response
 
@@ -248,6 +255,62 @@ class PublishFlowTests(unittest.TestCase):
         self.assertTrue(request.full_url.endswith("/content"))
         self.assertEqual(request.get_header("Authorization"), "a-live-key")
         self.assertEqual(request.data, exported_json.encode("utf-8"))
+
+    @mock.patch.dict(os.environ, {"CONTENT_PUBLISH_API_KEY": "  key-with-a\\&b  "})
+    @mock.patch("content.urllib.request.urlopen")
+    @mock.patch("content.getpass.getpass")
+    @mock.patch("builtins.input")
+    @mock.patch("content.subprocess.run")
+    def test_environment_key_is_used_cleaned_and_skips_getpass(
+        self, mock_run, mock_input, mock_getpass, mock_urlopen
+    ):
+        exported_json = (
+            '{"schemaVersion":1,"diaries":[],"movements":[],"tasks":[],"rewards":[]}'
+        )
+        mock_run.side_effect = [
+            subprocess.CompletedProcess(args=[], returncode=0),  # check
+            subprocess.CompletedProcess(
+                args=[], returncode=0, stdout=exported_json
+            ),  # export-json
+        ]
+        mock_input.side_effect = ["2", "", "PUBLISH"]
+        receipt = {
+            "version": 1,
+            "diaries": 7,
+            "tasks": 125,
+            "added": [],
+            "changed": [],
+            "removed": [],
+        }
+        response = mock.MagicMock()
+        response.read.return_value = json.dumps(receipt).encode("utf-8")
+        response.__enter__.return_value = response
+        mock_urlopen.return_value = response
+
+        code = content.cmd_publish()
+
+        self.assertEqual(code, 0)
+        mock_getpass.assert_not_called()
+        request = mock_urlopen.call_args.args[0]
+        self.assertEqual(request.get_header("Authorization"), "key-with-a&b")
+
+
+class InterruptedInputTests(unittest.TestCase):
+    @mock.patch("content.subprocess.run")
+    @mock.patch("builtins.input", side_effect=EOFError)
+    def test_eof_at_prompt_exits_cleanly_instead_of_a_traceback(
+        self, mock_input, mock_run
+    ):
+        mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=0)
+        self.assertEqual(content.main(["publish"]), 1)
+
+    @mock.patch("content.subprocess.run")
+    @mock.patch("builtins.input", side_effect=KeyboardInterrupt)
+    def test_ctrl_c_at_prompt_exits_cleanly_instead_of_a_traceback(
+        self, mock_input, mock_run
+    ):
+        mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=0)
+        self.assertEqual(content.main(["publish"]), 1)
 
 
 if __name__ == "__main__":
