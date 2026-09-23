@@ -1625,7 +1625,7 @@
       "id": "wd-journey-phone",
       "area": "world",
       "title": "Move Points on the phone",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "SkillsAPIClient reads GET /journey and posts spends; the avatar's leg comes from the server and a spend is a tap on the road, walking through every node on the way; IRONROAD_DEMO_LEG retired. Xcode-gated.",
       "depends": [
@@ -1634,11 +1634,15 @@
         "wd-shell"
       ],
       "evidence": [
+        "Tests/IronroadAppOrchestrationTests/JourneyWalkTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteJourneyStoreTests.swift",
+        "Tests/IronroadServerTests/JourneyRouteTests.swift",
+        "docs/product/2026-09-02-world-map-and-journey-progression.md",
         "docs/superpowers/plans/2026-09-05-linux-workstreams.md",
-        "docs/product/2026-09-02-world-map-and-journey-progression.md"
+        "docs/superpowers/plans/2026-09-23-wd-journey-phone.md"
       ],
-      "updated": "2026-09-23",
-      "session": "claude/wd-journey-phone — ready for review: server position, tap-to-walk with retry-safe ordinals, PR #151"
+      "updated": "2026-09-24",
+      "branch": "claude/wd-journey-phone"
     },
     {
       "id": "wd-shop-ui",
@@ -2560,8 +2564,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#18-damage-comes-from-the-weapons-named-lifting-skills"
       ],
-      "updated": "2026-09-23",
-      "session": "claude/fi-damage-skills — Per-weapon damage skills: max hit from the wielded weapon's lifting skills under a new frozen CombatRules v3"
+      "updated": "2026-09-24",
+      "session": "claude/fi-damage-skills — Ready for review: damage from the weapon's lifting skills, rules v3, PR #150"
     },
     {
       "id": "fi-hit-points",
@@ -3649,7 +3653,8 @@
         "it-roadwarden-native-acceptance",
         "sh-skill-records",
         "it-achievements",
-        "ch-exercise-pictures"
+        "ch-exercise-pictures",
+        "ch-exercise-pictures-routines"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6545,15 +6550,16 @@
       "id": "pr-pause-repeat-fix",
       "area": "progression",
       "title": "Repeat decay pauses reply correctly",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Second-and-later decay pauses in a UTC year could reply with endsByAllowanceAt before startedAt when the just-opened pause's own effective interval was zero length and got dropped, leaking the previous pause's end; fix restricts SQLiteDecayPauseStore.state to only trust the last effective interval when it actually covers the open pause.",
-      "session": "worktree-agent-ada25f8376481804e — Fix POST/GET /decay/pause reporting endsByAllowanceAt earlier than startedAt on repeat pauses",
       "depends": [
         "pr-decay"
       ],
-      "evidence": [],
-      "updated": "2026-09-22"
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteDecayPauseStoreTests.swift"
+      ],
+      "updated": "2026-09-24"
     },
     {
       "id": "in-activity-identity",
@@ -6607,7 +6613,7 @@
       "id": "ch-exercise-pictures",
       "area": "character",
       "title": "Exercise pictures in the app's style",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "One pixel-art picture per exercise, drawn in the style of the skill icons (tan skin, working muscles in red, dark outline) so records and count lines show the lift itself instead of an item. Generated with the Codex CLI's built-in image tool against the approved bench press picture as the style reference, cleaned to a 64 x 64 grid with a transparent background, prompts kept beside each file, and reviewed by Ollie. First batch covers only exercises already logged on the app (2026-09-22); the rest of the movement table follows once the sample set is approved. GymVisual was priced and rejected: about 150 dollars and it breaks the look.",
       "depends": [
@@ -6619,10 +6625,10 @@
         "design/concepts/records/exercises/sample-set-sheet.png",
         "design/concepts/records/exercises/sample-set.md",
         "design/reviews/2026-09-23-exercise-pictures/README.md",
-        "docs/product/2026-09-22-collections-achievements-and-quests.md"
+        "docs/product/2026-09-22-collections-achievements-and-quests.md",
+        "https://github.com/OlliePage/ironroad/pull/156"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/exercise-pictures"
+      "updated": "2026-09-24"
     },
     {
       "id": "qa-fullscreen-outcome-flake",
@@ -6843,6 +6849,22 @@
       "updated": "2026-09-23",
       "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
       "branch": "codex/asset-inspiration"
+    },
+    {
+      "id": "ch-exercise-pictures-routines",
+      "area": "character",
+      "title": "Exercise pictures for every routine exercise",
+      "status": "merged",
+      "size": "M",
+      "summary": "Extends ch-exercise-pictures from the 13 logged exercises to all 82 exercises in Ollie's Hevy routines (read from hevy.com/routines on 2026-09-23): 68 new pictures in the same style, matched by Hevy template ID including his custom exercises; Standing Military Press shares the overhead press picture and Seated Overhead Press shares the seated dumbbell press. Swimming and band pull-apart were redrawn after review.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "design/concepts/records/exercises/routines-set.md",
+        "https://github.com/OlliePage/ironroad/pull/163"
+      ],
+      "updated": "2026-09-24"
     },
     {
       "id": "qa-ui-suite-green",
