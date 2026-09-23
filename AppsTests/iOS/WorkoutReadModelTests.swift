@@ -122,7 +122,8 @@ struct WorkoutReadModelTests {
         let oldAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "old-journey"))
         let currentAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "current-workouts"))
         let old = PhoneAdventureLogViewModel(settings: fixture.settings, cache: fixture.historyCache,
-            request: { _, _ in try await oldAPI.read() }, permitsRefresh: { journeySelected })
+            request: { _, _ in try await oldAPI.read() }, dropsRequest: noWorkoutDrops,
+            permitsRefresh: { journeySelected })
         await oldAPI.holdNext()
         let oldRead = Task { await old.refresh() }
         try await oldAPI.waitForCalls(1)
@@ -409,10 +410,27 @@ struct WorkoutReadFixture {
         SkillGridViewModel(settings: settings, cache: skillsCache, now: { date },
                           request: { _, _ in try await api.read() })
     }
-    func history(api: ControlledWorkoutRead<WorkoutListPayload>, date: Date = Date(timeIntervalSince1970: 1_800_000_000)) -> PhoneAdventureLogViewModel {
+    func history(api: ControlledWorkoutRead<WorkoutListPayload>,
+                 drops: ControlledWorkoutRead<SessionDropsPayload>? = nil,
+                 opener: DropOpenRecorder? = nil,
+                 date: Date = Date(timeIntervalSince1970: 1_800_000_000)) -> PhoneAdventureLogViewModel {
         PhoneAdventureLogViewModel(settings: settings, cache: historyCache, now: { date },
-                                   request: { _, _ in try await api.read() })
+                                   request: { _, _ in try await api.read() },
+                                   dropsRequest: { url, key in
+                                       guard let drops else { return try await noWorkoutDrops(url, key) }
+                                       return try await drops.read()
+                                   },
+                                   openDropRequest: { _, _, writeKey, workoutID in
+                                       guard let opener else { throw SkillsAPIError.transport }
+                                       return try await opener.open(writeKey: writeKey, workoutID: workoutID)
+                                   })
     }
+}
+
+/// Keeps a history model that is not about drops off the network: the
+/// production default reads `GET /drops` beside every `GET /workouts`.
+let noWorkoutDrops: @Sendable (URL, String) async throws -> SessionDropsPayload = { _, _ in
+    SessionDropsPayload(bundles: [], fragmentSets: [])
 }
 
 actor ControlledWorkoutRead<Value: Sendable> {
