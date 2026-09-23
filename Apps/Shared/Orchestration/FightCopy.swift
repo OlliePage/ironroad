@@ -18,6 +18,21 @@ public enum FightCopy {
         return move.power >= heaviest ? "Big damage, unless blocked." : "A blow."
     }
 
+    /// A bestiary ceiling as one line, for sight and VoiceOver alike. The
+    /// critical figure leads, because the ordinary top is not the ceiling
+    /// (docs/product/2026-09-08-intent-only-combat.md), and the baseline is
+    /// stated so the figure is not read as what reaches the player.
+    public static func maxHitLine(_ ceiling: MaxHitCeiling) -> String {
+        var line = "Max Hit \(ceiling.maximum)"
+        if ceiling.hits > 1 { line += " in total over \(ceiling.hits) hits" }
+        if let condition = ceiling.condition { line += " \(condition)" }
+        if ceiling.maximum > ceiling.withoutCritical {
+            line += ceiling.hits > 1 ? " with criticals" : " with a critical"
+            line += ", \(ceiling.withoutCritical) without"
+        }
+        return line + ". Before your defence and Block."
+    }
+
     /// The last event worth a sentence, or an empty line.
     public static func tellLine(for events: [FightEvent], species: Species) -> String {
         for event in events.reversed() {
@@ -134,6 +149,8 @@ public enum FightCopy {
             samples += events.compactMap { line(for: $0, species: species) }
             samples += species.moves.map { gloss(for: $0, of: species) }
             samples.append(lean(species.lean))
+            samples.append(maxHitLine(MaxHit.ceiling(of: species)))
+            samples += species.moves.map { maxHitLine(MaxHit.ceiling(of: $0, species: species)) }
         }
         return samples
     }
