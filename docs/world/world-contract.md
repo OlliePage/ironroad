@@ -781,8 +781,9 @@ back, as it shortens every walk; its gate is the price.
 - **5′** (replaces the last clause of step 5). When the count reaches
   `camp_gap_max` at a node deeper than `n_legs − boss_camp_gap_min` (the boss
   included), the campfire goes instead to that path's node at depth
-  `n_legs − boss_camp_gap_min`, and the walk continues from there with the
-  count at the number of legs back to that node. Appendix A's constraints
+  `n_legs − boss_camp_gap_min`, and the count restarts from that node, so at
+  the node the walk has reached it equals the legs between the two. Appendix
+  A's constraints
   (`boss_camp_gap_min` < `camp_gap_max`, and room for the first campfire in
   front of it) put the moved campfire strictly after the previous one and
   leave fewer than `camp_gap_max` legs from it to the boss, so the walk

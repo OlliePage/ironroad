@@ -29,7 +29,8 @@ The fights document's line saying the contract "lives on an unmerged branch" bec
 - `tools/world/ironroad_world/contract.py`: mirror the new rows (`NODE_KINDS`, `STAGE_SOCKETS`, the node-kind prefix), drop `Boss.drops`, add `PendingParams`/`PENDING_PARAMS_1_1_0` and `BiomeRates`/`BIOME_RATES_1_1_0`. `GenParams` is **not** touched: every field of it is serialised into every region document, so a new field would change every golden file.
 - `tools/world/tests/test_foundations.py`: W-REG-01 for the new tables; W-GEN-03 contract-level checks.
 - `tools/world/tests/test_generate.py`: W-GEN-03, 1.0.0 places only its prefix kinds across the W-GEN-01 seeds and the golden regions.
-- `tools/world/emit_swift_registry.py` and the regenerated `Sources/IronroadCore/World/WorldRegistry+Data.swift`: bosses gain weakness and art; the pending parameters and per-biome rates are emitted for the Swift side to check.
+- `tools/world/emit_swift_registry.py` and the regenerated `Sources/IronroadCore/World/WorldRegistry+Data.swift`: bosses gain weakness and art; the per-biome rates are emitted for the Swift side to check. The emitter gains `--check`, run by the new `tools/world/tests/test_emit_swift_registry.py`, so the Swift copy the W-BOSS-04 test reads cannot go stale.
+- `tools/world/tests/test_geometry_data.py`: one `Boss(...)` fixture loses its `drops` argument.
 - `Sources/IronroadCore/World/WorldRegistry.swift`: `WorldBoss` gains `weakness` and `art`; two small pending-data types.
 - `Tests/IronroadCoreTests/SpeciesRegistryTests.swift`: W-BOSS-04 against `WorldRegistry.bosses`.
 - `Tests/IronroadCoreTests/GatherTablesTests.swift`: every pending per-biome gather table id resolves in `GatherTables`.
@@ -41,7 +42,7 @@ The fights document's line saying the contract "lives on an unmerged branch" bec
 - W-REG-01 node kinds and stage sockets (existing tests, now over the appended rows): the contract gains a kind or socket that `contract.py` lacks, or the other way round.
 - W-REG-01 pending tables (new): Appendix A's pending parameters or per-biome rates drift from `contract.py`.
 - W-GEN-03 prefix (new): someone adds `den` or `gather` to generator 1.0.0's placement without a generator bump, which would silently change recorded regions.
-- W-GEN-03 rates (new): a pending rate outside 0 to 1,000, a biome with no gather table, a biome missing from the table, or a `boss_camp_gap_min` that step 5's amendment cannot satisfy (greater than `camp_gap_max`, or leaving no room after the first campfire).
+- W-GEN-03 rates (new): a pending rate outside 0 to 1,000, a biome with no gather table, a biome missing from the table, or a `boss_camp_gap_min` that step 5's amendment cannot satisfy (not less than `camp_gap_max`, or leaving no room after the first campfire).
 - W-BOSS-04 (new, Swift): the world generator's boss picks and the fight's boss species drift apart in id, name, tier, lean, weakness or art.
 - Gather ids (new, Swift): a pending per-biome gather table names a table the app does not have.
 - Byte identity (existing): the three golden regions, six vistas, W-MAN-01, `parity_sweep.py --check` and the Swift "World generator parity" suite, all unchanged.
@@ -56,13 +57,13 @@ The fights document's line saying the contract "lives on an unmerged branch" bec
 
 ## Steps
 
-- [ ] Plan committed, branch pushed, draft PR opened.
-- [ ] Red: amend §2.1, §5 and Appendix A in the contract; run W-REG-01 and watch it fail on the missing mirrors.
-- [ ] Green: mirror in `contract.py` (edited through scripted replacements, never a formatter); W-REG-01 passes.
-- [ ] Red then green: W-GEN-03 prefix and rates tests; prove the prefix test by temporarily adding `den` to 1.0.0's placement kinds and watching it fail.
-- [ ] §2.8 pointer, `drops` column retired, §2.10, §4.10, §10, §12 prose; W-REG-01 bosses test adjusted.
-- [ ] Emitter and regenerated Swift data; W-BOSS-04 and gather-id tests red then green in Swift.
-- [ ] Refresh the nine manifests (contract.py hash and fingerprint only) and confirm W-MAN-01.
-- [ ] Fights document line.
+- [x] Plan committed, branch pushed, draft PR opened.
+- [x] Red: amend §2.1, §5 and Appendix A in the contract; run W-REG-01 and watch it fail on the missing mirrors.
+- [x] Green: mirror in `contract.py` (edited through scripted replacements, never a formatter); W-REG-01 passes.
+- [x] Red then green: W-GEN-03 prefix and rates tests; prove the prefix test by temporarily adding `den` to 1.0.0's placement kinds and watching it fail.
+- [x] §2.8 pointer, `drops` column retired, §2.10, §4.10, §10, §12 prose; W-REG-01 bosses test adjusted.
+- [x] Emitter and regenerated Swift data; W-BOSS-04 and gather-id tests red then green in Swift.
+- [x] Refresh the nine manifests (contract.py hash and fingerprint only) and confirm W-MAN-01.
+- [x] Fights document line.
 - [ ] Gates: world Python suite; `parity_sweep.py --check`; full Swift suite; `git diff origin/master -- tools/world` holds only intended lines.
 - [ ] PR ready, claim left active, report to the strategist.
