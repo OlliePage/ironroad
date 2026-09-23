@@ -71,7 +71,7 @@ public struct SessionDropTable: Sendable, Equatable {
     ])
 
     /// `min(maximumChance, baseWorkoutXP / baseXPPerUnitChance)`, the
-    /// Barbell's own shape (`WorkoutDropTable.ironboundBarbellChance`).
+    /// Barbell's own shape (`EquipmentDropTable.chance(for:baseWorkoutXP:)`).
     public static func chance(entry: SessionDropEntry, baseWorkoutXP: Double) -> Double {
         guard baseWorkoutXP.isFinite, baseWorkoutXP > 0 else { return 0 }
         return min(entry.maximumChance, baseWorkoutXP / entry.baseXPPerUnitChance)
@@ -84,8 +84,8 @@ public struct SessionDropTable: Sendable, Equatable {
     /// `dropRoll()` promises the Barbell and every pet roll. A malformed
     /// array (wrong length, or any element non-finite or outside `[0, 1)`)
     /// rolls nothing rather than trapping, the same recovery
-    /// `WorkoutDropTable.roll` gives a bad single roll; the persistence layer
-    /// re-validates independently before anything is written; see
+    /// `EquipmentDropTable.roll` gives a malformed roll array; the persistence
+    /// layer re-validates independently before anything is written; see
     /// `validate(sessionDrops:)`.
     public func roll(baseWorkoutXP: Double, unitRolls: [Double]) -> [SessionDropRoll] {
         guard unitRolls.count == entries.count + 1,

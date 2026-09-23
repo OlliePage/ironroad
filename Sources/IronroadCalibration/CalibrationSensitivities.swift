@@ -17,7 +17,7 @@ public enum CalibrationSensitivities {
         func opportunity(_ q: Double) throws -> (expected: Double, any: Double) {
             let chances: [Double]
             if c.control == "registered-v2" { chances = [] }
-            else if c.control == "registered-v2-barbell" { chances = [WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: q)] }
+            else if c.control == "registered-v2-barbell" { chances = [EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: q)] }
             else {
                 chances = try c.items.map { try CalibrationRunner.entryChance(quality: q, reference: qReference, density: c.density, rate: $0.rate) }
             }

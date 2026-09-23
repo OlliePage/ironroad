@@ -19,7 +19,7 @@ struct HealthRewardVisibilityTests {
             try HealthSessionTestSupport.insertLegacyAward(db, awardID: award, source: HealthSessionTestSupport.endurance,
                 skill: .endurance, xp: 1_250, occurredAt: at)
             try writeEquipmentDrop(WorkoutEquipmentDrop(itemID: .ironboundBarbell, slot: .weapon, baseWorkoutXP: 1_250,
-                roll: 0, chance: WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: 1_250), acquiredAt: at),
+                roll: 0, chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 1_250), acquiredAt: at),
                 workoutID: award, to: db, for: .owner)
         }
         let owned = try await database.writer.read { db in

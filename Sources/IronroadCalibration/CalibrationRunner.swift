@@ -201,11 +201,16 @@ public struct CalibrationRunner {
             var won = false
             if candidate.control == "registered-v2-barbell" {
                 let roll = try draw(seed: seed, sourceOrdinal: ordinal, itemID: barbellID)
-                if acquired[barbellID] == nil { expectedWins += WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: baseWorkout) }
-                if WorkoutDropTable.roll(baseWorkoutXP: baseWorkout, unitRoll: roll,
-                    ownedItemIDs: acquired[barbellID] == nil ? [] : [.ironboundBarbell], acquiredAt: date) != nil {
-                    acquired[barbellID] = workouts
-                    won = true
+                // The released v2 control skipped owned items; that behaviour was
+                // once-only by design, kept local to this control rather than in
+                // `EquipmentDropTable`, which has no notion of ownership at all.
+                let chance = EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: baseWorkout)
+                if acquired[barbellID] == nil {
+                    expectedWins += chance
+                    if roll < chance {
+                        acquired[barbellID] = workouts
+                        won = true
+                    }
                 }
             } else if candidate.control == nil {
                 let quality = variant == "pre-gear-quality"

@@ -37,7 +37,7 @@ struct SQLiteEquipmentStoreTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: drop
+            equipmentDrops: [drop]
         )
 
         #expect(try await equipmentStore.state(for: .owner).items.isEmpty)
@@ -123,7 +123,7 @@ struct SQLiteEquipmentStoreTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: drop
+                equipmentDrops: [drop]
             )
         }
 
@@ -143,7 +143,7 @@ struct SQLiteEquipmentStoreTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: drop
+            equipmentDrops: [drop]
         )
     }
 
@@ -170,7 +170,7 @@ struct SQLiteEquipmentStoreTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: forged
+                equipmentDrops: [forged]
             )
         }
         #expect(try await SQLiteWorkoutHistoryStore(database: database)

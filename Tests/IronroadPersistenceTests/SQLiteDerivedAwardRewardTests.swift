@@ -65,7 +65,7 @@ struct SQLiteDerivedAwardRewardTests {
         let equipmentSourceWorkoutID: String? = equipmentRows.first?["source_workout_id"]
         let equipmentChance: Double? = equipmentRows.first?["chance"]
         #expect(equipmentSourceWorkoutID == req.awardID)
-        #expect(equipmentChance == WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: 1_250))
+        #expect(equipmentChance == EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 1_250))
         #expect(equipmentState.ownedItemIDs.contains(.ironboundBarbell))
 
         #expect(petSkills == ["endurance"])
@@ -185,6 +185,11 @@ struct SQLiteDerivedAwardRewardTests {
 
         let secondOccurredAt = occurredAt.addingTimeInterval(3_600)
         let second = request(awardID: "derived-22222222-2222-4222-8222-222222222222", occurredAt: secondOccurredAt)
+        // `it-repeat-drops` (this task) lets the Barbell win again at the roll
+        // itself (`EquipmentDropTable.roll` has no notion of ownership at
+        // all); the store's `writeEquipmentDrop` is the one that still keeps
+        // this a no-op, because `equipment_drop`'s `(user_id, item_id)`
+        // primary key cannot hold a second copy until Task 2's migration.
         let secondResult = try await store.record(second, source: source, receivedAt: secondOccurredAt, for: .owner)
         guard case .recorded = secondResult else { Issue.record("Expected .recorded, got \(secondResult)"); return }
 

@@ -261,7 +261,7 @@ struct SQLiteStoresTests {
             slot: .weapon,
             baseWorkoutXP: 100,
             roll: 0,
-            chance: WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: 100),
+            chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 100),
             acquiredAt: occurredAt
         )
         let firstDatabase = try IronroadDatabase(path: path)
@@ -288,7 +288,7 @@ struct SQLiteStoresTests {
                 ],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: drop
+                equipmentDrops: [drop]
             )
         }
 
@@ -324,7 +324,7 @@ struct SQLiteStoresTests {
             ],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: drop
+            equipmentDrops: [drop]
         )
         try await reopened.writer.read { db in
             for table in [
@@ -363,7 +363,7 @@ struct SQLiteStoresTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: [],
             clueScrollRoll: nil,
@@ -410,7 +410,7 @@ struct SQLiteStoresTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: [],
             clueScrollRoll: nil,

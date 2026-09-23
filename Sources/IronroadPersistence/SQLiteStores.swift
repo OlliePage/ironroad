@@ -356,7 +356,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: nil
+            equipmentDrops: []
         )
     }
 
@@ -368,7 +368,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?
+        equipmentDrops: [WorkoutEquipmentDrop]
     ) async throws {
         _ = try await commit(
             workoutID: workoutID,
@@ -378,7 +378,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: [:]
         )
     }
@@ -394,7 +394,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double]
     ) async throws -> [Skill] {
         try await commit(
@@ -405,7 +405,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: []
         )
@@ -431,7 +431,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll]
     ) async throws -> [Skill] {
@@ -443,7 +443,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: nil
@@ -465,7 +465,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?
@@ -478,7 +478,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll,
@@ -512,7 +512,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?,
@@ -526,7 +526,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll,
@@ -550,13 +550,13 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     public func commit(
         workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
         rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrop: WorkoutEquipmentDrop?,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
         scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double]
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
         try await commitScore(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
             rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop, petRolls: petRolls, sessionDrops: sessionDrops,
+            equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
             scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls, scoringInput: nil, scoringResult: nil)
     }
@@ -564,14 +564,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     public func commit(
         workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
         rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrop: WorkoutEquipmentDrop?,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
         scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
         scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
         try await commitScore(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
             rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop, petRolls: petRolls, sessionDrops: sessionDrops,
+            equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
             scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls, scoringInput: scoringInput, scoringResult: scoringResult)
     }
@@ -584,7 +584,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?,
@@ -610,9 +610,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             occurredAt: occurredAt,
             workout: workout
         )
-        if let equipmentDrop {
-            let expectedChance = WorkoutDropTable.ironboundBarbellChance(
-                baseWorkoutXP: equipmentDrop.baseWorkoutXP
+        for equipmentDrop in equipmentDrops {
+            let expectedChance = EquipmentDropTable.default.chance(
+                for: equipmentDrop.itemID, baseWorkoutXP: equipmentDrop.baseWorkoutXP
             )
             guard WorkoutHistoryConstants.default.reconciles(
                 equipmentDrop.chance,
@@ -717,7 +717,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     return (skill, row["xp"] as Double)
                 })
             }
-            if let equipmentDrop {
+            for equipmentDrop in equipmentDrops {
                 try writeEquipmentDrop(
                     equipmentDrop,
                     workoutID: workoutID,

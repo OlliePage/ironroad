@@ -71,7 +71,10 @@ public struct OwnedEquipmentItemPayload: Codable, Sendable, Equatable, Identifia
     public let acquiredAt: Date
     public let isEquipped: Bool
 
-    public var id: EquipmentItemID { item.id }
+    /// One owned copy. Derived from facts every payload already carries, so
+    /// older servers' responses name copies identically (spec: "Copy identifier").
+    public var copyID: String { "\(item.id.rawValue)@\(sourceWorkoutID)" }
+    public var id: String { copyID }
 
     public init(
         item: EquipmentItemDefinition,
@@ -108,16 +111,21 @@ public struct EquipmentStatePayload: Codable, Sendable, Equatable {
     }
 }
 
-/// `itemID == nil` deliberately means unequip the slot.
+/// `itemID == nil` deliberately means unequip the slot. `copyID` names which
+/// owned copy to equip once the same item can be owned more than once; a body
+/// that omits it (an older client, or an unequip) is still accepted.
 public struct EquipmentSlotUpdateRequest: Codable, Sendable, Equatable {
     public let itemID: EquipmentItemID?
+    public let copyID: String?
 
-    public init(itemID: EquipmentItemID?) {
+    public init(itemID: EquipmentItemID?, copyID: String? = nil) {
         self.itemID = itemID
+        self.copyID = copyID
     }
 
     private enum CodingKeys: String, CodingKey {
         case itemID
+        case copyID
     }
 
     public init(from decoder: any Decoder) throws {
@@ -132,6 +140,7 @@ public struct EquipmentSlotUpdateRequest: Codable, Sendable, Equatable {
             )
         }
         itemID = try container.decodeIfPresent(EquipmentItemID.self, forKey: .itemID)
+        copyID = try container.decodeIfPresent(String.self, forKey: .copyID)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -140,6 +149,9 @@ public struct EquipmentSlotUpdateRequest: Codable, Sendable, Equatable {
             try container.encode(itemID, forKey: .itemID)
         } else {
             try container.encodeNil(forKey: .itemID)
+        }
+        if let copyID {
+            try container.encode(copyID, forKey: .copyID)
         }
     }
 }
@@ -220,40 +232,54 @@ public enum EquipmentCatalog {
     }
 }
 
-public enum WorkoutDropTable {
-    /// A 1,250-XP base workout reaches the cap. Tiny workouts retain a tiny
-    /// chance but cannot outperform genuine training volume by repetition.
-    public static let maximumIronboundBarbellChance = 0.25
-    public static let baseXPPerUnitChance = 5_000.0
+public struct EquipmentDropEntry: Sendable, Equatable {
+    public let itemID: EquipmentItemID
+    public let maximumChance: Double
+    public let baseXPPerUnitChance: Double
+    public init(itemID: EquipmentItemID, maximumChance: Double, baseXPPerUnitChance: Double) {
+        self.itemID = itemID
+        self.maximumChance = maximumChance
+        self.baseXPPerUnitChance = baseXPPerUnitChance
+    }
+}
 
-    public static func ironboundBarbellChance(baseWorkoutXP: Double) -> Double {
-        guard baseWorkoutXP.isFinite, baseWorkoutXP > 0 else { return 0 }
-        return min(
-            maximumIronboundBarbellChance,
-            baseWorkoutXP / baseXPPerUnitChance
-        )
+/// Equipment rows roll exactly like `SessionDropTable`: one unit roll per
+/// entry, in entry order, each independent, no pity (accepted design EP2).
+/// Owning an item never changes its odds (Ollie, 2026-09-22). A win is
+/// keyed by item id, never by row position, so inserting a row cannot turn
+/// an old recorded win into a different item.
+public struct EquipmentDropTable: Sendable, Equatable {
+    public let entries: [EquipmentDropEntry]
+    public init(entries: [EquipmentDropEntry]) { self.entries = entries }
+
+    /// [ASSUMPTION] The released Barbell odds (cap 25 %, reached at 1,250
+    /// base XP). Retuned toward Ollie's pacing aim, about one equipment
+    /// drop per fortnight of training, only after he approves the
+    /// simulation in the plan's Task 7.
+    public static let `default` = EquipmentDropTable(entries: [
+        EquipmentDropEntry(itemID: .ironboundBarbell, maximumChance: 0.25, baseXPPerUnitChance: 5_000)
+    ])
+
+    public func chance(for itemID: EquipmentItemID, baseWorkoutXP: Double) -> Double {
+        guard let entry = entries.first(where: { $0.itemID == itemID }) else { return 0 }
+        return Self.chance(entry: entry, baseWorkoutXP: baseWorkoutXP)
     }
 
-    public static func roll(
-        baseWorkoutXP: Double,
-        unitRoll: Double,
-        ownedItemIDs: Set<EquipmentItemID>,
-        acquiredAt: Date
-    ) -> WorkoutEquipmentDrop? {
-        guard unitRoll.isFinite, (0..<1).contains(unitRoll),
-              !ownedItemIDs.contains(.ironboundBarbell)
-        else { return nil }
+    static func chance(entry: EquipmentDropEntry, baseWorkoutXP: Double) -> Double {
+        guard baseWorkoutXP.isFinite, baseWorkoutXP > 0 else { return 0 }
+        return min(entry.maximumChance, baseWorkoutXP / entry.baseXPPerUnitChance)
+    }
 
-        let chance = ironboundBarbellChance(baseWorkoutXP: baseWorkoutXP)
-        guard chance > 0, unitRoll < chance else { return nil }
-        return WorkoutEquipmentDrop(
-            itemID: .ironboundBarbell,
-            slot: .weapon,
-            baseWorkoutXP: baseWorkoutXP,
-            roll: unitRoll,
-            chance: chance,
-            acquiredAt: acquiredAt
-        )
+    public func roll(baseWorkoutXP: Double, unitRolls: [Double], acquiredAt: Date) -> [WorkoutEquipmentDrop] {
+        guard unitRolls.count == entries.count,
+              unitRolls.allSatisfy({ $0.isFinite && (0..<1).contains($0) })
+        else { return [] }
+        return zip(entries, unitRolls).compactMap { entry, roll in
+            let chance = Self.chance(entry: entry, baseWorkoutXP: baseWorkoutXP)
+            guard chance > 0, roll < chance else { return nil }
+            return WorkoutEquipmentDrop(itemID: entry.itemID, slot: EquipmentCatalog.item(entry.itemID).slot,
+                baseWorkoutXP: baseWorkoutXP, roll: roll, chance: chance, acquiredAt: acquiredAt)
+        }
     }
 }
 
