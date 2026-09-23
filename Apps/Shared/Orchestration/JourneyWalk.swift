@@ -1,0 +1,379 @@
+import Foundation
+import IronroadCore
+
+/// A walk the player has asked for: from where the avatar stands to a
+/// revealed node ahead, through every leg between.
+public struct JourneyWalkPlan: Sendable, Equatable {
+    public let fromLeg: Int
+    public let destination: WorldMapNode
+    /// Nil when the server did not say what a leg costs (an older server).
+    public let cost: Int?
+
+    public init(fromLeg: Int, destination: WorldMapNode, cost: Int?) {
+        self.fromLeg = fromLeg
+        self.destination = destination
+        self.cost = cost
+    }
+
+    public var toLeg: Int { destination.legIndex }
+    public var legs: Int { toLeg - fromLeg }
+}
+
+/// What a tap on the road means. Movement only ever runs forward, and only
+/// into ground the player can see (the world map document, *Movement*).
+public enum JourneyTapDecision: Sendable, Equatable {
+    case walk(JourneyWalkPlan)
+    /// Too few Move Points; `affordableLegs` is how far the balance reaches.
+    case cannotAfford(JourneyWalkPlan, affordableLegs: Int)
+    /// The node under the avatar, or one behind it.
+    case notAhead
+    case notRevealed
+}
+
+public enum JourneyWalkPlanner {
+    public static func decide(
+        tapped node: WorldMapNode,
+        state: JourneyStatePayload,
+        region: WorldMapRegion,
+        revealLegs: Int = WorldMapReveal.defaultRevealLegs
+    ) -> JourneyTapDecision {
+        guard node.legIndex > state.position else { return .notAhead }
+        let revealed = WorldMapReveal.revealedNodes(in: region, atLegIndex: state.position, revealLegs: revealLegs)
+        guard revealed.contains(where: { $0.id == node.id }) else { return .notRevealed }
+        let legs = node.legIndex - state.position
+        let plan = JourneyWalkPlan(
+            fromLeg: state.position, destination: node,
+            cost: state.movePointsPerLeg.map { $0 * legs }
+        )
+        // `spendable` is the server's own count of affordable legs, already
+        // zero for a negative balance, so a debt reads as "cannot walk".
+        guard state.spendable >= legs else {
+            return .cannotAfford(plan, affordableLegs: max(0, state.spendable))
+        }
+        return .walk(plan)
+    }
+}
+
+/// A spend sent and not yet answered. Kept on the device so that a lost
+/// answer is retried under the same ordinal, even after the app restarts:
+/// the server takes each ordinal once, so a retry can never pay twice.
+public struct JourneyPendingSpend: Codable, Sendable, Equatable {
+    public let ordinal: Int64
+    public let toLeg: Int
+
+    public init(ordinal: Int64, toLeg: Int) {
+        self.ordinal = ordinal
+        self.toLeg = toLeg
+    }
+}
+
+public enum JourneySpendOrdinal {
+    /// The request for `plan`. An unanswered spend's ordinal is reused,
+    /// whatever the new destination, because it may still have landed; only
+    /// once a read shows it did does the next ordinal follow the server's
+    /// last. Nil when the server does not report its last ordinal (an older
+    /// server): a guess could collide with a spend made elsewhere.
+    public static func request(
+        for plan: JourneyWalkPlan,
+        state: JourneyStatePayload,
+        pending: JourneyPendingSpend?
+    ) -> JourneySpendRequest? {
+        let ordinal: Int64
+        if let pending, !hasLanded(pending, in: state) {
+            ordinal = pending.ordinal
+        } else {
+            guard let last = state.lastSpendOrdinal else { return nil }
+            ordinal = last + 1
+        }
+        return JourneySpendRequest(regionID: state.regionID, toLeg: plan.toLeg, ordinal: ordinal)
+    }
+
+    /// Whether the server's log has reached the pending spend's ordinal:
+    /// then it landed (or another device used that ordinal first), and
+    /// either way it must never be sent again.
+    public static func hasLanded(_ pending: JourneyPendingSpend, in state: JourneyStatePayload) -> Bool {
+        guard let last = state.lastSpendOrdinal else { return false }
+        return last >= pending.ordinal
+    }
+}
+
+/// `POST /journey/spend`'s answers, read from the status and the error code
+/// (both refusals are 409).
+public enum JourneySpendReply: Sendable, Equatable {
+    case spent(JourneySpendResponsePayload)
+    /// The ordinal was already used: the spend landed earlier, or another
+    /// device spent first. Nothing new was written.
+    case wrongOrdinal
+    case insufficientMovePoints
+    /// An unknown region or an unreachable leg. Nothing was written.
+    case refused
+
+    public enum Failure: Error, Sendable, Equatable {
+        case unauthorised
+        /// A 409 whose code this build does not know.
+        case otherConflict
+        case server(status: Int)
+        case malformed
+    }
+
+    /// Reads an HTTP answer. Both refusals are 409, so the error code in the
+    /// body decides which.
+    public static func read(status: Int, body: Data) -> Result<JourneySpendReply, Failure> {
+        switch status {
+        case 200..<300:
+            guard let response = try? APIJSONCoding.decode(JourneySpendResponsePayload.self, from: body) else {
+                return .failure(.malformed)
+            }
+            return .success(.spent(response))
+        case 400:
+            return .success(.refused)
+        case 401, 403:
+            return .failure(.unauthorised)
+        case 409:
+            switch (try? JSONDecoder().decode(ErrorBody.self, from: body))?.error.code {
+            case "wrong_ordinal": return .success(.wrongOrdinal)
+            case "insufficient_move_points": return .success(.insufficientMovePoints)
+            default: return .failure(.otherConflict)
+            }
+        default:
+            return .failure(.server(status: status))
+        }
+    }
+
+    private struct ErrorBody: Decodable {
+        struct Detail: Decodable { let code: String }
+        let error: Detail
+    }
+}
+
+/// One stop on a walk: the leg the avatar stands on, and what to show
+/// there, if anything, before walking on.
+public struct JourneyArrivalStep: Sendable, Equatable {
+    public enum Show: Sendable, Equatable {
+        /// A den or boss: its encounter card, which never issues a seed
+        /// until the player presses Fight (decision 10).
+        case encounter(speciesID: String)
+        case notice(JourneyArrivalNotice)
+    }
+
+    public let leg: Int
+    public let show: Show?
+
+    public init(leg: Int, show: Show?) {
+        self.leg = leg
+        self.show = show
+    }
+}
+
+public struct JourneyArrivalNotice: Sendable, Equatable {
+    public let title: String
+    public let lines: [String]
+
+    public init(title: String, lines: [String]) {
+        self.title = title
+        self.lines = lines
+    }
+}
+
+public enum JourneyArrivalSteps {
+    /// Every node walked through, in leg order, each with what it shows.
+    public static func steps(
+        for arrivals: [JourneyArrivalPayload], region: WorldMapRegion
+    ) -> [JourneyArrivalStep] {
+        let chart = ParchmentMapProjection(region: region, avatarLegIndex: 0)
+        return arrivals.sorted { $0.leg < $1.leg }.map { arrival in
+            let node = region.node(atLegIndex: arrival.leg)
+            if let speciesID = node?.speciesID {
+                return JourneyArrivalStep(leg: arrival.leg, show: .encounter(speciesID: speciesID))
+            }
+            guard let outcome = arrival.outcome,
+                  let lines = JourneyWalkCopy.lines(for: outcome) else {
+                return JourneyArrivalStep(leg: arrival.leg, show: nil)
+            }
+            let title = node.map { chart.title(for: $0) } ?? region.name
+            return JourneyArrivalStep(
+                leg: arrival.leg, show: .notice(JourneyArrivalNotice(title: title, lines: lines))
+            )
+        }
+    }
+
+    /// A walk with nothing reported: the demo journey, or a spend whose
+    /// answer was lost after it landed. Every leg is walked through; only
+    /// the nodes with a species still stop the walk.
+    public static func passThrough(from fromLeg: Int, to toLeg: Int, region: WorldMapRegion) -> [JourneyArrivalStep] {
+        guard toLeg > fromLeg else { return [] }
+        return steps(
+            for: ((fromLeg + 1)...toLeg).map { JourneyArrivalPayload(leg: $0, kind: "waypoint") },
+            region: region
+        )
+    }
+}
+
+/// Where the unanswered spend lives between launches: `UserDefaults` on the
+/// phone, memory in tests.
+public protocol JourneyPendingSpendStore: AnyObject {
+    var pendingSpend: JourneyPendingSpend? { get set }
+}
+
+/// What one attempt to walk came to.
+public enum JourneySpendOutcome {
+    /// The server took the spend: the new state, and every node walked
+    /// through in order.
+    case walked(JourneyStatePayload, [JourneyArrivalStep])
+    /// Too few Move Points after all, with a fresh read when one came back.
+    case cannotAfford(JourneyStatePayload?)
+    /// An unknown region or an unreachable leg; nothing was written.
+    case refused
+    /// The ordinal had been used already. `landed` says whether by this
+    /// spend (its answer was lost) or by another device. Either way the
+    /// avatar walks the legs between where it stood and where the server
+    /// says it is, so a den passed on the way still offers its card.
+    case alreadySettled(landed: Bool, JourneyStatePayload, [JourneyArrivalStep])
+    /// The server does not report its last ordinal (an older server).
+    case olderServer
+    /// No definitive answer: the spend may or may not have landed, so its
+    /// ordinal stays pending for the retry.
+    case unanswered(any Error)
+}
+
+/// The double-spend protection, kept out of the view layer so `swift test`
+/// holds it. The pending ordinal is written before the request leaves, kept
+/// through any failure that leaves the outcome unknown (transport, a server
+/// error, an unrecognised conflict), and cleared only by a definitive answer
+/// or by a read proving the ordinal was used.
+public enum JourneySpender {
+    public static func walk(
+        _ plan: JourneyWalkPlan,
+        state: JourneyStatePayload,
+        region: WorldMapRegion,
+        store: JourneyPendingSpendStore,
+        send: (JourneySpendRequest) async throws -> JourneySpendReply,
+        read: () async throws -> JourneyStatePayload,
+        isolation: isolated (any Actor)? = #isolation
+    ) async -> JourneySpendOutcome {
+        guard let request = JourneySpendOrdinal.request(for: plan, state: state, pending: store.pendingSpend) else {
+            return .olderServer
+        }
+        let pending = JourneyPendingSpend(ordinal: request.ordinal, toLeg: request.toLeg)
+        store.pendingSpend = pending
+        let reply: JourneySpendReply
+        do {
+            reply = try await send(request)
+        } catch {
+            return .unanswered(error)
+        }
+        switch reply {
+        case .spent(let response):
+            store.pendingSpend = nil
+            let after = JourneyStatePayload(
+                balance: response.balance, position: response.position, regionID: response.regionID,
+                spendable: response.spendable, respawnLeg: response.respawnLeg, nodeKind: response.nodeKind,
+                recentGathers: state.recentGathers, lastSpendOrdinal: request.ordinal,
+                movePointsPerLeg: state.movePointsPerLeg
+            )
+            return .walked(after, JourneyArrivalSteps.steps(for: response.arrivals, region: region))
+        case .insufficientMovePoints:
+            store.pendingSpend = nil
+            return .cannotAfford(try? await read())
+        case .refused:
+            store.pendingSpend = nil
+            return .refused
+        case .wrongOrdinal:
+            let after: JourneyStatePayload
+            do {
+                after = try await read()
+            } catch {
+                return .unanswered(error)
+            }
+            let landed = JourneySpendOrdinal.hasLanded(pending, in: after)
+                && after.position == pending.toLeg
+            store.pendingSpend = nil
+            return .alreadySettled(
+                landed: landed, after,
+                JourneyArrivalSteps.passThrough(from: state.position, to: after.position, region: region)
+            )
+        }
+    }
+
+    /// Whether a read may replace the state already held. A read that
+    /// started before a spend can arrive after it; one whose last ordinal is
+    /// behind the known one is older and would walk the avatar backwards.
+    public static func isCurrent(_ read: JourneyStatePayload, comparedWith known: JourneyStatePayload?) -> Bool {
+        guard let knownOrdinal = known?.lastSpendOrdinal, let readOrdinal = read.lastSpendOrdinal else { return true }
+        return readOrdinal >= knownOrdinal
+    }
+
+    /// A tap decided on a state that may be stale deserves a fresh read
+    /// before it is refused: nothing loaded yet, or Move Points that may have
+    /// arrived since the last read.
+    public static func wantsFreshRead(_ decision: JourneyTapDecision?) -> Bool {
+        switch decision {
+        case nil, .cannotAfford: true
+        case .walk, .notAhead, .notRevealed: false
+        }
+    }
+}
+
+/// Every word the journey's walk shows. UK English, and none of the banned
+/// training vocabulary (the world contract's no-coaching boundary).
+public enum JourneyWalkCopy {
+    public static let walk = "Walk"
+    public static let notNow = "Not now"
+    public static let carryOn = "Carry on"
+    public static let tryAgain = "Try again"
+    public static let dismiss = "Dismiss"
+    public static let cannotWalkYet = "Not enough Move Points to walk yet."
+    public static let olderServer = "This server cannot take walks from the phone yet."
+    public static let landedEarlier = "Your earlier walk had already landed."
+    public static let movedOn = "The road had moved on before this walk arrived. Nothing was paid twice; look again and choose."
+    public static let unreachable = "Couldn't reach the server. Trying again is safe: a walk is never paid for twice."
+    public static let writeKey = "Add the app write key in Settings to walk."
+    public static let failed = "The server couldn't take this walk. Trying again is safe: a walk is never paid for twice."
+    public static let rested = "You rest here. This campfire is where you will wake if you fall."
+    public static let clueScroll = "You found a clue scroll."
+    public static let merchant = "A merchant keeps a stall here."
+    public static let alreadyClaimed = "Nothing left here: you took it on an earlier visit."
+    public static let notLoaded = "Still finding your place on the road. Try again in a moment."
+    public static let refused = "That walk can't be taken from here. Nothing was spent."
+
+    public static let staticCopy = [
+        walk, notNow, carryOn, tryAgain, dismiss, cannotWalkYet, olderServer, landedEarlier, movedOn,
+        unreachable, writeKey, failed, rested, clueScroll, merchant, alreadyClaimed, notLoaded, refused
+    ]
+
+    public static func confirmTitle(destination: String) -> String {
+        "Walk to \(destination)?"
+    }
+
+    public static func confirmDetail(_ plan: JourneyWalkPlan) -> String {
+        let legs = plan.legs == 1 ? "1 leg" : "\(plan.legs) legs"
+        guard let cost = plan.cost else { return legs }
+        return "\(legs) · \(cost) Move \(cost == 1 ? "Point" : "Points")"
+    }
+
+    public static func cannotAfford(affordableLegs: Int, destination: String) -> String {
+        guard affordableLegs > 0 else { return cannotWalkYet }
+        let reach = affordableLegs == 1 ? "1 leg" : "\(affordableLegs) legs"
+        return "Not enough Move Points to reach \(destination). You can walk \(reach) from here."
+    }
+
+    /// Nil for an outcome with nothing to say.
+    public static func lines(for outcome: JourneyArrivalOutcomePayload) -> [String]? {
+        if outcome.rest == true { return [rested] }
+        if let item = outcome.item { return ["Found \(itemPhrase(item))."] }
+        if outcome.clueScroll != nil { return [clueScroll] }
+        if outcome.shop == true { return [merchant] }
+        if let gather = outcome.gather {
+            guard !gather.items.isEmpty else { return ["\(gather.name): nothing to gather this time."] }
+            return ["\(gather.name): \(gather.items.map(itemPhrase).joined(separator: ", "))."]
+        }
+        if outcome.alreadyClaimed == true { return [alreadyClaimed] }
+        return nil
+    }
+
+    static func itemPhrase(_ item: JourneyArrivalItemPayload) -> String {
+        let name = ItemCatalog.item(ItemID(rawValue: item.itemID))?.name
+            ?? item.itemID.replacingOccurrences(of: "_", with: " ").capitalized
+        return item.quantity == 1 ? name : "\(item.quantity) × \(name)"
+    }
+}

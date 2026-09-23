@@ -95,8 +95,12 @@ visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-sc
 **Server side, 2026-09-23 (`it-random-events-server`):** the Quarryman and the
 Ironbelly are drawn, judged and paid inside the Hevy score commit, with an
 arrival push (category `IRONROAD_VISITOR_ARRIVAL_V1`, migration v49), all behind
-`LIFTING_VISITORS_ENABLED`, which must stay off until `it-random-events-ui`
-lets the phone show them; see [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md).
+`LIFTING_VISITORS_ENABLED`; see [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md).
+Ollie decided on 2026-09-23: "keep random events off if it cant be shown". The
+flag stays off until `it-random-events-ui` ships and the phone can show lifting
+visitors; do not enable it before then. Since `it-random-events-guard` the
+visitor step runs in its own savepoint, so a visit the server cannot read is
+logged and skipped and the workout still scores.
 
 **TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
 adapter skipped every Hevy `duration` template before reading a set; that was
@@ -1123,9 +1127,24 @@ wrong ordinal, `400` on an unknown region). `JourneyConstants.movePointsPerLeg`
 (default 1) and `regionLegCounts` (one entry, `lowlands`) are both named,
 configurable fields, per the plan's constant rule.
 
-**Deliberately absent.** The phone: `SkillsAPIClient` is not wired to either
-route, and `IRONROAD_DEMO_LEG` remains the map's only position source until
-that Xcode-gated task. Cardio sessions contribute nothing until cardio XP
+**The phone (`wd-journey-phone`, 2026-09-23).** The map stands the avatar on
+the leg `GET /journey` reports, which now also carries `lastSpendOrdinal` and
+`movePointsPerLeg`. Tapping a revealed node ahead asks "Walk to …?" with the
+legs and Move Points; the spend goes out under one past the server's last
+ordinal, and an unanswered spend's ordinal is kept in `UserDefaults` and
+reused until a read shows it landed, so a lost answer can never pay twice.
+The avatar then steps through every node walked through, in leg order: a den
+or boss opens its encounter card (no seed until Fight), every other outcome
+shows a notice, and the walk carries on after each. Too few Move Points, or a
+negative balance, is a refusal with no walk. `IRONROAD_DEMO_LEG` is retired;
+UI tests without a journey server launch with
+`--ironroad-demo-journey-leg=<n>`, a DEBUG-only local journey that records
+nothing. The map itself is still reached only in a DEBUG
+`--ironroad-demo-world` launch. The decisions live in
+`Apps/Shared/Orchestration/JourneyWalk.swift` and are tested by
+`JourneyWalkTests`.
+
+**Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg
 gated behind a skill level) and wild encounters on the walk (`WildEncounter`
 already takes a spend ordinal; nothing yet calls it from a route) are both
