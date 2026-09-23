@@ -27,24 +27,22 @@ struct FightActionRow: View {
 
             Button(action: flee) {
                 HStack(spacing: 6) {
-                    if session.fleeLocked {
-                        Image(systemName: "lock.fill")
-                        Text("\(session.fleeLevel)")
-                    } else {
-                        Text("FLEE")
-                    }
+                    if let glyph = fleeCue.glyph { Image(systemName: glyph) }
+                    Text(fleeCue.text ?? "")
                 }
                 .font(IronroadStyle.gameFont(size: 15))
-                .foregroundStyle(session.fleeLocked ? IronroadStyle.subdued : IronroadStyle.cream)
+                .foregroundStyle(IronroadStyle.colour(for: fleeCue.tone))
                 .frame(width: 92, height: 44)
                 .contentShape(Rectangle())
                 .skillTileSurface(colour: IronroadStyle.frame, seed: 7_501, cornerCut: 7)
             }
             .buttonStyle(.plain)
             .disabled(session.fleeLocked)
-            .accessibilityLabel(session.fleeLocked ? "Flee, locked, needs escape \(session.fleeLevel)" : "Flee")
+            .accessibilityLabel(FightAccessibility.fleeLabel(locked: session.fleeLocked, level: session.fleeLevel))
             .accessibilityHint(session.fleeLocked ? "" : "Rolls to get away; a failed roll ends your turn")
             .accessibilityIdentifier("phone.fight.flee")
         }
     }
+
+    private var fleeCue: StateCue { FightAccessibility.flee(locked: session.fleeLocked, level: session.fleeLevel) }
 }

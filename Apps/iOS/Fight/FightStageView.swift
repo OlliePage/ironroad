@@ -7,7 +7,11 @@ import UIKit
 /// the hit splashes. Reduce Motion holds poses and drops the transitions.
 struct FightStageView: View {
     let session: FightSession
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.motion) private var motion
+
+    private enum Metrics {
+        static let resolveDuration = 0.25
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -27,12 +31,12 @@ struct FightStageView: View {
                     .position(x: size.width * 0.30, y: size.height * 0.60)
                 // Splashes are siblings positioned in stage coordinates, not
                 // overlays on the figures, so they sit above each head.
-                if let splash = enemySplash {
-                    FightSplash(text: splash.text, tint: splash.tint)
+                if let splash = FightAccessibility.enemySplash(session.latestEvents) {
+                    FightSplash(splash: splash)
                         .position(x: size.width * 0.66, y: size.height * 0.12)
                 }
-                if let splash = characterSplash {
-                    FightSplash(text: splash.text, tint: splash.tint)
+                if let splash = FightAccessibility.characterSplash(session.latestEvents) {
+                    FightSplash(splash: splash)
                         .position(x: size.width * 0.30, y: size.height * 0.32)
                 }
                 VStack {
@@ -46,7 +50,7 @@ struct FightStageView: View {
                 }
             }
             .id(session.state.events.count)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: session.state.events.count)
+            .animation(motion.animation(.easeOut(duration: Metrics.resolveDuration)), value: session.state.events.count)
         }
         .clipped()
         .accessibilityElement(children: .contain)
@@ -76,7 +80,7 @@ struct FightStageView: View {
         .scaleEffect(pose.scale, anchor: .bottom)
         .rotationEffect(.degrees(pose.leanDegrees), anchor: .bottom)
         .opacity(pose.opacity)
-        .accessibilityLabel(session.species.name + (session.state.enemyStaggered ? ", staggered" : ""))
+        .accessibilityLabel(FightAccessibility.enemyFigure(session))
     }
 
     private var characterFigure: some View {
@@ -86,57 +90,19 @@ struct FightStageView: View {
             .scaledToFit()
             .accessibilityLabel("You")
     }
-
-    private struct Splash: Equatable {
-        let text: String
-        let tint: Color
-    }
-
-    private var enemySplash: Splash? {
-        for event in session.latestEvents.reversed() {
-            if case .attacked(actor: .character, _, let hit, let damage, let critical, let effectiveness) = event {
-                guard hit else { return Splash(text: "MISS", tint: IronroadStyle.muted) }
-                var text = "\(damage)"
-                if critical { text += " CRIT" }
-                switch effectiveness {
-                case .superEffective?: text += "\nSUPER EFFECTIVE"
-                case .notVeryEffective?: text += "\nNOT VERY EFFECTIVE"
-                default: break
-                }
-                return Splash(text: text, tint: critical ? IronroadStyle.levelUp : IronroadStyle.decayText)
-            }
-        }
-        return nil
-    }
-
-    private var characterSplash: Splash? {
-        var absorbed: Int?
-        for event in session.latestEvents.reversed() {
-            if case .blocked(let points) = event { absorbed = points }
-            if case .attacked(actor: .enemy, _, let hit, let damage, _, _) = event {
-                guard hit else { return Splash(text: "MISS", tint: IronroadStyle.muted) }
-                if let absorbed {
-                    return Splash(text: "BLOCKED \(absorbed)" + (damage > 0 ? "\n\(damage)" : ""), tint: IronroadStyle.fightGuard)
-                }
-                return Splash(text: "\(damage)", tint: IronroadStyle.decayText)
-            }
-        }
-        return nil
-    }
 }
 
 /// A number or a word that lands on a figure.
 struct FightSplash: View {
-    let text: String
-    let tint: Color
+    let splash: FightAccessibility.Splash
 
     var body: some View {
-        Text(text)
+        Text(splash.text)
             .font(IronroadStyle.gameFont(size: 18))
             .multilineTextAlignment(.center)
-            .foregroundStyle(tint)
+            .foregroundStyle(IronroadStyle.colour(for: splash.tone))
             .shadow(color: .black.opacity(0.9), radius: 1, x: 1, y: 1)
-            .accessibilityLabel(text.replacingOccurrences(of: "\n", with: ", ").lowercased())
+            .accessibilityLabel(splash.spoken)
     }
 }
 

@@ -17,9 +17,7 @@ struct FightYourPlate: View {
             row(symbol: "wind", tint: IronroadStyle.fightStamina) {
                 HStack(spacing: 2) {
                     ForEach(0..<max(session.stamina.maximum, 1), id: \.self) { index in
-                        Circle()
-                            .fill(index < session.stamina.current ? IronroadStyle.fightStamina : IronroadStyle.subdued)
-                            .frame(width: 7, height: 7)
+                        StaminaPip(cue: FightAccessibility.staminaPip(isFull: index < session.stamina.current))
                     }
                 }
                 numbers(session.stamina)
@@ -68,15 +66,28 @@ struct FightYourPlate: View {
             .monospacedDigit()
     }
 
-    private var accessibilityLabel: String {
-        var parts = [
-            "You: \(session.hitPoints.current) of \(session.hitPoints.maximum) hit points",
-            "Stamina \(session.stamina.current) of \(session.stamina.maximum)",
-            "Chi \(session.chi.current) of \(session.chi.maximum)"
-        ]
-        if session.block > 0 { parts.append("Block \(session.block)") }
-        parts += session.conditions.map { $0.lowercased() }
-        return parts.joined(separator: ", ")
+    private var accessibilityLabel: String { FightAccessibility.yourPlate(session) }
+}
+
+/// A full pip is filled; a spent one is an outline, so the count reads
+/// without telling blue from grey.
+private struct StaminaPip: View {
+    let cue: StateCue
+
+    private enum Metrics {
+        static let diameter: CGFloat = 7
+        static let outlineWidth: CGFloat = 1.2
+    }
+
+    var body: some View {
+        Group {
+            if cue.pattern == .hollow {
+                Circle().strokeBorder(IronroadStyle.colour(for: cue.tone), lineWidth: Metrics.outlineWidth)
+            } else {
+                Circle().fill(IronroadStyle.colour(for: cue.tone))
+            }
+        }
+        .frame(width: Metrics.diameter, height: Metrics.diameter)
     }
 }
 

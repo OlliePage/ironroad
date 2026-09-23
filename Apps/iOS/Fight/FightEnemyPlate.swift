@@ -52,16 +52,7 @@ struct FightEnemyPlate: View {
         return "\(line.lean.uppercased()) • \(weak) • \(resists)"
     }
 
-    private var accessibilityLabel: String {
-        var parts = [
-            "\(session.species.name), tier \(session.species.tier)",
-            "\(session.enemyHitPoints.current) of \(session.enemyHitPoints.maximum) hit points",
-            session.traitLine.lean.lowercased()
-        ]
-        parts.append(session.traitLine.weakness.map { "weak to \($0.lowercased())" } ?? "weakness unknown")
-        parts += session.enemyConditions.map { $0.lowercased() }
-        return parts.joined(separator: ", ")
-    }
+    private var accessibilityLabel: String { FightAccessibility.enemyPlate(session) }
 }
 
 /// A thin bar in a dark trough, the same at both plates.

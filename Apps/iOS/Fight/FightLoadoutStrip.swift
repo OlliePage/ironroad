@@ -54,28 +54,31 @@ struct FightLoadoutStrip: View {
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 4, seed: seed)
     }
 
+    /// Lit seals have a solid ring, the rest a dashed one, as well as the glow.
     private func seal(for entry: FightSession.PrayerEntry) -> some View {
-        Button {
+        let cue = FightAccessibility.seal(entry)
+        return Button {
             setPrayer(entry.prayer.id, !entry.isLit)
         } label: {
             VStack(spacing: 2) {
                 ZStack {
                     Circle()
                         .fill(entry.isLit ? IronroadStyle.selectedTile : IronroadStyle.well)
-                        .overlay(Circle().stroke(entry.isLit ? IronroadStyle.fightChi : IronroadStyle.subdued, lineWidth: 1.5))
+                        .overlay(Circle().stroke(IronroadStyle.colour(for: cue.tone),
+                                                 style: IronroadStyle.outline(cue.pattern, lineWidth: Metrics.ringWidth)))
                         .shadow(color: entry.isLit ? IronroadStyle.fightChi.opacity(0.8) : .clear, radius: 6)
-                    if entry.isUnlocked {
+                    if cue.glyph == FightAccessibility.haloGlyph {
                         PixelIcon(rows: FightPixelArt.halo)
                             .frame(width: 18, height: 18)
                             .opacity(entry.isLit ? 1 : 0.55)
-                    } else {
-                        Image(systemName: "lock.fill")
+                    } else if let glyph = cue.glyph {
+                        Image(systemName: glyph)
                             .font(.system(size: 11))
                             .foregroundStyle(IronroadStyle.subdued)
                     }
                 }
                 .frame(width: 32, height: 32)
-                Text(entry.isUnlocked ? "\(entry.prayer.drain)" : "\(entry.prayer.unlockLevel)")
+                Text(cue.text ?? "")
                     .font(IronroadStyle.gameFont(size: 10))
                     .foregroundStyle(entry.isUnlocked ? IronroadStyle.cream : IronroadStyle.subdued)
             }
@@ -83,40 +86,37 @@ struct FightLoadoutStrip: View {
         }
         .buttonStyle(.plain)
         .disabled(!entry.isUnlocked || (!entry.isLit && !entry.canLight))
-        .accessibilityLabel(sealLabel(entry))
-        .accessibilityValue(entry.isLit ? "lit" : "")
+        .accessibilityLabel(FightAccessibility.sealLabel(entry))
+        .accessibilityValue(entry.isUnlocked ? FightAccessibility.sealValue(entry) : "")
         .accessibilityAddTraits(entry.isLit ? .isSelected : [])
         .accessibilityIdentifier(FightIdentifiers.prayer(entry.prayer.id))
     }
 
-    private func sealLabel(_ entry: FightSession.PrayerEntry) -> String {
-        guard entry.isUnlocked else { return "\(entry.prayer.name), locked, needs prayer \(entry.prayer.unlockLevel)" }
-        var label = "\(entry.prayer.name), drains \(entry.prayer.drain) Chi a turn"
-        if !entry.isLit && !entry.canLight { label += ", not enough Chi" }
-        return label
+    private enum Metrics {
+        static let ringWidth: CGFloat = 1.5
     }
 
     private var perkSeal: some View {
         let perk = session.protectItem
+        let cue = FightAccessibility.protectItem(perk)
+        let tint = IronroadStyle.colour(for: cue.tone)
         return VStack(spacing: 2) {
             ZStack {
                 Circle()
                     .fill(perk.isEarned ? IronroadStyle.selectedTile : IronroadStyle.well)
-                    .overlay(Circle().stroke(perk.isEarned ? IronroadStyle.fightChi : IronroadStyle.subdued, lineWidth: 1.5))
+                    .overlay(Circle().stroke(tint, lineWidth: Metrics.ringWidth))
                     .shadow(color: perk.isEarned ? IronroadStyle.fightChi.opacity(0.8) : .clear, radius: 6)
-                Image(systemName: perk.isEarned ? "lock.open.fill" : "lock.fill")
+                Image(systemName: cue.glyph ?? FightAccessibility.lockGlyph)
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(perk.isEarned ? IronroadStyle.fightChi : IronroadStyle.subdued)
+                    .foregroundStyle(tint)
             }
             .frame(width: 32, height: 32)
-            Text(perk.isEarned ? "KEPT" : "\(perk.level)")
+            Text(cue.text ?? "")
                 .font(IronroadStyle.gameFont(size: 10))
-                .foregroundStyle(perk.isEarned ? IronroadStyle.fightChi : IronroadStyle.subdued)
+                .foregroundStyle(tint)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(perk.isEarned
-            ? "Protect Item: a fourth item is kept on death"
-            : "Protect Item, locked, needs prayer \(perk.level)")
+        .accessibilityLabel(FightAccessibility.protectItemLabel(perk))
         .accessibilityIdentifier("phone.fight.protect-item")
     }
 }

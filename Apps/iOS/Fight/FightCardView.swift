@@ -51,20 +51,23 @@ struct FightCardView: View {
         }
         .buttonStyle(.plain)
         .disabled(!entry.isPlayable)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityValue(entry.isPlayable ? "" : (entry.isAffordable ? "unavailable this turn" : "unaffordable"))
+        .accessibilityLabel(FightAccessibility.card(entry))
+        .accessibilityValue(FightAccessibility.cardValue(entry))
         .accessibilityHint(card.id == .catchBreath ? "Ends your turn" : "Plays the card")
         .accessibilityIdentifier(FightIdentifiers.card(card.id))
     }
 
+    /// Red and struck through when Stamina cannot pay it.
     private var costBadge: some View {
-        HStack(spacing: 2) {
-            Image(systemName: "wind")
+        let cue = FightAccessibility.cost(entry)
+        return HStack(spacing: 2) {
+            Image(systemName: cue.glyph ?? FightAccessibility.staminaGlyph)
                 .font(.system(size: 9, weight: .bold))
-            Text("\(card.staminaCost)")
+            Text(cue.text ?? "")
                 .font(IronroadStyle.gameFont(size: 12))
+                .strikethrough(cue.pattern == .struckThrough)
         }
-        .foregroundStyle(entry.isAffordable ? IronroadStyle.fightStamina : IronroadStyle.decayText)
+        .foregroundStyle(IronroadStyle.colour(for: cue.tone))
     }
 
     private var tint: Color {
@@ -84,15 +87,6 @@ struct FightCardView: View {
         case .eat(let item): 7_410 + UInt64(item.rawValue.utf8.count)
         case .drink(let item): 7_430 + UInt64(item.rawValue.utf8.count)
         }
-    }
-
-    private var accessibilityLabel: String {
-        var parts = ["\(card.name), \(card.kind.displayName.lowercased())"]
-        if let type = card.damageType { parts.append(type.cardLabel.lowercased()) }
-        parts.append("costs \(card.staminaCost) Stamina")
-        parts.append(card.effect)
-        if let count = card.count { parts.append("\(count) left") }
-        return parts.joined(separator: ", ")
     }
 }
 

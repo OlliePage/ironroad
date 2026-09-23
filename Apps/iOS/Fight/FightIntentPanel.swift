@@ -7,6 +7,7 @@ struct FightIntentPanel: View {
 
     var body: some View {
         let text = FightCopy.intentText(for: panel)
+        let symbol = FightAccessibility.intentSymbol(panel)
         VStack(spacing: 4) {
             Text(text.header)
                 .font(IronroadStyle.gameFont(size: 11))
@@ -20,9 +21,9 @@ struct FightIntentPanel: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
             }
-            Image(systemName: text.symbol)
+            Image(systemName: symbol.glyph ?? text.symbol)
                 .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(panel == .staggered ? IronroadStyle.levelUp : IronroadStyle.decayText)
+                .foregroundStyle(IronroadStyle.colour(for: symbol.tone))
             if let kind = text.kind {
                 Text(kind.uppercased())
                     .font(IronroadStyle.gameFont(size: 11))
