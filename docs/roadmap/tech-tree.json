@@ -6774,6 +6774,21 @@
       "updated": "2026-09-23",
       "releaseExemption": "Inventory and proposed production sequence only; creation, integration, device qualification and approval remain separate deliverables.",
       "branch": "codex/asset-inventory-plan"
+    },
+    {
+      "id": "ch-asset-inspiration",
+      "area": "character",
+      "title": "Missing-asset inspiration renders",
+      "status": "active",
+      "size": "M",
+      "summary": "Proposed directions for missing rewards, Lowlands and Moor Bandit; concept evidence only, no runtime integration.",
+      "session": "codex/asset-inspiration — Generate three reference-led inspiration boards and preserve prompts for art-direction review",
+      "depends": [
+        "ch-asset-inventory-plan"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23",
+      "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance."
     }
   ],
   "branches": [
