@@ -338,6 +338,26 @@ struct ContentCheckerTests {
         #expect(ContentChecker.matchingTitles(of: Self.movement(), in: [template]) == ["Bench Press (Barbell)"])
     }
 
+    @Test("An accepted title whose tick summary fails the diaries wording tier is refused; a clean title is not")
+    func tickWording() {
+        // "press" bare is allowed English (`DisplayCopyPolicy`'s top-level
+        // doc comment); "session" is a schedule word banned even at the
+        // `diaries` record tier, so "Session Press" accepts on the same
+        // movement while its would-be tick summary fails the wording scan.
+        let doc = Self.document()
+        let clean = HevyLibraryTemplate(title: "Widget Press", type: "weight_reps",
+                                         primaryMuscleGroup: "shoulders", isCustom: false)
+        #expect(ContentChecker.libraryProblems(in: doc, library: [clean]).isEmpty)
+
+        let violating = HevyLibraryTemplate(title: "Session Press", type: "weight_reps",
+                                             primaryMuscleGroup: "shoulders", isCustom: false)
+        #expect(ContentChecker.libraryProblems(in: doc, library: [violating]) == [
+            ContentProblem(table: "movement", row: "press",
+                message: "accepts \"Session Press\", whose tick summary would use \"session\", "
+                    + "which the app's wording rules do not allow")
+        ])
+    }
+
     @Test("An icon outside the app's icon set only warns; warnings list the unknown icon and nothing else")
     func warning() {
         let doc = Self.document(diaries: [Self.diary(icon: "unknown-icon")])

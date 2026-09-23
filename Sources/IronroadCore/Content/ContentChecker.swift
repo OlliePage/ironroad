@@ -65,14 +65,24 @@ public enum ContentChecker {
     }
 
     /// Local-only: a movement that matches nothing in a captured Hevy
-    /// library. Separate from `problems(in:)` because the library is a QA
-    /// fixture, not part of the document itself.
+    /// library, or whose accepted title would tick with a summary the
+    /// `diaries` wording tier refuses. Separate from `problems(in:)`
+    /// because the library is a QA fixture, not part of the document
+    /// itself. The wording rule replaces `DiaryMovementsTests`'
+    /// `everyAcceptedTitlePassesRecordTier` (deleted in pl-content-pipeline
+    /// Task 4, fix round 1): which titles a movement accepts is now
+    /// Ollie's content decision, not a fixed Swift list, so the guarantee
+    /// that an accepted title's tick summary never leaves a banned word
+    /// baked into a permanently stored string has to run against whatever
+    /// the content file's own movements accept, every time it is checked.
     public static func libraryProblems(in document: ContentDocument, library: [HevyLibraryTemplate]) -> [ContentProblem] {
-        document.movements.compactMap { row in
+        var problems = document.movements.compactMap { row -> ContentProblem? in
             matchingTitles(of: row, in: library).isEmpty
                 ? problem("movement", row.id, "matches no Hevy exercise in the captured library")
                 : nil
         }
+        problems += document.movements.flatMap { tickWordingProblems(of: $0, in: library) }
+        return problems
     }
 
     public static func matchingTitles(of movement: MovementRow, in library: [HevyLibraryTemplate]) -> [String] {
@@ -80,6 +90,48 @@ public enum ContentChecker {
         return library
             .filter { matcher.matches(title: $0.title, type: $0.type, primaryMuscleGroup: $0.primaryMuscleGroup, isCustom: $0.isCustom) }
             .map(\.title)
+    }
+
+    /// One problem per accepted title whose representative tick summary
+    /// fails `DisplayCopyPolicy.violations(in:context: "diaries")` — the
+    /// same record tier a stored evidence summary is judged at
+    /// (`DiaryCopy`'s registration). A custom template can never match
+    /// (`DiaryLiftMatcher.matches` refuses `isCustom`), so nothing extra is
+    /// needed here to exclude one.
+    private static func tickWordingProblems(of movement: MovementRow, in library: [HevyLibraryTemplate]) -> [ContentProblem] {
+        let matcher = movement.matcher()
+        return library
+            .filter { matcher.matches(title: $0.title, type: $0.type, primaryMuscleGroup: $0.primaryMuscleGroup, isCustom: $0.isCustom) }
+            .compactMap { template -> ContentProblem? in
+                let summary = DiaryJudge.summary(of: representativeSet(template))
+                let violations = DisplayCopyPolicy.violations(in: summary, context: "diaries")
+                guard !violations.isEmpty else { return nil }
+                return problem("movement", movement.id,
+                    "accepts \"\(template.title)\", whose tick summary would use \"\(violations.joined(separator: ", "))\", "
+                        + "which the app's wording rules do not allow")
+            }
+    }
+
+    /// The evidence shape the deleted `DiaryMovementsTests` built by hand:
+    /// a template's own Hevy type decides which numbers the representative
+    /// set carries, since only that combination produces a summary in the
+    /// shape the judge would actually store (`DiaryJudge.summary(of:)`'s
+    /// own weight/reps/seconds precedence).
+    private static func representativeSet(_ template: HevyLibraryTemplate) -> DiarySetEvidence {
+        var kilograms: Double?
+        var repetitions: Double?
+        var seconds: Double?
+        switch template.type ?? "" {
+        case "duration": seconds = 30
+        case "reps_only", "bodyweight_reps": repetitions = 8
+        default: kilograms = 20; repetitions = 8
+        }
+        return DiarySetEvidence(
+            workoutID: "w", startedAt: nil, occurredAt: Date(timeIntervalSince1970: 0),
+            exerciseIndex: 0, setIndex: 0, templateID: nil, title: template.title,
+            templateType: template.type, primaryMuscleGroup: template.primaryMuscleGroup,
+            isCustom: false, setType: "normal", weightKilograms: kilograms, repetitions: repetitions,
+            durationSeconds: seconds, distanceMetres: nil)
     }
 
     // MARK: - Document

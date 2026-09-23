@@ -51,33 +51,12 @@ func summary(for document: ContentDocument, file: String) -> String {
         + "\(document.movements.count) movements, \(document.rewards.count) rewards."
 }
 
-/// "Since the last check", by task id: added (in the new document, not the
-/// old), removed (the reverse), changed (the same id, a different row) —
-/// ruling 3. A segment with nothing to report still names its zero count,
-/// but only a non-empty one lists ids; the whole line collapses to "No
-/// changes" when all three are empty.
-func changeSummary(old: ContentDocument, new: ContentDocument) -> String {
-    let oldByID = Dictionary(uniqueKeysWithValues: old.tasks.map { ($0.id, $0) })
-    let newByID = Dictionary(uniqueKeysWithValues: new.tasks.map { ($0.id, $0) })
-    let added = newByID.keys.filter { oldByID[$0] == nil }.sorted()
-    let removed = oldByID.keys.filter { newByID[$0] == nil }.sorted()
-    let changed = newByID.keys.filter { oldByID[$0] != nil && oldByID[$0] != newByID[$0] }.sorted()
-
-    guard !added.isEmpty || !changed.isEmpty || !removed.isEmpty else {
-        return "No changes since the last check."
-    }
-    func segment(_ count: Int, _ ids: [String], _ label: String) -> String {
-        count > 0 ? "\(count) \(label) (\(ids.joined(separator: ", ")))" : "\(count) \(label)"
-    }
-    return "Since the last check: \(segment(added.count, added, "tasks added")), "
-        + "\(segment(changed.count, changed, "changed")), \(segment(removed.count, removed, "removed"))."
-}
-
 /// The document the current, committed `BuiltInContent.swift` decodes to —
-/// the baseline `changeSummary` compares against, and what tells `check`
-/// whether that file needs rewriting at all. An unreadable or absent file
-/// (only possible before the very first run ever writes one) reads as the
-/// empty document, so every task in a first real run counts as added.
+/// the baseline `ContentChanges.report` compares against, and what tells
+/// `check` whether that file needs rewriting at all. An unreadable or
+/// absent file (only possible before the very first run ever writes one)
+/// reads as the empty document, so every task in a first real run counts
+/// as added.
 func previousBuiltInDocument() -> ContentDocument {
     let url = URL(fileURLWithPath: BuiltInContentExport.path)
     guard let source = try? String(contentsOf: url, encoding: .utf8),
@@ -106,15 +85,18 @@ func runCheck(_ arguments: [String]) {
         exit(CLIExitCode.problems)
     }
 
-    let previous = previousBuiltInDocument()
-    print(summary(for: result.document, file: file))
-    print(changeSummary(old: previous, new: result.document))
-    for warning in evaluation.warnings { print(warning.description) }
-
     // `evaluation.library` is already loaded above (and, since `problems`
     // is empty, definitely loaded successfully — a failed load always
     // contributes a problem, which would have exited already) — reused
-    // here rather than loading the fixture a second time.
+    // here, for the change report and again below for `--movements`,
+    // rather than loading the fixture a second or third time.
+    let previous = previousBuiltInDocument()
+    print(summary(for: result.document, file: file))
+    for line in ContentChanges.report(old: previous, new: result.document, library: evaluation.library) {
+        print(line)
+    }
+    for warning in evaluation.warnings { print(warning.description) }
+
     if showMovements {
         for movement in result.document.movements.sorted(by: { $0.id < $1.id }) {
             let titles = ContentChecker.matchingTitles(of: movement, in: evaluation.library)
