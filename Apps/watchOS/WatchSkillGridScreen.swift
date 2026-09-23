@@ -877,10 +877,13 @@ struct WatchWorkoutDetailScreen: View {
                     .buttonStyle(.plain)
                 }
             } else {
+                let copy = WatchWorkoutDetailCopy.emptyExercisePanel(
+                    workoutID: detail.id,
+                    detailMessage: detail.detailMessage
+                )
                 WatchLogMessagePanel(
-                    title: "SUMMARY SAVED",
-                    message: detail.detailMessage
-                        ?? "This workout predates detailed set history. Its awarded XP is still included.",
+                    title: copy.title,
+                    message: copy.message,
                     iconRows: WatchPixelArt.scroll,
                     seed: 1_902
                 )

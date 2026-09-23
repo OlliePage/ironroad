@@ -299,4 +299,22 @@ struct DerivedAwardsTests {
         let decoded = try APIJSONCoding.decode(DerivedAwardReceiptPayload.self, from: data)
         #expect(decoded == receipt)
     }
+
+    @Test("A Health award names the session its skills came from")
+    func healthAwardKindFollowsTheCreditedSkills() {
+        let id = "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: [.prayer]) == .mindfulSession)
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: [.flexibility]) == .mobilitySession)
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: [.endurance]) == .recordedWorkout)
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: [.conditioning]) == .recordedWorkout)
+        // A skill no Health source credits today, as a lifting skill will be
+        // once cardio attribution lands, is still a recorded workout.
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: [.quads]) == .recordedWorkout)
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: []) == .recordedWorkout)
+    }
+
+    @Test("A Hevy workout is not a Health award, whatever it credited")
+    func hevyWorkoutHasNoHealthAwardKind() {
+        #expect(DerivedAwards.healthAwardKind(awardID: "7f1c2e", skills: [.prayer]) == nil)
+    }
 }

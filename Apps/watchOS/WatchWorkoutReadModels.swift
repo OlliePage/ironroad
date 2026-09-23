@@ -157,6 +157,19 @@ final class WatchWorkoutDetailViewModel: ObservableObject {
     func configurationDidChange(version: Int? = nil) { read.configurationDidChange(version: version) }
 }
 
+/// A workout detail with no exercise list. A Health session never has one by
+/// design, so it must not read as old history.
+enum WatchWorkoutDetailCopy {
+    static func emptyExercisePanel(workoutID: String, detailMessage: String?) -> (title: String, message: String) {
+        if DerivedAwards.isDerivedAwardID(workoutID) {
+            return ("RECORDED IN APPLE HEALTH",
+                    detailMessage ?? "Recorded in Apple Health and scored on your iPhone. There is no set list for this session.")
+        }
+        return ("SUMMARY SAVED",
+                detailMessage ?? "This workout predates detailed set history. Its awarded XP is still included.")
+    }
+}
+
 enum WatchWorkoutReadValidation {
     static func detail(_ value: WorkoutDetailPayload) throws {
         let sets = value.exercises.flatMap(\.sets)
