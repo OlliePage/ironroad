@@ -3498,7 +3498,8 @@
         "sh-complication-art",
         "sh-watch-inventory-parity",
         "nt-source-neutral-outcomes",
-        "nt-quiet-hours"
+        "nt-quiet-hours",
+        "sh-watch-skill-grid-align"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6880,6 +6881,20 @@
       ],
       "evidence": [],
       "updated": "2026-09-22"
+    },
+    {
+      "id": "sh-watch-skill-grid-align",
+      "area": "shell",
+      "title": "Watch skill grid: aligned tiles, smooth scroll",
+      "status": "active",
+      "size": "S",
+      "summary": "Every skill tile on the Watch Skills grid is the same height regardless of name length, and scrolling with the crown is smooth with no edge shimmer.",
+      "session": "claude/watch-skill-grid-align — Fix Watch skill grid: tiles misaligned when a name wraps, borders shimmer while crown-scrolling",
+      "depends": [
+        "sh-watch"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
     }
   ],
   "branches": [
