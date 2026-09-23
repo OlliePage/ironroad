@@ -6282,15 +6282,17 @@
       "id": "wd-generator-linux-parity",
       "area": "world",
       "title": "Generator parity on Linux",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The Swift world generator's golden checks pass on the Linux server image as well as on Apple platforms, so a server and a phone generate the same world.",
-      "session": "claude/noise-golden-linux — prove the Swift generator matches its noise golden on Linux as well as macOS",
       "depends": [
         "wd-generator-swift"
       ],
-      "evidence": [],
-      "updated": "2026-09-23"
+      "evidence": [
+        "Tests/IronroadCoreTests/WorldGeneratorParityTests.swift"
+      ],
+      "updated": "2026-09-23",
+      "branch": "claude/noise-golden-linux"
     },
     {
       "id": "it-repeat-drops",
