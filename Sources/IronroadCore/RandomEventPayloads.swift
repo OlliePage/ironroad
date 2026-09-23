@@ -52,6 +52,22 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     }
 }
 
+/// The arrival notification: the visitor's name over its arrival line. A lock
+/// screen is an instruction-tier surface, so it carries only those two lines,
+/// which are already scanned at that tier; the challenge is quest-tier copy
+/// and waits on the board.
+public enum RandomEventArrivalContentV1 {
+    public static let actionTitle = "View visitor"
+
+    public static func make(visitorID: RandomEventVisitorID) throws -> WorkoutOutcomePresentationPayload {
+        let visitor = RandomEventVisitors.visitor(for: visitorID)
+        return try WorkoutOutcomePresentationPayload(contentVersion: 1, category: .visitorArrival,
+            categoryIdentifier: .visitorArrival, title: visitor.name, body: visitor.arrivalLine,
+            iconToken: .adventureLog, actionIdentifier: .viewVisitor, actionTitle: actionTitle,
+            route: .workoutOutcome).validated()
+    }
+}
+
 public struct RandomEventCapabilityRequest: Codable, Equatable, Sendable {
     public let roadwardenHealth: Bool
     public init(roadwardenHealth: Bool) { self.roadwardenHealth = roadwardenHealth }

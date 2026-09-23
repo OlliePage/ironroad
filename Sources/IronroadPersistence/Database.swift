@@ -1839,6 +1839,58 @@ public struct IronroadDatabase: Sendable {
                 WHERE equipped_at IS NOT NULL
                 """)
         }
+        // Decision 10: a fight is an encounter, open until a win, a death or
+        // a Flee, and only one at a time. Before this the phone opened a fight
+        // whenever a den's card appeared and left it open on Walk On, so the
+        // rows still open here were never committed attempts. They close as
+        // abandoned: no submission and no outcome, so never a death and never
+        // a compendium count. `abandoned_reason` has no CHECK because an
+        // added column cannot carry one portably (MigrationPortabilityTests);
+        // `FightAbandonment` in `SQLiteFightStore` is its vocabulary. v44 is
+        // reserved for the diaries branch.
+        migrator.registerMigration("v45-open-encounters") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN abandoned_at DOUBLE")
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN abandoned_reason TEXT")
+            try db.execute(sql: """
+                UPDATE fight SET abandoned_at = ?, abandoned_reason = 'pre_encounter_rule'
+                WHERE submitted_at IS NULL
+                """, arguments: [Date().timeIntervalSince1970])
+            // The database form of "one at a time".
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_fight_one_open_encounter
+                ON fight (user_id)
+                WHERE submitted_at IS NULL AND abandoned_at IS NULL
+                """)
+        }
+        // Rubbing lamps (`it-lamps`): an append-only audit of each spend,
+        // written in the same transaction as the `bag_item` debit and the
+        // granted `xp_award`/`xp_event` rows it pays (one award per lamp, its
+        // id built from this row's `id`, `LampSpend.awardID`). `UNIQUE
+        // (user_id, request_id)` is what makes a retried
+        // `POST /bag/lamps/spend` a replay rather than a second spend. The
+        // XP itself lives only in the ledger; `xp` here is for audit.
+        migrator.registerMigration("v48-lamp-spend") { db in
+            try db.execute(sql: """
+                CREATE TABLE lamp_spend (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    request_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    skill TEXT NOT NULL,
+                    quantity INTEGER NOT NULL CHECK (quantity > 0),
+                    xp INTEGER NOT NULL CHECK (xp >= 0),
+                    level_before INTEGER NOT NULL,
+                    level_after INTEGER NOT NULL CHECK (level_after >= level_before),
+                    occurred_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, request_id)
+                )
+                """)
+        }
+        // `it-random-events-server`: a lifting visitor's arrival push. Additive
+        // only; v49 as assigned (v44 is the diaries branch's).
+        migrator.registerMigration("v49-visitor-arrival-push") { db in
+            try migrateVisitorArrivalPush(in: db)
+        }
         return migrator
     }
 }

@@ -6,6 +6,8 @@ public enum WorkoutOutcomePresentationCategory: String, Codable, Sendable, Equat
     case rewardReady
     case decayWarning
     case correction
+    /// `it-random-events-server`: a lifting visitor has arrived.
+    case visitorArrival
 }
 
 public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatable {
@@ -14,6 +16,7 @@ public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatab
     case rewardReady = "IRONROAD_REWARD_READY_V1"
     case decayWarning = "IRONROAD_DECAY_WARNING_V1"
     case correction = "IRONROAD_CORRECTION_V1"
+    case visitorArrival = "IRONROAD_VISITOR_ARRIVAL_V1"
 }
 
 public enum WorkoutOutcomeActionIdentifier: String, Codable, Sendable, Equatable {
@@ -21,6 +24,7 @@ public enum WorkoutOutcomeActionIdentifier: String, Codable, Sendable, Equatable
     case viewLevels = "VIEW_LEVELS"
     case openLoot = "OPEN_LOOT"
     case viewSkill = "VIEW_SKILL"
+    case viewVisitor = "VIEW_VISITOR"
 }
 
 public enum WorkoutOutcomePresentationRouteToken: String, Codable, Sendable, Equatable {
@@ -137,6 +141,10 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
             }
         case .correction:
             guard categoryIdentifier == .correction, actionIdentifier == .viewLevels else {
+                throw WorkoutOutcomeContentError.inconsistentPresentation
+            }
+        case .visitorArrival:
+            guard categoryIdentifier == .visitorArrival, actionIdentifier == .viewVisitor else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         }

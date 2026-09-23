@@ -18,7 +18,9 @@ struct OutcomeSourceMigrationTests {
     func preservesEverything() throws {
         let queue = try v41Database()
         let before = try state(queue)
-        try IronroadDatabase.migrator.migrate(queue)
+        // Up to this migration only: a later one may add a table, which is
+        // not this migration's doing.
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v42-health-outcome-source")
         let after = try state(queue)
         #expect(after.rows == before.rows)
         #expect(after.schema == before.schema)
@@ -100,9 +102,10 @@ struct OutcomeSourceMigrationTests {
             // the `source_workout_id` column's old autoindex) independently
             // of this migration, so its schema legitimately changes across
             // the same "migrate to head" call this test drives.
+            // v45 adds two columns and an index to `fight`; only those are set aside.
             let schema = try SQLiteTestRowSnapshot.fetchAll(db, sql: """
-                SELECT type, name, tbl_name, sql FROM sqlite_master
-                WHERE name <> 'game_event' AND tbl_name <> 'equipment_drop'
+                SELECT type, name, tbl_name, REPLACE(sql, ', abandoned_at DOUBLE, abandoned_reason TEXT', '') AS sql FROM sqlite_master
+                WHERE name <> 'game_event' AND tbl_name <> 'equipment_drop' AND name <> 'idx_fight_one_open_encounter'
                 ORDER BY type, name
                 """)
             let table = try String.fetchOne(db, sql: "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'game_event'") ?? ""

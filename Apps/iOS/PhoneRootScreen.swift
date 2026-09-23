@@ -17,6 +17,7 @@ struct PhoneRootScreen: View {
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var clueScrolls: PhoneClueScrollStore
+    @StateObject private var lampSpends = PhoneLampSpendBook()
     @State private var presentsRandomEvent = false
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
@@ -604,6 +605,8 @@ struct PhoneRootScreen: View {
             destination = .skills
         case .openLoot:
             destination = .inventory
+        case .viewVisitor:
+            destination = .quests
         }
         // A stored destination action opens its panel; tab-button taps keep
         // their existing toggle behavior when that panel is already selected.
@@ -725,10 +728,14 @@ struct PhoneRootScreen: View {
             NavigationStack {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
                     clueScrolls: clueScrolls,
-                    isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                    lampSpends: lampSpends, isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
                     bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
-                    // Opening a clue casket credits the bag on the server.
-                    onBagChanged: { await bagStore.refresh() })
+                    // Opening a clue casket or rubbing lamps changes the bag on the server.
+                    onBagChanged: {
+                        async let bag: Void = bagStore.refresh()
+                        async let skills: Void = viewModel.refresh()
+                        _ = await (bag, skills)
+                    })
                     .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
@@ -752,9 +759,9 @@ struct PhoneRootScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.5))
                 .accessibilityLabel("Opening the fight")
-        case .encounter(let ticket, let reveal):
-            FightEncounterCard(ticket: ticket, revealState: reveal,
-                               fight: { fight.fight() }, walkOn: { fight.cancelEncounter() })
+        case .encounter(let encounter, let reveal):
+            FightEncounterCard(encounter: encounter, revealState: reveal,
+                               fight: { Task { await fight.fight() } }, walkOn: { fight.cancelEncounter() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .submitting(let session):

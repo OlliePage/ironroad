@@ -6,13 +6,16 @@ struct PhoneInventoryScreen: View {
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var clueScrolls: PhoneClueScrollStore
+    @ObservedObject var lampSpends: PhoneLampSpendBook
     var isActive = true
     var bagItems: [ItemStack] = []
     var bagReady = true
     var bagIsLoading = false
-    /// Re-reads the bag after something in it changed on the server.
+    /// Re-reads the bag and the skills after something in it changed on the
+    /// server: a clue casket opened or lamps rubbed.
     var onBagChanged: @MainActor () async -> Void = {}
     @State private var selectedBagItem: EventBagSelection?
+    @State private var rubbingLamp: EventBagSelection?
     @State private var showsOverflow = false
     @State private var arrangement = InventoryArrangement()
     @State private var arrangementScope: String?
@@ -37,6 +40,24 @@ struct PhoneInventoryScreen: View {
     private func equipmentItem(at index: Int) -> OwnedEquipmentItemPayload? {
         guard let id = arrangement.slots[index] else { return nil }
         return items.first { $0.id == id }
+    }
+
+    private func lampStack(at index: Int) -> ItemStack? {
+        guard let id = arrangement.slots[index] else { return nil }
+        return bagItems.first { "bag:\($0.itemID.rawValue)" == id && LampGrade(itemID: $0.itemID) != nil }
+    }
+
+    /// The menu a tapped slot opens: equipment gets Equip/Drop/Examine, a
+    /// lamp gets Rub/Examine. Other bag stacks open their detail directly.
+    private func menuContent(at index: Int) -> (title: String, rows: [PhoneBagItemMenu.Row])? {
+        if let item = equipmentItem(at: index) {
+            return (item.item.name, PhoneBagItemMenu.rows(itemName: item.item.name, isUpdating: viewModel.isUpdating))
+        }
+        if let stack = lampStack(at: index), let grade = LampGrade(itemID: stack.itemID) {
+            let name = LampSpendPresentation.lampName(grade)
+            return (name, PhoneBagItemMenu.lampRows(lampName: name))
+        }
+        return nil
     }
 
     var body: some View {
@@ -75,8 +96,8 @@ struct PhoneInventoryScreen: View {
                 }
             }
             .overlay(alignment: .topLeading) {
-                if let menuIndex, let menuItem = equipmentItem(at: menuIndex), let frame = slotFrames[menuIndex] {
-                    let placement = PhoneBagItemMenu.placement(for: frame, in: proxy.size)
+                if let menuIndex, let menu = menuContent(at: menuIndex), let frame = slotFrames[menuIndex] {
+                    let placement = PhoneBagItemMenu.placement(for: frame, in: proxy.size, rowCount: menu.rows.count)
                     ZStack(alignment: .topLeading) {
                         Color.black.opacity(0.001)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -84,12 +105,9 @@ struct PhoneInventoryScreen: View {
                             .onTapGesture { self.menuIndex = nil }
                             .accessibilityHidden(true)
                         BagItemContextMenuView(
-                            item: menuItem,
-                            isUpdating: viewModel.isUpdating,
-                            onEquip: { equipFromMenu(index: menuIndex) },
-                            onDrop: { dropFromMenu(index: menuIndex) },
-                            onExamine: { examineFromMenu(index: menuIndex) },
-                            onCancel: { self.menuIndex = nil }
+                            title: menu.title,
+                            rows: menu.rows,
+                            onAction: { perform($0, at: menuIndex) }
                         )
                         .frame(width: placement.frame.width, height: placement.frame.height)
                         .position(x: placement.frame.midX, y: placement.frame.midY)
@@ -106,7 +124,7 @@ struct PhoneInventoryScreen: View {
                     PhoneClueScrollParchment(scroll: entry.scroll) { self.readingClueID = nil }
                 }
             }
-            // Kept off the outer view, which already carries two sheets.
+            // Kept off the outer view, which already carries the bag's other sheets.
             .sheet(item: $clueScrolls.openedCasket) { opened in
                 PhoneWorkoutDropResultSheet(opened: opened, workoutTitle: "Clue scroll", eyebrow: "CLUE CASKET")
             }
@@ -124,6 +142,13 @@ struct PhoneInventoryScreen: View {
             }
         }
         .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack) }
+        .sheet(item: $rubbingLamp) { selection in
+            if let grade = LampGrade(itemID: selection.stack.itemID) {
+                PhoneLampSpendSheet(grade: grade,
+                                    held: bagItems.first { $0.itemID == grade.itemID }?.quantity ?? 0,
+                                    skills: skills, settings: settings, book: lampSpends, onSpent: onBagChanged)
+            }
+        }
         .sheet(isPresented: $showsOverflow) {
             NavigationStack {
                 List {
@@ -186,6 +211,7 @@ struct PhoneInventoryScreen: View {
             pendingDrop = nil
             selectedBagItem = nil
             readingClueID = nil
+            rubbingLamp = nil
             showsOverflow = false
             accessibleMoveID = nil
             menuIndex = nil
@@ -260,7 +286,10 @@ struct PhoneInventoryScreen: View {
         .onTapGesture {
             if let moving = accessibleMoveID { move(moving, to: index); accessibleMoveID = nil }
             else if let clue { use(clue) }
-            else if let bagItem { selectedBagItem = .init(stack: bagItem) }
+            else if let bagItem {
+                if LampGrade(itemID: bagItem.itemID) != nil { menuIndex = index }
+                else { selectedBagItem = .init(stack: bagItem) }
+            }
             else if item != nil { menuIndex = index }
         }
         .accessibilityElement(children: .ignore)
@@ -302,6 +331,10 @@ struct PhoneInventoryScreen: View {
             } else if let clue {
                 draggable
                     .accessibilityAction(named: clue.kind == .scroll ? "Read" : "Open") { use(clue) }
+            } else if bagItem.flatMap({ LampGrade(itemID: $0.itemID) }) != nil {
+                draggable
+                    .accessibilityAction(named: "Rub") { rubFromMenu(index: index) }
+                    .accessibilityAction(named: "Examine") { examineFromMenu(index: index) }
             } else {
                 draggable
             }
@@ -330,9 +363,25 @@ struct PhoneInventoryScreen: View {
     }
 
     private func examineFromMenu(index: Int) {
-        guard let item = equipmentItem(at: index) else { return }
         menuIndex = nil
-        examinedCopyID = item.id
+        if let item = equipmentItem(at: index) { examinedCopyID = item.id }
+        else if let stack = lampStack(at: index) { selectedBagItem = .init(stack: stack) }
+    }
+
+    private func rubFromMenu(index: Int) {
+        guard let stack = lampStack(at: index) else { return }
+        menuIndex = nil
+        rubbingLamp = .init(stack: stack)
+    }
+
+    private func perform(_ action: PhoneBagItemMenu.Action, at index: Int) {
+        switch action {
+        case .equip: equipFromMenu(index: index)
+        case .drop: dropFromMenu(index: index)
+        case .examine: examineFromMenu(index: index)
+        case .rub: rubFromMenu(index: index)
+        case .cancel: menuIndex = nil
+        }
     }
 
     private func slot(at point: CGPoint) -> Int? {
@@ -357,7 +406,7 @@ struct PhoneInventoryScreen: View {
             settings.saveInventoryArrangement(canonical)
         }
         arrangement = canonical
-        if let menuIndex, equipmentItem(at: menuIndex) == nil { self.menuIndex = nil }
+        if let menuIndex, menuContent(at: menuIndex) == nil { self.menuIndex = nil }
         arrangementScope = scope
         if let drag, !arrangement.slots.contains(drag.id) { cancelDrag() }
     }
@@ -407,6 +456,7 @@ enum PhoneBagItemMenu {
     enum Action: Hashable, CaseIterable {
         case equip
         case drop
+        case rub
         case examine
         case cancel
     }
@@ -424,17 +474,31 @@ enum PhoneBagItemMenu {
         ]
     }
 
+    /// A lamp's menu (`it-lamps`): Rub opens the skill picker, as RuneScape's
+    /// lamp does; Examine opens the stack's detail.
+    static func lampRows(lampName: String) -> [Row] {
+        [
+            Row(action: .rub, verb: LampSpendPresentation.menuVerb, itemName: lampName, isEnabled: true,
+                accessibilityIdentifier: "phone.inventory.menu.rub"),
+            Row(action: .examine, verb: "Examine", itemName: lampName, isEnabled: true,
+                accessibilityIdentifier: "phone.inventory.menu.examine"),
+            Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
+                accessibilityIdentifier: "phone.inventory.menu.cancel")
+        ]
+    }
+
     // `BagItemContextMenuView`'s layout: the heading, then a 1pt divider and a
     // 44pt button per row, inside 2pt of padding top and bottom. The height
-    // derives from `Action.allCases.count` so a future row moves the popup
-    // with it. Kept short enough that every slot on an iPhone 17 Pro bag has
-    // room for the menu above or below it.
+    // follows the rows actually shown, so the four-row equipment menu keeps
+    // its size and the three-row lamp menu is shorter. Kept short enough that
+    // every slot on an iPhone 17 Pro bag has room for the menu above or below.
     static let headingHeight: CGFloat = 30
     static let rowHeight: CGFloat = 44
     static let verticalPadding: CGFloat = 2
+    static let equipmentRowCount = 4
 
-    static var popupHeight: CGFloat {
-        verticalPadding * 2 + headingHeight + CGFloat(Action.allCases.count) * (1 + rowHeight)
+    static func popupHeight(rowCount: Int) -> CGFloat {
+        verticalPadding * 2 + headingHeight + CGFloat(rowCount) * (1 + rowHeight)
     }
 
     /// Where the menu opens for a tapped slot, in the bag's coordinates: full
@@ -460,8 +524,8 @@ enum PhoneBagItemMenu {
     /// Keeps the pointer clear of the menu's rounded corners.
     private static let pointerInset: CGFloat = 14
 
-    static func placement(for slot: CGRect, in container: CGSize) -> Placement {
-        let height = popupHeight
+    static func placement(for slot: CGRect, in container: CGSize, rowCount: Int = equipmentRowCount) -> Placement {
+        let height = popupHeight(rowCount: rowCount)
         let belowY = slot.maxY + gap
         let aboveY = slot.minY - gap - height
         let fitsBelow = belowY + height <= container.height
@@ -496,20 +560,13 @@ enum PhoneBagItemMenu {
 /// `PhoneBagItemMenu.placement` decides where it opens; tap-outside dismissal
 /// is the transparent catcher in `PhoneInventoryScreen`.
 private struct BagItemContextMenuView: View {
-    let item: OwnedEquipmentItemPayload
-    let isUpdating: Bool
-    let onEquip: () -> Void
-    let onDrop: () -> Void
-    let onExamine: () -> Void
-    let onCancel: () -> Void
-
-    private var rows: [PhoneBagItemMenu.Row] {
-        PhoneBagItemMenu.rows(itemName: item.item.name, isUpdating: isUpdating)
-    }
+    let title: String
+    let rows: [PhoneBagItemMenu.Row]
+    let onAction: (PhoneBagItemMenu.Action) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(item.item.name)
+            Text(title)
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
@@ -528,17 +585,8 @@ private struct BagItemContextMenuView: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func handler(for action: PhoneBagItemMenu.Action) -> () -> Void {
-        switch action {
-        case .equip: onEquip
-        case .drop: onDrop
-        case .examine: onExamine
-        case .cancel: onCancel
-        }
-    }
-
     private func menuRow(_ row: PhoneBagItemMenu.Row) -> some View {
-        Button(action: handler(for: row.action)) {
+        Button(action: { onAction(row.action) }) {
             Text(row.verb)
                 .font(IronroadStyle.gameFont(size: 19))
                 .foregroundStyle(IronroadStyle.cream)
