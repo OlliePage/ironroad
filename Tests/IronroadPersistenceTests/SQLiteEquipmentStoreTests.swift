@@ -26,8 +26,8 @@ struct SQLiteEquipmentStoreTests {
             itemID: .ironboundBarbell,
             slot: .weapon,
             baseWorkoutXP: 100,
-            roll: 0.01,
-            chance: 0.02,
+            roll: 0.0001,
+            chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 100),
             acquiredAt: Self.occurredAt
         )
 
@@ -186,8 +186,8 @@ struct SQLiteEquipmentStoreTests {
             itemID: .ironboundBarbell,
             slot: .weapon,
             baseWorkoutXP: 100,
-            roll: 0.01,
-            chance: 0.02,
+            roll: 0.0001,
+            chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 100),
             acquiredAt: dropAt
         )
         try await scoreStore.commit(
@@ -232,8 +232,8 @@ struct SQLiteEquipmentStoreTests {
             itemID: .ironboundBarbell,
             slot: .weapon,
             baseWorkoutXP: 100,
-            roll: 0.01,
-            chance: 0.02,
+            roll: 0.0001,
+            chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 100),
             acquiredAt: Self.occurredAt
         )
         try await scoreStore.commit(
@@ -294,7 +294,7 @@ struct SQLiteEquipmentStoreTests {
             slot: .weapon,
             baseWorkoutXP: 100,
             roll: 0,
-            chance: 0.02,
+            chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 100),
             acquiredAt: Self.occurredAt
         )
 

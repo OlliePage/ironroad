@@ -18,31 +18,50 @@ struct EquipmentTests {
         #expect(boost.multiplierDenominator == 100)
     }
 
-    @Test("The Barbell row keeps the released odds shape")
-    func barbellChance() {
+    @Test("The Barbell's chance follows Ollie's curve: 15% at 20k, 17.5% at 30k, 20% from 40k")
+    func barbellCurve() {
         let table = EquipmentDropTable.default
-        #expect(table.chance(for: .ironboundBarbell, baseWorkoutXP: 0) == 0)
-        #expect(table.chance(for: .ironboundBarbell, baseWorkoutXP: 500) == 0.1)
-        #expect(table.chance(for: .ironboundBarbell, baseWorkoutXP: 1_250) == 0.25)
-        #expect(table.chance(for: .ironboundBarbell, baseWorkoutXP: 20_000) == 0.25)
-        #expect(table.chance(for: .ironboundBarbell, baseWorkoutXP: .nan) == 0)
+        func chance(_ xp: Double) -> Double { table.chance(for: .ironboundBarbell, baseWorkoutXP: xp) }
+        #expect(chance(0) == 0)
+        #expect(chance(-5) == 0)
+        #expect(chance(.nan) == 0)
+        #expect(abs(chance(5_000) - 0.0375) < 1e-12)
+        #expect(abs(chance(20_000) - 0.15) < 1e-12)
+        #expect(abs(chance(26_032) - 0.16508) < 1e-12)
+        #expect(abs(chance(30_000) - 0.175) < 1e-12)
+        #expect(abs(chance(40_000) - 0.20) < 1e-12)
+        #expect(abs(chance(80_000) - 0.20) < 1e-12)
+    }
+
+    @Test("Every table curve rises through increasing XP to a chance at most 1")
+    func curvesAreWellFormed() {
+        for entry in EquipmentDropTable.default.entries {
+            let xs = entry.curve.map(\.baseWorkoutXP), ps = entry.curve.map(\.chance)
+            #expect(!entry.curve.isEmpty)
+            #expect(zip(xs, xs.dropFirst()).allSatisfy { $0 < $1 } && xs.first! > 0)
+            #expect(zip(ps, ps.dropFirst()).allSatisfy { $0 <= $1 } && ps.allSatisfy { $0 > 0 && $0 <= 1 })
+        }
     }
 
     @Test("Owning an item never stops it dropping again")
     func repeatsAllowed() {
         // The table has no notion of ownership at all: same inputs, same win.
+        // 20,000 base XP puts the Barbell's chance at 0.15, comfortably above the 0.01 roll.
         let at = Date(timeIntervalSince1970: 1_788_000_000)
-        let first = EquipmentDropTable.default.roll(baseWorkoutXP: 1_250, unitRolls: [0.01], acquiredAt: at)
-        let second = EquipmentDropTable.default.roll(baseWorkoutXP: 1_250, unitRolls: [0.01], acquiredAt: at)
+        let first = EquipmentDropTable.default.roll(baseWorkoutXP: 20_000, unitRolls: [0.01], acquiredAt: at)
+        let second = EquipmentDropTable.default.roll(baseWorkoutXP: 20_000, unitRolls: [0.01], acquiredAt: at)
         #expect(first.map(\.itemID) == [.ironboundBarbell])
         #expect(second == first)
     }
 
     @Test("Every row rolls independently and several can win on one workout")
     func independentRows() {
+        // A single curve point at (1_000, 0.5) reproduces the old
+        // `min(maximumChance, xp / baseXPPerUnitChance)` shape exactly:
+        // linear from (0, 0) to (1_000, 0.5), flat beyond it.
         let table = EquipmentDropTable(entries: [
-            EquipmentDropEntry(itemID: .ironboundBarbell, maximumChance: 0.5, baseXPPerUnitChance: 1_000),
-            EquipmentDropEntry(itemID: .ironboundBarbell, maximumChance: 0.5, baseXPPerUnitChance: 1_000)
+            EquipmentDropEntry(itemID: .ironboundBarbell, curve: [.init(baseWorkoutXP: 1_000, chance: 0.5)]),
+            EquipmentDropEntry(itemID: .ironboundBarbell, curve: [.init(baseWorkoutXP: 1_000, chance: 0.5)])
         ])
         let at = Date(timeIntervalSince1970: 1_788_000_000)
         #expect(table.roll(baseWorkoutXP: 1_000, unitRolls: [0.1, 0.2], acquiredAt: at).count == 2)

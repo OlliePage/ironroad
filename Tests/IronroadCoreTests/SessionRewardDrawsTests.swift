@@ -34,13 +34,14 @@ struct SessionRewardDrawsTests {
         // Previously this scenario passed ownedItemIDs: [.ironboundBarbell] to prove an
         // owned item never drops again. That notion is gone: the table has no ownership
         // concept, so the same winning roll wins here exactly as it would for a first-timer.
+        // 20,000 base XP puts the Barbell's chance at 0.15, comfortably above the 0.01 roll.
         let script: [Double] = [0.01, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0.001]
         let rolls = ScriptedRolls(script)
-        let draws = SessionRewardDraws.draw(baseXPBySkill: [.prayer: 0, .chest: 1_250],
+        let draws = SessionRewardDraws.draw(baseXPBySkill: [.prayer: 0, .chest: 20_000],
             occurredAt: at, clueScrollRules: .default, dropRoll: rolls.next)
         #expect(rolls.drawn == 11)
-        #expect(draws.baseWorkoutXP == 1_250)
-        #expect(draws.equipmentDrops == EquipmentDropTable.default.roll(baseWorkoutXP: 1_250, unitRolls: [0.01], acquiredAt: at))
+        #expect(draws.baseWorkoutXP == 20_000)
+        #expect(draws.equipmentDrops == EquipmentDropTable.default.roll(baseWorkoutXP: 20_000, unitRolls: [0.01], acquiredAt: at))
         #expect(draws.equipmentDrops.map(\.itemID) == [.ironboundBarbell])
         #expect(draws.petRolls == [.chest: 0.5])
     }

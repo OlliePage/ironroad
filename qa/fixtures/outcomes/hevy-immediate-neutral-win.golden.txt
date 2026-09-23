@@ -46,7 +46,7 @@ session_drop #7
   id=6 | user_id="owner" | workout_id="golden-bench" | item_id="lamp_standard" | quantity=1 | roll=0.0 | chance=0.08 | occurred_at=1788259500.0 | opened_at=NULL
   id=7 | user_id="owner" | workout_id="golden-bench" | item_id="preservation_potion" | quantity=1 | roll=0.0 | chance=0.1 | occurred_at=1788259500.0 | opened_at=NULL
 equipment_drop #1
-  user_id="owner" | item_id="ironbound_barbell" | slot="weapon" | source_workout_id="golden-bench" | base_workout_xp=2731.197315374743 | roll=0.0 | chance=0.25 | acquired_at=1788259500.0 | equipped_at=NULL | discarded_at=NULL
+  user_id="owner" | item_id="ironbound_barbell" | slot="weapon" | source_workout_id="golden-bench" | base_workout_xp=2731.197315374743 | roll=0.0 | chance=0.020483979865310573 | acquired_at=1788259500.0 | equipped_at=NULL | discarded_at=NULL
 skill_pet #2
   id=1 | user_id="owner" | skill="chest" | source_workout_id="golden-bench" | peak_earned_xp_before=0.0 | peak_earned_xp_after=2055.4175202182246 | roll=0.0 | chance=0.00015769138830979462 | acquired_at=1788259500.0
   id=2 | user_id="owner" | skill="triceps" | source_workout_id="golden-bench" | peak_earned_xp_before=0.0 | peak_earned_xp_after=678.2877816720141 | roll=0.0 | chance=5.2038158142232225e-05 | acquired_at=1788259500.0

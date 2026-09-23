@@ -232,14 +232,22 @@ public enum EquipmentCatalog {
     }
 }
 
+/// One point `(baseWorkoutXP, chance)` on an `EquipmentDropEntry`'s curve.
+public struct EquipmentDropPoint: Sendable, Equatable {
+    public let baseWorkoutXP: Double
+    public let chance: Double
+    public init(baseWorkoutXP: Double, chance: Double) {
+        self.baseWorkoutXP = baseWorkoutXP
+        self.chance = chance
+    }
+}
+
 public struct EquipmentDropEntry: Sendable, Equatable {
     public let itemID: EquipmentItemID
-    public let maximumChance: Double
-    public let baseXPPerUnitChance: Double
-    public init(itemID: EquipmentItemID, maximumChance: Double, baseXPPerUnitChance: Double) {
+    public let curve: [EquipmentDropPoint]
+    public init(itemID: EquipmentItemID, curve: [EquipmentDropPoint]) {
         self.itemID = itemID
-        self.maximumChance = maximumChance
-        self.baseXPPerUnitChance = baseXPPerUnitChance
+        self.curve = curve
     }
 }
 
@@ -252,12 +260,15 @@ public struct EquipmentDropTable: Sendable, Equatable {
     public let entries: [EquipmentDropEntry]
     public init(entries: [EquipmentDropEntry]) { self.entries = entries }
 
-    /// [ASSUMPTION] The released Barbell odds (cap 25 %, reached at 1,250
-    /// base XP). Retuned toward Ollie's pacing aim, about one equipment
-    /// drop per fortnight of training, only after he approves the
-    /// simulation in the plan's Task 7.
+    /// Ollie, 2026-09-23: a normal session (about 20,000 base XP) earns
+    /// 15 %, bigger sessions a little more, capped at 20 % from 40,000;
+    /// about one drop a fortnight at four sessions a week.
     public static let `default` = EquipmentDropTable(entries: [
-        EquipmentDropEntry(itemID: .ironboundBarbell, maximumChance: 0.25, baseXPPerUnitChance: 5_000)
+        EquipmentDropEntry(itemID: .ironboundBarbell, curve: [
+            .init(baseWorkoutXP: 20_000, chance: 0.15),
+            .init(baseWorkoutXP: 30_000, chance: 0.175),
+            .init(baseWorkoutXP: 40_000, chance: 0.20)
+        ])
     ])
 
     public func chance(for itemID: EquipmentItemID, baseWorkoutXP: Double) -> Double {
@@ -265,9 +276,22 @@ public struct EquipmentDropTable: Sendable, Equatable {
         return Self.chance(entry: entry, baseWorkoutXP: baseWorkoutXP)
     }
 
+    /// Linear interpolation from `(0, 0)` through each curve point in
+    /// order, flat at the last point's chance beyond it.
     static func chance(entry: EquipmentDropEntry, baseWorkoutXP: Double) -> Double {
         guard baseWorkoutXP.isFinite, baseWorkoutXP > 0 else { return 0 }
-        return min(entry.maximumChance, baseWorkoutXP / entry.baseXPPerUnitChance)
+        var lowerXP = 0.0
+        var lowerChance = 0.0
+        for point in entry.curve {
+            if baseWorkoutXP <= point.baseWorkoutXP {
+                guard point.baseWorkoutXP > lowerXP else { return point.chance }
+                let fraction = (baseWorkoutXP - lowerXP) / (point.baseWorkoutXP - lowerXP)
+                return lowerChance + fraction * (point.chance - lowerChance)
+            }
+            lowerXP = point.baseWorkoutXP
+            lowerChance = point.chance
+        }
+        return lowerChance
     }
 
     public func roll(baseWorkoutXP: Double, unitRolls: [Double], acquiredAt: Date) -> [WorkoutEquipmentDrop] {
