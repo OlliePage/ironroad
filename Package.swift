@@ -22,6 +22,13 @@ let package = Package(
         // is the maths that must never diverge between the two.
         .target(name: "IronroadCore"),
 
+        // The content pipeline: reads and writes the DataGrip-edited SQLite
+        // file and generates the server/app's compiled built-in copy. Never
+        // a dependency of ironroad-server (the server image ships only that
+        // one binary) — only the offline tool below links it.
+        .target(name: "IronroadContent", dependencies: ["IronroadCore", .product(name: "GRDB", package: "GRDB.swift")]),
+        .executableTarget(name: "ironroad-content", dependencies: ["IronroadContent"]),
+
         // Offline experiments only. No production target depends on calibration.
         .target(name: "IronroadCalibration", dependencies: ["IronroadCore", "HevyKit"],
                 resources: [.copy("Resources/calibration-report.html")]),
@@ -173,6 +180,7 @@ let package = Package(
             name: "IronroadAppOrchestrationTests",
             dependencies: ["IronroadAppOrchestration", "IronroadCore"]
         ),
+        .testTarget(name: "IronroadContentTests", dependencies: ["IronroadContent", "IronroadCore"]),
         .testTarget(name: "HevyKitTests", dependencies: ["HevyKit"]),
         .testTarget(
             name: "IronroadPersistenceTests",
