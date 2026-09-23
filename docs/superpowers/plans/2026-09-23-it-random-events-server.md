@@ -132,15 +132,25 @@ Roadwarden. The flag stays off until `it-random-events-ui` ships.
 
 ## Steps
 
-- [ ] Claim the node (done) and open the draft PR with this plan.
-- [ ] Configuration flag and its tests.
-- [ ] Core category, action and arrival copy, with tests; the three app switches.
-- [ ] v49 migration and ledger test.
-- [ ] Flag-off identity test, then store/score-store wiring.
-- [ ] Arrival draw with tests.
-- [ ] Lifting judge and grant with tests.
-- [ ] `GET /events` visibility and cosmetic ownership with tests.
-- [ ] Arrival notice, deliveries and outbox kind with tests.
-- [ ] Replay test on the production path.
-- [ ] README row; targeted suites; full Swift suite; iOS and Watch builds.
-- [ ] Mark the PR ready; claim stays active for review.
+- [x] Claim the node and open the draft PR with this plan (#148).
+- [x] Configuration flag and its tests.
+- [x] Core category, action and arrival copy, with tests; the three app switches.
+- [x] v49 migration and ledger test.
+- [x] Flag-off identity test, then store/score-store wiring.
+- [x] Arrival draw with tests.
+- [x] Lifting judge and grant with tests.
+- [x] `GET /events` visibility and cosmetic ownership with tests.
+- [x] Arrival notice, deliveries and outbox kind with tests.
+- [x] Replay test on the production path.
+- [x] README row; targeted suites; full Swift suite; iOS and Watch builds.
+- [x] Mark the PR ready; claim stays active for review.
+
+## Outcome (2026-09-23)
+
+Built as planned. One extra change: `OutcomeSourceMigrationTests` migrated to
+head and compared every table, so any later additive migration broke it; it is
+now pinned to its own migration, v42, as the decay digest test pins to v41.
+The flag-off identity tests normalise three things that differ between two
+identical runs of master itself: `kinetics_policy.enabled_at` (the migration's
+wall clock), `recovery_energy_xp_outcome.challenge` (a random identifier) and
+the key order of `projection_run.levels_changed_json`.
