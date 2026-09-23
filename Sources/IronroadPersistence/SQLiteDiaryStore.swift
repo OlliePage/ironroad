@@ -135,6 +135,16 @@ public struct SQLiteDiaryStore: DiaryStore {
                 return DiaryRewardClaimReceipt(diary: diary, tier: tier, items: items,
                     claimedAt: Date(timeIntervalSince1970: claimedAt), duplicate: true)
             }
+            // Ids are now validated by shape, not by case membership, so a
+            // well-formed but unknown diary (or a tier the catalogue has no
+            // tasks for) reaches here rather than being refused at the
+            // route. Left unchecked it would fall into `tierIsComplete`
+            // below, which answers false — never true — for an empty task
+            // list, so the caller would see `diary_tier_incomplete` for a
+            // diary that does not exist rather than `diary_not_found`.
+            guard !DiaryCatalogue.tasks(in: diary, tier: tier).isEmpty else {
+                throw DiaryStoreError.notFound
+            }
             guard DiaryBook.tierIsComplete(diary, tier, completions: materialised.completedTaskIDs) else {
                 throw DiaryStoreError.tierIncomplete
             }

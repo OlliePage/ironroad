@@ -141,7 +141,7 @@ struct DiaryBookTests {
     @Test("The review book is judged by the real rules and shows every state a screen needs")
     func reviewSample() {
         let payload = DiarySamples.review(now: Self.now)
-        #expect(payload.diaries.map(\.id) == DiaryID.allCases)
+        #expect(payload.diaries.map(\.id) == DiaryID.legacyAll)
         let tiers = payload.diaries.flatMap(\.tiers)
         #expect(tiers.contains { $0.reward.claimable })
         #expect(tiers.contains { $0.reward.claimedAt != nil })

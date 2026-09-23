@@ -43,7 +43,7 @@ public enum DiaryBook {
         let standing = Dictionary(standings.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
         let claimed = Dictionary(claims.map { (key($0.diary, $0.tier), $0) }, uniquingKeysWith: { first, _ in first })
 
-        let diaries = DiaryID.allCases.map { diary -> DiaryPayload in
+        let diaries = DiaryID.legacyAll.map { diary -> DiaryPayload in
             let tiers = DiaryTier.allCases.compactMap { tier -> DiaryTierPayload? in
                 let tierTasks = tasks.filter { $0.diary == diary && $0.tier == tier }
                 guard !tierTasks.isEmpty else { return nil }
@@ -94,7 +94,7 @@ public enum DiaryBook {
         }
 
         var finishers = Set<String>()
-        for diary in DiaryID.allCases {
+        for diary in DiaryID.legacyAll {
             for tier in DiaryTier.allCases where tierIsComplete(diary, tier, completions: done, tasks: tasks) {
                 let tierCompletions = known.filter { byTask[$0.taskID]?.diary == diary && byTask[$0.taskID]?.tier == tier }
                 if let last = tierCompletions.max(by: precedes) { finishers.insert(last.taskID) }

@@ -42,7 +42,7 @@ struct DiaryCatalogueTests {
             .barbell: [5, 5, 6, 5], .dumbbell: [5, 5, 5, 5], .calisthenics: [5, 6, 6, 5],
             .road: [4, 4, 4, 5], .hills: [3, 3, 3, 3], .water: [4, 5, 5, 5], .mobility: [4, 4, 3, 3]
         ]
-        for diary in DiaryID.allCases {
+        for diary in DiaryID.legacyAll {
             let counts = DiaryTier.allCases.map { DiaryCatalogue.tasks(in: diary, tier: $0).count }
             #expect(counts == expected[diary], "\(diary.rawValue)")
         }
@@ -51,7 +51,7 @@ struct DiaryCatalogueTests {
     @Test("Every task says, word for word and in order, what the product record says")
     func textMatchesTheRecord() throws {
         let tables = try recordTables()
-        for diary in DiaryID.allCases {
+        for diary in DiaryID.legacyAll {
             let record = tables[diary] ?? []
             let catalogue = DiaryCatalogue.tasks.filter { $0.diary == diary }
             #expect(record.count == catalogue.count, "\(diary.rawValue): record \(record.count), catalogue \(catalogue.count)")
@@ -82,7 +82,7 @@ struct DiaryCatalogueTests {
         for task in DiaryCatalogue.tasks where seen.last.map({ $0 != (task.diary, task.tier) }) ?? true {
             seen.append((task.diary, task.tier))
         }
-        let expected = DiaryID.allCases.flatMap { diary in DiaryTier.allCases.map { (diary, $0) } }
+        let expected = DiaryID.legacyAll.flatMap { diary in DiaryTier.allCases.map { (diary, $0) } }
         #expect(seen.map(\.0) == expected.map(\.0))
         #expect(seen.map(\.1) == expected.map(\.1))
     }
@@ -109,8 +109,10 @@ struct DiaryCatalogueTests {
             .barbell: .body, .dumbbell: .hands, .calisthenics: .cape, .road: .legs,
             .hills: .head, .water: .neck, .mobility: .ring
         ]
-        for diary in DiaryID.allCases {
-            let item = ItemCatalog.item(DiaryRewards.cosmetic(for: diary))
+        for diary in DiaryID.legacyAll {
+            let cosmetic = DiaryRewards.cosmetic(for: diary)
+            #expect(cosmetic != nil, "\(diary.rawValue)")
+            let item = cosmetic.flatMap(ItemCatalog.item)
             #expect(item?.kind == .cosmetic, "\(diary.rawValue)")
             #expect(item?.slot == slots[diary], "\(diary.rawValue)")
         }

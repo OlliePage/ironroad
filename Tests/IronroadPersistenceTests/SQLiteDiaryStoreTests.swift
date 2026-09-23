@@ -152,6 +152,13 @@ private func bagQuantity(_ database: IronroadDatabase, item: String, for user: U
     }
 }
 
+private func claimRowCount(_ database: IronroadDatabase, for user: UserID = .owner) async throws -> Int {
+    try await database.writer.read { db in
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM diary_reward_claim WHERE user_id = ?",
+                         arguments: [user.rawValue]) ?? 0
+    }
+}
+
 private func outing(
     id: String, kind: DiaryOutingKind, endedAt: Date, durationSeconds: Double = 1_800,
     distanceMetres: Double? = nil, ascentMetres: Double? = nil
@@ -561,6 +568,20 @@ struct SQLiteDiaryStoreTests {
         }
     }
 
+    @Test("Claiming a well-shaped but unknown diary throws notFound and writes no claim row")
+    func claimUnknownDiaryThrowsNotFound() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = makeStore(database)
+
+        // "strongman" parses as a valid `DiaryID` (it is shaped like one)
+        // but names no diary the catalogue knows, unlike `.barbell` above,
+        // which is shaped the same way but has zero completed tasks.
+        await #expect(throws: DiaryStoreError.notFound) {
+            _ = try await store.claimReward(diary: "strongman", tier: .easy, at: now, for: .owner)
+        }
+        #expect(try await claimRowCount(database) == 0)
+    }
+
     @Test("Completing every Easy Barbell task and claiming credits one lamp_lesser to the bag and records the claim")
     func claimCompleteTierCreditsLamp() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -597,10 +618,15 @@ struct SQLiteDiaryStoreTests {
     func corruptClaimRowThrows() async throws {
         let database = try IronroadDatabase.inMemory()
         try await database.writer.write { db in
+            // A space makes this shape-invalid under `DiaryID`'s validation,
+            // unlike a hyphenated string such as "not-a-diary", which is a
+            // well-shaped (if unknown) id now that ids are free text rather
+            // than a closed case list — that scenario is `claimReward`'s
+            // `notFound`, not a corrupt row, and is covered separately.
             try db.execute(sql: """
                 INSERT INTO diary_reward_claim (user_id, diary_id, tier, claimed_at, items_json)
                 VALUES (?, ?, ?, ?, ?)
-                """, arguments: [UserID.owner.rawValue, "not-a-diary", "easy", now.timeIntervalSince1970, "[]"])
+                """, arguments: [UserID.owner.rawValue, "not a diary", "easy", now.timeIntervalSince1970, "[]"])
         }
         let store = makeStore(database)
 

@@ -1,17 +1,70 @@
 import Foundation
 
-/// The seven achievement diaries, in display order.
+/// A diary's id and its name at once: a short slug that is also its
+/// identity, validated by shape rather than closed to a fixed case list, so
+/// `pl-content-pipeline` can later add diaries from a content file Ollie
+/// edits without a code change. The wire shape never changes: an id still
+/// travels as the same bare JSON string it always has.
 ///
-/// `docs/product/2026-09-22-diaries.md`: grouped by kind of training rather
-/// than by region, as `ironroad-app-spec.md`, *Diaries*, asked.
-public enum DiaryID: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
-    case barbell
-    case dumbbell
-    case calisthenics
-    case road
-    case hills
-    case water
-    case mobility
+/// `docs/product/2026-09-22-diaries.md`: the seven diaries below are
+/// grouped by kind of training rather than by region, as
+/// `ironroad-app-spec.md`, *Diaries*, asked.
+public struct DiaryID: RawRepresentable, Codable, Hashable, Sendable, Comparable, ExpressibleByStringLiteral,
+    CustomStringConvertible {
+    public let rawValue: String
+
+    /// Valid when it could be typed into a URL path segment or a file name
+    /// with no escaping: 1-40 characters of `a-z`, `0-9` and `-`, starting
+    /// with a letter.
+    public init?(rawValue: String) {
+        guard DiaryID.isValidShape(rawValue) else { return nil }
+        self.rawValue = rawValue
+    }
+
+    /// A literal written into source is trusted at compile time: an invalid
+    /// one is a programmer error caught by the precondition, not an
+    /// optional every call site has to unwrap.
+    public init(stringLiteral value: String) {
+        precondition(DiaryID.isValidShape(value), "Invalid diary id: \(value)")
+        self.rawValue = value
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let value = try container.decode(String.self)
+        guard DiaryID.isValidShape(value) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid diary id: \(value)")
+        }
+        self.rawValue = value
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
+    public var description: String { rawValue }
+
+    public static func < (lhs: DiaryID, rhs: DiaryID) -> Bool { lhs.rawValue < rhs.rawValue }
+
+    private static func isValidShape(_ value: String) -> Bool {
+        value.range(of: #"^[a-z][a-z0-9-]{0,39}$"#, options: .regularExpression) != nil
+    }
+
+    // Temporary: the seven diaries exactly as the closed enum listed them,
+    // hard-coded until the content file (Task 4) replaces this list with
+    // data Ollie edits. Every existing call site spells these the same way
+    // it always has (`.barbell`, `DiaryID.allCases` → `.legacyAll`), because
+    // leading-dot member lookup resolves a static `let` the same way it
+    // resolves an enum case.
+    public static let barbell: DiaryID = "barbell"
+    public static let dumbbell: DiaryID = "dumbbell"
+    public static let calisthenics: DiaryID = "calisthenics"
+    public static let road: DiaryID = "road"
+    public static let hills: DiaryID = "hills"
+    public static let water: DiaryID = "water"
+    public static let mobility: DiaryID = "mobility"
+    public static let legacyAll: [DiaryID] = [barbell, dumbbell, calisthenics, road, hills, water, mobility]
 }
 
 /// Easy is a first step, Medium a keen amateur after months, Hard years of

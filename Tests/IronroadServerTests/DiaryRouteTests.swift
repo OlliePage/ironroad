@@ -328,10 +328,32 @@ struct DiaryRouteTests {
         #expect(await store.acknowledgements.isEmpty)
     }
 
-    @Test("An unknown diary or tier answers 404")
-    func unknownDiaryOrTier() async throws {
+    @Test("A malformed diary id is refused by the route and never reaches the store")
+    func malformedDiaryIDAnswers404BeforeStore() async throws {
+        // "Nope" fails DiaryID's shape validation (capital letter), unlike
+        // "nope", which now parses as a well-shaped-but-unknown id and must
+        // reach the store instead — see `unknownDiaryOrTier` below.
         let store = DiaryStub()
         try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/Nope/easy/claim", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .notFound)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diary_not_found")
+            }
+        }
+        #expect(await store.claims.isEmpty)
+    }
+
+    @Test("A well-shaped unknown diary, or an unknown tier, answers 404 from the store")
+    func unknownDiaryOrTier() async throws {
+        let store = DiaryStub()
+        await store.setError(.notFound)
+        try await application(store: store).test(.router) { client in
+            // "nope" is a valid-shaped id, so the route hands it to the
+            // store, which is the one that knows no such diary exists.
             try await client.execute(
                 uri: "/diaries/nope/easy/claim", method: .post,
                 headers: [.authorization: Self.writeKey, .contentType: "application/json"]
@@ -340,6 +362,8 @@ struct DiaryRouteTests {
                 let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
                 #expect(envelope.error.code == "diary_not_found")
             }
+            // A tier is still a closed enum, so an unknown one is refused at
+            // the route itself, before the store's stubbed error applies.
             try await client.execute(
                 uri: "/diaries/barbell/nope/claim", method: .post,
                 headers: [.authorization: Self.writeKey, .contentType: "application/json"]

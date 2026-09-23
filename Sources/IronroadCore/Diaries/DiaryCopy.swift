@@ -6,6 +6,8 @@ import Foundation
 /// because a notice may later travel as a push (`nt-diary-notices`).
 public enum DiaryCopy {
 
+    /// A diary the content file adds later has no hand-written copy yet, so
+    /// its raw id stands in until `pl-content-pipeline` supplies a name.
     public static func name(_ diary: DiaryID) -> String {
         switch diary {
         case .barbell: "Barbell"
@@ -15,12 +17,14 @@ public enum DiaryCopy {
         case .hills: "Hills"
         case .water: "Water"
         case .mobility: "Mobility"
+        default: diary.rawValue.capitalized
         }
     }
 
     public static func title(_ diary: DiaryID) -> String { "\(name(diary)) Diary" }
 
     /// Placeholders that pass the vocabulary scan (product record, *Open for Ollie* 5).
+    /// A diary outside the legacy seven has no motto yet, hence the empty default.
     public static func motto(_ diary: DiaryID) -> String {
         switch diary {
         case .barbell: "The big lifts on the bar."
@@ -30,6 +34,7 @@ public enum DiaryCopy {
         case .hills: "What goes up."
         case .water: "Swim, row, paddle."
         case .mobility: "Supple joints, steady practice."
+        default: ""
         }
     }
 
@@ -95,7 +100,7 @@ public enum DiaryCopy {
     /// Instruction-tier strings: names, mottoes, notices, rewards and chrome.
     static func noticeStrings() -> [String] {
         var strings: [String] = []
-        for diary in DiaryID.allCases {
+        for diary in DiaryID.legacyAll {
             strings += [name(diary), title(diary), motto(diary)]
             for tier in DiaryTier.allCases {
                 strings += [taskNotice(diary, tier), tierNotice(diary, tier)]

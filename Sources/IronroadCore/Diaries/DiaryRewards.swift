@@ -16,7 +16,9 @@ public enum DiaryRewards {
         }
     }
 
-    public static func cosmetic(for diary: DiaryID) -> ItemID {
+    /// A diary outside the legacy seven has no cosmetic yet, hence the nil
+    /// default — `items` drops it rather than paying a placeholder.
+    public static func cosmetic(for diary: DiaryID) -> ItemID? {
         switch diary {
         case .barbell: "knurled_tabard"
         case .dumbbell: "twinbell_bracers"
@@ -25,10 +27,11 @@ public enum DiaryRewards {
         case .hills: "summit_hood"
         case .water: "tidewater_amulet"
         case .mobility: "lotus_band"
+        default: nil
         }
     }
 
     public static func items(diary: DiaryID, tier: DiaryTier) -> [ItemID] {
-        tier == .elite ? [lamp(for: tier), cosmetic(for: diary)] : [lamp(for: tier)]
+        tier == .elite ? [lamp(for: tier), cosmetic(for: diary)].compactMap { $0 } : [lamp(for: tier)]
     }
 }
