@@ -3649,7 +3649,8 @@
         "it-roadwarden-native-acceptance",
         "sh-skill-records",
         "it-achievements",
-        "ch-exercise-pictures"
+        "ch-exercise-pictures",
+        "ch-exercise-pictures-routines"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6841,6 +6842,22 @@
       "updated": "2026-09-23",
       "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
       "branch": "codex/asset-inspiration"
+    },
+    {
+      "id": "ch-exercise-pictures-routines",
+      "area": "character",
+      "title": "Exercise pictures for every routine exercise",
+      "status": "branch",
+      "size": "M",
+      "summary": "Extends ch-exercise-pictures from the 13 logged exercises to all 82 exercises in Ollie's Hevy routines (read from hevy.com/routines on 2026-09-23): 68 new pictures in the same style, matched by Hevy template ID including his custom exercises; Standing Military Press shares the overhead press picture and Seated Overhead Press shares the seated dumbbell press. Swimming and band pull-apart were redrawn after review.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "design/concepts/records/exercises/routines-set.md"
+      ],
+      "updated": "2026-09-24",
+      "branch": "claude/routine-exercise-pictures"
     },
     {
       "id": "qa-ui-suite-green",
