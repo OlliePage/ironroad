@@ -6903,7 +6903,7 @@
       "ahead": 0,
       "files": 0,
       "last": "2026-09-07T09:09:03+01:00",
-      "note": "143 commits behind audit master; 0 unique commits.",
+      "note": "143 commits behind audit master; 0 unique commits. This branch's only commit added the ch-mesh-inputs spec, plan and roadmap node (docs only) -- it never touched validate_art.py or the contract text. The implementation landed separately via ch-mesh-inputs (2026-09-23), not this branch; do not read 'merged' here as the feature having shipped.",
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "f7989d3e8570d0f9858d8491a1ca492e9e9de8c6",
