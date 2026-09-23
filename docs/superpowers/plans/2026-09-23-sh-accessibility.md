@@ -93,6 +93,8 @@ time.
 - [x] Fight model and tests; plates, cards, seals, splashes and Flee use it.
 - [x] Merge origin/master; map model and tests; node marker and avatar use it.
 - [x] Dockerfile test stage; regenerate the project.
-- [ ] Targeted suites, full Swift suite, iOS and Watch compile gates.
-- [ ] Audit UI test once on the assigned simulator; record exclusions.
-- [ ] PR ready; report.
+- [x] Targeted suites, full Swift suite, iOS and Watch compile gates.
+- [ ] Audit UI test once on the assigned simulator; record exclusions. Held:
+      no simulator runs while the internal disk is below 20 GB; the strategist
+      runs it later.
+- [x] PR ready; report.
