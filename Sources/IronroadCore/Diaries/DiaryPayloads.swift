@@ -26,12 +26,16 @@ public struct DiaryPayload: Codable, Sendable, Equatable, Identifiable {
     public let id: DiaryID
     public let name: String
     public let motto: String
+    /// One of the app's built-in icon names (`ContentChecker.diaryIcons`);
+    /// an unknown one shows a plain book.
+    public let icon: String
     public let tiers: [DiaryTierPayload]
 
-    public init(id: DiaryID, name: String, motto: String, tiers: [DiaryTierPayload]) {
+    public init(id: DiaryID, name: String, motto: String, icon: String, tiers: [DiaryTierPayload]) {
         self.id = id
         self.name = name
         self.motto = motto
+        self.icon = icon
         self.tiers = tiers
     }
 
@@ -68,15 +72,19 @@ public struct DiaryTaskPayload: Codable, Sendable, Equatable, Identifiable {
     public let completedAt: Date?
     public let evidence: String?
     public let progress: DiaryProgressPayload?
+    /// The task's latest strike, while it is not ticked by anything else.
+    /// Nil once the task ticks again, even if a strike is still on record.
+    public let strike: DiaryStrikePayload?
 
     public init(id: String, text: String, detail: String?, completedAt: Date?, evidence: String?,
-                progress: DiaryProgressPayload?) {
+                progress: DiaryProgressPayload?, strike: DiaryStrikePayload?) {
         self.id = id
         self.text = text
         self.detail = detail
         self.completedAt = completedAt
         self.evidence = evidence
         self.progress = progress
+        self.strike = strike
     }
 
     public var isComplete: Bool { completedAt != nil }
@@ -92,13 +100,29 @@ public struct DiaryProgressPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// A task shown "struck out": the evidence the strike named, in the same
+/// record-tier words a tick's own `evidence` uses, and when it was struck.
+public struct DiaryStrikePayload: Codable, Sendable, Equatable {
+    public let evidence: String
+    public let struckAt: Date
+
+    public init(evidence: String, struckAt: Date) {
+        self.evidence = evidence
+        self.struckAt = struckAt
+    }
+}
+
 public struct DiaryRewardItemPayload: Codable, Sendable, Equatable, Identifiable {
     public let itemID: String
     public let name: String
+    /// From the content file's own reward line, so the phone and the claim
+    /// receipt show what the bag actually receives.
+    public let quantity: Int
 
-    public init(itemID: String, name: String) {
+    public init(itemID: String, name: String, quantity: Int) {
         self.itemID = itemID
         self.name = name
+        self.quantity = quantity
     }
 
     public var id: String { itemID }
@@ -244,5 +268,26 @@ public struct DiaryRewardClaimReceipt: Codable, Sendable, Equatable {
         self.items = items
         self.claimedAt = claimedAt
         self.duplicate = duplicate
+    }
+}
+
+/// The content-publish route's answer: the version the document was stored
+/// or already matched as, and how the task list moved against the previous
+/// version. `added`/`changed`/`removed` are task ids.
+public struct ContentPublishReceipt: Codable, Sendable, Equatable {
+    public let version: Int
+    public let diaries: Int
+    public let tasks: Int
+    public let added: [String]
+    public let changed: [String]
+    public let removed: [String]
+
+    public init(version: Int, diaries: Int, tasks: Int, added: [String], changed: [String], removed: [String]) {
+        self.version = version
+        self.diaries = diaries
+        self.tasks = tasks
+        self.added = added
+        self.changed = changed
+        self.removed = removed
     }
 }

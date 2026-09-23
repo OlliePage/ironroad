@@ -1,0 +1,156 @@
+import Foundation
+import Testing
+
+@testable import IronroadCore
+
+/// `DiaryJudge.evaluate(strikes:)`: a struck task ignores the evidence
+/// named against it and nothing else, whatever shape of requirement it is.
+/// Hand-built tasks and evidence only, the same rule `DiaryJudgeLiftTests`
+/// and `DiaryJudgeOutingTests` follow (the plan's Global Constraints) — a
+/// row Ollie edits in DataGrip can never change what this suite asserts.
+@Suite("Diary judge: strikes")
+struct DiaryStrikeTests {
+
+    // MARK: - Lift-shaped evidence (workout ids, day offsets)
+
+    private static let liftDay: TimeInterval = 86_400
+    private static let liftStart = Date(timeIntervalSince1970: 1_790_000_000)
+
+    private func at(_ days: Double) -> Date { Self.liftStart.addingTimeInterval(days * Self.liftDay) }
+
+    private func set(
+        _ workout: String, day: Double, exercise: Int = 0, index: Int = 0,
+        title: String = "Bench Press (Barbell)", type: String = "weight_reps", primary: String = "chest",
+        kg: Double? = nil, reps: Double? = nil
+    ) -> DiarySetEvidence {
+        DiarySetEvidence(
+            workoutID: workout, startedAt: at(day).addingTimeInterval(-3_600), occurredAt: at(day),
+            exerciseIndex: exercise, setIndex: index, templateID: "id-\(title)", title: title,
+            templateType: type, primaryMuscleGroup: primary, isCustom: false, setType: "normal",
+            weightKilograms: kg, repetitions: reps, durationSeconds: nil, distanceMetres: nil
+        )
+    }
+
+    private let configured80: @Sendable (Date) -> BodyMassReading? = { _ in
+        BodyMassReading(kilograms: 80, measuredAt: nil, source: .configured)
+    }
+
+    // MARK: - Outing-shaped evidence (London-timezone origin, hour offsets)
+
+    /// Monday 5 October 2026, 08:00 in London (BST) — the same fixed origin
+    /// `DiaryJudgeOutingTests` uses, so week-boundary arithmetic is proven.
+    private static let outingOrigin: Date = {
+        var components = DateComponents()
+        components.year = 2026; components.month = 10; components.day = 5
+        components.hour = 8
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar.date(from: components)!
+    }()
+
+    private func at(hours: Double) -> Date { Self.outingOrigin.addingTimeInterval(hours * 3_600) }
+
+    private func outing(
+        _ id: String, _ kind: DiaryOutingKind, startHours: Double, minutes: Double, metres: Double? = nil
+    ) -> DiaryOutingEvidence {
+        DiaryOutingEvidence(
+            id: id, source: .health, kind: kind, startedAt: at(hours: startHours),
+            endedAt: at(hours: startHours).addingTimeInterval(minutes * 60),
+            durationSeconds: minutes * 60, distanceMetres: metres, ascentMetres: nil
+        )
+    }
+
+    // MARK: - Tests
+
+    @Test("Striking a lift task's workout unticks it; a later workout re-ticks it dated to itself")
+    func strikingALiftWorkoutUnticksThenAnotherRetick() {
+        let task = DiaryTask("test.lift", "barbell", .easy, "A test task.", .logLift(TestMovements.bench))
+        let fromA = [set("A", day: 2, kg: 60, reps: 8)]
+
+        let ticked = DiaryJudge.evaluate(DiaryEvidence(sets: fromA, bodyMass: configured80, now: at(100)), tasks: [task])[0]
+        #expect(ticked.completion?.evidenceRef == "A")
+
+        let struckOnA = DiaryJudge.evaluate(DiaryEvidence(sets: fromA, bodyMass: configured80, now: at(100)),
+            tasks: [task], strikes: ["test.lift": ["A"]])[0]
+        #expect(struckOnA.completion == nil)
+
+        let fromAAndB = fromA + [set("B", day: 5, kg: 65, reps: 6)]
+        let retick = DiaryJudge.evaluate(DiaryEvidence(sets: fromAAndB, bodyMass: configured80, now: at(100)),
+            tasks: [task], strikes: ["test.lift": ["A"]])[0]
+        #expect(retick.completion?.evidenceRef == "B")
+        #expect(retick.completion?.occurredAt == at(5))
+    }
+
+    @Test("Striking a single-outing task's outing unticks it, with no progress to show")
+    func strikingASingleOutingUnticks() {
+        let task = DiaryTask("test.outing", "road", .easy, "A test task.", .logOuting([.running]))
+        let run = outing("run-a", .running, startHours: 0, minutes: 30, metres: 5_000)
+        let evidence = DiaryEvidence(sets: [], healthOutings: [run], now: at(hours: 24 * 400))
+
+        let ticked = DiaryJudge.evaluate(evidence, tasks: [task])[0]
+        #expect(ticked.completion?.evidenceRef == "run-a")
+
+        let struck = DiaryJudge.evaluate(evidence, tasks: [task], strikes: ["test.outing": ["run-a"]])[0]
+        #expect(struck.completion == nil)
+        #expect(struck.progress == nil)
+    }
+
+    @Test("Striking a totalDistance task's crossing group drops that group's whole distance; new activity re-crosses the line")
+    func strikingATotalDistanceCrossingGroupUnticksUntilMoreActivity() {
+        let task = DiaryTask("test.total", "road", .medium, "A test task.", .totalDistance([.running], metres: 10_000))
+        let r1 = outing("r1", .running, startHours: 0, minutes: 30, metres: 6_000)
+        let r2 = outing("r2", .running, startHours: 240, minutes: 30, metres: 5_000)
+        let evidenceTwo = DiaryEvidence(sets: [], healthOutings: [r1, r2], now: at(hours: 24 * 400))
+
+        let ticked = DiaryJudge.evaluate(evidenceTwo, tasks: [task])[0]
+        #expect(ticked.completion?.evidenceRef == "r2")
+        #expect(ticked.completion?.summary == "11 km in all")
+
+        // Striking the crossing group (r2) removes its 5 km outright, not
+        // just the crossing itself: what is left is r1's 6 km alone.
+        let struck = DiaryJudge.evaluate(evidenceTwo, tasks: [task], strikes: ["test.total": ["r2"]])[0]
+        #expect(struck.completion == nil)
+        #expect(struck.progress?.text == "6 km of 10 km")
+
+        let r3 = outing("r3", .running, startHours: 480, minutes: 30, metres: 5_000)
+        let evidenceThree = DiaryEvidence(sets: [], healthOutings: [r1, r2, r3], now: at(hours: 24 * 400))
+        let retick = DiaryJudge.evaluate(evidenceThree, tasks: [task], strikes: ["test.total": ["r2"]])[0]
+        #expect(retick.completion?.evidenceRef == "r3")
+    }
+
+    @Test("Striking a streak's completing group unticks it")
+    func strikingAStreakCompletingGroupUnticks() {
+        let task = DiaryTask("test.streak", "mobility", .hard, "A test task.",
+                             .weeksInARow(DiaryOutingKind.mobility, weeks: 3, minimumSecondsPerWeek: 600))
+        let week = 7 * 24.0
+        let outings = [
+            outing("w1", .yoga, startHours: 0, minutes: 15),
+            outing("w2", .stretching, startHours: week, minutes: 10),
+            outing("w3", .pilates, startHours: 2 * week, minutes: 20)
+        ]
+        let evidence = DiaryEvidence(sets: [], healthOutings: outings, now: at(hours: 24 * 400))
+
+        let ticked = DiaryJudge.evaluate(evidence, tasks: [task])[0]
+        #expect(ticked.completion?.evidenceRef == "w3")
+        #expect(ticked.completion?.summary == "3 weeks in a row")
+
+        let struck = DiaryJudge.evaluate(evidence, tasks: [task], strikes: ["test.streak": ["w3"]])[0]
+        #expect(struck.completion == nil)
+        #expect(struck.progress?.text == "best 2 of 3 weeks in a row")
+    }
+
+    @Test("Striking one task on a workout leaves a different task ticked by the same workout")
+    func strikingOneTaskLeavesAnotherTaskOnTheSameWorkoutTicked() {
+        let taskX = DiaryTask("test.x", "barbell", .easy, "Task X.", .logLift(TestMovements.bench))
+        let taskY = DiaryTask("test.y", "barbell", .easy, "Task Y.", .logLift(TestMovements.squat))
+        let sets = [
+            set("A", day: 2, exercise: 0, title: "Bench Press (Barbell)", kg: 60, reps: 8),
+            set("A", day: 2, exercise: 1, title: "Squat (Barbell)", primary: "quadriceps", kg: 80, reps: 5)
+        ]
+        let evidence = DiaryEvidence(sets: sets, bodyMass: configured80, now: at(100))
+
+        let standings = DiaryJudge.evaluate(evidence, tasks: [taskX, taskY], strikes: ["test.x": ["A"]])
+        #expect(standings.first { $0.taskID == "test.x" }?.completion == nil)
+        #expect(standings.first { $0.taskID == "test.y" }?.completion?.evidenceRef == "A")
+    }
+}

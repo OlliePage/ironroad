@@ -44,13 +44,31 @@ public struct DiaryStanding: Sendable, Equatable {
 /// set cannot hide every other tick.
 public enum DiaryJudge {
 
+    /// `strikes` maps a task id to the evidence refs it ignores: the
+    /// workout id for a lift-kind task, the outing id for a single-activity
+    /// task, the group id for a total, a window or a streak (each task's own
+    /// `DiaryCompletion.evidenceRef`). The judge otherwise reads exactly the
+    /// evidence it always has; a task named in `strikes` is the only thing
+    /// that changes.
     public static func evaluate(
         _ evidence: DiaryEvidence,
         tasks: [DiaryTask] = DiaryCatalogue.builtIn.tasks,
+        strikes: [String: Set<String>] = [:],
         rules: DiaryRules = .default
     ) -> [DiaryStanding] {
         let context = Context(evidence: evidence, rules: rules)
-        return tasks.map { context.standing(for: $0) }
+        guard !strikes.isEmpty else { return tasks.map { context.standing(for: $0) } }
+        // One struck context per distinct ref set, not per task: several
+        // tasks struck on the same evidence — or, commonly, every task with
+        // no strike of its own — share one filtered rebuild.
+        var struckContexts: [Set<String>: Context] = [:]
+        return tasks.map { task in
+            guard let refs = strikes[task.id], !refs.isEmpty else { return context.standing(for: task) }
+            if let cached = struckContexts[refs] { return cached.standing(for: task) }
+            let struckContext = context.strikingOut(refs)
+            struckContexts[refs] = struckContext
+            return struckContext.standing(for: task)
+        }
     }
 
     /// The strength standards' rule: a configured mass always verifies; a
@@ -124,6 +142,31 @@ private struct Context {
         self.groups = DiaryOutings.groups(rawOutings, rules: rules)
         self.pauses = evidence.pauses
         self.bodyMass = evidence.bodyMass
+    }
+
+    private init(rules: DiaryRules, sets: [DiarySetEvidence], rawOutings: [DiaryOutingEvidence],
+                groups: [DiaryOutingGroup], pauses: [DateInterval], bodyMass: @escaping @Sendable (Date) -> BodyMassReading?) {
+        self.rules = rules
+        self.sets = sets
+        self.rawOutings = rawOutings
+        self.groups = groups
+        self.pauses = pauses
+        self.bodyMass = bodyMass
+    }
+
+    /// This context with every set, raw outing and group `refs` names
+    /// dropped: sets by `workoutID`, raw outings by `id`, groups (already
+    /// built from every raw outing, struck or not — striking never
+    /// re-groups) by any member's own `id`. A task's evidence ref is always
+    /// exactly one of these three kinds, so filtering all three at once is
+    /// safe for any task — its own requirement only ever reads the one that
+    /// matters to it.
+    func strikingOut(_ refs: Set<String>) -> Context {
+        Context(rules: rules,
+                sets: sets.filter { !refs.contains($0.workoutID) },
+                rawOutings: rawOutings.filter { !refs.contains($0.id) },
+                groups: groups.filter { group in !group.members.contains { refs.contains($0.id) } },
+                pauses: pauses, bodyMass: bodyMass)
     }
 
     func standing(for task: DiaryTask) -> DiaryStanding {

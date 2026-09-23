@@ -1,12 +1,13 @@
 import Foundation
 
 /// A fixed, clearly sample-only book for screenshots and review builds: a
-/// lifter a few weeks into Ironroad, judged by the real judge, so every
-/// progress line on the review screens is one the judge actually writes.
-/// Never shown against a real server.
+/// lifter a few weeks into Ironroad, judged by the real judge against
+/// whichever catalogue is passed in, so every progress line on the review
+/// screens is one the judge actually writes. Never shown against a real
+/// server.
 public enum DiarySamples {
 
-    public static func review(now: Date) -> DiariesPayload {
+    public static func review(now: Date, catalogue: DiaryCatalogue = .builtIn) -> DiariesPayload {
         let day: TimeInterval = 86_400
         func at(_ daysAgo: Double) -> Date { now.addingTimeInterval(-daysAgo * day) }
 
@@ -73,18 +74,58 @@ public enum DiarySamples {
             sets: sets, healthOutings: outings,
             bodyMass: { _ in BodyMassReading(kilograms: 80, measuredAt: nil, source: .configured) },
             now: now)
-        let standings = DiaryJudge.evaluate(evidence)
+
+        // Judge once against the whole catalogue: whichever tiers this
+        // evidence completes decide the claimed and claimable tiers below,
+        // in catalogue order — never a fixed diary or task id, since this
+        // sample runs against `DiaryCatalogue.builtIn` in the app and
+        // against a small hand-built catalogue in `DiaryBookTests`.
+        let firstPass = DiaryJudge.evaluate(evidence, tasks: catalogue.tasks, rules: .default)
+        var completeTiers: [(diary: DiaryID, tier: DiaryTier)] = []
+        for diary in catalogue.diaries {
+            for tier in DiaryTier.allCases
+            where DiaryBook.tierIsComplete(diary.id, tier, standings: firstPass, catalogue: catalogue) {
+                completeTiers.append((diary.id, tier))
+            }
+        }
+        let claimedTier = completeTiers.first
+        let claimableTier = completeTiers.dropFirst().first
+        let reserved = Set([claimedTier, claimableTier].compactMap { $0 }
+            .map { "\($0.diary.rawValue).\($0.tier.rawValue)" })
+
+        // A ticked task outside the two reserved tiers whose strike
+        // actually unticks it, tried in catalogue order so the sample is
+        // deterministic; none found simply means no struck task this build.
+        var strike: DiaryBook.Strike?
+        for task in catalogue.tasks {
+            guard !reserved.contains("\(task.diary.rawValue).\(task.tier.rawValue)"),
+                  let completion = firstPass.first(where: { $0.taskID == task.id })?.completion
+            else { continue }
+            let candidate = DiaryBook.Strike(taskID: task.id, evidenceRef: completion.evidenceRef,
+                                             evidenceSummary: completion.summary, struckAt: at(0.5))
+            let restruck = DiaryJudge.evaluate(evidence, tasks: catalogue.tasks,
+                                               strikes: DiaryBook.strikeMap([candidate]), rules: .default)
+            if restruck.first(where: { $0.taskID == task.id })?.completion == nil {
+                strike = candidate
+                break
+            }
+        }
+        let strikes = strike.map { [$0] } ?? []
+
+        let standings = DiaryJudge.evaluate(evidence, tasks: catalogue.tasks,
+                                            strikes: DiaryBook.strikeMap(strikes), rules: .default)
         let done = standings.compactMap { standing in
             standing.completion.map { (standing.taskID, $0) }
         }.sorted { $0.1.occurredAt < $1.1.occurredAt }
         let unseen = Set(done.suffix(3).map(\.0))
-        let completions = done.map { taskID, completion in
-            DiaryBook.StoredCompletion(taskID: taskID, completedAt: completion.occurredAt, summary: completion.summary,
-                                       seenAt: unseen.contains(taskID) ? nil : completion.occurredAt)
+        let noticeStates = done.map { taskID, completion in
+            DiaryBook.NoticeState(taskID: taskID, evidenceRef: completion.evidenceRef, noticedAt: completion.occurredAt,
+                                  seenAt: unseen.contains(taskID) ? nil : completion.occurredAt)
         }
+        let claims = claimedTier.map { [DiaryBook.StoredClaim(diary: $0.diary, tier: $0.tier, claimedAt: at(10))] } ?? []
+
         return DiaryBook.payload(
-            standings: standings, completions: completions,
-            claims: [DiaryBook.StoredClaim(diary: "barbell", tier: .easy, claimedAt: at(10))],
-            evidenceSince: at(20))
+            catalogue: catalogue, catalogueVersion: 0, standings: standings, strikes: strikes,
+            noticeStates: noticeStates, claims: claims, evidenceSince: at(20))
     }
 }

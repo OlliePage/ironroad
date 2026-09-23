@@ -23,7 +23,7 @@ struct DiaryBookTests {
 
     // MARK: - Payloads
 
-    @Test("The book survives the API's JSON coding unchanged")
+    @Test("The book, and a content-publish receipt, survive the API's JSON coding unchanged")
     func roundTrip() throws {
         let payload = DiarySamples.review(now: Self.now)
         let decoded = try APIJSONCoding.decode(DiariesPayload.self, from: APIJSONCoding.encode(payload))
@@ -31,6 +31,10 @@ struct DiaryBookTests {
 
         let submission = DiaryOutingSubmission(outings: [outing()])
         #expect(try APIJSONCoding.decode(DiaryOutingSubmission.self, from: APIJSONCoding.encode(submission)) == submission)
+
+        let receipt = ContentPublishReceipt(version: 3, diaries: 7, tasks: 127, added: ["a.easy.x"], changed: [],
+                                            removed: ["old.easy.y"])
+        #expect(try APIJSONCoding.decode(ContentPublishReceipt.self, from: APIJSONCoding.encode(receipt)) == receipt)
     }
 
     @Test("An outing summary is refused for each kind of bad value, with its reason")
@@ -59,102 +63,222 @@ struct DiaryBookTests {
         #expect(atTheLimit.validate(now: Self.now) == nil)
     }
 
-    // MARK: - The book
+    // MARK: - Hand-built catalogues (the plan's Global Constraints: no test
+    // here names a real content-file task id or asserts what the built-in
+    // list produces).
 
-    private func standing(_ id: String, done: Bool = false, progress: String? = nil) -> DiaryStanding {
-        DiaryStanding(taskID: id,
-                      completion: done ? DiaryCompletion(occurredAt: Self.now, evidenceRef: "w", summary: "fresh") : nil,
-                      progress: progress.map { DiaryProgress(fraction: 0.5, text: $0) })
+    /// One diary ("a"), one easy tier of `easyTaskCount` `log_lift` tasks
+    /// sharing a single movement — enough structure for `DiaryBook.payload`
+    /// to build a real `DiaryPayload`/`DiaryTierPayload` from, with no
+    /// evidence needed since these tests hand-build their own standings.
+    private static func catalogue(easyTaskCount: Int = 1) throws -> DiaryCatalogue {
+        let tasks = (0..<easyTaskCount).map { index in
+            DiaryTaskRow(id: "a.easy.t\(index)", diaryID: "a", tier: "easy", position: index,
+                        text: "Log a working set of the press.", checkKind: "log_lift", movement: "press")
+        }
+        let document = ContentDocument(
+            diaries: [DiaryRow(id: "a", position: 1, name: "Alpha", motto: "Keep moving forward.", icon: "road")],
+            movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press")],
+            tasks: tasks,
+            rewards: [DiaryRewardRow(diaryID: "a", tier: "easy", itemID: "test-item", quantity: 1)])
+        return try DiaryCatalogue(document: document, knownItemIDs: ["test-item"])
     }
 
-    private func stored(_ id: String, daysAgo: Double, seen: Bool = true) -> DiaryBook.StoredCompletion {
-        let at = Self.now.addingTimeInterval(-daysAgo * 86_400)
-        return DiaryBook.StoredCompletion(taskID: id, completedAt: at, summary: "stored \(id)", seenAt: seen ? at : nil)
+    /// Two diaries whose tasks the sample's own hard-coded workouts and
+    /// outings tick directly (`DiarySamples.review`'s bench/squat lifts, and
+    /// its unique walking/rowing/stretching outings), built to exercise a
+    /// claimed tier, a claimable tier, a strikable task outside both, and a
+    /// task that never completes (for `progress`).
+    private static func reviewCatalogue() throws -> DiaryCatalogue {
+        let document = ContentDocument(
+            diaries: [
+                DiaryRow(id: "iron", position: 1, name: "Iron", motto: "Keep moving forward.", icon: "barbell"),
+                DiaryRow(id: "flow", position: 2, name: "Flow", motto: "Keep moving forward.", icon: "lotus")
+            ],
+            movements: [
+                MovementRow(id: "bench", types: "weight_reps", allOf: "bench press|barbell",
+                           noneOf: "incline|decline|close grip", primaryMuscles: "chest"),
+                MovementRow(id: "squat", types: "weight_reps", allOf: "squat|barbell",
+                           noneOf: "front|box|pause|hack|split|bulgarian|goblet|zercher|overhead|belt",
+                           primaryMuscles: "quadriceps")
+            ],
+            tasks: [
+                DiaryTaskRow(id: "iron.easy.bench", diaryID: "iron", tier: "easy", position: 1,
+                            text: "Log a working set of the bench press.", checkKind: "log_lift", movement: "bench"),
+                DiaryTaskRow(id: "iron.medium.squat", diaryID: "iron", tier: "medium", position: 1,
+                            text: "Log a working set of the squat.", checkKind: "log_lift", movement: "squat"),
+                DiaryTaskRow(id: "iron.hard.walk", diaryID: "iron", tier: "hard", position: 1,
+                            text: "Log a walk.", checkKind: "log_activity", activities: "walking"),
+                DiaryTaskRow(id: "iron.elite.run", diaryID: "iron", tier: "elite", position: 1,
+                            text: "Cover 50 km in one run.", checkKind: "activity_distance", activities: "running",
+                            metres: 50_000),
+                DiaryTaskRow(id: "flow.easy.row", diaryID: "flow", tier: "easy", position: 1,
+                            text: "Log a row.", checkKind: "log_activity", activities: "rowing"),
+                DiaryTaskRow(id: "flow.medium.stretch", diaryID: "flow", tier: "medium", position: 1,
+                            text: "Log some stretching.", checkKind: "log_activity", activities: "stretching")
+            ],
+            rewards: [DiaryRewardRow(diaryID: "iron", tier: "easy", itemID: "sample-item", quantity: 1)])
+        return try DiaryCatalogue(document: document, knownItemIDs: ["sample-item"])
     }
 
-    private func tier(_ payload: DiariesPayload, _ diary: DiaryID, _ tier: DiaryTier) -> DiaryTierPayload? {
-        payload.diaries.first { $0.id == diary }?.tiers.first { $0.tier == tier }
+    private func ticked(_ taskID: String, at date: Date, ref: String = "r", summary: String = "s") -> DiaryStanding {
+        DiaryStanding(taskID: taskID, completion: DiaryCompletion(occurredAt: date, evidenceRef: ref, summary: summary),
+                     progress: nil)
     }
 
-    @Test("A stored tick stands even when the judge no longer sees it")
-    func storedCompletionWins() {
-        let payload = DiaryBook.payload(
-            standings: [standing("barbell.easy.squat", progress: "gone from the trace")],
-            completions: [stored("barbell.easy.squat", daysAgo: 3)],
-            claims: [], evidenceSince: nil)
-        let task = tier(payload, "barbell", .easy)?.tasks.first { $0.id == "barbell.easy.squat" }
-        #expect(task?.completedAt == Self.now.addingTimeInterval(-3 * 86_400))
-        #expect(task?.evidence == "stored barbell.easy.squat")
-        #expect(task?.progress == nil)
+    private func unticked(_ taskID: String, progress: DiaryProgress? = nil) -> DiaryStanding {
+        DiaryStanding(taskID: taskID, completion: nil, progress: progress)
     }
 
-    @Test("A tier can be claimed only when every task is done and nothing has been claimed")
-    func claimable() {
-        let easy = DiaryCatalogue.builtIn.tasks(in: "road", tier: .easy).map(\.id)
-        let partial = DiaryBook.payload(standings: [], completions: easy.dropLast().map { stored($0, daysAgo: 1) },
-                                        claims: [], evidenceSince: nil)
-        #expect(tier(partial, "road", .easy)?.reward.claimable == false)
-        #expect(tier(partial, "road", .easy)?.completedCount == easy.count - 1)
+    // MARK: - noticeUpdates
 
-        let complete = DiaryBook.payload(standings: [], completions: easy.map { stored($0, daysAgo: 1) },
-                                         claims: [], evidenceSince: nil)
-        #expect(tier(complete, "road", .easy)?.reward.claimable == true)
-        #expect(tier(complete, "road", .easy)?.isComplete == true)
-        #expect(tier(complete, "road", .easy)?.reward.items.map(\.name) == ["Lesser Lamp"])
+    @Test("noticeUpdates makes one entry for newly-ticked evidence, and none once it is already announced")
+    func noticeUpdatesForNewEvidence() {
+        let standing = ticked("a.easy.t0", at: Self.now, ref: "ref-1")
+        let first = DiaryBook.noticeUpdates(standings: [standing], states: [], at: Self.now)
+        #expect(first == [DiaryBook.NoticeState(taskID: "a.easy.t0", evidenceRef: "ref-1", noticedAt: Self.now, seenAt: nil)])
 
-        let claimedAt = Self.now.addingTimeInterval(-3_600)
-        let claimed = DiaryBook.payload(standings: [], completions: easy.map { stored($0, daysAgo: 1) },
-                                        claims: [DiaryBook.StoredClaim(diary: "road", tier: .easy, claimedAt: claimedAt)],
-                                        evidenceSince: nil)
-        #expect(tier(claimed, "road", .easy)?.reward.claimable == false)
-        #expect(tier(claimed, "road", .easy)?.reward.claimedAt == claimedAt)
-        #expect(DiaryBook.tierIsComplete("road", .easy, completions: Set(easy)))
-        #expect(!DiaryBook.tierIsComplete("road", .easy, completions: Set(easy.dropFirst())))
+        let again = DiaryBook.noticeUpdates(standings: [standing], states: first, at: Self.now.addingTimeInterval(60))
+        #expect(again.isEmpty)
     }
 
-    @Test("Notices list unseen ticks in the order they happened, and the tier's last tick carries its message")
-    func notices() {
-        let easy = DiaryCatalogue.builtIn.tasks(in: "mobility", tier: .easy).map(\.id)
-        let completions = [
-            stored(easy[0], daysAgo: 9),
-            stored(easy[2], daysAgo: 1, seen: false),
-            stored(easy[1], daysAgo: 5, seen: false),
-            stored(easy[3], daysAgo: 0.5, seen: false),
-            stored("barbell.easy.squat", daysAgo: 2, seen: false)
-        ]
-        let payload = DiaryBook.payload(standings: [], completions: completions, claims: [], evidenceSince: nil)
-        #expect(payload.notices.map(\.taskID) == [easy[1], "barbell.easy.squat", easy[2], easy[3]])
-        #expect(payload.notices.last?.tierMessage == "Congratulations! You have completed all of the easy tasks in the Mobility Diary.")
-        #expect(payload.notices.dropLast().allSatisfy { $0.tierMessage == nil })
-        #expect(payload.notices.first?.message == "Well done! You have completed an easy task in the Mobility Diary.")
-        #expect(payload.removingNotices([easy[1]]).notices.count == 3)
+    @Test("A task that unticks and re-ticks with new evidence earns a fresh notice; unticking alone touches nothing")
+    func noticeUpdatesAfterUntickAndRetick() {
+        let taskID = "a.easy.t0"
+        let firstStates = DiaryBook.noticeUpdates(standings: [ticked(taskID, at: Self.now, ref: "ref-1")], states: [], at: Self.now)
+
+        let untickedAt = Self.now.addingTimeInterval(60)
+        let afterUntick = DiaryBook.noticeUpdates(standings: [unticked(taskID)], states: firstStates, at: untickedAt)
+        #expect(afterUntick.isEmpty)
+
+        let retickAt = Self.now.addingTimeInterval(120)
+        let afterRetick = DiaryBook.noticeUpdates(
+            standings: [ticked(taskID, at: retickAt, ref: "ref-2")], states: firstStates, at: retickAt)
+        #expect(afterRetick == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "ref-2", noticedAt: retickAt, seenAt: nil)])
     }
 
-    @Test("Completions for tasks no longer in the catalogue are kept out of the book")
-    func unknownCompletionsIgnored() {
-        let payload = DiaryBook.payload(standings: [], completions: [stored("retired.easy.task", daysAgo: 1, seen: false)],
-                                        claims: [], evidenceSince: nil)
+    // MARK: - payload: notices
+
+    @Test("A notice acknowledged (seenAt set) does not show, even though the task is still ticked with the same evidence")
+    func acknowledgedNoticeIsHidden() throws {
+        let catalogue = try Self.catalogue()
+        let taskID = catalogue.tasks[0].id
+        let state = DiaryBook.NoticeState(taskID: taskID, evidenceRef: "r1", noticedAt: Self.now, seenAt: Self.now)
+        let payload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0, standings: [ticked(taskID, at: Self.now, ref: "r1")],
+                                        strikes: [], noticeStates: [state], claims: [], evidenceSince: nil)
         #expect(payload.notices.isEmpty)
-        #expect(payload.diaries.flatMap(\.tiers).allSatisfy { $0.completedCount == 0 })
     }
 
-    @Test("The review book is judged by the real rules and shows every state a screen needs")
-    func reviewSample() {
-        let payload = DiarySamples.review(now: Self.now)
-        // The sample's diaries are the catalogue's diaries, in the
-        // catalogue's own order — not a fixed list of seven names, which a
-        // row Ollie adds in DataGrip would otherwise break (Global
-        // Constraints).
-        #expect(payload.diaries.map(\.id) == DiaryCatalogue.builtIn.diaries.map(\.id))
+    @Test("The tier message rides on the notice of the tier's latest completion, once the tier is complete")
+    func tierMessageOnLatestCompletion() throws {
+        let catalogue = try Self.catalogue(easyTaskCount: 2)
+        let earlyID = catalogue.tasks[0].id
+        let lateID = catalogue.tasks[1].id
+        let early = Self.now.addingTimeInterval(-3_600)
+        let standings = [ticked(earlyID, at: early, ref: "r1"), ticked(lateID, at: Self.now, ref: "r2")]
+        let states = [
+            DiaryBook.NoticeState(taskID: earlyID, evidenceRef: "r1", noticedAt: early, seenAt: nil),
+            DiaryBook.NoticeState(taskID: lateID, evidenceRef: "r2", noticedAt: Self.now, seenAt: nil)
+        ]
+        let payload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0, standings: standings, strikes: [],
+                                        noticeStates: states, claims: [], evidenceSince: nil)
+        #expect(payload.notices.map(\.taskID) == [earlyID, lateID])
+        #expect(payload.notices.first?.tierMessage == nil)
+        #expect(payload.notices.last?.tierMessage != nil)
+    }
+
+    // MARK: - payload: claims and strikes
+
+    @Test("A claimed tier stays claimed, and never claimable again, once one of its tasks unticks")
+    func claimSurvivesAnUntick() throws {
+        let catalogue = try Self.catalogue(easyTaskCount: 2)
+        let firstID = catalogue.tasks[0].id
+        let secondID = catalogue.tasks[1].id
+        let standings = [ticked(firstID, at: Self.now, ref: "r1"), unticked(secondID)]
+        let claim = DiaryBook.StoredClaim(diary: "a", tier: .easy, claimedAt: Self.now.addingTimeInterval(-3_600))
+        let payload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0, standings: standings, strikes: [],
+                                        noticeStates: [], claims: [claim], evidenceSince: nil)
+        let tier = payload.diaries.first { $0.id == "a" }?.tiers.first { $0.tier == .easy }
+        #expect(tier?.reward.claimedAt == claim.claimedAt)
+        #expect(tier?.reward.claimable == false)
+        #expect(tier?.completedCount == 1)
+        #expect(DiaryBook.tierIsComplete("a", .easy, standings: standings, catalogue: catalogue) == false)
+    }
+
+    @Test("A task's strike shows while it is not ticked, and disappears once it ticks again")
+    func strikeShowsOnlyWhileUnticked() throws {
+        let catalogue = try Self.catalogue()
+        let taskID = catalogue.tasks[0].id
+        let strike = DiaryBook.Strike(taskID: taskID, evidenceRef: "r1", evidenceSummary: "Struck evidence", struckAt: Self.now)
+
+        let unTickedPayload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0, standings: [unticked(taskID)],
+                                                strikes: [strike], noticeStates: [], claims: [], evidenceSince: nil)
+        let unTickedTask = unTickedPayload.diaries.flatMap(\.tiers).flatMap(\.tasks).first { $0.id == taskID }
+        #expect(unTickedTask?.strike == DiaryStrikePayload(evidence: "Struck evidence", struckAt: Self.now))
+
+        let tickedPayload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0,
+            standings: [ticked(taskID, at: Self.now, ref: "r2")], strikes: [strike], noticeStates: [], claims: [],
+            evidenceSince: nil)
+        let tickedTask = tickedPayload.diaries.flatMap(\.tiers).flatMap(\.tasks).first { $0.id == taskID }
+        #expect(tickedTask?.strike == nil)
+    }
+
+    @Test("Strike, notice and claim rows for a task, tier or diary the catalogue no longer has are ignored without crashing")
+    func orphanRowsIgnored() throws {
+        let catalogue = try Self.catalogue()
+        let strike = DiaryBook.Strike(taskID: "ghost.easy.z", evidenceRef: "r", evidenceSummary: "s", struckAt: Self.now)
+        let state = DiaryBook.NoticeState(taskID: "ghost.easy.z", evidenceRef: "r", noticedAt: Self.now, seenAt: nil)
+        let claim = DiaryBook.StoredClaim(diary: "ghost-diary", tier: .easy, claimedAt: Self.now)
+        let standings = [ticked("ghost.easy.z", at: Self.now, ref: "r"), unticked(catalogue.tasks[0].id)]
+
+        let payload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0, standings: standings,
+                                        strikes: [strike], noticeStates: [state], claims: [claim], evidenceSince: nil)
+        #expect(payload.notices.isEmpty)
+        #expect(!payload.diaries.contains { $0.id == "ghost-diary" })
+        #expect(payload.diaries.flatMap(\.tiers).flatMap(\.tasks).allSatisfy { $0.id != "ghost.easy.z" })
+    }
+
+    // MARK: - strikeMap, tierIsComplete
+
+    @Test("strikeMap groups strikes by task id")
+    func strikeMapGroupsByTask() {
+        let strikes = [
+            DiaryBook.Strike(taskID: "a", evidenceRef: "1", evidenceSummary: "s", struckAt: Self.now),
+            DiaryBook.Strike(taskID: "a", evidenceRef: "2", evidenceSummary: "s", struckAt: Self.now),
+            DiaryBook.Strike(taskID: "b", evidenceRef: "3", evidenceSummary: "s", struckAt: Self.now)
+        ]
+        #expect(DiaryBook.strikeMap(strikes) == ["a": ["1", "2"], "b": ["3"]])
+    }
+
+    @Test("tierIsComplete is true only when every task of that tier is ticked now, false for an empty tier")
+    func tierIsCompleteFromStandings() throws {
+        let catalogue = try Self.catalogue(easyTaskCount: 2)
+        let full = [ticked(catalogue.tasks[0].id, at: Self.now, ref: "r1"), ticked(catalogue.tasks[1].id, at: Self.now, ref: "r2")]
+        #expect(DiaryBook.tierIsComplete("a", .easy, standings: full, catalogue: catalogue))
+        #expect(!DiaryBook.tierIsComplete("a", .easy, standings: Array(full.prefix(1)), catalogue: catalogue))
+        #expect(!DiaryBook.tierIsComplete("a", .medium, standings: full, catalogue: catalogue))
+    }
+
+    // MARK: - The review sample
+
+    @Test("The review sample, judged against a hand-built catalogue, shows a claimable tier, a claimed tier, progress, a struck task and three notices")
+    func reviewSampleShape() throws {
+        let catalogue = try Self.reviewCatalogue()
+        let payload = DiarySamples.review(now: Self.now, catalogue: catalogue)
+
+        // The sample's diaries and tasks are the catalogue's own, in the
+        // catalogue's own order — never a fixed list, which a row Ollie
+        // adds in DataGrip would otherwise break (Global Constraints).
+        #expect(payload.diaries.map(\.id) == catalogue.diaries.map(\.id))
+        #expect(payload.diaries.reduce(0) { $0 + $1.taskCount } == catalogue.tasks.count)
+
         let tiers = payload.diaries.flatMap(\.tiers)
+        let allTasks = tiers.flatMap(\.tasks)
         #expect(tiers.contains { $0.reward.claimable })
         #expect(tiers.contains { $0.reward.claimedAt != nil })
-        #expect(tiers.flatMap(\.tasks).contains { $0.progress != nil })
-        #expect(tiers.flatMap(\.tasks).contains { $0.completedAt != nil })
+        #expect(allTasks.contains { $0.progress != nil })
+        #expect(allTasks.contains { $0.completedAt != nil })
+        #expect(allTasks.contains { $0.strike != nil })
         #expect(payload.notices.count == 3)
-        #expect(payload.diaries.reduce(0) { $0 + $1.taskCount } == DiaryCatalogue.builtIn.tasks.count)
-        let barbellEasy = tier(payload, "barbell", .easy)
-        #expect(barbellEasy?.isComplete == true)
-        #expect(barbellEasy?.reward.claimedAt != nil)
     }
 }

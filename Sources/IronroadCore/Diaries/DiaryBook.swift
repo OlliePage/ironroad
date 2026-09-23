@@ -1,28 +1,50 @@
 import Foundation
 
-/// Turns what the server has stored (completions, claims) and what the judge
-/// sees now (standings) into the payload the phone reads. A stored
-/// completion always wins over the judge: a tick never unticks, even when a
-/// Hevy edit has since removed the set that earned it.
+/// Turns what the judge sees right now (standings) plus the three small,
+/// genuinely stateful tables a server keeps — strikes, remembered notice
+/// evidence and claims — into the payload the phone reads. Nothing here is
+/// a permanent tick: `payload(catalogue:catalogueVersion:…)` rebuilds the
+/// whole book from live evidence every time it is called (spec §3, *Live
+/// judging*: "nothing is locked in"). A stored *claim* is the one thing that
+/// is kept forever, exactly as before.
+///
+/// `DiaryBook+PermanentCompletions.swift` keeps the completions-based API
+/// this replaces, unchanged in behaviour, for `SQLiteDiaryStore` until a
+/// later task rewrites the store around this file's live API.
 public enum DiaryBook {
 
-    /// Until Task 5 makes the catalogue version a parameter, the built-in
-    /// list always reports this version — the server seeds itself with the
-    /// same number for the built-in list (Task 6), so a stored completion's
-    /// `catalogue_version` column and a fresh payload's `catalogueVersion`
-    /// agree from the first release.
-    public static let builtInCatalogueVersion = 0
-
-    public struct StoredCompletion: Sendable, Equatable {
+    /// A task struck against one piece of evidence: the judge then ignores
+    /// that evidence for that task only (`DiaryJudge.evaluate(strikes:)`,
+    /// fed by `strikeMap`), and — while nothing else ticks the task —
+    /// `payload` shows it as the task's `strike`.
+    public struct Strike: Sendable, Equatable {
         public let taskID: String
-        public let completedAt: Date
-        public let summary: String
+        public let evidenceRef: String
+        public let evidenceSummary: String
+        public let struckAt: Date
+
+        public init(taskID: String, evidenceRef: String, evidenceSummary: String, struckAt: Date) {
+            self.taskID = taskID
+            self.evidenceRef = evidenceRef
+            self.evidenceSummary = evidenceSummary
+            self.struckAt = struckAt
+        }
+    }
+
+    /// The evidence a task's notice last announced, and whether the phone
+    /// has seen it. Kept even while the task is unticked, so evidence that
+    /// re-syncs to the same result (a Hevy resync, a strike restored)
+    /// announces nothing twice.
+    public struct NoticeState: Sendable, Equatable {
+        public let taskID: String
+        public let evidenceRef: String
+        public let noticedAt: Date
         public let seenAt: Date?
 
-        public init(taskID: String, completedAt: Date, summary: String, seenAt: Date?) {
+        public init(taskID: String, evidenceRef: String, noticedAt: Date, seenAt: Date?) {
             self.taskID = taskID
-            self.completedAt = completedAt
-            self.summary = summary
+            self.evidenceRef = evidenceRef
+            self.noticedAt = noticedAt
             self.seenAt = seenAt
         }
     }
@@ -39,92 +61,153 @@ public enum DiaryBook {
         }
     }
 
-    public static func payload(
-        standings: [DiaryStanding],
-        completions: [StoredCompletion],
-        claims: [StoredClaim],
-        evidenceSince: Date?,
-        tasks: [DiaryTask] = DiaryCatalogue.builtIn.tasks
-    ) -> DiariesPayload {
-        let stored = Dictionary(completions.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
-        let standing = Dictionary(standings.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
-        let claimed = Dictionary(claims.map { (key($0.diary, $0.tier), $0) }, uniquingKeysWith: { first, _ in first })
+    /// `DiaryJudge.evaluate(strikes:)`'s own input shape, built from however
+    /// many `Strike` rows are on record, so a caller never assembles this
+    /// dictionary by hand.
+    public static func strikeMap(_ strikes: [Strike]) -> [String: Set<String>] {
+        var map: [String: Set<String>] = [:]
+        for strike in strikes { map[strike.taskID, default: []].insert(strike.evidenceRef) }
+        return map
+    }
 
-        let diaries = DiaryCatalogue.builtIn.diaries.map { definition -> DiaryPayload in
+    /// The `NoticeState` rows to upsert after a fresh judge pass: every
+    /// ticked task whose evidence differs from what was last announced (or
+    /// was never announced at all), announced now and unseen. An unticked
+    /// task is left exactly as it was — unticking, whether from a strike or
+    /// a raised target, is never itself a reason to touch its notice state.
+    public static func noticeUpdates(standings: [DiaryStanding], states: [NoticeState], at date: Date) -> [NoticeState] {
+        let stateByTask = Dictionary(states.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
+        return standings.compactMap { standing -> NoticeState? in
+            guard let completion = standing.completion else { return nil }
+            if let existing = stateByTask[standing.taskID], existing.evidenceRef == completion.evidenceRef { return nil }
+            return NoticeState(taskID: standing.taskID, evidenceRef: completion.evidenceRef, noticedAt: date, seenAt: nil)
+        }
+    }
+
+    /// True when every task of the tier is ticked by `standings` right now;
+    /// false for a tier the catalogue defines no tasks for.
+    public static func tierIsComplete(_ diary: DiaryID, _ tier: DiaryTier, standings: [DiaryStanding],
+                                      catalogue: DiaryCatalogue) -> Bool {
+        let tierTasks = catalogue.tasks(in: diary, tier: tier)
+        guard !tierTasks.isEmpty else { return false }
+        let standingByTask = Dictionary(standings.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
+        return tierTasks.allSatisfy { standingByTask[$0.id]?.completion != nil }
+    }
+
+    /// The live book: every diary and tier the catalogue defines now, ticked
+    /// exactly as `standings` judges the evidence today, a strike shown on
+    /// whichever of its task is not currently ticked, claims kept forever,
+    /// and notices for whatever a ticked task's remembered state has not yet
+    /// announced as seen. A strike, notice or claim row naming a task, tier
+    /// or diary the catalogue no longer has is simply never matched to
+    /// anything — the judge's own "bad data is skipped, never thrown" rule
+    /// (spec §3, *List changes*).
+    public static func payload(
+        catalogue: DiaryCatalogue,
+        catalogueVersion: Int,
+        standings: [DiaryStanding],
+        strikes: [Strike],
+        noticeStates: [NoticeState],
+        claims: [StoredClaim],
+        evidenceSince: Date?
+    ) -> DiariesPayload {
+        let standingByTask = Dictionary(standings.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
+        let claimed = Dictionary(claims.map { (key($0.diary, $0.tier), $0) }, uniquingKeysWith: { first, _ in first })
+        let latestStrike = latestStrikeByTask(strikes)
+
+        let diaries = catalogue.diaries.map { definition -> DiaryPayload in
             let tiers = DiaryTier.allCases.compactMap { tier -> DiaryTierPayload? in
-                let tierTasks = tasks.filter { $0.diary == definition.id && $0.tier == tier }
+                let tierTasks = catalogue.tasks(in: definition.id, tier: tier)
                 guard !tierTasks.isEmpty else { return nil }
                 let taskPayloads = tierTasks.map { task -> DiaryTaskPayload in
-                    if let done = stored[task.id] {
+                    let standing = standingByTask[task.id]
+                    if let completion = standing?.completion {
                         return DiaryTaskPayload(id: task.id, text: task.text, detail: task.detail,
-                                                completedAt: done.completedAt, evidence: done.summary, progress: nil)
+                                                completedAt: completion.occurredAt, evidence: completion.summary,
+                                                progress: nil, strike: nil)
                     }
-                    let progress = standing[task.id]?.progress.map {
-                        DiaryProgressPayload(fraction: $0.fraction, text: $0.text)
+                    let progress = standing?.progress.map { DiaryProgressPayload(fraction: $0.fraction, text: $0.text) }
+                    let strike = latestStrike[task.id].map {
+                        DiaryStrikePayload(evidence: $0.evidenceSummary, struckAt: $0.struckAt)
                     }
                     return DiaryTaskPayload(id: task.id, text: task.text, detail: task.detail,
-                                            completedAt: nil, evidence: nil, progress: progress)
+                                            completedAt: nil, evidence: nil, progress: progress, strike: strike)
                 }
                 let completed = taskPayloads.filter(\.isComplete).count
                 let claim = claimed[key(definition.id, tier)]
-                // One payload item per reward line (every built-in line pays
-                // quantity 1; Task 5 adds a quantity to the payload itself).
-                let items = DiaryCatalogue.builtIn.rewards(diary: definition.id, tier: tier).map {
-                    DiaryRewardItemPayload(itemID: $0.itemID.rawValue, name: ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue)
+                let items = catalogue.rewards(diary: definition.id, tier: tier).map {
+                    DiaryRewardItemPayload(itemID: $0.itemID.rawValue,
+                                           name: ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue,
+                                           quantity: $0.quantity)
                 }
                 let reward = DiaryRewardPayload(items: items, claimable: completed == taskPayloads.count && claim == nil,
                                                 claimedAt: claim?.claimedAt)
                 return DiaryTierPayload(tier: tier, name: DiaryCopy.tierName(tier), tasks: taskPayloads,
                                         completedCount: completed, taskCount: taskPayloads.count, reward: reward)
             }
-            return DiaryPayload(id: definition.id, name: definition.name, motto: definition.motto, tiers: tiers)
+            return DiaryPayload(id: definition.id, name: definition.name, motto: definition.motto,
+                                icon: definition.icon, tiers: tiers)
         }
-        return DiariesPayload(catalogueVersion: builtInCatalogueVersion, evidenceSince: evidenceSince,
-                              diaries: diaries, notices: notices(completions: completions, tasks: tasks))
+        return DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries,
+                              notices: notices(standings: standings, states: noticeStates, catalogue: catalogue))
     }
 
-    /// True when every task of the tier has a stored completion.
-    public static func tierIsComplete(_ diary: DiaryID, _ tier: DiaryTier, completions: Set<String>,
-                                      tasks: [DiaryTask] = DiaryCatalogue.builtIn.tasks) -> Bool {
-        let tierTasks = tasks.filter { $0.diary == diary && $0.tier == tier }
-        return !tierTasks.isEmpty && tierTasks.allSatisfy { completions.contains($0.id) }
+    /// The most recently struck evidence per task, ties broken arbitrarily —
+    /// a real caller never stores two strikes on one task with the same
+    /// instant, and `payload` only ever shows one of them anyway.
+    private static func latestStrikeByTask(_ strikes: [Strike]) -> [String: Strike] {
+        var latest: [String: Strike] = [:]
+        for strike in strikes {
+            if let current = latest[strike.taskID], current.struckAt >= strike.struckAt { continue }
+            latest[strike.taskID] = strike
+        }
+        return latest
     }
 
-    /// Unseen completions in the order they happened. The one that finished
-    /// its tier also carries the tier's message.
-    static func notices(completions: [StoredCompletion], tasks: [DiaryTask]) -> [DiaryNoticePayload] {
-        let order = Dictionary(tasks.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let byTask = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let known = completions.filter { byTask[$0.taskID] != nil }
-        let done = Set(known.map(\.taskID))
-        func precedes(_ lhs: StoredCompletion, _ rhs: StoredCompletion) -> Bool {
-            if lhs.completedAt != rhs.completedAt { return lhs.completedAt < rhs.completedAt }
+    /// A notice is pending for a task that is ticked now, whose remembered
+    /// state's evidence ref equals the tick's and whose `seenAt` is nil.
+    /// Pending notices are ordered by completion date, then catalogue order;
+    /// the tier message rides on the notice of the tier's latest completion
+    /// while the tier is complete (by the same live standings, not by which
+    /// of its notices happen to still be pending).
+    private static func notices(standings: [DiaryStanding], states: [NoticeState],
+                                catalogue: DiaryCatalogue) -> [DiaryNoticePayload] {
+        let order = Dictionary(catalogue.tasks.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let byTask = Dictionary(catalogue.tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let stateByTask = Dictionary(states.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
+
+        let ticked: [(taskID: String, completion: DiaryCompletion)] = standings.compactMap { standing in
+            guard let completion = standing.completion, byTask[standing.taskID] != nil else { return nil }
+            return (standing.taskID, completion)
+        }
+        func precedes(_ lhs: (taskID: String, completion: DiaryCompletion),
+                     _ rhs: (taskID: String, completion: DiaryCompletion)) -> Bool {
+            if lhs.completion.occurredAt != rhs.completion.occurredAt { return lhs.completion.occurredAt < rhs.completion.occurredAt }
             return (order[lhs.taskID] ?? 0) < (order[rhs.taskID] ?? 0)
         }
 
         var finishers = Set<String>()
-        for definition in DiaryCatalogue.builtIn.diaries {
-            for tier in DiaryTier.allCases where tierIsComplete(definition.id, tier, completions: done, tasks: tasks) {
-                let tierCompletions = known.filter {
-                    byTask[$0.taskID]?.diary == definition.id && byTask[$0.taskID]?.tier == tier
-                }
-                if let last = tierCompletions.max(by: precedes) { finishers.insert(last.taskID) }
+        for definition in catalogue.diaries {
+            for tier in DiaryTier.allCases where tierIsComplete(definition.id, tier, standings: standings, catalogue: catalogue) {
+                let tierTicked = ticked.filter { byTask[$0.taskID]?.diary == definition.id && byTask[$0.taskID]?.tier == tier }
+                if let last = tierTicked.max(by: precedes) { finishers.insert(last.taskID) }
             }
         }
 
-        // A task whose diary the catalogue no longer defines is skipped,
-        // the same "bad data is skipped, never thrown" rule the judge
-        // itself follows — it should never happen for a built-in task, but
-        // a notice is not the place to find out otherwise.
-        return known.filter { $0.seenAt == nil }.sorted(by: precedes).compactMap { completion in
-            guard let task = byTask[completion.taskID], let definition = DiaryCatalogue.builtIn.definition(task.diary)
-            else { return nil }
+        let pending = ticked.filter { entry in
+            guard let state = stateByTask[entry.taskID] else { return false }
+            return state.evidenceRef == entry.completion.evidenceRef && state.seenAt == nil
+        }
+        return pending.sorted(by: precedes).compactMap { entry in
+            guard let task = byTask[entry.taskID], let definition = catalogue.definition(task.diary) else { return nil }
             return DiaryNoticePayload(
-                taskID: task.id, diary: task.diary, tier: task.tier, completedAt: completion.completedAt,
+                taskID: task.id, diary: task.diary, tier: task.tier, completedAt: entry.completion.occurredAt,
                 message: DiaryCopy.taskNotice(definition, task.tier),
                 tierMessage: finishers.contains(task.id) ? DiaryCopy.tierNotice(definition, task.tier) : nil)
         }
     }
 
-    private static func key(_ diary: DiaryID, _ tier: DiaryTier) -> String { "\(diary.rawValue).\(tier.rawValue)" }
+    /// Shared with `DiaryBook+PermanentCompletions.swift`'s own claim lookup
+    /// so the two payload builders never diverge on the dictionary key.
+    static func key(_ diary: DiaryID, _ tier: DiaryTier) -> String { "\(diary.rawValue).\(tier.rawValue)" }
 }
