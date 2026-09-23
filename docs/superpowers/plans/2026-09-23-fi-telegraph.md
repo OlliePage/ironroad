@@ -103,12 +103,12 @@ requires the pose to stay readable.
 
 ## Steps
 
-- [ ] 1. Plan, draft PR.
-- [ ] 2. Failing engine test for `Species.heaviestMoveIndex`; move the rule.
-- [ ] 3. Failing session tests (kinds, reveal, pose); implement.
-- [ ] 4. Failing copy tests (intent text, no digits, vocabulary); implement;
+- [x] 1. Plan, draft PR.
+- [x] 2. Failing engine test for `Species.heaviestMoveIndex`; move the rule.
+- [x] 3. Failing session tests (kinds, reveal, pose); implement.
+- [x] 4. Failing copy tests (intent text, no digits, vocabulary); implement;
       prove the no-digit test by leaking a number.
-- [ ] 5. Views render from the model; placeholder pose on the stage.
-- [ ] 6. UI smoke assertion; full Swift suite; iOS and Watch builds; the smoke
+- [x] 5. Views render from the model; placeholder pose on the stage.
+- [x] 6. UI smoke assertion; full Swift suite; iOS and Watch builds; the smoke
       test on simulator 45E3995C.
 - [ ] 7. PR ready for review; claim stays active.
