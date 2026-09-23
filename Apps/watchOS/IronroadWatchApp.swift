@@ -148,6 +148,9 @@ struct IronroadWatchApp: App {
                                 if let id = captured.item.workoutOutcome?.workoutID {
                                     outcomePath = [.workout(id)]
                                 } else { outcomePath = [.results] }
+                            case .viewVisitor:
+                                // No visitor board on the Watch yet (it-random-events-ui).
+                                outcomePath = [.results]
                             }
                         },
                         onConnection: { captured in
@@ -171,14 +174,19 @@ struct IronroadWatchApp: App {
             #endif
             .preferredColorScheme(.dark)
             .onOpenURL { url in
-                guard let metric = WatchComplicationMetric.from(url: url) else { return }
+                let destination: WatchOutcomeDestination
+                if let metric = WatchComplicationMetric.from(url: url) {
+                    switch metric {
+                    case .fitness: destination = .tab(.skills)
+                    case .energy: destination = .energy
+                    case .kinetics: destination = .journey
+                    }
+                } else if WatchSkillComplicationChoice.isLink(url) {
+                    destination = .tab(.skills)
+                } else { return }
                 notifications.presentedOutcome = nil
                 connectionRecovery = nil
-                switch metric {
-                case .fitness: outcomePath = [.tab(.skills)]
-                case .energy: outcomePath = [.energy]
-                case .kinetics: outcomePath = [.journey]
-                }
+                outcomePath = [destination]
             }
             .task {
                 #if DEBUG

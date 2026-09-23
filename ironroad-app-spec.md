@@ -837,7 +837,8 @@ Tabbed alongside the bag: pets, collection log, quests.
 **September 13 first release:** Ollie requested independently selectable **Fitness**,
 **Energy** and **Kinetics** complications. Their current facts, supported slots,
 refresh and setup contract is in [the complication amendment](docs/product/2026-09-13-watch-complications.md).
-The selected-skill/total-level/lowest-skill picker above remains a later extension.
+The selected-skill/total-level/lowest-skill picker above followed on September 23 as
+the configurable **Skills** complication, described in the same amendment.
 
 ## Build order
 
