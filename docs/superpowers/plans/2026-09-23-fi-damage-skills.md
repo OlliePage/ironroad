@@ -147,5 +147,5 @@ yet. The table admits them as soon as one exists.
 - [x] 5. Merge master after PR #141; failing store, route and negotiation
       tests; server and store.
 - [x] 6. Phone: rules from the ticket, the header, the card; tests.
-- [ ] 7. Merge master again; full Swift suite; iOS and Watch builds.
+- [x] 7. Merge master again; full Swift suite; iOS and Watch builds.
 - [ ] 8. PR ready for review; claim stays active.
