@@ -2457,7 +2457,7 @@
         "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract"
       ],
       "updated": "2026-09-23",
-      "session": "claude/fi-world-amendments — amend the world contract: den and gather kinds, species registry pointer, placement rules and parameters pending generator 1.1.0"
+      "session": "claude/fi-world-amendments — progress: contract amended, mirrors and tests green; PR #143 ready for review"
     },
     {
       "id": "fi-bosses",
