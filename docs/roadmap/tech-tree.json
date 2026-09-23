@@ -6428,21 +6428,21 @@
       "id": "it-armoury-raster-pass",
       "area": "items",
       "title": "Armoury image-generated item candidates",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Image-generated Armoury: initial six icons, then six five-piece armour sets, five weapons, three capes and six shake/ingredient/grip supplies. Art delivery only; mechanics and runtime exports separate.",
       "depends": [
         "it-item-concepts"
       ],
       "evidence": [
+        "design/concepts/items/2026-09-23-armoury-expansion/verification.md",
         "design/concepts/items/2026-09-23-armoury-imagegen/README.md",
         "design/concepts/items/2026-09-23-armoury-imagegen/manifest.json",
         "design/concepts/items/2026-09-23-armoury-imagegen/verification.md"
       ],
       "updated": "2026-09-23",
       "releaseExemption": "Art candidates for owner review only; approving the look and integrating items into runtime are separate deliverables.",
-      "branch": "Codex/armoury-imagegen",
-      "session": "Codex/armoury-imagegen — Expand the approved item-art direction into six five-piece armour sets, five weapons, three capes and shake supplies"
+      "branch": "Codex/armoury-imagegen"
     },
     {
       "id": "pr-activity-scorer",
@@ -6678,6 +6678,21 @@
       ],
       "evidence": [],
       "updated": "2026-09-23"
+    },
+    {
+      "id": "it-approved-asset-library",
+      "area": "items",
+      "title": "Approved Armoury asset library",
+      "status": "active",
+      "size": "S",
+      "summary": "One versioned directory containing all 48 approved Armoury PNG masters and their prompts, with stable asset IDs, checksums, portable asset-store paths, a JSON manifest and a flat CSV for the future SQLite item catalogue. Art approval is recorded; game registration, balance and runtime exports remain separate.",
+      "session": "Codex/armoury-imagegen — Collect the 48 owner-approved Armoury masters into a portable asset store with stable IDs and SQLite-friendly metadata",
+      "depends": [
+        "it-armoury-raster-pass"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23",
+      "releaseExemption": "Approved source-art library and future import metadata only; runtime exports, item registration and content publication are separate deliverables."
     }
   ],
   "branches": [
