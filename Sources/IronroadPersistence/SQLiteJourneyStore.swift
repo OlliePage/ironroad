@@ -146,7 +146,9 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         return JourneyStatePayload(
             balance: balance, position: position, regionID: regionID,
             spendable: spendable, respawnLeg: respawnLeg, nodeKind: nodeKind,
-            recentGathers: recentGathers
+            recentGathers: recentGathers,
+            lastSpendOrdinal: spends.map(\.ordinal).max() ?? 0,
+            movePointsPerLeg: constants.movePointsPerLeg
         )
     }
 

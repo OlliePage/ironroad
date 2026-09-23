@@ -30,11 +30,20 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// than an empty array when a caller (or an older decoded body) carries
     /// none.
     public let recentGathers: [JourneyRecentGatherPayload]?
+    /// The ordinal of the user's latest spend, 0 before any. A spend must
+    /// carry the next one, and a client whose spend answer was lost knows it
+    /// landed once this reaches the ordinal it sent. Optional on the wire,
+    /// the `nodeKind` precedent: an older server sends none.
+    public let lastSpendOrdinal: Int64?
+    /// What one leg costs in Move Points, so a client can price a walk before
+    /// asking. Optional on the wire for the same reason.
+    public let movePointsPerLeg: Int?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
         respawnLeg: Int? = nil, nodeKind: String? = nil,
-        recentGathers: [JourneyRecentGatherPayload]? = nil
+        recentGathers: [JourneyRecentGatherPayload]? = nil,
+        lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -43,6 +52,8 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.respawnLeg = respawnLeg
         self.nodeKind = nodeKind
         self.recentGathers = recentGathers
+        self.lastSpendOrdinal = lastSpendOrdinal
+        self.movePointsPerLeg = movePointsPerLeg
     }
 }
 

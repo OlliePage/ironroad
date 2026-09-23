@@ -188,8 +188,8 @@ final class IronroadUISmokeTests: XCTestCase {
         // server answered. Either proves the tap arrived.
         app.terminate()
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world"]
-        app.launchEnvironment["IRONROAD_DEMO_LEG"] = "8"
+        // A local demo journey stands the avatar on the moor den (leg 8).
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-demo-journey-leg=8"]
         app.launch()
 
         let den = element("phone.map.node.moor")

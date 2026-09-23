@@ -114,6 +114,33 @@ struct SQLiteJourneyStoreTests {
         #expect(second == .wrongOrdinal)
     }
 
+    @Test("The read names the last spend ordinal and the leg cost, so a phone can spend and detect a landed retry")
+    func readCarriesTheOrdinalAndLegCost() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await insertWorkout(
+            database, workoutID: "w1", user: .owner, baseXP: 50_000, endedAt: end
+        )
+        try await finalizeApplied(
+            database, workoutID: "w1", user: .owner, numerator: 1, denominator: 1, at: end
+        )
+        var constants = Journey.Constants.default
+        constants.movePointsPerLeg = 2
+        let store = SQLiteJourneyStore(database: database, constants: constants)
+
+        let before = try await store.state(for: .owner)
+        #expect(before.lastSpendOrdinal == 0, "no spend yet: the next ordinal is 1")
+        #expect(before.movePointsPerLeg == 2)
+
+        for ordinal: Int64 in 1...2 {
+            guard case .spent = try await store.spend(
+                regionID: "lowlands", toLeg: Int(ordinal), ordinal: ordinal, at: end, for: .owner
+            ) else { Issue.record("expected spend \(ordinal) to land"); return }
+        }
+        let after = try await store.state(for: .owner)
+        #expect(after.lastSpendOrdinal == 2)
+        #expect(try await store.state(for: try UserID("someone_else")).lastSpendOrdinal == 0)
+    }
+
     @Test("A leg past the region's last is refused, and the last leg is reachable")
     func legBeyondTheRegionIsInvalid() async throws {
         let database = try IronroadDatabase.inMemory()
