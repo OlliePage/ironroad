@@ -42,7 +42,7 @@ struct EnergyAccessibilityTests {
     @Test("The XP tier is spoken with the calculator's own multiplier")
     func spokenTier() {
         #expect(EnergyAccessibility.spokenTier(.freshLegs) == "Fresh legs: 1.1 times XP.")
-        #expect(EnergyAccessibility.spokenTier(.normal) == "Full XP.")
+        #expect(EnergyAccessibility.spokenTier(.normal) == "Next activity: full XP.")
         #expect(EnergyAccessibility.spokenTier(.lowEnergy) == "Low Energy: 0.75 times XP.")
         #expect(EnergyAccessibility.spokenTier(.exhausted) == "Exhausted: 0.25 times XP.")
         let recalibrated = RecoveryEnergyXPRules(lowEnergyMultiplier: .init(numerator: 1, denominator: 2))
@@ -55,9 +55,9 @@ struct EnergyAccessibilityTests {
     @Test("The card adds the latest change, and every ledger row says its source, amount and balances")
     func changesAreSpoken() {
         #expect(EnergyAccessibility.card(balance: 88, band: .energized, latest: Self.entries[0])
-            == "Energy, 88 of 100, Energized. Full XP. 27 Energy restored from sleep.")
+            == "Energy, 88 of 100, Energized. Next activity: full XP. 27 Energy restored from sleep.")
         #expect(EnergyAccessibility.card(balance: 88, band: .energized, latest: nil)
-            == "Energy, 88 of 100, Energized. Full XP.")
+            == "Energy, 88 of 100, Energized. Next activity: full XP.")
         #expect(EnergyAccessibility.latestChange(Self.entries[1]) == "3 bonus Energy restored for Deep sleep.")
         #expect(EnergyAccessibility.latestChange(Self.entries[2]) == "39 Energy spent by Upper Body.")
         #expect(EnergyAccessibility.ledgerRow(Self.entries[0]) == "Sleep recovery. Restored 27 Energy, 61 to 88.")

@@ -75,7 +75,7 @@ struct PhoneEnergyDetailScreen: View {
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1.1)
                 .foregroundStyle(store.band.colour)
-            Text(xpTier.nextWorkoutHeadline)
+            Text(xpTier.badge)
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(0.65)
                 .foregroundStyle(xpTier.colour)
@@ -100,7 +100,7 @@ struct PhoneEnergyDetailScreen: View {
             heading("RECENT CHANGES")
 
             if store.recentEntries.isEmpty {
-                Text("Workouts, elapsed rest and connected sleep will appear here.")
+                Text(EnergyCopy.historyEmpty)
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(13)
@@ -111,9 +111,7 @@ struct PhoneEnergyDetailScreen: View {
                         cornerRadius: 4,
                         seed: 4_510
                     )
-                    .accessibilityLabel(
-                        "No recent Energy changes. Workouts, elapsed rest and connected sleep will appear here."
-                    )
+                    .accessibilityLabel(EnergyCopy.historyEmptySpoken)
                     .accessibilityIdentifier("phone.energy.history.empty")
             } else {
                 VStack(spacing: 1) {
@@ -164,10 +162,8 @@ struct PhoneEnergyDetailScreen: View {
 
     private var howItWorksPanel: some View {
         VStack(alignment: .leading, spacing: 7) {
-            heading("HOW ENERGY WORKS")
-            Text(
-                "Completed workouts spend Energy. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3). Start at 100 for 1.10× Fresh legs XP; 30–99 earns full XP; 10–29 earns 0.75×; and below 10 earns 0.25×. Energy never blocks a workout."
-            )
+            heading(EnergyCopy.howItWorksHeading)
+            Text(EnergyCopy.howItWorks)
             .font(.system(size: 12))
             .foregroundStyle(IronroadStyle.muted)
             .fixedSize(horizontal: false, vertical: true)

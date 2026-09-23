@@ -30,7 +30,7 @@ struct WatchEnergyDetailScreen: View {
                 WatchMasterRow(icon: "RecoverySleepMoon", title: "Recovery", value: "")
             }.buttonStyle(.plain)
             if snapshot.entries.isEmpty {
-                Text("Rest restores Energy. Workouts spend it.").foregroundStyle(WatchMasterStyle.muted)
+                Text(EnergyCopy.watchHistoryEmpty).foregroundStyle(WatchMasterStyle.muted)
                     .accessibilityIdentifier("watch.energy.history.empty")
             }
             ForEach(snapshot.entries.reversed()) { entry in

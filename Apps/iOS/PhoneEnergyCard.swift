@@ -49,7 +49,7 @@ struct PhoneEnergyCard: View {
                         .tracking(0.8)
                         .foregroundStyle(store.band.colour)
 
-                    Text(xpTier.nextWorkoutHeadline)
+                    Text(xpTier.badge)
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(0.35)
                         .foregroundStyle(xpTier.colour)
@@ -67,7 +67,7 @@ struct PhoneEnergyCard: View {
                             .multilineTextAlignment(.trailing)
                             .lineLimit(2)
                     } else {
-                        Text("REST RESTORES\nWORKOUTS SPEND")
+                        Text(EnergyCopy.cardEmpty)
                             .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(IronroadStyle.muted)
                             .multilineTextAlignment(.trailing)

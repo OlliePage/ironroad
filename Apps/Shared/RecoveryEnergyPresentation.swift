@@ -2,33 +2,6 @@ import IronroadCore
 import Foundation
 import SwiftUI
 
-extension SleepRecoveryConnectionState {
-    var title: String {
-        switch self {
-        case .notEnabled: "Not enabled"
-        case .unavailable: "Unavailable"
-        case .enabledNoData: "Enabled — no sleep data yet"
-        case .active: "Using Apple Health sleep"
-        case .needsAttention: "Needs attention"
-        }
-    }
-
-    var detail: String {
-        switch self {
-        case .notEnabled:
-            "Passive recovery still works. Apple Health sleep is optional."
-        case .unavailable:
-            "Apple Health is not available on this device. Passive recovery still works."
-        case .enabledNoData:
-            "No sleep contribution is available yet. This never reduces Energy or XP."
-        case .active:
-            "Sleep duration is reconciled on this iPhone and raw samples stay on-device."
-        case .needsAttention:
-            "Sleep could not be refreshed. Existing Energy and passive recovery are unchanged."
-        }
-    }
-}
-
 /// Shared, art-directed recovery marks extracted from the supplied concept
 /// sheets. Keeping them in the asset catalogue makes every surface render the
 /// same authored sprites instead of approximating them in code.
@@ -141,7 +114,7 @@ extension RecoveryEnergyXPOutcomePayload {
 }
 
 extension RecoveryEnergyXPTier {
-    var nextWorkoutHeadline: String { EnergyAccessibility.nextWorkoutHeadline(self) }
+    var badge: String { EnergyCopy.tierBadge(self) }
     var colour: Color { IronroadStyle.colour(for: EnergyAccessibility.tier(self).tone) }
 }
 

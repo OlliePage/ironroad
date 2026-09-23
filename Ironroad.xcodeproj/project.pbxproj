@@ -214,6 +214,7 @@
 		868BDBB88501AED494B9468A /* LevelUpParchment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75945A6FC23B4DA3F31EB07B /* LevelUpParchment.swift */; };
 		87206029EC9862E3936AEB4A /* SkillIcons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92C16AFDE3D6B629FDF2F3EC /* SkillIcons.xcassets */; };
 		87A271C9327B0F684484F506 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B512239FCF5491BFD4DB810B /* Security.framework */; };
+		881F553346238F90CB08D425 /* EnergyCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0BA845C59F5440B3E8FCAF5 /* EnergyCopy.swift */; };
 		887D06276DA9D72B3C5BAE93 /* CachedNotificationEnvelope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB1DD8F84AE026E95C74692 /* CachedNotificationEnvelope.swift */; };
 		88F18441D3AE459B62BF7F80 /* BakeAtlas.swift in Sources */ = {isa = PBXBuildFile; fileRef = D17095409C39E17FBB58C070 /* BakeAtlas.swift */; };
 		89B30B80EA4BB294DAF9C7A7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8BA05765FED5F90B4FDAFC84 /* PrivacyInfo.xcprivacy */; };
@@ -260,6 +261,7 @@
 		A80433F1C28E61E4F4C04930 /* InventoryArrangementLegacyKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AB0109BFE082F63E66B88A9 /* InventoryArrangementLegacyKeyTests.swift */; };
 		A80B5E942700DA6216DD7D6E /* SkillAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EE7E2B54C1EA2A217EB3EF41 /* SkillAssets.xcassets */; };
 		A92F13214021586D01E917B8 /* CardioAwardStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F238AE2578CE956A99AFAC22 /* CardioAwardStore.swift */; };
+		A9E31461587F5FCED140F411 /* EnergyCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0BA845C59F5440B3E8FCAF5 /* EnergyCopy.swift */; };
 		AB3FE278A61DA6BF91021670 /* BodyMassClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EB363450EEB7F64E1A144F5 /* BodyMassClient.swift */; };
 		AB6774A9D1A750EE0D0CE844 /* SkillGridAccessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13F8C5E536076C59B8C44BD6 /* SkillGridAccessibility.swift */; };
 		AB9229D4E65AC6314739766D /* CardioAwardStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1884BB8C58A3E93EA552F64 /* CardioAwardStoreTests.swift */; };
@@ -310,6 +312,7 @@
 		C270AC4B14FAC291CCEAF134 /* ShellDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E255ACE4E3F5D9D8129B225 /* ShellDestination.swift */; };
 		C27CDE20DADDEAB1ADE29167 /* PhoneBagStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24A4CD53AAAD80E8D7D0F8FA /* PhoneBagStoreTests.swift */; };
 		C2D102F0D89D9DC1C4ADCB1C /* FightHandView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0258C44460E408D445D76997 /* FightHandView.swift */; };
+		C2D542A285DD749333046958 /* EnergyCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0BA845C59F5440B3E8FCAF5 /* EnergyCopy.swift */; };
 		C325F0CBADB876D29AA8407F /* PhoneRoadwardenPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 203AB7753CE5BA12E3615081 /* PhoneRoadwardenPresentationTests.swift */; };
 		C38C42FCA0A875E643090D35 /* FightPreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 648052E5D88135AFCFC318B2 /* FightPreviewData.swift */; };
 		C4D183726E087FAEE02CB2A5 /* EnergyAccessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA6B46C3A423D74647795C22 /* EnergyAccessibility.swift */; };
@@ -728,6 +731,7 @@
 		EDB0B62B340833D7B1835461 /* WatchSkillComplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSkillComplication.swift; sourceTree = "<group>"; };
 		EDD5C1B0767359B7CAD6345F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		EE7E2B54C1EA2A217EB3EF41 /* SkillAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = SkillAssets.xcassets; sourceTree = "<group>"; };
+		F0BA845C59F5440B3E8FCAF5 /* EnergyCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyCopy.swift; sourceTree = "<group>"; };
 		F195D9126184BC987838812C /* SettingsPrayerSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPrayerSection.swift; sourceTree = "<group>"; };
 		F238AE2578CE956A99AFAC22 /* CardioAwardStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardioAwardStore.swift; sourceTree = "<group>"; };
 		F2B24BFFC48D36A9AA16F6A7 /* IronroadWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadWatchApp.swift; sourceTree = "<group>"; };
@@ -877,6 +881,7 @@
 				691FC2407C38D3629AC23AF7 /* AccessibilityCues.swift */,
 				7133DEC9EE81BFFCCA69FD39 /* BagInventoryProjection.swift */,
 				BA6B46C3A423D74647795C22 /* EnergyAccessibility.swift */,
+				F0BA845C59F5440B3E8FCAF5 /* EnergyCopy.swift */,
 				BD5ECEEFB2F565DAFB7B18A0 /* FightAccessibility.swift */,
 				2D7B0CC877D95EF69B25BDD2 /* FightCopy.swift */,
 				C54961F01C6992409A2493F7 /* FightSession.swift */,
@@ -1635,6 +1640,7 @@
 				97B9B1AF0DC4D6FF9CB85492 /* AccessibilityCues.swift in Sources */,
 				C1149B75051EDDD0A177C8A1 /* BagInventoryProjection.swift in Sources */,
 				C4D183726E087FAEE02CB2A5 /* EnergyAccessibility.swift in Sources */,
+				A9E31461587F5FCED140F411 /* EnergyCopy.swift in Sources */,
 				CF7F80F1EA19EAC63EBA7E86 /* FightAccessibility.swift in Sources */,
 				01E455EC28245672784FA867 /* FightCopy.swift in Sources */,
 				CCD47DA094B9983CFA708498 /* FightSession.swift in Sources */,
@@ -1760,6 +1766,7 @@
 				95C81AD1EA6F60C62E151F44 /* ConnectionSettings.swift in Sources */,
 				34758D113F527E2CC899BED7 /* DecayPauseClient.swift in Sources */,
 				AE1EB860D4163AC4503793AD /* EnergyAccessibility.swift in Sources */,
+				881F553346238F90CB08D425 /* EnergyCopy.swift in Sources */,
 				B855F8862759EF0C95AC8CFB /* FightAccessibility.swift in Sources */,
 				C1D0E3C47FC1A4DB2A339BF9 /* FightCopy.swift in Sources */,
 				B622B7FA0F85B7CBD162DCA3 /* FightSession.swift in Sources */,
@@ -1866,6 +1873,7 @@
 				9A320166B8B337706E657243 /* ConnectionSettings.swift in Sources */,
 				78582D2F5B292E628B7CD5B3 /* DecayPauseClient.swift in Sources */,
 				A16848CDC64B34E3D1F70F4E /* EnergyAccessibility.swift in Sources */,
+				C2D542A285DD749333046958 /* EnergyCopy.swift in Sources */,
 				5DA61DC3BDCC960791E9A6F5 /* EquipmentSurfacePrimitives.swift in Sources */,
 				1D9C29194AC2BB30A87C2692 /* FightAccessibility.swift in Sources */,
 				2938281DD4E6A95F692CD18B /* FightActionRow.swift in Sources */,

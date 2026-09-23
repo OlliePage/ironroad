@@ -54,7 +54,7 @@ frame. No covered file reads `\.accessibilityReduceMotion` itself.
 | Surface | Files | Elements under rule C | Spoken (rule S) |
 |---|---|---|---|
 | Skill grid | `Apps/iOS/PhoneSkillGridScreen.swift`, `Apps/watchOS/WatchSkillGridScreen.swift` | tile progress bar (advancing / decaying), corner mark (decay warning / decaying) | tile label and value, iPhone and Watch alike |
-| Energy | `Apps/iOS/PhoneEnergyCard.swift`, `Apps/iOS/PhoneEnergyDetailScreen.swift`, `Apps/Shared/RecoveryEnergyPresentation.swift`, `Apps/watchOS/WatchEnergyDetailScreen.swift`, `Apps/watchOS/WatchResourceIsland.swift` | band, next-workout XP tier, ledger change | card, balance panel, ledger row, spoken XP tier |
+| Energy | `Apps/iOS/PhoneEnergyCard.swift`, `Apps/iOS/PhoneEnergyDetailScreen.swift`, `Apps/Shared/RecoveryEnergyPresentation.swift`, `Apps/watchOS/WatchEnergyDetailScreen.swift`, `Apps/watchOS/WatchResourceIsland.swift` | band, XP tier, ledger change | card, balance panel, ledger row, spoken XP tier |
 | Fights | `Apps/iOS/Fight/` (every file) | stamina pip, card cost, prayer seal, Protect Item seal, intent symbol, hit splash, Flee | your plate, enemy plate, card, seal, splash, Flee |
 | Road | `Apps/iOS/WorldMap/` and `Apps/Shared/Avatar/` (every file) | map node (reached / ahead) | node label, avatar position |
 
@@ -128,14 +128,11 @@ smallest visible cue that follows an existing convention on the screen.
   level 55, lowered from 62" or "raised from 62". The Watch tile says the
   same words, where it previously said "percent" and "Mastered". The
   percentage is rounded: the check found that truncating 0.58 × 100 said 57.
-- Energy: "Energy, 88 of 100, Energized. Full XP." with the latest change
-  after it. The XP tier is spoken as words ("Fresh legs: 1.1 times XP."), not
-  as the badge's "FRESH LEGS · 1.10× XP", with the multiplier read from
-  `RecoveryEnergyXPCalculator`. A ledger row reads "Sleep recovery. Restored
-  27 Energy, 61 to 88." The spoken words avoid "workout", which the app-wide
-  speech rule (`DisplayCopyPolicy.Banned.schedules`) bans; the visible badge
-  "NEXT WORKOUT · FULL XP" and the detail screen's explanation already use it
-  and are left as the Energy design wrote them (see the open question below).
+- Energy: "Energy, 88 of 100, Energized. Next activity: full XP." with the
+  latest change after it. The XP tier is spoken as words ("Fresh legs: 1.1
+  times XP."), not as the badge's "FRESH LEGS · 1.10× XP", with the multiplier
+  read from `RecoveryEnergyXPCalculator`. A ledger row reads "Sleep recovery.
+  Restored 27 Energy, 61 to 88."
 - Fight: plates and cards keep their current words, now built in the model.
   A splash reads "9 damage, critical, super effective", "Miss" or
   "Blocked 4, 2 damage".
@@ -170,14 +167,26 @@ smallest visible cue that follows an existing convention on the screen.
   Reduce Motion; it is the shell host, not a covered surface, and several open
   PRs are editing it.
 
-## Open question for Ollie
+## Energy copy: "workout" reworded (Ollie, 2026-09-24)
 
-`DisplayCopyPolicy` bans "workout" in every context, but the Energy design's
-own copy ("NEXT WORKOUT · FULL XP", "Completed workouts spend Energy") uses it
-and was never registered with the copy registry, so nothing has checked it.
-This node keeps its new spoken text inside the rule and leaves the visible
-copy alone. Either the Energy surface gets a named exemption or its copy is
-reworded; that is a copy decision, not an accessibility one.
+`DisplayCopyPolicy` bans "workout" in every context, and the Energy screen's
+own copy used it ("NEXT WORKOUT · FULL XP", "Completed workouts spend
+Energy"). Nothing checked it, because the copy was never registered. Ollie's
+decision was to reword it rather than exempt the screen. The fixed words now
+live in `EnergyCopy` (Orchestration), registered under the `energyCopy`
+context and checked at the strict instruction tier. The badge reads "NEXT
+ACTIVITY · FULL XP", the card's empty corner "REST RESTORES / ACTIVITY SPENDS",
+and the explanation "Completed activities spend Energy … Energy never blocks
+an activity." To stop a sentence typed straight into a view bringing the word
+back, `EnergyCopyTests` also scans every string literal in the Energy card,
+detail screen and Watch detail, outside comments and `#if DEBUG` blocks.
+
+- **[ASSUMPTION] A8.** "Activity" rather than Ollie's example "session",
+  because "session" is in the same banned list.
+- The workout-history headlines in `RecoveryEnergyPresentation.swift`
+  ("WORKOUT XP PROCESSING", "Your workout is being processed.") belong to the
+  workout outcome, not the Energy screen, and are left for their own screen's
+  owner. So are workout titles, which are the player's own data.
 
 ## Out of scope
 

@@ -24,17 +24,7 @@ public enum EnergyAccessibility {
         case .lowEnergy: .lagging
         case .exhausted: .decay
         }
-        return StateCue(tone: tone, text: nextWorkoutHeadline(tier))
-    }
-
-    /// The badge under the balance.
-    public static func nextWorkoutHeadline(_ tier: RecoveryEnergyXPTier) -> String {
-        switch tier {
-        case .freshLegs: "FRESH LEGS · 1.10× XP"
-        case .normal: "NEXT WORKOUT · FULL XP"
-        case .lowEnergy: "LOW ENERGY · 0.75× XP"
-        case .exhausted: "EXHAUSTED · 0.25× XP"
-        }
+        return StateCue(tone: tone, text: EnergyCopy.tierBadge(tier))
     }
 
     /// A ledger change: green and signed "+" when Energy rises, red and "-"
@@ -47,11 +37,10 @@ public enum EnergyAccessibility {
         delta < 0 ? "-\(-delta)" : "+\(delta)"
     }
 
-    /// The badge in words: no "×" or "·" for VoiceOver to spell out, the
-    /// multiplier read from the calculator so it cannot drift from the award,
-    /// and no "workout", which the app-wide speech rule bans.
+    /// The badge in words: no "×" or "·" for VoiceOver to spell out, and the
+    /// multiplier read from the calculator so it cannot drift from the award.
     public static func spokenTier(_ tier: RecoveryEnergyXPTier, rules: RecoveryEnergyXPRules = .default) -> String {
-        guard tier != .normal else { return "Full XP." }
+        guard tier != .normal else { return "Next activity: full XP." }
         let multiplier = RecoveryEnergyXPCalculator.multiplier(for: tier, rules: rules).value
         return "\(tier.displayName): \(String(format: "%g", multiplier)) times XP."
     }

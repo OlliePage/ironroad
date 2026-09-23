@@ -243,12 +243,21 @@ enum MotionSiteScanner {
 
     /// The source with comments and string contents replaced by spaces.
     /// Interpolated expressions stay code, because they are.
-    static func code(_ source: String) -> [Character] {
+    static func code(_ source: String) -> [Character] { scan(source).code }
+
+    /// The contents of every string literal outside comments, each
+    /// interpolation and escape replaced by a space.
+    static func literals(_ source: String) -> [String] { scan(source).literals }
+
+    static func scan(_ source: String) -> (code: [Character], literals: [String]) {
         let characters = Array(source)
         var output: [Character] = []
         output.reserveCapacity(characters.count)
         var modes: [Mode] = [.code(interpolationDepth: nil)]
         var index = 0
+        var literals: [String] = []
+        // One buffer per open literal: a literal inside an interpolation nests.
+        var open: [String] = []
         // Compared in place: allocating a slice per character made the scan
         // of the covered views take seconds.
         func starts(_ text: StaticString) -> Bool {
@@ -271,8 +280,8 @@ enum MotionSiteScanner {
             case .code(let interpolationDepth):
                 if starts("//") { modes.append(.lineComment); emit(2, blank: true) }
                 else if starts("/*") { modes.append(.blockComment(depth: 1)); emit(2, blank: true) }
-                else if starts("\"\"\"") { modes.append(.string(multiline: true)); emit(3, blank: true) }
-                else if starts("\"") { modes.append(.string(multiline: false)); emit(1, blank: true) }
+                else if starts("\"\"\"") { modes.append(.string(multiline: true)); open.append(""); emit(3, blank: true) }
+                else if starts("\"") { modes.append(.string(multiline: false)); open.append(""); emit(1, blank: true) }
                 else if let depth = interpolationDepth, starts("(") {
                     modes[modes.count - 1] = .code(interpolationDepth: depth + 1); emit(1, blank: false)
                 } else if let depth = interpolationDepth, starts(")") {
@@ -280,11 +289,13 @@ enum MotionSiteScanner {
                     else { modes[modes.count - 1] = .code(interpolationDepth: depth - 1); emit(1, blank: false) }
                 } else { emit(1, blank: false) }
             case .string(let multiline):
-                if starts("\\(") { modes.append(.code(interpolationDepth: 0)); emit(2, blank: true) }
-                else if starts("\\") { emit(2, blank: true) }
-                else if multiline, starts("\"\"\"") { modes.removeLast(); emit(3, blank: true) }
-                else if !multiline, starts("\"") || starts("\n") { modes.removeLast(); emit(1, blank: true) }
-                else { emit(1, blank: true) }
+                if starts("\\(") { open[open.count - 1] += " "; modes.append(.code(interpolationDepth: 0)); emit(2, blank: true) }
+                else if starts("\\") { open[open.count - 1] += " "; emit(2, blank: true) }
+                else if multiline && starts("\"\"\"") || !multiline && (starts("\"") || starts("\n")) {
+                    modes.removeLast()
+                    literals.append(open.removeLast())
+                    emit(multiline ? 3 : 1, blank: true)
+                } else { open[open.count - 1].append(characters[index]); emit(1, blank: true) }
             case .lineComment:
                 if starts("\n") { modes.removeLast() }
                 emit(1, blank: true)
@@ -296,6 +307,6 @@ enum MotionSiteScanner {
                 } else { emit(1, blank: true) }
             }
         }
-        return output
+        return (output, literals)
     }
 }
