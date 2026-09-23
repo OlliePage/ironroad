@@ -1,5 +1,10 @@
 # Achievement diaries — technical design
 
+> **23 September 2026:** superseded in part by
+> `docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`. The catalogue moves out of
+> Swift into a content file Ollie edits in DataGrip and publishes, and ticks are no longer permanent: they
+> follow the history and can be struck out with a swipe. Where the two disagree, the newer document wins.
+
 **Date:** 2026-09-22. **Roadmap:** `it-diaries`. **Product record:**
 `docs/product/2026-09-22-diaries.md` (the 125 tasks, the judging rules in
 player terms, rewards and the screen). This document says how it is built.
