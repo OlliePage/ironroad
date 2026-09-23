@@ -850,7 +850,7 @@ recovery balance the fight is walled off from. Flee is an endurance gamble
 against the species' pursuit rating with a free enemy turn on failure and a
 Stamina cost (decision 10a); damage reads the weapon's named lifting skills
 and hit points read lifting and body mass (decisions 18 and 19). Unbuilt:
-`fi-flee`, `fi-damage-skills`, `fi-hit-points`.
+`fi-flee`, `fi-hit-points`.
 
 **Open encounters (decision 10, `fi-open-encounter`, 2026-09-23).** A fight
 is a server-side encounter that stays open until a win, a death or a Flee,
