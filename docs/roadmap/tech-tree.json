@@ -1639,7 +1639,7 @@
         "docs/product/2026-09-02-world-map-and-journey-progression.md"
       ],
       "updated": "2026-09-23",
-      "session": "claude/wd-journey-phone — phone journey: server position, tap-to-walk spends with retry-safe ordinals, arrivals in order"
+      "session": "claude/wd-journey-phone — ready for review: server position, tap-to-walk with retry-safe ordinals, PR #151"
     },
     {
       "id": "wd-shop-ui",
@@ -4520,7 +4520,7 @@
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
       "depends": [
@@ -4532,14 +4532,13 @@
         "design/reviews/2026-09-08-runtime-proof/README.md",
         "docs/character/2026-09-08-runtime-proof.md",
         "docs/character/2026-09-15-pr50-reconciliation.md",
+        "docs/character/2026-09-23-pr50-native-gates.md",
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "https://github.com/OlliePage/ironroad/pull/50",
         "tools/character/runtime/README.md"
       ],
       "updated": "2026-09-23",
-      "releaseRequired": true,
-      "branch": "codex/avatar-runtime-proof",
-      "session": "codex/avatar-runtime-proof — reconcile PR #50 with master and run the owed native gates on the laptop"
+      "releaseRequired": true
     },
     {
       "id": "ch-brand-exploration",
@@ -6112,7 +6111,7 @@
       "id": "it-random-events-server",
       "area": "items",
       "title": "Random events on the server",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "A random_event table and store; the arrival draw after each scored Hevy workout and each derived award, one live visit at a time with a five-day gap; the two lifting visitors judged beside the clue-scroll judge inside the score commit; the lamp and cosmetic granted through session_drop; an arrival push through the outbox; GET /events. Health visitors stay off until it-random-events-health.",
       "depends": [
@@ -6120,10 +6119,10 @@
         "nt-outcomes"
       ],
       "evidence": [
-        "docs/product/2026-09-14-random-events.md"
+        "docs/product/2026-09-14-random-events.md",
+        "https://github.com/OlliePage/ironroad/pull/148"
       ],
-      "updated": "2026-09-23",
-      "session": "claude/it-random-events-server — Lifting visitors (Quarryman, Ironbelly) drawn and judged inside the Hevy score commit, behind a server flag that stays off until the visitor UI ships"
+      "updated": "2026-09-23"
     },
     {
       "id": "it-random-events-health",
@@ -6150,7 +6149,8 @@
       "size": "M",
       "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board. The Quests panel is its home: the clue scroll lives in the bag (it-quests-ui), and between visits the panel shows the bare board.",
       "depends": [
-        "it-random-events-server"
+        "it-random-events-server",
+        "it-random-events-guard"
       ],
       "evidence": [
         "docs/product/2026-09-14-random-events.md"
@@ -6461,7 +6461,7 @@
       "id": "it-armoury-raster-pass",
       "area": "items",
       "title": "Armoury image-generated item candidates",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Image-generated Armoury: initial six icons, then six five-piece armour sets, five weapons, three capes and six shake/ingredient/grip supplies. Art delivery only; mechanics and runtime exports separate.",
       "depends": [
@@ -6471,11 +6471,11 @@
         "design/concepts/items/2026-09-23-armoury-expansion/verification.md",
         "design/concepts/items/2026-09-23-armoury-imagegen/README.md",
         "design/concepts/items/2026-09-23-armoury-imagegen/manifest.json",
-        "design/concepts/items/2026-09-23-armoury-imagegen/verification.md"
+        "design/concepts/items/2026-09-23-armoury-imagegen/verification.md",
+        "https://github.com/OlliePage/ironroad/pull/144"
       ],
       "updated": "2026-09-23",
-      "releaseExemption": "Art candidates for owner review only; approving the look and integrating items into runtime are separate deliverables.",
-      "branch": "Codex/armoury-imagegen"
+      "releaseExemption": "Art candidates for owner review only; approving the look and integrating items into runtime are separate deliverables."
     },
     {
       "id": "pr-activity-scorer",
@@ -6685,7 +6685,7 @@
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Run disposable-database migration rehearsal with explicit build/cache paths and standard or Xcode generated module maps; retain production-target guards and verify synthetic data.",
       "depends": [
@@ -6699,8 +6699,7 @@
         "scripts/tests/test_snapshot_rehearsal_workdir.py"
       ],
       "updated": "2026-09-23",
-      "branch": "Codex/migration-rehearsal-portability",
-      "session": "Codex/migration-rehearsal-portability — Laptop proof of the rehearsal path; --build-work-root takes a path value; copy-pasteable laptop command in the release note"
+      "branch": "Codex/migration-rehearsal-portability"
     },
     {
       "id": "qa-python-pin",
@@ -6740,7 +6739,7 @@
       "id": "it-approved-asset-library",
       "area": "items",
       "title": "Approved Armoury asset library",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "One versioned directory containing all 48 approved Armoury PNG masters and their prompts, with stable asset IDs, checksums, portable asset-store paths, a JSON manifest and a flat CSV for the future SQLite item catalogue. Art approval is recorded; game registration, balance and runtime exports remain separate.",
       "depends": [
@@ -6751,17 +6750,17 @@
         "design/items/approved/armoury-v1/catalogue.csv",
         "design/items/approved/armoury-v1/manifest.json",
         "design/items/approved/armoury-v1/verification.md",
+        "https://github.com/OlliePage/ironroad/pull/144",
         "tools/art/approved_item_assets.py"
       ],
       "updated": "2026-09-23",
-      "releaseExemption": "Approved source-art library and future import metadata only; runtime exports, item registration and content publication are separate deliverables.",
-      "branch": "Codex/armoury-imagegen"
+      "releaseExemption": "Approved source-art library and future import metadata only; runtime exports, item registration and content publication are separate deliverables."
     },
     {
       "id": "it-armoury-balance-draft",
       "area": "items",
       "title": "Armoury item balance draft",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Reviewable first-pass names, skill requirements, combat statistics, XP boosts and consumable rules linked to every approved Armoury asset. Draft values remain separate from approved artwork and live item definitions.",
       "depends": [
@@ -6772,11 +6771,25 @@
         "design/items/approved/armoury-v1/balance-draft/README.md",
         "design/items/approved/armoury-v1/balance-draft/catalogue.csv",
         "design/items/approved/armoury-v1/balance-draft/catalogue.json",
-        "design/items/approved/armoury-v1/balance-draft/verification.md"
+        "design/items/approved/armoury-v1/balance-draft/verification.md",
+        "https://github.com/OlliePage/ironroad/pull/144"
       ],
       "updated": "2026-09-23",
-      "releaseExemption": "Draft item design for owner review only; calibration, content schema and runtime integration have their own deliverables.",
-      "branch": "Codex/armoury-imagegen"
+      "releaseExemption": "Draft item design for owner review only; calibration, content schema and runtime integration have their own deliverables."
+    },
+    {
+      "id": "it-random-events-guard",
+      "area": "items",
+      "title": "Visitor failures never cost workout XP",
+      "status": "active",
+      "size": "S",
+      "summary": "The lifting-visitor step runs in its own savepoint inside the score transaction, so a bad visitor row is logged and skipped instead of rolling back the workout's XP. Ollie 2026-09-23: the flag stays off until the phone can show lifting visitors.",
+      "session": "claude/it-random-events-guard — visitor failures never cost workout XP; record Ollie's keep-off decision",
+      "depends": [
+        "it-random-events-server"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23"
     },
     {
       "id": "ch-asset-inventory-plan",
@@ -6813,6 +6826,20 @@
       "updated": "2026-09-23",
       "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
       "branch": "codex/asset-inspiration"
+    },
+    {
+      "id": "qa-ui-suite-green",
+      "area": "quality",
+      "title": "iPhone UI suite green on master",
+      "status": "active",
+      "size": "S",
+      "summary": "The five iPhone UI tests that fail identically on clean master and on the weekly-decay-digest branch (docs/operations/2026-09-16-weekly-decay-digest.md) get root-caused and fixed: stale Quests screen accessibility identifiers after the visitor's-board change, and a Bag-store readiness gate that blocks the --ironroad-inventory-review demo harness.",
+      "session": "worktree-agent-a113194f12bbde1d6 — Fix five iPhone UI test failures from 2026-09-22 (inventory drag/zero-balance, compact layout, screen tour, overlay switching)",
+      "depends": [
+        "qa-swift-suite"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
     }
   ],
   "branches": [

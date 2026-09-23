@@ -143,7 +143,8 @@ public enum DisplayCopyRegistry {
             randomEventStrings()
         }
         registerLocked(context: "randomEventVisitors") {
-            RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine] } + [RandomEventVisitors.stretchLine]
+            RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine] }
+                + [RandomEventVisitors.stretchLine, RandomEventArrivalContentV1.actionTitle]
         }
         registerLocked(context: "gatherTables") {
             GatherTables.all.values.map(\.name).sorted()
