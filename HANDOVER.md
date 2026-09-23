@@ -2231,7 +2231,11 @@ ran only by hand until now; `scripts/test-python.sh` gates them locally
 ./scripts/test.sh --python      # the Swift suite, then the line above
 ```
 
-It creates `.venv` (gitignored) on first run and installs the pinned
+It creates `.venv` (gitignored) on first run from a Python 3.11 interpreter
+(`python3.11` on `PATH`, else uv's managed 3.11 -- never whatever `python3`
+resolves to, because the contracts pin 3.11 and every golden manifest's
+fingerprint covers it; a `.venv` made on another Python is rebuilt), and
+installs the pinned
 `tools/character/requirements.txt` and `tools/world/requirements.txt` into
 it -- only touching the network when the venv is new or a requirements
 file's content changed since the last install (a checksum stamp at

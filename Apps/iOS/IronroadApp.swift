@@ -102,6 +102,11 @@ struct IronroadApp: App {
                     PhoneSkillSetLedgerDemoScreen(settings: settings)
                         .environmentObject(settings)
                         .preferredColorScheme(.dark)
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-demo-drop-log"
+                ) {
+                    PhoneWorkoutDropDemoScreen()
+                        .preferredColorScheme(.dark)
                 } else {
                     rootScreen
                 }

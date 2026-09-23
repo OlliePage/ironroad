@@ -1126,7 +1126,7 @@
       "id": "it-lamps",
       "area": "items",
       "title": "Lamps and lamp grades",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Lamps in four grades, spent from the bag one at a time; a batch-spend control applies several sequentially under one confirmation; lamps never merge. Checked under decision 27: at level 94 the grade term gives 41,347 against the session term's 4,315. Decisions 3 and 27.",
       "depends": [
@@ -1135,7 +1135,8 @@
       "evidence": [
         "ironroad-app-spec.md#lamp-grades"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-23",
+      "session": "claude/it-lamps — lamps rubbed from the phone bag as granted XP: PR #139 ready for review, gates green"
     },
     {
       "id": "it-collection-log",
@@ -2166,17 +2167,21 @@
       "id": "ch-mesh-inputs",
       "area": "character",
       "title": "Generated meshes as script inputs",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract §6.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
+        "docs/art/art-pipeline-contract.md",
+        "docs/art/decision-log.md",
         "docs/superpowers/plans/2026-09-07-generated-mesh-inputs.md",
-        "docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md"
+        "docs/superpowers/plans/2026-09-23-ch-mesh-inputs-addendum.md",
+        "docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md",
+        "tools/art/tests/test_validate_art.py"
       ],
-      "updated": "2026-09-07"
+      "updated": "2026-09-23"
     },
     {
       "id": "ch-vrising-art-direction",
@@ -2441,7 +2446,7 @@
       "id": "fi-world-amendments",
       "area": "fights",
       "title": "World contract amendments",
-      "status": "open",
+      "status": "merged",
       "size": "S",
       "summary": "den and gather node kinds, the boss table becoming a species registry, den and gather placement and per-biome rates, boss_camp_gap_min. Owed to the world contract, not written.",
       "depends": [
@@ -2449,9 +2454,15 @@
         "wd-contract"
       ],
       "evidence": [
-        "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract"
+        "Tests/IronroadCoreTests/GatherTablesTests.swift",
+        "Tests/IronroadCoreTests/SpeciesRegistryTests.swift",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract",
+        "docs/superpowers/plans/2026-09-23-fi-world-amendments.md",
+        "tools/world/tests/test_emit_swift_registry.py",
+        "tools/world/tests/test_foundations.py",
+        "tools/world/tests/test_generate.py"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-23"
     },
     {
       "id": "fi-bosses",
@@ -2501,7 +2512,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#10-encounters-are-server-side-objects-open-until-resolved"
       ],
       "updated": "2026-09-23",
-      "session": "claude/fi-open-encounter — server-side open encounters: 409 on a second fight, resume read, phone resume path"
+      "session": "claude/fi-open-encounter — ready for review: 409 encounter_open, GET /fights/open, seedless preview, phone resume path"
     },
     {
       "id": "fi-flee",
@@ -2572,7 +2583,7 @@
       "id": "fi-telegraph",
       "area": "fights",
       "title": "Intent-only enemy telegraphs",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
       "summary": "Always show wound-up pose and attack-kind icon/accessible label; reveal name/gloss via the compendium. Never show predicted damage/range, including accessibility. Actual damage/MISS/CRIT only after resolution; true bestiary ceilings are fi-bestiary-max-hit. USER 2026-09-08 amends decision 36.",
       "depends": [
@@ -2580,9 +2591,15 @@
         "ch-visual-standard"
       ],
       "evidence": [
-        "docs/product/2026-09-08-intent-only-combat.md"
+        "Tests/IronroadAppOrchestrationTests/FightCopyTests.swift",
+        "Tests/IronroadAppOrchestrationTests/FightSessionTests.swift",
+        "Tests/IronroadCoreTests/FightStateTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
+        "docs/product/2026-09-08-intent-only-combat.md",
+        "docs/superpowers/plans/2026-09-23-fi-telegraph.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-09-23",
+      "branch": "claude/fi-telegraph"
     },
     {
       "id": "fi-creature-art",
@@ -2703,16 +2720,21 @@
       "id": "sh-workout-log",
       "area": "shell",
       "title": "Workout log screen",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
       "summary": "Reverse-chronological sessions with XP earned, the per-skill breakdown and the multiplier, and the session's unopened drop on its row. The ledger exists; the screen does not.",
       "depends": [
         "in-read-api"
       ],
       "evidence": [
+        "AppsTests/Shared/SessionDropClientTests.swift",
+        "AppsTests/iOS/WorkoutLogDropTests.swift",
+        "Tests/IronroadAppOrchestrationTests/WorkoutLogDropsTests.swift",
+        "Tests/iOSUITests/IronroadWorkoutDropTests.swift",
+        "docs/superpowers/plans/2026-09-23-sh-workout-log.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-23"
     },
     {
       "id": "sh-onboarding",
@@ -3173,14 +3195,19 @@
       "id": "pl-dev-auth",
       "area": "platform",
       "title": "Harden the dev routes for the internet",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
       "summary": "The seven /dev routes were written for loopback. Exposed publicly they need a credential of production strength, a refusal that does not distinguish a wrong key from a missing one, and a decision about whether the destructive reset is reachable at all.",
       "depends": [
         "pl-dev-deploy"
       ],
-      "evidence": [],
-      "updated": "2026-09-06"
+      "evidence": [
+        "Tests/IronroadQATests/QADevRouteAuthParityTests.swift",
+        "docs/operations/dev-server.md",
+        "docs/superpowers/plans/2026-09-23-pl-dev-auth.md"
+      ],
+      "updated": "2026-09-23",
+      "branch": "claude/pl-dev-auth"
     },
     {
       "id": "pl-dev-rename",
@@ -3476,7 +3503,8 @@
         "qa-pr49-record-preservation",
         "qa-fullscreen-outcome-flake",
         "qa-fixture-tests-linux-skip",
-        "qa-linux-test-image-data"
+        "qa-linux-test-image-data",
+        "qa-python-pin"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -4558,7 +4586,7 @@
       "id": "fi-bestiary-max-hit",
       "area": "fights",
       "title": "Bestiary damage ceilings, not scaling stats",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Derive true Max Hit from shared versioned engine arithmetic including crits before defence/Block, respecting reveal gates and conditional or multi-hit labels. Endpoint tests prove ceilings and no RNG consumption. Do not expose raw species.maxHit as damage.",
       "depends": [
@@ -4566,11 +4594,15 @@
         "ch-visual-standard"
       ],
       "evidence": [
-        "docs/product/2026-09-08-intent-only-combat.md"
+        "Tests/IronroadAppOrchestrationTests/FightCopyTests.swift",
+        "Tests/IronroadCoreTests/FightPayloadsTests.swift",
+        "Tests/IronroadCoreTests/MaxHitTests.swift",
+        "Tests/IronroadServerTests/FightRouteTests.swift",
+        "docs/product/2026-09-08-intent-only-combat.md",
+        "docs/superpowers/plans/2026-09-23-fi-bestiary-max-hit.md"
       ],
       "updated": "2026-09-23",
-      "releaseRequired": true,
-      "session": "claude/fi-bestiary-max-hit — Derive bestiary damage ceilings from shared engine arithmetic, gated by reveal state"
+      "releaseRequired": true
     },
     {
       "id": "fi-stage-motion",
@@ -6066,7 +6098,7 @@
       "id": "it-random-events-server",
       "area": "items",
       "title": "Random events on the server",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "A random_event table and store; the arrival draw after each scored Hevy workout and each derived award, one live visit at a time with a five-day gap; the two lifting visitors judged beside the clue-scroll judge inside the score commit; the lamp and cosmetic granted through session_drop; an arrival push through the outbox; GET /events. Health visitors stay off until it-random-events-health.",
       "depends": [
@@ -6076,7 +6108,8 @@
       "evidence": [
         "docs/product/2026-09-14-random-events.md"
       ],
-      "updated": "2026-09-14"
+      "updated": "2026-09-23",
+      "session": "claude/it-random-events-server — Lifting visitors (Quarryman, Ironbelly) drawn and judged inside the Hevy score commit, behind a server flag that stays off until the visitor UI ships"
     },
     {
       "id": "it-random-events-health",
@@ -6411,6 +6444,26 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "it-armoury-raster-pass",
+      "area": "items",
+      "title": "Armoury image-generated item candidates",
+      "status": "branch",
+      "size": "L",
+      "summary": "Image-generated Armoury: initial six icons, then six five-piece armour sets, five weapons, three capes and six shake/ingredient/grip supplies. Art delivery only; mechanics and runtime exports separate.",
+      "depends": [
+        "it-item-concepts"
+      ],
+      "evidence": [
+        "design/concepts/items/2026-09-23-armoury-expansion/verification.md",
+        "design/concepts/items/2026-09-23-armoury-imagegen/README.md",
+        "design/concepts/items/2026-09-23-armoury-imagegen/manifest.json",
+        "design/concepts/items/2026-09-23-armoury-imagegen/verification.md"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Art candidates for owner review only; approving the look and integrating items into runtime are separate deliverables.",
+      "branch": "Codex/armoury-imagegen"
+    },
+    {
       "id": "pr-activity-scorer",
       "area": "progression",
       "title": "Shared activity scorer and scoring version 6",
@@ -6604,12 +6657,70 @@
       "status": "active",
       "size": "M",
       "summary": "Ollie, 2026-09-23: game content lives in content/ironroad-content.sqlite, edited in DataGrip; one check refuses bad rows in plain words and writes a compiled copy; one publish command sends it to the server, which re-checks it, keeps numbered versions and switches at once, so the phone picks it up with no app release. Diaries are the first tenant; the item catalogue (it-self-serve-catalogue) adds its tables next. A new kind of check still needs code once.",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — Build the shared content pipeline, diaries first: the DataGrip content file, its check, the publish command and the server's published versions",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — Content pipeline: the DataGrip file, its check and the check tool are built, and the app now runs from the file; strikes and notices next",
       "depends": [
         "it-catalogue"
       ],
       "evidence": [],
       "updated": "2026-09-23"
+    },
+    {
+      "id": "qa-migration-rehearsal-portability",
+      "area": "quality",
+      "title": "Portable migration rehearsal on explicit storage paths",
+      "status": "branch",
+      "size": "S",
+      "summary": "Run disposable-database migration rehearsal with explicit build/cache paths and standard or Xcode generated module maps; retain production-target guards and verify synthetic data.",
+      "depends": [
+        "pl-runbook",
+        "qa-swift-suite"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-migration-rehearsal-portability.md",
+        "https://github.com/OlliePage/ironroad/pull/145",
+        "scripts/tests/test_rehearse_sqlite_migrations.py",
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-23",
+      "branch": "Codex/migration-rehearsal-portability"
+    },
+    {
+      "id": "qa-python-pin",
+      "area": "quality",
+      "title": "The Python gate builds on the pinned 3.11",
+      "status": "merged",
+      "size": "S",
+      "summary": "scripts/test-python.sh built .venv from whatever python3 resolved to (3.14 on the Mac mini), so three world tests failed W-MAN-01 on a clean master: the character contract section 11.6 pins Python 3.11 on major.minor, the world contract inherits it, and every golden manifest's fingerprint covers the toolchain. The gate now builds the venv from a 3.11 interpreter (python3.11 on PATH, else uv's managed 3.11) and rebuilds a venv made on any other Python.",
+      "depends": [
+        "qa-python-toolchain"
+      ],
+      "evidence": [
+        "HANDOVER.md",
+        "master e1f20af (PR #146)",
+        "scripts/test-python.sh"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "it-approved-asset-library",
+      "area": "items",
+      "title": "Approved Armoury asset library",
+      "status": "branch",
+      "size": "S",
+      "summary": "One versioned directory containing all 48 approved Armoury PNG masters and their prompts, with stable asset IDs, checksums, portable asset-store paths, a JSON manifest and a flat CSV for the future SQLite item catalogue. Art approval is recorded; game registration, balance and runtime exports remain separate.",
+      "depends": [
+        "it-armoury-raster-pass"
+      ],
+      "evidence": [
+        "design/items/approved/armoury-v1/README.md",
+        "design/items/approved/armoury-v1/catalogue.csv",
+        "design/items/approved/armoury-v1/manifest.json",
+        "design/items/approved/armoury-v1/verification.md",
+        "tools/art/approved_item_assets.py"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Approved source-art library and future import metadata only; runtime exports, item registration and content publication are separate deliverables.",
+      "branch": "Codex/armoury-imagegen"
     }
   ],
   "branches": [
@@ -6906,7 +7017,7 @@
       "ahead": 0,
       "files": 0,
       "last": "2026-09-07T09:09:03+01:00",
-      "note": "143 commits behind audit master; 0 unique commits.",
+      "note": "143 commits behind audit master; 0 unique commits. This branch's only commit added the ch-mesh-inputs spec, plan and roadmap node (docs only) -- it never touched validate_art.py or the contract text. The implementation landed separately via ch-mesh-inputs (2026-09-23), not this branch; do not read 'merged' here as the feature having shipped.",
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "f7989d3e8570d0f9858d8491a1ca492e9e9de8c6",

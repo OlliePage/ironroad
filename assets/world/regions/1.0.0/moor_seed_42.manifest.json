@@ -25,7 +25,7 @@
     "W-STAGE-01": "pass"
   },
   "contract": "1.0.0",
-  "fingerprint": "e6cc4e9534ca4a06e1276bd038c880be90906637eb1d1512fce2523ca247347d",
+  "fingerprint": "e2098eff74b417af62f3e5e72b998a5aad8d1f8b46b467c9beab2cef3d6bb4f1",
   "inputs": [
     {
       "path": "assets/world/specs/regions/moor_seed_42.spec.json",
@@ -65,7 +65,7 @@
     },
     {
       "path": "tools/world/ironroad_world/contract.py",
-      "sha256": "4fedae2f596793975e3ead489fd2423e3d7cfc94b3ab4d4457fdc1738a76658b"
+      "sha256": "5607bfd8066718501d490835c8657708130453a407d0d1e1cef51ba5ed4759ea"
     },
     {
       "path": "tools/world/ironroad_world/copy.py",

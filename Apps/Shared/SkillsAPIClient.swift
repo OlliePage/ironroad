@@ -218,6 +218,23 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    /// `GET /drops`. The route writes RFC 3339 dates, so it decodes through
+    /// `sendAPI`; the plain `get` path would reject every bundle.
+    func drops() async throws -> SessionDropsPayload {
+        try await sendAPI(readRequest(path: ["drops"]), as: SessionDropsPayload.self)
+    }
+
+    /// `POST /drops/{workoutID}/open`. The server credits the bag at most
+    /// once and answers a repeat with `duplicate: true` and the same items,
+    /// so a retry after a lost response is safe. Its `409` (the workout's
+    /// Energy result is not final yet) surfaces here as `.conflict`.
+    func openDrop(workoutID: String) async throws -> OpenDropsResponse {
+        try await sendAPI(
+            try writeRequest(path: ["drops", workoutID, "open"], method: "POST", body: nil as Data?),
+            as: OpenDropsResponse.self
+        )
+    }
+
     func pile() async throws -> PilePayload {
         try await sendAPI(readRequest(path: ["pile"]), as: PilePayload.self)
     }
