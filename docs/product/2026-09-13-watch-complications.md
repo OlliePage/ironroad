@@ -3,7 +3,9 @@
 Ollie requested Watch-face complications for Fitness level, Energy and Kinetics
 after accepting the restored honeycomb. Ironroad previously shipped no WidgetKit
 extension, so it could not appear in the face editor. This is the first complication
-release; the older selected-skill/total-level/lowest-skill proposal remains future work.
+release. The older selected-skill/total-level/lowest-skill proposal followed on
+September 23 as a fourth, configurable **Skills** complication; see
+[Skills complication](#skills-complication-september-23).
 
 ## What appears on the face
 
@@ -71,11 +73,43 @@ for renewed timestamps. Complications are last-known facts, not continuous live
 monitors. Open Ironroad once after installation to share the saved configuration
 and readings, and open it whenever an immediate refresh is needed.
 
+## Skills complication (September 23)
+
+The spec's original Watch complication is customisable: pick a skill, total level
+or lowest skill, never fixed to lowest. A fourth complication, **Skills**, offers
+exactly those seventeen choices. watchOS has no widget configuration screen, so
+each choice appears as its own entry under Ironroad in the face editor; every
+placed Skills complication keeps its own choice, and a face can mix them.
+
+- A **skill** shows that skill's current level, even when another skill is lower,
+  with its existing skill-tile art. Rectangular slots add progress to the next level.
+- **Total level** is `HeadlineNumbers.totalLevel`, the sum of all fifteen levels
+  (at most 1,485), not Power. It uses the Skills navigation art from the Watch
+  STATS card. Four-digit totals drop the thousands separator to fit a slot;
+  VoiceOver reads the value.
+- **Lowest skill** shows whichever skill currently has the lowest level, with that
+  skill's art, and VoiceOver names it. Levels are current levels after decay, as the
+  Skills grid shows. A missing skill counts as level 1. Ties go to the earlier skill
+  in the fixed grid order, not to in-level progress, so the slot does not flicker
+  between equal skills. A newly added Skills complication starts on Total level.
+- Circular and corner slots show the art over the value, like Power. Inline slots
+  cannot show the skill art, so they carry a short name ("Chest 33", "Total 412").
+  Tapping opens Skills.
+
+The data follows the Fitness/Kinetics rules above: the same `/skills` read, the same
+scoped offline cache and connection-generation guard, and the same one-hour clock
+for an older reading. The shared Keychain item's schema 2 adds every skill's level
+and in-level progress; a schema 1 item from before the update remains valid and
+shows `—` for Skills until the app republishes. No credential or data scope changes.
+These presentation choices follow the existing token art, which has not yet been
+reviewed on a physical face.
+
 ## Adding one
 
 Touch and hold the watch face, choose **Edit**, move to **Complications**, select
-a compatible slot, then choose **Ironroad** and **Fitness**, **Energy** or **Kinetics**.
-Repeat for other slots. The same short guide is in Ironroad's Watch Settings.
+a compatible slot, then choose **Ironroad** and **Fitness**, **Energy**, **Kinetics**
+or one of the **Skills** choices. Repeat for other slots. The same short guide is in
+Ironroad's Watch Settings.
 
 ## References
 
