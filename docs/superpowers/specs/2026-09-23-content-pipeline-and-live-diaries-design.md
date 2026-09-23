@@ -211,8 +211,10 @@ person's own strike or restore never raises a "Well done!" for that task.
 ticked answers 409 `diary_task_not_done`; restoring one with no strike answers 409 `diary_task_not_struck`.
 Both need the app-write key and a body that is empty or `{}`, and answer with the updated book.
 
-**Notices.** The server remembers, per task, the activity it last announced, with every recording of it,
-so a second copy arriving or one copy being deleted announces nothing. A notice ("Well done! …") is
+**Notices.** The server remembers, per task, the activity it last announced, with every recording of it it
+has seen, so a second copy arriving announces nothing, and neither does deleting a copy once a read has seen
+the two side by side. (A copy that arrives and replaces a deleted one between two reads is announced again,
+as is an earlier session that syncs late and earned the tick first: both count as new evidence.) A notice ("Well done! …") is
 pending when a ticked task's evidence differs from the announced evidence and has not been seen; an
 unticked task keeps its announced evidence, so the same workout re-syncing announces nothing, while a new
 piece of evidence earning it again announces again. `POST /diaries/seen` marks notices seen as today. The
