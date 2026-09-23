@@ -60,7 +60,13 @@ struct MigrationLedgerTests {
         "v37-kinetics-forge",
         "v38-fitness-level-notices",
         "v39-random-events",
-        "v40-decay-pause"
+        "v40-decay-pause",
+        "v41-decay-digest",
+        "v42-health-outcome-source",
+        "v43-repeat-equipment-drops",
+        "v45-open-encounters",
+        "v48-lamp-spend",
+        "v49-visitor-arrival-push"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")

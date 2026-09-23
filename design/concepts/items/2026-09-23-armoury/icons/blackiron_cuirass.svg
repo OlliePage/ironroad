@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="116" rx="32" ry="4" fill="#000" opacity=".28"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round">
+    <path d="M40 22 L54 16 L74 16 L88 22 C 96 30, 98 46, 94 62 L90 100 C 78 108, 50 108, 38 100 L34 62 C 30 46, 32 30, 40 22 Z" fill="url(#ir-blackiron)"/>
+    <path d="M42 24 L55 19 L73 19 L86 24 C 93 31, 95 45, 91 60 L87 97 C 77 104, 51 104, 41 97 L37 60 C 33 45, 35 31, 42 24 Z" fill="none" stroke="url(#ir-bronze)" stroke-width="2" stroke-opacity=".85"/>
+    <path d="M64 24 C 61 24, 59 27, 59 32 L59 94 C 59 98, 61 100, 64 100 C 67 100, 69 98, 69 94 L69 32 C 69 27, 67 24, 64 24 Z" fill="url(#ir-iron)" stroke-width="1.8"/>
+    <path d="M64 26 L64 92" fill="none" stroke="#cfe0f2" stroke-width="1.3" stroke-opacity=".45"/>
+    <g fill="none" stroke="#111316" stroke-width="1.4" stroke-opacity=".4">
+      <path d="M50 40 C 46 54, 46 70, 50 84"/><path d="M78 40 C 82 54, 82 70, 78 84"/>
+    </g>
+    <path d="M38 34 C 32 44, 30 56, 32 68" fill="none" stroke="#2b1a0f" stroke-width="7"/>
+    <path d="M38 34 C 32 44, 30 56, 32 68" fill="none" stroke="url(#ir-darkleather)" stroke-width="3.6"/>
+    <path d="M90 34 C 96 44, 98 56, 96 68" fill="none" stroke="#2b1a0f" stroke-width="7"/>
+    <path d="M90 34 C 96 44, 98 56, 96 68" fill="none" stroke="url(#ir-darkleather)" stroke-width="3.6"/>
+    <g fill="url(#ir-bronze)" stroke-width="1.3">
+      <circle cx="35" cy="50" r="2.2"/><circle cx="93" cy="50" r="2.2"/>
+    </g>
+    <path d="M44 26 C 40 36, 38 46, 40 56" fill="none" stroke="#cfe0f2" stroke-width="2" stroke-opacity=".45"/>
+  </g>
+</g>
+</svg>

@@ -110,16 +110,29 @@ public struct SQLiteDecayPauseStore: DecayPauseStore {
         var active: DecayPauseStatePayload.ActivePause?
         if let open = pauses.first(where: { $0.endedAt == nil }) {
             // The open pause is always the chronologically last raw
-            // interval (a new one cannot start while one is open), so the
-            // last effective interval is the one that covers it -- whether
-            // or not it happened to merge with an immediately-adjacent
-            // earlier pause. Its own effective end is `now` unless the
-            // running year's allowance truncated it earlier.
+            // interval (a new one cannot start while one is open), so
+            // *usually* the last effective interval is the one that covers
+            // it -- whether or not it happened to merge with an
+            // immediately-adjacent earlier pause. But when `now` here is
+            // exactly the open pause's own `started_at` -- which is exactly
+            // what the route handler's own reply computes, reading the row
+            // straight back after inserting it with that same instant --
+            // its raw interval is zero length once closed at `now`, and
+            // `SkillDecay.effectiveIntervals` drops zero-length intervals by
+            // design (see `futureIntervalDropped` in `SkillDecayPauseTests`).
+            // `effective.last` is then whatever pause came before, which
+            // must never be reported as *this* pause's cutoff: only trust it
+            // when its end actually reaches the open pause's own start (that
+            // condition also holds, harmlessly, for a genuinely merged
+            // adjacent earlier pause). Otherwise nothing has truncated this
+            // pause yet, so the honest answer is nil, not a stale time.
             let effectiveEnd = effective.last?.end
+            let coversOpenPause = effectiveEnd.map { $0 >= open.startedAt } == true
+            let allowanceCutoff = coversOpenPause ? effectiveEnd : nil
             active = .init(
                 pauseID: open.pauseID,
                 startedAt: open.startedAt,
-                endsByAllowanceAt: (effectiveEnd.map { $0 < now } == true) ? effectiveEnd : nil
+                endsByAllowanceAt: (allowanceCutoff.map { $0 < now } == true) ? allowanceCutoff : nil
             )
         }
 

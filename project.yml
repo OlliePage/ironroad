@@ -86,6 +86,7 @@ targets:
           APS_ENVIRONMENT: development
         Release:
           APS_ENVIRONMENT: production
+          EXCLUDED_SOURCE_FILE_NAMES: "AvatarProof*.usdz AvatarProofManifest.json AvatarProofShaders.metal"
     postBuildScripts:
       # Embeds this Mac's Secrets/worlds.json so picking a world in Settings
       # fills in its address and keys. A machine without that file builds
@@ -256,6 +257,8 @@ targets:
     sources:
       - path: Apps/WatchComplications
       - path: Apps/WatchComplicationSupport
+      - path: Apps/Shared/SkillIcon.swift
+      - path: Apps/Shared/SkillIcons.xcassets
       - path: Apps/Shared/SkillsAPIClient.swift
       - path: Apps/Shared/ReadSnapshotCache.swift
       - path: Apps/Shared/Orchestration

@@ -1,0 +1,2586 @@
+{
+  "schema_version": 1,
+  "document_kind": "item_balance_proposal",
+  "status": "draft_for_owner_review",
+  "balance_approved": false,
+  "runtime_import_allowed": false,
+  "art_pack_id": "armoury-v1",
+  "art_approval_id": "AD-032",
+  "asset_manifest": "../manifest.json",
+  "baseline_commit": "1c72017d",
+  "date": "2026-09-23",
+  "numeric_policy": "All proposed numbers and names are first-pass assumptions, not approved or deployed constants.",
+  "requirement_basis": "peak",
+  "xp_stacking": "multiplicative_uncapped",
+  "new_ingest_policy": "Freeze worn effects before the first successful ingest. Newly won items never boost their own source award. Do not rewrite historical effects.",
+  "global_integration_requirements": [
+    "Unified item/ownership catalogue and explicit approved asset mapping",
+    "Server-authoritative peak-level requirements, including migration of trustworthy historical peak levels",
+    "Versioned definitions and native export qualification",
+    "Measured progression calibration alongside starting XP and the automatic level multiplier"
+  ],
+  "sets": [
+    {
+      "set_id": "ironbound",
+      "name": "Ironbound",
+      "theme": "Strength",
+      "item_ids": [
+        "ironbound_headguard",
+        "strongmans_harness",
+        "quilted_knee_wraps",
+        "knurled_gauntlets",
+        "wooden_heeled_boots"
+      ],
+      "required_slots": [
+        "head",
+        "body",
+        "legs",
+        "hands",
+        "feet"
+      ],
+      "full_set_bonus": {
+        "skills": [
+          "chest",
+          "back",
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms",
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves",
+          "core"
+        ],
+        "multiplier_numerator": 105,
+        "multiplier_denominator": 100,
+        "source": "lifting",
+        "exercise_filter": null
+      },
+      "total_defence": 33,
+      "total_fight_bonuses": {},
+      "xp_multiplier_numerator": 62377224,
+      "xp_multiplier_denominator": 48828125
+    },
+    {
+      "set_id": "blackiron",
+      "name": "Blackiron",
+      "theme": "Strength",
+      "item_ids": [
+        "blackiron_helm",
+        "blackiron_cuirass",
+        "blackiron_greaves",
+        "blackiron_gauntlets",
+        "blackiron_sabatons"
+      ],
+      "required_slots": [
+        "head",
+        "body",
+        "legs",
+        "hands",
+        "feet"
+      ],
+      "full_set_bonus": {
+        "skills": [
+          "chest",
+          "back",
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms",
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves",
+          "core"
+        ],
+        "multiplier_numerator": 110,
+        "multiplier_denominator": 100,
+        "source": "lifting",
+        "exercise_filter": null
+      },
+      "total_defence": 84,
+      "total_fight_bonuses": {},
+      "xp_multiplier_numerator": 94657024,
+      "xp_multiplier_denominator": 48828125
+    },
+    {
+      "set_id": "abbey",
+      "name": "Abbey",
+      "theme": "Prayer",
+      "item_ids": [
+        "abbey_cowl",
+        "abbey_robe",
+        "abbey_robe_skirt",
+        "abbey_handwraps",
+        "rope_sandals"
+      ],
+      "required_slots": [
+        "head",
+        "body",
+        "legs",
+        "hands",
+        "feet"
+      ],
+      "full_set_bonus": {
+        "skills": [
+          "prayer"
+        ],
+        "multiplier_numerator": 103,
+        "multiplier_denominator": 100,
+        "source": "prayer",
+        "exercise_filter": null
+      },
+      "total_defence": 5,
+      "total_fight_bonuses": {
+        "maximum_chi": 4
+      },
+      "xp_multiplier_numerator": 118201372317,
+      "xp_multiplier_denominator": 100000000000
+    },
+    {
+      "set_id": "still_hour",
+      "name": "Still-Hour",
+      "theme": "Prayer",
+      "item_ids": [
+        "still_hour_cowl",
+        "still_hour_robe",
+        "still_hour_skirt",
+        "still_hour_handwraps",
+        "still_hour_slippers"
+      ],
+      "required_slots": [
+        "head",
+        "body",
+        "legs",
+        "hands",
+        "feet"
+      ],
+      "full_set_bonus": {
+        "skills": [
+          "prayer"
+        ],
+        "multiplier_numerator": 105,
+        "multiplier_denominator": 100,
+        "source": "prayer",
+        "exercise_filter": null
+      },
+      "total_defence": 17,
+      "total_fight_bonuses": {
+        "maximum_chi": 9
+      },
+      "xp_multiplier_numerator": 122638131,
+      "xp_multiplier_denominator": 78125000
+    },
+    {
+      "set_id": "fellrunner",
+      "name": "Fellrunner",
+      "theme": "Endurance",
+      "item_ids": [
+        "fellrunners_cap",
+        "fellrunners_vest",
+        "fellrunners_breeches",
+        "fellrunners_gloves",
+        "fellrunners_studs"
+      ],
+      "required_slots": [
+        "head",
+        "body",
+        "legs",
+        "hands",
+        "feet"
+      ],
+      "full_set_bonus": {
+        "skills": [
+          "endurance"
+        ],
+        "multiplier_numerator": 103,
+        "multiplier_denominator": 100,
+        "source": "endurance",
+        "exercise_filter": null
+      },
+      "total_defence": 12,
+      "total_fight_bonuses": {
+        "maximum_stamina": 1,
+        "escape_chance_points": 5
+      },
+      "xp_multiplier_numerator": 9418214013,
+      "xp_multiplier_denominator": 7812500000
+    },
+    {
+      "set_id": "tidewalker",
+      "name": "Tidewalker",
+      "theme": "Endurance",
+      "item_ids": [
+        "tidewalker_hood",
+        "tidewalker_coat",
+        "tidewalker_breeches",
+        "tidewalker_gloves",
+        "tidewalker_boots"
+      ],
+      "required_slots": [
+        "head",
+        "body",
+        "legs",
+        "hands",
+        "feet"
+      ],
+      "full_set_bonus": {
+        "skills": [
+          "endurance"
+        ],
+        "multiplier_numerator": 105,
+        "multiplier_denominator": 100,
+        "source": "endurance",
+        "exercise_filter": null
+      },
+      "total_defence": 34,
+      "total_fight_bonuses": {
+        "maximum_stamina": 3,
+        "escape_chance_points": 10
+      },
+      "xp_multiplier_numerator": 62476029,
+      "xp_multiplier_denominator": 39062500
+    }
+  ],
+  "items": [
+    {
+      "proposal_id": "abbey_cowl",
+      "asset_id": "abbey_cowl",
+      "name": "Abbey Cowl",
+      "source_art_name": "Abbey Cowl",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "head",
+      "art_set_id": "abbey",
+      "requirement": {
+        "skill": "prayer",
+        "level": 5,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "uncommon",
+      "defence": 1,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_chi",
+          "operation": "add",
+          "amount": 1
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 103,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "abbey_handwraps",
+      "asset_id": "abbey_handwraps",
+      "name": "Abbey Handwraps",
+      "source_art_name": "Abbey Handwraps",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "hands",
+      "art_set_id": "abbey",
+      "requirement": {
+        "skill": "prayer",
+        "level": 5,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "uncommon",
+      "defence": 1,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 102,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "abbey_robe",
+      "asset_id": "abbey_robe",
+      "name": "Abbey Robe",
+      "source_art_name": "Abbey Robe",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "body",
+      "art_set_id": "abbey",
+      "requirement": {
+        "skill": "prayer",
+        "level": 10,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "uncommon",
+      "defence": 2,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_chi",
+          "operation": "add",
+          "amount": 2
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 105,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "abbey_robe_skirt",
+      "asset_id": "abbey_robe_skirt",
+      "name": "Abbey Skirt",
+      "source_art_name": "Abbey Robe Skirt",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "legs",
+      "art_set_id": "abbey",
+      "requirement": {
+        "skill": "prayer",
+        "level": 10,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "uncommon",
+      "defence": 1,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_chi",
+          "operation": "add",
+          "amount": 1
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 103,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "blackiron_cuirass",
+      "asset_id": "blackiron_cuirass",
+      "name": "Blackiron Cuirass",
+      "source_art_name": "Blackiron Cuirass",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "body",
+      "art_set_id": "blackiron",
+      "requirement": {
+        "skill": "endurance",
+        "level": 80,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "uncommon",
+      "defence": 32,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "back",
+            "shoulders",
+            "biceps",
+            "triceps",
+            "forearms",
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "core"
+          ],
+          "multiplier_numerator": 112,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "blackiron_gauntlets",
+      "asset_id": "blackiron_gauntlets",
+      "name": "Blackiron Gauntlets",
+      "source_art_name": "Blackiron Gauntlets",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "hands",
+      "art_set_id": "blackiron",
+      "requirement": {
+        "skill": "endurance",
+        "level": 75,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "uncommon",
+      "defence": 6,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "back",
+            "shoulders",
+            "biceps",
+            "triceps",
+            "forearms",
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "core"
+          ],
+          "multiplier_numerator": 112,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "blackiron_greaves",
+      "asset_id": "blackiron_greaves",
+      "name": "Blackiron Greaves",
+      "source_art_name": "Blackiron Greaves",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "legs",
+      "art_set_id": "blackiron",
+      "requirement": {
+        "skill": "flexibility",
+        "level": 85,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "uncommon",
+      "defence": 24,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "back",
+            "shoulders",
+            "biceps",
+            "triceps",
+            "forearms",
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "core"
+          ],
+          "multiplier_numerator": 112,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "blackiron_helm",
+      "asset_id": "blackiron_helm",
+      "name": "Blackiron Helm",
+      "source_art_name": "Blackiron Helm",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "head",
+      "art_set_id": "blackiron",
+      "requirement": {
+        "skill": "flexibility",
+        "level": 75,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "uncommon",
+      "defence": 16,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "back",
+            "shoulders",
+            "biceps",
+            "triceps",
+            "forearms",
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "core"
+          ],
+          "multiplier_numerator": 112,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "blackiron_sabatons",
+      "asset_id": "blackiron_sabatons",
+      "name": "Blackiron Sabatons",
+      "source_art_name": "Blackiron Sabatons",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "feet",
+      "art_set_id": "blackiron",
+      "requirement": {
+        "skill": "flexibility",
+        "level": 80,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "uncommon",
+      "defence": 6,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "back",
+            "shoulders",
+            "biceps",
+            "triceps",
+            "forearms",
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "core"
+          ],
+          "multiplier_numerator": 112,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "blued_steel_barbell",
+      "asset_id": "blued_steel_barbell",
+      "name": "Blued-Steel Barbell",
+      "source_art_name": "Blued-Steel Barbell",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "weapon",
+      "slot": "weapon",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "chest",
+        "level": 25,
+        "basis": "peak"
+      },
+      "grade": "mid",
+      "rarity": "uncommon",
+      "defence": 0,
+      "moves": [
+        {
+          "name": "Press",
+          "power": 15,
+          "damage_type": "crush",
+          "stamina_cost": 1,
+          "stagger_percent": 0
+        },
+        {
+          "name": "Slam",
+          "power": 18,
+          "damage_type": "crush",
+          "stamina_cost": 2,
+          "stagger_percent": 15
+        }
+      ],
+      "two_handed": true,
+      "weapon_tags": [
+        "heavy"
+      ],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "quads"
+          ],
+          "multiplier_numerator": 110,
+          "multiplier_denominator": 100,
+          "source": "barbell",
+          "exercise_filter": "barbell"
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "barbell_tag_expansion",
+        "two_handed_enforcement"
+      ]
+    },
+    {
+      "proposal_id": "book_of_the_dead",
+      "asset_id": "book_of_the_dead",
+      "name": "Book of the Dead",
+      "source_art_name": "Book of the Dead",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "shield",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "prayer",
+        "level": 70,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "epic",
+      "defence": 3,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_chi",
+          "operation": "add",
+          "amount": 6
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 115,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "two_handed_enforcement",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "braemar_hammer",
+      "asset_id": "braemar_hammer",
+      "name": "Braemar Hammer",
+      "source_art_name": "Braemar Hammer",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "weapon",
+      "slot": "weapon",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "triceps",
+        "level": 30,
+        "basis": "peak"
+      },
+      "grade": "mid",
+      "rarity": "rare",
+      "defence": 0,
+      "moves": [
+        {
+          "name": "Spin",
+          "power": 15,
+          "damage_type": "crush",
+          "stamina_cost": 1,
+          "stagger_percent": 0
+        },
+        {
+          "name": "Release",
+          "power": 19,
+          "damage_type": "crush",
+          "stamina_cost": 2,
+          "stagger_percent": 20
+        }
+      ],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": []
+    },
+    {
+      "proposal_id": "cape_of_the_iron_bar",
+      "asset_id": "cape_of_the_iron_bar",
+      "name": "Cape of the Iron Bar",
+      "source_art_name": "Cape of the Iron Bar",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "cape",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "chest",
+        "level": 99,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "legendary",
+      "defence": 3,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "max_hit_rating",
+          "operation": "add",
+          "amount": 3
+        }
+      ],
+      "xp_boosts": [],
+      "ledger_effects": [
+        {
+          "effect": "worn_decay_multiplier",
+          "skills": [
+            "chest"
+          ],
+          "numerator": 1,
+          "denominator": 2
+        }
+      ],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "mastery_capes",
+        "worn_combat_bonuses",
+        "worn_decay_modifier"
+      ]
+    },
+    {
+      "proposal_id": "cape_of_the_long_road",
+      "asset_id": "cape_of_the_long_road",
+      "name": "Cape of the Long Road",
+      "source_art_name": "Cape of the Long Road",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "cape",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "endurance",
+        "level": 99,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "legendary",
+      "defence": 3,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_stamina",
+          "operation": "add",
+          "amount": 2
+        }
+      ],
+      "xp_boosts": [],
+      "ledger_effects": [
+        {
+          "effect": "worn_decay_multiplier",
+          "skills": [
+            "endurance"
+          ],
+          "numerator": 1,
+          "denominator": 2
+        }
+      ],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "mastery_capes",
+        "worn_combat_bonuses",
+        "worn_decay_modifier"
+      ]
+    },
+    {
+      "proposal_id": "cape_of_the_still_hour",
+      "asset_id": "cape_of_the_still_hour",
+      "name": "Cape of the Still Hour",
+      "source_art_name": "Cape of the Still Hour",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "cape",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "prayer",
+        "level": 99,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "legendary",
+      "defence": 3,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_chi",
+          "operation": "add",
+          "amount": 3
+        }
+      ],
+      "xp_boosts": [],
+      "ledger_effects": [
+        {
+          "effect": "worn_decay_multiplier",
+          "skills": [
+            "prayer"
+          ],
+          "numerator": 1,
+          "denominator": 2
+        }
+      ],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "mastery_capes",
+        "worn_combat_bonuses",
+        "worn_decay_modifier"
+      ]
+    },
+    {
+      "proposal_id": "chalk_block",
+      "asset_id": "chalk_block",
+      "name": "Chalk Block",
+      "source_art_name": "Chalk Block",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "consumable",
+      "slot": null,
+      "art_set_id": null,
+      "requirement": null,
+      "grade": "ungraded",
+      "rarity": "common",
+      "defence": 0,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": "chalked",
+      "requires_mechanics": [
+        "chalked"
+      ]
+    },
+    {
+      "proposal_id": "creatine_salts",
+      "asset_id": "creatine_salts",
+      "name": "Creatine Salts",
+      "source_art_name": "Creatine Salts",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "ingredient",
+      "slot": null,
+      "art_set_id": null,
+      "requirement": null,
+      "grade": "ungraded",
+      "rarity": "uncommon",
+      "defence": 0,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": "ingredient_only",
+      "requires_mechanics": [
+        "ingredient_kind",
+        "mixing"
+      ]
+    },
+    {
+      "proposal_id": "creatine_shake",
+      "asset_id": "creatine_shake",
+      "name": "Creatine Shake",
+      "source_art_name": "Creatine Shake",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "potion",
+      "slot": null,
+      "art_set_id": null,
+      "requirement": null,
+      "grade": "ungraded",
+      "rarity": "uncommon",
+      "defence": 0,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": "creatine_shake",
+      "requires_mechanics": [
+        "mixing",
+        "multi_skill_preservation",
+        "next_lifting_award"
+      ]
+    },
+    {
+      "proposal_id": "fellrunners_breeches",
+      "asset_id": "fellrunners_breeches",
+      "name": "Fellrunner's Breeches",
+      "source_art_name": "Fellrunner's Breeches",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "legs",
+      "art_set_id": "fellrunner",
+      "requirement": {
+        "skill": "flexibility",
+        "level": 15,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "uncommon",
+      "defence": 3,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 103,
+          "multiplier_denominator": 100,
+          "source": "endurance",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_endurance_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "fellrunners_cap",
+      "asset_id": "fellrunners_cap",
+      "name": "Fellrunner's Cap",
+      "source_art_name": "Fellrunner's Cap",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "head",
+      "art_set_id": "fellrunner",
+      "requirement": {
+        "skill": "endurance",
+        "level": 15,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "uncommon",
+      "defence": 2,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 103,
+          "multiplier_denominator": 100,
+          "source": "endurance",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_endurance_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "fellrunners_gloves",
+      "asset_id": "fellrunners_gloves",
+      "name": "Fellrunner's Gloves",
+      "source_art_name": "Fellrunner's Gloves",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "hands",
+      "art_set_id": "fellrunner",
+      "requirement": {
+        "skill": "flexibility",
+        "level": 10,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "uncommon",
+      "defence": 1,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 102,
+          "multiplier_denominator": 100,
+          "source": "endurance",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_endurance_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "fellrunners_spear",
+      "asset_id": "fellrunners_spear",
+      "name": "Fellrunner's Spear",
+      "source_art_name": "Fellrunner's Spear",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "weapon",
+      "slot": "weapon",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "calves",
+        "level": 70,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "epic",
+      "defence": 0,
+      "moves": [
+        {
+          "name": "Long Stride",
+          "power": 29,
+          "damage_type": "pierce",
+          "stamina_cost": 1,
+          "stagger_percent": 0
+        },
+        {
+          "name": "Downhill Charge",
+          "power": 34,
+          "damage_type": "pierce",
+          "stamina_cost": 2,
+          "stagger_percent": 0
+        }
+      ],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": []
+    },
+    {
+      "proposal_id": "fellrunners_studs",
+      "asset_id": "fellrunners_studs",
+      "name": "Fellrunner's Boots",
+      "source_art_name": "Fellrunner's Studs",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "feet",
+      "art_set_id": "fellrunner",
+      "requirement": {
+        "skill": "endurance",
+        "level": 25,
+        "basis": "peak"
+      },
+      "grade": "mid",
+      "rarity": "uncommon",
+      "defence": 2,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "escape_chance_points",
+          "operation": "add",
+          "amount": 5
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 104,
+          "multiplier_denominator": 100,
+          "source": "endurance",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_endurance_xp",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "fellrunners_vest",
+      "asset_id": "fellrunners_vest",
+      "name": "Fellrunner's Vest",
+      "source_art_name": "Fellrunner's Vest",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "body",
+      "art_set_id": "fellrunner",
+      "requirement": {
+        "skill": "endurance",
+        "level": 20,
+        "basis": "peak"
+      },
+      "grade": "mid",
+      "rarity": "uncommon",
+      "defence": 4,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_stamina",
+          "operation": "add",
+          "amount": 1
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 104,
+          "multiplier_denominator": 100,
+          "source": "endurance",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_endurance_xp",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "ironbound_headguard",
+      "asset_id": "ironbound_headguard",
+      "name": "Ironbound Headguard",
+      "source_art_name": "Ironbound Headguard",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "head",
+      "art_set_id": "ironbound",
+      "requirement": {
+        "skill": "endurance",
+        "level": 20,
+        "basis": "peak"
+      },
+      "grade": "mid",
+      "rarity": "uncommon",
+      "defence": 6,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "back",
+            "shoulders",
+            "biceps",
+            "triceps",
+            "forearms",
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "core"
+          ],
+          "multiplier_numerator": 104,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "knurled_gauntlets",
+      "asset_id": "knurled_gauntlets",
+      "name": "Knurled Gauntlets",
+      "source_art_name": "Knurled Gauntlets",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "hands",
+      "art_set_id": "ironbound",
+      "requirement": {
+        "skill": "endurance",
+        "level": 30,
+        "basis": "peak"
+      },
+      "grade": "mid",
+      "rarity": "rare",
+      "defence": 4,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "back",
+            "shoulders",
+            "biceps",
+            "triceps",
+            "forearms",
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "core"
+          ],
+          "multiplier_numerator": 104,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "leather_palm_guards",
+      "asset_id": "leather_palm_guards",
+      "name": "Leather Grips",
+      "source_art_name": "Leather Palm-Guards",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "hands",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "flexibility",
+        "level": 5,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "common",
+      "defence": 2,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "forearms"
+          ],
+          "multiplier_numerator": 105,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp"
+      ]
+    },
+    {
+      "proposal_id": "night_divers_goggles",
+      "asset_id": "night_divers_goggles",
+      "name": "Night-Diver's Goggles",
+      "source_art_name": "Night-Diver's Goggles",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "head",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "endurance",
+        "level": 40,
+        "basis": "peak"
+      },
+      "grade": "mid",
+      "rarity": "rare",
+      "defence": 3,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 110,
+          "multiplier_denominator": 100,
+          "source": "swimming",
+          "exercise_filter": "swimming"
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_swim_filter"
+      ]
+    },
+    {
+      "proposal_id": "plate_flail",
+      "asset_id": "plate_flail",
+      "name": "Plate Flail",
+      "source_art_name": "Plate Flail",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "weapon",
+      "slot": "weapon",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "forearms",
+        "level": 15,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "uncommon",
+      "defence": 0,
+      "moves": [
+        {
+          "name": "Whirl",
+          "power": 11,
+          "damage_type": "crush",
+          "stamina_cost": 1,
+          "stagger_percent": 0
+        },
+        {
+          "name": "Flail",
+          "power": 13,
+          "damage_type": "crush",
+          "stamina_cost": 2,
+          "stagger_percent": 20
+        }
+      ],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": []
+    },
+    {
+      "proposal_id": "quilted_knee_wraps",
+      "asset_id": "quilted_knee_wraps",
+      "name": "Ironbound Knee-Wraps",
+      "source_art_name": "Quilted Knee-Wraps",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "legs",
+      "art_set_id": "ironbound",
+      "requirement": {
+        "skill": "flexibility",
+        "level": 25,
+        "basis": "peak"
+      },
+      "grade": "mid",
+      "rarity": "uncommon",
+      "defence": 7,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "back",
+            "shoulders",
+            "biceps",
+            "triceps",
+            "forearms",
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "core"
+          ],
+          "multiplier_numerator": 104,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "red_mist_draught",
+      "asset_id": "red_mist_draught",
+      "name": "Red Mist Draught",
+      "source_art_name": "Red Mist Draught",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "potion",
+      "slot": null,
+      "art_set_id": null,
+      "requirement": null,
+      "grade": "ungraded",
+      "rarity": "uncommon",
+      "defence": 0,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": "red_mist",
+      "requires_mechanics": [
+        "compound_potion"
+      ]
+    },
+    {
+      "proposal_id": "rope_sandals",
+      "asset_id": "rope_sandals",
+      "name": "Rope Sandals",
+      "source_art_name": "Rope Sandals",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "feet",
+      "art_set_id": "abbey",
+      "requirement": {
+        "skill": "prayer",
+        "level": 1,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "common",
+      "defence": 0,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 101,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "stack_pin_dirk",
+      "asset_id": "stack_pin_dirk",
+      "name": "Stack-Pin Dirk",
+      "source_art_name": "Stack-Pin Dirk",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "weapon",
+      "slot": "weapon",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "forearms",
+        "level": 5,
+        "basis": "peak"
+      },
+      "grade": "early",
+      "rarity": "common",
+      "defence": 0,
+      "moves": [
+        {
+          "name": "Stab",
+          "power": 8,
+          "damage_type": "pierce",
+          "stamina_cost": 1,
+          "stagger_percent": 0
+        },
+        {
+          "name": "Pin",
+          "power": 10,
+          "damage_type": "pierce",
+          "stamina_cost": 2,
+          "stagger_percent": 0
+        }
+      ],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": []
+    },
+    {
+      "proposal_id": "still_hour_cowl",
+      "asset_id": "still_hour_cowl",
+      "name": "Still-Hour Cowl",
+      "source_art_name": "Still-Hour Cowl",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "head",
+      "art_set_id": "still_hour",
+      "requirement": {
+        "skill": "prayer",
+        "level": 45,
+        "basis": "peak"
+      },
+      "grade": "late",
+      "rarity": "uncommon",
+      "defence": 3,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_chi",
+          "operation": "add",
+          "amount": 2
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 108,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "still_hour_handwraps",
+      "asset_id": "still_hour_handwraps",
+      "name": "Still-Hour Handwraps",
+      "source_art_name": "Still-Hour Handwraps",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "hands",
+      "art_set_id": "still_hour",
+      "requirement": {
+        "skill": "prayer",
+        "level": 45,
+        "basis": "peak"
+      },
+      "grade": "late",
+      "rarity": "uncommon",
+      "defence": 2,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_chi",
+          "operation": "add",
+          "amount": 1
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 106,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "still_hour_robe",
+      "asset_id": "still_hour_robe",
+      "name": "Still-Hour Robe",
+      "source_art_name": "Still-Hour Robe",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "body",
+      "art_set_id": "still_hour",
+      "requirement": {
+        "skill": "prayer",
+        "level": 55,
+        "basis": "peak"
+      },
+      "grade": "late",
+      "rarity": "uncommon",
+      "defence": 6,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_chi",
+          "operation": "add",
+          "amount": 3
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 112,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "still_hour_skirt",
+      "asset_id": "still_hour_skirt",
+      "name": "Still-Hour Skirt",
+      "source_art_name": "Still-Hour Skirt",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "legs",
+      "art_set_id": "still_hour",
+      "requirement": {
+        "skill": "prayer",
+        "level": 50,
+        "basis": "peak"
+      },
+      "grade": "late",
+      "rarity": "uncommon",
+      "defence": 4,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_chi",
+          "operation": "add",
+          "amount": 2
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 110,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "still_hour_slippers",
+      "asset_id": "still_hour_slippers",
+      "name": "Still-Hour Slippers",
+      "source_art_name": "Still-Hour Slippers",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "feet",
+      "art_set_id": "still_hour",
+      "requirement": {
+        "skill": "prayer",
+        "level": 50,
+        "basis": "peak"
+      },
+      "grade": "late",
+      "rarity": "uncommon",
+      "defence": 2,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_chi",
+          "operation": "add",
+          "amount": 1
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "prayer"
+          ],
+          "multiplier_numerator": 106,
+          "multiplier_denominator": 100,
+          "source": "prayer",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_prayer_xp",
+        "prayer_armour_contract",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "strongmans_harness",
+      "asset_id": "strongmans_harness",
+      "name": "Ironbound Harness",
+      "source_art_name": "Strongman's Harness",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "body",
+      "art_set_id": "ironbound",
+      "requirement": {
+        "skill": "endurance",
+        "level": 35,
+        "basis": "peak"
+      },
+      "grade": "mid",
+      "rarity": "uncommon",
+      "defence": 12,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "back",
+            "shoulders",
+            "biceps",
+            "triceps",
+            "forearms",
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "core"
+          ],
+          "multiplier_numerator": 104,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp",
+        "set_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "tidewalker_boots",
+      "asset_id": "tidewalker_boots",
+      "name": "Tidewalker Boots",
+      "source_art_name": "Tidewalker Boots",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "feet",
+      "art_set_id": "tidewalker",
+      "requirement": {
+        "skill": "endurance",
+        "level": 55,
+        "basis": "peak"
+      },
+      "grade": "late",
+      "rarity": "uncommon",
+      "defence": 4,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "escape_chance_points",
+          "operation": "add",
+          "amount": 5
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 108,
+          "multiplier_denominator": 100,
+          "source": "endurance",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_endurance_xp",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "tidewalker_breeches",
+      "asset_id": "tidewalker_breeches",
+      "name": "Tidewalker Breeches",
+      "source_art_name": "Tidewalker Breeches",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "legs",
+      "art_set_id": "tidewalker",
+      "requirement": {
+        "skill": "flexibility",
+        "level": 55,
+        "basis": "peak"
+      },
+      "grade": "late",
+      "rarity": "uncommon",
+      "defence": 9,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_stamina",
+          "operation": "add",
+          "amount": 1
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 110,
+          "multiplier_denominator": 100,
+          "source": "endurance",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_endurance_xp",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "tidewalker_coat",
+      "asset_id": "tidewalker_coat",
+      "name": "Tidewalker Coat",
+      "source_art_name": "Tidewalker Coat",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "body",
+      "art_set_id": "tidewalker",
+      "requirement": {
+        "skill": "endurance",
+        "level": 60,
+        "basis": "peak"
+      },
+      "grade": "late",
+      "rarity": "uncommon",
+      "defence": 12,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_stamina",
+          "operation": "add",
+          "amount": 1
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 112,
+          "multiplier_denominator": 100,
+          "source": "endurance",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_endurance_xp",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "tidewalker_gloves",
+      "asset_id": "tidewalker_gloves",
+      "name": "Tidewalker Gloves",
+      "source_art_name": "Tidewalker Gloves",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "hands",
+      "art_set_id": "tidewalker",
+      "requirement": {
+        "skill": "flexibility",
+        "level": 50,
+        "basis": "peak"
+      },
+      "grade": "late",
+      "rarity": "uncommon",
+      "defence": 3,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "escape_chance_points",
+          "operation": "add",
+          "amount": 5
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 106,
+          "multiplier_denominator": 100,
+          "source": "endurance",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_endurance_xp",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "tidewalker_hood",
+      "asset_id": "tidewalker_hood",
+      "name": "Tidewalker Hood",
+      "source_art_name": "Tidewalker Hood",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "head",
+      "art_set_id": "tidewalker",
+      "requirement": {
+        "skill": "endurance",
+        "level": 50,
+        "basis": "peak"
+      },
+      "grade": "late",
+      "rarity": "uncommon",
+      "defence": 6,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [
+        {
+          "stat": "maximum_stamina",
+          "operation": "add",
+          "amount": 1
+        }
+      ],
+      "xp_boosts": [
+        {
+          "skills": [
+            "endurance"
+          ],
+          "multiplier_numerator": 108,
+          "multiplier_denominator": 100,
+          "source": "endurance",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "health_endurance_xp",
+        "set_bonuses",
+        "worn_combat_bonuses"
+      ]
+    },
+    {
+      "proposal_id": "tidewrack_greatsword",
+      "asset_id": "tidewrack_greatsword",
+      "name": "Tidewrack Greatsword",
+      "source_art_name": "Tidewrack Greatsword",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "weapon",
+      "slot": "weapon",
+      "art_set_id": null,
+      "requirement": {
+        "skill": "back",
+        "level": 70,
+        "basis": "peak"
+      },
+      "grade": "end",
+      "rarity": "epic",
+      "defence": 0,
+      "moves": [
+        {
+          "name": "Undertow",
+          "power": 30,
+          "damage_type": "slash",
+          "stamina_cost": 1,
+          "stagger_percent": 0
+        },
+        {
+          "name": "Breaker",
+          "power": 35,
+          "damage_type": "slash",
+          "stamina_cost": 2,
+          "stagger_percent": 25
+        }
+      ],
+      "two_handed": true,
+      "weapon_tags": [
+        "heavy"
+      ],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "two_handed_enforcement"
+      ]
+    },
+    {
+      "proposal_id": "whey_lump",
+      "asset_id": "whey_lump",
+      "name": "Lump of Whey",
+      "source_art_name": "Lump of Whey",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "ingredient",
+      "slot": null,
+      "art_set_id": null,
+      "requirement": null,
+      "grade": "ungraded",
+      "rarity": "common",
+      "defence": 0,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": "ingredient_only",
+      "requires_mechanics": [
+        "ingredient_kind",
+        "mixing"
+      ]
+    },
+    {
+      "proposal_id": "whey_shake",
+      "asset_id": "whey_shake",
+      "name": "Whey Shake",
+      "source_art_name": "Whey Shake",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "potion",
+      "slot": null,
+      "art_set_id": null,
+      "requirement": null,
+      "grade": "ungraded",
+      "rarity": "common",
+      "defence": 0,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [],
+      "ledger_effects": [],
+      "consumable_rule": "whey_shake",
+      "requires_mechanics": [
+        "mixing",
+        "multi_skill_preservation"
+      ]
+    },
+    {
+      "proposal_id": "wooden_heeled_boots",
+      "asset_id": "wooden_heeled_boots",
+      "name": "Wooden-Heeled Boots",
+      "source_art_name": "Wooden-Heeled Boots",
+      "status": "draft",
+      "registered_game_item_id": null,
+      "runtime_ready": false,
+      "kind": "armour",
+      "slot": "feet",
+      "art_set_id": "ironbound",
+      "requirement": {
+        "skill": "flexibility",
+        "level": 40,
+        "basis": "peak"
+      },
+      "grade": "mid",
+      "rarity": "rare",
+      "defence": 4,
+      "moves": [],
+      "two_handed": false,
+      "weapon_tags": [],
+      "fight_bonuses": [],
+      "xp_boosts": [
+        {
+          "skills": [
+            "chest",
+            "back",
+            "shoulders",
+            "biceps",
+            "triceps",
+            "forearms",
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "core"
+          ],
+          "multiplier_numerator": 104,
+          "multiplier_denominator": 100,
+          "source": "lifting",
+          "exercise_filter": null
+        }
+      ],
+      "ledger_effects": [],
+      "consumable_rule": null,
+      "requires_mechanics": [
+        "all_lifting_xp",
+        "set_bonuses"
+      ]
+    }
+  ],
+  "mechanics": {
+    "all_lifting_xp": "Generalise the existing equipped XP path from one catalogue item and tag to explicit skill scopes, including all eleven lifting skills. Freeze effects at first successful ingest.",
+    "barbell_tag_expansion": "Recognise eligible barbell work beyond current Chest-primary templates so the proposed Quads effect can actually apply. Do not change the old Barbell effect or past awards.",
+    "health_prayer_xp": "Apply frozen worn Prayer effects to new positive eligible Prayer awards through the Health-derived pipeline.",
+    "health_endurance_xp": "Apply frozen worn Endurance effects to new positive eligible Endurance awards. Conditioning is outside this draft effect scope.",
+    "health_swim_filter": "Apply the goggles effect only to the Endurance portion of newly ingested eligible swim awards, with an authoritative activity filter.",
+    "worn_combat_bonuses": "Add a shared worn-effect projector for Chi, Stamina, escape points and max-hit rating. Capture the outfit at fight creation; never equip mid-fight for a free resource refill. Escape points change only an unlocked Run chance and never bypass runLocked; apply before the 10–95% clamp. Max-hit rating adds to the derived combat rating, never to skill levels.",
+    "set_bonuses": "Require all five named items worn in distinct matching slots and eligible by peak level. Apply exactly one full-set effect; no partial-set effect.",
+    "prayer_armour_contract": "Explicitly allow Prayer-gated robes/books and zero-defence Rope Sandals. Exempt only Abbey and Still-Hour from the existing two-skill set requirement; retain the rule for physical outfits.",
+    "two_handed_enforcement": "Enforce weapon/offhand exclusion in server equip and fight assembly, including Book of the Dead. The current iPhone placeholder alone is insufficient.",
+    "mastery_capes": "Approve the level-99 cape acquisition policy and permit the relevant skill requirement on capes. Proposed mastery rewards have no random drop rate in this draft.",
+    "worn_decay_modifier": "Apply a 1/2 multiplier to that skill's ordinary decay while worn, sampled by the decay operation. Preserve protected XP and all existing no-decay states; never restore XP.",
+    "multi_skill_preservation": "Apply a timed decay pause to all eleven lifting skills, without awarding XP. Store and spend the consumable atomically.",
+    "next_lifting_award": "Reserve and consume one queued 110/100 multiplier on the next newly ingested eligible positive lifting award. Freeze once and survive retries/reconciliation without double spending.",
+    "mixing": "Consume exact input quantities and create one output variant in a single idempotent inventory operation. Each variant keeps its own identity while reusing the relevant approved artwork.",
+    "ingredient_kind": "Add non-equippable, non-fight ingredient handling; current ItemKind has no ingredient case.",
+    "chalked": "Implement the heavy tag, Chalked buff, duration and accuracy-point alternative; current PotionEffect cannot express it.",
+    "compound_potion": "Implement a combined damage increase and hit-chance penalty with the opening-turn cost exception; preserve existing potion and prayer behavior."
+  },
+  "consumable_rules": {
+    "ingredient_only": {
+      "use": "mix_only",
+      "standalone_boost": 0
+    },
+    "whey_shake": {
+      "use": "outside_fight",
+      "consume_quantity": 1,
+      "decay_pause_skills": [
+        "chest",
+        "back",
+        "shoulders",
+        "biceps",
+        "triceps",
+        "forearms",
+        "quads",
+        "hamstrings",
+        "glutes",
+        "calves",
+        "core"
+      ],
+      "decay_pause_hours": 48
+    },
+    "creatine_shake": {
+      "use": "outside_fight",
+      "consume_quantity": 1,
+      "decay_pause_skills": [
+        "chest",
+        "back",
+        "shoulders",
+        "biceps",
+        "triceps",
+        "forearms",
+        "quads",
+        "hamstrings",
+        "glutes",
+        "calves",
+        "core"
+      ],
+      "decay_pause_hours": 48,
+      "next_lifting_award_multiplier_numerator": 110,
+      "next_lifting_award_multiplier_denominator": 100
+    },
+    "chalked": {
+      "use": "fight",
+      "consume_quantity": 1,
+      "stamina_cost": 1,
+      "base_turns": 3,
+      "extra_turns_per_current_forearms_levels": 25,
+      "heavy_weapon_damage_multiplier_numerator": 125,
+      "heavy_weapon_damage_multiplier_denominator": 100,
+      "other_weapon_hit_chance_points": 10,
+      "applies_to_unarmed": false,
+      "stacking": "refresh_duration_no_duplicate_effect"
+    },
+    "red_mist": {
+      "use": "fight",
+      "consume_quantity": 1,
+      "stamina_cost": 1,
+      "first_turn_stamina_cost": 0,
+      "turns": 3,
+      "additive_strength_buff_percent": 40,
+      "hit_chance_points": -20,
+      "stacking": "one_red_mist_at_a_time_refresh_duration"
+    }
+  },
+  "variants": [
+    {
+      "variant_id": "fortified_whey_shake",
+      "parent_item_id": "whey_shake",
+      "asset_id": "whey_shake",
+      "name": "Thick Whey Shake",
+      "consumable_overrides": {
+        "decay_pause_hours": 72
+      },
+      "status": "draft",
+      "runtime_ready": false
+    },
+    {
+      "variant_id": "fortified_creatine_shake",
+      "parent_item_id": "creatine_shake",
+      "asset_id": "creatine_shake",
+      "name": "Thick Creatine Shake",
+      "consumable_overrides": {
+        "decay_pause_hours": 72
+      },
+      "status": "draft",
+      "runtime_ready": false
+    }
+  ],
+  "recipes": [
+    {
+      "recipe_id": "fortify_whey",
+      "inputs": [
+        {
+          "item_id": "whey_shake",
+          "quantity": 1
+        },
+        {
+          "item_id": "whey_lump",
+          "quantity": 1
+        }
+      ],
+      "output_id": "fortified_whey_shake",
+      "output_quantity": 1
+    },
+    {
+      "recipe_id": "mix_creatine",
+      "inputs": [
+        {
+          "item_id": "whey_shake",
+          "quantity": 1
+        },
+        {
+          "item_id": "creatine_salts",
+          "quantity": 1
+        }
+      ],
+      "output_id": "creatine_shake",
+      "output_quantity": 1
+    },
+    {
+      "recipe_id": "fortify_creatine",
+      "inputs": [
+        {
+          "item_id": "creatine_shake",
+          "quantity": 1
+        },
+        {
+          "item_id": "whey_lump",
+          "quantity": 1
+        }
+      ],
+      "output_id": "fortified_creatine_shake",
+      "output_quantity": 1
+    },
+    {
+      "recipe_id": "mix_fortified_creatine",
+      "inputs": [
+        {
+          "item_id": "fortified_whey_shake",
+          "quantity": 1
+        },
+        {
+          "item_id": "creatine_salts",
+          "quantity": 1
+        }
+      ],
+      "output_id": "fortified_creatine_shake",
+      "output_quantity": 1
+    }
+  ],
+  "consumption_policy": {
+    "preservation_refresh": "max(existing_expiry, used_at + item_duration)",
+    "creatine_queue": "One pending boost per player; refuse another use while pending without consuming the item.",
+    "valid_award": "New positive eligible lifting award, not lamp/granted XP, a retry or an old source rescore.",
+    "mixing": "No XP, Kinetics or fresh loot roll; no repeat fortification recipe.",
+    "rounding": "Retain rational factors; round only at existing authoritative award boundaries."
+  },
+  "deferred_concept_effects": [
+    "Book undead damage and aura sight",
+    "Goggle poison immunity and creature-specific hit chance",
+    "Loaded-barbell attachment system",
+    "Drop rates, sell prices and career pacing targets"
+  ]
+}

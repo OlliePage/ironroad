@@ -56,6 +56,22 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**WEEKLY DECAY DIGEST — 2026-09-22.** [PR #114](https://github.com/OlliePage/ironroad/pull/114)
+(`Codex/weekly-decay-digest`, node `nt-decay-warnings`) adds counted 48-hour
+level-drop forecasts, durable weekly throttling, scoped inbox detail and shared
+outbox delivery, plus live skill-tile risk markers from fresh canonical forecasts
+that clear after mutations and never restore from cache. Emission stays off by
+default (`DECAY_DIGEST_ENABLED=false`). The Xcode laptop closed the Apple holds.
+Its first iOS build found a test compile error, now fixed. iPhone and Watch
+unit tests pass on iOS/watchOS 26.5; the Watch canonical-arrival hook is covered
+by mutation-checked tests. A Simulator acceptance proves the tile marker, its
+VoiceOver wording and pause retirement against a QA rig. Five iPhone UI tests fail
+identically on master and are tracked separately. Deploying still needs the
+runbook's v41 migration rehearsal, and enabling the flag needs compatible
+physical clients; read the
+[implementation and qualification record](docs/operations/2026-09-16-weekly-decay-digest.md)
+before deploying or enabling.
+
 **ROADWARDEN NATIVE CHECKPOINT — 2026-09-15.** The supplied art-pack encounter now has gated server persistence/rewards, on-device Health proof recovery, native presentation and Bag integration on `Codex/roadwarden-native`. Live activation remains off. The portable suite passes, but native execution/recording and production animation/asset qualification remain unfinished. Keep the implementation PR open. Read the [checkpoint and continuation](docs/operations/2026-09-15-roadwarden-native.md) before continuing; it lists exact evidence, platform/storage blockers and retained scratch. PR #93 is merged; its rules are the implementation's prerequisite.
 
 **RANDOM EVENTS — 2026-09-14.** Ollie asked for old-school RuneScape-style
@@ -76,6 +92,15 @@ on a backdrop themed to the skill. He also decided that **clue scrolls live in
 the bag**, as in OSRS, one slot, opened on tap; the Quests panel becomes the
 visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md);
 `it-quests-ui` is re-briefed by it and nothing on the server changes yet.
+**Server side, 2026-09-23 (`it-random-events-server`):** the Quarryman and the
+Ironbelly are drawn, judged and paid inside the Hevy score commit, with an
+arrival push (category `IRONROAD_VISITOR_ARRIVAL_V1`, migration v49), all behind
+`LIFTING_VISITORS_ENABLED`; see [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md).
+Ollie decided on 2026-09-23: "keep random events off if it cant be shown". The
+flag stays off until `it-random-events-ui` ships and the phone can show lifting
+visitors; do not enable it before then. Since `it-random-events-guard` the
+visitor step runs in its own savepoint, so a visit the server cannot read is
+logged and skipped and the workout still scores.
 
 **TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
 adapter skipped every Hevy `duration` template before reading a set; that was
@@ -295,8 +320,9 @@ Energy and Kinetics in circular, rectangular, inline and corner slots. Read
 data ownership and setup. Open Ironroad once after installing, then add a
 complication through the watch face's Edit screen. The Watch retains its original
 private Keychain group and shares only a read configuration and small display
-snapshot with the extension. The separate skill/total/lowest picker remains future
-work. [Verification](design/reviews/2026-09-13-watch-complications/README.md) distinguishes
+snapshot with the extension. The separate skill/total/lowest picker followed on
+September 23 as a fourth, configurable Skills complication (see the amendment's
+Skills section). [Verification](design/reviews/2026-09-13-watch-complications/README.md) distinguishes
 native builds and renders from manual watch-face acceptance.
 
 `ironroad-app-spec.md` in the repo root is the authority on mechanics, formulas
@@ -805,7 +831,8 @@ four tables (`fight`, `bag_item`, `fight_drop`, `pile_item`; the `choices_json`
 column keeps its v11 name and holds the plays). Routes: `POST /fights` opens
 with a server-issued seed, `POST /fights/:id/plays` replays and pays out (the
 renamed submit route; a v1 row answers `410 fight_rules_retired`), `GET /bag`,
-`PUT /bag/worn/:slot`, `GET /pile`, `POST /pile/recover`, `GET /fights/records`.
+`PUT /bag/worn/:slot`, `GET /pile`, `POST /pile/recover`, `GET /fights/records`,
+and for open encounters `GET /fights/open` and `GET /fights/preview/:speciesID`.
 The QA server's one fight affordance is `POST /dev/fights/replay`. The map has
 the `den` node kind with a species. The app has typed client methods for all
 of it, and the fight screen under `Apps/iOS/Fight`: the encounter card, the
@@ -831,11 +858,33 @@ display word; the mechanic keeps the name Run in code, the log and the spec.
 The fight bar is **Stamina**, never Energy, because Energy is the sleep and
 recovery balance the fight is walled off from. Flee is an endurance gamble
 against the species' pursuit rating with a free enemy turn on failure and a
-Stamina cost (decision 10a); a fight is a server-side encounter that stays
-open until a win, a death or a Flee, one at a time (decision 10); damage
-reads the weapon's named lifting skills and hit points read lifting and body
-mass (decisions 18 and 19). All unbuilt: `fi-flee`, `fi-open-encounter`,
-`fi-damage-skills`, `fi-hit-points`.
+Stamina cost (decision 10a); damage reads the weapon's named lifting skills
+and hit points read lifting and body mass (decisions 18 and 19). Unbuilt:
+`fi-flee`, `fi-damage-skills`, `fi-hit-points`.
+
+**Open encounters (decision 10, `fi-open-encounter`, 2026-09-23).** A fight
+is a server-side encounter that stays open until a win, a death or a Flee,
+one at a time. `SQLiteFightStore.open` refuses a second inside its write
+transaction and a unique partial index on `fight` backs it; `POST /fights`
+answers `409 encounter_open` to a client sending `X-Ironroad-Encounters: 1`
+and hands a client without it (every build before this one) the open ticket
+instead, so an older phone is never stranded. `GET /fights/open` returns
+the ticket exactly as issued. The phone checks it on every den tap and shows
+the open encounter's card (RESUME, LATER) whichever den was tapped; a fresh
+card reads the seedless `GET /fights/preview/:speciesID`, so WALK ON writes
+nothing and FIGHT issues the seed. Resuming restarts at turn 1 with the same
+seed and board. Rows left open before the rule were closed by v45 as
+abandoned (`abandoned_reason = 'pre_encounter_rule'`), and an encounter
+under retired rules closes as `rules_retired` at the next open; neither is a
+death or a compendium count, and a late submission answers
+`410 fight_abandoned`. An open row that no longer decodes or names a species
+the registry knows closes the same way (`unreadable`), so a renamed species
+cannot lock fights out. The shop will not sell food or potions the open
+encounter's bag snapshot counts on (`409 shop_refuses`, reason
+`held_for_open_fight`); surplus still sells. **Deploy the server before
+installing a phone build from this change:** the new phone reads the preview
+route on every den tap, and an older server answers 404 there. The plan's
+assumptions are in `docs/superpowers/plans/2026-09-23-fi-open-encounter.md`.
 
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a
@@ -1078,9 +1127,24 @@ wrong ordinal, `400` on an unknown region). `JourneyConstants.movePointsPerLeg`
 (default 1) and `regionLegCounts` (one entry, `lowlands`) are both named,
 configurable fields, per the plan's constant rule.
 
-**Deliberately absent.** The phone: `SkillsAPIClient` is not wired to either
-route, and `IRONROAD_DEMO_LEG` remains the map's only position source until
-that Xcode-gated task. Cardio sessions contribute nothing until cardio XP
+**The phone (`wd-journey-phone`, 2026-09-23).** The map stands the avatar on
+the leg `GET /journey` reports, which now also carries `lastSpendOrdinal` and
+`movePointsPerLeg`. Tapping a revealed node ahead asks "Walk to …?" with the
+legs and Move Points; the spend goes out under one past the server's last
+ordinal, and an unanswered spend's ordinal is kept in `UserDefaults` and
+reused until a read shows it landed, so a lost answer can never pay twice.
+The avatar then steps through every node walked through, in leg order: a den
+or boss opens its encounter card (no seed until Fight), every other outcome
+shows a notice, and the walk carries on after each. Too few Move Points, or a
+negative balance, is a refusal with no walk. `IRONROAD_DEMO_LEG` is retired;
+UI tests without a journey server launch with
+`--ironroad-demo-journey-leg=<n>`, a DEBUG-only local journey that records
+nothing. The map itself is still reached only in a DEBUG
+`--ironroad-demo-world` launch. The decisions live in
+`Apps/Shared/Orchestration/JourneyWalk.swift` and are tested by
+`JourneyWalkTests`.
+
+**Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg
 gated behind a skill level) and wild encounters on the walk (`WildEncounter`
 already takes a spend ordinal; nothing yet calls it from a route) are both
@@ -2214,7 +2278,11 @@ ran only by hand until now; `scripts/test-python.sh` gates them locally
 ./scripts/test.sh --python      # the Swift suite, then the line above
 ```
 
-It creates `.venv` (gitignored) on first run and installs the pinned
+It creates `.venv` (gitignored) on first run from a Python 3.11 interpreter
+(`python3.11` on `PATH`, else uv's managed 3.11 -- never whatever `python3`
+resolves to, because the contracts pin 3.11 and every golden manifest's
+fingerprint covers it; a `.venv` made on another Python is rebuilt), and
+installs the pinned
 `tools/character/requirements.txt` and `tools/world/requirements.txt` into
 it -- only touching the network when the venv is new or a requirements
 file's content changed since the last install (a checksum stamp at

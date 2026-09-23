@@ -586,7 +586,8 @@ struct ScoringWorkoutProcessorTests {
         try await processor.process(workoutID: "w1")
 
         let commit = try #require(await store.commits.first)
-        let drop = try #require(commit.equipmentDrop)
+        let drop = try #require(commit.equipmentDrops.first)
+        #expect(commit.equipmentDrops.count == 1)
         #expect(drop.itemID == .ironboundBarbell)
         #expect(drop.roll == 0)
         #expect(abs(drop.baseWorkoutXP * (1 + 9 / pow(99.0, 2)) - commit.xpBySkill.values.reduce(0, +)) < 1e-9)
@@ -611,7 +612,7 @@ struct ScoringWorkoutProcessorTests {
 
         let commit = try #require(await store.commits.first)
         // The first roll drawn (0.9) was the Barbell's own.
-        #expect(commit.equipmentDrop == nil)
+        #expect(commit.equipmentDrops.isEmpty)
         #expect(commit.petRolls == [.chest: 0.11, .triceps: 0.22])
     }
 
@@ -951,7 +952,7 @@ private struct RecordedWorkoutScore: Sendable {
     let rollingBests: [String: LiftingXP.RollingBest]
     let workout: WorkoutDetailPayload?
     let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?
-    let equipmentDrop: WorkoutEquipmentDrop?
+    let equipmentDrops: [WorkoutEquipmentDrop]
     let petRolls: [Skill: Double]
     let sessionDrops: [SessionDropRoll]
     let clueScrollRoll: Double?
@@ -1044,7 +1045,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?
+        equipmentDrops: [WorkoutEquipmentDrop]
     ) throws {
         try record(
             workoutID: workoutID,
@@ -1054,7 +1055,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop
+            equipmentDrops: equipmentDrops
         )
     }
 
@@ -1070,7 +1071,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double]
     ) throws -> [Skill] {
         try record(
@@ -1081,7 +1082,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls
         )
         return []
@@ -1098,7 +1099,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll]
     ) throws -> [Skill] {
@@ -1110,7 +1111,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops
         )
@@ -1128,7 +1129,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?
@@ -1141,7 +1142,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll
@@ -1157,7 +1158,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload?,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?,
-        equipmentDrop: WorkoutEquipmentDrop? = nil,
+        equipmentDrops: [WorkoutEquipmentDrop] = [],
         petRolls: [Skill: Double] = [:],
         sessionDrops: [SessionDropRoll] = [],
         clueScrollRoll: Double? = nil
@@ -1175,7 +1176,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll

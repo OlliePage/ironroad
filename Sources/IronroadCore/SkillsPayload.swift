@@ -78,10 +78,48 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
     public let skills: [SkillPayload]
     public let totalLevel: Int
     public let kinetics: KineticsWallet?
+    public let decayForecast: SkillDecayForecastPayload?
 
-    public init(skills: [SkillPayload], totalLevel: Int, kinetics: KineticsWallet? = nil) {
+    public init(skills: [SkillPayload], totalLevel: Int, kinetics: KineticsWallet? = nil,
+                decayForecast: SkillDecayForecastPayload? = nil) {
         self.skills = skills
         self.totalLevel = totalLevel
         self.kinetics = kinetics
+        self.decayForecast = decayForecast
+    }
+
+    /// A forecast and its baseline are one read snapshot. Never combine a
+    /// warning with a newer skill total, a missing row, or an ambiguous row.
+    public func validateDecayForecast() throws {
+        guard let decayForecast else { return }
+        try decayForecast.validated()
+        for warning in decayForecast.skills {
+            let matches = skills.filter { $0.resolvedSkill == warning.skill }
+            guard matches.count == 1, let current = matches.first,
+                  current.totalXP == warning.totalXPBefore,
+                  current.level == warning.levelBefore else {
+                throw WorkoutOutcomeValidationError.inconsistentSkillAward
+            }
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey { case skills, totalLevel, kinetics, decayForecast }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        skills = try container.decode([SkillPayload].self, forKey: .skills)
+        totalLevel = try container.decode(Int.self, forKey: .totalLevel)
+        kinetics = try container.decodeIfPresent(KineticsWallet.self, forKey: .kinetics)
+        decayForecast = try container.decodeIfPresent(SkillDecayForecastPayload.self, forKey: .decayForecast)
+        try validateDecayForecast()
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        try validateDecayForecast()
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(skills, forKey: .skills)
+        try container.encode(totalLevel, forKey: .totalLevel)
+        try container.encodeIfPresent(kinetics, forKey: .kinetics)
+        try container.encodeIfPresent(decayForecast, forKey: .decayForecast)
     }
 }

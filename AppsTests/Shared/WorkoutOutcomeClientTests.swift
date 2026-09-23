@@ -41,6 +41,24 @@ struct WorkoutOutcomeClientTests {
         #expect(requests[1].url?.path == "/api/outcomes/\(eventID)")
     }
 
+    @Test("A Health result decodes like a Hevy workout")
+    func healthResultDecodesLikeAWorkout() async throws {
+        let outcome = fixtureOutcome(
+            source: .healthKit,
+            sourceWorkoutID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+            workoutID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
+            workoutTitle: "Mindful minutes"
+        )
+        let recorder = HTTPRecorder(stubs: [
+            .init(status: 200, data: try APIJSONCoding.encode(outcome))
+        ])
+        let client = makeClient(recorder: recorder)
+
+        let direct = try await client.outcome(eventID: eventID)
+
+        #expect(direct == outcome)
+    }
+
     @Test("Receipt and registration mutations use only the notification key")
     func notificationMutationsUseNotificationWriteKey() async throws {
         let seen = fixtureOutcome(seenAt: Date(timeIntervalSince1970: 2_000))
@@ -294,13 +312,19 @@ struct WorkoutOutcomeClientTests {
         .init(send: { request in try await recorder.send(request) })
     }
 
-    private func fixtureOutcome(seenAt: Date? = nil) -> WorkoutOutcomePayload {
+    private func fixtureOutcome(
+        seenAt: Date? = nil,
+        source: WorkoutOutcomeSource = .hevy,
+        sourceWorkoutID: String = "hevy-1",
+        workoutID: String? = "workout-1",
+        workoutTitle: String = "Bench Press"
+    ) -> WorkoutOutcomePayload {
         WorkoutOutcomePayload(
             id: eventID,
-            source: .hevy,
-            sourceWorkoutID: "hevy-1",
-            workoutID: "workout-1",
-            workoutTitle: "Bench Press",
+            source: source,
+            sourceWorkoutID: sourceWorkoutID,
+            workoutID: workoutID,
+            workoutTitle: workoutTitle,
             occurredAt: Date(timeIntervalSince1970: 900),
             finalizedAt: Date(timeIntervalSince1970: 1_000),
             energyXP: .init(

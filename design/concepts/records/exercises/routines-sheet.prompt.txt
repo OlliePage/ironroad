@@ -1,0 +1,3 @@
+origin: capture
+source: design/concepts/records/exercises/routines-set.md
+context: numbered review sheet of the 68 routine pictures before swimming and band pull-apart were redrawn; not generated artwork.

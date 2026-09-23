@@ -6,6 +6,93 @@ import Testing
 @Suite("Workout read models", .serialized)
 @MainActor
 struct WorkoutReadModelTests {
+    @Test("Fresh skill forecasts show separate risk, never decay state, and clear on offline or scope changes")
+    func forecastLifecycle() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        let payload = liveSkillForecastFixture(at: at)
+        let api = ControlledWorkoutRead(payload)
+        let model = fixture.skills(api: api, date: at)
+        await model.refresh()
+        let chest = try #require(model.snapshots.first { $0.skill == .chest })
+        #expect(chest.decayWarning != nil && !chest.isDecaying && chest.decayDaysRemaining == nil)
+        #expect(chest.decayWarning?.accessibilityText == SkillDecayForecastContent.warning)
+        #expect(model.snapshots.filter { $0.decayWarning != nil }.map(\.skill) == [.chest])
+        #expect(fixture.skills(api: api, date: at).snapshots.allSatisfy { $0.decayWarning == nil })
+        model.expireDecayWarnings(at: at.addingTimeInterval(300))
+        #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
+        #expect(model.totalLevel == payload.totalLevel)
+        await model.refresh()
+        #expect(model.snapshots.contains { $0.decayWarning != nil })
+        await api.fail(.transport)
+        await model.refresh()
+        #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
+        #expect(model.totalLevel == payload.totalLevel)
+        await api.succeed(payload)
+        await model.refresh()
+        model.configurationDidChange(version: fixture.settings.configurationVersion + 1)
+        #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
+        fixture.settings.readKey = "another-account"
+        model.configurationDidChange()
+        #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
+    }
+
+    @Test("Expired, future and mismatched forecasts never become current grid warnings")
+    func invalidForecasts() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        for generatedAt in [at.addingTimeInterval(-300), at.addingTimeInterval(1)] {
+            let model = fixture.skills(api: ControlledWorkoutRead(liveSkillForecastFixture(at: generatedAt)), date: at)
+            await model.refresh()
+            #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
+        }
+        let good = liveSkillForecastFixture(at: at)
+        let bad = SkillsPayload(skills: workoutSkillsFixture().skills, totalLevel: 16, decayForecast: good.decayForecast)
+        let model = fixture.skills(api: ControlledWorkoutRead(bad), date: at)
+        await model.refresh()
+        #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
+        #expect(model.errorMessage != nil)
+    }
+
+    @Test("XP or pause invalidation retires a held warning response")
+    func invalidationRejectsHeldForecast() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let api = ControlledWorkoutRead(liveSkillForecastFixture(at: Date(timeIntervalSince1970: 1_800_000_000)))
+        let model = fixture.skills(api: api)
+        await model.refresh()
+        await api.holdNext()
+        let task = Task { await model.refresh() }
+        try await api.waitForCalls(2)
+        #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
+        model.invalidateDecayWarnings()
+        await api.release(2)
+        await task.value
+        #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
+    }
+
+    @Test("The expiry task removes warnings while the grid remains open")
+    func warningExpiresWithoutAnotherRefresh() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let generatedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let api = ControlledWorkoutRead(liveSkillForecastFixture(at: generatedAt))
+        let timer = ControlledWorkoutRead(())
+        await timer.holdNext()
+        let model = SkillGridViewModel(settings: fixture.settings, cache: fixture.skillsCache,
+            now: { generatedAt }, warningSleep: { _ in _ = try await timer.read() },
+            request: { _, _ in try await api.read() })
+        await model.refresh()
+        try await timer.waitForCalls(1)
+        #expect(model.snapshots.contains { $0.decayWarning != nil })
+        await timer.release(1)
+        for _ in 0..<100 where model.snapshots.contains(where: { $0.decayWarning != nil }) { await Task.yield() }
+        #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
+        #expect(await api.calls == 1)
+    }
+
     @Test("Kinetics shares scoped offline snapshots and rejects malformed carry")
     func kineticsSnapshotOwnership() async throws {
         let fixture = WorkoutReadFixture()
@@ -35,7 +122,8 @@ struct WorkoutReadModelTests {
         let oldAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "old-journey"))
         let currentAPI = ControlledWorkoutRead(workoutHistoryFixture(id: "current-workouts"))
         let old = PhoneAdventureLogViewModel(settings: fixture.settings, cache: fixture.historyCache,
-            request: { _, _ in try await oldAPI.read() }, permitsRefresh: { journeySelected })
+            request: { _, _ in try await oldAPI.read() }, dropsRequest: noWorkoutDrops,
+            permitsRefresh: { journeySelected })
         await oldAPI.holdNext()
         let oldRead = Task { await old.refresh() }
         try await oldAPI.waitForCalls(1)
@@ -322,10 +410,27 @@ struct WorkoutReadFixture {
         SkillGridViewModel(settings: settings, cache: skillsCache, now: { date },
                           request: { _, _ in try await api.read() })
     }
-    func history(api: ControlledWorkoutRead<WorkoutListPayload>, date: Date = Date(timeIntervalSince1970: 1_800_000_000)) -> PhoneAdventureLogViewModel {
+    func history(api: ControlledWorkoutRead<WorkoutListPayload>,
+                 drops: ControlledWorkoutRead<SessionDropsPayload>? = nil,
+                 opener: DropOpenRecorder? = nil,
+                 date: Date = Date(timeIntervalSince1970: 1_800_000_000)) -> PhoneAdventureLogViewModel {
         PhoneAdventureLogViewModel(settings: settings, cache: historyCache, now: { date },
-                                   request: { _, _ in try await api.read() })
+                                   request: { _, _ in try await api.read() },
+                                   dropsRequest: { url, key in
+                                       guard let drops else { return try await noWorkoutDrops(url, key) }
+                                       return try await drops.read()
+                                   },
+                                   openDropRequest: { _, _, writeKey, workoutID in
+                                       guard let opener else { throw SkillsAPIError.transport }
+                                       return try await opener.open(writeKey: writeKey, workoutID: workoutID)
+                                   })
     }
+}
+
+/// Keeps a history model that is not about drops off the network: the
+/// production default reads `GET /drops` beside every `GET /workouts`.
+let noWorkoutDrops: @Sendable (URL, String) async throws -> SessionDropsPayload = { _, _ in
+    SessionDropsPayload(bundles: [], fragmentSets: [])
 }
 
 actor ControlledWorkoutRead<Value: Sendable> {
@@ -350,12 +455,26 @@ actor ControlledWorkoutRead<Value: Sendable> {
         return try captured.get()
     }
     func waitForCalls(_ expected: Int) async throws {
-        for _ in 0..<10_000 {
-            if calls >= expected { return }
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while calls < expected {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
             await Task.yield()
         }
-        throw WorkoutReadTestError.timedOut
     }
 }
 
 enum WorkoutReadTestError: Error { case timedOut }
+
+// A count of Task.yield() calls is not a timeout. On 22 September 2026, on a
+// loaded Mac mini simulator, 10,000 yields lasted 11-18 ms while the main actor
+// needed 32-89 ms to start the refresh the test awaited behind a full-screen
+// outcome, so the wait gave up before the app did. Bound waits by the clock.
+let workoutTestWaitLimit: Duration = .seconds(5)
+
+func liveSkillForecastFixture(at: Date) -> SkillsPayload {
+    let base = workoutSkillsFixture(xp: 174)
+    return SkillsPayload(skills: base.skills, totalLevel: base.totalLevel,
+        decayForecast: .init(generatedAt: at, skills: [
+            .init(skill: .chest, totalXPBefore: 174, totalXPAfter: 83, levelBefore: 3, levelAfter: 2)
+        ]))
+}

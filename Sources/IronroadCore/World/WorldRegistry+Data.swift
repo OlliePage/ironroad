@@ -55,15 +55,54 @@ extension WorldRegistry {
 
     /// §2.8.
     public static let bosses: [WorldBoss] = [
-        WorldBoss(ordinal: 0, id: "anvil", name: "The Anvil", tier: 1, lean: "max_hit"),
-        WorldBoss(ordinal: 1, id: "warden", name: "The Drowned Warden", tier: 1, lean: "defence"),
-        WorldBoss(ordinal: 2, id: "ash_king", name: "The Ash King", tier: 2, lean: "accuracy"),
-        WorldBoss(ordinal: 3, id: "cairn_wight", name: "The Cairn Wight", tier: 2, lean: "defence"),
-        WorldBoss(ordinal: 4, id: "reeve", name: "The Iron Reeve", tier: 3, lean: "max_hit"),
-        WorldBoss(ordinal: 5, id: "pale_hart", name: "The Pale Hart", tier: 3, lean: "accuracy"),
-        WorldBoss(ordinal: 6, id: "moss_witch", name: "The Moss Witch", tier: 1, lean: "accuracy"),
-        WorldBoss(ordinal: 7, id: "quarry_king", name: "The Quarry King", tier: 2, lean: "max_hit"),
-        WorldBoss(ordinal: 8, id: "drowned_abbot", name: "The Drowned Abbot", tier: 3, lean: "defence"),
+        WorldBoss(
+            ordinal: 0, id: "anvil", name: "The Anvil", tier: 1, lean: "max_hit",
+            weakness: "crush", art: "boss_anvil"
+        ),
+        WorldBoss(
+            ordinal: 1, id: "warden", name: "The Drowned Warden", tier: 1, lean: "defence",
+            weakness: "pierce", art: "boss_warden"
+        ),
+        WorldBoss(
+            ordinal: 2, id: "ash_king", name: "The Ash King", tier: 2, lean: "accuracy",
+            weakness: "fire", art: "boss_ash_king"
+        ),
+        WorldBoss(
+            ordinal: 3, id: "cairn_wight", name: "The Cairn Wight", tier: 2, lean: "defence",
+            weakness: "crush", art: "boss_cairn_wight"
+        ),
+        WorldBoss(
+            ordinal: 4, id: "reeve", name: "The Iron Reeve", tier: 3, lean: "max_hit",
+            weakness: "slash", art: "boss_reeve"
+        ),
+        WorldBoss(
+            ordinal: 5, id: "pale_hart", name: "The Pale Hart", tier: 3, lean: "accuracy",
+            weakness: "pierce", art: "boss_pale_hart"
+        ),
+        WorldBoss(
+            ordinal: 6, id: "moss_witch", name: "The Moss Witch", tier: 1, lean: "accuracy",
+            weakness: "fire", art: "boss_moss_witch"
+        ),
+        WorldBoss(
+            ordinal: 7, id: "quarry_king", name: "The Quarry King", tier: 2, lean: "max_hit",
+            weakness: "slash", art: "boss_quarry_king"
+        ),
+        WorldBoss(
+            ordinal: 8, id: "drowned_abbot", name: "The Drowned Abbot", tier: 3, lean: "defence",
+            weakness: "crush", art: "boss_drowned_abbot"
+        ),
+    ]
+
+    /// Appendix A's per-biome rates, pending generator 1.1.0 (§4.10).
+    public static let biomeRates: [WorldBiomeRates] = [
+        WorldBiomeRates(biome: "lowland_moor", encounterPerMille: 100, gatherTables: ["warren", "herb_patch"]),
+        WorldBiomeRates(biome: "basalt_quarry", encounterPerMille: 100, gatherTables: ["spring"]),
+        WorldBiomeRates(biome: "pine_scarp", encounterPerMille: 150, gatherTables: ["herb_patch", "warren"]),
+        WorldBiomeRates(biome: "flooded_causeway", encounterPerMille: 150, gatherTables: ["spring"]),
+        WorldBiomeRates(biome: "shingle_coast", encounterPerMille: 100, gatherTables: ["spring", "warren"]),
+        WorldBiomeRates(biome: "still_grove", encounterPerMille: 150, gatherTables: ["orchard", "herb_patch", "spring"]),
+        WorldBiomeRates(biome: "forge_road", encounterPerMille: 100, gatherTables: ["orchard", "spring"]),
+        WorldBiomeRates(biome: "high_fell", encounterPerMille: 150, gatherTables: ["warren", "spring"]),
     ]
 
     /// §4.5 step 21.

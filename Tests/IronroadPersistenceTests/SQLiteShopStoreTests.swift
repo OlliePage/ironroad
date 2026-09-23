@@ -45,6 +45,45 @@ struct SQLiteShopStoreTests {
 
     // MARK: Sell
 
+    @Test("Food the open encounter's board counts on cannot be sold until it ends; surplus can")
+    func sellKeepsTheOpenEncountersFood() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedBag(database, user: .owner, itemID: "bread", quantity: 2)
+        let fights = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
+        let levels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 99) })
+        guard case .opened(let ticket) = try await fights.open(
+            speciesID: "moor_bandit", levelsBySkill: levels, seed: 5, at: Self.now, for: .owner
+        ) else { Issue.record("expected a fresh encounter"); return }
+        try #require(ticket.input.bag == [ItemStack(itemID: "bread", quantity: 2)])
+        // Bought or found since the fight opened: not on the board.
+        try await database.writer.write { db in
+            try bagAdjust(db, item: "bread", by: 1, at: Self.now, for: .owner)
+        }
+        let store = SQLiteShopStore(database: database)
+        func sell(_ id: String) async throws -> ShopTransactionResult {
+            try await store.sell(ShopTransactionRequest(transactionID: id, itemID: "bread", quantity: 1),
+                                 at: Self.now, for: .owner)
+        }
+
+        guard case .recorded = try await sell("shop-11111111-1111-4111-8111-000000000001") else {
+            Issue.record("the surplus loaf should sell"); return
+        }
+        #expect(try await sell("shop-11111111-1111-4111-8111-000000000002") == .refused(.heldForOpenFight))
+        #expect(try await heldQuantity(database, user: .owner, itemID: "bread") == 2)
+
+        // Once the encounter ends, the bread is the player's to sell.
+        var state = try FightState(input: ticket.input)
+        while !state.isOver {
+            try state.apply(state.stamina >= state.attackMoves[0].staminaCost ? .play(.attack(0)) : .endTurn)
+        }
+        let log = try FightEngine.run(input: ticket.input, plays: state.plays)
+        _ = try await fights.submit(fightID: ticket.fightID, plays: state.plays,
+                                    fingerprint: try log.fingerprint(), at: Self.now, for: .owner)
+        guard case .recorded = try await sell("shop-11111111-1111-4111-8111-000000000003") else {
+            Issue.record("the bread should sell once the fight has ended"); return
+        }
+    }
+
     @Test("Selling moves quantity from the bag to coins and writes the audit row atomically")
     func sellMovesQuantityToCoinsAtomically() async throws {
         let database = try IronroadDatabase.inMemory()

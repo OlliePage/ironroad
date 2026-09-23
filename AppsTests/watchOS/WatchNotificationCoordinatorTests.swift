@@ -287,6 +287,24 @@ struct WatchNotificationCoordinatorTests {
         #expect(await oldAPI.markedEventIDs().isEmpty)
     }
 
+    @Test("A digest opens future facts and acknowledges only its rendered receipt")
+    func decayDigestIsNeutralAndSeenAfterRender() async throws {
+        let digest = try watchDecayDigest()
+        let api = WatchOutcomeAPIFake(digests: [digest.id: digest])
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
+                                          api: api, haptics: haptics)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: digest.id), isForeground: true)
+        let rendered = try #require(coordinator.presentedOutcome?.canonical)
+        #expect(rendered.item == .decayDigest(digest))
+        #expect(coordinator.storedAction(for: rendered) == .viewSkill)
+        #expect(haptics.played.isEmpty)
+        #expect(await api.markedEventIDs().isEmpty)
+        await coordinator.didRenderCanonical(rendered)
+        await coordinator.didRenderCanonical(rendered)
+        #expect(await api.markedEventIDs() == [digest.id])
+    }
+
     @Test("A correction opens canonical neutral facts and is seen only after rendering")
     func correctionIsNeutral() async throws {
         let correction = try watchCorrection()
@@ -632,12 +650,14 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
     init(
         outcomes: [String: WorkoutOutcomePayload] = [:],
         corrections: [String: CorrectionOutcomePayload] = [:],
+        digests: [String: DecayDigestOutcomePayload] = [:],
         outcomeErrors: [String: WorkoutOutcomeClientError] = [:],
         holdOutcome: Bool = false,
         holdReceipt: Bool = false
     ) {
         self.items = outcomes.mapValues(ProgressionInboxItem.outcome)
             .merging(corrections.mapValues(ProgressionInboxItem.correction)) { _, correction in correction }
+            .merging(digests.mapValues(ProgressionInboxItem.decayDigest)) { _, digest in digest }
         self.outcomeErrors = outcomeErrors
         self.holdOutcome = holdOutcome
         self.holdReceipt = holdReceipt
@@ -681,6 +701,11 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
                 occurredAt: correction.occurredAt, finalizedAt: correction.finalizedAt,
                 skills: correction.skills, presentation: correction.presentation,
                 seenAt: Date(timeIntervalSince1970: 2_000)))
+        case .decayDigest(let digest):
+            return .decayDigest(DecayDigestOutcomePayload(id: digest.id,
+                occurredAt: digest.occurredAt, finalizedAt: digest.finalizedAt, forecastAt: digest.forecastAt,
+                skills: digest.skills, presentation: digest.presentation,
+                seenAt: digest.finalizedAt.addingTimeInterval(10)))
         }
     }
 

@@ -4,15 +4,33 @@ import IronroadCore
 import IronroadServer
 
 enum SQLiteNotificationEventKind: Sendable {
-    case workout, correction, levelUp
+    case workout, correction, levelUp, decayDigest, visitorArrival
     var deliveryTable: String {
         switch self {
         case .workout: "push_delivery"
         case .correction: "correction_push_delivery"
         case .levelUp: "level_up_push_delivery"
+        case .decayDigest: "decay_digest_push_delivery"
+        case .visitorArrival: "random_event_push_delivery"
         }
     }
-    var eventTable: String { self == .correction ? "correction_event" : "game_event" }
+    var eventTable: String {
+        switch self {
+        case .correction: "correction_event"
+        case .decayDigest: "decay_digest_event"
+        case .visitorArrival: "random_event_arrival_notice"
+        case .workout, .levelUp: "game_event"
+        }
+    }
+    /// The switch whose opt-out cancels this kind's queued deliveries before
+    /// they are sent. The other kinds check their switch only when queueing.
+    var optOutPreferenceColumn: String? {
+        switch self {
+        case .decayDigest: "decay_warnings"
+        case .visitorArrival: "bonus_events"
+        case .workout, .correction, .levelUp: nil
+        }
+    }
 }
 
 public struct SQLiteNotificationOutbox: NotificationOutbox {
@@ -269,6 +287,19 @@ private func cancelExpiredAndStaleDeliveries(
     kind: SQLiteNotificationEventKind,
     in db: Database
 ) throws {
+    if let preference = kind.optOutPreferenceColumn {
+        // Opt-out cancels only this kind, including retry/expired leases. The
+        // immutable inbox receipt and sibling notification kinds remain intact.
+        try db.execute(sql: """
+            UPDATE \(kind.deliveryTable)
+            SET state = 'cancelled', lease_id = NULL, lease_expires_at = NULL, completed_at = ?,
+                failure_kind = 'permanent', failure_reason = 'preference_disabled'
+            WHERE state IN ('pending', 'retry_wait', 'leased')
+              AND EXISTS (SELECT 1 FROM notification_preference preference
+                  WHERE preference.user_id = \(kind.deliveryTable).user_id
+                    AND preference.singleton_id = 1 AND preference.\(preference) = 0)
+            """, arguments: [at.timeIntervalSince1970])
+    }
     try db.execute(
         sql: """
             UPDATE \(kind.deliveryTable)
@@ -432,5 +463,7 @@ private func readNotificationPresentation(kind: SQLiteNotificationEventKind, eve
     case .workout: return try readStoredWorkoutOutcome(eventID: eventID, for: user, from: db)?.presentation
     case .correction: return try readStoredCorrection(eventID: eventID, for: user, from: db)?.presentation
     case .levelUp: throw PushContractError.unavailable
+    case .decayDigest: return try readStoredDecayDigest(eventID: eventID, for: user, from: db)?.presentation
+    case .visitorArrival: return try readStoredVisitorArrival(eventID: eventID, for: user, from: db)
     }
 }

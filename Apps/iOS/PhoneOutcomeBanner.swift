@@ -140,6 +140,8 @@ struct PhoneOutcomeBanner: View {
             PhoneOutcomeIcon(token: outcome.presentation.iconToken)
         case .correction(let correction):
             PhoneOutcomeIcon(token: correction.presentation.iconToken)
+        case .decayDigest(let digest):
+            PhoneOutcomeIcon(token: digest.presentation.iconToken)
         case .connectionRequired(_, let envelope):
             PhoneOutcomeFallbackIcon(envelope: envelope)
         }
@@ -149,6 +151,7 @@ struct PhoneOutcomeBanner: View {
         switch content {
         case .canonical(let outcome): outcome.presentation.title
         case .correction(let correction): correction.presentation.title
+        case .decayDigest(let digest): digest.presentation.title
         case .connectionRequired(_, let envelope): envelope.title
         }
     }
@@ -157,6 +160,7 @@ struct PhoneOutcomeBanner: View {
         switch content {
         case .canonical(let outcome): outcome.presentation.body
         case .correction(let correction): correction.presentation.body
+        case .decayDigest(let digest): digest.presentation.body
         case .connectionRequired(_, let envelope): envelope.body
         }
     }
@@ -165,6 +169,7 @@ struct PhoneOutcomeBanner: View {
         switch content {
         case .canonical(let outcome): outcome.presentation.actionTitle
         case .correction(let correction): correction.presentation.actionTitle
+        case .decayDigest(let digest): digest.presentation.actionTitle
         case .connectionRequired: "Connect to view the full result"
         }
     }
@@ -178,7 +183,7 @@ struct PhoneOutcomeBanner: View {
         case .levelUp: IronroadStyle.phoneSelectedTile
         case .rewardReady: Color(red: 0.20, green: 0.14, blue: 0.06)
         case .decayWarning: Color(red: 0.19, green: 0.08, blue: 0.06)
-        case .workoutSummary, .correction, nil: IronroadStyle.phoneRail
+        case .workoutSummary, .correction, .visitorArrival, nil: IronroadStyle.phoneRail
         }
     }
 

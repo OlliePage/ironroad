@@ -8,18 +8,21 @@ final class WatchComplicationPublisher {
     private let settings: ConnectionSettings
     private let skills: SkillGridViewModel
     private let save: (WatchComplicationContext?) -> Bool
-    private let reload: (WatchComplicationMetric) -> Void
+    private let reload: (String) -> Void
     private var observations: Set<AnyCancellable> = []
     private var pending: Task<Void, Never>?
     private var identity: ReadRequestIdentity?
     private var generation = UUID()
     private var previous: WatchComplicationContext?
     private var hasPublished = false
-    private var lastReload: [WatchComplicationMetric: Date] = [:]
+    private var lastReload: [String: Date] = [:]
+    /// An unchanged value with a newer timestamp still reloads, at most this
+    /// often, so the stale-reading clock can clear.
+    private let timestampRenewalInterval: TimeInterval = 900
 
     init(settings: ConnectionSettings, skills: SkillGridViewModel,
          save: @escaping (WatchComplicationContext?) -> Bool = { WatchComplicationStore().save($0) },
-         reload: @escaping (WatchComplicationMetric) -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: $0.kind) }) {
+         reload: @escaping (String) -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: $0) }) {
         self.settings = settings
         self.skills = skills
         self.save = save
@@ -46,12 +49,19 @@ final class WatchComplicationPublisher {
         var context: WatchComplicationContext?
         if let configuration = settings.configuration {
             var readings: [WatchComplicationMetric: WatchComplicationReading] = [:]
+            var skillLevels: WatchSkillLevels?
             if skills.hasLoadedOnce, let date = skills.lastSuccessfulUpdate {
                 readings[.fitness] = .init(value: Int64(skills.fitnessLevel),
                     progress: Double(skills.fitnessLevel) / 99, updatedAt: date)
                 if let wallet = skills.kinetics {
                     readings[.kinetics] = .init(value: wallet.balance, progress: wallet.progress, updatedAt: date)
                 }
+                let levels = WatchSkillLevels(levels: skills.snapshots.map {
+                    .init(skill: $0.skill, level: $0.level, progress: $0.progress)
+                }, updatedAt: date)
+                // An invalid item is refused whole, so never let the skill
+                // levels stop Power, Energy and Kinetics from publishing.
+                if levels.isValid { skillLevels = levels }
             }
             let energy = settings.recoveryEnergySnapshot
             if energy.storeInstanceID != "uninitialised", (try? energy.validated()) != nil {
@@ -59,20 +69,28 @@ final class WatchComplicationPublisher {
                     updatedAt: energy.refreshedAt)
             }
             context = .init(generation: generation, scope: current.scope,
-                serverURL: configuration.url, readKey: configuration.key, readings: readings)
+                serverURL: configuration.url, readKey: configuration.key, readings: readings,
+                skillLevels: skillLevels)
         }
         guard !hasPublished || context != previous else { return }
         guard save(context) else { return }
+        let reconnected = !hasPublished || previous?.generation != context?.generation
+        func reloadIfNeeded(_ kind: String, changed: Bool, renewed: Bool) {
+            guard reconnected || changed
+                || (renewed && now.timeIntervalSince(lastReload[kind] ?? .distantPast) >= timestampRenewalInterval)
+            else { return }
+            reload(kind)
+            lastReload[kind] = now
+        }
         for metric in WatchComplicationMetric.allCases {
             let before = previous?.readings[metric]
             let after = context?.readings[metric]
-            if !hasPublished || previous?.generation != context?.generation || before?.value != after?.value
-                || before?.progress != after?.progress
-                || (after != before && now.timeIntervalSince(lastReload[metric] ?? .distantPast) >= 900) {
-                reload(metric)
-                lastReload[metric] = now
-            }
+            reloadIfNeeded(metric.kind, changed: before?.value != after?.value || before?.progress != after?.progress,
+                           renewed: after != before)
         }
+        reloadIfNeeded(WatchSkillComplicationChoice.kind,
+                       changed: previous?.skillLevels?.levels != context?.skillLevels?.levels,
+                       renewed: previous?.skillLevels != context?.skillLevels)
         previous = context
         hasPublished = true
     }

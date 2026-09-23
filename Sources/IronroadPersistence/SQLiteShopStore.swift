@@ -37,6 +37,13 @@ public struct SQLiteShopStore: ShopStore {
             if case .failure(let refusal) = ShopStock.sellable(item.id, worn: row.wornSlot != nil) {
                 return .refused(ShopTransactionRefusal(refusal))
             }
+            // Resuming an open encounter replays the bag it opened with, and
+            // its submission debits what was eaten from the bag as it is then.
+            let packed = try fightOpenEncounter(db, for: user)?
+                .input.bag.first { $0.itemID == item.id }?.quantity ?? 0
+            guard row.quantity - quantity >= packed else {
+                return .refused(.heldForOpenFight)
+            }
             // `multipliedReportingOverflow`, not `*`: Swift's `*` traps on
             // overflow, and the quantity bound in `perform` alone should
             // never be the only thing standing between a price and a trap.

@@ -30,6 +30,19 @@ public enum HeadlineNumbers {
         return (sum + weight / 2) / weight
     }
 
+    /// The skill with the lowest current level. A missing skill is untrained,
+    /// as in the total. Ties go to the earlier skill in the fixed grid order,
+    /// never to in-level progress, so a display tracking it does not flicker
+    /// between equal skills as small amounts of XP arrive.
+    public static func lowestSkill(levelsBySkill: [Skill: Int]) -> Skill {
+        func level(_ skill: Skill) -> Int { levelsBySkill[skill] ?? LevelCurve.minimumLevel }
+        var lowest = Skill.allCases[0]
+        for skill in Skill.allCases.dropFirst() where level(skill) < level(lowest) {
+            lowest = skill
+        }
+        return lowest
+    }
+
     /// Compatibility name for existing clients and receipt helpers. The public
     /// headline is Power; persisted `fitness` identifiers remain readable.
     public static func fitnessLevel(levelsBySkill: [Skill: Int]) -> Int {

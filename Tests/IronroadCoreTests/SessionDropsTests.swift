@@ -52,7 +52,7 @@ struct SessionDropsTests {
         #expect(drops.isEmpty)
     }
 
-    @Test("A malformed unitRolls array rolls nothing, matching WorkoutDropTable.roll's own recovery")
+    @Test("A malformed unitRolls array rolls nothing, matching EquipmentDropTable.roll's own recovery")
     func malformedUnitRollsRollNothing() {
         let validCount = Self.entries.count + 1
 

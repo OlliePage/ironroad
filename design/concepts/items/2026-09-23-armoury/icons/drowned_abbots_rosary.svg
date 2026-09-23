@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="118" rx="30" ry="4" fill="#000" opacity=".25"/>
+  <circle cx="64" cy="80" r="34" fill="url(#ir-glow)"/>
+  <g stroke="#2b1a0f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="64" cy="58" rx="38" ry="34" fill="none" stroke="#2c4a3e" stroke-width="3" stroke-opacity=".8"/>
+    <circle cx="64" cy="24" r="6" fill="url(#ir-chalk)"/>
+    <circle cx="78.6" cy="26.6" r="6" fill="url(#ir-verdigris)"/>
+    <circle cx="90.9" cy="34" r="6" fill="url(#ir-chalk)"/>
+    <circle cx="99.1" cy="45" r="6" fill="url(#ir-verdigris)"/>
+    <circle cx="102" cy="58" r="6" fill="url(#ir-chalk)"/>
+    <circle cx="99.1" cy="71" r="6" fill="url(#ir-verdigris)"/>
+    <circle cx="90.9" cy="82" r="6" fill="url(#ir-chalk)"/>
+    <circle cx="78.6" cy="89.4" r="6" fill="url(#ir-verdigris)"/>
+    <circle cx="49.4" cy="89.4" r="6" fill="url(#ir-verdigris)"/>
+    <circle cx="37.1" cy="82" r="6" fill="url(#ir-chalk)"/>
+    <circle cx="28.9" cy="71" r="6" fill="url(#ir-verdigris)"/>
+    <circle cx="26" cy="58" r="6" fill="url(#ir-chalk)"/>
+    <circle cx="28.9" cy="45" r="6" fill="url(#ir-verdigris)"/>
+    <circle cx="37.1" cy="34" r="6" fill="url(#ir-chalk)"/>
+    <circle cx="49.4" cy="26.6" r="6" fill="url(#ir-verdigris)"/>
+    <path d="M30 50 C 29 32, 44 20, 62 19" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-opacity=".5"/>
+    <circle cx="64" cy="95" r="10" fill="url(#ir-verdigris)" stroke-width="2.4"/>
+    <path d="M64 90 V100 M58.5 95 H69.5" fill="none" stroke="#244a3e" stroke-width="1.6" stroke-opacity=".8"/>
+    <circle cx="74" cy="90" r="2.6" fill="#e6e1d4" stroke-width="1.2"/>
+    <path d="M56 100 C 52 106, 54 112, 50 118" fill="none" stroke="url(#ir-verdigris)" stroke-width="2.4" stroke-opacity=".8"/>
+  </g>
+</g>
+</svg>
