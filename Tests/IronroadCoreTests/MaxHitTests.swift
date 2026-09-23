@@ -7,6 +7,35 @@ import Testing
 struct MaxHitTests {
     static let anvil = SpeciesRegistry.species("anvil")!
 
+    @Test("Your Max Hit is your best attack's ceiling against the creature, from each attack's own figure")
+    func playerCeiling() throws {
+        var levels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 20) })
+        levels[.chest] = 60
+        levels[.triceps] = 60
+        let hands = CombatStatistics.project(levelsBySkill: levels, weapon: nil, rules: .v3)
+        #expect(hands.maxHitByAttack == [60, 20])
+
+        // Punch and Kick are both crush; the Anvil is weak to crush.
+        let arithmetic = DamageArithmetic(rules: .v3)
+        let multipliers = arithmetic.characterMultipliersPercent(
+            effectivenessPercent: CombatRules.v3.superEffectivePercent, strengthBuffPercent: 0
+        )
+        func top(_ maxHit: Int, critical: Bool) -> Int {
+            arithmetic.damage(power: CombatRules.v3.unarmedPower, attackerMaxHit: maxHit, multipliersPercent: multipliers,
+                              variancePercent: DamageArithmetic.topVariancePercent, critical: critical, defenderRating: 0)
+        }
+        let ceiling = MaxHit.playerCeiling(character: hands, weapon: nil, against: Self.anvil)
+        #expect(ceiling.maximum == top(60, critical: true))
+        #expect(ceiling.withoutCritical == top(60, critical: false))
+        #expect(ceiling.maximum != hands.maxHit, "the card must not show the raw scaling stat")
+
+        let unknown = MaxHit.playerCeiling(character: hands, weapon: nil, against: nil)
+        #expect(unknown.maximum < ceiling.maximum, "an undiscovered creature's weakness must not show through")
+
+        let v2 = CombatStatistics.project(levelsBySkill: levels, rules: .v2)
+        #expect(MaxHit.playerCeiling(character: v2, weapon: nil, against: Self.anvil).maximum == top(v2.maxHit, critical: true))
+    }
+
     @Test("The design's worked check: Anvil Hammerfall tops out at 28, or 42 with a critical")
     func workedCheck() throws {
         let hammerfall = try #require(Self.anvil.moves.first { $0.name == "Hammerfall" })
@@ -52,7 +81,7 @@ struct MaxHitTests {
         FightInput(
             character: CombatStatistics(
                 maxHit: 1, accuracy: 1, defence: 0, hitPoints: 1_000_000,
-                stamina: 10, staminaRegen: 2, escape: 1, prayer: 1, chi: 0
+                stamina: 10, staminaRegen: 2, escape: 1, prayer: 1, chi: 0, maxHitByAttack: [1, 1]
             ),
             weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
             speciesID: species.id, seed: seed, rulesVersion: CombatRules.default.schemaVersion

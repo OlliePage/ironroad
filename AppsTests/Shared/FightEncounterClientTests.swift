@@ -30,6 +30,7 @@ struct FightEncounterClientTests {
         #expect(posts.count == 2)
         for request in posts {
             #expect(request.value(forHTTPHeaderField: "X-Ironroad-Encounters") == "1")
+            #expect(request.value(forHTTPHeaderField: "X-Ironroad-Fight-Rules") == "3")
             #expect(request.value(forHTTPHeaderField: "Authorization") == "synthetic-write")
         }
         let body = try #require(posts.first?.httpBody)
@@ -64,6 +65,7 @@ struct FightEncounterClientTests {
         #expect(try await makeClient(stub).fightPreview(speciesID: "moor_bandit") == preview)
         let request = try #require(await stub.requests("GET", "/api/fights/preview/moor_bandit").first)
         #expect(request.value(forHTTPHeaderField: "Authorization") == "synthetic-read")
+        #expect(request.value(forHTTPHeaderField: "X-Ironroad-Fight-Rules") == "3")
     }
 }
 

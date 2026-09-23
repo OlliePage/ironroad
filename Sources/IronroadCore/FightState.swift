@@ -246,10 +246,10 @@ public struct FightState: Sendable, Equatable {
             attackerAccuracy: input.character.accuracy + activeBuffPercent(.accuracy),
             defenderDefence: species.defence,
             defenderRating: species.defence,
-            multipliersPercent: [
-                TypeChart.multiplierPercent(effectiveness, rules: rules),
-                100 + activeBuffPercent(.strength)
-            ]
+            multipliersPercent: DamageArithmetic(rules: rules).characterMultipliersPercent(
+                effectivenessPercent: TypeChart.multiplierPercent(effectiveness, rules: rules),
+                strengthBuffPercent: activeBuffPercent(.strength)
+            )
         )
         events.append(.attacked(
             actor: .character, move: move.name, hit: result.hit,

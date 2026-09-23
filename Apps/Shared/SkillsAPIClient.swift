@@ -189,6 +189,7 @@ struct SkillsAPIClient: Sendable {
     func openFight(speciesID: String) async throws -> FightOpenResult {
         var request = try writeRequest(path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID))
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Encounters")
+        request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
         do {
             return .opened(try await sendAPI(request, as: FightTicketPayload.self))
         } catch SkillsAPIError.conflict {
@@ -209,10 +210,17 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
-    /// The encounter card's numbers before the player commits; no seed.
+    /// The encounter card's numbers before the player commits; no seed. Under
+    /// the same rules the open would use, so the card matches the fight.
     func fightPreview(speciesID: String) async throws -> FightPreviewPayload {
-        try await sendAPI(readRequest(path: ["fights", "preview", speciesID]), as: FightPreviewPayload.self)
+        var request = readRequest(path: ["fights", "preview", speciesID])
+        request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
+        return try await sendAPI(request, as: FightPreviewPayload.self)
     }
+
+    /// The newest fight rules this build's engine plays; the server opens no
+    /// newer, and a server that has not deployed them still opens v2.
+    static let playableFightRules = String(CombatRules.default.schemaVersion)
 
     func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
         try await sendAPI(
