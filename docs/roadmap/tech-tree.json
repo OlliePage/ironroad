@@ -6779,19 +6779,19 @@
       "id": "ch-asset-inspiration",
       "area": "character",
       "title": "Missing-asset inspiration renders",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Proposed directions for missing rewards, Lowlands and Moor Bandit; concept evidence only, no runtime integration.",
       "depends": [
         "ch-asset-inventory-plan"
       ],
       "evidence": [
+        "design/concepts/inspiration/2026-09-23-missing-assets/objects-in-app.md",
         "design/concepts/inspiration/2026-09-23-missing-assets/review-notes.md"
       ],
       "updated": "2026-09-23",
       "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
-      "branch": "codex/asset-inspiration",
-      "session": "codex/asset-inspiration — Show the five reward objects in the existing 28-slot inventory and current item-detail layout; generated mockups only"
+      "branch": "codex/asset-inspiration"
     }
   ],
   "branches": [

@@ -46,6 +46,36 @@
       "runtime_ready": false,
       "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-5e84bd53-cca1-4bd3-91ea-d3f98d887b87.png",
       "storage": "SSD original with original tool path preserved as compatibility symlink"
+    },
+    {
+      "id": "04-rewards-in-inventory",
+      "path": "04-rewards-in-inventory.png",
+      "width": 851,
+      "height": 1849,
+      "bytes": 1499394,
+      "sha256": "128e9a95e91e3c62a0c86e80cb9eadd9e88fda01dfb566646f609187a9157869",
+      "prompt_path": "04-rewards-in-inventory.prompt.txt",
+      "prompt_sha256": "a65db38660f29e27118e0fa5f9b1b8ec389e0a6cd95ddb6fcffca9841b0bb291",
+      "approval_status": "proposed",
+      "runtime_ready": false,
+      "role": "generated app-context mockup; not a native capture",
+      "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e710091a-281c-41e8-9444-7c74507f6b79.png",
+      "storage": "SSD original with original tool path preserved as compatibility symlink"
+    },
+    {
+      "id": "05-preservation-item-detail",
+      "path": "05-preservation-item-detail.png",
+      "width": 851,
+      "height": 1848,
+      "bytes": 1048234,
+      "sha256": "a6dbd2ddda6e57ddc20b8eecfd5d2a0338a2c30b47e383d9438f2190eae7aeb7",
+      "prompt_path": "05-preservation-item-detail.prompt.txt",
+      "prompt_sha256": "7d8cc48f08f02f59406f2002c56dad3b96e2a15c34fecab727b92ca90adc81c0",
+      "approval_status": "proposed",
+      "runtime_ready": false,
+      "role": "generated app-context mockup; not a native capture",
+      "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-97fcdac4-f9a8-4605-babe-1b41d7a5db4c.png",
+      "storage": "SSD original with original tool path preserved as compatibility symlink"
     }
   ],
   "source_refs": {
@@ -55,11 +85,15 @@
       "path": "design/items/approved/armoury-v1/images/red_mist_draught.png"
     },
     "world_framing": "design/style/map-framing.png",
-    "fight_style": "design/style/fight.png"
+    "fight_style": "design/style/fight.png",
+    "current_inventory": "design/reviews/2026-09-23-bag-menu-placement/menu-below-top-row.png",
+    "unobscured_grid_only": "design/reviews/2026-09-13-inventory-notifications/inventory.png",
+    "detail_layout": "Apps/iOS/PhoneBagItemDetail.swift",
+    "inventory_layout": "Apps/iOS/PhoneInventoryScreen.swift"
   },
   "storage": {
     "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
-    "media_total_bytes": 8660877,
+    "media_total_bytes": 11208505,
     "new_internal_media_bytes_after_move": 0
   }
 }

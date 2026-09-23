@@ -21,3 +21,9 @@ The author's preferences in the gallery are intentionally labelled as proposals.
 - No human selection, isolated alpha exports, native camera proof, device profiling or production art acceptance has occurred for these boards.
 
 All images were generated with the built-in tool and preserved on the SSD with exact prompt sidecars. The tool's original paths remain compatible through symlinks to the preserved source files. Retain these unique concepts until an explicit selection/retention decision; they are not disposable build output.
+
+## Objects-only app-context follow-up
+
+A separate reviewer checked the two new mockups against the current inventory screenshot and `PhoneBagItemDetail.swift`. The inventory has exactly four columns by seven rows and seven occupied slots; the summary matches. Chrome remains close to the actual app, and all five object silhouettes are uncropped and distinguishable. The stone emblem is the weakest at small scale because the engraving loses contrast.
+
+The detail information and quantity overlay match the source structure. Generated serif styling for body/count differs from native system headline/body and monospaced-caption styles; spacing, navigation rendering and example quantities remain illustrative. These two images are 851 × 1849 and 851 × 1848, not full-resolution source screenshots or a native qualification run.

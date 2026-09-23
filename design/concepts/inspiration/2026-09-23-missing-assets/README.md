@@ -2,7 +2,9 @@
 
 23 September 2026 · AD-033 · **Proposed looks, awaiting Ollie's selection**
 
-[Open the visual gallery](index.html). Three original 1536 × 1024 boards generated with the built-in imagegen tool, based on the [asset inventory and production plan in PR #152](https://github.com/OlliePage/ironroad/pull/152). These are inspiration renders, not native screenshots, isolated sprites, approved assets or finished meshes. No item statistics, mechanics or existing style anchors were changed.
+**Latest follow-up — objects only:** [See the rewards in the app](objects-in-app.md), with an [inventory/detail comparison](objects.html). Two generated placement mockups use the current app layout; they are not native captures.
+
+[Open the earlier visual gallery](index.html). Three original 1536 × 1024 boards generated with the built-in imagegen tool, based on the [asset inventory and production plan in PR #152](https://github.com/OlliePage/ironroad/pull/152). These are inspiration renders, not native screenshots, isolated sprites, approved assets or finished meshes. No item statistics, mechanics or existing style anchors were changed.
 
 ## Reward relics — five missing identities, three choices each
 
@@ -43,7 +45,7 @@ The protagonist is held broadly consistent with the approved fight reference. Fu
 - Reward style: approved `red_mist_draught.png` in Armoury PR #144, source head `5e25f7f6ec96876792bb27a6b99c850819936aca`. The reference itself is not duplicated here.
 - World framing: `design/style/map-framing.png`; fight composition/treatment: `design/style/fight.png`. Existing anchors remain unchanged.
 - [Manifest](manifest.json): real dimensions, byte counts, SHA-256 hashes, prompt hashes and source references. The three same-name `.prompt.txt` files contain the exact prompts and ordered reference paths.
-- Storage: all 8,660,877 bytes of new image data live in this SSD worktree. Original tool paths are compatibility symlinks to these preserved files; no generated-image originals remain internally for this batch.
+- Storage: all 11,208,505 bytes of new image data (three boards plus two app-context mockups) live in this SSD worktree. Original tool paths are compatibility symlinks to these preserved files; no generated-image originals remain internally for this batch.
 
 **Suggested next selection:** choose the reward silhouettes and either A or C for the Bandit. Start production with the five reward icons; develop a Lowlands camera pilot around the chosen scene direction. The broader 48-image Armoury and accepted character sculpt remain reuse work, not new-art commissions.
 
