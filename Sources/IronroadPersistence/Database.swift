@@ -1839,6 +1839,11 @@ public struct IronroadDatabase: Sendable {
                 WHERE equipped_at IS NOT NULL
                 """)
         }
+        // `it-random-events-server`: a lifting visitor's arrival push. Additive
+        // only; numbered v49 because v44 to v48 are claimed by open branches.
+        migrator.registerMigration("v49-visitor-arrival-push") { db in
+            try migrateVisitorArrivalPush(in: db)
+        }
         return migrator
     }
 }
