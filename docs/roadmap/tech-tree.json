@@ -1320,7 +1320,7 @@
       "id": "it-quests-ui",
       "area": "items",
       "title": "The clue scroll in the bag",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Ollie (2026-09-14): a clue scroll is a bag item, as in OSRS: one slot, dragged like any other item, tapped to lay the clue open on screen with its countable progress, a casket in its slot when done. GET /quests stays the read; whether the phone folds it into the grid or the server exposes a bag row is this node's call. Decision 20's no-expiry and one-open rules stand; its container clause is withdrawn. The Quests panel is freed for the random-event visitor.",
       "depends": [
@@ -1332,8 +1332,7 @@
         "docs/superpowers/plans/2026-09-23-it-quests-ui.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/it-quests-ui"
+      "updated": "2026-09-23"
     },
     {
       "id": "it-drop-reroll",
@@ -3567,7 +3566,8 @@
         "pr-activity-scoring",
         "pr-deadlift-standard-matcher",
         "nt-decay-warning-ux",
-        "nt-source-plugins"
+        "nt-source-plugins",
+        "pr-pause-repeat-fix"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6542,6 +6542,20 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "pr-pause-repeat-fix",
+      "area": "progression",
+      "title": "Repeat decay pauses reply correctly",
+      "status": "active",
+      "size": "S",
+      "summary": "Second-and-later decay pauses in a UTC year could reply with endsByAllowanceAt before startedAt when the just-opened pause's own effective interval was zero length and got dropped, leaking the previous pause's end; fix restricts SQLiteDecayPauseStore.state to only trust the last effective interval when it actually covers the open pause.",
+      "session": "worktree-agent-ada25f8376481804e — Fix POST/GET /decay/pause reporting endsByAllowanceAt earlier than startedAt on repeat pauses",
+      "depends": [
+        "pr-decay"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
       "id": "in-activity-identity",
       "area": "ingest",
       "title": "One award per real activity across Hevy and Health",
@@ -6826,6 +6840,20 @@
       "updated": "2026-09-23",
       "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
       "branch": "codex/asset-inspiration"
+    },
+    {
+      "id": "qa-ui-suite-green",
+      "area": "quality",
+      "title": "iPhone UI suite green on master",
+      "status": "active",
+      "size": "S",
+      "summary": "The five iPhone UI tests that fail identically on clean master and on the weekly-decay-digest branch (docs/operations/2026-09-16-weekly-decay-digest.md) get root-caused and fixed: stale Quests screen accessibility identifiers after the visitor's-board change, and a Bag-store readiness gate that blocks the --ironroad-inventory-review demo harness.",
+      "session": "worktree-agent-a113194f12bbde1d6 — Fix five iPhone UI test failures from 2026-09-22 (inventory drag/zero-balance, compact layout, screen tour, overlay switching)",
+      "depends": [
+        "qa-swift-suite"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
     }
   ],
   "branches": [
