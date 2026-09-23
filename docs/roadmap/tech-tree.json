@@ -1166,7 +1166,7 @@
       "id": "it-pets",
       "area": "items",
       "title": "Pets",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Fifteen slots presented like a Pokémon card, one set active in the header and optionally on the complication. Concept art exists.",
       "depends": [
@@ -1176,7 +1176,8 @@
         "ironroad-app-spec.md#screens",
         "design/research/Pets concept.png"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-23",
+      "session": "claude/it-pets — Pets panel: fifteen card slots, active pet in the header, pet markers on skill tiles"
     },
     {
       "id": "it-quests",
@@ -2803,7 +2804,7 @@
       "id": "sh-accessibility",
       "area": "shell",
       "title": "Accessibility",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Reduce Motion (static motes, no walk cycle), VoiceOver equivalents for the grid, Energy, fights and the road, and never colour alone, as a checked rule rather than a sentence.",
       "depends": [
@@ -2812,7 +2813,8 @@
       "evidence": [
         "docs/product/2026-09-02-energy-and-sleep-recovery.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-23",
+      "session": "claude/sh-accessibility — Accessibility: spoken equivalents, Reduce Motion guard and no-colour-alone checks for grid, Energy, fights and road"
     },
     {
       "id": "sh-prologue",
@@ -4518,7 +4520,7 @@
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
       "depends": [
@@ -4534,10 +4536,10 @@
         "https://github.com/OlliePage/ironroad/pull/50",
         "tools/character/runtime/README.md"
       ],
-      "updated": "2026-09-15",
+      "updated": "2026-09-23",
       "releaseRequired": true,
       "branch": "codex/avatar-runtime-proof",
-      "pauseReason": "Reconciled PR50 and conversion/source gates pass; independent integration review found no code blockers. Resume native Debug unit/UI tests and isolated-launch notification callback checks, then Release compile and proof-asset exclusion checks when the required iOS platform is available. Keep PR50 open until these current-branch gates pass."
+      "session": "codex/avatar-runtime-proof — reconcile PR #50 with master and run the owed native gates on the laptop"
     },
     {
       "id": "ch-brand-exploration",
@@ -5796,17 +5798,17 @@
       "id": "sh-fitness-wiki-review",
       "area": "shell",
       "title": "Fitness headlines and Wiki design review",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Permanent ninth Wiki tab alongside all existing tabs, compact tap-to-open Fitness guide, and a small centred Skills total with no Skills resource island. Ollie selected A Dark Panel for the guide on 13 September 2026. Prototype only; native implementation remains outstanding and current progression math is unchanged.",
       "depends": [
         "sh-inventory-touch-review"
       ],
       "evidence": [
-        "design/concepts/fitness-wiki/README.md"
+        "design/concepts/fitness-wiki/README.md",
+        "https://github.com/OlliePage/ironroad/pull/154"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/fitness-wiki-review"
+      "updated": "2026-09-23"
     },
     {
       "id": "sh-complication-skill-picker",
@@ -6110,7 +6112,7 @@
       "id": "it-random-events-server",
       "area": "items",
       "title": "Random events on the server",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "A random_event table and store; the arrival draw after each scored Hevy workout and each derived award, one live visit at a time with a five-day gap; the two lifting visitors judged beside the clue-scroll judge inside the score commit; the lamp and cosmetic granted through session_drop; an arrival push through the outbox; GET /events. Health visitors stay off until it-random-events-health.",
       "depends": [
@@ -6118,10 +6120,10 @@
         "nt-outcomes"
       ],
       "evidence": [
-        "docs/product/2026-09-14-random-events.md"
+        "docs/product/2026-09-14-random-events.md",
+        "https://github.com/OlliePage/ironroad/pull/148"
       ],
-      "updated": "2026-09-23",
-      "session": "claude/it-random-events-server — Lifting visitors (Quarryman, Ironbelly) drawn and judged inside the Hevy score commit, behind a server flag that stays off until the visitor UI ships"
+      "updated": "2026-09-23"
     },
     {
       "id": "it-random-events-health",
@@ -6459,7 +6461,7 @@
       "id": "it-armoury-raster-pass",
       "area": "items",
       "title": "Armoury image-generated item candidates",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Image-generated Armoury: initial six icons, then six five-piece armour sets, five weapons, three capes and six shake/ingredient/grip supplies. Art delivery only; mechanics and runtime exports separate.",
       "depends": [
@@ -6469,11 +6471,11 @@
         "design/concepts/items/2026-09-23-armoury-expansion/verification.md",
         "design/concepts/items/2026-09-23-armoury-imagegen/README.md",
         "design/concepts/items/2026-09-23-armoury-imagegen/manifest.json",
-        "design/concepts/items/2026-09-23-armoury-imagegen/verification.md"
+        "design/concepts/items/2026-09-23-armoury-imagegen/verification.md",
+        "https://github.com/OlliePage/ironroad/pull/144"
       ],
       "updated": "2026-09-23",
-      "releaseExemption": "Art candidates for owner review only; approving the look and integrating items into runtime are separate deliverables.",
-      "branch": "Codex/armoury-imagegen"
+      "releaseExemption": "Art candidates for owner review only; approving the look and integrating items into runtime are separate deliverables."
     },
     {
       "id": "pr-activity-scorer",
@@ -6591,21 +6593,22 @@
       "id": "ch-exercise-pictures",
       "area": "character",
       "title": "Exercise pictures in the app's style",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "One pixel-art picture per exercise, drawn in the style of the skill icons (tan skin, working muscles in red, dark outline) so records and count lines show the lift itself instead of an item. Generated with the Codex CLI's built-in image tool against the approved bench press picture as the style reference, cleaned to a 64 x 64 grid with a transparent background, prompts kept beside each file, and reviewed by Ollie. First batch covers only exercises already logged on the app (2026-09-22); the rest of the movement table follows once the sample set is approved. GymVisual was priced and rejected: about 150 dollars and it breaks the look.",
-      "session": "claude/skill-records — All 13 exercises logged since joining are drawn (design/concepts/records/exercises); waiting on Ollie's review of the sample set",
       "depends": [
         "ch-visual-standard",
         "sh-skill-records"
       ],
       "evidence": [
         "design/concepts/records/2026-09-22-movement-bench-press.prompt.txt",
-        "docs/product/2026-09-22-collections-achievements-and-quests.md",
+        "design/concepts/records/exercises/sample-set-sheet.png",
         "design/concepts/records/exercises/sample-set.md",
-        "design/concepts/records/exercises/sample-set-sheet.png"
+        "design/reviews/2026-09-23-exercise-pictures/README.md",
+        "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
-      "updated": "2026-09-23"
+      "updated": "2026-09-23",
+      "branch": "claude/exercise-pictures"
     },
     {
       "id": "qa-fullscreen-outcome-flake",
@@ -6671,7 +6674,7 @@
       "status": "active",
       "size": "M",
       "summary": "Ollie, 2026-09-23: game content lives in content/ironroad-content.sqlite, edited in DataGrip; one check refuses bad rows in plain words and writes a compiled copy; one publish command sends it to the server, which re-checks it, keeps numbered versions and switches at once, so the phone picks it up with no app release. Diaries are the first tenant; the item catalogue (it-self-serve-catalogue) adds its tables next. A new kind of check still needs code once.",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — Content pipeline: the DataGrip file, its check and the check tool are built, and the app now runs from the file; strikes and notices next",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — Paused 23 Sept 23:00: the DataGrip file, check tool, live-tick rules and publish command are built and reviewed; server storage built with review fixes pending; publish route and key next (draft PR 125)",
       "depends": [
         "it-catalogue"
       ],
@@ -6682,7 +6685,7 @@
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Run disposable-database migration rehearsal with explicit build/cache paths and standard or Xcode generated module maps; retain production-target guards and verify synthetic data.",
       "depends": [
@@ -6696,7 +6699,8 @@
         "scripts/tests/test_snapshot_rehearsal_workdir.py"
       ],
       "updated": "2026-09-23",
-      "branch": "Codex/migration-rehearsal-portability"
+      "branch": "Codex/migration-rehearsal-portability",
+      "session": "Codex/migration-rehearsal-portability — Review fixes for PR #145: converge the Row fix with PR #159, reword docs and a script comment"
     },
     {
       "id": "qa-python-pin",
@@ -6716,10 +6720,27 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "qa-test-row-sendable",
+      "area": "quality",
+      "title": "Persistence tests compile on Swift 6.4",
+      "status": "branch",
+      "size": "S",
+      "summary": "On the laptop's Swift 6.4 / Xcode 27 toolchain, ./scripts/test.sh on master 4b8c9473 stops before any test runs: SQLiteDerivedAwardRewardTests (lines 41, 47 and 59) and SQLiteLampStoreTests (line 89) return GRDB Rows out of an async database read, and Row is not Sendable. Those four reads now return SQLiteTestRowSnapshot, the owned snapshot the other persistence tests already use; no assertion changes.",
+      "depends": [
+        "it-lamps"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteDerivedAwardRewardTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteLampStoreTests.swift"
+      ],
+      "updated": "2026-09-23",
+      "branch": "claude/qa-test-row-sendable"
+    },
+    {
       "id": "it-approved-asset-library",
       "area": "items",
       "title": "Approved Armoury asset library",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "One versioned directory containing all 48 approved Armoury PNG masters and their prompts, with stable asset IDs, checksums, portable asset-store paths, a JSON manifest and a flat CSV for the future SQLite item catalogue. Art approval is recorded; game registration, balance and runtime exports remain separate.",
       "depends": [
@@ -6730,17 +6751,17 @@
         "design/items/approved/armoury-v1/catalogue.csv",
         "design/items/approved/armoury-v1/manifest.json",
         "design/items/approved/armoury-v1/verification.md",
+        "https://github.com/OlliePage/ironroad/pull/144",
         "tools/art/approved_item_assets.py"
       ],
       "updated": "2026-09-23",
-      "releaseExemption": "Approved source-art library and future import metadata only; runtime exports, item registration and content publication are separate deliverables.",
-      "branch": "Codex/armoury-imagegen"
+      "releaseExemption": "Approved source-art library and future import metadata only; runtime exports, item registration and content publication are separate deliverables."
     },
     {
       "id": "it-armoury-balance-draft",
       "area": "items",
       "title": "Armoury item balance draft",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Reviewable first-pass names, skill requirements, combat statistics, XP boosts and consumable rules linked to every approved Armoury asset. Draft values remain separate from approved artwork and live item definitions.",
       "depends": [
@@ -6751,11 +6772,11 @@
         "design/items/approved/armoury-v1/balance-draft/README.md",
         "design/items/approved/armoury-v1/balance-draft/catalogue.csv",
         "design/items/approved/armoury-v1/balance-draft/catalogue.json",
-        "design/items/approved/armoury-v1/balance-draft/verification.md"
+        "design/items/approved/armoury-v1/balance-draft/verification.md",
+        "https://github.com/OlliePage/ironroad/pull/144"
       ],
       "updated": "2026-09-23",
-      "releaseExemption": "Draft item design for owner review only; calibration, content schema and runtime integration have their own deliverables.",
-      "branch": "Codex/armoury-imagegen"
+      "releaseExemption": "Draft item design for owner review only; calibration, content schema and runtime integration have their own deliverables."
     },
     {
       "id": "ch-asset-inventory-plan",
@@ -6786,6 +6807,7 @@
         "ch-asset-inventory-plan"
       ],
       "evidence": [
+        "design/concepts/inspiration/2026-09-23-missing-assets/objects-in-app.md",
         "design/concepts/inspiration/2026-09-23-missing-assets/review-notes.md"
       ],
       "updated": "2026-09-23",

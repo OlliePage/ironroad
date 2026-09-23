@@ -92,6 +92,11 @@ on a backdrop themed to the skill. He also decided that **clue scrolls live in
 the bag**, as in OSRS, one slot, opened on tap; the Quests panel becomes the
 visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md);
 `it-quests-ui` is re-briefed by it and nothing on the server changes yet.
+**Server side, 2026-09-23 (`it-random-events-server`):** the Quarryman and the
+Ironbelly are drawn, judged and paid inside the Hevy score commit, with an
+arrival push (category `IRONROAD_VISITOR_ARRIVAL_V1`, migration v49), all behind
+`LIFTING_VISITORS_ENABLED`, which must stay off until `it-random-events-ui`
+lets the phone show them; see [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md).
 
 **TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
 adapter skipped every Hevy `duration` template before reading a set; that was
