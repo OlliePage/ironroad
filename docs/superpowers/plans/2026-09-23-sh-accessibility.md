@@ -85,14 +85,14 @@ cue types and several share view files, and the Mac can afford one build at a
 time.
 
 - [x] Claim; spec; this plan; draft PR.
-- [ ] `AccessibilityCues` and `ColourIndependenceTests` (red, then green).
-- [ ] `ReduceMotionGateTests` with the scanner (red on the real tree), then
+- [x] `AccessibilityCues` and `ColourIndependenceTests` (red, then green).
+- [x] `ReduceMotionGateTests` with the scanner (red on the real tree), then
       `MotionGate` and the covered views through it (green).
-- [ ] Skill grid model and tests; iPhone and Watch tiles use it.
-- [ ] Energy model and tests; card, detail and presentation use it.
-- [ ] Fight model and tests; plates, cards, seals, splashes and Flee use it.
-- [ ] Merge origin/master; map model and tests; node marker and avatar use it.
-- [ ] Dockerfile test stage; regenerate the project.
+- [x] Skill grid model and tests; iPhone and Watch tiles use it.
+- [x] Energy model and tests; card, detail and presentation use it.
+- [x] Fight model and tests; plates, cards, seals, splashes and Flee use it.
+- [x] Merge origin/master; map model and tests; node marker and avatar use it.
+- [x] Dockerfile test stage; regenerate the project.
 - [ ] Targeted suites, full Swift suite, iOS and Watch compile gates.
 - [ ] Audit UI test once on the assigned simulator; record exclusions.
 - [ ] PR ready; report.

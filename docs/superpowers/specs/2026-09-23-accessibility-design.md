@@ -126,12 +126,16 @@ smallest visible cue that follows an existing convention on the screen.
   "maximum level"), then "decaying in 2 days", "pet obtained" and the decay
   warning where they apply. A fight-drained or boosted level reads "Chest,
   level 55, lowered from 62" or "raised from 62". The Watch tile says the
-  same words, where it previously said "percent" and "Mastered".
-- Energy: "Energy, 88 of 100, Energized. Next workout earns full XP." with the
-  latest change after it. The XP tier is spoken as words ("Fresh legs: next
-  workout earns 1.1 times XP"), not as the badge's "FRESH LEGS · 1.10× XP",
-  with the multiplier read from `RecoveryEnergyXPCalculator`. A ledger row
-  reads "Sleep: Sleep recovery. Restored 27 Energy, 61 to 88."
+  same words, where it previously said "percent" and "Mastered". The
+  percentage is rounded: the check found that truncating 0.58 × 100 said 57.
+- Energy: "Energy, 88 of 100, Energized. Full XP." with the latest change
+  after it. The XP tier is spoken as words ("Fresh legs: 1.1 times XP."), not
+  as the badge's "FRESH LEGS · 1.10× XP", with the multiplier read from
+  `RecoveryEnergyXPCalculator`. A ledger row reads "Sleep recovery. Restored
+  27 Energy, 61 to 88." The spoken words avoid "workout", which the app-wide
+  speech rule (`DisplayCopyPolicy.Banned.schedules`) bans; the visible badge
+  "NEXT WORKOUT · FULL XP" and the detail screen's explanation already use it
+  and are left as the Energy design wrote them (see the open question below).
 - Fight: plates and cards keep their current words, now built in the model.
   A splash reads "9 damage, critical, super effective", "Miss" or
   "Blocked 4, 2 damage".
@@ -165,6 +169,15 @@ smallest visible cue that follows an existing convention on the screen.
   `AvatarDirector`, which drops the walk cycle and camp transitions under
   Reduce Motion; it is the shell host, not a covered surface, and several open
   PRs are editing it.
+
+## Open question for Ollie
+
+`DisplayCopyPolicy` bans "workout" in every context, but the Energy design's
+own copy ("NEXT WORKOUT · FULL XP", "Completed workouts spend Energy") uses it
+and was never registered with the copy registry, so nothing has checked it.
+This node keeps its new spoken text inside the rule and leaves the visible
+copy alone. Either the Energy surface gets a named exemption or its copy is
+reworded; that is a copy decision, not an accessibility one.
 
 ## Out of scope
 
