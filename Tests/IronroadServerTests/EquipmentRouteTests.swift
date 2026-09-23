@@ -25,7 +25,8 @@ struct EquipmentRouteTests {
 
     private actor RecordingEquipmentStore: EquipmentStore {
         private var value: EquipmentStatePayload
-        private var updates: [(EquipmentSlot, EquipmentItemID?)] = []
+        private var updates: [(slot: EquipmentSlot, itemID: EquipmentItemID?, copyID: String?)] = []
+        private var discards: [String] = []
         private var users: [UserID] = []
 
         init(equipped: Bool = false) {
@@ -44,7 +45,7 @@ struct EquipmentRouteTests {
             // Recorded so a route that stopped resolving the user, or resolved
             // the wrong one, fails here rather than silently passing.
             users.append(user)
-            updates.append((slot, itemID))
+            updates.append((slot: slot, itemID: itemID, copyID: copyID))
             guard itemID == nil || itemID == .ironboundBarbell else {
                 return .itemNotOwned
             }
@@ -53,10 +54,16 @@ struct EquipmentRouteTests {
         }
 
         func discard(copyID: String, at date: Date, for user: UserID) -> EquipmentDiscardResult {
-            .notFound
+            users.append(user)
+            discards.append(copyID)
+            guard copyID == "ironbound_barbell@drop-workout" else { return .notFound }
+            value = EquipmentStatePayload(items: [])
+            return .discarded(value)
         }
 
-        func recordedUpdates() -> [(EquipmentSlot, EquipmentItemID?)] { updates }
+        func recordedUpdates() -> [(slot: EquipmentSlot, itemID: EquipmentItemID?, copyID: String?)] { updates }
+
+        func recordedDiscards() -> [String] { discards }
 
         func recordedUsers() -> [UserID] { users }
 
@@ -136,8 +143,8 @@ struct EquipmentRouteTests {
 
         let updates = await store.recordedUpdates()
         #expect(updates.count == 1)
-        #expect(updates.first?.0 == .weapon)
-        #expect(updates.first?.1 == .ironboundBarbell)
+        #expect(updates.first?.slot == .weapon)
+        #expect(updates.first?.itemID == .ironboundBarbell)
     }
 
     @Test("An equipped weapon becomes an authoritative Chest active effect")
@@ -210,6 +217,59 @@ struct EquipmentRouteTests {
         }
 
         #expect(await store.recordedUpdates().isEmpty)
+    }
+
+    @Test("Discard needs the write key; the read key is refused")
+    func discardNeedsWriteKey() async throws {
+        let store = RecordingEquipmentStore()
+        try await makeApplication(equipment: store).test(.router) { client in
+            try await client.execute(uri: "/equipment/copies/ironbound_barbell@drop-workout/discard", method: .post,
+                headers: [.authorization: Self.readKey]) { response in
+                #expect(response.status == .unauthorized)
+            }
+            try await client.execute(uri: "/equipment/copies/ironbound_barbell@drop-workout/discard", method: .post,
+                headers: [.authorization: Self.writeKey]) { response in
+                #expect(response.status == .ok)
+                let state = try Self.decode(response.body, as: EquipmentStatePayload.self)
+                #expect(state.items.isEmpty)
+            }
+        }
+        #expect(await store.recordedDiscards() == ["ironbound_barbell@drop-workout"])
+    }
+
+    @Test("Discarding an unknown copy is a 404, and a repeat discard is a 200")
+    func discardNotFoundAndRepeat() async throws {
+        let store = RecordingEquipmentStore()
+        try await makeApplication(equipment: store).test(.router) { client in
+            try await client.execute(uri: "/equipment/copies/ironbound_barbell@nope/discard", method: .post,
+                headers: [.authorization: Self.writeKey]) { response in
+                #expect(response.status == .notFound)
+            }
+            for _ in 0..<2 {
+                try await client.execute(uri: "/equipment/copies/ironbound_barbell@drop-workout/discard", method: .post,
+                    headers: [.authorization: Self.writeKey]) { response in
+                    #expect(response.status == .ok)
+                }
+            }
+        }
+    }
+
+    @Test("The equip body may name a copy, and the old item-only body still equips")
+    func equipBodyCompatibility() async throws {
+        let store = RecordingEquipmentStore()
+        try await makeApplication(equipment: store).test(.router) { client in
+            for body in [
+                #"{"itemID":"ironbound_barbell","copyID":"ironbound_barbell@drop-workout"}"#,
+                #"{"itemID":"ironbound_barbell"}"#
+            ] {
+                try await client.execute(uri: "/equipment/slots/weapon", method: .put,
+                    headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                    body: ByteBuffer(string: body)) { response in
+                    #expect(response.status == .ok)
+                }
+            }
+        }
+        #expect(await store.recordedUpdates().map(\.copyID) == ["ironbound_barbell@drop-workout", nil])
     }
 
     private static func body<Value: Encodable>(_ value: Value) -> ByteBuffer {

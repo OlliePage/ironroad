@@ -809,6 +809,46 @@ public enum WebhookRouter {
             }
         }
 
+        router.post("/equipment/copies/:copyID/discard") { request, context -> Response in
+            guard appWriteAPIKey != nil, let equipment else {
+                return Response(status: .serviceUnavailable)
+            }
+            guard appAuthenticator.verify(
+                scope: .appWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let copyID = context.parameters.get("copyID") else {
+                return Response(status: .notFound)
+            }
+
+            do {
+                switch try await equipment.discard(
+                    copyID: copyID,
+                    at: now(),
+                    for: currentUser.user(origin: .apiRequest)
+                ) {
+                case .discarded(let state):
+                    var buffer = ByteBuffer()
+                    try buffer.writeJSONEncodable(state)
+                    return Response(
+                        status: .ok,
+                        headers: [.contentType: "application/json"],
+                        body: .init(byteBuffer: buffer)
+                    )
+                case .notFound:
+                    return Response(status: .notFound)
+                }
+            } catch {
+                logger.error("Could not discard equipment copy", metadata: [
+                    "copyID": .string(copyID),
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         router.get("/energy/workout-debits") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return Response(status: .unauthorized)

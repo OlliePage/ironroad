@@ -172,6 +172,7 @@ struct UnconfiguredWriteRouteTests {
     /// before any parameter is ever parsed.
     private static let routes: [(method: HTTPRequest.Method, path: String, scope: Scope)] = [
         (.put, "/equipment/slots/weapon", .appWrite),
+        (.post, "/equipment/copies/ironbound_barbell@drop-workout/discard", .appWrite),
         (.put, "/energy/workouts/w1/xp-finalisation", .appWrite),
         (.post, "/outcomes/evt_1/seen", .notificationWrite),
         (.put, "/notification-preferences", .appWrite),
