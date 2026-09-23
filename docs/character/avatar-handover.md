@@ -1,5 +1,12 @@
 # Avatar handover
 
+> **Live technical proof (2026-09-08):**
+> [signed iPhone evidence](2026-09-08-runtime-proof.md) and
+> [USDZ/runtime instructions](../../tools/character/runtime/README.md) cover
+> `ch-runtime-proof`: simultaneous skinning, growth and kit in a DEBUG RealityKit
+> lab. The production body, natural motion and full map/fight integration remain
+> separate work; this does not approve the technical mannequin as final art.
+
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
 > look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
