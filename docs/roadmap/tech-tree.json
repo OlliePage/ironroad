@@ -2446,7 +2446,7 @@
       "id": "fi-world-amendments",
       "area": "fights",
       "title": "World contract amendments",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "den and gather node kinds, the boss table becoming a species registry, den and gather placement and per-biome rates, boss_camp_gap_min. Owed to the world contract, not written.",
       "depends": [
@@ -2462,8 +2462,7 @@
         "tools/world/tests/test_foundations.py",
         "tools/world/tests/test_generate.py"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/fi-world-amendments"
+      "updated": "2026-09-23"
     },
     {
       "id": "fi-bosses",
