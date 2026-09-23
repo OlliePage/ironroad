@@ -90,6 +90,9 @@ opens it and shows what was inside, and it then leaves the bag.
 
 The store's I/O glue and the SwiftUI changes are covered by the iOS and Watch
 compile gates. No simulator run, to spare the internal disk, unless review asks.
+The one guard that decides whether a failed read can lose the player's chosen
+slot was proved by removing it: exactly `aFailedReadCannotFreeTheScrollsSlot`
+failed.
 
 ## [ASSUMPTION]s
 
@@ -109,9 +112,9 @@ compile gates. No simulator run, to spare the internal disk, unless review asks.
 
 ## Steps
 
-- [ ] Plan, draft PR.
-- [ ] `ClueScrollBag` projection and reconcile rule: failing tests, then implementation.
-- [ ] `PhoneClueScrollStore`.
-- [ ] Bag screen: slot art and labels, laid-open parchment, casket opening; root wiring.
-- [ ] Regenerate the project; full Swift suite; iOS and Watch builds.
-- [ ] PR ready for review (claim stays active).
+- [x] Plan, draft PR.
+- [x] `ClueScrollBag` projection and reconcile rule: failing tests, then implementation.
+- [x] `PhoneClueScrollStore`.
+- [x] Bag screen: slot art and labels, laid-open parchment, casket opening; root wiring.
+- [x] Regenerate the project; full Swift suite; iOS and Watch builds.
+- [x] PR ready for review (claim stays active).
