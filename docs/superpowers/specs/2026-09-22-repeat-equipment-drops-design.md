@@ -1,6 +1,6 @@
 # Repeat equipment drops and dropping items
 
-**Date:** 2026-09-22. **Status:** proposed, awaiting Ollie's review.
+**Date:** 2026-09-22. **Status:** approved by Ollie on 2026-09-23; implementation plan at `docs/superpowers/plans/2026-09-23-repeat-equipment-drops.md`.
 **Roadmap:** `it-repeat-drops` (feeds `it-progression-contracts`).
 **Companion work:** `sh-bag-item-menu` (bag menu and tap-to-unequip, phone only)
 ships first and does not depend on this.
