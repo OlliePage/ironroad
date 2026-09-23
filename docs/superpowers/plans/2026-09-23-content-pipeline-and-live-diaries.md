@@ -574,6 +574,7 @@ CREATE TABLE diary_strike (
     PRIMARY KEY (user_id, task_id, evidence_ref));
 CREATE TABLE diary_notice (
     user_id TEXT NOT NULL, task_id TEXT NOT NULL, evidence_ref TEXT NOT NULL,
+    linked_refs TEXT NOT NULL,  -- JSON array: every recording of the announced activity (ruled 23 Sept)
     noticed_at REAL NOT NULL, seen_at REAL,
     PRIMARY KEY (user_id, task_id));
 CREATE TABLE content_version (
@@ -587,17 +588,27 @@ Behaviour:
 - Every diary method takes `source.current` once and uses it throughout.
 - `diaries`/`recordOutings`/`claimReward`/`strike`/`restore` run in one write transaction: read evidence
   (unchanged), strikes, notice states and claims; judge with `strikeMap`; upsert `noticeUpdates`; build the
-  payload. `recordOutings.newlyCompleted` = task ids of the notice rows upserted by that call, in catalogue order.
+  payload from the updated states. `recordOutings.newlyCompleted` = task ids of the states announced by that
+  call (`noticedAt` equal to the call's date; a re-point keeps its earlier date), in catalogue order.
 - `acknowledge`: `UPDATE diary_notice SET seen_at = ? WHERE user_id = ? AND seen_at IS NULL AND task_id IN (…)`.
 - `claimReward`: tier complete under the current strikes, else `.tierIncomplete`; items from
   `catalogue.rewards(diary:tier:)`, each `bagAdjust` by its quantity; duplicate claims as today.
-- `strike`: unknown task → `.notFound`; not ticked → `.taskNotDone`; else insert
-  `(task, completion.evidenceRef, completion.summary, date)`. `restore`: unknown → `.notFound`; no strike →
-  `.taskNotStruck`; else delete the latest by `struck_at`.
+- `strike`: unknown task → `.notFound`; not ticked → `.taskNotDone`; else insert one row per id in
+  `completion.linkedRefs`, each `(task, id, completion.summary, date)`. `restore`: unknown → `.notFound`; no
+  strike → `.taskNotStruck`; else delete every row of the task's latest `struck_at`. After either, the task's
+  resulting tick, if any, is recorded as announced and seen, so a person's own swipe raises no notice
+  (rulings of 23 September; see the ledger).
 - `SQLiteContentStore.publish`: `DiaryCatalogue(document:)` or throw `.invalid(problems)`; `sha256` =
   `SHA256.hexDigest` of `APIJSONCoding.encode(document)`; identical to the latest → receipt with the latest
   version and empty lists, nothing stored; else insert `version = latest + 1` and `source.replace` after the
   transaction commits; `added`/`changed`/`removed` compare task rows by id with the previous document.
+- Amendments ruled on 23 September while building (the ledger has the reasons): a claim for a diary or tier
+  with no tasks in the current list answers `.notFound`, checked after the stored-claim lookup; a claim pays
+  each reward line's quantity and stores it in `items_json`; if the latest published list no longer builds,
+  boot serves `(0, .builtIn)` and both entrypoints log the failed version and its problems at error level
+  (never a boot refusal), with a test; the content store is built whether or not diaries are enabled;
+  `DiaryRouteTests`' stub gains minimal `strike`/`restore` so the package builds; the store tests use
+  hand-built catalogues only; `DiaryBook+PermanentCompletions.swift` is deleted with the old store.
 
 - [ ] **Step 1: Write the failing tests.** `SQLiteDiaryStoreTests` keeps every existing case whose meaning
   survives (outings, claims, body mass, isolation, pauses, limits) and adds: `deletedWorkoutUnticks` (soft-delete

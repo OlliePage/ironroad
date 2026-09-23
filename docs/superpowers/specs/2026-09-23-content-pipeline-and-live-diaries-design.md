@@ -196,23 +196,30 @@ key).
 **Live judging.** Every `GET /diaries` judges the current list against the current history: the stored
 Hevy workouts (deleted ones excluded, edits applied as re-ingested), the uploaded Health activities, the
 body-mass readings and the decay pauses. Nothing is locked in. A tick shows the date and the evidence of
-the first thing that earned it, exactly as the judge dates it today.
+the first thing that earned it, exactly as the judge dates it today; a weekly streak is dated to the session
+that brought its final week up to the weekly minimum (amended 23 September while building: dating it to the
+week's latest session let every later session that week move the tick and repeat the congratulation).
 
 **Strikes.** `POST /diaries/tasks/:taskID/strike` records a strike against the task and the evidence
 currently ticking it: the workout for a lift kind; the activity for a single-activity kind; the group that
 crossed the line for a total, a window or a streak. The judge then ignores that evidence for that task
-only. The task stays unticked until other evidence earns it, and then ticks dated to that evidence.
+only. An activity recorded more than once (a run logged in Hevy and recorded on the Watch, or saved by two
+Health apps) is one piece of evidence, so the strike sets every copy aside, including a copy that arrives
+later. The task stays unticked until other evidence earns it, and then ticks dated to that evidence. A
+person's own strike or restore never raises a "Well done!" for that task.
 `POST /diaries/tasks/:taskID/restore` removes the task's most recent strike. Striking a task that is not
 ticked answers 409 `diary_task_not_done`; restoring one with no strike answers 409 `diary_task_not_struck`.
 Both need the app-write key and a body that is empty or `{}`, and answer with the updated book.
 
-**Notices.** The server remembers, per task, the evidence it last announced. A notice ("Well done! …") is
+**Notices.** The server remembers, per task, the activity it last announced, with every recording of it,
+so a second copy arriving or one copy being deleted announces nothing. A notice ("Well done! …") is
 pending when a ticked task's evidence differs from the announced evidence and has not been seen; an
 unticked task keeps its announced evidence, so the same workout re-syncing announces nothing, while a new
 piece of evidence earning it again announces again. `POST /diaries/seen` marks notices seen as today. The
 tier message still rides on the notice of the tier's last task.
 
-**Rewards.** A tier can be claimed while all its tasks are ticked. A claim is kept forever: the reward stays
+**Rewards.** A tier can be claimed while all its tasks are ticked. Each reward line pays its quantity, and
+the book and the claim receipt show that quantity. A claim is kept forever: the reward stays
 in the bag and the tier stays marked claimed even if a task later unticks, and it cannot be claimed again.
 
 **List changes** apply to everyone at once: a new task shows as not done, or ticks at once with a notice if
@@ -254,8 +261,9 @@ against the product record is replaced by the checker's own tests and the JSON-i
 deployed database — the diaries are off on the live server and the branch is unmerged — so it is rewritten
 in place rather than followed by another migration: `diary_outing` and `diary_reward_claim` stay;
 `diary_task_completion` is replaced by `diary_strike (user_id, task_id, evidence_ref, evidence_summary,
-struck_at)` (the summary lets a struck task say what it ignores) and
-`diary_notice (user_id, task_id, evidence_ref, noticed_at, seen_at)`; `content_version (version, published_at,
+struck_at)` (the summary lets a struck task say what it ignores; one row per recording of the struck
+activity) and `diary_notice (user_id, task_id, evidence_ref, linked_refs, noticed_at, seen_at)` (`linked_refs`
+holds every recording of the announced activity); `content_version (version, published_at,
 sha256, body_json)` is new. A QA database created from this branch before the change must be reset.
 
 **Phone:** not built yet; built against this shape from the start.
