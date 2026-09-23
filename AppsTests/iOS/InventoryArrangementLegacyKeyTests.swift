@@ -57,9 +57,51 @@ struct InventoryArrangementLegacyKeyTests {
         #expect(occupied.count == 2)
     }
 
+    @Test("A legacy slot whose oldest copy already sits in another slot gets the next-oldest copy")
+    func legacyKeySkipsCopyAlreadyPlacedElsewhere() throws {
+        let older = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-old",
+            acquiredAt: Date(timeIntervalSince1970: 0), isEquipped: false)
+        let newer = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-new",
+            acquiredAt: Date(timeIntervalSince1970: 100), isEquipped: false)
+        let arrangement = try arrangement(withSlots: [5: "ironbound_barbell", 3: older.copyID])
+        let mapped = arrangement.mappingLegacyEquipmentKeys(to: [newer, older])
+        #expect(mapped.slots[5] == newer.copyID)
+        #expect(mapped.slots[3] == older.copyID)
+        #expect(mapped.isValid)
+    }
+
+    @Test("A legacy slot whose only copy is already placed elsewhere is cleared, leaving other slots untouched")
+    func legacyKeyClearedWhenOnlyCopyAlreadyPlaced() throws {
+        let only = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-old",
+            acquiredAt: Date(timeIntervalSince1970: 0), isEquipped: false)
+        let arrangement = try arrangement(withSlots: [5: "ironbound_barbell", 3: only.copyID, 7: "kinetics"])
+        let mapped = arrangement.mappingLegacyEquipmentKeys(to: [only])
+        #expect(mapped.slots[5] == nil)
+        #expect(mapped.slots[3] == only.copyID)
+        #expect(mapped.slots[7] == "kinetics")
+        #expect(mapped.isValid)
+    }
+
+    @Test("Two legacy slots of the same item each resolve to a different copy")
+    func twoLegacySlotsOfSameItemGetDifferentCopies() throws {
+        let older = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-old",
+            acquiredAt: Date(timeIntervalSince1970: 0), isEquipped: false)
+        let newer = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-new",
+            acquiredAt: Date(timeIntervalSince1970: 100), isEquipped: false)
+        let arrangement = try arrangement(withSlots: [5: "ironbound_barbell", 9: "ironbound_barbell"])
+        let mapped = arrangement.mappingLegacyEquipmentKeys(to: [newer, older])
+        #expect(mapped.slots[5] == older.copyID)
+        #expect(mapped.slots[9] == newer.copyID)
+        #expect(mapped.isValid)
+    }
+
     private func arrangementWithLegacyKey(at index: Int) throws -> InventoryArrangement {
+        try arrangement(withSlots: [index: "ironbound_barbell"])
+    }
+
+    private func arrangement(withSlots mapping: [Int: String]) throws -> InventoryArrangement {
         var slots: [String?] = Array(repeating: nil, count: InventoryArrangement.capacity)
-        slots[index] = "ironbound_barbell"
+        for (index, value) in mapping { slots[index] = value }
         let json = try JSONEncoder().encode(["slots": slots])
         return try JSONDecoder().decode(InventoryArrangement.self, from: json)
     }
