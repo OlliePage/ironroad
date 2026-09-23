@@ -19,6 +19,8 @@ SUPERSEDED = re.compile(r"^superseded by (AD-\d{3})$")
 ROW_ID = re.compile(r"^AD-(\d{3})$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 OUT_HEADER = re.compile(r"^#\s*out:\s*(\S.*?)\s*$", re.MULTILINE)
+IN_HEADER = re.compile(r"^#\s*in:\s*(\S.*?)\s*$", re.MULTILINE)
+PROVENANCE_FIELDS = ("tool", "licence", "date")
 SCORE_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|(.*)$")
 RENDER_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 HISTORICAL_PROMPT_MANIFEST = "design/style/historical-prompt-exceptions.json"
@@ -145,6 +147,43 @@ def check_blender_scripts(root: Path) -> list[str]:
         for out in outs:
             if not (root / out).exists():
                 breaches.append(f"T-ART-02 {_rel(root, script)}: declared output {out} does not exist")
+    return breaches
+
+
+def _blender_scripts(root: Path) -> list[Path]:
+    return [s for s in sorted(root.glob("tools/*/blender/*.py")) if not s.name.startswith("_") and s.name != "conftest.py"]
+
+
+def check_raw_inputs(root: Path) -> list[str]:
+    """T-ART-08: every raw input has provenance and is declared by a script's '# in:'."""
+    breaches: list[str] = []
+    declared: set[str] = set()
+    for script in _blender_scripts(root):
+        for ref in IN_HEADER.findall(script.read_text(encoding="utf-8")):
+            declared.add(ref)
+            if not (root / ref).exists():
+                breaches.append(f"T-ART-08 {_rel(root, script)}: declared input {ref} does not exist")
+    for top in ("assets", "design"):
+        base = root / top
+        if not base.exists():
+            continue
+        for raw_dir in sorted(base.rglob("raw")):
+            if not raw_dir.is_dir():
+                continue
+            for item in sorted(raw_dir.iterdir()):
+                if not item.is_file() or item.name.startswith(".") or item.name.endswith(".provenance.txt"):
+                    continue
+                rel = _rel(root, item)
+                sidecar = item.with_name(item.name + ".provenance.txt")
+                if not sidecar.exists():
+                    breaches.append(f"T-ART-08 {rel}: no {sidecar.name} sidecar")
+                    continue
+                text = sidecar.read_text(encoding="utf-8")
+                for field in PROVENANCE_FIELDS:
+                    if not re.search(rf"^{field}:\s*\S", text, re.MULTILINE | re.IGNORECASE):
+                        breaches.append(f"T-ART-08 {_rel(root, sidecar)}: no '{field}:' line")
+                if rel not in declared:
+                    breaches.append(f"T-ART-08 {rel}: no script declares it with '# in:'")
     return breaches
 
 
@@ -333,6 +372,7 @@ def check_approved_visuals(root: Path) -> list[str]:
 CHECKS = (
     check_concept_sidecars,
     check_blender_scripts,
+    check_raw_inputs,
     check_decision_log,
     check_reviews,
     check_no_blend_files,

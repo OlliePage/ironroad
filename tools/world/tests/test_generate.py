@@ -150,6 +150,33 @@ def test_W_GEN_02_a_first_attempt_region_is_unchanged():
 
 
 # --------------------------------------------------------------------------
+# W-GEN-03: a generator places only the node kinds of its registry prefix
+# (§10). `den` and `gather` are registered (§2.1) but pending for generator
+# 1.1.0 (§4.10); a 1.0.0 region holding either would change what every
+# recorded 1.0.0 region replays to.
+# --------------------------------------------------------------------------
+
+
+def test_W_GEN_03_generator_1_0_0_places_only_its_prefix_node_kinds():
+    import json
+    from pathlib import Path
+
+    prefix = {k.id for k in contract.NODE_KINDS[: contract.GENERATOR_PREFIXES["1.0.0"]["node_kinds"]]}
+    assert {"den", "gather"} <= {k.id for k in contract.NODE_KINDS} - prefix
+
+    golden = Path(__file__).resolve().parents[3] / "assets" / "world" / "regions" / "1.0.0"
+    golden_paths = sorted(golden.glob("*.region.json"))
+    assert golden_paths
+    for path in golden_paths:
+        kinds = {node["kind"] for node in json.loads(path.read_text())["nodes"]}
+        assert kinds <= prefix, f"{path.name}: {kinds - prefix}"
+
+    for seed in range(60):
+        kinds = {node.kind for node in generate(seed, LEVELS).nodes}
+        assert kinds <= prefix, f"seed {seed}: {kinds - prefix}"
+
+
+# --------------------------------------------------------------------------
 # W-GRAPH-06: the reveal guard holds for every generated region, including
 # ones that separately fail W-ROAD-04 -- the guard is a graph/cost property,
 # independent of geometry.
