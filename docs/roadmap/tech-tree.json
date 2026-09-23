@@ -1166,7 +1166,7 @@
       "id": "it-pets",
       "area": "items",
       "title": "Pets",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Fifteen slots presented like a Pokémon card, one set active in the header and optionally on the complication. Concept art exists.",
       "depends": [
@@ -1176,7 +1176,8 @@
         "ironroad-app-spec.md#screens",
         "design/research/Pets concept.png"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-23",
+      "session": "claude/it-pets — Pets panel: fifteen card slots, active pet in the header, pet markers on skill tiles"
     },
     {
       "id": "it-quests",
