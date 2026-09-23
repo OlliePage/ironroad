@@ -110,11 +110,139 @@ struct JourneyWalkTests {
         #expect(!JourneySpendOrdinal.hasLanded(JourneyPendingSpend(ordinal: 1, toLeg: 1), in: read))
     }
 
-    @Test("A pending spend survives being written and read back")
-    func pendingSpendRoundTrips() throws {
-        let pending = JourneyPendingSpend(ordinal: 12, toLeg: 9)
-        let data = try JSONEncoder().encode(pending)
-        #expect(try JSONDecoder().decode(JourneyPendingSpend.self, from: data) == pending)
+    // MARK: The double-spend protection
+
+    private final class MemoryPendingStore: JourneyPendingSpendStore {
+        var pendingSpend: JourneyPendingSpend?
+        init(_ pending: JourneyPendingSpend? = nil) { pendingSpend = pending }
+    }
+
+    private struct Unreachable: Error {}
+
+    private func spent(position: Int, arrivals: [JourneyArrivalPayload] = []) -> JourneySpendReply {
+        .spent(JourneySpendResponsePayload(
+            balance: 5, position: position, regionID: "lowlands", spendable: 5,
+            respawnLeg: nil, nodeKind: "waypoint", arrivals: arrivals
+        ))
+    }
+
+    @Test("The pending ordinal is on the device before the request leaves, and a definite answer clears it")
+    func pendingIsPersistedBeforeSending() async throws {
+        let store = MemoryPendingStore()
+        let plan = JourneyWalkPlan(fromLeg: 2, destination: try node(4), cost: 2)
+        var heldWhenSent: JourneyPendingSpend?
+        let outcome = await JourneySpender.walk(
+            plan, state: state(position: 2, spendable: 9, lastSpendOrdinal: 6), region: region, store: store,
+            send: { _ in heldWhenSent = store.pendingSpend; return self.spent(position: 4) },
+            read: { Issue.record("a successful spend needs no read"); throw Unreachable() }
+        )
+        #expect(heldWhenSent == JourneyPendingSpend(ordinal: 7, toLeg: 4),
+                "an app killed while the request is in flight must still know its ordinal")
+        guard case .walked(let after, _) = outcome else { Issue.record("expected a walk, got \(outcome)"); return }
+        #expect(after.position == 4 && after.lastSpendOrdinal == 7)
+        #expect(store.pendingSpend == nil)
+    }
+
+    @Test("A failure that leaves the outcome unknown keeps the ordinal, and the retry reuses it for any destination")
+    func unknownOutcomesKeepThePendingOrdinal() async throws {
+        let store = MemoryPendingStore()
+        let read = state(position: 2, spendable: 9, lastSpendOrdinal: 6)
+        let outcome = await JourneySpender.walk(
+            JourneyWalkPlan(fromLeg: 2, destination: try node(4), cost: 2), state: read, region: region, store: store,
+            send: { _ in throw Unreachable() }, read: { read }
+        )
+        guard case .unanswered = outcome else { Issue.record("expected no answer, got \(outcome)"); return }
+        #expect(store.pendingSpend == JourneyPendingSpend(ordinal: 7, toLeg: 4))
+
+        var sent: [JourneySpendRequest] = []
+        _ = await JourneySpender.walk(
+            JourneyWalkPlan(fromLeg: 2, destination: try node(5), cost: 3), state: read, region: region, store: store,
+            send: { sent.append($0); return self.spent(position: 5) }, read: { read }
+        )
+        #expect(sent.map(\.ordinal) == [7], "the retry must reuse the unanswered ordinal")
+        #expect(store.pendingSpend == nil)
+    }
+
+    @Test("A refusal is a definite answer: nothing was written, so the ordinal is free again")
+    func refusalsClearThePendingOrdinal() async throws {
+        let plan = JourneyWalkPlan(fromLeg: 0, destination: try node(3), cost: 3)
+        let before = state(position: 0, spendable: 5, lastSpendOrdinal: 2)
+        let poorer = state(position: 0, spendable: 1, lastSpendOrdinal: 2)
+        let short = MemoryPendingStore()
+        let refusal = await JourneySpender.walk(
+            plan, state: before, region: region, store: short,
+            send: { _ in .insufficientMovePoints }, read: { poorer }
+        )
+        guard case .cannotAfford(let fresh) = refusal else { Issue.record("expected a refusal"); return }
+        #expect(fresh == poorer)
+        #expect(short.pendingSpend == nil)
+
+        let refused = MemoryPendingStore()
+        guard case .refused = await JourneySpender.walk(
+            plan, state: before, region: region, store: refused, send: { _ in .refused }, read: { before }
+        ) else { Issue.record("expected a refusal"); return }
+        #expect(refused.pendingSpend == nil)
+    }
+
+    @Test("A used ordinal whose spend had landed replays every leg walked, stopping at the den on the way")
+    func landedAfterAllReplaysTheLegs() async throws {
+        let store = MemoryPendingStore(JourneyPendingSpend(ordinal: 7, toLeg: 9))
+        let outcome = await JourneySpender.walk(
+            JourneyWalkPlan(fromLeg: 6, destination: try node(9), cost: 3),
+            state: state(position: 6, spendable: 9, lastSpendOrdinal: 6), region: region, store: store,
+            send: { _ in .wrongOrdinal },
+            read: { self.state(position: 9, spendable: 6, lastSpendOrdinal: 7) }
+        )
+        guard case .alreadySettled(let landed, let after, let steps) = outcome else {
+            Issue.record("expected a settled spend, got \(outcome)"); return
+        }
+        #expect(landed)
+        #expect(after.position == 9)
+        #expect(steps.map(\.leg) == [7, 8, 9])
+        #expect(steps[1].show == .encounter(speciesID: "moor_bandit"))
+        #expect(store.pendingSpend == nil)
+    }
+
+    @Test("A used ordinal is settled only by a read: when the read fails the ordinal stays pending")
+    func wrongOrdinalWithoutARead() async throws {
+        let store = MemoryPendingStore()
+        let outcome = await JourneySpender.walk(
+            JourneyWalkPlan(fromLeg: 6, destination: try node(9), cost: 3),
+            state: state(position: 6, spendable: 9, lastSpendOrdinal: 6), region: region, store: store,
+            send: { _ in .wrongOrdinal }, read: { throw Unreachable() }
+        )
+        guard case .unanswered = outcome else { Issue.record("expected no answer, got \(outcome)"); return }
+        #expect(store.pendingSpend == JourneyPendingSpend(ordinal: 7, toLeg: 9))
+    }
+
+    @Test("A used ordinal spent by another device is not reported as this walk landing")
+    func ordinalUsedElsewhere() async throws {
+        let store = MemoryPendingStore()
+        let outcome = await JourneySpender.walk(
+            JourneyWalkPlan(fromLeg: 6, destination: try node(9), cost: 3),
+            state: state(position: 6, spendable: 9, lastSpendOrdinal: 6), region: region, store: store,
+            send: { _ in .wrongOrdinal },
+            read: { self.state(position: 7, spendable: 8, lastSpendOrdinal: 7) }
+        )
+        guard case .alreadySettled(let landed, _, let steps) = outcome else { Issue.record("expected settled"); return }
+        #expect(!landed)
+        #expect(steps.map(\.leg) == [7])
+        #expect(store.pendingSpend == nil)
+    }
+
+    @Test("A read older than the known state is ignored; a tap on a stale refusal or on nothing reads again")
+    func staleReadsAndFreshReads() throws {
+        let known = state(position: 5, spendable: 3, lastSpendOrdinal: 4)
+        #expect(!JourneySpender.isCurrent(state(position: 2, spendable: 6, lastSpendOrdinal: 3), comparedWith: known))
+        #expect(JourneySpender.isCurrent(state(position: 5, spendable: 9, lastSpendOrdinal: 4), comparedWith: known))
+        #expect(JourneySpender.isCurrent(state(position: 2, spendable: 6, lastSpendOrdinal: nil), comparedWith: known))
+        #expect(JourneySpender.isCurrent(known, comparedWith: nil))
+
+        #expect(JourneySpender.wantsFreshRead(nil))
+        let plan = JourneyWalkPlan(fromLeg: 0, destination: try node(2), cost: 2)
+        #expect(JourneySpender.wantsFreshRead(.cannotAfford(plan, affordableLegs: 1)))
+        #expect(!JourneySpender.wantsFreshRead(.walk(plan)))
+        #expect(!JourneySpender.wantsFreshRead(.notAhead))
     }
 
     @Test("The spend's answer is read from the status and, for the two 409s, the error code")

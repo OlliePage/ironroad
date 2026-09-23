@@ -190,7 +190,7 @@ struct PhoneRootScreen: View {
                                         if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
                                             Task { await fight.beginEncounter(speciesID: speciesID) }
                                         } else {
-                                            journey.tap(node)
+                                            Task { await journey.tap(node) }
                                         }
                                     },
                                     allowsWalking: journey.phase == .idle && fight.phase == .idle,
@@ -427,6 +427,7 @@ struct PhoneRootScreen: View {
             _ = await (energy, equipment, cardio, prayer)
             await randomEvents.refresh()
             await bagStore.refresh()
+            if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -813,7 +814,7 @@ struct PhoneRootScreen: View {
                     Task { await journey.confirm() }
                 }
             }
-        case .spending:
+        case .spending, .reading:
             ProgressView().tint(IronroadStyle.cream)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityLabel("Walking")

@@ -10,6 +10,8 @@ import IronroadCore
 final class PhoneJourneyStore: ObservableObject {
     enum Phase: Equatable {
         case idle
+        /// Reading the journey again before answering a tap.
+        case reading
         case confirming(JourneyWalkPlan)
         case spending(JourneyWalkPlan)
         case walking
@@ -23,7 +25,6 @@ final class PhoneJourneyStore: ObservableObject {
     /// How long the avatar stands on each leg while walking through, so the
     /// camera visibly passes every node.
     static let stepPause: Duration = .milliseconds(600)
-    static let pendingSpendKey = "ironroad.journey.pendingSpend"
 
     @Published private(set) var state: JourneyStatePayload?
     @Published private(set) var displayedLeg: Int
@@ -31,9 +32,10 @@ final class PhoneJourneyStore: ObservableObject {
 
     let region: WorldMapRegion
     private let makeClient: (() throws -> SkillsAPIClient)?
-    private let defaults: UserDefaults
+    private let pendingStore: JourneyPendingSpendStore
     private let isDemo: Bool
     private var queue: [JourneyArrivalStep] = []
+    private var noticeAfterWalk: String?
 
     convenience init(settings: ConnectionSettings, region: WorldMapRegion = .lowlands, defaults: UserDefaults = .standard) {
         self.init(region: region, defaults: defaults, makeClient: {
@@ -48,7 +50,7 @@ final class PhoneJourneyStore: ObservableObject {
 
     init(region: WorldMapRegion, defaults: UserDefaults, makeClient: @escaping () throws -> SkillsAPIClient) {
         self.region = region
-        self.defaults = defaults
+        pendingStore = UserDefaultsJourneyPendingSpendStore(defaults: defaults)
         self.makeClient = makeClient
         isDemo = false
         displayedLeg = 0
@@ -56,7 +58,7 @@ final class PhoneJourneyStore: ObservableObject {
 
     private init(demoAt leg: Int, region: WorldMapRegion) {
         self.region = region
-        defaults = .standard
+        pendingStore = MemoryJourneyPendingSpendStore()
         makeClient = nil
         isDemo = true
         let clamped = max(0, min(region.legCount - 1, leg))
@@ -73,20 +75,6 @@ final class PhoneJourneyStore: ObservableObject {
         PhoneJourneyStore(demoAt: leg, region: region)
     }
 
-    private var pending: JourneyPendingSpend? {
-        get {
-            defaults.data(forKey: Self.pendingSpendKey)
-                .flatMap { try? JSONDecoder().decode(JourneyPendingSpend.self, from: $0) }
-        }
-        set {
-            if let newValue, let data = try? JSONEncoder().encode(newValue) {
-                defaults.set(data, forKey: Self.pendingSpendKey)
-            } else {
-                defaults.removeObject(forKey: Self.pendingSpendKey)
-            }
-        }
-    }
-
     // MARK: Reading
 
     func refresh() async {
@@ -96,22 +84,30 @@ final class PhoneJourneyStore: ObservableObject {
     }
 
     private func accept(_ read: JourneyStatePayload) {
+        guard JourneySpender.isCurrent(read, comparedWith: state) else { return }
         state = read
-        if let pending, JourneySpendOrdinal.hasLanded(pending, in: read) {
-            self.pending = nil
+        if let pending = pendingStore.pendingSpend, JourneySpendOrdinal.hasLanded(pending, in: read) {
+            pendingStore.pendingSpend = nil
         }
         if phase == .idle { displayedLeg = read.position }
     }
 
     // MARK: Walking
 
-    func tap(_ node: WorldMapNode) {
+    /// A tap decided on a stale read (nothing loaded yet, or Move Points
+    /// earned since) reads again before it answers.
+    func tap(_ node: WorldMapNode) async {
         guard phase == .idle else { return }
-        guard let state else {
-            phase = .notice(JourneyWalkCopy.notLoaded)
-            return
+        var decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region) }
+        if JourneySpender.wantsFreshRead(decision), !isDemo {
+            phase = .reading
+            await refresh()
+            phase = .idle
+            decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region) }
         }
-        switch JourneyWalkPlanner.decide(tapped: node, state: state, region: region) {
+        switch decision {
+        case nil:
+            phase = .notice(JourneyWalkCopy.notLoaded)
         case .walk(let plan):
             phase = .confirming(plan)
         case .cannotAfford(let plan, let affordableLegs):
@@ -150,42 +146,35 @@ final class PhoneJourneyStore: ObservableObject {
             await walk(JourneyArrivalSteps.passThrough(from: plan.fromLeg, to: plan.toLeg, region: region))
             return
         }
-        guard let request = JourneySpendOrdinal.request(for: plan, state: state, pending: pending) else {
-            phase = .notice(JourneyWalkCopy.olderServer)
+        let client: SkillsAPIClient
+        do {
+            client = try self.client()
+        } catch {
+            phase = .failed(plan, message(for: error))
             return
         }
-        pending = JourneyPendingSpend(ordinal: request.ordinal, toLeg: request.toLeg)
-        do {
-            let client = try client()
-            switch try await client.spendJourney(request) {
-            case .spent(let response):
-                pending = nil
-                self.state = JourneyStatePayload(
-                    balance: response.balance, position: response.position, regionID: response.regionID,
-                    spendable: response.spendable, respawnLeg: response.respawnLeg, nodeKind: response.nodeKind,
-                    recentGathers: state.recentGathers, lastSpendOrdinal: request.ordinal,
-                    movePointsPerLeg: state.movePointsPerLeg
-                )
-                await walk(JourneyArrivalSteps.steps(for: response.arrivals, region: region))
-            case .insufficientMovePoints:
-                pending = nil
-                let read = try? await client.journey()
-                if let read { accept(read) }
-                phase = .notice(JourneyWalkCopy.cannotAfford(
-                    affordableLegs: max(0, read?.spendable ?? 0), destination: title(of: plan.destination)
-                ))
-            case .refused:
-                pending = nil
-                phase = .notice(JourneyWalkCopy.refused)
-            case .wrongOrdinal:
-                // The ordinal was used already: read which way it went.
-                let read = try await client.journey()
-                let landed = pending.map { JourneySpendOrdinal.hasLanded($0, in: read) } ?? false
-                pending = nil
-                accept(read)
-                phase = .notice(landed ? JourneyWalkCopy.landedEarlier : JourneyWalkCopy.movedOn)
-            }
-        } catch {
+        let outcome = await JourneySpender.walk(
+            plan, state: state, region: region, store: pendingStore,
+            send: { try await client.spendJourney($0) },
+            read: { try await client.journey() }
+        )
+        switch outcome {
+        case .walked(let after, let steps):
+            self.state = after
+            await walk(steps)
+        case .cannotAfford(let fresh):
+            if let fresh { accept(fresh) }
+            phase = .notice(JourneyWalkCopy.cannotAfford(
+                affordableLegs: max(0, fresh?.spendable ?? 0), destination: title(of: plan.destination)
+            ))
+        case .refused:
+            phase = .notice(JourneyWalkCopy.refused)
+        case .alreadySettled(let landed, let after, let steps):
+            self.state = after
+            await walk(steps, then: landed ? JourneyWalkCopy.landedEarlier : JourneyWalkCopy.movedOn)
+        case .olderServer:
+            phase = .notice(JourneyWalkCopy.olderServer)
+        case .unanswered(let error):
             phase = .failed(plan, message(for: error))
         }
     }
@@ -209,8 +198,9 @@ final class PhoneJourneyStore: ObservableObject {
         return speciesID
     }
 
-    private func walk(_ steps: [JourneyArrivalStep]) async {
+    private func walk(_ steps: [JourneyArrivalStep], then closingNotice: String? = nil) async {
         queue = steps
+        noticeAfterWalk = closingNotice
         await continueWalk()
     }
 
@@ -227,6 +217,10 @@ final class PhoneJourneyStore: ObservableObject {
         }
         phase = .idle
         if let state { displayedLeg = state.position }
+        if let notice = noticeAfterWalk {
+            noticeAfterWalk = nil
+            phase = .notice(notice)
+        }
     }
 
     // MARK: Helpers
@@ -247,4 +241,30 @@ final class PhoneJourneyStore: ObservableObject {
         default: JourneyWalkCopy.failed
         }
     }
+}
+
+/// The unanswered spend, in `UserDefaults` so it outlives the app.
+private final class UserDefaultsJourneyPendingSpendStore: JourneyPendingSpendStore {
+    static let key = "ironroad.journey.pendingSpend"
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults) { self.defaults = defaults }
+
+    var pendingSpend: JourneyPendingSpend? {
+        get {
+            defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(JourneyPendingSpend.self, from: $0) }
+        }
+        set {
+            if let newValue, let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: Self.key)
+            } else {
+                defaults.removeObject(forKey: Self.key)
+            }
+        }
+    }
+}
+
+/// The demo journey records nothing, so it keeps nothing either.
+private final class MemoryJourneyPendingSpendStore: JourneyPendingSpendStore {
+    var pendingSpend: JourneyPendingSpend?
 }

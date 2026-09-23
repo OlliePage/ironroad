@@ -209,6 +209,111 @@ public enum JourneyArrivalSteps {
     }
 }
 
+/// Where the unanswered spend lives between launches: `UserDefaults` on the
+/// phone, memory in tests.
+public protocol JourneyPendingSpendStore: AnyObject {
+    var pendingSpend: JourneyPendingSpend? { get set }
+}
+
+/// What one attempt to walk came to.
+public enum JourneySpendOutcome {
+    /// The server took the spend: the new state, and every node walked
+    /// through in order.
+    case walked(JourneyStatePayload, [JourneyArrivalStep])
+    /// Too few Move Points after all, with a fresh read when one came back.
+    case cannotAfford(JourneyStatePayload?)
+    /// An unknown region or an unreachable leg; nothing was written.
+    case refused
+    /// The ordinal had been used already. `landed` says whether by this
+    /// spend (its answer was lost) or by another device. Either way the
+    /// avatar walks the legs between where it stood and where the server
+    /// says it is, so a den passed on the way still offers its card.
+    case alreadySettled(landed: Bool, JourneyStatePayload, [JourneyArrivalStep])
+    /// The server does not report its last ordinal (an older server).
+    case olderServer
+    /// No definitive answer: the spend may or may not have landed, so its
+    /// ordinal stays pending for the retry.
+    case unanswered(any Error)
+}
+
+/// The double-spend protection, kept out of the view layer so `swift test`
+/// holds it. The pending ordinal is written before the request leaves, kept
+/// through any failure that leaves the outcome unknown (transport, a server
+/// error, an unrecognised conflict), and cleared only by a definitive answer
+/// or by a read proving the ordinal was used.
+public enum JourneySpender {
+    public static func walk(
+        _ plan: JourneyWalkPlan,
+        state: JourneyStatePayload,
+        region: WorldMapRegion,
+        store: JourneyPendingSpendStore,
+        send: (JourneySpendRequest) async throws -> JourneySpendReply,
+        read: () async throws -> JourneyStatePayload,
+        isolation: isolated (any Actor)? = #isolation
+    ) async -> JourneySpendOutcome {
+        guard let request = JourneySpendOrdinal.request(for: plan, state: state, pending: store.pendingSpend) else {
+            return .olderServer
+        }
+        let pending = JourneyPendingSpend(ordinal: request.ordinal, toLeg: request.toLeg)
+        store.pendingSpend = pending
+        let reply: JourneySpendReply
+        do {
+            reply = try await send(request)
+        } catch {
+            return .unanswered(error)
+        }
+        switch reply {
+        case .spent(let response):
+            store.pendingSpend = nil
+            let after = JourneyStatePayload(
+                balance: response.balance, position: response.position, regionID: response.regionID,
+                spendable: response.spendable, respawnLeg: response.respawnLeg, nodeKind: response.nodeKind,
+                recentGathers: state.recentGathers, lastSpendOrdinal: request.ordinal,
+                movePointsPerLeg: state.movePointsPerLeg
+            )
+            return .walked(after, JourneyArrivalSteps.steps(for: response.arrivals, region: region))
+        case .insufficientMovePoints:
+            store.pendingSpend = nil
+            return .cannotAfford(try? await read())
+        case .refused:
+            store.pendingSpend = nil
+            return .refused
+        case .wrongOrdinal:
+            let after: JourneyStatePayload
+            do {
+                after = try await read()
+            } catch {
+                return .unanswered(error)
+            }
+            let landed = JourneySpendOrdinal.hasLanded(pending, in: after)
+                && after.position == pending.toLeg
+            store.pendingSpend = nil
+            return .alreadySettled(
+                landed: landed, after,
+                JourneyArrivalSteps.passThrough(from: state.position, to: after.position, region: region)
+            )
+        }
+    }
+
+    /// Whether a read may replace the state already held. A read that
+    /// started before a spend can arrive after it; one whose last ordinal is
+    /// behind the known one is older and would walk the avatar backwards.
+    public static func isCurrent(_ read: JourneyStatePayload, comparedWith known: JourneyStatePayload?) -> Bool {
+        guard let knownOrdinal = known?.lastSpendOrdinal, let readOrdinal = read.lastSpendOrdinal else { return true }
+        return readOrdinal >= knownOrdinal
+    }
+
+    /// A tap decided on a state that may be stale deserves a fresh read
+    /// before it is refused: nothing loaded yet, or Move Points that may have
+    /// arrived since the last read.
+    public static func wantsFreshRead(_ decision: JourneyTapDecision?) -> Bool {
+        switch decision {
+        case nil, .cannotAfford: true
+        case .walk, .notAhead, .notRevealed: false
+        }
+    }
+}
+
 /// Every word the journey's walk shows. UK English, and none of the banned
 /// training vocabulary (the world contract's no-coaching boundary).
 public enum JourneyWalkCopy {
