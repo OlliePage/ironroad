@@ -3472,7 +3472,8 @@
         "qa-full-game-roadmap",
         "qa-pr49-record-preservation",
         "qa-fullscreen-outcome-flake",
-        "qa-fixture-tests-linux-skip"
+        "qa-fixture-tests-linux-skip",
+        "qa-linux-test-image-data"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -5133,7 +5134,7 @@
       "id": "nt-source-neutral-outcomes",
       "area": "outcomes",
       "title": "Same result and notifications whatever app recorded it",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Stage 1: an Apple Health session produces the same result card, per-skill level-up congratulations, result push, inbox entry on phone and Watch, Kinetics and reward rolls (same odds) as a Hevy workout, under the same notification switches, with no Energy rows for Health. Migration v42-health-outcome-source lets a stored result come from Apple Health. Decisions A and B taken by Ollie on 22 September 2026. Stage 2, Hevy as one pluggable source, is nt-source-plugins.",
       "depends": [
@@ -5146,8 +5147,7 @@
         "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md",
         "https://github.com/OlliePage/ironroad/pull/120"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/source-neutral-outcomes"
+      "updated": "2026-09-23"
     },
     {
       "id": "nt-decay-warning-ux",
@@ -5858,7 +5858,7 @@
       "id": "sh-health-award-history",
       "area": "shell",
       "title": "Name Apple Health awards in skill history",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Skill history rows for XP the phone sends in from Apple Health (mindful sessions, recorded Health workouts, mobility) say what they were and carry a matching glyph, instead of the untraced-Hevy wording 'Workout XP', a '?' marker and 'Exercise detail wasn't recorded'. Untraced Hevy workouts get a dumbbell glyph rather than '?'. Found in Ollie's Prayer acceptance on 22 September 2026.",
       "depends": [
@@ -5869,10 +5869,10 @@
         "Apps/iOS/PhoneAdventureLogScreen.swift",
         "Apps/iOS/PhoneSkillDetailScreen.swift",
         "Sources/IronroadCore/DerivedAwards.swift",
-        "Tests/IronroadCoreTests/DerivedAwardsTests.swift"
+        "Tests/IronroadCoreTests/DerivedAwardsTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/118"
       ],
-      "updated": "2026-09-22",
-      "branch": "claude/health-award-history"
+      "updated": "2026-09-23"
     },
     {
       "id": "sh-bag-item-menu",
@@ -6011,6 +6011,25 @@
       "updated": "2026-09-19",
       "releaseExemption": "Owner-specific September 19 rollout receipt; the implemented feature and its production release path are tracked by sh-power-forge-feedback.",
       "blocker": "Owner: unlock the Watch and keep it near the Mac/iPhone with Wi-Fi enabled; then rerun the updater and independently verify its installed build."
+    },
+    {
+      "id": "pl-health-results-release",
+      "area": "platform",
+      "title": "Release Apple Health results parity to server and devices",
+      "status": "blocked",
+      "size": "S",
+      "summary": "Take a Fly snapshot, restore it to an isolated volume and non-serving Machine, download the database, rehearse migrations up to v42-health-outcome-source on a disposable copy, then deploy the server and update the phone and Watch. The rehearsal runs from Ollie's laptop (flyctl) through scripts/snapshot_rehearsal.py, which prints every command and confirms before each production mutation. Authorised by Ollie on 23 September 2026 (prepare the rehearsal); deployment still needs his go-ahead.",
+      "depends": [
+        "nt-source-neutral-outcomes",
+        "pl-backups"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-health-results-release.md",
+        "scripts/snapshot_rehearsal.py"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there.",
+      "blocker": "Ollie: on the laptop, from ~/Developer/ironroad on current master, run python3 scripts/snapshot_rehearsal.py all and type yes at each of its four Fly steps; deployment follows only after it reports PASSED."
     },
     {
       "id": "it-random-events",
@@ -6246,7 +6265,7 @@
       "id": "qa-pr105-qualification",
       "area": "quality",
       "title": "Qualify the uncompiled decay-pause and Prayer merge",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "PR #105 merged decay pause and Prayer XP to master without ever being compiled: this repository's environment has no Swift toolchain, so both features were written against the specs by mirroring neighbouring code and reviewed by reading. Ollie has Swift locally. This node carries the runbook he runs, the ranked list of what is most likely to fail first, and the fixes that come back from it, until the shared suite and the native iPhone tests pass on the merged source.",
       "depends": [
@@ -6254,10 +6273,10 @@
         "pr-flex-prayer"
       ],
       "evidence": [
-        "docs/operations/2026-09-19-pr105-local-qualification.md"
+        "docs/operations/2026-09-19-pr105-local-qualification.md",
+        "https://github.com/OlliePage/ironroad/pull/111"
       ],
-      "updated": "2026-09-22",
-      "branch": "claude/vibrant-wright-vjn826"
+      "updated": "2026-09-23"
     },
     {
       "id": "wd-generator-dry-pool",
@@ -6283,14 +6302,16 @@
       "id": "wd-generator-linux-parity",
       "area": "world",
       "title": "Generator parity on Linux",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "The Swift world generator's golden checks pass on the Linux server image as well as on Apple platforms, so a server and a phone generate the same world.",
-      "session": "claude/noise-golden-linux — prove the Swift generator matches its noise golden on Linux as well as macOS",
       "depends": [
         "wd-generator-swift"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/IronroadCoreTests/WorldGeneratorParityTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/129"
+      ],
       "updated": "2026-09-23"
     },
     {
@@ -6505,6 +6526,21 @@
       ],
       "updated": "2026-09-23",
       "branch": "claude/dazzling-snyder-f29ed7"
+    },
+    {
+      "id": "qa-linux-test-image-data",
+      "area": "quality",
+      "title": "Linux test image carries its test data",
+      "status": "active",
+      "size": "S",
+      "summary": "The manual Linux CI job ran swift test in the Dockerfile build stage, which holds only the manifest, Sources, the shared orchestration folder and Tests, so 44 tests in 15 files that find committed data by walking up from #filePath failed for want of a file (46 of 2,459 in a macOS run over exactly the image's inputs, 2026-09-23). A test stage built FROM build, after the release build, copies qa/calibration, qa/fixtures, qa/push, assets/world and Apps/Fixtures/Notifications (about 0.85 MB); the CI job builds and runs that stage, and the production image still copies only the server binary from build, so it is unchanged.",
+      "session": "claude/keen-williamson-b56ffc — Add a Dockerfile test stage carrying the qa, world and notification data so the Linux job runs the fixture tests",
+      "depends": [
+        "qa-swift-suite",
+        "qa-ci"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23"
     }
   ],
   "branches": [
