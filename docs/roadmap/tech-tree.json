@@ -6761,17 +6761,19 @@
       "id": "ch-asset-inventory-plan",
       "area": "character",
       "title": "Whole-game asset inventory and production plan",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Evidence-based visual inventory across native assets, procedural renderers, approved source art and concepts, with missing-asset batches and acceptance gates. Planning only; asset generation and integration follow review.",
       "depends": [
         "ch-art-contract",
         "ch-visual-standard"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-23-game-asset-production.md"
+      ],
       "updated": "2026-09-23",
       "releaseExemption": "Inventory and proposed production sequence only; creation, integration, device qualification and approval remain separate deliverables.",
-      "session": "codex/asset-inventory-plan — Inventory actual game assets and approved work, brainstorm coverage gaps, and propose a staged asset production plan"
+      "branch": "codex/asset-inventory-plan"
     }
   ],
   "branches": [

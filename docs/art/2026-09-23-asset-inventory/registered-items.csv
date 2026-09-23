@@ -1,0 +1,46 @@
+item_id,name,kind,expected_item_asset,available_art,ordinary_bag_art,dedicated_item_imageset_exists,action,batch
+moor_cudgel,Moor Cudgel,weapon,Item_moor_cudgel,,,False,create_or_confirm_replacement,B4
+rusted_dirk,Rusted Dirk,weapon,Item_rusted_dirk,,,False,create_or_confirm_replacement,B4
+wood_axe,Woodcutter's Axe,weapon,Item_wood_axe,,,False,create_or_confirm_replacement,B4
+pitch_torch,Pitch Torch,weapon,Item_pitch_torch,,,False,create_or_confirm_replacement,B4
+iron_maul,Iron Maul,weapon,Item_iron_maul,,,False,create_or_confirm_replacement,B4
+ash_spear,Ash Spear,weapon,Item_ash_spear,,,False,create_or_confirm_replacement,B4
+quarry_blade,Quarry Blade,weapon,Item_quarry_blade,,,False,create_or_confirm_replacement,B4
+ember_brand,Ember Brand,weapon,Item_ember_brand,,,False,create_or_confirm_replacement,B4
+reeve_hammer,Reeve's Hammer,weapon,Item_reeve_hammer,,,False,create_or_confirm_replacement,B4
+hart_spear,Hart Spear,weapon,Item_hart_spear,,,False,create_or_confirm_replacement,B4
+abbot_blade,Abbot's Blade,weapon,Item_abbot_blade,,,False,create_or_confirm_replacement,B4
+ash_king_brand,Ash King's Brand,weapon,Item_ash_king_brand,,,False,create_or_confirm_replacement,B4
+ironbound_barbell,Ironbound Barbell,weapon,Item_ironbound_barbell,EquipmentIronboundBarbell,,False,reuse_and_fix_bag_mapping,B0
+leather_jerkin,Leather Jerkin,armour,Item_leather_jerkin,,,False,create_or_confirm_replacement,B4
+leather_hood,Leather Hood,armour,Item_leather_hood,,,False,create_or_confirm_replacement,B4
+leather_leggings,Leather Leggings,armour,Item_leather_leggings,,,False,create_or_confirm_replacement,B4
+chain_hauberk,Chain Hauberk,armour,Item_chain_hauberk,,,False,create_or_confirm_replacement,B4
+chain_coif,Chain Coif,armour,Item_chain_coif,,,False,create_or_confirm_replacement,B4
+chain_leggings,Chain Leggings,armour,Item_chain_leggings,,,False,create_or_confirm_replacement,B4
+plate_cuirass,Plate Cuirass,armour,Item_plate_cuirass,,,False,create_or_confirm_replacement,B4
+plate_helm,Plate Helm,armour,Item_plate_helm,,,False,create_or_confirm_replacement,B4
+plate_greaves,Plate Greaves,armour,Item_plate_greaves,,,False,create_or_confirm_replacement,B4
+bread,Bread,food,Item_bread,,,False,create_or_confirm_replacement,B3
+stew,Stew,food,Item_stew,,,False,create_or_confirm_replacement,B3
+pie,Pie,food,Item_pie,,,False,create_or_confirm_replacement,B3
+strength_draught,Strength Draught,potion,Item_strength_draught,,,False,create_or_confirm_replacement,B3
+hawkeye_tonic,Hawkeye Tonic,potion,Item_hawkeye_tonic,,,False,create_or_confirm_replacement,B3
+stoneskin_draught,Stoneskin Draught,potion,Item_stoneskin_draught,,,False,create_or_confirm_replacement,B3
+preservation_potion,Preservation Potion,potion,Item_preservation_potion,,,False,create_or_confirm_replacement,B1
+bonus_xp_potion,Bonus XP Potion,potion,Item_bonus_xp_potion,,,False,create_or_confirm_replacement,B1
+lamp_lesser,Lesser Lamp,lamp,Item_lamp_lesser,RoadwardenLamp,RoadwardenLamp,False,reuse_existing,B0
+lamp_standard,Standard Lamp,lamp,Item_lamp_standard,RoadwardenLamp,RoadwardenLamp,False,reuse_existing,B0
+lamp_greater,Greater Lamp,lamp,Item_lamp_greater,RoadwardenLamp,RoadwardenLamp,False,reuse_existing,B0
+lamp_radiant,Radiant Lamp,lamp,Item_lamp_radiant,RoadwardenLamp,RoadwardenLamp,False,reuse_existing,B0
+fragment_iron_frame,Iron Frame Fragment,fragment,Item_fragment_iron_frame,,,False,create_or_confirm_replacement,B1
+fragment_ash_icons,Ash Icon Fragment,fragment,Item_fragment_ash_icons,,,False,create_or_confirm_replacement,B1
+fragment_moor_palette,Moor Palette Fragment,fragment,Item_fragment_moor_palette,,,False,create_or_confirm_replacement,B1
+llama_wool_scarf,Llama Wool Scarf,cosmetic,Item_llama_wool_scarf,,,False,create_or_confirm_replacement,B4
+roadwarden_boots,Roadwarden's Boots,cosmetic,Item_roadwarden_boots,RoadwardenBoots,RoadwardenBoots,False,reuse_existing,B0
+stoker_gauntlets,Stoker's Gauntlets,cosmetic,Item_stoker_gauntlets,,,False,create_or_confirm_replacement,B4
+quarryman_ring,Quarryman's Ring,cosmetic,Item_quarryman_ring,,,False,create_or_confirm_replacement,B4
+ironbelly_sash,Ironbelly Sash,cosmetic,Item_ironbelly_sash,,,False,create_or_confirm_replacement,B4
+willow_wreath,Willow Wreath,cosmetic,Item_willow_wreath,,,False,create_or_confirm_replacement,B4
+coins,Coins,coin,Item_coins,,,False,create_or_confirm_replacement,B3
+tattered_cape,Tattered Cape,cosmetic,Item_tattered_cape,,,False,create_or_confirm_replacement,B4
