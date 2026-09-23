@@ -203,8 +203,8 @@ struct StrengthStandardsTests {
     /// a standard counts and the library lookalikes it must turn away.
     @Test(
         "Each standard accepts exactly its own lift from the owner's captured Hevy library",
-        .enabled(if: ExerciseTemplatesFixture.exists,
-                 "qa/fixtures/exercise-templates.json is not present in this checkout (the Linux CI image copies Sources and Tests only)"),
+        .enabled(if: ExerciseTemplatesFixture.fixturesDirectoryExists,
+                 "qa/fixtures is not present in this checkout (the Dockerfile's build stage does not copy it)"),
         arguments: [
             (
                 "bench-press",

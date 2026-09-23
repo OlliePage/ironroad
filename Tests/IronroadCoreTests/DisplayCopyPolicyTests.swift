@@ -242,8 +242,8 @@ struct DisplayCopyPolicyTests {
 
     @Test(
         "Every built-in Hevy exercise template title is either caught by the banned exercise vocabulary or named as not an exercise",
-        .enabled(if: ExerciseTemplatesFixture.exists,
-                 "qa/fixtures/exercise-templates.json is not present in this checkout (the Linux CI image copies Sources and Tests only)")
+        .enabled(if: ExerciseTemplatesFixture.fixturesDirectoryExists,
+                 "qa/fixtures is not present in this checkout (the Dockerfile's build stage does not copy it)")
     )
     func curatedListCoversTheFixture() throws {
         let builtIn = try ExerciseTemplatesFixture.rows().filter { !$0.isCustom }

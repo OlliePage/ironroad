@@ -4,9 +4,11 @@ import Foundation
 /// `qa/fixtures/exercise-templates.json`, as the core suites read it.
 /// Test-only: production code must never read this fixture.
 ///
-/// The Linux CI image copies only Sources and Tests (Dockerfile), so a test
-/// that reads the library gates on `exists` and is skipped there, as
-/// `CommittedFixturesTests` is, rather than failing for want of a file.
+/// A checkout without `qa/fixtures`, such as the Dockerfile's build stage,
+/// skips the tests that read the library rather than failing for want of a
+/// file. The gate is on the directory, as `CommittedFixturesTests`' is, not on
+/// this file, so a missing or renamed fixture still fails wherever
+/// `qa/fixtures` exists.
 enum ExerciseTemplatesFixture {
     /// A minimal decode of one row: the same five fields production reads
     /// back from the `exercise_template` cache.
@@ -32,8 +34,8 @@ enum ExerciseTemplatesFixture {
         .appendingPathComponent("fixtures", isDirectory: true)
         .appendingPathComponent("exercise-templates.json", isDirectory: false)
 
-    static var exists: Bool {
-        FileManager.default.fileExists(atPath: url.path)
+    static var fixturesDirectoryExists: Bool {
+        FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path)
     }
 
     static func rows() throws -> [Row] {
