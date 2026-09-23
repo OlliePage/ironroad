@@ -22,6 +22,10 @@ struct WatchEnergyDetailScreen: View {
                 Text(available ? snapshot.band.displayName : "Awaiting iPhone sync")
                     .foregroundStyle(WatchMasterStyle.cream)
             }.frame(maxWidth: .infinity).padding(.bottom, 6)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(available
+                    ? EnergyAccessibility.summary(balance: snapshot.balance, band: snapshot.band)
+                    : "Energy, awaiting iPhone sync")
             NavigationLink(value: WatchOutcomeDestination.recovery) {
                 WatchMasterRow(icon: "RecoverySleepMoon", title: "Recovery", value: "")
             }.buttonStyle(.plain)
@@ -40,7 +44,10 @@ struct WatchEnergyDetailScreen: View {
                     Text("\(entry.balanceBefore) → \(entry.balanceAfter)").foregroundStyle(WatchMasterStyle.muted)
                     Text(entry.effectiveAt.formatted(date: .abbreviated, time: .shortened)).font(.caption2)
                         .foregroundStyle(WatchMasterStyle.muted)
-                }.accessibilityIdentifier("watch.energy.history.\(entry.id)")
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(EnergyAccessibility.ledgerRow(entry))
+                .accessibilityIdentifier("watch.energy.history.\(entry.id)")
             }
             if available {
                 Text("Latest \(snapshot.entries.count) changes · synced \(snapshot.refreshedAt.formatted(date: .abbreviated, time: .shortened))")

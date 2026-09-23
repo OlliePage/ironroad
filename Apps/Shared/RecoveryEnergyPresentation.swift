@@ -69,30 +69,15 @@ struct RecoveryEnergySourceIcon: View {
     }
 }
 
+/// Colours and badge words come from `EnergyAccessibility`, where each one is
+/// checked to carry its state in words as well as colour.
 extension RecoveryEnergyBand {
-    var colour: Color {
-        switch self {
-        case .energized: IronroadStyle.progress
-        case .ready: IronroadStyle.levelUp
-        case .recovering: IronroadStyle.lagging
-        case .low: IronroadStyle.decay
-        }
-    }
+    var colour: Color { IronroadStyle.colour(for: EnergyAccessibility.band(self).tone) }
 }
 
 extension RecoveryEnergyLedgerEntry {
-    var signedAppliedChange: String {
-        appliedDelta.formatted(.number.sign(strategy: .always()))
-    }
-
-    var sourceDescription: String {
-        if isDeepSleepBonus { return "Deep sleep bonus" }
-        return switch kind {
-        case .workout: "Workout"
-        case .sleep: "Sleep"
-        case .passiveRest: "Rest"
-        }
-    }
+    var signedAppliedChange: String { EnergyAccessibility.signed(appliedDelta) }
+    var changeColour: Color { IronroadStyle.colour(for: EnergyAccessibility.change(appliedDelta).tone) }
 }
 
 extension RecoveryEnergyXPOutcomePayload {
@@ -156,23 +141,8 @@ extension RecoveryEnergyXPOutcomePayload {
 }
 
 extension RecoveryEnergyXPTier {
-    var nextWorkoutHeadline: String {
-        switch self {
-        case .freshLegs: "FRESH LEGS · 1.10× XP"
-        case .normal: "NEXT WORKOUT · FULL XP"
-        case .lowEnergy: "LOW ENERGY · 0.75× XP"
-        case .exhausted: "EXHAUSTED · 0.25× XP"
-        }
-    }
-
-    var colour: Color {
-        switch self {
-        case .freshLegs: IronroadStyle.progress
-        case .normal: IronroadStyle.cream
-        case .lowEnergy: IronroadStyle.lagging
-        case .exhausted: IronroadStyle.decay
-        }
-    }
+    var nextWorkoutHeadline: String { EnergyAccessibility.nextWorkoutHeadline(self) }
+    var colour: Color { IronroadStyle.colour(for: EnergyAccessibility.tier(self).tone) }
 }
 
 #if DEBUG

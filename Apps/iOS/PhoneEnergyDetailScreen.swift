@@ -71,7 +71,7 @@ struct PhoneEnergyDetailScreen: View {
                     .font(IronroadStyle.gameFont(size: 17))
                     .foregroundStyle(IronroadStyle.muted)
             }
-            Text(store.band.displayName.uppercased())
+            Text(EnergyAccessibility.band(store.band).text ?? "")
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1.1)
                 .foregroundStyle(store.band.colour)
@@ -90,9 +90,7 @@ struct PhoneEnergyDetailScreen: View {
             shadow: true
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Energy, \(store.balance) of 100, \(store.band.displayName), \(xpTier.nextWorkoutHeadline)"
-        )
+        .accessibilityLabel(EnergyAccessibility.summary(balance: store.balance, band: store.band))
         .accessibilityIdentifier("phone.energy.balance")
     }
 
@@ -151,9 +149,7 @@ struct PhoneEnergyDetailScreen: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(entry.signedAppliedChange)
                     .font(IronroadStyle.gameFont(size: 17))
-                    .foregroundStyle(entry.appliedDelta < 0
-                        ? IronroadStyle.decayText
-                        : IronroadStyle.progress)
+                    .foregroundStyle(entry.changeColour)
                 Text("\(entry.balanceBefore) → \(entry.balanceAfter)")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(IronroadStyle.subdued)
@@ -162,9 +158,7 @@ struct PhoneEnergyDetailScreen: View {
         .padding(11)
         .background(IronroadStyle.well)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(entry.sourceDescription), \(entry.title), change \(entry.signedAppliedChange), Energy \(entry.balanceBefore) to \(entry.balanceAfter)"
-        )
+        .accessibilityLabel(EnergyAccessibility.ledgerRow(entry))
         .accessibilityIdentifier("phone.energy.history.\(entry.id)")
     }
 

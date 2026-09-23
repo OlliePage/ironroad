@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PhoneEnergyCard: View {
     @ObservedObject var store: RecoveryEnergyStore
+    @Environment(\.motion) private var motion
 
     var body: some View {
         NavigationLink {
@@ -37,13 +38,13 @@ struct PhoneEnergyCard: View {
                         Text(store.balance, format: .number.grouping(.never))
                             .font(IronroadStyle.gameFont(size: 31))
                             .foregroundStyle(store.band.colour)
-                            .contentTransition(.numericText())
+                            .contentTransition(motion.contentTransition(.numericText()))
                         Text("/100")
                             .font(IronroadStyle.gameFont(size: 14))
                             .foregroundStyle(IronroadStyle.muted)
                     }
 
-                    Text(store.band.displayName.uppercased())
+                    Text(bandCue.text ?? "")
                         .font(.system(size: 9, weight: .heavy))
                         .tracking(0.8)
                         .foregroundStyle(store.band.colour)
@@ -114,24 +115,10 @@ struct PhoneEnergyCard: View {
     }
 
     private var accessibilityText: String {
-        var value = "Energy, \(store.balance) of 100, \(store.band.displayName). \(xpTier.nextWorkoutHeadline)."
-        if let latest = latestMaterialEntry {
-            let amount = abs(latest.appliedDelta)
-            switch latest.kind {
-            case .sleep:
-                if latest.isDeepSleepBonus {
-                    value += " \(amount) bonus Energy restored for Deep sleep."
-                } else {
-                    value += " \(amount) Energy restored from sleep."
-                }
-            case .workout:
-                value += " \(amount) Energy spent by \(latest.title)."
-            case .passiveRest:
-                value += " \(amount) Energy restored by rest."
-            }
-        }
-        return value
+        EnergyAccessibility.card(balance: store.balance, band: store.band, latest: latestMaterialEntry)
     }
+
+    private var bandCue: StateCue { EnergyAccessibility.band(store.band) }
 
     private var xpTier: RecoveryEnergyXPTier {
         RecoveryEnergyXPCalculator.tier(for: store.balance)
