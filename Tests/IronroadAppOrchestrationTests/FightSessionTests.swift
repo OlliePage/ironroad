@@ -13,17 +13,27 @@ struct FightSessionTests {
 
     static func ticket(
         level: Int, species: SpeciesID = "moor_bandit", weapon: ItemID? = nil,
-        bag: [ItemStack] = [], prayerLevel: Int? = nil, seed: UInt64 = 4
+        bag: [ItemStack] = [], prayerLevel: Int? = nil, seed: UInt64 = 4,
+        rules: CombatRules = .default
     ) -> FightTicketPayload {
         var levels = uniform(level)
         if let prayerLevel { levels[.prayer] = prayerLevel }
-        let character = CombatStatistics.project(levelsBySkill: levels)
+        let character = CombatStatistics.project(levelsBySkill: levels, weapon: weapon, rules: rules)
         let input = FightInput(
             character: character, weapon: weapon, armourDefence: 0,
             prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),
-            bag: bag, speciesID: species, seed: seed, rulesVersion: CombatRules.default.schemaVersion
+            bag: bag, speciesID: species, seed: seed, rulesVersion: rules.schemaVersion
         )
         return FightTicketPayload(fightID: 7, seed: SeedHex.encode(seed), input: input, species: SpeciesRegistry.species(species)!)
+    }
+
+    @Test("A session plays under the rules its ticket names, so a v2 ticket still plays after v3 became the default")
+    func rulesFromTicket() throws {
+        let old = try FightSession(ticket: Self.ticket(level: 40, rules: .v2), revealState: .encountered)
+        #expect(old.state.rules == .v2)
+        let new = try FightSession(ticket: Self.ticket(level: 40, weapon: "iron_maul", rules: .v3), revealState: .encountered)
+        #expect(new.state.rules == .v3)
+        #expect(new.state.attackMaxHits == [40, 40])
     }
 
     @Test("At open, every row is derived from the ticket")
