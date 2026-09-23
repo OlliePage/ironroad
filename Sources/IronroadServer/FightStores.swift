@@ -42,11 +42,12 @@ public enum FightSubmission: Sendable, Equatable {
 /// Opens a fight by snapshotting its inputs against a server-issued seed,
 /// replays a submission through the engine, and records what happened.
 public protocol FightStore: Sendable {
-    /// Opens an encounter unless one is already open. The open check and the
-    /// insert share one write transaction.
+    /// Opens an encounter under `rules` unless one is already open. The open
+    /// check and the insert share one write transaction.
     func open(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        rules: CombatRules,
         seed: UInt64,
         at date: Date,
         for user: UserID
@@ -61,6 +62,7 @@ public protocol FightStore: Sendable {
     func preview(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        rules: CombatRules,
         for user: UserID
     ) async throws -> FightPreviewPayload?
 
@@ -81,6 +83,21 @@ public protocol FightStore: Sendable {
 
 public extension FightStore {
     func hasOpenFight(for user: UserID) async throws -> Bool? { nil }
+
+    /// Under the rules new fights open with. The routes never call this:
+    /// they pass what the phone can play (`CombatRules.forClient`).
+    func open(
+        speciesID: SpeciesID, levelsBySkill: [Skill: Int], seed: UInt64, at date: Date, for user: UserID
+    ) async throws -> FightOpening {
+        try await open(speciesID: speciesID, levelsBySkill: levelsBySkill, rules: .default,
+                       seed: seed, at: date, for: user)
+    }
+
+    func preview(
+        speciesID: SpeciesID, levelsBySkill: [Skill: Int], for user: UserID
+    ) async throws -> FightPreviewPayload? {
+        try await preview(speciesID: speciesID, levelsBySkill: levelsBySkill, rules: .default, for: user)
+    }
 }
 
 public enum BagUpdateResult: Sendable, Equatable {

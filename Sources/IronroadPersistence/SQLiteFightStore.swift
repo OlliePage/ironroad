@@ -43,6 +43,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
     public func open(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        rules: CombatRules,
         seed: UInt64,
         at date: Date,
         for user: UserID
@@ -51,7 +52,6 @@ public struct SQLiteFightStore: FightStore, Sendable {
         guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
         let barbellEquipped = try await equipment.state(for: user)
             .equippedItemIDs.contains(.ironboundBarbell)
-        let rules = self.rules
         return try await database.writer.write { db in
             try closeUnresumableEncounters(db, at: date, for: user)
             if let open = try fightOpenEncounter(db, for: user) {
@@ -83,12 +83,12 @@ public struct SQLiteFightStore: FightStore, Sendable {
     public func preview(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        rules: CombatRules,
         for user: UserID
     ) async throws -> FightPreviewPayload? {
         guard let species = SpeciesRegistry.species(speciesID) else { return nil }
         let barbellEquipped = try await equipment.state(for: user)
             .equippedItemIDs.contains(.ironboundBarbell)
-        let rules = self.rules
         return try await database.writer.read { db in
             // The snapshot needs a seed; a preview's is discarded unread.
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
@@ -117,10 +117,11 @@ public struct SQLiteFightStore: FightStore, Sendable {
         let consumables = stacks
             .filter { [.food, .potion].contains(ItemCatalog.item($0.itemID)?.kind) }
             .map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
-        let character = CombatStatistics.project(levelsBySkill: levelsBySkill, rules: rules)
+        let weapon = wornWeapon ?? (barbellEquipped ? ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue) : nil)
+        let character = CombatStatistics.project(levelsBySkill: levelsBySkill, weapon: weapon, rules: rules)
         return FightInput(
             character: character,
-            weapon: wornWeapon ?? (barbellEquipped ? ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue) : nil),
+            weapon: weapon,
             armourDefence: armourDefence,
             prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),
             bag: consumables,

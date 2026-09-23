@@ -763,6 +763,41 @@ struct SQLiteFightStoreTests {
         #expect(ticket.input.weapon == preview.weapon)
     }
 
+    @Test("A v3 fight snapshots each attack's figure from the worn weapon and replays under v3; a v2 fight snapshots none")
+    func rulesV3Snapshot() async throws {
+        var levels = Self.uniform(20)
+        levels[.back] = 70
+        levels[.shoulders] = 50
+        for rules in [CombatRules.v3, .v2] {
+            let store = try Self.makeStore()
+            try await store.database.writer.write { db in
+                try bagAdjust(db, item: "iron_maul", by: 1, at: Self.openedAt, for: .owner)
+            }
+            guard case .updated = try await store.wear(
+                itemID: "iron_maul", slot: .weapon, levelsBySkill: Self.uniform(99), at: Self.openedAt, for: .owner
+            ) else { Issue.record("expected the maul to be worn"); return }
+            let preview = try #require(try await store.preview(
+                speciesID: "moor_bandit", levelsBySkill: levels, rules: rules, for: .owner
+            ))
+            guard case .opened(let ticket) = try await store.open(
+                speciesID: "moor_bandit", levelsBySkill: levels, rules: rules, seed: 11, at: Self.openedAt, for: .owner
+            ) else { Issue.record("expected a fresh open under v\(rules.schemaVersion)"); return }
+            #expect(ticket.input.rulesVersion == rules.schemaVersion)
+            #expect(ticket.input.weapon == "iron_maul")
+            #expect(ticket.input.character.maxHitByAttack == (rules == .v3 ? [60, 60] : nil))
+            #expect(preview.character == ticket.input.character)
+
+            let played = try Self.play(ticket)
+            let submission = try await store.submit(
+                fightID: ticket.fightID, plays: played.plays,
+                fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
+            )
+            guard case .accepted = submission else {
+                Issue.record("v\(rules.schemaVersion) replay refused: \(submission)"); return
+            }
+        }
+    }
+
     @Test("An open encounter the server can no longer read neither locks fights out nor throws, and closes as abandoned")
     func unreadableEncounterDoesNotLockOut() async throws {
         let store = try Self.makeStore()

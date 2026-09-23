@@ -252,6 +252,9 @@ public struct CombatRules: Sendable, Equatable {
     /// What every phone built before v3 could play: those phones name no
     /// version when they open a fight.
     public static let legacyClientMaximumVersion = 2
+    /// The request header in which a phone names the newest rules version
+    /// its engine can play, when it opens or previews a fight.
+    public static let clientVersionHeader = "X-Ironroad-Fight-Rules"
 
     public static func supported(schemaVersion: Int) -> CombatRules? {
         switch schemaVersion {

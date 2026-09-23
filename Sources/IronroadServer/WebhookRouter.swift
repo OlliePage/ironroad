@@ -1415,6 +1415,20 @@ public enum WebhookRouter {
                                input: ticket.input, species: ticket.species)
         }
 
+        // The rules a new fight or preview may use: the newest this phone's
+        // engine can play. A build from before rules v3 sends no header and
+        // gets v2, which is all it can replay.
+        @Sendable func clientFightRules(_ request: Request) -> CombatRules? {
+            CombatRules.forClient(
+                maximumVersion: request.headers[.init(CombatRules.clientVersionHeader)!].flatMap { Int($0) }
+            )
+        }
+
+        @Sendable func rulesUnsupported() -> Response {
+            apiError(.badRequest, code: "rules_unsupported",
+                message: "This app cannot play the fight rules this server supports. Update the app.")
+        }
+
         router.post("/fights") { request, _ -> Response in
             guard appWriteAPIKey != nil, let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -1426,13 +1440,14 @@ public enum WebhookRouter {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
             }
+            guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let data = try await collectFightBody(request)
                 let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
                 let user = try currentUser.user(origin: .apiRequest)
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID),
-                    levelsBySkill: try await levels(for: user),
+                    levelsBySkill: try await levels(for: user), rules: rules,
                     seed: seedGenerator(), at: now(), for: user
                 ) {
                 case .opened(let ticket):
@@ -1566,11 +1581,12 @@ public enum WebhookRouter {
             guard let speciesID = context.parameters.get("speciesID") else {
                 return apiError(.notFound, code: "species_not_found", message: "No such species.")
             }
+            guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 guard let preview = try await fights.preview(
                     speciesID: SpeciesID(rawValue: speciesID),
-                    levelsBySkill: try await levels(for: user), for: user
+                    levelsBySkill: try await levels(for: user), rules: rules, for: user
                 ) else {
                     return apiError(.notFound, code: "species_not_found", message: "No such species.")
                 }
