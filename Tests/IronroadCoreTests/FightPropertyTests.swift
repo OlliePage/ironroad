@@ -139,8 +139,10 @@ struct FightPropertyTests {
             #expect(child.label?.lowercased().contains("session") != true, "\(child.label ?? "")")
         }
         var labels: Set<String> = []
+        // Every statistic is a number read from levels; rules v3 adds one
+        // such number per attack card (`maxHitByAttack`).
         for child in Mirror(reflecting: input.character).children {
-            #expect(child.value is Int, "\(child.label ?? "")")
+            #expect(child.value is Int || child.value is [Int]?, "\(child.label ?? "")")
             if let label = child.label { labels.insert(label) }
         }
         #expect(labels.isSuperset(of: ["stamina", "staminaRegen", "chi"]))
