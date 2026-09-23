@@ -37,10 +37,11 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         }
 
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-demo-world"]
-        // A real launch: real networking, real Keychain. The avatar stands on
-        // the moor den's leg (WorldMapRegion.lowlands, legIndex 8).
-        app.launchEnvironment["IRONROAD_DEMO_LEG"] = "8"
+        // A real launch: real networking, real Keychain, real fights. The
+        // journey alone is a local demo that stands the avatar on the moor
+        // den's leg (WorldMapRegion.lowlands, legIndex 8) and records nothing,
+        // because a fresh QA ledger has no Move Points to walk there.
+        app.launchArguments = ["--ironroad-demo-world", "--ironroad-demo-journey-leg=8"]
         app.launch()
         pointAppAtServer()
     }

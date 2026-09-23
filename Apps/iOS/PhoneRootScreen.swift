@@ -10,6 +10,7 @@ struct PhoneRootScreen: View {
     @ObservedObject private var outcomeInbox: PhoneOutcomeInbox
     @StateObject private var equipmentModel: PhoneEquipmentViewModel
     @StateObject private var fight: PhoneFightCoordinator
+    @StateObject private var journey: PhoneJourneyStore
     @StateObject private var workoutCoordinator: PhoneWorkoutRefreshCoordinator
     @StateObject private var cardioStore: CardioAwardStore
     @StateObject private var prayerStore: PrayerAwardStore
@@ -37,18 +38,6 @@ struct PhoneRootScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var shell: ShellOverlayPresentation
-    @State private var avatarLegIndex: Int = {
-        #if DEBUG
-            if let raw = ProcessInfo.processInfo.environment["IRONROAD_DEMO_LEG"],
-               let parsed = Int(raw) {
-                return max(
-                    0,
-                    min(WorldMapRegion.lowlands.legCount - 1, parsed)
-                )
-            }
-        #endif
-        return 0
-    }()
     @State private var fitnessGuideSource: String?
     @State private var fitnessAnchors: [String: CGRect] = [:]
     @State private var wikiTopic: PhoneWikiTopic?
@@ -135,6 +124,18 @@ struct PhoneRootScreen: View {
             ? PhoneFightCoordinator.demo()
             : PhoneFightCoordinator(settings: settings)
         _fight = StateObject(wrappedValue: coordinator)
+        // The avatar's leg is the server's (wd-journey-phone). A DEBUG launch
+        // with `--ironroad-demo-journey-leg=<n>` walks a local journey that
+        // records nothing instead, for UI tests without a journey server.
+        var journeyStore = PhoneJourneyStore(settings: settings)
+        #if DEBUG
+            let demoJourneyPrefix = "--ironroad-demo-journey-leg="
+            if let argument = CommandLine.arguments.first(where: { $0.hasPrefix(demoJourneyPrefix) }),
+               let leg = Int(argument.dropFirst(demoJourneyPrefix.count)) {
+                journeyStore = PhoneJourneyStore.demo(at: leg)
+            }
+        #endif
+        _journey = StateObject(wrappedValue: journeyStore)
 
         var initialShell = ShellOverlayPresentation()
         if let initialDestination, initialDestination != .map || Self.previewsWorld { initialShell.select(initialDestination) }
@@ -183,12 +184,18 @@ struct PhoneRootScreen: View {
                             } else {
                                 WorldMapView(
                                     region: .lowlands,
-                                    avatarLegIndex: avatarLegIndex,
+                                    avatarLegIndex: journey.displayedLeg,
                                     obscuredBottomFraction: 0,
                                     onSelectNode: { node in
-                                        guard shell.isShowingJourney, let speciesID = node.speciesID else { return }
-                                        Task { await fight.beginEncounter(speciesID: speciesID) }
+                                        guard shell.isShowingJourney, journey.phase == .idle,
+                                              fight.phase == .idle else { return }
+                                        if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
+                                            Task { await fight.beginEncounter(speciesID: speciesID) }
+                                        } else {
+                                            Task { await journey.tap(node) }
+                                        }
                                     },
+                                    allowsWalking: journey.phase == .idle && fight.phase == .idle,
                                     avatarPresentation: avatarDirector.presentation,
                                     avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
                                     avatarWalkDuration: avatarDirector.walkDuration,
@@ -196,7 +203,10 @@ struct PhoneRootScreen: View {
                                     avatarOnClipComplete: { avatarDirector.clipDidComplete() }
                                 )
                             }
-                            if Self.previewsWorld { fightOverlay }
+                            if Self.previewsWorld {
+                                fightOverlay
+                                journeyOverlay
+                            }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
@@ -421,6 +431,7 @@ struct PhoneRootScreen: View {
             await randomEvents.refresh()
             await bagStore.refresh()
             await clueScrolls.refresh()
+            if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -448,6 +459,7 @@ struct PhoneRootScreen: View {
                     await randomEvents.refresh()
                     await bagStore.refresh()
                     await clueScrolls.refresh()
+                    if Self.previewsWorld { await journey.refresh() }
                 }
             }
         }
@@ -468,9 +480,10 @@ struct PhoneRootScreen: View {
         .task(id: liveAppearanceKey) {
             await refreshAvatarBake()
         }
-        .onChange(of: avatarLegIndex) { oldValue, newValue in
-            handleAvatarLegChange(from: oldValue, to: newValue)
-        }
+        .modifier(PhoneJourneyWalkBridge(
+            journey: journey, fight: fight, readsJourney: Self.previewsWorld,
+            legChanged: { handleAvatarLegChange(from: $0, to: $1) }
+        ))
         // `initial: true` seeds the director from IRONROAD_DEMO_IDLE_DAYS on
         // first appearance: that override makes `idleDays` a constant, so a
         // plain `.onChange` (which only fires on a transition) would never
@@ -640,7 +653,7 @@ struct PhoneRootScreen: View {
         switch destination {
         case .map:
             if Self.previewsWorld {
-                PhoneParchmentMapScreen(region: .lowlands, avatarLegIndex: avatarLegIndex)
+                PhoneParchmentMapScreen(region: .lowlands, avatarLegIndex: journey.displayedLeg)
             } else {
                 PhoneClosedWorldView()
             }
@@ -796,6 +809,96 @@ struct PhoneRootScreen: View {
         }
     }
 
+    /// The walk's own overlays: the confirmation, a refusal or failure, and
+    /// an arrival's notice. Nothing while idle or walking, or while stopped on
+    /// an encounter, which the fight's overlay shows.
+    @ViewBuilder
+    private var journeyOverlay: some View {
+        switch journey.phase {
+        case .confirming(let plan):
+            journeyCard(
+                id: "phone.journey.confirm",
+                title: JourneyWalkCopy.confirmTitle(destination: journey.title(of: plan.destination)),
+                lines: [JourneyWalkCopy.confirmDetail(plan)]
+            ) {
+                journeyButton(JourneyWalkCopy.notNow, id: "phone.journey.confirm.cancel") { journey.cancel() }
+                journeyButton(JourneyWalkCopy.walk, id: "phone.journey.confirm.walk", prominent: true) {
+                    Task { await journey.confirm() }
+                }
+            }
+        case .spending, .reading:
+            ProgressView().tint(IronroadStyle.cream)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityLabel("Walking")
+                .accessibilityIdentifier("phone.journey.spending")
+        case .notice(let message):
+            journeyCard(id: "phone.journey.notice", title: nil, lines: [message]) {
+                journeyButton(JourneyWalkCopy.dismiss, id: "phone.journey.notice.dismiss") { journey.cancel() }
+            }
+        case .failed(_, let message):
+            journeyCard(id: "phone.journey.failed", title: nil, lines: [message]) {
+                journeyButton(JourneyWalkCopy.dismiss, id: "phone.journey.failed.dismiss") { journey.cancel() }
+                journeyButton(JourneyWalkCopy.tryAgain, id: "phone.journey.failed.retry", prominent: true) {
+                    journey.retry()
+                }
+            }
+        case .arrival(let step):
+            if case .notice(let notice) = step.show {
+                journeyCard(id: "phone.journey.arrival", title: notice.title, lines: notice.lines) {
+                    journeyButton(JourneyWalkCopy.carryOn, id: "phone.journey.arrival.continue", prominent: true) {
+                        Task { await journey.acknowledgeNotice() }
+                    }
+                }
+            }
+        case .idle, .walking:
+            EmptyView()
+        }
+    }
+
+    private func journeyCard<Buttons: View>(
+        id: String, title: String?, lines: [String], @ViewBuilder buttons: () -> Buttons
+    ) -> some View {
+        VStack(spacing: 10) {
+            if let title {
+                Text(title)
+                    .font(IronroadStyle.gameFont(size: 18))
+                    .foregroundStyle(IronroadStyle.levelUp)
+                    .multilineTextAlignment(.center)
+            }
+            ForEach(lines, id: \.self) { line in
+                Text(line)
+                    .font(.system(size: 13))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.center)
+            }
+            HStack(spacing: 8) { buttons() }
+        }
+        .padding(14)
+        .frame(maxWidth: 300)
+        .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 7_960)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(id)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func journeyButton(
+        _ title: String, id: String, prominent: Bool = false, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title.uppercased())
+                .font(IronroadStyle.gameFont(size: 15))
+                .foregroundStyle(prominent ? IronroadStyle.levelUp : IronroadStyle.cream)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .skillTileSurface(
+                    colour: prominent ? IronroadStyle.phoneSelectedTile : IronroadStyle.frame,
+                    seed: prominent ? 7_961 : 7_962, cornerCut: 7
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+    }
+
     private var connectionState: PhoneConnectionState {
         if viewModel.isLoading && !viewModel.hasLoadedOnce { return .syncing }
         if viewModel.errorMessage != nil, viewModel.hasLoadedOnce { return .cached }
@@ -930,6 +1033,40 @@ struct PhoneRootScreen: View {
             pixelsPerMetre: atlas.canvas.pixelsPerMetre,
             spriteScale: AvatarSpriteView.journeyToMapMarkerScale
         )
+    }
+}
+
+/// Joins the journey's walk to the map and the fight, kept apart from
+/// `PhoneRootScreen.body` so its modifier chain stays type-checkable: the
+/// avatar walks whenever the displayed leg moves, and a walk that stops on a
+/// den or boss opens its encounter card, walking on once the card or the
+/// fight has closed.
+private struct PhoneJourneyWalkBridge: ViewModifier {
+    @ObservedObject var journey: PhoneJourneyStore
+    @ObservedObject var fight: PhoneFightCoordinator
+    let readsJourney: Bool
+    let legChanged: (Int, Int) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: journey.displayedLeg) { oldValue, newValue in
+                legChanged(oldValue, newValue)
+            }
+            .onChange(of: journey.waitingEncounter) { _, speciesID in
+                guard let speciesID else { return }
+                if fight.phase == .idle {
+                    Task { await fight.beginEncounter(speciesID: speciesID) }
+                } else {
+                    Task { await journey.encounterClosed() }
+                }
+            }
+            .onChange(of: fight.phase) { _, phase in
+                guard phase == .idle, journey.waitingEncounter != nil else { return }
+                Task { await journey.encounterClosed() }
+            }
+            .task {
+                if readsJourney { await journey.refresh() }
+            }
     }
 }
 
