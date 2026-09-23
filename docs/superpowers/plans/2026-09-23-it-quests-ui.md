@@ -68,9 +68,10 @@ opens it and shows what was inside, and it then leaves the bag.
   onto the same bundle).
 - **Bag screen.** The scroll uses the existing scroll art (`NavQuests`); the
   casket uses the log's casket. Tapping the scroll lays it open on the shared
-  `LevelUpParchment`: "CLUE SCROLL", the clue in the game face, the candidate
-  skills when the clue names a count of them, "2 of 5" with a bar, and "Your
-  next qualifying session counts towards it." Tapping anywhere closes it.
+  `LevelUpParchment` in the level-up notice's ink: "Clue scroll", the clue in
+  the game face, the candidate skills when the clue names a count of them,
+  "2 of 5" with a bar, and "Judged on your next qualifying session." Tapping
+  anywhere closes it.
   Tapping a casket opens it and shows the log's result sheet under a "CLUE
   CASKET" heading.
 
