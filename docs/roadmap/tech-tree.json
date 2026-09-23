@@ -6900,17 +6900,17 @@
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Every skill tile on the Watch Skills grid is the same height regardless of name length, and scrolling with the crown is smooth with no edge shimmer.",
       "depends": [
         "sh-watch"
       ],
       "evidence": [
-        "Apps/watchOS/WatchSkillGridScreen.swift"
+        "Apps/watchOS/WatchSkillGridScreen.swift",
+        "PR #164"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/watch-skill-grid-align"
+      "updated": "2026-09-24"
     }
   ],
   "branches": [
