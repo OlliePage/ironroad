@@ -111,16 +111,30 @@ struct PhoneNotificationOverlay: View {
         .accessibilityAction(.escape) { inbox.isShowingInbox = false }
     }
 
+    /// A raised-level row shows the same congratulations as its banners and
+    /// pushes, naming each recorded final level. The stored aggregate title
+    /// counts levels, which Ollie rejected as noise; other rows keep their
+    /// stored copy.
+    private func rowCopy(_ item: ProgressionInboxItem) -> (icon: WorkoutOutcomeIconToken, title: String, body: String) {
+        let gains = PhoneLevelUpSequence.gains(in: item)
+        if item.presentation.category == .levelUp, let first = gains.first,
+           let copy = PhoneLevelUpSequence.historyCopy(for: gains) {
+            return (first.subject.iconToken, copy.title, copy.body)
+        }
+        return (item.presentation.iconToken, item.presentation.title, item.presentation.body)
+    }
+
     private func notificationRow(_ item: ProgressionInboxItem) -> some View {
         let isRead = inbox.notificationHistory.readIDs.contains(item.id)
+        let copy = rowCopy(item)
         return Button { inbox.openNotification(item) } label: {
             HStack(spacing: 12) {
-                PhoneOutcomeIcon(token: item.presentation.iconToken).frame(width: 40, height: 40)
+                PhoneOutcomeIcon(token: copy.icon).frame(width: 40, height: 40)
                     .opacity(isRead ? 0.7 : 1).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(item.presentation.title).font(IronroadStyle.gameFont(size: 19))
+                    Text(copy.title).font(IronroadStyle.gameFont(size: 19))
                         .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
-                    Text(item.presentation.body).font(.system(size: 12))
+                    Text(copy.body).font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
                     Text(item.finalizedAt, format: .dateTime.month(.abbreviated).day().hour().minute())
                         .font(.system(size: 10)).foregroundStyle(IronroadStyle.muted)

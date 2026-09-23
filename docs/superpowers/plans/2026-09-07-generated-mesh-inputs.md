@@ -56,7 +56,8 @@ def test_real_decision_log_is_clean():
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `cd /Users/ollie/Developer/fitscape-mesh-inputs && python3 -m pytest tools/art/tests/test_validate_art.py -q -k "accepted or real_decision"`
+From the main repository root, using the assigned checkout (create it if absent):
+`cd .claude/worktrees/mesh-inputs && python3 -m pytest tools/art/tests/test_validate_art.py -q -k "accepted or real_decision"`
 
 Expected: both FAIL with `status 'accepted' is not in the §2.6 list`.
 

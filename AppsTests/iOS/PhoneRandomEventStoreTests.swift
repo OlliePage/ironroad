@@ -1,0 +1,200 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+@MainActor
+struct PhoneRandomEventStoreTests {
+    @Test func presentationAndProofSurviveIndependentRestart() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let persistence = PhoneRandomEventPersistence(rootOverride: root)
+        var document = PhoneRandomEventDocument()
+        document.presentations["42"] = .init(stage: "opening", bestMetres: 5_340)
+        let request = RandomEventCompletionRequest(
+            awardID: "derived-11111111-1111-1111-1111-111111111111",
+            startedAt: Date(timeIntervalSince1970: 1_800_000_100),
+            endedAt: Date(timeIntervalSince1970: 1_800_001_900)
+        )
+        document.proofs["42"] = try .init(eventID: 42, request: request)
+        try await persistence.save(document, scope: "server-a")
+        let loaded = try await persistence.load(scope: "server-a")
+        #expect(loaded == document)
+        #expect(try await persistence.load(scope: "server-b") == PhoneRandomEventDocument())
+        let proof = try #require(loaded.proofs["42"])
+        let object = try #require(JSONSerialization.jsonObject(with: proof.body) as? [String: Any])
+        #expect(Set(object.keys) == ["awardID", "startedAt", "endedAt", "formulaVersion", "satisfied"])
+    }
+}
+
+@MainActor
+private final class NoEventHealth: CardioHealthReading {
+    var recorded: [RecordedCardioWorkout] = []
+    var isHealthDataAvailable = false
+    var changeHandler: (() async -> Void)?
+    func requestReadAuthorization() async throws {}
+    func startObserving() async {}
+    func stopObserving() async {}
+    func workoutChanges(after anchorData: Data?, since activationAt: Date) async throws -> HealthKitWorkoutChanges {
+        .init(addedWorkouts: [], deletedWorkoutIDs: [], anchorData: nil)
+    }
+    func workouts(ids: Set<String>) async throws -> [RecordedCardioWorkout] { recorded.filter { ids.contains($0.id) } }
+    func maximumHeartRate(inYearEnding end: Date) async throws -> Double? { nil }
+    func ageInYears(at date: Date) throws -> Double? { nil }
+    func restingHeartRate(inDaysEnding end: Date, days: Int) async throws -> Double? { nil }
+}
+
+extension PhoneRandomEventStoreTests {
+    @Test func canonicalCompletionResumesSavedPresentationWithoutAnotherRewardPost() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://event.example.test"
+        settings.readKey = "read"
+        let cardio = CardioAwardStore(settings: settings, healthKit: NoEventHealth())
+        let event = RandomEventPayload(id: 42, visitorID: .roadwarden, templateID: .distanceOuting,
+            params: .init(skill: .endurance, target: 5_000), conditionText: "Cover 5 km in one outing",
+            pitch: .atLevel, targetLevel: 20, lampGrade: .lesser, cosmeticAlreadyOwned: false,
+            arrivedAt: Date(timeIntervalSince1970: 1_800_000_000), departsAt: nil,
+            completedAt: Date(timeIntervalSince1970: 1_800_002_000), reward: [.init(itemID: "lamp_lesser", quantity: 1)], rewardWorkoutID: "derived-proof")
+        let fetch: PhoneRandomEventStore.FetchEvents = { _, _ in .init(enabled: false, active: nil, completed: [event]) }
+        let first = PhoneRandomEventStore(settings: settings, cardioAwards: cardio,
+            persistence: .init(rootOverride: root), fetchEvents: fetch,
+            submitCompletion: { _, _, _, _ in Issue.record("Presentation must never submit completion"); throw SkillsAPIError.invalidRequest })
+        await first.refresh()
+        #expect(first.currentEvent?.id == 42)
+        #expect(first.presentationStage == "stamp")
+        await first.setPresentationStage("opening")
+        let restarted = PhoneRandomEventStore(settings: settings, cardioAwards: cardio,
+            persistence: .init(rootOverride: root), fetchEvents: { _, _ in throw SkillsAPIError.transport })
+        await restarted.refresh()
+        #expect(restarted.presentationStage == "opening")
+        settings.readKey = "other-account"
+        #expect(restarted.currentEvent == nil)
+        settings.readKey = "read"
+        await restarted.setPresentationStage("finished")
+        #expect(restarted.currentEvent == nil)
+    }
+}
+
+private actor EventRefreshBarrier {
+    private var keys: [String] = []
+    private var blocked: CheckedContinuation<Void, Never>?
+    private var started: CheckedContinuation<Void, Never>?
+    private var second: CheckedContinuation<Void, Never>?
+    func fetch(key: String) async -> RandomEventsPayload {
+        keys.append(key)
+        if keys.count == 1 {
+            started?.resume(); started = nil
+            await withCheckedContinuation { blocked = $0 }
+        } else { second?.resume(); second = nil }
+        return .init(enabled: false, active: nil, completed: [], serverNow: Date())
+    }
+    func waitForFirst() async {
+        if !keys.isEmpty { return }
+        await withCheckedContinuation { started = $0 }
+    }
+    func waitForSecond() async -> [String] {
+        if keys.count < 2 { await withCheckedContinuation { second = $0 } }
+        return keys
+    }
+    func release() { blocked?.resume(); blocked = nil }
+}
+
+extension PhoneRandomEventStoreTests {
+    @Test(.timeLimit(.minutes(1)))
+    func cancelledOwnerStillServicesQueuedNewAccountRefresh() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://event.example.test"
+        settings.readKey = "account-a"
+        let cardio = CardioAwardStore(settings: settings, healthKit: NoEventHealth())
+        let barrier = EventRefreshBarrier()
+        let store = PhoneRandomEventStore(settings: settings, cardioAwards: cardio,
+            persistence: .init(rootOverride: root), fetchEvents: { _, key in await barrier.fetch(key: key) })
+        let first = Task { await store.refresh() }
+        await barrier.waitForFirst()
+        settings.readKey = "account-b"
+        first.cancel()
+        await store.refresh()
+        await barrier.release()
+        await first.value
+        #expect(await barrier.waitForSecond() == ["account-a", "account-b"])
+    }
+}
+
+private actor RejectedEventProofServer {
+    let event: RandomEventPayload
+    let rejectedAwardID: String
+    private(set) var postedAwardIDs: [String] = []
+    private var completed: RandomEventPayload?
+    init(event: RandomEventPayload, rejectedAwardID: String) { self.event = event; self.rejectedAwardID = rejectedAwardID }
+    func fetch() -> RandomEventsPayload {
+        .init(enabled: true, active: completed == nil ? event : nil,
+              completed: completed.map { [$0] } ?? [], serverNow: Date())
+    }
+    func submit(eventID: Int64, body: Data) throws -> RandomEventCompletionReceipt {
+        let request = try APIJSONCoding.decode(RandomEventCompletionRequest.self, from: body)
+        postedAwardIDs.append(request.awardID)
+        if request.awardID == rejectedAwardID { throw PhoneRandomEventRequestError.httpStatus(400) }
+        completed = .init(id: event.id, visitorID: event.visitorID, templateID: event.templateID,
+            params: event.params, conditionText: event.conditionText, pitch: event.pitch,
+            targetLevel: event.targetLevel, lampGrade: event.lampGrade, cosmeticAlreadyOwned: false,
+            arrivedAt: event.arrivedAt, departsAt: nil, completedAt: Date(),
+            reward: [.init(itemID: "lamp_lesser", quantity: 1)], rewardWorkoutID: request.awardID)
+        return .init(eventID: eventID, duplicate: false, rewardWorkoutID: request.awardID)
+    }
+}
+
+extension PhoneRandomEventStoreTests {
+    @Test func rejectedOldProofCannotBlockAnotherValidOutingAndRetainsExactBytes() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://event.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let now = Date()
+        let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        let health = NoEventHealth()
+        health.isHealthDataAvailable = true
+        var cardioDocument = CardioAwardLocalDocument(activationAt: now.addingTimeInterval(-10_000))
+        cardioDocument.enabled = true
+        for id in ["11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"] {
+            let workout = RecordedCardioWorkout(id: id, activity: .walking, start: now.addingTimeInterval(-3_000),
+                end: now.addingTimeInterval(-60), heartRateSamples: [], activeEnergyKilocalories: nil, distanceMetres: 5_400)
+            health.recorded.append(workout)
+            cardioDocument.workoutsByID[id] = .init(state: .recorded, activity: .walking,
+                start: workout.start, end: workout.end, awardID: CardioWorkoutScoring.awardID(for: workout),
+                skill: .endurance, xp: 10, note: nil, updatedAt: now, randomEventAwardAccepted: true)
+        }
+        let cardioPersistence = CardioAwardPersistence(rootOverride: root)
+        try await cardioPersistence.save(cardioDocument, scope: scope)
+        let cardio = CardioAwardStore(settings: settings, persistence: cardioPersistence, healthKit: health)
+        await cardio.start()
+        let oldID = CardioWorkoutScoring.awardID(for: health.recorded[0])
+        let newID = CardioWorkoutScoring.awardID(for: health.recorded[1])
+        let event = RandomEventPayload(id: 43, visitorID: .roadwarden, templateID: .distanceOuting,
+            params: .init(skill: .endurance, target: 5_000), conditionText: "Cover 5 km in one outing",
+            pitch: .atLevel, targetLevel: 20, lampGrade: .lesser, cosmeticAlreadyOwned: false,
+            arrivedAt: now.addingTimeInterval(-4_000), departsAt: nil, completedAt: nil, reward: [], rewardWorkoutID: nil)
+        let server = RejectedEventProofServer(event: event, rejectedAwardID: oldID)
+        let persistence = PhoneRandomEventPersistence(rootOverride: root)
+        var pending = PhoneRandomEventDocument()
+        pending.proofs["42"] = try .init(eventID: 42, request: .init(awardID: oldID,
+            startedAt: health.recorded[0].start, endedAt: health.recorded[0].end))
+        try await persistence.save(pending, scope: scope)
+        let store = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in await server.fetch() },
+            submitCompletion: { _, _, id, body in try await server.submit(eventID: id, body: body) },
+            registerCapability: { _, _, _ in await server.fetch() })
+        await store.refresh()
+        #expect(await server.postedAwardIDs == [oldID, newID])
+        #expect(store.currentEvent?.id == 43 && store.presentationStage == "stamp")
+        let retained = try await persistence.load(scope: scope)
+        let key = PhoneRandomEventDocument.rejectionKey(eventID: 42, awardID: oldID)
+        #expect(retained.proofs["42"] == nil)
+        #expect(retained.rejectedProofs?[key]?.proof.body == pending.proofs["42"]?.body)
+    }
+}

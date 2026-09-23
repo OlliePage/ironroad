@@ -189,6 +189,24 @@ def read_status(directory):
     return json.loads(path.read_text())
 
 
+def status_log_path(directory, status):
+    """Resolve a moved run only when its retained receipt identifies that log."""
+    recorded = Path(status["log"])
+    if recorded.is_file() or not recorded.is_absolute():
+        return recorded
+    if (recorded.name != "update.log" or recorded.parent.parent.name != "runs" or
+            recorded.parent.parent.parent.name != directory.name or recorded.parent.name in {".", ".."}):
+        return recorded
+    candidate = directory / "runs" / recorded.parent.name / recorded.name
+    try:
+        receipt = json.loads(candidate.with_name("receipt.json").read_text())
+    except (OSError, ValueError):
+        return recorded
+    if candidate.is_file() and isinstance(receipt, dict) and receipt.get("log") == str(recorded):
+        return candidate
+    return recorded
+
+
 def show_status(directory):
     status = read_status(directory)
     if status is None:
@@ -207,7 +225,8 @@ def show_status(directory):
     show_device_results(status)
     if status.get("error"):
         print(status["error"])
-    print(f"Log: {status['log']}")
+    log = status_log_path(directory, status)
+    print(f"Log: {log}" + (" (not found)" if not log.is_file() else ""))
     print("Run make update-check for a fresh comparison with merged master and both devices.")
 
 
@@ -249,15 +268,20 @@ def installed_version(result, bundle_id):
     return {"version": rows[0].get("version", "Unknown"), "build": rows[0]["bundleVersion"]}
 
 
-def audit_products(phone, revision, build_number):
-    watch = phone / "Watch" / "Ironroad.app"
-    extensions = [phone / "PlugIns" / "IronroadNotificationService.appex",
-                  phone / "PlugIns" / "IronroadNotificationContent.appex"]
-    bundles = [(phone, BUNDLES["iOS"]), (watch, BUNDLES["watchOS"]),
-               (extensions[0], "uk.co.ollie.ironroad.notification-service"),
-               (extensions[1], "uk.co.ollie.ironroad.notification-content")]
+def audit_products(app, revision, build_number, watch_only=False):
+    watch = app if watch_only else app / "Watch" / "Ironroad.app"
+    products = {"watchOS": watch} if watch_only else {"iOS": app, "watchOS": watch}
+    bundles = [(product, BUNDLES[platform]) for platform, product in products.items()]
+    bundles.append((watch / "PlugIns/IronroadComplications.appex", BUNDLES["watchOS"] + ".complications"))
+    if not watch_only:
+        bundles.extend([
+            (app / "PlugIns/IronroadNotificationService.appex", BUNDLES["iOS"] + ".notification-service"),
+            (app / "PlugIns/IronroadNotificationContent.appex", BUNDLES["iOS"] + ".notification-content"),
+        ])
     version = None
     for bundle, identifier in bundles:
+        if not (bundle / "Info.plist").is_file():
+            raise UpdateError(f"Missing bundled app or extension: {bundle.name}; nothing will be installed.")
         with (bundle / "Info.plist").open("rb") as stream:
             info = plistlib.load(stream)
         if info.get("CFBundleIdentifier") != identifier or info.get("CFBundleVersion") != build_number:
@@ -265,20 +289,65 @@ def audit_products(phone, revision, build_number):
         if version is None:
             version = info.get("CFBundleShortVersionString")
         if not isinstance(version, str) or not version or info.get("CFBundleShortVersionString") != version:
-            raise UpdateError("Phone, Watch and notification extension versions must agree.")
-        if bundle in (phone, watch) and info.get("IronroadSourceRevision") != revision:
+            raise UpdateError("Phone, Watch and extension versions must agree.")
+        if bundle in products.values() and info.get("IronroadSourceRevision") != revision:
             raise UpdateError("App source stamp is missing or stale; nothing will be installed.")
-    if any(phone.rglob("*.xctest")):
+    if any(app.rglob("*.xctest")):
         raise UpdateError("A test host was found in the app. Use a clean normal build directory.")
-    if any(phone.rglob("BundledWorlds.json")):
+    if any(app.rglob("BundledWorlds.json")):
         raise UpdateError("The isolated build unexpectedly contains bundled server credentials.")
-    return {"iOS": phone, "watchOS": watch}, version
+    return products, version
+
+
+def read_profile(bundle):
+    # Keep certificates and device lists out of update logs.
+    try:
+        result = subprocess.run(["security", "cms", "-D", "-i", str(bundle / "embedded.mobileprovision")],
+                                capture_output=True, check=True, timeout=30)
+        profile = plistlib.loads(result.stdout)
+        if not isinstance(profile, dict):
+            raise ValueError("Expected a profile dictionary")
+        return profile
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        raise UpdateError(f"Cannot read the provisioning profile for {bundle.name}; nothing will be installed.") from error
+
+
+def audit_device_profiles(products, udids, reader=None):
+    """Check selected devices' apps and extensions before any installation.
+
+    A phone's embedded Watch app uses the Watch device, not the phone UDID.
+    This local check catches stale profiles; Xcode, codesign and the device
+    remain the signing authorities.
+    """
+    reader = reader or read_profile
+    evidence = []
+    for platform, udid in udids.items():
+        app = products[platform]
+        for bundle in [app, *sorted((app / "PlugIns").rglob("*.appex"))]:
+            info = plistlib.loads((bundle / "Info.plist").read_bytes())
+            identifier = info["CFBundleIdentifier"]
+            profile = reader(bundle)
+            expiry = profile.get("ExpirationDate")
+            if not isinstance(expiry, datetime) or expiry.replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
+                raise UpdateError(f"Expired or invalid provisioning profile for {identifier}; nothing will be installed. "
+                                  "Refresh signing in Xcode for the selected device.")
+            allowed_devices = profile.get("ProvisionedDevices")
+            if not isinstance(allowed_devices, list) or udid not in allowed_devices:
+                raise UpdateError(f"Provisioning profile for {identifier} does not include the selected {DEVICE_NAMES[platform]}; "
+                                  "nothing will be installed. Refresh Xcode's provisioning profile for this target "
+                                  "and device, then retry. Reconnecting cannot fix this profile mismatch.")
+            evidence.append({"platform": platform, "bundleIdentifier": identifier, "profileUUID": profile.get("UUID"),
+                             "profileName": profile.get("Name"), "expiresAt": expiry.isoformat(), "deviceIncluded": True})
+    return evidence
 
 
 class Updater:
-    def __init__(self, directory, run_directory, status, root=ROOT, execute=command):
+    def __init__(self, directory, run_directory, status, root=ROOT, execute=command,
+                 clock=time.monotonic, sleep=time.sleep):
         self.directory, self.run_directory, self.status = directory, run_directory, status
         self.root, self.execute = root, execute
+        self.clock, self.sleep = clock, sleep
+        self.delivery_timeout, self.delivery_interval = 300, 20
 
     def phase(self, value, **fields):
         previous = self.status.get("phase")
@@ -289,7 +358,8 @@ class Updater:
             "fetching": "Getting the latest release…",
             "checking": "Checking the release and connected devices…",
             "preparing": "Preparing the build…",
-            "building": "Building the iPhone and Apple Watch apps…",
+            "building": "Building " + {"phone": "the iPhone app", "watch": "the Apple Watch app"}.get(
+                self.status.get("only"), "the iPhone and Apple Watch apps") + "…",
             "verifying": "Checking the built apps and signing…",
         }.get(value)
         if message and previous != value:
@@ -344,31 +414,111 @@ class Updater:
         atomic_json(path, ledger)
         return "update notice accepted by Apple"
 
+    def _wait_for_watch_delivery(self, identifier, target, announce=True):
+        """Poll for the iPhone's embedded Watch app landing on its own.
+
+        The direct Mac→Watch tunnel install is the flaky path; the phone
+        already embeds the Watch app and iOS delivers it independently once
+        the phone install lands. Tolerates a flaky read (`UpdateError`) and
+        keeps polling; only a timeout or a matching read ends the wait.
+        """
+        if self.delivery_timeout <= 0:
+            return None
+        if announce:
+            minutes = self.delivery_timeout / 60
+            minutes_text = f"{minutes:.0f}" if minutes == int(minutes) else f"{minutes:.1f}"
+            logger.info("Apple Watch: waiting up to %s min for the iPhone to deliver %s (%s)…",
+                        minutes_text, target["version"], target["build"])
+        deadline = self.clock() + self.delivery_timeout
+        attempt = 0
+        while self.clock() < deadline:
+            attempt += 1
+            try:
+                reading = self.installed("watchOS", identifier, f"watchOS-delivery-{attempt}")
+            except UpdateError:
+                reading = None
+            if reading == target:
+                return reading
+            self.sleep(self.delivery_interval)
+        return None
+
     def install_pair(self, devices, products, version, build_number, force=False):
         failures = []
         self.phase("installing")
+        paired = "iOS" in devices and "watchOS" in devices
         for platform, identifier in devices.items():
             state = self.status["devices"][platform]
             label = DEVICE_NAMES[platform]
+            target = {"version": version, "build": build_number}
             try:
                 logger.info("%s: checking installed version…", label)
-                before = self.installed(platform, identifier, f"{platform}-before")
-                if force or before != {"version": version, "build": build_number}:
-                    state["state"] = "installing"
-                    self.phase("installing")
-                    logger.info("%s: installing %s (%s)…", label, version, build_number)
-                    self.device_result(["device", "install", "app", "--device", identifier, products[platform]],
-                                       f"{platform}-install")
+                try:
+                    before = self.installed(platform, identifier, f"{platform}-before")
+                except UpdateError:
+                    # This read only avoids redundant installs. A failed query
+                    # must not prevent an already audited app from installing.
+                    before = None
+                    logger.warning("%s: version check unavailable; attempting the verified build installation…", label)
+                needs_install = force or before != target
+                delivered, route = None, None
+                # The phone's package embeds the Watch app; once the phone
+                # install verifies, iOS usually delivers it to the Watch on
+                # its own within a few minutes. Prefer that over the flaky
+                # direct Mac→Watch tunnel install when it is plausible.
+                attempt_wait = (needs_install and platform == "watchOS" and paired and not force
+                               and self.delivery_timeout > 0
+                               and self.status["devices"]["iOS"]["state"].startswith("installed and verified"))
+                if attempt_wait:
+                    delivered = self._wait_for_watch_delivery(identifier, target)
+                    if delivered is None:
+                        logger.warning("%s: iPhone has not delivered it yet; installing directly…", label)
+                    else:
+                        route = "delivered by iPhone"
+                if delivered is None:
+                    if needs_install:
+                        state["state"] = "installing"
+                        self.phase("installing")
+                        logger.info("%s: installing %s (%s)…", label, version, build_number)
+                        try:
+                            self.device_result(["device", "install", "app", "--device", identifier, products[platform]],
+                                               f"{platform}-install")
+                        except UpdateError:
+                            # The direct install often fails because the phone
+                            # is mid-delivery ("a coordinated install exists")
+                            # or the tunnel dropped. The device's reason is only
+                            # in the run log, so give the iPhone one more
+                            # bounded chance whenever the wait applied.
+                            if not attempt_wait:
+                                raise
+                            logger.warning("%s: direct install failed; giving the iPhone one more chance to deliver…", label)
+                            delivered = self._wait_for_watch_delivery(identifier, target, announce=False)
+                            if delivered is None:
+                                raise
+                            route = "delivered by iPhone"
+                        if delivered is None:
+                            logger.info("%s: verifying installed version…", label)
+                            if platform == "watchOS":
+                                route = "direct install"
+                    else:
+                        logger.info("%s: already up to date; confirming the version…", label)
+                if delivered is not None:
+                    after = delivered
                 else:
-                    logger.info("%s: already up to date; confirming the version…", label)
-                if force or before != {"version": version, "build": build_number}:
-                    logger.info("%s: verifying installed version…", label)
-                after = self.installed(platform, identifier, f"{platform}-after")
-                if after != {"version": version, "build": build_number}:
-                    raise UpdateError("Installed version did not match the built product.")
+                    try:
+                        after = self.installed(platform, identifier, f"{platform}-after")
+                    except UpdateError:
+                        # Retry the idempotent read once, never the installation.
+                        # No notice or success is recorded without a matching read.
+                        logger.warning("%s: connection interrupted; retrying installed-version verification once…", label)
+                        after = self.installed(platform, identifier, f"{platform}-after-retry")
+                    if after != target:
+                        raise UpdateError("Installed version did not match the built product.")
                 state.update(after, state="installed and verified")
+                if route:
+                    state["route"] = route
                 self.phase("installing")
-                logger.info("%s: installed and verified — %s (%s)", label, version, build_number)
+                logger.info("%s: installed and verified — %s (%s)%s", label, version, build_number,
+                           ", delivered by iPhone" if route == "delivered by iPhone" else "")
                 state["notice"] = self.send_notice(platform, identifier, version, build_number)
             except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 state["error"] = str(error)
@@ -382,6 +532,9 @@ class Updater:
                               ". See each device's error and rerun make update; verified installs are retained.")
 
     def run(self, args):
+        self.status["only"] = args.only
+        self.delivery_timeout = getattr(args, "watch_delivery_wait", 300)
+        platforms = {"phone": ("iOS",), "watch": ("watchOS",), None: tuple(BUNDLES)}[args.only]
         self.phase("fetching")
         self.execute(["git", "-C", self.root, "fetch", "origin", "refs/heads/master:refs/remotes/origin/master"])
         revision = self.execute(["git", "-C", self.root, "rev-parse", "--verify", "origin/master^{commit}"])
@@ -400,11 +553,17 @@ class Updater:
             build_number += ".1"
         self.phase("checking", revision=revision, buildNumber=build_number,
                    source="explicit revision" if args.revision else "merged master")
-        devices = {}
+        devices, udids = {}, {}
         if not args.build_only:
             listed = self.device_result(["list", "devices"], "devices")["devices"]
-            devices = {platform: select_device(listed, platform, selector) for platform, selector in
-                       (("iOS", args.phone), ("watchOS", args.watch))}
+            selectors = {"iOS": args.phone, "watchOS": args.watch}
+            devices = {platform: select_device(listed, platform, selectors[platform]) for platform in platforms}
+            for platform, identifier in devices.items():
+                record = next(device for device in listed if device["identifier"] == identifier)
+                udid = record.get("hardwareProperties", {}).get("udid")
+                if not isinstance(udid, str) or not udid:
+                    raise UpdateError(f"The {DEVICE_NAMES[platform]} hardware UDID is unavailable; cannot validate provisioning.")
+                udids[platform] = udid
         self.status["devices"] = {platform: {"state": "pending", "identifier": identifier}
                                   for platform, identifier in devices.items()}
         if args.check:
@@ -420,23 +579,32 @@ class Updater:
         self.execute([source / "scripts/regenerate-project.sh", "--check"], cwd=source)
         self.phase("building")
         derived = self.directory / "build"
-        self.execute(["xcodebuild", "-project", "Ironroad.xcodeproj", "-scheme", "Ironroad",
-                      "-configuration", "Debug", "-destination", "generic/platform=iOS",
+        # Building does not need a debugger-ready device. Xcode's physical Watch
+        # destination can stay unavailable even when devicectl can install and
+        # its developer disk image is usable. Verify actual device membership
+        # in every selected app/extension profile below, before any install.
+        watch_only = args.only == "watch"
+        platform = "watchOS" if watch_only else "iOS"
+        self.execute(["xcodebuild", "-project", "Ironroad.xcodeproj", "-scheme",
+                      "IronroadWatch" if watch_only else "Ironroad",
+                      "-configuration", "Debug", "-destination", f"generic/platform={platform}",
                       "-derivedDataPath", derived, "-clonedSourcePackagesDirPath", self.directory / "packages",
                       "-allowProvisioningUpdates", "-allowProvisioningDeviceRegistration",
                       "-disableAutomaticPackageResolution", "-onlyUsePackageVersionsFromResolvedFile",
                       f"CURRENT_PROJECT_VERSION={build_number}", f"IRONROAD_SOURCE_REVISION={revision}",
                       "build"], cwd=source, timeout=3600, build=True)
         self.phase("verifying")
-        phone = derived / "Build/Products/Debug-iphoneos/Ironroad.app"
-        products, version = audit_products(phone, revision, build_number)
-        self.execute([sys.executable, source / "scripts/verify-push-build-metadata.py", "--app", phone,
+        app = derived / ("Build/Products/Debug-watchos/Ironroad.app" if watch_only else
+                         "Build/Products/Debug-iphoneos/Ironroad.app")
+        products, version = audit_products(app, revision, build_number, watch_only=watch_only)
+        self.execute([sys.executable, source / "scripts/verify-push-build-metadata.py", "--watch-app" if watch_only else "--app", app,
                       "--expected-environment", "development"], cwd=source)
-        for extension in (phone / "PlugIns").glob("*.appex"):
+        for extension in app.rglob("*.appex"):
             self.execute(["codesign", "--verify", "--strict", extension])
+        self.status["provisioning"] = audit_device_profiles(products, udids)
         self.status["version"] = version
         if args.build_only:
-            self.phase("built", product=str(phone))
+            self.phase("built", product=str(app), deviceEligibility="not checked (build-only has no selected hardware)")
             return
         # Branch commit counts can coincide; an explicit candidate always installs.
         self.install_pair(devices, products, version, build_number, force=bool(args.revision))
@@ -451,8 +619,12 @@ def main(argv=None):
     mode.add_argument("--check", action="store_true", help="Fetch master and compare installed build numbers; do not install.")
     parser.add_argument("--phone", help="Select a paired iPhone by name or identifier if several are paired.")
     parser.add_argument("--watch", help="Select a paired Watch by name or identifier if several are paired.")
+    parser.add_argument("--only", choices=("phone", "watch"), help="Update/check only this device; defaults to both.")
     parser.add_argument("--revision", help="Developer verification only: build an explicit committed SHA instead of master.")
-    parser.add_argument("--build-only", action="store_true", help="Build/audit both apps without installing.")
+    parser.add_argument("--build-only", action="store_true", help="Build/audit selected apps without device eligibility checks or installation.")
+    parser.add_argument("--watch-delivery-wait", type=int, default=300, metavar="SECONDS",
+                        help="Seconds to wait for the iPhone to deliver its embedded Watch app before "
+                             "falling back to a direct install; 0 disables the wait (default: 300).")
     parser.add_argument("--worker-directory", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--lock-fd", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -475,11 +647,14 @@ def main(argv=None):
                 if args.background:
                     child_args = [sys.executable, str(Path(__file__).resolve()), "--worker-directory", str(run_directory),
                                   "--lock-fd", str(lock.fileno())]
-                    for flag, value in (("--phone", args.phone), ("--watch", args.watch), ("--revision", args.revision)):
+                    for flag, value in (("--phone", args.phone), ("--watch", args.watch), ("--only", args.only),
+                                        ("--revision", args.revision)):
                         if value:
                             child_args.extend([flag, value])
                     if args.build_only:
                         child_args.append("--build-only")
+                    if args.watch_delivery_wait != 300:
+                        child_args.extend(["--watch-delivery-wait", str(args.watch_delivery_wait)])
                     with (run_directory / "update.log").open("a") as log:
                         subprocess.Popen(child_args, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                          start_new_session=True, pass_fds=(lock.fileno(),))

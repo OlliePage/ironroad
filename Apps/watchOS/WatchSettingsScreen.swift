@@ -58,6 +58,14 @@ struct WatchSettingsScreen: View {
                 }
                 if let message = notifications.statusMessage { Text(message) }
             }
+            WatchMasterPanel {
+                Text("Watch face").foregroundStyle(WatchMasterStyle.gold)
+                Text("Power, Energy, Kinetics and Skills")
+                Text("Touch and hold your watch face, choose Edit, then Complications. Pick a slot and select Ironroad. Skills offers each skill, Total level or Lowest skill.")
+                    .foregroundStyle(WatchMasterStyle.muted)
+                Text("Open Ironroad once after updating to share your readings. A clock marks an older reading.")
+                    .foregroundStyle(WatchMasterStyle.muted)
+            }
             NavigationLink(value: WatchOutcomeDestination.connection) {
                 WatchMasterRow(icon: "NavSettings", title: "Connection details")
             }.buttonStyle(.plain).accessibilityIdentifier("watch.settings.connection")

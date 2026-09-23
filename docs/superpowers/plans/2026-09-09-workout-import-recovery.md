@@ -150,7 +150,7 @@ macOS. Hosted GitHub Actions remains off.
 
 ## HANDOFF NOTES
 
-- Worktree `/Users/ollie/Developer/fitscape-workout-import-recovery`, branch
+- Worktree the workout-import-recovery checkout, branch
   `codex/workout-import-recovery`; root owns integration and publication.
 - Claims `61727af` / `c219c80` published; S1 owns v34 and W6 owns v35.
 - Reviewed source uses `/v1/workouts` with `page`/`pageSize` and `page_count`.

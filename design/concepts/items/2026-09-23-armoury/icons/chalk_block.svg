@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="60" cy="112" rx="30" ry="5" fill="#000" opacity=".28"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- rough block with a thumb-worn dip in the top -->
+    <path d="M38 56 L 52 44 C 60 50, 68 50, 76 44 L 90 58 L 86 92 C 84 100, 42 100, 40 92 Z" fill="url(#ir-chalk)"/>
+    <path d="M52 44 C 58 52, 64 54, 60 48 C 64 54, 70 52, 76 44" fill="#c9c2b0" stroke-width="1.6"/>
+    <g fill="none" stroke="#a39c8a" stroke-width="1.4" stroke-opacity=".55">
+      <path d="M46 60 L44 90"/><path d="M64 58 L64 94"/><path d="M80 62 L82 90"/>
+      <path d="M40 78 Q64 84 88 78"/>
+    </g>
+    <path d="M42 60 L54 50" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity=".6"/>
+  </g>
+  <!-- puff of chalk dust beside it -->
+  <g fill="#fff" opacity=".45" stroke="none">
+    <circle cx="100" cy="86" r="9"/><circle cx="110" cy="92" r="7"/><circle cx="98" cy="98" r="6"/>
+  </g>
+  <g fill="#fff" opacity=".85" stroke="none">
+    <circle cx="94" cy="80" r="1.8"/><circle cx="106" cy="78" r="1.5"/><circle cx="112" cy="88" r="1.6"/>
+  </g>
+</g>
+</svg>

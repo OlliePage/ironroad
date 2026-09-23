@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="114" rx="40" ry="5" fill="#000" opacity=".27"/>
+  <g transform="rotate(-38 64 64)" stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="18" y="57" width="28" height="15" rx="5" fill="url(#ir-wood)"/>
+    <rect x="26" y="56.5" width="4" height="16" fill="url(#ir-iron)" stroke-width="2"/>
+    <rect x="38" y="56.5" width="4" height="16" fill="url(#ir-iron)" stroke-width="2"/>
+    <path d="M20 59 H34" fill="none" stroke="#f0dcb4" stroke-width="1.4" stroke-opacity=".5"/>
+    <circle cx="52" cy="64" r="4" fill="none" stroke="url(#ir-iron)" stroke-width="2.6"/>
+    <circle cx="59" cy="63" r="4" fill="none" stroke="url(#ir-iron)" stroke-width="2.6"/>
+    <circle cx="66" cy="65" r="4" fill="none" stroke="url(#ir-iron)" stroke-width="2.6"/>
+    <path d="M78 42 Q 78 30 90 30 Q 102 30 102 42" fill="none" stroke="#2b1a0f" stroke-width="6.5"/>
+    <path d="M78 42 Q 78 30 90 30 Q 102 30 102 42" fill="none" stroke="url(#ir-iron)" stroke-width="4"/>
+    <circle cx="90" cy="64" r="20" fill="url(#ir-blackiron)"/>
+    <g fill="url(#ir-iron)" stroke-width="1.4" stroke-opacity=".85">
+      <path d="M84 45 L90 33 L96 45 Z"/>
+      <path d="M106 51 L118 45 L108 58 Z"/>
+      <path d="M110 64 L122 62 L110 74 Z"/>
+      <path d="M104 78 L112 88 L98 84 Z"/>
+      <path d="M76 51 L64 45 L74 58 Z"/>
+      <path d="M70 64 L58 63 L70 75 Z"/>
+    </g>
+    <g fill="none" stroke="#dfe6ea" stroke-opacity=".5" stroke-width="1.4">
+      <path d="M75 50 Q 82 44 90 44"/>
+    </g>
+  </g>
+</g>
+</svg>

@@ -22,6 +22,16 @@ let package = Package(
         // is the maths that must never diverge between the two.
         .target(name: "IronroadCore"),
 
+        // Offline experiments only. No production target depends on calibration.
+        .target(name: "IronroadCalibration", dependencies: ["IronroadCore", "HevyKit"],
+                resources: [.copy("Resources/calibration-report.html")]),
+        .executableTarget(name: "ironroad-calibrate", dependencies: ["IronroadCalibration"]),
+        // Offline calibration report only (task T4 of the activity-scoring
+        // Phase 1 plan): writes `ActivityCalibrationReport.render()` to a new
+        // file. No production target depends on it either.
+        .executableTarget(name: "ironroad-activity-calibrate", dependencies: ["IronroadCalibration"]),
+        .testTarget(name: "IronroadCalibrationTests", dependencies: ["IronroadCalibration", "IronroadCore", "HevyKit"]),
+
         // Small dependency-free policies used by the Apple app's serialized
         // Energy refresh loop. The Xcode targets compile the same shared source
         // directly; this target exists so orchestration regressions run under

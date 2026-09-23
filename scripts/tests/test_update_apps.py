@@ -2,12 +2,14 @@
 
 from argparse import Namespace
 from contextlib import redirect_stdout
+from datetime import datetime, timedelta
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
 import plistlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -50,12 +52,60 @@ class UpdateTests(unittest.TestCase):
             updater.send_notice = Mock(return_value="update notice accepted by Apple")
         return updater
 
+    def test_status_finds_relocated_run_without_changing_historical_bytes(self):
+        original = self.root / "original checkout" / self.directory.name
+        run = original / "runs" / "retained-run"
+        run.mkdir(parents=True)
+        recorded = run / "update.log"
+        recorded.write_text("retained log\n")
+        status = {"phase": "complete", "log": str(recorded), "devices": {}}
+        up.atomic_json(original / "status.json", status)
+        up.atomic_json(run / "receipt.json", status)
+        preserved = {str(path.relative_to(original)): path.read_bytes()
+                     for path in [original / "status.json", run / "receipt.json", recorded]}
+        relocated = self.root / "relocated checkout" / self.directory.name
+        relocated.parent.mkdir()
+        shutil.move(original, relocated)
+        up.show_status(relocated)
+        self.assertIn(f"Log: {relocated / 'runs/retained-run/update.log'}\n", self.output.getvalue())
+        self.assertNotIn(str(recorded), self.output.getvalue())
+        self.assertEqual(up.read_status(relocated), status)
+        self.assertEqual({name: (relocated / name).read_bytes() for name in preserved}, preserved)
+
+    def test_status_does_not_substitute_unrelated_or_missing_run_logs(self):
+        candidate = self.run_directory / "update.log"
+        recorded = self.root / "unavailable checkout" / self.directory.name / "runs/test/update.log"
+        status = {"phase": "complete", "log": str(recorded)}
+        candidate.write_text("a different run\n")
+        receipt = self.run_directory / "receipt.json"
+        for name, content in [("unrelated", json.dumps({"log": str(candidate)})),
+                              ("corrupt", "not JSON"), ("wrong shape", "[]")]:
+            with self.subTest(name=name):
+                receipt.write_text(content)
+                self.assertEqual(up.status_log_path(self.directory, status), recorded)
+        receipt.unlink()
+        self.assertEqual(up.status_log_path(self.directory, status), recorded)
+        up.atomic_json(receipt, status)
+        candidate.unlink()
+        self.assertEqual(up.status_log_path(self.directory, status), recorded)
+        up.atomic_json(self.directory / "status.json", status)
+        up.show_status(self.directory)
+        self.assertIn(f"Log: {recorded} (not found)", self.output.getvalue())
+
+    def test_status_keeps_an_existing_recorded_log_or_nonstandard_path(self):
+        existing = self.root / "custom.log"
+        existing.write_text("existing log\n")
+        self.assertEqual(up.status_log_path(self.directory, {"log": str(existing)}), existing)
+        unrelated = self.root / "unavailable" / "test" / "update.log"
+        self.assertEqual(up.status_log_path(self.directory, {"log": str(unrelated)}), unrelated)
+
     def products(self):
         phone = self.root / "Ironroad.app"
         bundles = {
             phone: up.BUNDLES["iOS"], phone / "Watch/Ironroad.app": up.BUNDLES["watchOS"],
             phone / "PlugIns/IronroadNotificationService.appex": "uk.co.ollie.ironroad.notification-service",
-            phone / "PlugIns/IronroadNotificationContent.appex": "uk.co.ollie.ironroad.notification-content"}
+            phone / "PlugIns/IronroadNotificationContent.appex": "uk.co.ollie.ironroad.notification-content",
+            phone / "Watch/Ironroad.app/PlugIns/IronroadComplications.appex": "uk.co.ollie.ironroad.watch.complications"}
         for path, identifier in bundles.items():
             path.mkdir(parents=True)
             (path / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": identifier,
@@ -91,11 +141,153 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(products["watchOS"], phone / "Watch/Ironroad.app")
         self.assertEqual(version, "0.1.0")
 
+    def test_watch_only_audit_requires_its_extension_but_no_phone(self):
+        watch = self.products() / "Watch/Ironroad.app"
+        products, version = up.audit_products(watch, REVISION, "100", watch_only=True)
+        self.assertEqual(products, {"watchOS": watch})
+        self.assertEqual(version, "0.1.0")
+        (watch / "PlugIns/IronroadComplications.appex/Info.plist").unlink()
+        with self.assertRaisesRegex(up.UpdateError, "Missing bundled app or extension"):
+            up.audit_products(watch, REVISION, "100", watch_only=True)
+
+    def profile(self, bundle):
+        platform = "watchOS" if "/Watch/" in str(bundle) else "iOS"
+        return {"ProvisionedDevices": [platform + "-udid"], "UUID": "profile-id", "Name": "Test profile",
+                "ExpirationDate": datetime.now() + timedelta(days=30)}
+
+    def test_profile_checks_map_extensions_to_their_own_device(self):
+        phone = self.products()
+        products, _ = up.audit_products(phone, REVISION, "100")
+        evidence = up.audit_device_profiles(products, {platform: platform + "-udid" for platform in up.BUNDLES}, self.profile)
+        self.assertEqual(len(evidence), 5)
+        self.assertTrue(all(row["deviceIncluded"] for row in evidence))
+        self.assertNotIn("udid", json.dumps(evidence))
+        reader = Mock(side_effect=self.profile)
+        self.assertEqual(len(up.audit_device_profiles(products, {"iOS": "iOS-udid"}, reader)), 3)
+        self.assertFalse(any("/Watch/" in str(call.args[0]) for call in reader.call_args_list))
+
+    def test_missing_or_expired_profile_fails_closed(self):
+        watch = self.products() / "Watch/Ironroad.app"
+        for profile in ({}, {"ExpirationDate": datetime.now() - timedelta(days=1)},
+                        {"ExpirationDate": datetime.now() + timedelta(days=1), "ProvisionedDevices": []},
+                        {"ExpirationDate": datetime.now() + timedelta(days=1), "ProvisionedDevices": None}):
+            with self.subTest(profile=profile), self.assertRaises(up.UpdateError):
+                up.audit_device_profiles({"watchOS": watch}, {"watchOS": "watchOS-udid"}, lambda _: profile)
+
+    def exercise_run(self, only, bad_complication=False):
+        calls = []
+        def execute(arguments, **kwargs):
+            words = [str(argument) for argument in arguments]
+            calls.append(words)
+            if "--is-shallow-repository" in words:
+                return "false"
+            if "rev-parse" in words:
+                return REVISION
+            if "rev-list" in words:
+                return "100"
+            return ""
+        phone = self.products()
+        products, version = up.audit_products(phone, REVISION, "100")
+        updater = self.updater(execute=execute)
+        platforms = {"phone": ["iOS"], "watch": ["watchOS"], None: list(up.BUNDLES)}[only]
+        actions = []
+        def result(arguments, name):
+            actions.append((arguments, name))
+            if name == "devices":
+                # No other device exists: selecting it would fail.
+                return {"devices": [device(platform, platform) for platform in platforms]}
+            return {}
+        def profile(bundle):
+            result = self.profile(bundle)
+            if bad_complication and bundle.name == "IronroadComplications.appex":
+                result["ProvisionedDevices"] = ["iOS-udid"]
+            return result
+        reads = []
+        def installed(platform, identifier, name):
+            reads.append((platform, identifier, name))
+            return {"version": "0.1.0", "build": "1" if name.endswith("-before") else "100"}
+        args = Namespace(revision=None, phone=None, watch=None, only=only, check=False, build_only=False)
+        with patch.object(up, "Updater", return_value=updater), \
+                patch.object(updater, "prepare_checkout", return_value=self.root), \
+                patch.object(updater, "device_result", side_effect=result), \
+                patch.object(updater, "installed", side_effect=installed), \
+                patch.object(up, "audit_products", return_value=(products, version)), \
+                patch.object(up, "read_profile", side_effect=profile):
+            outcome = up.foreground(self.directory, self.run_directory, updater.status, args)
+        return updater, calls, actions, reads, outcome
+
+    def test_each_selected_device_builds_queries_installs_and_notifies_without_the_other(self):
+        for only, platform, scheme in (("phone", "iOS", "Ironroad"), ("watch", "watchOS", "IronroadWatch")):
+            with self.subTest(only=only):
+                # Each run gets fresh product fixtures.
+                if only == "watch":
+                    import shutil
+                    shutil.rmtree(self.root / "Ironroad.app")
+                updater, calls, actions, reads, outcome = self.exercise_run(only)
+                self.assertEqual(outcome, 0)
+                self.assertEqual(set(updater.status["devices"]), {platform})
+                builds = [call for call in calls if call[0] == "xcodebuild"]
+                self.assertEqual(len(builds), 1)
+                self.assertEqual(builds[0][builds[0].index("-scheme") + 1], scheme)
+                self.assertIn(f"generic/platform={platform}", builds[0])
+                self.assertFalse(any("id=" in word for word in builds[0]))
+                self.assertEqual([name for _, name in actions], ["devices", platform + "-install"])
+                self.assertEqual([read[0] for read in reads], [platform, platform])
+                updater.send_notice.assert_called_once_with(platform, platform, "0.1.0", "100")
+
+    def test_bad_complication_profile_prevents_both_installs_and_notices(self):
+        updater, calls, actions, reads, outcome = self.exercise_run(None, bad_complication=True)
+        self.assertEqual(outcome, 1)
+        self.assertIn("uk.co.ollie.ironroad.watch.complications does not include", updater.status["error"])
+        self.assertEqual([name for _, name in actions], ["devices"])
+        self.assertEqual(reads, [])
+        updater.send_notice.assert_not_called()
+        builds = [call for call in calls if call[0] == "xcodebuild"]
+        self.assertEqual(len(builds), 1)
+        self.assertIn("Ironroad", builds[0])
+        self.assertIn("generic/platform=iOS", builds[0])
+
+    def test_check_only_queries_selected_device_without_build_or_install(self):
+        updater = self.updater(execute=Mock(side_effect=["", REVISION, "false", "100"]))
+        args = Namespace(revision=None, phone=None, watch=None, only="watch", check=True, build_only=False)
+        with patch.object(updater, "device_result", return_value={"devices": [device("watchOS", "watchOS")]}) as action, \
+                patch.object(updater, "installed", return_value={"version": "0.1.0", "build": "100"}) as installed:
+            updater.run(args)
+        self.assertEqual(action.call_count, 1)
+        installed.assert_called_once_with("watchOS", "watchOS", "watchOS-check")
+        self.assertEqual(updater.status["phase"], "checked")
+        self.assertEqual(set(updater.status["devices"]), {"watchOS"})
+        updater.send_notice.assert_not_called()
+
+    def test_background_worker_preserves_device_selection_and_existing_name_selector(self):
+        with patch.object(up, "state_directory", return_value=self.directory), patch.object(up.subprocess, "Popen") as child:
+            self.assertEqual(up.main(["--background", "--only", "watch", "--watch", "My Watch"]), 0)
+        arguments = child.call_args.args[0]
+        self.assertEqual(arguments[arguments.index("--only") + 1], "watch")
+        self.assertEqual(arguments[arguments.index("--watch") + 1], "My Watch")
+
+    def test_make_selection_aliases_and_flags(self):
+        makefile = Path(__file__).resolve().parents[2] / "Makefile"
+        for goals, flags in ((["update"], []), (["update-watch"], ["--only", "watch"]),
+                             (["update-phone"], ["--only", "phone"]),
+                             (["update", "--", "--watch"], ["--only", "watch"]),
+                             (["update-check", "--", "--phone"], ["--check", "--only", "phone"]),
+                             (["update-background", "--", "--watch"], ["--background", "--only", "watch"])):
+            with self.subTest(goals=goals):
+                output = subprocess.check_output(["make", "-n", "-f", str(makefile), *goals], cwd=self.root, text=True)
+                commands = [line.split() for line in output.splitlines() if "scripts/update_apps.py" in line]
+                self.assertEqual(commands, [["python3", "scripts/update_apps.py", *flags]])
+        rejected = subprocess.run(["make", "-n", "-f", str(makefile), "update", "--", "--phone", "--watch"],
+                                  cwd=self.root, capture_output=True, text=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("Select either phone or watch", rejected.stderr)
+
     def test_audit_rejects_stale_watch_and_extension_versions(self):
         phone = self.products()
         for relative, key, value in (("Watch/Ironroad.app", "IronroadSourceRevision", "local"),
                                      ("PlugIns/IronroadNotificationService.appex", "CFBundleVersion", "1"),
-                                     ("PlugIns/IronroadNotificationContent.appex", "CFBundleShortVersionString", "0.0.1")):
+                                     ("PlugIns/IronroadNotificationContent.appex", "CFBundleShortVersionString", "0.0.1"),
+                                     ("Watch/Ironroad.app/PlugIns/IronroadComplications.appex", "CFBundleVersion", "1")):
             with self.subTest(relative=relative):
                 path = phone / relative / "Info.plist"
                 original = path.read_bytes()
@@ -105,6 +297,12 @@ class UpdateTests(unittest.TestCase):
                 with self.assertRaises(up.UpdateError):
                     up.audit_products(phone, REVISION, "100")
                 path.write_bytes(original)
+
+    def test_audit_requires_the_embedded_watch_complications(self):
+        phone = self.products()
+        (phone / "Watch/Ironroad.app/PlugIns/IronroadComplications.appex/Info.plist").unlink()
+        with self.assertRaisesRegex(up.UpdateError, "Missing bundled app or extension"):
+            up.audit_products(phone, REVISION, "100")
 
     def test_audit_rejects_test_hosts_and_bundled_credentials(self):
         phone = self.products()
@@ -118,6 +316,11 @@ class UpdateTests(unittest.TestCase):
 
     def test_watch_failure_keeps_verified_phone_and_retry_only_installs_watch(self):
         updater = self.updater()
+        # The iPhone verifies before the Watch here, which would otherwise
+        # trigger the new iPhone-delivery wait (default 300s, real sleep).
+        # This test is about the direct-install failure/retry path, not
+        # delivery, so disable the wait.
+        updater.delivery_timeout = 0
         devices = {"iOS": "phone", "watchOS": "watch"}
         products = {"iOS": "Phone.app", "watchOS": "Watch.app"}
         installed = {"iOS": {"version": "0.1.0", "build": "1"}, "watchOS": None}
@@ -149,6 +352,235 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("watchOS-install", calls)
         self.assertFalse(any("launch" in call for call in calls))
 
+    def test_paired_update_watch_delivered_by_iphone_skips_direct_install(self):
+        updater = self.updater()
+        devices = {"iOS": "phone", "watchOS": "watch"}
+        products = {"iOS": "Phone.app", "watchOS": "Watch.app"}
+        target = {"version": "0.1.0", "build": "100"}
+        updater.clock = Mock(side_effect=[0, 1, 2, 3, 4, 5, 6, 7])
+
+        def installed(platform, identifier, name):
+            if platform == "iOS":
+                return target
+            if name == "watchOS-before":
+                return {"version": "0.1.0", "build": "1"}
+            if name == "watchOS-delivery-1":
+                return {"version": "0.1.0", "build": "1"}
+            if name == "watchOS-delivery-2":
+                return target
+            raise AssertionError(f"unexpected installed() call: {name}")
+
+        device_result = Mock(return_value={})
+        with patch.object(updater, "installed", side_effect=installed), \
+                patch.object(updater, "device_result", device_result), \
+                patch.object(updater, "sleep") as sleep:
+            updater.install_pair(devices, products, "0.1.0", "100")
+        device_result.assert_not_called()
+        self.assertEqual(updater.status["devices"]["watchOS"]["state"], "installed and verified")
+        self.assertEqual(updater.status["devices"]["watchOS"]["route"], "delivered by iPhone")
+        sleep.assert_called_once_with(20)
+        updater.send_notice.assert_any_call("watchOS", "watch", "0.1.0", "100")
+        self.assertIn("waiting up to 5 min", self.output.getvalue())
+        self.assertIn("Apple Watch: installed and verified — 0.1.0 (100), delivered by iPhone", self.output.getvalue())
+
+    def test_paired_update_watch_delivery_timeout_falls_back_to_direct_install(self):
+        updater = self.updater()
+        devices = {"iOS": "phone", "watchOS": "watch"}
+        products = {"iOS": "Phone.app", "watchOS": "Watch.app"}
+        target = {"version": "0.1.0", "build": "100"}
+        sleeps = []
+        updater.sleep = sleeps.append
+        updater.clock = Mock(side_effect=[0, 10, 200, 300])
+
+        def installed(platform, identifier, name):
+            if platform == "iOS":
+                return target
+            if name == "watchOS-before":
+                return {"version": "0.1.0", "build": "1"}
+            if name == "watchOS-after":
+                return target
+            if name.startswith("watchOS-delivery-"):
+                if name == "watchOS-delivery-1":
+                    raise up.UpdateError("tunnel timeout")
+                return {"version": "0.1.0", "build": "1"}
+            raise AssertionError(f"unexpected installed() call: {name}")
+
+        device_result_calls = []
+
+        def device_result(arguments, name):
+            device_result_calls.append(name)
+            return {}
+
+        with patch.object(updater, "installed", side_effect=installed), \
+                patch.object(updater, "device_result", side_effect=device_result):
+            updater.install_pair(devices, products, "0.1.0", "100")
+        self.assertEqual(device_result_calls, ["watchOS-install"])
+        self.assertEqual(updater.status["devices"]["watchOS"]["state"], "installed and verified")
+        self.assertEqual(updater.status["devices"]["watchOS"]["route"], "direct install")
+        self.assertEqual(sleeps, [20, 20])
+        self.assertIn("Apple Watch: iPhone has not delivered it yet; installing directly…", self.output.getvalue())
+
+    def test_iphone_install_failure_skips_watch_delivery_wait(self):
+        updater = self.updater()
+        devices = {"iOS": "phone", "watchOS": "watch"}
+        products = {"iOS": "Phone.app", "watchOS": "Watch.app"}
+        target = {"version": "0.1.0", "build": "100"}
+        updater.clock = Mock(side_effect=AssertionError("clock must not be used"))
+        updater.sleep = Mock(side_effect=AssertionError("sleep must not be used"))
+
+        def installed(platform, identifier, name):
+            if platform == "iOS":
+                return {"version": "0.1.0", "build": "1"}
+            if name == "watchOS-before":
+                return None
+            if name == "watchOS-after":
+                return target
+            raise AssertionError(f"unexpected installed() call: {name}")
+
+        def device_result(arguments, name):
+            if name == "iOS-install":
+                raise up.UpdateError("iPhone disconnected")
+            return {}
+
+        with patch.object(updater, "installed", side_effect=installed), \
+                patch.object(updater, "device_result", side_effect=device_result):
+            with self.assertRaisesRegex(up.UpdateError, "incomplete for iOS"):
+                updater.install_pair(devices, products, "0.1.0", "100")
+        self.assertEqual(updater.status["devices"]["iOS"]["state"], "not verified")
+        self.assertEqual(updater.status["devices"]["watchOS"]["state"], "installed and verified")
+        self.assertEqual(updater.status["devices"]["watchOS"]["route"], "direct install")
+
+    def test_watch_only_never_waits_for_iphone_delivery(self):
+        updater = self.updater()
+        updater.clock = Mock(side_effect=AssertionError("clock must not be used"))
+        updater.sleep = Mock(side_effect=AssertionError("sleep must not be used"))
+        with patch.object(updater, "installed", side_effect=[None, {"version": "0.1.0", "build": "100"}]), \
+                patch.object(updater, "device_result", return_value={}) as action:
+            updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
+        action.assert_called_once_with(["device", "install", "app", "--device", "watch", "Watch.app"], "watchOS-install")
+        self.assertEqual(updater.status["devices"]["watchOS"]["route"], "direct install")
+
+    def test_force_reinstall_never_waits_for_iphone_delivery(self):
+        updater = self.updater()
+        devices = {"iOS": "phone", "watchOS": "watch"}
+        products = {"iOS": "Phone.app", "watchOS": "Watch.app"}
+        target = {"version": "0.1.0", "build": "100"}
+        updater.clock = Mock(side_effect=AssertionError("clock must not be used"))
+        updater.sleep = Mock(side_effect=AssertionError("sleep must not be used"))
+        with patch.object(updater, "installed", return_value=target), \
+                patch.object(updater, "device_result", return_value={}) as action:
+            updater.install_pair(devices, products, "0.1.0", "100", force=True)
+        self.assertIn("watchOS-install", [call.args[1] for call in action.call_args_list])
+        self.assertEqual(updater.status["devices"]["watchOS"]["route"], "direct install")
+
+    def test_zero_delivery_wait_disables_waiting(self):
+        updater = self.updater()
+        updater.delivery_timeout = 0
+        devices = {"iOS": "phone", "watchOS": "watch"}
+        products = {"iOS": "Phone.app", "watchOS": "Watch.app"}
+        target = {"version": "0.1.0", "build": "100"}
+        updater.clock = Mock(side_effect=AssertionError("clock must not be used"))
+        updater.sleep = Mock(side_effect=AssertionError("sleep must not be used"))
+
+        def installed(platform, identifier, name):
+            if platform == "iOS":
+                return target
+            if name == "watchOS-before":
+                return None
+            if name == "watchOS-after":
+                return target
+            raise AssertionError(f"unexpected installed() call: {name}")
+
+        with patch.object(updater, "installed", side_effect=installed), \
+                patch.object(updater, "device_result", return_value={}) as action:
+            updater.install_pair(devices, products, "0.1.0", "100")
+        self.assertIn("watchOS-install", [call.args[1] for call in action.call_args_list])
+        self.assertEqual(updater.status["devices"]["watchOS"]["route"], "direct install")
+
+    def test_failed_direct_watch_install_gives_iphone_one_more_delivery_chance(self):
+        # command() only raises "xcrun failed with exit 1; see the run log." —
+        # the device's reason (e.g. a coordinated install already underway)
+        # never reaches the exception, so the retry must not depend on it.
+        target = {"version": "0.1.0", "build": "100"}
+        for second_wait_matches in (True, False):
+            with self.subTest(second_wait_matches=second_wait_matches):
+                updater = self.updater()
+                devices = {"iOS": "phone", "watchOS": "watch"}
+                products = {"iOS": "Phone.app", "watchOS": "Watch.app"}
+                now = [0]
+                updater.clock = lambda: now[0]
+                updater.sleep = Mock(side_effect=lambda seconds: now.__setitem__(0, now[0] + seconds))
+                install_failed = []
+
+                def installed(platform, identifier, name):
+                    if platform == "iOS":
+                        return target
+                    if name == "watchOS-before":
+                        return {"version": "0.1.0", "build": "1"}
+                    if name.startswith("watchOS-delivery-"):
+                        if install_failed and second_wait_matches:
+                            return target
+                        return {"version": "0.1.0", "build": "1"}
+                    raise AssertionError(f"unexpected installed() call: {name}")
+
+                def device_result(arguments, name):
+                    if name == "watchOS-install":
+                        install_failed.append(name)
+                        raise up.UpdateError("xcrun failed with exit 1; see the run log.")
+                    raise AssertionError(f"unexpected device command: {name}")
+
+                with patch.object(updater, "installed", side_effect=installed), \
+                        patch.object(updater, "device_result", side_effect=device_result):
+                    if second_wait_matches:
+                        updater.install_pair(devices, products, "0.1.0", "100")
+                        self.assertEqual(updater.status["devices"]["watchOS"]["state"], "installed and verified")
+                        self.assertEqual(updater.status["devices"]["watchOS"]["route"], "delivered by iPhone")
+                    else:
+                        with self.assertRaisesRegex(up.UpdateError, "incomplete for watchOS"):
+                            updater.install_pair(devices, products, "0.1.0", "100")
+                        self.assertEqual(updater.status["devices"]["watchOS"]["state"], "not verified")
+                        self.assertIn("xcrun failed", updater.status["devices"]["watchOS"]["error"])
+                self.assertEqual(install_failed, ["watchOS-install"])  # Never retries the install itself.
+
+    def test_failed_direct_watch_install_without_verified_iphone_fails_immediately(self):
+        updater = self.updater()
+        updater.sleep = Mock()
+        with patch.object(updater, "installed", return_value=None) as read, \
+                patch.object(updater, "device_result", side_effect=up.UpdateError("xcrun failed with exit 1; see the run log.")):
+            with self.assertRaises(up.UpdateError):
+                updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
+        self.assertFalse(any(call.args[-1].startswith("watchOS-delivery-") for call in read.call_args_list))
+        updater.sleep.assert_not_called()
+
+    def test_watch_delivery_wait_flag_parses_with_zero_disabling_it(self):
+        with patch.object(up, "state_directory", return_value=self.directory), \
+                patch.object(up, "Updater") as updater_cls:
+            instance = updater_cls.return_value
+            instance.run.side_effect = lambda args: setattr(instance, "seen_args", args)
+            up.main(["--watch-delivery-wait", "0"])
+        seen = instance.run.call_args.args[0]
+        self.assertEqual(seen.watch_delivery_wait, 0)
+
+    def test_watch_delivery_wait_default_not_forwarded_to_background_child(self):
+        with patch.object(up, "state_directory", return_value=self.directory), patch.object(up.subprocess, "Popen") as child:
+            self.assertEqual(up.main(["--background"]), 0)
+        arguments = child.call_args.args[0]
+        self.assertNotIn("--watch-delivery-wait", arguments)
+
+    def test_watch_delivery_wait_nondefault_forwarded_to_background_child(self):
+        with patch.object(up, "state_directory", return_value=self.directory), patch.object(up.subprocess, "Popen") as child:
+            self.assertEqual(up.main(["--background", "--watch-delivery-wait", "0"]), 0)
+        arguments = child.call_args.args[0]
+        self.assertEqual(arguments[arguments.index("--watch-delivery-wait") + 1], "0")
+
+    def test_run_sets_delivery_timeout_from_args_with_fallback_default(self):
+        updater = self.updater(execute=Mock(side_effect=["", REVISION, "false", "100"]))
+        args = Namespace(revision=None, phone=None, watch=None, only="watch", check=True, build_only=False)
+        with patch.object(updater, "device_result", return_value={"devices": [device("watchOS", "watchOS")]}), \
+                patch.object(updater, "installed", return_value={"version": "0.1.0", "build": "100"}):
+            updater.run(args)
+        self.assertEqual(updater.delivery_timeout, 300)
+
     def test_failed_notice_retains_installed_version_and_never_launches(self):
         updater = self.updater()
         with patch.object(updater, "installed", return_value={"version": "0.1.0", "build": "100"}), \
@@ -168,6 +600,34 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(updater.status["devices"]["iOS"]["state"], "not verified")
         self.assertEqual(action.call_count, 1)
         updater.send_notice.assert_not_called()  # No acknowledgement of a stale product.
+
+    def test_failed_before_query_does_not_prevent_install_and_post_read_is_required(self):
+        for verification in ({"version": "0.1.0", "build": "100"}, up.UpdateError("offline")):
+            with self.subTest(verification=verification):
+                updater = self.updater()
+                with patch.object(updater, "installed", side_effect=[up.UpdateError("offline"), verification, verification]), \
+                        patch.object(updater, "device_result", return_value={}) as action:
+                    if isinstance(verification, Exception):
+                        with self.assertRaises(up.UpdateError):
+                            updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
+                        self.assertEqual(updater.status["devices"]["watchOS"]["state"], "not verified")
+                        updater.send_notice.assert_not_called()
+                    else:
+                        updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
+                        self.assertEqual(updater.status["devices"]["watchOS"]["state"], "installed and verified")
+                        updater.send_notice.assert_called_once()
+                action.assert_called_once_with(["device", "install", "app", "--device", "watch", "Watch.app"], "watchOS-install")
+
+    def test_interrupted_post_read_retries_verification_without_reinstalling(self):
+        updater = self.updater()
+        with patch.object(updater, "installed", side_effect=[None, up.UpdateError("stream interrupted"),
+                          {"version": "0.1.0", "build": "100"}]) as read, \
+                patch.object(updater, "device_result", return_value={}) as action:
+            updater.install_pair({"watchOS": "watch"}, {"watchOS": "Watch.app"}, "0.1.0", "100")
+        self.assertEqual(action.call_count, 1)
+        self.assertEqual(read.call_count, 3)
+        self.assertEqual(read.call_args.args[-1], "watchOS-after-retry")
+        updater.send_notice.assert_called_once()
 
     def test_successful_notice_is_deduplicated_and_failed_notice_retries_same_identity(self):
         updater = self.updater(real_notices=True)
@@ -195,7 +655,7 @@ class UpdateTests(unittest.TestCase):
             return ""
 
         updater = self.updater(execute=execute)
-        args = Namespace(revision=None, phone=None, watch=None, check=False, build_only=True)
+        args = Namespace(revision=None, phone=None, watch=None, only=None, check=False, build_only=True)
         with patch.object(up, "Updater", return_value=updater), \
                 patch.object(updater, "prepare_checkout", return_value=self.root), \
                 patch.object(updater, "device_result") as device_call, patch.object(up, "audit_products") as audit:
@@ -223,7 +683,7 @@ class UpdateTests(unittest.TestCase):
 
         for revision in (None, REVISION):
             updater = self.updater(execute=execute)
-            args = Namespace(revision=revision, phone=None, watch=None, check=False, build_only=True)
+            args = Namespace(revision=revision, phone=None, watch=None, only=None, check=False, build_only=True)
             with patch.object(updater, "prepare_checkout", return_value=self.root), self.assertRaises(up.UpdateError):
                 updater.run(args)
         self.assertEqual(builds, ["CURRENT_PROJECT_VERSION=100", "CURRENT_PROJECT_VERSION=100.1"])
@@ -358,6 +818,11 @@ class UpdateTests(unittest.TestCase):
                 self.output.seek(0)
                 self.output.truncate()
                 updater = self.updater()
+                # The iPhone verifies before the Watch here; disable the new
+                # iPhone-delivery wait so a failing Watch read doesn't sit
+                # through a real 300s timeout — this test is about the
+                # summary/exit-code, not delivery.
+                updater.delivery_timeout = 0
                 devices = {"iOS": "phone", "watchOS": "watch"}
 
                 def installed(platform, *_):
@@ -366,11 +831,12 @@ class UpdateTests(unittest.TestCase):
                     return {"version": "0.1.0", "build": "100"}
 
                 def run(_):
-                    updater.install_pair(devices, {}, "0.1.0", "100")
+                    updater.install_pair(devices, {"watchOS": "Watch.app"}, "0.1.0", "100")
                     updater.phase("complete")
 
                 with patch.object(up, "Updater", return_value=updater), \
                         patch.object(updater, "installed", side_effect=installed), \
+                        patch.object(updater, "device_result", return_value={}), \
                         patch.object(updater, "run", side_effect=run):
                     result = up.foreground(self.directory, self.run_directory, updater.status, Namespace())
                 self.assertEqual(result, 1 if fail_watch else 0)

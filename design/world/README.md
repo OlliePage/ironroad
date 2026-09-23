@@ -1,5 +1,12 @@
 # Ironroad world map concepts
 
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
 Generated concept art for the map-based progression interface explored on
 2026-09-02: a travelled world replacing the skill grid as the app's base
 layer, with move points earned from workouts and spent on movement.
@@ -23,9 +30,11 @@ brainstorm output and are **not** binding; `ironroad-app-spec.md` and
 | `avatar-gear-tiers-alt-grim.png` | Darker, grittier variant of the same four tiers. |
 | `boss-anvil-encounter-source.png` | Boss encounter framing — front-facing, full-bleed, health bar in a chamfered gold panel. |
 
-`../app-icon-pixel-source.png` is an unselected matte pixel-art icon candidate
-from that session. The approved rich Iron Road icon replaced the current
-`../app-icon-source.png` on 8 September 2026; see [the brand kit](../branding/index.html).
+The unselected matte pixel-art icon candidate from that session was retired
+from the current tree on 13 September 2026 because it retained the old
+monogram. Git history preserves the original. The approved rich Iron Road
+icon replaced `../app-icon-source.png` on 8 September 2026; see
+[the brand kit](../branding/index.html).
 
 ## What these plates establish
 

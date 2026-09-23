@@ -6,10 +6,10 @@ import Testing
 // these two are added to that same suite type rather than redeclaring it.
 extension ShellDestinationTests {
 
-    @Test("Watch includes every non-game destination actually displayed in the phone rails")
+    @Test("Watch keeps its established destinations while Wiki is phone-only")
     func watchParity() {
         let phoneTabs = Set(ShellDestination.topRow + ShellDestination.bottomRow)
-        #expect(Set(ShellDestination.watchDestinations) == phoneTabs.subtracting([.map]))
+        #expect(Set(ShellDestination.watchDestinations) == phoneTabs.subtracting([.map, .wiki]))
         #expect(!ShellDestination.watchDestinations.contains(.bag))
         #expect(ShellDestination.watchDestinations.count == Set(ShellDestination.watchDestinations).count)
     }
@@ -29,6 +29,6 @@ extension ShellDestinationTests {
         #expect(ShellDestination.bottomRow == [.map, .home, .adventureLog, .settings])
         #expect(ShellDestination.bottomRow(inFight: false) == ShellDestination.bottomRow)
         #expect(ShellDestination.bottomRow(inFight: true) == [.bag, .home, .adventureLog, .settings])
-        #expect(ShellDestination.topRow == [.skills, .quests, .inventory, .wornEquipment])
+        #expect(ShellDestination.topRow == [.skills, .quests, .inventory, .wornEquipment, .wiki])
     }
 }

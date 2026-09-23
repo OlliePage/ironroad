@@ -21,8 +21,10 @@
   checked both crop controls, a 1320 px desktop viewport and a 390 px mobile
   viewport with no horizontal overflow. [brand-sheet.png](brand-sheet.png)
   is the desktop browser capture. Local links are checked against disk.
-- No current tracked PNG remains byte-identical to the old shipped FS icon.
-  Historical research and the explicitly archived original source remain.
+- No current tracked PNG remains byte-identical to the old shipped icon.
+  At this September 8 checkpoint, historical research and the explicitly
+  archived original source remained. The lettered original was subsequently
+  removed from the current tree on September 13; Git history retains it.
 
 These builds verify the compiled assets, not an installation on physical
 devices. Existing device installs receive the new artwork when the updated

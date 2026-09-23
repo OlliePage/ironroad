@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="116" rx="30" ry="4" fill="#000" opacity=".27"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M64 16 C 46 18, 34 32, 33 48 C 32 66, 35 82, 41 96 C 46 106, 56 112, 64 113 C 72 112, 82 106, 87 96 C 93 82, 96 66, 95 48 C 94 32, 82 18, 64 16 Z" fill="url(#ir-wool)"/>
+    <ellipse cx="64" cy="48" rx="14" ry="17" fill="#332a20"/>
+    <path d="M64 32 C 56 34, 51 42, 50 52" fill="none" stroke="#1f1912" stroke-width="2" stroke-opacity=".6"/>
+    <g fill="none" stroke="#40372c" stroke-width="1.7" stroke-opacity=".75">
+      <path d="M40 60 C 39 76, 41 92, 46 104"/>
+      <path d="M88 60 C 89 76, 87 92, 82 104"/>
+      <path d="M64 82 C 63 92, 63 102, 64 111"/>
+    </g>
+    <path d="M40 30 C 37 40, 36 50, 37 60" fill="none" stroke="#d8ccb8" stroke-width="1.6" stroke-opacity=".45"/>
+    <path d="M56 80 C 60 83, 68 83, 72 80" fill="none" stroke="#2b1a0f" stroke-width="7"/>
+    <path d="M56 80 C 60 83, 68 83, 72 80" fill="none" stroke="#cdb783" stroke-width="3.5"/>
+    <circle cx="64" cy="82" r="3.5" fill="#cdb783" stroke-width="2"/>
+    <circle cx="64" cy="98" r="5" fill="url(#ir-bronze)" stroke-width="2"/>
+    <path d="M64 95 V101 M61.5 98 H66.5" fill="none" stroke="#5a3915" stroke-width="1.4"/>
+  </g>
+</g>
+</svg>

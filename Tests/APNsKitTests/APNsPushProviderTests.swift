@@ -102,6 +102,31 @@ struct APNsPushProviderTests {
         #expect(root["final_level"] == nil)
     }
 
+    @Test("A Fitness notice carries its own icon token and the iPhone attachment flag", arguments: PushPlatform.allCases)
+    func fitnessNoticeRequest(_ platform: PushPlatform) throws {
+        let notice = try LevelUpNotificationContent.make(eventID: Self.eventID, subject: .fitness, finalLevel: 5)
+        let claim = Self.claim(platform: platform, collapseID: notice.notificationID,
+            presentation: Self.noticePresentation(notice), notice: notice)
+        let request = try APNsPushProvider.makeRequest(claim)
+        let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+        #expect(root["icon_token"] as? String == "fitness")
+        #expect(root["notification_id"] as? String == Self.eventID + ".level.fitness")
+        #expect(root["final_level"] as? Int == 5)
+        let aps = try #require(root["aps"] as? [String: Any])
+        let alert = try #require(aps["alert"] as? [String: String])
+        #expect(alert == ["title": "Congratulations!", "body": "Your Power level is now 5."])
+        #expect(aps["mutable-content"] as? Int == (platform == .ios ? 1 : nil))
+        #expect(request.headers["apns-collapse-id"] == notice.notificationID)
+        let preview = LevelUpNotificationPreview.parse(userInfo: root, title: try #require(alert["title"]),
+            body: try #require(alert["body"]), categoryIdentifier: try #require(aps["category"] as? String))
+        #expect(preview?.subject == .fitness)
+        // A stored skill presentation cannot be sent under a Fitness identity.
+        let mismatched = Self.claim(platform: platform, collapseID: notice.notificationID,
+            presentation: Self.noticePresentation(try LevelUpNotificationContent.make(
+                eventID: Self.eventID, skill: .chest, finalLevel: 5)), notice: notice)
+        #expect(throws: APNsProviderRequestError.invalidDelivery) { try APNsPushProvider.makeRequest(mismatched) }
+    }
+
     @Test("Two final-level notices keep distinct APNs identities and one canonical route", arguments: PushPlatform.allCases)
     func perSkillRequests(_ platform: PushPlatform) throws {
         let notices = try [LevelUpNotificationContent.make(eventID: Self.eventID, skill: .chest, finalLevel: 30),
@@ -213,7 +238,7 @@ struct APNsPushProviderTests {
             let preview = LevelUpNotificationPreview.parse(userInfo: root,
                 title: try #require(alert["title"]), body: try #require(alert["body"]),
                 categoryIdentifier: try #require(aps["category"] as? String))
-            #expect(preview?.skill == expectedSkill)
+            #expect(preview?.subject == expectedSkill.map { LevelUpSubject.skill($0) })
         }
     }
 
@@ -431,7 +456,7 @@ struct APNsPushProviderTests {
 
     private static func noticePresentation(_ notice: LevelUpNotificationPreview) -> WorkoutOutcomePresentationPayload {
         .init(contentVersion: LevelUpNotificationContent.contentVersion, category: .levelUp, categoryIdentifier: .levelUp,
-              title: notice.title, body: notice.body, iconToken: .skill(notice.skill), actionIdentifier: .viewLevels,
+              title: notice.title, body: notice.body, iconToken: notice.subject.iconToken, actionIdentifier: .viewLevels,
               actionTitle: "View levels", route: .workoutOutcome)
     }
 

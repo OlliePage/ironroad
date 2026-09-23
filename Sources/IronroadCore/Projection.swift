@@ -28,6 +28,114 @@ public enum Projection {
         case invalidEntry
     }
 
+    /// A chronological, append-only projection for calibration and other
+    /// callers that already own an ordered source stream. It retains the
+    /// fold's running state, rather than repeatedly replaying a prefix. If
+    /// an `append` throws, discard this accumulator: deeper scoring
+    /// validation can have advanced part of the fold before it reports its
+    /// error, so neither its subsequent snapshots nor its non-throwing
+    /// current-state accessors are defined after that point.
+    public struct Accumulator {
+        private var fold: Fold
+        private var lastEntry: ProjectionEntry?
+        private let versions: [Int: ScoringVersion]
+
+        public init(versions: [Int: ScoringVersion]) {
+            self.versions = versions
+            fold = Fold(versions: versions)
+        }
+
+        /// Atrophy's manual pause, as effective intervals
+        /// (`SkillDecay.effectiveIntervals`): stretches during which no
+        /// skill's decay clock advances. Set before folding so the
+        /// interleaved decay a later entry reads against honours them too.
+        public var decayPauses: [SkillDecay.PauseInterval] {
+            get { fold.decayPauses }
+            set { fold.decayPauses = newValue }
+        }
+
+        /// Folds one source row. Entries must be supplied in non-decreasing
+        /// `(occurredAt, id, typeOrder)` order; batch callers should use
+        /// `Projection.replay`, which establishes that order itself. If this
+        /// method throws, discard the accumulator rather than trying another
+        /// append or reading its state.
+        public mutating func append(_ entry: ProjectionEntry) throws {
+            guard entry.occurredAt.timeIntervalSince1970.isFinite, !entry.id.isEmpty else {
+                throw Error.invalidEntry
+            }
+            if let lastEntry, entry.precedes(lastEntry) {
+                throw Error.invalidEntry
+            }
+
+            switch entry {
+            case .workout(let workout):
+                guard versions[workout.scoringVersion] != nil else {
+                    throw Error.unsupportedScoringVersion(workout.scoringVersion)
+                }
+            case .derivedAward(let award):
+                guard versions[award.scoringVersion] != nil else {
+                    throw Error.unsupportedScoringVersion(award.scoringVersion)
+                }
+            case .grant:
+                break
+            }
+
+            switch entry {
+            case .workout(let workout):
+                try fold.apply(workout: workout)
+            case .derivedAward(let award):
+                try fold.apply(derivedAward: award)
+            case .grant(let grant):
+                try fold.apply(grant: grant)
+            }
+            lastEntry = entry
+        }
+
+        /// Materialises a report at an explicit instant. Decay evaluation is
+        /// performed on a copy, leaving this accumulator ready to append its
+        /// next chronological row.
+        public func snapshot(evaluateDecayThrough: Date) throws -> ProjectionState {
+            guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
+            var snapshot = fold
+            snapshot.finishDecay(through: evaluateDecayThrough)
+            let state = snapshot.state()
+            try WorkoutScoring.validate(totals: state.totals)
+            return state
+        }
+
+        /// The totals held by the live fold, before a report-time decay pass.
+        public var currentTotals: [Skill: SkillTotals] { fold.currentTotals() }
+
+        /// The rolling exercise bests held by the live fold.
+        public var rollingBests: [String: LiftingXP.RollingBest] { fold.rollingBests }
+
+        /// The latest base-XP row emitted by a workout or derived award.
+        public var lastBaseAward: ProjectedBaseAward? { fold.baseAwards.last }
+
+        /// The latest Move Points row emitted by a workout or derived award.
+        public var lastMovePointAward: ProjectedMovePointAward? { fold.movePointAwards.last }
+
+        /// The most recent non-frozen workout calculation, retained so a
+        /// calibration runner can inspect its ordered inputs without scoring
+        /// the workout a second time.
+        public var lastWorkoutScoringResult: WorkoutScoring.Result? { fold.lastWorkoutScoringResult }
+
+        /// Reads effective totals at a supplied instant without materialising
+        /// any report rows or replaying the append-only prefix.
+        public func totals(evaluateDecayThrough: Date) throws -> [Skill: SkillTotals] {
+            guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
+            var projected = fold
+            // `finishDecay` appends rows. Dropping only that output array
+            // first prevents a per-event dated-total request from copying the
+            // accumulated report history under copy-on-write.
+            projected.decayEventRows = []
+            projected.finishDecay(through: evaluateDecayThrough)
+            let totals = projected.currentTotals()
+            try WorkoutScoring.validate(totals: totals)
+            return totals
+        }
+    }
+
     /// Folds `stream` into the state every projection table is materialised
     /// from.
     ///
@@ -44,31 +152,22 @@ public enum Projection {
     public static func replay(
         stream: [ProjectionEntry],
         versions: [Int: ScoringVersion],
-        evaluateDecayThrough: Date
+        evaluateDecayThrough: Date,
+        decayPauses: [SkillDecay.PauseInterval] = []
     ) throws -> ProjectionState {
         guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
         let sorted = stream.sorted { lhs, rhs in
             lhs.precedes(rhs)
         }
 
-        var fold = Fold(versions: versions)
+        var accumulator = Accumulator(versions: versions)
+        accumulator.decayPauses = decayPauses
 
         for entry in sorted {
-            guard entry.occurredAt.timeIntervalSince1970.isFinite, !entry.id.isEmpty else { throw Error.invalidEntry }
-            switch entry {
-            case .workout(let workout):
-                try fold.apply(workout: workout)
-            case .derivedAward(let award):
-                try fold.apply(derivedAward: award)
-            case .grant(let grant):
-                try fold.apply(grant: grant)
-            }
+            try accumulator.append(entry)
         }
 
-        fold.finishDecay(through: evaluateDecayThrough)
-        let state = fold.state()
-        try WorkoutScoring.validate(totals: state.totals)
-        return state
+        return try accumulator.snapshot(evaluateDecayThrough: evaluateDecayThrough)
     }
 }
 
@@ -393,6 +492,8 @@ public struct ProjectionState: Sendable, Equatable {
 /// stream.
 private struct Fold {
     let versions: [Int: ScoringVersion]
+    /// Effective pause intervals (see `Projection.Accumulator.decayPauses`).
+    var decayPauses: [SkillDecay.PauseInterval] = []
 
     // Effective earned + granted determines the peak, independently of MM.
     var earnedXP: [Skill: Double] = [:]
@@ -418,12 +519,14 @@ private struct Fold {
     var movePointAwards: [ProjectedMovePointAward] = []
     var baseAwards: [ProjectedBaseAward] = []
     var setStates: [ProjectedSetState] = []
+    var lastWorkoutScoringResult: WorkoutScoring.Result?
 
     private static let secondsPerDay: Double = 86_400
 
     // MARK: Workout entries
 
     mutating func apply(workout: WorkoutEntry) throws {
+        lastWorkoutScoringResult = nil
         guard let version = versions[workout.scoringVersion] else {
             throw Projection.Error.unsupportedScoringVersion(workout.scoringVersion)
         }
@@ -468,6 +571,7 @@ private struct Fold {
                 totalsBefore: currentTotals(), bodyMassKilograms: workout.bodyMassKilograms,
                 modifiersByExerciseID: workout.modifiersByExerciseID
             )
+            lastWorkoutScoringResult = result
             rollingBests.merge(result.progressionBeforeEnergy.rollingBestsByExerciseID) { _, new in new }
             for skill in result.progressionBeforeEnergy.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
                 credit(skill: skill, progressionBeforeEnergy: result.progressionBeforeEnergy.xpBySkill[skill],
@@ -550,7 +654,7 @@ private struct Fold {
         }
     }
 
-    private func currentTotals() -> [Skill: SkillTotals] {
+    fileprivate func currentTotals() -> [Skill: SkillTotals] {
         Dictionary(uniqueKeysWithValues: Skill.allCases.map { skill in
             (skill, SkillTotals(skill: skill, earned: earnedXP[skill] ?? 0, granted: grantedXP[skill] ?? 0,
                                decayed: decayedXP[skill] ?? 0, muscleMemory: muscleMemoryXP[skill] ?? 0))
@@ -595,10 +699,17 @@ private struct Fold {
         }
         let rules = version.decay.group(for: skill)
 
-        let elapsedDaysNow = max(0, upTo.timeIntervalSince(fedAt) / Self.secondsPerDay)
+        // Atrophy's manual pause: paused seconds come off elapsed time
+        // before the grace comparison and at every checkpoint below, the
+        // same arithmetic `SQLiteSkillDecayStore.evaluateOneSkill` applies,
+        // so the two still write byte-identical rows for the same history.
+        let pausedSecondsNow = SkillDecay.pausedSeconds(in: decayPauses, from: fedAt, to: upTo)
+        let elapsedDaysNow = max(0, (upTo.timeIntervalSince(fedAt) - pausedSecondsNow) / Self.secondsPerDay)
         guard elapsedDaysNow > rules.graceDays else { return }
 
-        let graceEndInstant = fedAt.addingTimeInterval(rules.graceDays * Self.secondsPerDay)
+        let graceEndInstant = SkillDecay.graceEndInstant(
+            lastFedAt: fedAt, graceDays: rules.graceDays, pausedIntervals: decayPauses
+        )
         let firstDayPastGrace = epochDay(graceEndInstant)
         let endDay = epochDay(upTo)
 
@@ -618,7 +729,8 @@ private struct Fold {
                 peakXP: peakXP,
                 lastFedAt: fedAt,
                 evaluatedAt: checkpoint,
-                rules: rules
+                rules: rules,
+                pausedSeconds: SkillDecay.pausedSeconds(in: decayPauses, from: fedAt, to: checkpoint)
             )
             decayEventRows.append(
                 ProjectedDecayEvent(skill: skill, evaluatedDay: day, xpRemoved: amount, occurredAt: checkpoint)

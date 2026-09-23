@@ -45,8 +45,8 @@ struct SQLiteJourneyGatherTests {
         #expect(gather.items.map { ItemStack(itemID: ItemID(rawValue: $0.itemID), quantity: $0.quantity) } == ordinalTwoItems)
         #expect(!ordinalTwoItems.isEmpty, "ordinal 2 is expected to be a non-bare roll for this fixture")
 
-        let row: Row? = try await database.writer.read { db in
-            try Row.fetchOne(
+        let row = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db, sql: """
                     SELECT table_id, leg, spend_ordinal, items_json FROM journey_gather
                     WHERE user_id = ? AND region_id = 'lowlands' AND leg = 4
@@ -102,8 +102,8 @@ struct SQLiteJourneyGatherTests {
         #expect(gather.tableID == "orchard")
         #expect(gather.items.isEmpty)
 
-        let row: Row? = try await database.writer.read { db in
-            try Row.fetchOne(
+        let row = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db, sql: """
                     SELECT table_id, items_json FROM journey_gather
                     WHERE user_id = ? AND region_id = 'lowlands' AND leg = 4 AND spend_ordinal = 1
@@ -112,7 +112,7 @@ struct SQLiteJourneyGatherTests {
             )
         }
         #expect(row?["table_id"] == "orchard")
-        let itemsJSON: String? = row?["items_json"]
+        let itemsJSON: String? = row?.optional("items_json")
         let decoded = try itemsJSON.map {
             try APIJSONCoding.decode([JourneyArrivalItemPayload].self, from: Data($0.utf8))
         }
@@ -215,8 +215,8 @@ struct SQLiteJourneyGatherTests {
         #expect(gatherArrivals.map { $0.outcome?.gather?.tableID } == ["orchard", "spring"])
         #expect(gatherArrivals.map { $0.outcome?.gather?.name } == ["Orchard", "Spring"])
 
-        let rows: [Row] = try await database.writer.read { db in
-            try Row.fetchAll(
+        let rows = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(
                 db, sql: """
                     SELECT leg, table_id, spend_ordinal FROM journey_gather
                     WHERE user_id = ? ORDER BY leg ASC
@@ -281,8 +281,8 @@ struct SQLiteJourneyGatherTests {
         #expect(firstResponse.arrivals.last?.outcome?.gather?.tableID == "orchard")
         #expect(secondResponse.arrivals.last?.outcome?.gather?.tableID == "spring")
 
-        let rows: [Row] = try await database.writer.read { db in
-            try Row.fetchAll(
+        let rows = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(
                 db, sql: """
                     SELECT leg, table_id, spend_ordinal FROM journey_gather
                     WHERE user_id = ? ORDER BY leg ASC

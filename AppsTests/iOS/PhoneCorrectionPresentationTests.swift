@@ -5,6 +5,44 @@ import XCTest
 
 @MainActor
 final class PhoneCorrectionPresentationTests: XCTestCase {
+    func testDecayDigestDetailNamesForecastWithoutWorkoutReveal() async throws {
+        let digest = try phoneDecayDigestFixture()
+        let server = MixedInboxHTTPServer(items: [.decayDigest(digest)])
+        let client = server.client()
+        let inbox = PhoneOutcomeInbox(clientProvider: { client })
+        await inbox.handle(userInfo: phonePushPayload(eventID: digest.id), origin: .response)
+        XCTAssertEqual(inbox.presentedDetail, .decayDigest(digest))
+        let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .decayDigest(digest), inbox: inbox,
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "decay-digest-detail", until: {
+            $0.contains("projected") && $0.contains("chest")
+        })
+        XCTAssertTrue(text.contains("projected") && text.contains("chest"), text)
+        XCTAssertTrue(text.contains("before any new xp"), text)
+        for absent in ["skip", "workout xp", "reward", "stats at this update"] { XCTAssertFalse(text.contains(absent), text) }
+        let ids = await acknowledgedIDs(on: server, count: 1)
+        XCTAssertEqual(ids, [digest.id])
+    }
+
+    func testDecayDigestBannerKeepsCountedCopyAndOpensDetail() async throws {
+        let digest = try phoneDecayDigestFixture()
+        let server = MixedInboxHTTPServer(items: [.decayDigest(digest)])
+        let client = server.client()
+        let inbox = PhoneOutcomeInbox(clientProvider: { client })
+        await inbox.handle(userInfo: phonePushPayload(eventID: digest.id), origin: .foreground)
+        let host = try WorkoutViewHost(PhoneOutcomeBanner(content: .decayDigest(digest), renderIdentity: inbox.presentationIdentity,
+            open: { inbox.selectBanner() }, dismiss: { inbox.dismissBanner(eventID: digest.id) },
+            didRenderCanonical: { await inbox.didRenderCanonical($0) }))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "decay-digest-banner", until: { $0.contains("1 skill") })
+        XCTAssertTrue(text.contains("1 skill"), text)
+        XCTAssertFalse(text.contains("chest"), text)
+        inbox.selectBanner()
+        XCTAssertEqual(inbox.presentedDetail?.id, digest.id)
+        XCTAssertEqual(inbox.presentedDetail?.item?.presentation.category, .decayWarning)
+    }
+
     func testConstructedCorrectionCannotAcknowledgeAReplacementScope() async throws {
         let correction = try phoneCorrectionFixture()
         let server = MixedInboxHTTPServer(items: [.correction(correction)])
@@ -19,6 +57,8 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
         await inbox.handle(userInfo: phonePushPayload(eventID: correction.id), origin: .response)
         let host = try WorkoutViewHost(old)
         defer { host.close() }
+        // Asserting that nothing was acknowledged leaves no condition to wait on,
+        // so this one stays a fixed window rather than a poll.
         try await Task.sleep(for: .milliseconds(250))
         let ids = await server.acknowledgedIDs()
         XCTAssertTrue(ids.isEmpty)
@@ -34,15 +74,14 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .correction(correction), inbox: inbox,
             performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
         defer { host.close() }
-        try await Task.sleep(for: .milliseconds(150))
-        let text = try host.renderedText(test: self, name: "neutral-correction-detail")
-            .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
-        XCTAssertTrue(text.contains("stats updated") && text.contains("log entry was edited"), text)
+        let rendered = try await host.renderedText(test: self, name: "neutral-correction-detail", until: showsCorrection)
+        let text = rendered.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
+        XCTAssertTrue(showsCorrection(text), text)
         XCTAssertTrue(text.contains("level 3 → 2") && text.contains("174 → 83"), text)
         XCTAssertNotNil(text.range(of: "[−-]91", options: .regularExpression), text)
         XCTAssertNotNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
         for absent in ["skip", "workout xp", "reward", "energy"] { XCTAssertFalse(text.contains(absent), text) }
-        let ids = await server.acknowledgedIDs()
+        let ids = await acknowledgedIDs(on: server, count: 1)
         XCTAssertEqual(ids, [correction.id])
     }
 
@@ -56,10 +95,9 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
             open: { inbox.selectBanner() }, dismiss: { inbox.dismissBanner(eventID: correction.id) },
             didRenderCanonical: { await inbox.didRenderCanonical($0) }))
         defer { host.close() }
-        try await Task.sleep(for: .milliseconds(250))
-        let text = try host.renderedText(test: self, name: "neutral-correction-banner")
-        XCTAssertTrue(text.contains("stats updated") && text.contains("log entry was edited"), text)
-        let ids = await server.acknowledgedIDs()
+        let text = try await host.renderedText(test: self, name: "neutral-correction-banner", until: showsCorrection)
+        XCTAssertTrue(showsCorrection(text), text)
+        let ids = await acknowledgedIDs(on: server, count: 1)
         XCTAssertEqual(ids, [correction.id])
     }
 
@@ -72,11 +110,28 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
         let host = try WorkoutViewHost(PhoneNotificationOverlay(inbox: inbox, showsBell: true, topInset: 0, availableHeight: 700)
             .onAppear { inbox.openInbox() })
         defer { host.close() }
-        try await Task.sleep(for: .milliseconds(200))
-        let text = try host.renderedText(test: self, name: "correction-only-inbox")
-        XCTAssertTrue(text.contains("stats updated") && text.contains("log entry was edited"), text)
+        let text = try await host.renderedText(test: self, name: "correction-only-inbox", until: showsCorrection)
+        XCTAssertTrue(showsCorrection(text), text)
         XCTAssertFalse(text.contains("no unseen"), text)
         let ids = await server.acknowledgedIDs()
         XCTAssertTrue(ids.isEmpty)
     }
+
+    /// The server's acknowledgements once at least `count` have landed, or whatever
+    /// has landed when `timeout` passes; the caller's assertion reports the shortfall.
+    private func acknowledgedIDs(on server: MixedInboxHTTPServer, count: Int,
+                                 timeout: Duration = .seconds(5)) async -> [String] {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: timeout)
+        while true {
+            let ids = await server.acknowledgedIDs()
+            if ids.count >= count || clock.now >= deadline { return ids }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+    }
+}
+
+/// The stored correction copy every hosted surface must render.
+private func showsCorrection(_ text: String) -> Bool {
+    text.contains("stats updated") && text.contains("log entry was edited")
 }

@@ -184,6 +184,7 @@ final class WatchResultStore: ObservableObject {
         switch item {
         case .outcome(let value): try value.validated()
         case .correction(let value): try value.validated()
+        case .decayDigest(let digest): try digest.validated()
         }
     }
 }
@@ -212,6 +213,7 @@ final class WatchWorkoutHub: ObservableObject {
     private var generation = 0
     private var needsFollowUp = false
     private var equipmentRequested = false
+    private var complicationPublisher: WatchComplicationPublisher?
 
     init(settings: ConnectionSettings, notifications: WatchNotificationCoordinator,
          skills: SkillGridViewModel? = nil, history: WatchWorkoutListViewModel? = nil,
@@ -220,6 +222,7 @@ final class WatchWorkoutHub: ObservableObject {
          character: WatchScopedRead<WatchCharacterPayload>? = nil,
          journey: WatchScopedRead<JourneyStatePayload>? = nil,
          quests: WatchScopedRead<QuestsPayload>? = nil,
+         publishesComplications: Bool = false,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.settings = settings
         self.notifications = notifications
@@ -249,6 +252,9 @@ final class WatchWorkoutHub: ObservableObject {
         notifications.$acceptedResult.compactMap { $0 }.sink { [weak self] accepted in
             self?.canonicalDidChange(accepted)
         }.store(in: &observations)
+        if publishesComplications {
+            complicationPublisher = WatchComplicationPublisher(settings: settings, skills: self.skills)
+        }
     }
 
     func setActive(_ active: Bool) {
@@ -315,6 +321,7 @@ final class WatchWorkoutHub: ObservableObject {
 
     private func canonicalDidChange(_ accepted: WatchAcceptedResult) {
         guard accepted.readScope == ReadRequestIdentity.current(settings).scope else { return }
+        skills.invalidateDecayWarnings()
         results.recordCanonical(accepted.item, scope: accepted.readScope)
         guard isActive else { return }
         if cycle != nil { needsFollowUp = true } else { _ = beginRefresh() }

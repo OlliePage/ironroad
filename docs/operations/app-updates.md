@@ -1,13 +1,26 @@
 # Updating the iPhone and Watch apps
 
-Run these from the project root (`~/Developer/fitscape` on Ollie's Mac):
+Run these from the project root (`~/Developer/ironroad` on Ollie's Mac):
 
 ```sh
-make update             # Show simple live progress until both device results.
+make update             # Update both devices.
+make update-watch       # Build/update/verify only the Watch.
+make update-phone       # Update/verify only the phone.
 make update-background  # Start a detached update; the terminal can close.
 make update-status      # Read its progress, device results and log location.
 make update-check       # Fetch master and query both installed app versions now.
 ```
+
+Flag-style selection is also available: `make update -- --watch` or
+`make update -- --phone`. The extra `--` is required because Make consumes its
+own command-line options before reading the Makefile. Selection also works with
+`make update-check -- --watch` and `make update-background -- --phone`. Selecting
+both flags is an error; omit them to update both devices.
+
+A selected run does not require, query, install directly to, or notify the other
+device. Watch-only builds use `IronroadWatch` and skip the phone build. Phone-only
+builds still contain the packaged companion Watch app; watchOS controls companion
+app automatic installation separately. The default remains both devices.
 
 `make update` stays attached to the terminal and shows plain `[INFO]` messages
 for fetching, building, installing and verifying each device. Long commands show
@@ -31,12 +44,12 @@ claim that it is current.
 From another terminal directory, point Make at the project root:
 
 ```sh
-make -C ~/Developer/fitscape update
-make -C ~/Developer/fitscape update-status
+make -C ~/Developer/ironroad update
+make -C ~/Developer/ironroad update-status
 ```
 
 `-C` applies only to that Make invocation; it does not change your terminal's
-working directory. Include it on each command, or first run `cd ~/Developer/fitscape`.
+working directory. Include it on each command, or first run `cd ~/Developer/ironroad`.
 
 The updater manages its build checkout internally; no shortcut or extra working
 directory is needed. Keep helpers inside the project: `~/Developer` holds project
@@ -48,6 +61,16 @@ The updater fetches `origin/master` and uses its exact committed contents in a
 dedicated detached worktree. It builds the existing Ironroad iPhone app, embedded
 Watch app and both notification extensions with normal developer signing. It
 checks their identities, matching versions and signatures before installing.
+For each selected device, it also checks the app and embedded extensions have
+unexpired provisioning profiles containing that hardware UDID. Builds use a
+generic platform destination so Xcode does not require a
+debugger-ready physical Watch. The explicit profile check catches an old wildcard
+profile even when code-signature verification passes. Paired updates build the
+phone package once, including its embedded Watch app.
+The preliminary installed-version query only avoids redundant installs: if the
+connection interrupts that query, the updater still attempts the audited build.
+After installation, a matching independent version read remains mandatory. One
+interrupted verification read is retried once; installation itself is not retried.
 It queries each physical device afterwards to confirm the installed build, then
 sends that device an ordinary push: “Ironroad updated — Version … is installed
 on your iPhone/Apple Watch.” It never launches or activates either app. Tapping
@@ -88,6 +111,32 @@ physical apps with development APNs entitlements, as in the qualified live
 workout loop. The selected server world remains independent of signing: Prod
 continues to mean `https://ironroad.fly.dev`.
 
+## How the Watch app is delivered
+
+A paired update always installs the iPhone app first, over USB or its
+established wireless connection. That phone package embeds the Watch app, and
+iOS normally delivers it to the paired Watch on its own within a few minutes,
+without any direct Mac→Watch install. This needs Automatic App Install on in
+the iPhone's Watch app (My Watch › General).
+
+Once the phone install verifies, `make update` waits up to 5 minutes for the
+Watch to report the matching build before it falls back to the direct
+Mac→Watch tunnel install. That direct route uses a Wi‑Fi developer tunnel to
+the Watch and times out or conflicts with an in-progress iPhone delivery far
+more often than the phone-delivered route does, so preferring delivery first
+avoids most of those failures. If the direct install then fails, for example
+because the iPhone started delivering at the same moment, the updater waits
+once more before reporting the Watch as not verified. It never retries the
+direct install itself. If the Watch is already on the target build
+when the run starts, or only the Watch is selected, it skips this wait as
+before. The receipt records which route actually installed the Watch app:
+`"route": "delivered by iPhone"` or `"route": "direct install"`.
+
+Pass `--watch-delivery-wait 0` to restore the old direct-only behaviour, for
+example `python3 scripts/update_apps.py --watch-delivery-wait 0`. `make
+update-watch` always installs directly, since a Watch-only run has no phone
+install in this run to wait on.
+
 ## Device and Mac requirements
 
 Full Xcode must be installed and selected, with its Apple developer account
@@ -108,6 +157,12 @@ When multiple devices are paired, select the pair explicitly:
 python3 scripts/update_apps.py --background --phone 'phone name' --watch 'watch name'
 ```
 
+Use `python3 scripts/update_apps.py --only watch --watch 'watch name'` to select
+one Watch when several are paired. `--phone` and `--watch` on the Python command
+retain their original meaning as device name/ID selectors; `--only` selects the
+platform. See [Watch failure diagnosis and TestFlight research](2026-09-13-watch-update-reliability.md)
+for provisioning errors versus developer connection failures.
+
 A per-repository lock prevents overlapping runs across worktrees. If one device
 fails after the other succeeds, its individual result stays in the receipt.
 Reconnect/unlock it and run the command again; an already matching install is
@@ -126,6 +181,9 @@ does not update installed apps or the running server.
 
 Before merging updater changes, an operator can build/audit a fully committed
 candidate with `python3 scripts/update_apps.py --build-only --revision <full SHA>`.
+Add `--only watch` or `--only phone` as appropriate. Build-only does not select
+physical hardware, so it cannot establish provisioning eligibility; the receipt
+makes that limitation explicit.
 Omit `--build-only` to install that candidate; candidate builds add `.1` to the
 build number and always install, because branch commit counts can coincide.
 They cannot be mistaken for a matching master build. Return both devices to merged master

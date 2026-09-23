@@ -1,0 +1,590 @@
+import Foundation
+import Testing
+
+@testable import IronroadCore
+
+// MARK: - Fixtures
+
+private let seed = FNV1a64.hash(Array("user-1".utf8))
+private let epoch = Date(timeIntervalSince1970: 1_757_800_000)
+
+private func levels(_ level: Int) -> [Skill: Int] {
+    Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })
+}
+
+/// Everything trained, every path available, an 80 kg player at one level.
+private func context(
+    level: Int = 50,
+    levelsBySkill: [Skill: Int]? = nil,
+    trained: Set<Skill> = Set(Skill.allCases),
+    coreHold: Bool = true,
+    bodyMass: Double? = 80,
+    owned: Set<ItemID> = [],
+    paths: Set<RandomEventJudgingPath> = Set(RandomEventJudgingPath.allCases)
+) -> RandomEventContext {
+    RandomEventContext(
+        levelsBySkill: levelsBySkill ?? levels(level),
+        trainedSkills: trained,
+        coreHoldSeenInWindow: coreHold,
+        bodyMassKilograms: bodyMass,
+        ownedCosmetics: owned,
+        availablePaths: paths
+    )
+}
+
+/// `count` generated visits over distinct source refs, skipping the arrival
+/// gate so the theme draws themselves are what is sampled.
+private func sample(
+    _ count: Int, context: RandomEventContext, rules: RandomEventRules = .default
+) -> [GeneratedRandomEvent] {
+    (0..<count).compactMap { index in
+        var stream = RandomEventGenerator.stream(seed: seed, sourceRef: "w\(index)")
+        return RandomEventGenerator.generate(stream: &stream, context: context, rules: rules)
+    }
+}
+
+private func params(
+    _ id: RandomEventTemplateID, skills: [Skill], level: Int,
+    context ctx: RandomEventContext = context(), rules: RandomEventRules = .default
+) -> RandomEventParameters? {
+    RandomEventTemplates.template(for: id).parameters(skills: skills, targetLevel: level, context: ctx, rules: rules)
+}
+
+private func set(
+    _ index: Int, skills: [Skill], weight: Double? = nil, reps: Double? = nil,
+    duration: Double? = nil, scored: Bool = true
+) -> WorkoutSetPayload {
+    WorkoutSetPayload(
+        index: index, type: "normal", weightKilograms: weight, repetitions: reps,
+        distanceMetres: nil, durationSeconds: duration, rpe: nil,
+        attributions: skills.map { WorkoutXPAttributionPayload(skill: $0, xp: 1) },
+        isScored: scored, message: nil
+    )
+}
+
+private func workout(_ sets: [WorkoutSetPayload]) -> WorkoutDetailPayload {
+    WorkoutDetailPayload(
+        id: "w1", title: "Workout", startedAt: nil, endedAt: epoch, attributions: [],
+        exercises: [WorkoutExercisePayload(index: 0, title: "Exercise", templateID: "t", sets: sets)],
+        detailsAvailable: true, detailMessage: nil
+    )
+}
+
+// MARK: - Registries
+
+@Suite("Random event registries")
+struct RandomEventRegistryTests {
+    @Test("Every visitor id resolves to exactly one visitor, in declaration order")
+    func visitorsResolve() {
+        #expect(RandomEventVisitors.all.map(\.id) == RandomEventVisitorID.allCases)
+        for id in RandomEventVisitorID.allCases {
+            #expect(RandomEventVisitors.visitor(for: id).id == id)
+        }
+    }
+
+    @Test("Every template id resolves to exactly one template, and every visitor's templates share its path")
+    func templatesResolve() {
+        #expect(RandomEventTemplates.all.map(\.id) == RandomEventTemplateID.allCases)
+        for visitor in RandomEventVisitors.all {
+            #expect(!visitor.templates.isEmpty)
+            for id in visitor.templates {
+                #expect(RandomEventTemplates.template(for: id).path == visitor.path, "\(visitor.id) \(id)")
+            }
+        }
+        let owners = RandomEventTemplateID.allCases.map { id in
+            RandomEventVisitors.all.filter { $0.templates.contains(id) }.count
+        }
+        #expect(owners.allSatisfy { $0 >= 1 })
+    }
+
+    @Test("Every visitor's cosmetic is a catalogue cosmetic and every lamp grade a catalogue lamp")
+    func rewardsResolve() {
+        for visitor in RandomEventVisitors.all {
+            let item = ItemCatalog.item(visitor.cosmeticItemID)
+            #expect(item?.kind == .cosmetic, "\(visitor.id)")
+            #expect(item?.requirement == nil)
+            #expect(item?.slot != nil)
+        }
+        #expect(Set(RandomEventVisitors.all.map(\.cosmeticItemID)).count == RandomEventVisitors.all.count)
+        for grade in RandomEventLampGrade.allCases {
+            #expect(ItemCatalog.item(grade.itemID)?.kind == .lamp, "\(grade)")
+        }
+        #expect(RandomEventLampGrade.lesser.next == .standard)
+        #expect(RandomEventLampGrade.radiant.next == .radiant)
+        #expect(RandomEventLampGrade.lesser < .radiant)
+    }
+
+    @Test("Visitor skills cover the fifteen skills exactly once between them")
+    func visitorsPartitionTheSkills() {
+        let all = RandomEventVisitors.all.flatMap(\.skills)
+        #expect(Set(all).count == all.count)
+        #expect(Set(all) == Set(Skill.allCases))
+        #expect(Set(RandomEventLiftingGroup.allCases.flatMap(\.skills)) == Set(Skill.lifting).subtracting([.core]))
+    }
+}
+
+// MARK: - Rules and ladders
+
+@Suite("Random event rules")
+struct RandomEventRulesTests {
+    @Test("The defaults validate")
+    func defaultsValidate() throws {
+        try RandomEventRules.default.validate()
+    }
+
+    @Test("validate() refuses each malformed field")
+    func validation() {
+        var bad = RandomEventRules.default
+        bad.arrivalChancePercent = 101
+        #expect(throws: RandomEventRules.ValidationError.invalidArrivalChance) { try bad.validate() }
+
+        bad = .default
+        bad.maximumLiveEvents = 0
+        #expect(throws: RandomEventRules.ValidationError.invalidMaximumLiveEvents) { try bad.validate() }
+
+        bad = .default
+        bad.windowDays = 0
+        #expect(throws: RandomEventRules.ValidationError.invalidWindowDays) { try bad.validate() }
+
+        bad = .default
+        bad.windowDays = nil
+        #expect(throws: Never.self) { try bad.validate() }
+
+        bad = .default
+        bad.lampGradeWeights = [1, 1, 1]
+        #expect(throws: RandomEventRules.ValidationError.invalidLampGradeWeights) { try bad.validate() }
+
+        bad = .default
+        bad.lampGradeWeights = [0, 0, 0, 0]
+        #expect(throws: RandomEventRules.ValidationError.invalidLampGradeWeights) { try bad.validate() }
+
+        bad = .default
+        bad.smallSkillVolumeShare = 1.5
+        #expect(throws: RandomEventRules.ValidationError.invalidSmallSkillVolumeShare) { try bad.validate() }
+
+        bad = .default
+        bad.volumeSkills.insert(.prayer)
+        #expect(throws: RandomEventRules.ValidationError.invalidVolumeSkills) { try bad.validate() }
+
+        bad = .default
+        bad.volumeRoundingKilograms = 0.5
+        #expect(throws: RandomEventRules.ValidationError.invalidRounding) { try bad.validate() }
+
+        bad = .default
+        bad.ladders.coreHoldSeconds = RandomEventLadder([(1, 60), (50, 30), (99, 90)])
+        #expect(throws: RandomEventRules.ValidationError.invalidLadder) { try bad.validate() }
+    }
+
+    @Test("A ladder interpolates between anchors and clamps outside them")
+    func ladderShape() {
+        let ladder = RandomEventRules.default.ladders.prayerSittingMinutes
+        #expect(ladder.value(atLevel: 1) == 5)
+        #expect(ladder.value(atLevel: 0) == 5)
+        #expect(ladder.value(atLevel: 50) == 20)
+        #expect(ladder.value(atLevel: 99) == 45)
+        #expect(ladder.value(atLevel: 120) == 45)
+        #expect(abs(ladder.value(atLevel: 20) - (5 + 7 * 19 / 24.0)) < 1e-9)
+        #expect(RandomEventLadder(anchors: []).value(atLevel: 50) == 0)
+        #expect(!RandomEventLadder([(1, 5)]).isWellFormed)
+        #expect(!RandomEventLadder([(1, 5), (1, 6)]).isWellFormed)
+        #expect(!RandomEventLadder([(1, 5), (50, 3), (99, 9)]).isWellFormed)
+        #expect(RandomEventLadder([(1, 40), (50, 28), (99, 20)]).isWellFormed)
+        #expect(RandomEventLadder([(1, 5), (50, 5), (99, 9)]).isWellFormed)
+    }
+
+    @Test("Rounding is half up to the unit and never below one unit")
+    func rounding() {
+        #expect(RandomEventRules.round(10.5, toUnit: 1) == 11)
+        #expect(RandomEventRules.round(10.49, toUnit: 1) == 10)
+        #expect(RandomEventRules.round(0.2, toUnit: 1) == 1)
+        #expect(RandomEventRules.round(4_824, toUnit: 50) == 4_800)
+        #expect(RandomEventRules.round(4_825, toUnit: 50) == 4_850)
+        #expect(RandomEventRules.round(3, toUnit: 500) == 500)
+        #expect(RandomEventRules.round(.nan, toUnit: 1) == 0)
+    }
+
+    @Test("The targets match the design document's table")
+    func documentedTargets() {
+        let table: [(Int, Int, Int, Int, Int, Int, Int, Int, Int)] = [
+            // level, prayer min, endurance m, paced min, conditioning, flexibility, efforts small, hold s, large volume at 80 kg
+            (1, 5, 3_000, 40, 6, 10, 4, 60, 950),
+            (20, 11, 4_500, 34, 11, 18, 6, 135, 2_400),
+            (35, 15, 6_000, 31, 15, 24, 8, 180, 3_600),
+            (50, 20, 8_000, 28, 20, 30, 10, 240, 4_800),
+            (65, 26, 10_500, 26, 26, 39, 12, 315, 6_250),
+            (80, 33, 13_500, 23, 32, 48, 14, 390, 7_800),
+            (99, 45, 18_000, 20, 40, 60, 16, 480, 10_000)
+        ]
+        for row in table {
+            let level = row.0
+            #expect(params(.mindfulSitting, skills: [.prayer], level: level)?.target == row.1, "prayer @\(level)")
+            #expect(params(.distanceOuting, skills: [.endurance], level: level)?.target == row.2, "distance @\(level)")
+            if level >= RandomEventRules.default.pacedDistanceMinimumLevel {
+                let paced = params(.pacedDistance, skills: [.endurance], level: level)
+                #expect(paced?.limitMinutes == row.3, "paced @\(level)")
+                #expect(paced?.target == 5_000)
+            } else {
+                #expect(params(.pacedDistance, skills: [.endurance], level: level) == nil)
+            }
+            #expect(params(.conditioningOuting, skills: [.conditioning], level: level)?.target == row.4, "conditioning @\(level)")
+            #expect(params(.flexibilityOuting, skills: [.flexibility], level: level)?.target == row.5, "flexibility @\(level)")
+            #expect(params(.effortsOnSkill, skills: [.core], level: level)?.target == row.6, "core efforts @\(level)")
+            #expect(params(.coreHold, skills: [.core], level: level)?.target == row.7, "hold @\(level)")
+            #expect(params(.volumeOnSkill, skills: [.chest], level: level)?.target == row.8, "volume @\(level)")
+        }
+        // Large against small efforts, and the small volume share.
+        #expect(params(.effortsOnSkill, skills: [.chest], level: 50)?.target == 14)
+        #expect(params(.effortsAcrossGroup, skills: RandomEventLiftingGroup.lower.skills, level: 50)?.target == 22)
+        #expect(params(.volumeOnSkill, skills: [.biceps], level: 50)?.target == 1_900)
+    }
+
+    @Test("Volume needs a body mass and an eligible skill; a group needs two skills")
+    func parameterGuards() {
+        #expect(params(.volumeOnSkill, skills: [.chest], level: 50, context: context(bodyMass: nil)) == nil)
+        #expect(params(.volumeOnSkill, skills: [.chest], level: 50, context: context(bodyMass: 0)) == nil)
+        #expect(params(.volumeOnSkill, skills: [.core], level: 50) == nil)
+        #expect(params(.volumeOnSkill, skills: [.forearms], level: 50) == nil)
+        #expect(params(.effortsAcrossGroup, skills: [.chest], level: 50) == nil)
+        #expect(params(.effortsOnSkill, skills: [.prayer], level: 50) == nil)
+        #expect(params(.coreHold, skills: [.chest], level: 50) == nil)
+    }
+}
+
+// MARK: - Arrival and generation
+
+@Suite("Random event arrival and generation")
+struct RandomEventGenerationTests {
+    @Test("Arrival respects the live cap, the cooldown and the chance")
+    func arrivalGates() {
+        var stream = RandomEventGenerator.stream(seed: seed, sourceRef: "a")
+        let rules = RandomEventRules.default
+        #expect(RandomEventGenerator.arrives(stream: &stream, liveEventCount: 1, lastArrivalAt: nil, now: epoch, rules: rules) == false)
+        let twoDaysAgo = epoch.addingTimeInterval(-2 * RandomEventRules.secondsPerDay)
+        #expect(RandomEventGenerator.arrives(stream: &stream, liveEventCount: 0, lastArrivalAt: twoDaysAgo, now: epoch, rules: rules) == false)
+
+        var always = rules
+        always.arrivalChancePercent = 100
+        let fiveDaysAgo = epoch.addingTimeInterval(-5 * RandomEventRules.secondsPerDay)
+        #expect(RandomEventGenerator.arrives(stream: &stream, liveEventCount: 0, lastArrivalAt: fiveDaysAgo, now: epoch, rules: always) == true)
+        var never = rules
+        never.arrivalChancePercent = 0
+        #expect(RandomEventGenerator.arrives(stream: &stream, liveEventCount: 0, lastArrivalAt: nil, now: epoch, rules: never) == false)
+    }
+
+    @Test("The default arrival rate lands near eight per cent over many sessions")
+    func arrivalRate() {
+        var hits = 0
+        let trials = 20_000
+        for index in 0..<trials {
+            var stream = RandomEventGenerator.stream(seed: seed, sourceRef: "s\(index)")
+            if RandomEventGenerator.arrives(stream: &stream, liveEventCount: 0, lastArrivalAt: nil, now: epoch) { hits += 1 }
+        }
+        let rate = Double(hits) / Double(trials)
+        #expect(abs(rate - 0.08) < 0.01, "\(rate)")
+    }
+
+    @Test("A roll is a function of seed and source ref")
+    func deterministic() {
+        let ctx = context()
+        let a = RandomEventGenerator.roll(seed: seed, sourceRef: "w42", context: ctx, liveEventCount: 0, lastArrivalAt: nil, now: epoch, rules: RandomEventRules(arrivalChancePercent: 100))
+        let b = RandomEventGenerator.roll(seed: seed, sourceRef: "w42", context: ctx, liveEventCount: 0, lastArrivalAt: nil, now: epoch, rules: RandomEventRules(arrivalChancePercent: 100))
+        #expect(a != nil)
+        #expect(a == b)
+        let events = sample(300, context: ctx)
+        #expect(events.count == 300)
+        #expect(Set(events.map(\.visitorID)).count == RandomEventVisitorID.allCases.count)
+        #expect(Set(events.map(\.templateID)).count == RandomEventTemplateID.allCases.count)
+    }
+
+    @Test("Nothing is generated when nothing is trained or no path is available")
+    func nothingEligible() {
+        #expect(sample(20, context: context(trained: [])).isEmpty)
+        #expect(sample(20, context: context(paths: [])).isEmpty)
+        #expect(RandomEventGenerator.eligibleVisitors(context: context(trained: [.prayer])).map(\.id) == [.floatingLlama])
+    }
+
+    @Test("Only visitors whose judging path is available are ever picked")
+    func pathsGate() {
+        let server = sample(200, context: context(paths: [.serverTrace]))
+        #expect(!server.isEmpty)
+        #expect(server.allSatisfy { [.quarryman, .ironbelly].contains($0.visitorID) && $0.path == .serverTrace })
+        let device = sample(200, context: context(paths: [.deviceHealth]))
+        #expect(!device.isEmpty)
+        #expect(device.allSatisfy { [.floatingLlama, .roadwarden, .stoker, .willow].contains($0.visitorID) && $0.path == .deviceHealth })
+    }
+
+    @Test("A visitor is only themed on a skill trained inside the window")
+    func trainedGate() {
+        let events = sample(200, context: context(trained: [.chest, .core, .endurance]))
+        #expect(!events.isEmpty)
+        for event in events {
+            #expect(Set(event.params.themedSkills).isSubset(of: [.chest, .core, .endurance]) || event.templateID == .effortsAcrossGroup)
+            if event.templateID == .effortsAcrossGroup {
+                Issue.record("a group challenge needs two trained skills in the group; only chest was trained")
+            }
+        }
+        let grouped = sample(300, context: context(trained: [.quads, .calves]))
+        #expect(grouped.contains { $0.templateID == .effortsAcrossGroup })
+        #expect(grouped.filter { $0.templateID == .effortsAcrossGroup }.allSatisfy { $0.params.skills == RandomEventLiftingGroup.lower.skills })
+    }
+
+    @Test("Without a body mass the Quarryman never asks for volume, and Core or forearms never receive one")
+    func volumeGates() {
+        let noMass = sample(200, context: context(trained: Set(Skill.lifting), bodyMass: nil, paths: [.serverTrace]))
+        #expect(!noMass.isEmpty)
+        #expect(noMass.allSatisfy { $0.templateID != .volumeOnSkill })
+        let forearms = sample(100, context: context(trained: [.forearms], paths: [.serverTrace]))
+        #expect(!forearms.isEmpty)
+        #expect(forearms.allSatisfy { $0.templateID == .effortsOnSkill && $0.params.skill == .forearms })
+        let core = sample(100, context: context(trained: [.core], coreHold: false, paths: [.serverTrace]))
+        #expect(!core.isEmpty)
+        #expect(core.allSatisfy { $0.templateID == .effortsOnSkill && $0.params.skill == .core })
+    }
+
+    @Test("The paced challenge only appears from level 20")
+    func pacedGate() {
+        let low = sample(100, context: context(level: 15, trained: [.endurance]))
+        #expect(!low.isEmpty)
+        #expect(low.allSatisfy { $0.templateID == .distanceOuting })
+        let high = sample(100, context: context(level: 25, trained: [.endurance]))
+        #expect(high.contains { $0.templateID == .pacedDistance })
+    }
+
+    @Test("The target level is the floor of the mean, plus the stretch, capped at 99")
+    func targetLevel() {
+        var mixed = levels(50)
+        mixed[.quads] = 50
+        mixed[.hamstrings] = 41
+        mixed[.glutes] = 47
+        mixed[.calves] = 30
+        let ctx = context(levelsBySkill: mixed)
+        let lower = RandomEventLiftingGroup.lower.skills
+        #expect(RandomEventGenerator.targetLevel(skills: lower, context: ctx, pitch: .atLevel) == 42)
+        #expect(RandomEventGenerator.targetLevel(skills: lower, context: ctx, pitch: .stretch) == 52)
+        #expect(RandomEventGenerator.targetLevel(skills: [.calves], context: ctx, pitch: .atLevel) == 30)
+        #expect(RandomEventGenerator.targetLevel(skills: [.prayer], context: context(level: 95), pitch: .stretch) == 99)
+        #expect(RandomEventGenerator.targetLevel(skills: [], context: ctx, pitch: .stretch) == 1)
+    }
+
+    @Test("A stretch visit is themed ten levels up and pays one grade higher; Radiant stays Radiant")
+    func stretch() {
+        var rules = RandomEventRules.default
+        rules.stretchChancePercent = 100
+        rules.lampGradeWeights = [1, 0, 0, 0]
+        let stretched = sample(50, context: context(level: 40, trained: [.prayer]), rules: rules)
+        #expect(!stretched.isEmpty)
+        #expect(stretched.allSatisfy { $0.pitch == .stretch && $0.targetLevel == 50 && $0.lampGrade == .standard })
+        #expect(stretched.allSatisfy { $0.target == 20 })
+
+        rules.lampGradeWeights = [0, 0, 0, 1]
+        #expect(sample(20, context: context(trained: [.prayer]), rules: rules).allSatisfy { $0.lampGrade == .radiant })
+
+        rules.stretchChancePercent = 0
+        rules.lampGradeWeights = [1, 0, 0, 0]
+        let level = sample(50, context: context(level: 40, trained: [.prayer]), rules: rules)
+        #expect(level.allSatisfy { $0.pitch == .atLevel && $0.targetLevel == 40 && $0.lampGrade == .lesser && $0.target == 17 })
+    }
+
+    @Test("Lamp grades follow their weights")
+    func lampOdds() {
+        var counts: [RandomEventLampGrade: Int] = [:]
+        let draws = 20_000
+        var stream = RandomEventGenerator.stream(seed: seed, sourceRef: "lamps")
+        for _ in 0..<draws {
+            counts[RandomEventGenerator.drawLampGrade(stream: &stream), default: 0] += 1
+        }
+        let expected: [RandomEventLampGrade: Double] = [.lesser: 0.60, .standard: 0.27, .greater: 0.10, .radiant: 0.03]
+        for (grade, share) in expected {
+            let observed = Double(counts[grade] ?? 0) / Double(draws)
+            #expect(abs(observed - share) < 0.015, "\(grade) \(observed)")
+        }
+        var bad = RandomEventRules.default
+        bad.lampGradeWeights = []
+        #expect(RandomEventGenerator.drawLampGrade(stream: &stream, rules: bad) == .lesser)
+    }
+
+    @Test("The cosmetic is offered at its chance and never once owned")
+    func cosmetics() {
+        let owned = Set(RandomEventVisitors.all.map(\.cosmeticItemID))
+        #expect(sample(300, context: context(owned: owned)).allSatisfy { $0.cosmeticItemID == nil })
+        let fresh = sample(2_000, context: context(trained: [.prayer]))
+        let offered = fresh.filter { $0.cosmeticItemID != nil }
+        #expect(offered.allSatisfy { $0.cosmeticItemID == "llama_wool_scarf" })
+        let share = Double(offered.count) / Double(fresh.count)
+        #expect(abs(share - 0.15) < 0.03, "\(share)")
+    }
+
+    @Test("Departure follows the window, and nil means never")
+    func departure() {
+        let leaves = RandomEventGenerator.departure(arrivedAt: epoch)
+        #expect(leaves == epoch.addingTimeInterval(14 * RandomEventRules.secondsPerDay))
+        #expect(RandomEventGenerator.departure(arrivedAt: epoch, rules: RandomEventRules(windowDays: nil)) == nil)
+
+        var stream = RandomEventGenerator.stream(seed: seed, sourceRef: "r")
+        let event = try! #require(RandomEventGenerator.generate(stream: &stream, context: context()))
+        let record = RandomEventRecord(id: 1, sourceRef: "r", event: event, arrivedAt: epoch)
+        #expect(record.isLive(at: epoch))
+        #expect(record.isLive(at: epoch.addingTimeInterval(13 * RandomEventRules.secondsPerDay)))
+        #expect(!record.isLive(at: try! #require(leaves)))
+        #expect(!record.isLive(at: epoch.addingTimeInterval(-1)))
+        #expect(record.reward.first == ItemStack(itemID: event.lampGrade.itemID, quantity: 1))
+        #expect(record.reward.count == (event.cosmeticItemID == nil ? 1 : 2))
+
+        let forever = RandomEventRecord(id: 2, sourceRef: "r", event: event, arrivedAt: epoch, rules: RandomEventRules(windowDays: nil))
+        #expect(forever.departsAt == nil)
+        #expect(forever.isLive(at: epoch.addingTimeInterval(365 * RandomEventRules.secondsPerDay)))
+    }
+}
+
+// MARK: - Judging
+
+@Suite("Random event judging")
+struct RandomEventJudgingTests {
+    @Test("A session is read from the trace: scored sets only, one effort per set, volume and holds per skill")
+    func sessionFromTrace() {
+        let session = RandomEventSession.from(workout: workout([
+            set(0, skills: [.chest, .triceps], weight: 100, reps: 5),
+            set(1, skills: [.chest], weight: 80, reps: 10),
+            set(2, skills: [.core], duration: 60),
+            set(3, skills: [.core], weight: 20, reps: 12, duration: 45),
+            set(4, skills: [.chest], weight: 999, reps: 999, scored: false),
+            set(5, skills: [], weight: 50, reps: 5)
+        ]))
+        #expect(session.efforts.count == 4)
+        #expect(session.effortCount(for: .chest) == 2)
+        #expect(session.effortCount(for: .triceps) == 1)
+        #expect(session.effortCount(touchingAnyOf: Set(RandomEventLiftingGroup.push.skills)) == 2)
+        #expect(session.effortCount(touchingAnyOf: [.core, .chest]) == 4)
+        #expect(session.volumeKilograms(for: .chest) == 1_300)
+        #expect(session.volumeKilograms(for: .triceps) == 500)
+        #expect(session.volumeKilograms(for: .core) == 240)
+        #expect(session.holdSeconds(for: .core) == 105)
+        #expect(session.holdSeconds(for: .chest) == 0)
+    }
+
+    @Test("Lifting templates judge a session and ignore an outing")
+    func liftingJudging() {
+        let session = RandomEventSession(efforts: [
+            .init(skills: [.core], volumeKilograms: 0, holdSeconds: 90),
+            .init(skills: [.core], volumeKilograms: 0, holdSeconds: 60),
+            .init(skills: [.core, .back], volumeKilograms: 400, holdSeconds: 0),
+            .init(skills: [.quads], volumeKilograms: 2_000, holdSeconds: 0)
+        ])
+        let efforts = RandomEventParameters(skill: .core, target: 3)
+        #expect(RandomEventJudge.evaluate(templateID: .effortsOnSkill, params: efforts, session: session) == .init(progress: 3, satisfied: true))
+        #expect(RandomEventJudge.evaluate(templateID: .effortsOnSkill, params: RandomEventParameters(skill: .core, target: 4), session: session) == .init(progress: 3, satisfied: false))
+
+        let hold = RandomEventParameters(skill: .core, target: 150)
+        #expect(RandomEventJudge.evaluate(templateID: .coreHold, params: hold, session: session) == .init(progress: 150, satisfied: true))
+
+        let volume = RandomEventParameters(skill: .quads, target: 2_000)
+        #expect(RandomEventJudge.evaluate(templateID: .volumeOnSkill, params: volume, session: session) == .init(progress: 2_000, satisfied: true))
+        #expect(RandomEventJudge.evaluate(templateID: .volumeOnSkill, params: RandomEventParameters(skill: .back, target: 450), session: session) == .init(progress: 400, satisfied: false))
+
+        let group = RandomEventParameters(skills: RandomEventLiftingGroup.lower.skills, target: 1)
+        #expect(RandomEventJudge.evaluate(templateID: .effortsAcrossGroup, params: group, session: session) == .init(progress: 1, satisfied: true))
+        let pull = RandomEventParameters(skills: RandomEventLiftingGroup.pull.skills, target: 2)
+        #expect(RandomEventJudge.evaluate(templateID: .effortsAcrossGroup, params: pull, session: session) == .init(progress: 1, satisfied: false))
+
+        let outing = RandomEventOuting(skill: .core, minutes: 60, distanceMetres: 10_000)
+        #expect(RandomEventJudge.evaluate(templateID: .effortsOnSkill, params: efforts, outing: outing) == .none)
+        #expect(RandomEventJudge.evaluate(templateID: .coreHold, params: hold, outing: outing) == .none)
+    }
+
+    @Test("Health templates judge an outing on its skill, minutes and distance, and ignore a session")
+    func healthJudging() {
+        let sitting = RandomEventParameters(skill: .prayer, target: 20)
+        #expect(RandomEventJudge.evaluate(templateID: .mindfulSitting, params: sitting, outing: .init(skill: .prayer, minutes: 20.9)) == .init(progress: 20, satisfied: true))
+        #expect(RandomEventJudge.evaluate(templateID: .mindfulSitting, params: sitting, outing: .init(skill: .prayer, minutes: 19.99)) == .init(progress: 19, satisfied: false))
+        #expect(RandomEventJudge.evaluate(templateID: .mindfulSitting, params: sitting, outing: .init(skill: .flexibility, minutes: 60)) == .none)
+
+        let distance = RandomEventParameters(skill: .endurance, target: 7_500)
+        #expect(RandomEventJudge.evaluate(templateID: .distanceOuting, params: distance, outing: .init(skill: .endurance, minutes: 50, distanceMetres: 7_600.4)) == .init(progress: 7_600, satisfied: true))
+        #expect(RandomEventJudge.evaluate(templateID: .distanceOuting, params: distance, outing: .init(skill: .endurance, minutes: 50)) == .none)
+        #expect(RandomEventJudge.evaluate(templateID: .distanceOuting, params: distance, outing: .init(skill: .conditioning, minutes: 50, distanceMetres: 9_000)) == .none)
+
+        let paced = RandomEventParameters(skill: .endurance, target: 5_000, limitMinutes: 28)
+        #expect(RandomEventJudge.evaluate(templateID: .pacedDistance, params: paced, outing: .init(skill: .endurance, minutes: 27.5, distanceMetres: 5_010)) == .init(progress: 5_010, satisfied: true))
+        #expect(RandomEventJudge.evaluate(templateID: .pacedDistance, params: paced, outing: .init(skill: .endurance, minutes: 28, distanceMetres: 5_000)) == .init(progress: 5_000, satisfied: true))
+        #expect(RandomEventJudge.evaluate(templateID: .pacedDistance, params: paced, outing: .init(skill: .endurance, minutes: 28.1, distanceMetres: 5_000)) == .init(progress: 5_000, satisfied: false))
+        #expect(RandomEventJudge.evaluate(templateID: .pacedDistance, params: paced, outing: .init(skill: .endurance, minutes: 20, distanceMetres: 4_990)) == .init(progress: 4_990, satisfied: false))
+        // A longer outing at a faster pace is not extrapolated to 5 km.
+        #expect(RandomEventJudge.evaluate(templateID: .pacedDistance, params: paced, outing: .init(skill: .endurance, minutes: 50, distanceMetres: 10_000)) == .init(progress: 10_000, satisfied: false))
+
+        let hard = RandomEventParameters(skill: .conditioning, target: 20)
+        #expect(RandomEventJudge.evaluate(templateID: .conditioningOuting, params: hard, outing: .init(skill: .conditioning, minutes: 25)) == .init(progress: 25, satisfied: true))
+        let bend = RandomEventParameters(skill: .flexibility, target: 30)
+        #expect(RandomEventJudge.evaluate(templateID: .flexibilityOuting, params: bend, outing: .init(skill: .flexibility, minutes: 29)) == .init(progress: 29, satisfied: false))
+
+        let session = RandomEventSession(efforts: [.init(skills: [.core], volumeKilograms: 0, holdSeconds: 600)])
+        #expect(RandomEventJudge.evaluate(templateID: .mindfulSitting, params: sitting, session: session) == .none)
+        #expect(RandomEventJudge.evaluate(templateID: .pacedDistance, params: paced, session: session) == .none)
+    }
+
+    @Test("A record judges through its own template and params")
+    func recordJudging() {
+        var stream = RandomEventGenerator.stream(seed: seed, sourceRef: "core")
+        let event = try! #require(RandomEventGenerator.generate(stream: &stream, context: context(trained: [.core], coreHold: false, paths: [.serverTrace])))
+        #expect(event.templateID == .effortsOnSkill)
+        let record = RandomEventRecord(id: 7, sourceRef: "core", event: event, arrivedAt: epoch)
+        let enough = RandomEventSession(efforts: Array(repeating: .init(skills: [.core], volumeKilograms: 0, holdSeconds: 0), count: event.target))
+        #expect(RandomEventJudge.evaluate(event: record, session: enough).satisfied)
+        let short = RandomEventSession(efforts: Array(repeating: .init(skills: [.core], volumeKilograms: 0, holdSeconds: 0), count: event.target - 1))
+        #expect(!RandomEventJudge.evaluate(event: record, session: short).satisfied)
+        #expect(RandomEventJudge.evaluate(event: record, outing: .init(skill: .core, minutes: 90)) == .none)
+    }
+}
+
+// MARK: - Copy
+
+@Suite("Random event copy")
+struct RandomEventCopyTests {
+    @Test("Kilometres and skill lists render as the design shows them")
+    func rendering() {
+        #expect(RandomEventCopy.kilometres(metres: 5_000) == "5")
+        #expect(RandomEventCopy.kilometres(metres: 7_500) == "7.5")
+        #expect(RandomEventCopy.kilometres(metres: 10_000) == "10")
+        #expect(RandomEventCopy.list(RandomEventLiftingGroup.lower.skills) == "Quads, Hamstrings, Glutes and Calves")
+        #expect(RandomEventCopy.list([.triceps, .chest]) == "Chest and Triceps")
+        #expect(RandomEventCopy.list([.core]) == "Core")
+        #expect(RandomEventCopy.list([]) == "")
+    }
+
+    @Test("Every condition text is quest-tier clean and names its skill")
+    func conditionTextsPass() {
+        for event in sample(400, context: context()) {
+            let violations = DisplayCopyPolicy.violations(in: event.conditionText, tier: .quest)
+            #expect(violations.isEmpty, "\(event.templateID): \"\(event.conditionText)\" contains \(violations)")
+            if event.templateID != .mindfulSitting, event.templateID != .distanceOuting, event.templateID != .pacedDistance {
+                for skill in event.params.themedSkills {
+                    #expect(event.conditionText.contains(skill.displayName), "\(event.conditionText)")
+                }
+            }
+            #expect(event.conditionText.contains(String(event.target)) || event.templateID == .distanceOuting || event.templateID == .pacedDistance)
+        }
+    }
+
+    @Test("Visitor names, arrival lines and the stretch line are clean at the strict tier")
+    func visitorCopyPasses() {
+        let strings = RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine] } + [RandomEventVisitors.stretchLine]
+        for text in strings {
+            let violations = DisplayCopyPolicy.violations(in: text, tier: .instruction)
+            #expect(violations.isEmpty, "\"\(text)\" contains \(violations)")
+            #expect(FightSurfaceStyle.violations(in: text).isEmpty, "\"\(text)\" fails the fight scan")
+        }
+        for item in RandomEventVisitors.all.compactMap({ ItemCatalog.item($0.cosmeticItemID) }) {
+            #expect(FightSurfaceStyle.violations(in: item.name).isEmpty, "\(item.name)")
+        }
+    }
+
+    @Test("Both random-event contexts are registered at the intended tiers")
+    func registered() {
+        let contexts = DisplayCopyRegistry.registeredContexts()
+        #expect(contexts.contains("randomEvents"))
+        #expect(contexts.contains("randomEventVisitors"))
+        #expect(DisplayCopyPolicy.Contexts.tier(for: "randomEvents") == .quest)
+        #expect(DisplayCopyPolicy.Contexts.tier(for: "randomEventVisitors") == .instruction)
+        let registeredConditions = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "randomEvents" }.map(\.text)
+        #expect(registeredConditions.count == RandomEventTemplateID.allCases.count)
+    }
+}

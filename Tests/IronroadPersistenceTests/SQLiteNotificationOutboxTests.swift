@@ -136,8 +136,8 @@ struct SQLiteNotificationOutboxTests {
             at: terminalAt.addingTimeInterval(31),
             retryAt: nil
         ) == .applied)
-        let state: Row? = try reopenedDatabase.writer.read { db in
-            try Row.fetchOne(
+        let state = try await reopenedDatabase.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db,
                 sql: "SELECT state, attempts FROM push_delivery WHERE delivery_id = 'delivery-reclaim'"
             )
@@ -187,8 +187,8 @@ struct SQLiteNotificationOutboxTests {
             at: retryAt.addingTimeInterval(1),
             retryAt: nil
         ) == .applied)
-        let terminal: Row? = try database.writer.read { db in
-            try Row.fetchOne(
+        let terminal = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchOne(
                 db,
                 sql: "SELECT state, failure_kind, failure_reason FROM push_delivery"
             )

@@ -177,6 +177,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let workoutImportIntervalSeconds: Int
     public let energyXPGracePeriodSeconds: Int
     public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
+    public let decayDigestEnabled: Bool
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -198,6 +199,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         workoutImportIntervalSeconds: Int,
         energyXPGracePeriodSeconds: Int,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy,
+        decayDigestEnabled: Bool = false,
         host: String,
         port: Int,
         webhookPath: String,
@@ -215,6 +217,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.energyXPGracePeriodSeconds = energyXPGracePeriodSeconds
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
+        self.decayDigestEnabled = decayDigestEnabled
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -358,6 +361,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             workoutImportIntervalSeconds: base.workoutImportIntervalSeconds,
             energyXPGracePeriodSeconds: base.energyXPGracePeriodSeconds,
             workoutXPFinalizationPolicy: base.workoutXPFinalizationPolicy,
+            decayDigestEnabled: base.decayDigestEnabled,
             host: base.host,
             port: base.port,
             webhookPath: base.webhookPath,

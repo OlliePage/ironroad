@@ -1,0 +1,572 @@
+<title>Ironroad Armoury</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Silkscreen&display=swap">
+<style>
+  /* One visual world on purpose: the game's own dark stone and bronze, whatever the viewer's theme. */
+  :root {
+    color-scheme: dark;
+    --ground: #14120e;
+    --panel: #1d1a15;
+    --panel-2: #25211a;
+    --rule: #3a3429;
+    --rule-2: #4d4536;
+    --bronze: #b58d4c;
+    --gold: #e8c46a;
+    --ink: #ece2c6;
+    --ink-2: #b9ae93;
+    --ink-3: #8c8269;
+    --boost: #cfe39b;
+    --r-junk: #8b857a;
+    --r-common: #d9cfb6;
+    --r-uncommon: #7fb069;
+    --r-rare: #5b9bd5;
+    --r-epic: #a978d0;
+    --r-legendary: #e8913a;
+    --display: "IM Fell English SC", "Iowan Old Style", Georgia, serif;
+    --lore: "IM Fell English", "Iowan Old Style", Georgia, serif;
+    --body: "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif;
+    --pixel: "Silkscreen", "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.55 var(--body); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding-inline: 20px; padding-block: 36px 90px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
+  .wrap > * { min-width: 0; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; color: var(--gold); letter-spacing: .01em; }
+  h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1; }
+  h2 { font-size: 32px; line-height: 1.1; }
+  h3 { font-size: 22px; line-height: 1.2; }
+  p { margin: 0; max-width: 68ch; }
+  a { color: var(--gold); }
+  .eyebrow { font-family: var(--pixel); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--bronze); }
+  .lead { color: var(--ink-2); font-size: 18px; }
+  .muted { color: var(--ink-2); }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  section > header { display: grid; gap: 10px; margin-bottom: 22px; }
+
+  /* masthead */
+  .mast { display: grid; gap: 18px; border-bottom: 1px solid var(--rule); padding-bottom: 36px; }
+  .mast .lead { max-width: 70ch; }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 8px; }
+  .fact { display: grid; }
+  .fact b { font-family: var(--display); font-size: 34px; color: var(--ink); font-weight: 400; line-height: 1.1; }
+  .fact span { color: var(--ink-3); font-size: 14px; }
+
+  /* the three rules */
+  .rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .rule { border-top: 2px solid var(--bronze); padding-top: 14px; display: grid; gap: 8px; align-content: start; }
+  .rule p { color: var(--ink-2); font-size: 15px; }
+  .rule p b { color: var(--ink); font-weight: 500; }
+
+  /* stone tile, the bag slot */
+  .tile { position: relative; flex: none; width: 112px; height: 112px; border-radius: 10px; border: 2px solid var(--r, var(--r-common));
+    background: radial-gradient(circle at 35% 30%, #5b574d, #3a372f 60%, #2a2721); box-shadow: inset 0 0 0 3px #1f1c17; }
+  .tile img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .mini img { image-rendering: auto; }
+  .tile.none { display: grid; place-items: center; font-family: var(--pixel); font-size: 9px; color: var(--ink-3); text-align: center; padding: 8px; }
+  .mini { width: 40px; height: 40px; border-radius: 6px; border-width: 1.5px; box-shadow: inset 0 0 0 2px #1f1c17; }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--pixel); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--r); }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--r); }
+
+  /* rarity ladder */
+  .ladder { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .band { background: var(--panel); border: 1px solid var(--rule); border-top: 4px solid var(--r); border-radius: 8px; padding: 14px; display: grid; gap: 6px; align-content: start; }
+  .band h3 { color: var(--r); font-size: 20px; }
+  .band p { font-size: 14px; color: var(--ink-2); }
+  .band dl { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+  .band dt { color: var(--ink-3); }
+  .band dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* rarity by grade matrix */
+  .matrix-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+  .matrix { border-collapse: collapse; width: 100%; min-width: 760px; }
+  .matrix th, .matrix td { border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); padding: 10px; vertical-align: top; }
+  .matrix th { font-family: var(--pixel); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 400; text-align: left; background: var(--panel-2); }
+  .matrix th small { display: block; font-family: var(--body); text-transform: none; letter-spacing: 0; font-size: 12px; margin-top: 2px; }
+  .matrix tr:last-child td, .matrix tr:last-child th { border-bottom: 0; }
+  .matrix td:last-child, .matrix th:last-child { border-right: 0; }
+  .matrix .rl { color: var(--r); }
+  .cell { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cell a { display: block; border-radius: 6px; }
+  .cell .more { font-size: 12px; color: var(--ink-3); align-self: center; }
+
+  /* gallery */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .chip { border: 1px solid var(--rule-2); background: var(--panel); color: var(--ink-2); border-radius: 999px; padding: 5px 12px; font: 14px var(--body); cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--gold); color: var(--ink); background: var(--panel-2); }
+  .group { display: grid; gap: 14px; margin-bottom: 40px; }
+  .group > p { color: var(--ink-2); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; scroll-margin-top: 20px; }
+  .card:target { border-color: var(--gold); box-shadow: 0 0 0 2px #e8c46a44; }
+  .card .body { display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .card h3 { color: var(--ink); font-size: 21px; }
+  .card .top { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+  .card .req { font-size: 13px; color: var(--ink-3); }
+  .stats { display: grid; gap: 2px; font-size: 14px; }
+  .stats .xp { color: var(--boost); }
+  .stats .xp::before { content: "Real life · "; color: var(--ink-3); }
+  .stats .fx::before { content: "In a fight · "; color: var(--ink-3); }
+  .lore { font-family: var(--lore); font-style: italic; color: var(--ink-2); font-size: 15px; line-height: 1.4; }
+  .concept { font-size: 13.5px; color: var(--ink-3); }
+  .foot { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--ink-3); border-top: 1px solid var(--rule); padding-top: 6px; margin-top: 2px; }
+  .foot b { color: var(--ink-2); font-weight: 500; }
+  .tag { font-family: var(--pixel); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--rule-2); border-radius: 4px; padding: 1px 5px; color: var(--ink-3); }
+  .tag.live { color: var(--gold); border-color: var(--bronze); }
+  .tag.code { color: #d9a07a; border-color: #6a4a32; }
+
+  /* recipes and aura */
+  .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px 18px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; }
+  .recipe { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .recipe span { font-family: var(--display); font-size: 22px; color: var(--bronze); }
+  .recipe b { font-weight: 500; font-size: 14px; color: var(--ink); margin-left: 4px; }
+  .aura { background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--r-epic); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
+  .aura h4 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--gold); }
+  .aura p { font-size: 14.5px; color: var(--ink-2); }
+  .aura table { border-collapse: collapse; font-size: 14.5px; }
+  .aura td { padding: 4px 14px 4px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .aura td.num { color: var(--gold); white-space: nowrap; }
+
+  /* drop table */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .controls input, .controls select { background: var(--panel); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 8px; padding: 6px 10px; font: 14px var(--body); }
+  .controls input { min-width: 0; width: 220px; max-width: 100%; }
+  .count { color: var(--ink-3); font-size: 14px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); max-height: 78vh; }
+  table.drops { border-collapse: collapse; width: 100%; min-width: 1080px; font-size: 13.5px; }
+  .drops th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); font-family: var(--pixel); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 400; text-align: left; padding: 10px; border-bottom: 1px solid var(--rule-2); cursor: pointer; white-space: nowrap; }
+  .drops th[aria-sort="ascending"]::after { content: " ▲"; }
+  .drops th[aria-sort="descending"]::after { content: " ▼"; }
+  .drops td { padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .drops tr:last-child td { border-bottom: 0; }
+  .drops .it { display: flex; gap: 10px; align-items: center; min-width: 190px; }
+  .drops .it a { color: var(--ink); text-decoration: none; }
+  .drops .it a:hover { color: var(--gold); }
+  .drops .xp { color: var(--boost); }
+  .drops .small { font-size: 12.5px; color: var(--ink-2); }
+  .drops td.r { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* pacing */
+  .pace { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .pace table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  .pace th, .pace td { padding: 8px 10px; border-bottom: 1px solid var(--rule); text-align: left; }
+  .pace th { font-family: var(--pixel); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 400; }
+  .pace td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; border-radius: 2px; background: var(--r); min-width: 2px; }
+  .prose { display: grid; gap: 14px; color: var(--ink-2); }
+  .prose b { color: var(--ink); font-weight: 500; }
+
+  /* needs and questions */
+  .needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .need { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; display: grid; gap: 8px; align-content: start; }
+  .need ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; display: grid; gap: 6px; }
+  .need li b { color: var(--ink); font-weight: 500; }
+  ol.qs { margin: 0; padding-left: 22px; display: grid; gap: 12px; max-width: 78ch; color: var(--ink-2); }
+  ol.qs b { color: var(--ink); font-weight: 500; }
+
+  @media (max-width: 980px) {
+    .ladder { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .rules, .pace, .needs { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding-inline: 16px; gap: 44px; }
+    .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cards { grid-template-columns: 1fr; }
+    .card { grid-template-columns: 88px minmax(0, 1fr); }
+    .card .tile { width: 88px; height: 88px; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .2s; } }
+</style>
+<div class="wrap">
+  <header class="mast">
+    <div class="eyebrow">Ironroad · item design session · 23 September 2026 · a proposal</div>
+    <h1>The Ironroad Armoury</h1>
+    <p class="lead">The game has one item with finished art, the Ironbound Barbell. Another 43 exist only as data: named, statted and never drawn. This page proposes <span data-n="new">82</span> more, each with concept art, stats, a level requirement, a rarity and the places it drops, and ends in one drop table covering all of them. Nothing here is in the game yet, and every number is a starting point for calibration rather than a decision.</p>
+    <div class="facts" id="facts"></div>
+  </header>
+
+  <section aria-labelledby="rules-h">
+    <header><div class="eyebrow">How the catalogue was designed</div><h2 id="rules-h">Three rules it keeps</h2></header>
+    <div class="rules">
+      <div class="rule"><h3>The nod lives in the object</h3>
+        <p>The game automatically checks every item name and attack name against a banned-word list: no skill or muscle names, no exercise names, no workout words. <b>So there is no "Deadlift Axe" and no "Prayer Beads".</b> The nods to real training come through gym objects and traditions instead: kettlebells, weight plates, chalk, knurling, the caber, smelling salts. Across all <span data-n="all">124</span> items, <span data-n="overt"></span> carry an obvious nod, <span data-n="subtle"></span> a subtle one, and <span data-n="world"></span> belong purely to the world.</p></div>
+      <div class="rule"><h3>Rarity and level are separate</h3>
+        <p>Better usually means rarer, but <b>a rare item need not be high level, and a high-level item can be common.</b> The Heather Kilt is epic and asks for Flexibility 10, because it is a fashion piece. The Basalt Tower Shield asks for Endurance 60 and is common, because it is just a very heavy slab. The grid further down shows every item placed on both axes.</p></div>
+      <div class="rule"><h3>Fights never pay XP gear</h3>
+        <p>The fight design already forbids monsters from dropping anything that changes real-life XP. <b>Every item with a real-life XP boost therefore comes only from workouts</b>, and the outfits for Prayer, Endurance and Flexibility roll only on days that earned that XP. You find the monk's robes by meditating.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="ladder-h">
+    <header><div class="eyebrow">Rarity</div><h2 id="ladder-h">Six bands, from junk to legendary</h2>
+      <p class="muted">Colours follow the convention players already know from World of Warcraft, shifted onto the game's palette: heather for epic, forge-ember for legendary. Odds are per item. A full-size workout is one that reaches the cap today's tables already use (1,250 base XP); a smaller one scales every chance down in proportion, as the live tables do.</p></header>
+    <div class="ladder" id="ladder"></div>
+  </section>
+
+  <section aria-labelledby="matrix-h">
+    <header><div class="eyebrow">Rarity against level</div><h2 id="matrix-h">Every item on both axes</h2>
+      <p class="muted">Rows are rarity, columns are the four grades of gear the equipment design settled on 15 September (early, mid, late and end), taken from each item's level requirement. Items the game already defines without art are counted in each cell rather than drawn. Select an icon to jump to its card.</p></header>
+    <div class="matrix-wrap"><table class="matrix" id="matrix"></table></div>
+  </section>
+
+  <section aria-labelledby="gallery-h">
+    <header><div class="eyebrow">Concept art and stats</div><h2 id="gallery-h">The catalogue</h2>
+      <p class="muted">The concept icons are shown the way the game's own equipment glyphs look: small enough to count the pixels, muted and matte, lit from the upper left and outlined in near-black. The aim is a souls-like game crossed with old-school RuneScape, for adult players. They are targets for the production art, not the production art itself. Flavour lines follow the same register. Attack power and defence follow the ladder the existing items already use, extended into a fourth, end-game tier.</p></header>
+    <div class="chips" id="chips" role="toolbar" aria-label="Show a category"></div>
+    <div id="gallery"></div>
+  </section>
+
+  <section aria-labelledby="table-h">
+    <header><div class="eyebrow">Everything in one place</div><h2 id="table-h">The drop table</h2>
+      <p class="muted">All <span data-n="all">124</span> items: the <span data-n="new">82</span> proposed here and the <span data-n="existing">42</span> items and draws the game defines today, including the session drop table's live odds. Sort by any column; filter by rarity, source or status. Existing items keep their current stats; their rarity and odds are proposals like everything else.</p></header>
+    <div class="controls">
+      <input type="search" id="q" placeholder="Search items" aria-label="Search items">
+      <select id="f-rarity" aria-label="Rarity"><option value="">Every rarity</option></select>
+      <select id="f-source" aria-label="Source">
+        <option value="">Every source</option><option value="workout">Workouts</option><option value="fight">Fights</option>
+        <option value="boss">Bosses</option><option value="gather">Gathering</option><option value="shop">Shop</option><option value="award">Awards</option><option value="mix">Mixing</option>
+      </select>
+      <select id="f-status" aria-label="Status">
+        <option value="">New and existing</option><option value="new">New proposals</option><option value="existing">Already in the game's data</option>
+      </select>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="table-wrap"><table class="drops" id="drops"><thead><tr>
+      <th data-k="name">Item</th><th data-k="kind">Type</th><th data-k="rarityIx">Rarity</th><th data-k="reqLevel">Needs</th>
+      <th data-k="fightText">In a fight</th><th data-k="xp">Real life</th><th data-k="workoutN">Workouts</th>
+      <th data-k="otherText">Fights, bosses and gathering</th><th data-k="sell">Sells for</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section aria-labelledby="pace-h">
+    <header><div class="eyebrow">Pacing</div><h2 id="pace-h">What the odds add up to</h2></header>
+    <div class="pace">
+      <div class="table-wrap" style="max-height:none"><table id="pace"></table></div>
+      <div class="prose" id="pace-prose"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="needs-h">
+    <header><div class="eyebrow">Before any of it is real</div><h2 id="needs-h">What the game would need</h2>
+      <p class="muted" id="needs-lead"></p></header>
+    <div class="needs" id="needs"></div>
+  </section>
+
+  <section aria-labelledby="q-h">
+    <header><div class="eyebrow">Your calls</div><h2 id="q-h">Decisions this raises</h2></header>
+    <ol class="qs">
+      <li><b>Which items go in first.</b> The equipment ladder planned on 6 September wants sixty to seventy items. A sensible first cut is the <span data-n="nocode"></span> that need no new code, plus the Barbell's line, since that line is the reason gear exists.</li>
+      <li><b>Chalk and heavy weapons.</b> You suggested grip could help you equip heavier gear. Here it makes heavy weapons hit harder once equipped instead, because the fight design lets only your real-life level decide what you can wear. Keep that, or let chalk lower a requirement for one fight?</li>
+      <li><b>Mixing as a system.</b> Recipes would be rows of data (this plus that makes the other), so new ones need no code once mixing exists. Mixes that touch XP use only workout-dropped ingredients. Is a small recipe list worth building before the ladder, or after?</li>
+      <li><b>Aura sight.</b> A Prayer-level perk that reveals a monster's compendium entries early, at Prayer 40, 60 and 80. It changes what the Prayer skill does in fights, so it belongs with the fight design as much as with items.</li>
+      <li><b>Boost gear naming the skill it boosts.</b> Today armour must ask for Endurance or Flexibility. The Abbey outfit and the holy books ask for Prayer, which reads naturally but breaks that rule. Keep the exception?</li>
+      <li><b>Gear that rolls only on its own kind of day.</b> The prayer gear rolls on days with Prayer XP, the Fellrunner outfit on Endurance days, the Willow outfit on Flexibility days and the goggles on days with a swim. Today every roll reads the whole workout, whatever it trained.</li>
+      <li><b>The first wearable.</b> The 15 September decision wants a first wearable within a few workouts; your 22 September aim is about one equipment drop a fortnight. At these odds a full-size workout finds equipment about one time in five, so a newcomer's smaller first workouts may take longer. Keep the Barbell as a generous starter drop, or accept the wait?</li>
+      <li><b>Legendary means some players never see one.</b> At one in 15,000 per item, a player logging a thousand full-size workouts has about an 18% chance of any legendary. Tell me if that is too cruel for a game you are mostly playing yourself.</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+/*PIXEL*/
+const DATA = /*DATA*/;
+const KIT = /*KIT*/;
+const ICONS = /*ICONS*/;
+// Every icon goes through pixelIcon once; tiles are filled from this cache whenever a view renders.
+const ART = {};
+function hydrate() {
+  document.querySelectorAll(".tile[data-icon]:not(.done)").forEach(t => {
+    const u = ART[t.dataset.icon]; if (!u) return;
+    t.innerHTML = `<img src="${u}" alt="">`; t.classList.add("done");
+  });
+}
+async function prepareArt() {
+  let seed = 7;
+  for (const [id, inner] of Object.entries(ICONS)) {
+    try {
+      const c = await pixelIcon(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs>${KIT}</defs>${inner}</svg>`, seed++);
+      ART[id] = c.toDataURL();
+    } catch (e) { console.warn("icon", id, e); }
+  }
+  hydrate();
+}
+const RARITIES = ["legendary", "epic", "rare", "uncommon", "common", "junk"];
+const RLABEL = { junk: "Junk", common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary" };
+const GRADES = [["any", "No requirement", ""], ["early", "Early", "levels 1–19"], ["mid", "Mid", "20–44"], ["late", "Late", "45–69"], ["end", "End", "70–99"]];
+const SKILL = s => s.charAt(0).toUpperCase() + s.slice(1);
+const byId = Object.fromEntries(DATA.items.map(i => [i.id, i]));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const GROUPS = [
+  ["implements", "Weapons", "The implement lines", "The Barbell's family. Each gym implement is a line of weapons that climbs through the grades, and each carries an XP boost for the real exercises it suits, so the one you carry says what you are training this month. The barbells also move their requirement from Chest to Quads to Back as they climb, a quiet nod to the three big barbell lifts. Because they touch XP, they only ever come from workouts.",
+    ["ironbound_barbell", "blued_steel_barbell", "star_iron_barbell", "lodestone_barbell", "hex_iron", "globe_dumbbell", "inchworths_dumbbell", "cast_iron_kettlebell", "kettlebell_morningstar", "coal_kettle"]],
+  ["strongman", "Weapons", "Strongman and Highland", "Strength traditions older than any gym: the sandbag, the caber and hammer of the Highland games, and the Wheelwright's Axle, a nod to Apollon's Wheels. These are fight gear only, so monsters drop them too.",
+    ["sandbag_cosh", "plate_flail", "larch_caber", "braemar_hammer", "wheelwrights_axle"]],
+  ["blades", "Weapons", "Blades and points", "Edges and points. A few are made from gym hardware; the Tidewrack Greatsword belongs to the world alone.",
+    ["stack_pin_dirk", "chalked_hatchet", "skipping_rope_lash", "hex_bar_halberd", "fellrunners_spear", "tidewrack_greatsword"]],
+  ["armour", "Armour", "Armour and shields", "Plain protection, including an end-grade Blackiron set so the fourth grade has ordinary armour and progress never waits on luck alone.",
+    ["linen_vest", "hobnailed_boots", "linen_wrist_wraps", "bumper_plate_buckler", "iron_plate_targe", "basalt_tower_shield", "heather_kilt", "blackiron_helm", "blackiron_cuirass", "blackiron_greaves"]],
+  ["abbey", "Outfits", "The prayer build · Abbey outfit and holy books", "Monk's robes and prayer beads from the game's own drowned abbey, and holy books for the off hand, as in RuneScape: holding a book means giving up a two-handed weapon. Prayer XP is earned by sitting still, so all of these roll only on days that earned Prayer XP. Wear all four Abbey garments for a further +3%, the way RuneScape's skilling outfits reward the full set. The Book of the Dead, after the Tibetan text read to guide the dying, is also a field guide to a world of revenants and wights: it hits the dead harder and deepens aura sight (below).",
+    ["abbey_cowl", "abbey_robe", "abbey_robe_skirt", "rope_sandals", "breath_counting_beads", "book_of_hours", "memento_mori_ring", "drowned_abbots_rosary", "book_of_the_dead"]],
+  ["fellrunner", "Outfits", "Endurance gear · the Fellrunner outfit and diving goggles", "Fell running is the north's own hill race. The outfit is RuneScape's Graceful reimagined: Endurance XP in real life and a better chance to flee in a fight. It rolls on days with runs, walks or rides; all four pieces add a further +3%. There is no Swimming skill, since swims already earn Endurance XP, so the diving goggles boost that instead and roll only on days with a swim. Night-Diver's Goggles are the pun: swimming goggles crossed with night vision.",
+    ["fellrunners_cap", "fellrunners_vest", "fellrunners_breeches", "fellrunners_studs", "medal_of_the_long_road", "pearl_divers_goggles", "night_divers_goggles"]],
+  ["willow", "Outfits", "The Willow outfit · Flexibility", "The mobility outfit. It completes the Willow Wreath that a random-event visitor already gives away, and rolls on days with yoga or mobility minutes.",
+    ["willow_weave_wrap", "willow_weave_trousers", "barefoot_bindings", "willow_wreath"]],
+  ["ironbound", "Outfits", "The Ironbound kit · lifting", "Lifting accessories worn as armour: knurled palms, a strongman's belt, quilted knee wraps, old-style heeled boots and a pouch of chalk.",
+    ["knurled_gauntlets", "strongmans_harness", "quilted_knee_wraps", "wooden_heeled_boots", "chalk_pouch", "quarry_kings_chalk"]],
+  ["jewellery", "Jewellery and capes", "Jewellery, capes and cosmetics", "The small slots. These change how a fight goes rather than a defence number. Also here: RuneScape's fire cape as the Forge-Born Cape, two fashion pieces, and the mastery capes, one per skill, given at level 99 and never found.",
+    ["tin_whistle", "collar_ring", "ring_of_the_second_wind", "torc_of_the_fell", "forge_born_cape", "belted_plaid", "gilded_laurel", "cape_of_the_still_hour", "cape_of_the_long_road", "cape_of_the_iron_bar"]],
+  ["food", "Food and potions", "Food", "Food heals in a fight. The fight design keeps it cheap and common so it can never be what wins a boss. The nods are to what athletes eat.",
+    ["mug_of_raw_eggs", "bowl_of_porridge", "kipper", "curds_and_whey", "wild_honeycomb", "roast_hen_and_barley", "fell_haggis"]],
+  ["potions", "Food and potions", "Potions", "Short fight buffs. Smelling Salts buys one enormous blow; Pitch-Black Brew is also the base for the rage draughts in the next section.",
+    ["pitch_black_brew", "smelling_salts", "beetroot_tonic", "wintergreen_liniment", "oxblood_draught"]],
+  ["mixing", "Mixing and loading", "Mixing and loading", "RuneScape's use-one-item-on-another: feathers on shafts make headless arrows, and tips finish them. Here a shaker flask and whey make a Whey Shake, and creatine finishes it. Strong black coffee with a prickling root makes the pre-workout as rage, more power for worse aim; with a wolf's heart it trades hit points for power instead. Chalk makes you Chalked, the grip state that makes heavy weapons hit harder, and resin makes it last the whole fight. Any barbell takes one extra plate. One rule keeps the fight promise: a mix that touches XP is made only from ingredients workouts drop, so a monster can supply the empty flask but never the creatine.",
+    ["jug_of_whey", "creatine_salts", "whey_shake", "creatine_shake", "tingleroot", "fell_wolfs_heart", "red_mist_draught", "wolfblood_brew", "chalk_block", "pine_resin", "tacky_chalk", "iron_plate", "loaded_ironbound_barbell"]],
+  ["junk", "Junk", "Junk", "The leftovers of the road, worth a coin at the shop. Half of them are what any gym leaves behind.",
+    ["bent_collar_clip", "frayed_skipping_rope", "cracked_iron_plate", "sweat_stained_towel", "odd_glove", "empty_shaker_flask", "bog_iron_lump", "wolf_chewed_boot", "drowned_hymnal"]],
+];
+
+const NEEDS = {
+  "Real-life XP boosts": {
+    "derived-award-boost": "Boosts that apply to XP recorded through Apple Health (meditation, runs, mobility). Today only lifting XP can be boosted.",
+    "broad-skill-boost": "A boost for every exercise in a skill, rather than one tagged kind of exercise.",
+    "dumbbell-tag": "A dumbbell exercise tag, read from the exercise title the way the barbell tag is (60 of Hevy's 451 built-in exercises name a dumbbell).",
+    "any-skill-dumbbell-tag": "The dumbbell tag applied to every skill an exercise trains.",
+    "quads-barbell-tag": "The barbell tag widened from Chest-led exercises to Quads-led ones.",
+    "back-quads-barbell-tag": "The barbell tag widened to Quads- and Back-led exercises.",
+    "any-skill-barbell-tag": "The barbell tag applied to every skill an exercise trains.",
+    "prayer-requirement": "Boost gear may ask for the skill it boosts (here Prayer), an exception to the armour rule.",
+    "swim-tag": "Telling swims apart from other Health-recorded cardio, so a boost can apply to swims alone.",
+    "next-workout-boost": "A one-off boost to the next lifting XP earned.",
+    "decay-modifier": "An item that slows level decay while worn.",
+    "multi-skill-decay-pause": "A decay pause covering every lifting skill at once (today's Preservation Potion covers one skill).",
+    "mastery-cape": "Awarding one cape per skill at level 99.",
+  },
+  "Fight effects on worn gear": {
+    "chi-bonus": "Extra Chi, the pool that keeps prayers lit.",
+    "flee-bonus": "A better chance to flee.",
+    "hit-bonus": "A better chance to hit.",
+    "crit-bonus": "A better chance of a critical hit.",
+    "max-hp-bonus": "More hit points.",
+    "max-hit-bonus": "A higher maximum hit.",
+    "opening-stamina": "Extra Stamina on the first turn.",
+    "second-wind": "A once-a-fight Stamina refill.",
+    "fire-resistance": "Less damage from fire.",
+    "chalked-state": "Chalked, the grip state: heavy weapons hit 25% harder, others hit more often; it lasts longer with more Forearms.",
+    "hit-bonus-vs-kind": "A better hit chance against one family of monsters.",
+    "undead-bonus": "More damage against the dead (revenants, wights, zombies, ghouls).",
+    "aura-sight": "Aura sight, a Prayer-level perk that reveals a monster's compendium entries early.",
+    "poison-status": "Poison as a status some monster moves inflict (the Moss Witch's Blight is the natural first).",
+  },
+  "Food and potion effects": {
+    "stamina-restore": "Restoring Stamina, alone or with healing.",
+    "stamina-regen-potion": "Stamina at the start of each turn for a few turns.",
+    "heal-over-time": "Healing at the start of each turn for a few turns.",
+    "one-turn-duration": "A buff that lasts one turn instead of three.",
+    "accuracy-penalty": "A draught with a cost in hit chance.",
+    "defence-penalty": "A draught with a cost in defence.",
+    "hp-cost": "A draught that costs hit points to drink.",
+    "free-first-turn": "A card that costs no Stamina on the first turn, so it works as a drink before the fight.",
+  },
+  "Mixing and loading": {
+    "mixing": "Using one bag item on another to make a third, as RuneScape does, from a list of recipes kept as data.",
+    "loading": "Adding a plate to a barbell (and taking it off again), which changes its power and requirement.",
+  },
+};
+
+function rOf(it) { return `var(--r-${it.rarity})`; }
+function icon(it, cls = "") {
+  if (it.art) return `<div class="tile ${cls}" style="--r:${rOf(it)}" data-icon="${it.id}"></div>`;
+  return `<div class="tile none ${cls}" style="--r:${rOf(it)}">${cls.includes("mini") ? "" : "Defined, not yet drawn"}</div>`;
+}
+function reqText(it) { return it.req ? `Needs ${SKILL(it.req[0])} ${it.req[1]}` : "No requirement"; }
+function kindText(it) {
+  const k = { weapon: "Weapon", armour: "Armour", trinket: "Trinket", cosmetic: "Cosmetic", award: "Mastery cape", food: "Food", potion: "Potion", junk: "Junk", ledger: "XP item", ingredient: "Ingredient", consumable: "Fight consumable" }[it.kind] || it.kind;
+  const slot = it.slot && it.slot !== "weapon" ? ` · ${it.slot}` : "";
+  return k + slot + (it.twoHanded ? " · two-handed" : "");
+}
+function fightLines(it) {
+  const out = [];
+  if (it.moves.length) {
+    const [a, b] = it.moves;
+    out.push(`${SKILL(it.dmg)}: ${a[0]} ${a[1]}, ${b[0]} ${b[1]}${b[3] ? ` (${b[3]}% stagger)` : ""}`);
+  }
+  if (it.defence) out.push(`Defence ${it.defence}`);
+  if (it.heals && !it.fight) out.push(`Heals ${it.heals}`);
+  if (it.fight) out.push(it.fight);
+  return out;
+}
+function oddsLines(it) {
+  const o = it.odds, out = [];
+  if (o.mix) out.push(`<b>Mix</b> ${esc(o.mix)}`);
+  if (o.workout) out.push(`<b>Workouts</b> ${esc(o.workout)}`);
+  if (o.fight) out.push(`<b>Fights</b> ${esc(o.fight)}`);
+  if (o.boss) out.push(`<b>Boss</b> ${esc(o.boss)}`);
+  if (o.gather) out.push(`<b>Gathering</b> ${esc(o.gather)}`);
+  if (o.award) out.push(`<b>Award</b> ${esc(o.award)}`);
+  if (o.shop) out.push(`<b>Shop</b> ${esc(o.shop)}`);
+  return out;
+}
+
+// counts in the prose come from the data, so they cannot drift
+const pct = n => `${n} (${Math.round(100 * n / DATA.items.length)}%)`;
+const COUNTS = { all: DATA.items.length, new: DATA.items.filter(i => i.status === "new").length,
+  existing: DATA.items.filter(i => i.status === "existing").length,
+  overt: pct(DATA.items.filter(i => i.nod === "overt").length), subtle: pct(DATA.items.filter(i => i.nod === "subtle").length),
+  world: pct(DATA.items.filter(i => i.nod === "world").length),
+  nocode: DATA.items.filter(i => i.status === "new" && !i.needs.length).length };
+document.querySelectorAll("[data-n]").forEach(el => { el.textContent = COUNTS[el.dataset.n]; });
+// facts
+const newCount = DATA.items.filter(i => i.status === "new").length;
+const noCode = DATA.items.filter(i => i.status === "new" && !i.needs.length).length;
+document.getElementById("facts").innerHTML = [
+  ["1", "item with finished art today"], ["43", "more defined as data, never drawn"],
+  [String(newCount), "new concepts on this page"], [String(noCode), "of them fit today's item rules"],
+].map(([b, s]) => `<div class="fact"><b class="num">${b}</b><span>${s}</span></div>`).join("");
+
+// ladder
+const LADDER = {
+  junk: ["Broken, grubby, worth a coin. Fights and gathering only.", "—", "1 in 4 kills"],
+  common: ["Plain and serviceable at every grade, including the end.", "1 in 150", "1 in 60 kills"],
+  uncommon: ["A better material or one useful extra.", "1 in 400", "1 in 200 kills"],
+  rare: ["Distinctive, and a clear step up for its grade.", "1 in 1,000", "1 in 800 kills"],
+  epic: ["Rich materials; fashion pieces live here too.", "1 in 4,000", "1 in 3,000 kills"],
+  legendary: ["Some players never see one.", "1 in 15,000", "bosses only"],
+};
+document.getElementById("ladder").innerHTML = RARITIES.slice().reverse().map(r => {
+  const n = DATA.items.filter(i => i.rarity === r).length;
+  const [what, w, f] = LADDER[r];
+  return `<div class="band" style="--r:var(--r-${r})"><h3>${RLABEL[r]}</h3><p>${what}</p>
+    <dl><dt>Gear, per workout</dt><dd>${w}</dd><dt>Gear, per fight</dt><dd>${f}</dd><dt>Items</dt><dd>${n}</dd></dl></div>`;
+}).join("");
+
+// matrix
+const WEAR = new Set(["weapon", "armour", "trinket", "cosmetic", "award"]);
+let mh = `<thead><tr><th>Rarity</th>${GRADES.map(g => `<th>${g[1]}<small>${g[2]}</small></th>`).join("")}</tr></thead><tbody>`;
+for (const r of RARITIES) {
+  if (r === "junk") continue;
+  mh += `<tr><th class="rl" style="--r:var(--r-${r})"><span class="pill" style="--r:var(--r-${r})">${RLABEL[r]}</span></th>`;
+  for (const [g] of GRADES) {
+    const cell = DATA.items.filter(i => WEAR.has(i.kind) && i.rarity === r && i.grade === g);
+    const drawn = cell.filter(i => i.art), undrawn = cell.length - drawn.length;
+    mh += `<td><div class="cell">${drawn.map(i => `<a href="#${i.id}" title="${esc(i.name)} · ${reqText(i)}">${icon(i, "mini")}</a>`).join("")}${undrawn ? `<span class="more">+${undrawn} without art</span>` : ""}</div></td>`;
+  }
+  mh += "</tr>";
+}
+document.getElementById("matrix").innerHTML = mh + "</tbody>";
+
+// gallery
+const chipsEl = document.getElementById("chips"), galleryEl = document.getElementById("gallery");
+const CATS = ["All", ...new Set(GROUPS.map(g => g[1]))];
+function card(it) {
+  const tags = [];
+  if (it.status === "existing") tags.push(`<span class="tag live">In the game today</span>`);
+  if (it.needs.length) tags.push(`<span class="tag code">Needs new rules</span>`);
+  tags.push(`<span class="tag">${it.nod === "overt" ? "Clear gym nod" : it.nod === "subtle" ? "Subtle nod" : "Pure world"}</span>`);
+  return `<article class="card" id="${it.id}">${icon(it)}
+    <div class="body"><div class="top"><span class="pill" style="--r:${rOf(it)}">${RLABEL[it.rarity]}</span><span class="req">${esc(kindText(it))} · ${esc(reqText(it))}</span></div>
+      <h3>${esc(it.name)}</h3>
+      <div class="stats">${fightLines(it).map(l => `<div class="${it.fight === l ? "fx" : ""}">${esc(l)}</div>`).join("")}${it.xp ? `<div class="xp">${esc(it.xp)}</div>` : ""}</div>
+      ${it.lore ? `<p class="lore">${esc(it.lore)}</p>` : ""}
+      ${it.concept ? `<p class="concept">${esc(it.concept)}</p>` : ""}
+      <div class="foot">${oddsLines(it).map(l => `<span>${l}</span>`).join("")}</div>
+      <div class="top">${tags.join("")}</div></div></article>`;
+}
+// Recipes drawn as chains of bag tiles: A + B = C, the headless-arrow picture.
+function recipes() {
+  return `<div class="recipes">${DATA.items.filter(i => i.recipe).map(p => {
+    const [a, b] = p.recipe.map(id => byId[id]);
+    const t = it => `<a href="#${it.id}" title="${esc(it.name)}">${icon(it, "mini")}</a>`;
+    return `<div class="recipe">${t(a)}<span>+</span>${t(b)}<span>=</span>${t(p)}<b>${esc(p.name)}</b></div>`;
+  }).join("")}</div>`;
+}
+const AURA = `<div class="aura"><h4>Aura sight, a perk of Prayer level</h4>
+  <p>The monster compendium reveals a creature in four steps: a silhouette, then its name, strengths and weakness once met, its drops once killed, and what its warning moves mean once killed several times. Aura sight lets a devout character skip ahead. It never shows predicted damage, which the fight design forbids.</p>
+  <table><tbody>
+    <tr><td class="num">Prayer 40</td><td>See a monster's weakness before you have fought it</td></tr>
+    <tr><td class="num">Prayer 60</td><td>See its strengths and resistances as well</td></tr>
+    <tr><td class="num">Prayer 80</td><td>Know what its warning moves mean before you have earned it with kills</td></tr>
+  </tbody></table>
+  <p class="muted">The Book of the Dead counts as 20 more Prayer levels for aura sight alone. The existing Protect Item perk at about Prayer 30 is unchanged.</p></div>`;
+function renderGallery(cat) {
+  galleryEl.innerHTML = GROUPS.filter(g => cat === "All" || g[1] === cat).map(([key, , title, intro, ids]) =>
+    `<div class="group"><h3>${esc(title)}</h3><p>${esc(intro)}</p>${key === "mixing" ? recipes() : ""}${key === "abbey" ? AURA : ""}<div class="cards">${ids.map(id => card(byId[id])).join("")}</div></div>`).join("");
+  chipsEl.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cat === cat)));
+  hydrate();
+}
+chipsEl.innerHTML = CATS.map(c => `<button type="button" class="chip" data-cat="${c}" aria-pressed="false">${c}</button>`).join("");
+chipsEl.addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) renderGallery(b.dataset.cat); });
+renderGallery("All");
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (a && !document.getElementById(a.getAttribute("href").slice(1))) renderGallery("All");
+});
+
+// drop table
+const rows = DATA.items.map(it => ({
+  it, name: it.name, kind: kindText(it), rarityIx: RARITIES.length - RARITIES.indexOf(it.rarity),
+  reqLevel: it.req ? it.req[1] : 0, fightText: fightLines(it).join("; "), xp: it.xp || "",
+  workoutN: it.odds.workoutN ?? (it.odds.workout ? 1 : 1e9),
+  otherText: [it.odds.fight, it.odds.boss, it.odds.gather, it.odds.award].filter(Boolean).join("; "),
+  sell: it.sell || 0,
+}));
+const rsel = document.getElementById("f-rarity");
+rsel.innerHTML += RARITIES.map(r => `<option value="${r}">${RLABEL[r]}</option>`).join("");
+let sortKey = "rarityIx", sortDir = -1;
+function renderTable() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const fr = rsel.value, fs = document.getElementById("f-source").value, st = document.getElementById("f-status").value;
+  const shown = rows.filter(r => (!q || (r.name + " " + r.kind + " " + r.xp + " " + r.fightText).toLowerCase().includes(q))
+    && (!fr || r.it.rarity === fr) && (!fs || r.it.sources.includes(fs)) && (!st || r.it.status === st))
+    .sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : a.name.localeCompare(b.name) * -sortDir) * sortDir);
+  document.querySelector("#drops tbody").innerHTML = shown.map(({ it }) => `<tr>
+    <td><div class="it">${icon(it, "mini")}<div>${it.art || it.status === "new" ? `<a href="#${it.id}">${esc(it.name)}</a>` : esc(it.name)}${it.status === "existing" ? `<div class="small">in the game's data</div>` : ""}</div></div></td>
+    <td class="small">${esc(kindText(it))}</td>
+    <td><span class="pill" style="--r:${rOf(it)}">${RLABEL[it.rarity]}</span></td>
+    <td class="small">${it.req ? `${SKILL(it.req[0])} ${it.req[1]}` : "—"}</td>
+    <td class="small">${esc(fightLines(it).join("; ")) || "—"}</td>
+    <td class="small xp">${esc(it.xp) || "—"}</td>
+    <td class="small r">${esc(it.odds.workout) || "—"}</td>
+    <td class="small">${esc([it.odds.fight, it.odds.boss, it.odds.gather, it.odds.award].filter(Boolean).join("; ")) || "—"}</td>
+    <td class="small r">${it.sell ? it.sell + " coins" : "—"}</td></tr>`).join("");
+  document.getElementById("count").textContent = `${shown.length} of ${rows.length} items`;
+  hydrate();
+  document.querySelectorAll("#drops th").forEach(th => th.setAttribute("aria-sort", th.dataset.k === sortKey ? (sortDir > 0 ? "ascending" : "descending") : "none"));
+}
+document.querySelector("#drops thead").addEventListener("click", e => {
+  const th = e.target.closest("th"); if (!th) return;
+  if (sortKey === th.dataset.k) sortDir = -sortDir; else { sortKey = th.dataset.k; sortDir = th.dataset.k === "rarityIx" ? -1 : 1; }
+  renderTable();
+});
+["q", "f-rarity", "f-source", "f-status"].forEach(id => document.getElementById(id).addEventListener("input", renderTable));
+renderTable();
+
+// pacing
+const P = DATA.pacing, maxP = Math.max(...P.bands.map(b => b.perWorkout));
+document.getElementById("pace").innerHTML = `<thead><tr><th>Band</th><th>Items</th><th>One of them, every</th><th>Over 1,000 full workouts</th><th style="width:28%"></th></tr></thead><tbody>` +
+  P.bands.map(b => `<tr><td><span class="pill" style="--r:var(--r-${b.band})">${RLABEL[b.band]}</span></td><td class="n">${b.items}</td>
+  <td class="n">${b.oneIn.toLocaleString("en-GB")} workouts</td><td class="n">${(b.perWorkout * 1000).toFixed(b.perWorkout * 1000 < 1 ? 1 : 0)}</td>
+  <td><div class="bar" style="--r:var(--r-${b.band});width:${Math.max(1, 100 * Math.sqrt(b.perWorkout / maxP))}%"></div></td></tr>`).join("") +
+  `<tr><td><b>Any</b></td><td class="n">${P.bands.reduce((a, b) => a + b.items, 0)}</td><td class="n">${P.oneIn.toFixed(1)} workouts</td><td class="n">${Math.round(P.total * 1000)}</td><td></td></tr></tbody>`;
+const legendary = P.bands.find(b => b.band === "legendary").perWorkout;
+document.getElementById("pace-prose").innerHTML = `
+  <p><b>About one piece of equipment every ${P.oneIn.toFixed(0)} full-size workouts.</b> You asked on 22 September for about one equipment drop a fortnight, averaged, with streaks and droughts allowed. Whether these odds meet that depends on how many workouts a fortnight holds and how big they are, which calibration measures from your real history. As a worked example only, four full-size workouts a week comes to about 1.6 drops a fortnight; smaller workouts bring it down.</p>
+  <p><b>A thousand full-size workouts</b> is roughly five years at that example rate. Over it the odds give about ${Math.round(P.bands[2].perWorkout * 1000)} rares, one or two epics, and a ${Math.round((1 - Math.pow(1 - legendary, 1000)) * 100)}% chance of any legendary at all.</p>
+  <p>The figures count only the equipment any workout can roll. The Prayer, Endurance and Flexibility outfits roll on top, on their own kind of day. The Barbell's live odds (up to one in four) are left out: they predate the ladder, and the repeat-drops work now in progress is already revisiting them.</p>`;
+
+// needs
+const needCount = {};
+DATA.items.forEach(i => i.status === "new" && i.needs.forEach(n => (needCount[n] = needCount[n] || []).push(i.name)));
+document.getElementById("needs-lead").textContent = `${noCode} of the ${newCount} new items fit the rules the game's items already follow: a weapon with two attacks, armour with a defence number, food that heals, a potion from the existing three buffs. The rest each need one of the new rules below, with the items that use it. Every item would also need its painted art, a row in a drop table and, for XP gear, the planned merge of the game's two item lists.`;
+document.getElementById("needs").innerHTML = Object.entries(NEEDS).map(([h, m]) => `<div class="need"><h3>${h}</h3><ul>${
+  Object.entries(m).filter(([k]) => needCount[k]).map(([k, t]) => `<li><b>${t}</b> <span class="muted">${needCount[k].join(", ")}</span></li>`).join("")}</ul></div>`).join("") +
+  `<div class="need"><h3>Rules for drops</h3><ul>
+    <li><b>Gear that rolls only on its own kind of day.</b> <span class="muted">All the prayer gear, the Fellrunner and Willow outfits, the Medal and the goggles.</span></li>
+    <li><b>Mixes that touch XP take only workout ingredients.</b> <span class="muted">The Whey Shake and Creatine Shake.</span></li>
+    <li><b>Set bonuses for wearing a whole outfit.</b> <span class="muted">Abbey, Fellrunner and Willow.</span></li>
+    <li><b>Boss drop tables.</b> <span class="muted">The Anvil, the Quarry King, the Drowned Warden and the three bosses whose weapons already exist.</span></li>
+  </ul></div>`;
+prepareArt();
+</script>

@@ -41,6 +41,7 @@ public struct ServerStores: Sendable {
     // nil, exactly the pattern `pushDelivery` already uses for an optional
     // background service.
     public let skillDecay: (any SkillDecayStore)?
+    public let decayDigest: (any DecayDigestStore)?
     // Same reason again: a router built without the journey store serves
     // both journey routes as 503.
     public let journey: (any JourneyStore)?
@@ -68,6 +69,7 @@ public struct ServerStores: Sendable {
     public let reconciliation: (any ReconciliationStore)?
     /// `GET /quests`. Same reason again: optional so a router built without
     /// it serves the route as 503.
+    public let randomEvents: (any RandomEventStore)?
     public let clueScrolls: (any ClueScrollStore)?
     /// `GET /health/report`. Same reason again: optional so a router built
     /// without it serves the route as 503, and so composition roots that
@@ -81,6 +83,13 @@ public struct ServerStores: Sendable {
     public let projection: (any ProjectionStore)?
     public let bodyMass: (any BodyMassStore)?
     public let bodyMassProvider: (any BodyMassProviding)?
+    /// `GET /decay/pause`, `POST /decay/pause` and `POST /decay/pause/end`.
+    /// Same reason again: optional so a router built without it serves all
+    /// three routes as 503.
+    public let decayPause: (any DecayPauseStore)?
+    /// `POST /bag/lamps/spend`. Same reason again: optional so a router
+    /// built without it serves the route as 503.
+    public let lamps: (any LampStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -101,6 +110,7 @@ public struct ServerStores: Sendable {
         fights: (any FightStore)? = nil,
         bag: (any BagStore)? = nil,
         skillDecay: (any SkillDecayStore)? = nil,
+        decayDigest: (any DecayDigestStore)? = nil,
         journey: (any JourneyStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
@@ -110,15 +120,20 @@ public struct ServerStores: Sendable {
         shop: (any ShopStore)? = nil,
         reconciliation: (any ReconciliationStore)? = nil,
         clueScrolls: (any ClueScrollStore)? = nil,
+        randomEvents: (any RandomEventStore)? = nil,
         monitoring: (any MonitoringStore)? = nil,
         workoutImport: (any WorkoutImportStore)? = nil,
         projection: (any ProjectionStore)? = nil,
         bodyMass: (any BodyMassStore)? = nil,
-        bodyMassProvider: (any BodyMassProviding)? = nil
+        bodyMassProvider: (any BodyMassProviding)? = nil,
+        decayPause: (any DecayPauseStore)? = nil,
+        lamps: (any LampStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
         self.bodyMassProvider = bodyMassProvider
+        self.decayPause = decayPause
+        self.lamps = lamps
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards
@@ -126,6 +141,7 @@ public struct ServerStores: Sendable {
         self.sessionDrops = sessionDrops
         self.shop = shop
         self.reconciliation = reconciliation
+        self.randomEvents = randomEvents
         self.clueScrolls = clueScrolls
         self.monitoring = monitoring
         self.workoutImport = workoutImport
@@ -147,6 +163,7 @@ public struct ServerStores: Sendable {
         self.fights = fights
         self.bag = bag
         self.skillDecay = skillDecay
+        self.decayDigest = decayDigest
         self.journey = journey
     }
 }

@@ -1,0 +1,13 @@
+Tool: built-in image_gen imagegen (imagegen skill)
+Status: Static AI visual proposal; corrected marker-state candidate.
+Date: 2026-09-08
+Image 1: design/concepts/character/2026-09-08-avatar-move-steps-128pt-iphone17pro.png
+Correction: exactly two affordable filled stops for 2 MP at 1 MP per leg; third and farther stops hollow.
+The first-pass image is retained as iteration evidence, not the selected movement mockup.
+
+Prompt: Use case: precise-object-edit.
+Edit the supplied Ironroad screen image to correct ONLY the route marker states and tone down their glow. Preserve everything else exactly: tall phone ratio and all app chrome, the balance panel text "MOVE POINTS  2" and "1 MP / STEP", the human's size, anatomy, gear, pose and position, the camera, terrain, lighting and every world prop. Do not redraw the scene or resize the avatar.
+MECHANICAL CORRECTION: the picture currently has THREE FILLED GOLDEN ROUTE MARKERS ahead of the avatar, but the balance buys only TWO steps. Keep the two NEAREST forward step markers filled with faint warm pearl light. Change the THIRD / FURTHEST currently filled gold marker into an EMPTY, UNLIT, broken-outline stone circle, matching the other hollow future stops. After the edit there must be EXACTLY TWO luminous forward step centres, not three. The separate ground ring under the avatar is his current location and is not counted as a future step. Keep the two dim completed discs behind the avatar unchanged. Other future branch markers remain hollow.
+TONE: make the remaining two forward lights subtle pearl-gold glints close to the ground. Reduce their luminous core diameter and bloom about 35 percent; keep the small ground rings readable. Avoid glowing spherical loot pickups or magical portals. Reduce the current-position ring's bloom too, retaining a thin warm outline under the boots. Do not dim the surrounding daylight or human. The avatar must visually dominate, not the markers.
+Keep the small "1 MP" price label beside the immediate next step, and keep all marker/label art clear of the human's head and body. No new text, arrows, panels, controls or markers. Output the same full-screen portrait image with only these marker corrections.
+Exact correction location in this supplied image: the extra THIRD filled golden stop is on the left branch, approximately x=47%, y=32.7% of the full screen. Turn THAT circle hollow. Keep only the two nearer filled centres around x=63%, y=42% and x=60%, y=37.7%. Do not alter any character pixels.

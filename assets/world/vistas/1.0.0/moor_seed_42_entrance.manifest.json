@@ -8,7 +8,7 @@
     "W-COPY-01": "pass"
   },
   "contract": "1.0.0",
-  "fingerprint": "90ff2961a2cc6f97b27fb0d1d3adcb66c6380f6f46b3f9c2ffaa534b8a9d6bd5",
+  "fingerprint": "64a9ee40b1d88b5385a0cb69008f499061fb505988a75e586f6f5558e90b9add",
   "inputs": [
     {
       "path": "assets/world/regions/1.0.0/moor_seed_42.region.json",
@@ -48,7 +48,7 @@
     },
     {
       "path": "tools/world/ironroad_world/contract.py",
-      "sha256": "4fedae2f596793975e3ead489fd2423e3d7cfc94b3ab4d4457fdc1738a76658b"
+      "sha256": "5607bfd8066718501d490835c8657708130453a407d0d1e1cef51ba5ed4759ea"
     },
     {
       "path": "tools/world/ironroad_world/copy.py",
@@ -64,7 +64,7 @@
     },
     {
       "path": "tools/world/ironroad_world/generate.py",
-      "sha256": "0f1efa43b3404b72ca4b3e54a68c5c59dc0345e39e012c93c331597a15d0777a"
+      "sha256": "c8881348da8ca2714d4667de22d13505454bd2b440989a7984cb0face84578c2"
     },
     {
       "path": "tools/world/ironroad_world/graph.py",

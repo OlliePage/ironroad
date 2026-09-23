@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "fixtureID": "rowing-hevy-1000m-300s",
+  "purpose": "Current-behaviour proof for Phase 1 activity-scoring calibration (T2 of docs/superpowers/plans/2026-09-22-activity-scoring-phase1-calibration.md). Demonstrates that the real HevyKit decoders and WorkoutAdapter.adapt still skip the 19 September rowing exercise as timed/measured work today. This fixture is not an import request, a scoring-input replay fixture, or a current live account snapshot.",
+  "provenance": {
+    "kind": "sanitised-observation",
+    "observedOnUnixDate": "2026-09-19",
+    "observationSource": "Read-only investigation of the source Hevy workout record and the production workout detail, recorded in the \"Incident and current implementation\" table of docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md.",
+    "observedFields": [
+      "Standard (non-custom) exercise template 0222DB42, titled \"Rowing Machine\".",
+      "Template type distance_duration, primary muscle group cardio.",
+      "The rowing exercise was at source exercise index 4 (zero-based) in the real workout's exercise array.",
+      "Its one set was at source set index 0, set type normal, distance 1000 metres, duration 300 seconds.",
+      "Weight, repetitions, RPE and custom metric were absent on that set.",
+      "The enclosing workout lasted 90 minutes; its other exercises earned XP as ordinary lifting."
+    ],
+    "syntheticFields": [
+      "The workout id is the nil UUID (00000000-0000-0000-0000-000000000000): unmistakably synthetic, never a live Hevy workout id.",
+      "The workout title \"Calibration fixture\" is a neutral placeholder; the real personal workout title was not recorded by the investigation and is not reproduced here.",
+      "start_time/end_time (2026-09-19T18:00:00Z to 2026-09-19T19:30:00Z) are synthetic round clock times chosen only to reproduce the observed 90-minute enclosing-workout duration and the 19 September date; the real clock times are not known from the investigation.",
+      "Exercises at source indices 0-3 are synthetic placeholder bodyweight lifts (template 00000001, \"Calibration placeholder lift\", one rep each) included solely so the real WorkoutAdapter.adapt enumeration lands the rowing exercise at source exercise index 4, matching the observed value. The investigation's read-only excerpt did not capture the real preceding four exercises, their templates or their sets, so none of that content is reproduced or guessed at here.",
+      "Body mass used for scoring in the accompanying test (80 kg) is an arbitrary test constant, matching the existing WorkoutAdapterTests convention, not an observed value."
+    ]
+  },
+  "workout": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "title": "Calibration fixture",
+    "start_time": "2026-09-19T18:00:00Z",
+    "end_time": "2026-09-19T19:30:00Z",
+    "exercises": [
+      {
+        "index": 0,
+        "title": "Calibration placeholder lift",
+        "notes": null,
+        "exercise_template_id": "00000001",
+        "sets": [
+          { "index": 0, "type": "normal", "weight_kg": null, "reps": 1,
+            "distance_meters": null, "duration_seconds": null,
+            "rpe": null, "custom_metric": null }
+        ]
+      },
+      {
+        "index": 1,
+        "title": "Calibration placeholder lift",
+        "notes": null,
+        "exercise_template_id": "00000001",
+        "sets": [
+          { "index": 0, "type": "normal", "weight_kg": null, "reps": 1,
+            "distance_meters": null, "duration_seconds": null,
+            "rpe": null, "custom_metric": null }
+        ]
+      },
+      {
+        "index": 2,
+        "title": "Calibration placeholder lift",
+        "notes": null,
+        "exercise_template_id": "00000001",
+        "sets": [
+          { "index": 0, "type": "normal", "weight_kg": null, "reps": 1,
+            "distance_meters": null, "duration_seconds": null,
+            "rpe": null, "custom_metric": null }
+        ]
+      },
+      {
+        "index": 3,
+        "title": "Calibration placeholder lift",
+        "notes": null,
+        "exercise_template_id": "00000001",
+        "sets": [
+          { "index": 0, "type": "normal", "weight_kg": null, "reps": 1,
+            "distance_meters": null, "duration_seconds": null,
+            "rpe": null, "custom_metric": null }
+        ]
+      },
+      {
+        "index": 4,
+        "title": "Rowing Machine",
+        "notes": null,
+        "exercise_template_id": "0222DB42",
+        "sets": [
+          { "index": 0, "type": "normal", "weight_kg": null, "reps": null,
+            "distance_meters": 1000, "duration_seconds": 300,
+            "rpe": null, "custom_metric": null }
+        ]
+      }
+    ]
+  },
+  "referencedTemplateCache": [
+    {
+      "id": "00000001",
+      "title": "Calibration placeholder lift",
+      "type": "reps_only",
+      "primary_muscle_group": "abdominals",
+      "secondary_muscle_groups": [],
+      "is_custom": false
+    },
+    {
+      "id": "0222DB42",
+      "title": "Rowing Machine",
+      "type": "distance_duration",
+      "primary_muscle_group": "cardio",
+      "secondary_muscle_groups": [],
+      "is_custom": false
+    }
+  ]
+}

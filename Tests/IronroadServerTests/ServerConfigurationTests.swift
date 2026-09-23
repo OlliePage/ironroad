@@ -28,6 +28,20 @@ private func environment(
 
 @Suite("Server configuration")
 struct ServerConfigurationTests {
+    @Test("Decay digest emission requires an explicit valid opt-in")
+    func decayDigestGate() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).decayDigestEnabled == false)
+        for value in ["true", "1"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["DECAY_DIGEST_ENABLED": value])).decayDigestEnabled)
+        }
+        for value in ["false", "0"] {
+            #expect(try !ServerConfiguration.fromEnvironment(environment(extra: ["DECAY_DIGEST_ENABLED": value])).decayDigestEnabled)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["DECAY_DIGEST_ENABLED": "perhaps"]))
+        }
+    }
+
 
     @Test("Source discovery defaults to five minutes and accepts its disable and bound values")
     func workoutImportCadence() throws {

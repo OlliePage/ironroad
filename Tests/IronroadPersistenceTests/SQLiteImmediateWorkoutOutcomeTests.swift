@@ -117,9 +117,11 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let snapshot = try await scoreSnapshot(database: database)
         for table in ["workout_log", "recovery_energy_xp_outcome", "muscle_memory_event",
                       "equipment_drop", "skill_pet", "session_drop", "clue_scroll",
-                      "rolling_best", "event_receipt", "workout_level_up_notice", "level_up_push_delivery", "kinetics_forge"] {
+                      "rolling_best", "event_receipt", "kinetics_forge"] {
             #expect(snapshot[table]?.count == 1, "Missing successful retry write in \(table)")
         }
+        #expect(snapshot["workout_level_up_notice"]?.count == 2)
+        #expect(snapshot["level_up_push_delivery"]?.count == 2)
         #expect(snapshot["push_delivery"]?.count == 0)
         await #expect(throws: DuplicateXPAppend.self) {
             try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
@@ -229,6 +231,61 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(snapshot["push_delivery"]?.count == 0)
     }
 
+    @Test("A raised Fitness level adds one final notice after the skills, delivered like any other")
+    func fitnessNoticeFollowsSkills() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await registerDevice(database: database)
+        let store = SQLiteWorkoutScoreStore(database: database,
+            workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
+            deliveryCreationEnabled: true)
+        // Chest alone to level 60 lifts weighted Power from 1 to 7.
+        try await score(database: database, id: "fitness",
+            xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 60))], store: store)
+        let result = try #require(try await outcome(database: database, id: "fitness"))
+        #expect(result.progression != nil, "Fitness needs the complete schema-2 snapshot")
+        #expect(result.progression?.fitnessLevelChange == WorkoutOutcomeFitnessLevelChange(before: 1, after: 7))
+        #expect(try LevelUpNotificationContent.notices(for: result).map(\.subject) == [.skill(.chest), .fitness])
+        let snapshot = try await scoreSnapshot(database: database)
+        #expect(snapshot["workout_level_up_notice"]?.count == 2)
+        #expect(snapshot["level_up_push_delivery"]?.count == 2)
+        #expect(snapshot["push_delivery"]?.count == 0)
+        let claims = try await SQLiteProgressionNotificationOutbox(database: database)
+            .claimDue(at: now, limit: 20, leaseTTL: 30)
+        #expect(claims.map(\.levelUpNotification?.subject) == [.skill(.chest), .fitness])
+        let fitness = try #require(claims.last)
+        #expect(fitness.collapseID == result.id + ".level.fitness")
+        #expect(fitness.presentation.iconToken == .fitness)
+        #expect(fitness.presentation.category == .levelUp)
+        #expect(fitness.presentation.title == "Congratulations!")
+        #expect(fitness.presentation.body == "Your Power level is now 7.")
+        #expect(fitness.levelUpNotification?.finalLevel == 7)
+    }
+
+    @Test("Forged Kinetics no longer reinstate the level-count aggregate push beside the skill notices")
+    func forgedKineticsKeepOnlySkillNotices() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
+        try await registerDevice(database: database)
+        let store = SQLiteWorkoutScoreStore(database: database,
+            workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
+            deliveryCreationEnabled: true)
+        try await score(database: database, id: "forge", xpBySkill: [.chest: 9000], store: store)
+        let result = try #require(try await outcome(database: database, id: "forge"))
+        #expect(result.kinetics?.forged == 2)
+        #expect(result.presentation.category == .levelUp)
+        // The stored receipt keeps its frozen aggregate copy for the app.
+        #expect(result.presentation.body.hasSuffix("Forged 2 Kinetics."))
+        let snapshot = try await scoreSnapshot(database: database)
+        #expect(snapshot["workout_level_up_notice"]?.count == 2)
+        #expect(snapshot["level_up_push_delivery"]?.count == 2)
+        #expect(snapshot["push_delivery"]?.count == 0,
+                "A level count beside the congratulations is noise (Ollie, 14 September)")
+        let claims = try await SQLiteProgressionNotificationOutbox(database: database)
+            .claimDue(at: now, limit: 20, leaseTTL: 30)
+        #expect(claims.count == 2)
+        #expect(claims.first?.presentation.title == "Congratulations!")
+    }
+
     @Test("A duplicate score after reopen preserves original copy and exactly one receipt")
     func immediateDuplicateAfterReopenIsNoOp() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("immediate-\(UUID().uuidString)")
@@ -305,8 +362,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
             occurredAt: endedAt,
             rollingBests: allStateWrites ? ["bench": .init(peak: 110, referenceValue: 110, lastObservation: endedAt)] : [:],
             workout: workout, recoveryEnergyDebit: debit,
-            equipmentDrop: allStateWrites ? .init(itemID: .ironboundBarbell, slot: .weapon,
-                baseWorkoutXP: total, roll: 0, chance: WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: total), acquiredAt: endedAt) : nil,
+            equipmentDrops: allStateWrites ? [.init(itemID: .ironboundBarbell, slot: .weapon,
+                baseWorkoutXP: total, roll: 0, chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: total), acquiredAt: endedAt)] : [],
             petRolls: allStateWrites ? [.chest: 0] : [:],
             sessionDrops: allStateWrites ? [.init(itemID: "lamp_lesser", quantity: 1, roll: 0, chance: 0.2)] : [],
             clueScrollRoll: allStateWrites ? 0 : nil, clueScrollChance: allStateWrites ? 0.5 : nil)
@@ -341,7 +398,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
             computedAt: now, evidenceStatus: .complete)
     }
 
-    private func scoreSnapshot(database: IronroadDatabase) async throws -> [String: [Row]] {
+    private func scoreSnapshot(database: IronroadDatabase) async throws -> [String: [SQLiteTestRowSnapshot]] {
         try await database.writer.read { db in
             try Dictionary(uniqueKeysWithValues: [
                 "xp_award", "xp_event", "workout_log", "workout_exercise", "workout_set", "workout_set_xp",
@@ -349,7 +406,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
                 "equipment_drop", "skill_pet", "session_drop", "clue_scroll", "rolling_best",
                 "game_event", "game_event_skill_award", "game_event_progression", "game_event_presentation", "event_receipt", "push_delivery",
                 "workout_level_up_notice", "level_up_push_delivery", "kinetics_forge"
-            ].map { table in (table, try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
+            ].map { table in (table, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")) })
         }
     }
 

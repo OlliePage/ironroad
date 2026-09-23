@@ -37,7 +37,7 @@ struct IronroadWatchApp: App {
         _viewModel = StateObject(wrappedValue: viewModel)
         _notifications = StateObject(wrappedValue: notifications)
         _workouts = StateObject(wrappedValue: WatchWorkoutHub(settings: settings,
-            notifications: notifications, skills: viewModel))
+            notifications: notifications, skills: viewModel, publishesComplications: true))
     }
 
     var body: some Scene {
@@ -49,6 +49,9 @@ struct IronroadWatchApp: App {
                     hub: workouts,
                     onConnect: { connectionRecovery = nil; outcomePath = [.connection] }
                 )
+                // Keep the accepted honeycomb and resource rail at larger system
+                // text sizes. Destination screens retain the user's text size.
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .navigationDestination(for: WatchOutcomeDestination.self) { destination in
                     Group {
                     switch destination {
@@ -57,7 +60,7 @@ struct IronroadWatchApp: App {
                         if screen == "notification", let preview = WatchMasterProof.notificationPreview {
                             ScrollView { WatchLevelUpNotificationCard(preview: preview) }
                         } else if screen == "levelup" {
-                            ScrollView { WatchLevelUpDialog(gain: .init(skill: .chest, before: 29, after: 30,
+                            ScrollView { WatchLevelUpDialog(gain: .init(subject: .skill(.chest), before: 29, after: 30,
                                 congratulations: "Congratulations!", newLevel: "Your Chest level is now 30.")) }
                         } else if screen == "forge" {
                             ScrollView { KineticsRewardView(receipt: try! Kinetics.forge(xp: 26_000, bankedUnits: 0), animate: true) }
@@ -65,7 +68,12 @@ struct IronroadWatchApp: App {
                             WatchWorkoutDetailScreen(workoutID: "proof-push", settings: settings,
                                 readModel: WatchMasterProof.detail(settings: settings))
                         } else if screen == "item" {
-                            WatchEquipmentItemScreen(model: workouts.equipment, itemID: .ironboundBarbell,
+                            // Matches the copy id `WatchMasterProof`'s fixture equipment read
+                            // actually returns ("\(item)@proof-push"), so the demo route still
+                            // resolves a real owned copy rather than falling through to
+                            // "item unavailable".
+                            WatchEquipmentItemScreen(model: workouts.equipment,
+                                itemID: "\(EquipmentItemID.ironboundBarbell.rawValue)@proof-push",
                                 refresh: { await workouts.refreshEquipment() })
                         } else if let snapshot = viewModel.snapshots.first {
                             WatchSkillDetailScreen(snapshot: snapshot)
@@ -109,6 +117,9 @@ struct IronroadWatchApp: App {
                         WatchRecoveryScreen(settings: settings)
                     case .energy:
                         WatchEnergyDetailScreen(settings: settings)
+                    case .tab(.wiki):
+                        Text("The Wiki is available in Ironroad on iPhone.")
+                            .navigationTitle("Ironroad")
                     case .tab(.map), .tab(.bag):
                         Text("Map movement and battles are available in Ironroad on iPhone.")
                             .navigationTitle("Ironroad")
@@ -159,6 +170,21 @@ struct IronroadWatchApp: App {
             .modifier(WatchProofDisplayOptions())
             #endif
             .preferredColorScheme(.dark)
+            .onOpenURL { url in
+                let destination: WatchOutcomeDestination
+                if let metric = WatchComplicationMetric.from(url: url) {
+                    switch metric {
+                    case .fitness: destination = .tab(.skills)
+                    case .energy: destination = .energy
+                    case .kinetics: destination = .journey
+                    }
+                } else if WatchSkillComplicationChoice.isLink(url) {
+                    destination = .tab(.skills)
+                } else { return }
+                notifications.presentedOutcome = nil
+                connectionRecovery = nil
+                outcomePath = [destination]
+            }
             .task {
                 #if DEBUG
                 if WatchMasterProof.screen != nil {

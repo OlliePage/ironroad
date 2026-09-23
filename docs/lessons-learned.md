@@ -32,6 +32,213 @@ toolchain, and the way several agents work in it at the same time.
 
 ---
 
+## Xcode 27 migration rehearsal module maps
+
+*2026-09-19*
+
+The deployment rehearsal's 22 database tests and REPL library built, but its
+standalone import failed with missing `CNIOAtomics`. SwiftPM's Xcode build layout
+puts generated maps under `.build/out/Intermediates.noindex/GeneratedModuleMaps`
+as `<Module>.modulemap`; the helper only finds files named `module.modulemap`.
+Pass those generated files explicitly with `-Xcc -fmodule-map-file=<path>` when
+running the migration-only Swift helper. Do not mistake a successful library
+build for a successful migration. The September 19 release separately booted
+the exact amd64 production image twice against the fresh snapshot copy and
+verified the migration ledger, integrity and protected table contents.
+
+## Formula approval is not approval to redesign a screen
+
+*2026-09-19*
+
+Ollie approved primary/ancillary roles and 70/30 Power weighting, but not a
+redesigned Skills tab. Group headings, reordered tiles and extra scrolling were
+rejected before PR #110 merged. Restore the existing grid and retain the weighted
+calculation. Treat changes to a formula's inputs separately from changes to the
+screen that displays them; do not turn internal roles into visible sections
+without an explicit presentation request.
+
+## Independent companion payload revisions
+
+### An unchanged energy snapshot can still carry a new bag
+*2026-09-19*
+
+The full Watch suite caught two existing inventory sync failures: the adapter
+only processed inventory after accepting a newer energy snapshot. A bag-only
+phone change and an idempotent redelivery therefore failed. Keep inventory's
+revision independent, but permit it only in the exact persisted phone scope and
+snapshot with no newer connection adoption pending. Test old/foreign contexts,
+secure-storage recovery and failed connection switches as well as duplicate
+bags; loosening the ownership replay guard itself would break those barriers.
+
+## Swift 6.4 native test macros
+
+### Expand nested requirements into local values
+*2026-09-19*
+
+Xcode 27 rejected two existing Inventory connection tests with recursive
+expansion of `#require`: both parsed a value with another `#require` inside
+its argument. Unwrap the context, then parse and unwrap the transfer on separate
+lines. Keep the assertion intact. This was caught by the native compile gate;
+the portable package does not build app-only test sources.
+
+## Remote sessions without a toolchain
+
+### A Claude Code web container can edit Swift but cannot compile it
+*2026-09-14*
+
+**What happened.** The level-up feedback change (`nt-level-up-feedback`) was
+written in a claude.ai/code remote container that had neither a Swift
+toolchain nor a running Docker daemon. Every Swift change across Core,
+Persistence, APNs, the phone, the Watch and both extensions, including a
+notice-table rebuild migration, left that session uncompiled and untested.
+
+**Why it matters.** The roadmap contract releases a node to `branch` only when
+the tests pass on the branch. A session that cannot run them must leave the
+node `active`, say so in the PR and the handover, and never describe the work
+as verified. A migration in that state is the exact shape that once
+crash-looped production.
+
+**What to do.** Check `swift --version` and `docker info` at the start of a
+remote session. If both are missing, keep changes mechanical, grep every call
+site of a renamed member by hand, write the tests anyway, and hand the branch
+to a session with Xcode or the Linux image for the gates before merge.
+
+**Amended 2026-09-14, by the session that ran the gates.** The hand grep
+missed one caller inside a `#if DEBUG` proof screen, one test still read the
+old member, one ledger expectation lacked the new migration, three receipt
+tests still expected the removed dialog and card, and one fixture now raised
+Fitness and crashed the whole package run. Each is written up below; the
+useful summary is that "grep by hand" needs to include DEBUG-only code and the
+arithmetic of every fixture the change touches.
+
+## Watch complication art
+
+### Design the alpha channel and inspect the actual slot
+*2026-09-13*
+
+**What happened.** Build 1341 rendered all three complication values, but the physical tinted face turned the Kinetics icon into a white disc. Three stacked rows also wasted the tiny circular slot. A successful install and a colourful contact sheet had not established good face artwork.
+
+**What to do.** Treat the complete circular slot as the design surface. The revised coin carries its number inside the token; weapon and boot use only a symbol and value. Preserve tinted detail in alpha, bound the actual source pixels, and check zero, unavailable and large balances at 34–44 points. Export against the intended dark background: a transparent white image viewed against white hides the very engraving being checked. Keep simulator exports distinct from physical face acceptance, and retain picker/accessibility names when visual labels are removed.
+
+## Verifying a branch that was written without a compiler
+
+### A stale call in a big SwiftUI body reads as a type-checker timeout, not a missing argument
+*2026-09-14*
+
+**What happened.** The level-up feedback branch renamed `WatchLevelUpGain.skill`
+to `subject`. One caller survived inside a `#if DEBUG` proof screen in
+`IronroadWatchApp.swift`, and the compiler reported it as "unable to type-check
+this expression in reasonable time" at a *different* line of the same `body`,
+first line 191 and, after an unrelated extraction, line 61. A refactor of the
+reported expression moved the error; fixing the stale `.init(skill:)` removed it.
+
+**Why it matters.** The solver gives up on the whole body when one implicit
+member expression cannot resolve, so the location it names is noise. Splitting
+the named expression looks like progress and is not.
+
+**What to do.** When a body that compiled on master times out on a branch, grep
+the branch for the members it renamed, including `#if DEBUG` and proof code,
+before touching the reported line. Compile gates catch it; a grep is faster.
+
+### `#expect(try …)` inside a database closure does not compile
+*2026-09-14*
+
+**What happened.** A rebuild test asserted three `#expect(try Row.fetchAll(...))`
+lines inside `database.writer.read { db in … }`. Swift infers whether that
+closure throws from the `try` keywords it can see, and the macro's `try` is not
+among them, so the build failed with "errors thrown from here are not handled".
+
+**What to do.** Fetch inside the closure into a Sendable snapshot, return it,
+and assert outside, as `SQLiteTestRowSnapshot` was made for. The same shape
+also survives the pinned Linux compiler (see the 2026-09-09 entry above).
+
+### A derived notice changes the arithmetic of every fixture
+*2026-09-14*
+
+**What happened.** Fitness became a notice subject computed from the fifteen
+skill levels. An outbox-ordering test chosen for two skills (chest 30, back 17)
+now produced a third notice, its two-item delivery ID generator called
+`removeFirst()` on an empty array, and the whole parallel test process died
+with `Fatal error: Can't remove first element from an empty collection`: no
+summary line, 1,656 tests reported, the rest never ran.
+
+**Why it matters.** A crash in one test hides every other result, and a run
+without the `Test run with N tests` line is not a run. Any fixture that raises
+skills can now raise Fitness too; the expected notice count is a formula, not
+a count of the skills you typed.
+
+**What to do.** When a run ends without a summary, search the log for `Fatal
+error` before reading anything else. When adding a derived subject, compute
+`HeadlineNumbers.fitnessLevel` for every fixture that raises levels and extend
+the expectation rather than dodging it: the ordering test now pins Fitness
+last with its own reversed delivery ID.
+
+### The migration rehearsal copy may already be on the Mac
+*2026-09-14*
+
+**What happened.** The runbook's snapshot drill creates billable Fly resources,
+and downloading the live `/data` triplet was refused by the session's tool
+policy. A checksum-verified stable copy of the serving Machine's database from
+the previous release session was already at
+`/private/tmp/ironroad-production-readiness-*/database-*/verified.sqlite`,
+mode 0600, with a `receipt.json` naming the Machine, the time and every hash.
+
+**What to do.** Look there first, check the receipt, and say in the record
+which day's copy was used; the v38 rehearsal ran on the 13 September copy. For
+a container run, seed a Docker volume (`docker cp` into a created container,
+then `chown 10001`) rather than bind-mounting the scratch folder, which the
+image's unprivileged user cannot open. After a clean shutdown the copy is a
+WAL database with no `-shm`, and `sqlite3 -readonly` refuses it with "unable
+to open database file"; open it read-write once, then verify.
+
+### The phone acceptance runner rots whenever Settings moves
+*2026-09-14*
+
+**What happened.** `tools/qa/check_workout_phone.py` had not been run since
+PR #88 regrouped Settings on 13 September. Its test still looked for the keys
+disclosure on the overview, a `phone.settings.close` button and a
+`TOTAL LEVEL 15` label; three runs in a row failed before any workout was
+sent, each one screen further along. The loop UI test on master already used
+the new identifiers, so the drift was visible in the repository all along.
+
+**What to do.** Treat the acceptance runner as part of any Settings or Skills
+screen change: run it, or at least grep its identifiers against the app, in
+the same PR. When it fails at setup, read which control it could not find
+and compare with `IronroadNativeReviewTests`, which walks every Settings page.
+Do not run `scripts/qa-teardown.sh` while the runner is up: it killed the
+runner's own server and the run with it.
+
+### A Simulator push shows nothing until the app has asked for permission
+*2026-09-14*
+
+**What happened.** `xcrun simctl push` of a Fitness level-up to a fresh QA
+simulator drew the in-app fallback banner while the app was in front and
+nothing at all once it was closed: the app had never requested notification
+authorisation, so the system dropped the alert silently.
+
+**What to do.** Run the XCUITest acceptance flow first, which connects the app
+and answers the permission prompt, then push. And keep exactly one simulator
+booted around `ironroad-qa reset`: run during the native UI tests, it removed
+the test simulator's Ironroad Energy documents, exactly as `qa-rig.md` warns.
+
+## Simulator qualification
+
+### Keychain tests need a signed simulator host
+*2026-09-15*
+
+**What happened.** PR #100's iPhone tests were first run with
+`CODE_SIGNING_ALLOWED=NO`, copied from a compile-only gate. Connection saves
+and Keychain reads failed across otherwise unrelated body-mass, notification
+and workout tests; the compiled app had no entitlements. Rebuilding the same
+sources with simulator ad-hoc signing (`CODE_SIGN_IDENTITY=-`,
+`CODE_SIGNING_ALLOWED=YES`) made all 83 XCTest and 321 Swift tests pass.
+
+**What to do.** Use unsigned builds for compile checks only. Execute native
+Keychain tests with a signed simulator host and inspect its entitlements when
+several save/scope tests fail together. Do not weaken account-isolation tests
+to accommodate an unsigned host. This does not require physical-device
+provisioning or production credentials.
+
 ## Merging and concurrent agents
 
 ### A GitHub environment token can hide valid saved access
@@ -127,8 +334,10 @@ a branch that rewrites a file the base has also rewritten.
 
 **What to do.** Reconcile a structurally diverged branch at its next clean
 commit boundary, not at the end. If a mechanical transformation caused the
-divergence, keep it replayable as a script — see `scripts/rename-to-ironroad.sh`,
-which turned a 119-file rename into three commands.
+divergence, keep it replayable as a script. The original rename helper
+(preserved at commit `d590171`) turned a 119-file rename into three commands.
+It was retired from the current tree on 2026-09-13 after the rename was
+complete; recover that historical version only for an explicitly scoped replay.
 
 ### Never `git stash` in this repository
 *2026-09-02*
@@ -157,6 +366,28 @@ another agent might be live.
 ---
 
 ## The toolchain lies to you locally
+
+### A valid signature does not prove a Watch extension can be installed
+*2026-09-13*
+
+Build 1318 passed signature and entitlement audits, then the Watch rejected the
+new complication extension with `0xe8008012`. Its automatic signing reused a
+September 2 wildcard profile that omitted the Watch; the parent app's September 6
+profile included it. A generic iOS destination did not force the Watch's inclusion.
+
+Use the actual selected hardware destination for signing. Before any install,
+decode the embedded profile for each selected app and every extension, checking
+expiration and that device's hardware UDID. The phone and Watch need their own
+allowlists. Keep complete profiles out of logs. Build-only without devices cannot
+prove eligibility and must say so. Connection resets cannot repair a missing UDID.
+
+**Amended later on September 13.** Requiring the physical Watch as an Xcode
+build destination introduced another failure: it timed out waiting for debugger
+preparation even while `devicectl` reported the Watch unlocked and its developer
+disk image usable. Keep generic build destinations and enforce hardware membership
+in all selected embedded profiles immediately before installation. For this Mac,
+backing up just the identified stale wildcard profile let automatic signing create
+a fresh profile containing the Watch. No certificate, pairing or app data was reset.
 
 ### Watch test frameworks need a device-relative runpath
 *2026-09-09*
@@ -266,6 +497,29 @@ the gap between "tests pass" and "it runs" stays small.
 
 ## Working through the harness
 
+### A web session cannot run the Swift gates, and cannot fetch a toolchain either
+*2026-09-14*
+
+**What happened.** The remote Claude session that built `pr-cardio` had no
+`swift` binary, no Docker daemon, and a network policy that blocked every
+route to a toolchain that was tried: swift.org, Docker Hub's and AWS's image
+blob CDNs, GitHub's package CDN, the Fedora and openSUSE mirrors. The code
+went to the branch with `./scripts/test.sh` and `xcodebuild test` both unrun,
+and the roadmap node deliberately left `active` rather than released to
+`branch`.
+
+**Why it matters.** The roadmap contract's `branch` status means "tests pass
+on your branch". A session that cannot run them must not claim it, however
+carefully the code was read. Half an hour went on the toolchain hunt before
+that was accepted.
+
+**What to do.** In a web session, decide in the first minutes whether the
+work needs a compiler. If it does, write the code and its tests, register any
+new files in the checked-in project, say plainly in the handover and the pull
+request that neither gate ran, keep the node `active`, and leave the release
+to a Mac session. Do not spend the session trying to route around the network
+policy.
+
 ### `read -p` is not zsh, and prompts do not work through `!` at all
 *2026-09-03*
 
@@ -373,6 +627,22 @@ would I find out?* For session-length watches use `Monitor` with
 
 ## Assets
 
+### A generated scheme can disagree with the actual product filename
+*2026-09-08*
+
+**What happened.** The Watch target is named `IronroadWatch`, but deliberately
+builds `Ironroad.app`. XcodeGen 2.46.0 emitted `IronroadWatch.app` in the
+shared scheme. Both app builds passed and regeneration initially matched
+the repository, yet opening Xcode repaired the name and dirtied the scheme
+again. A compile pass did not prove that the IDE and generator agreed.
+
+**What to do.** Generate through `scripts/regenerate-project.sh`, which now
+normalises the Watch scheme's buildable name to the real product. Check
+scheme references against the built product, and check regeneration again
+after opening Xcode. Do not keep committing Xcode's incidental XML formatting
+or hand-edit a generated scheme while leaving its generator wrong.
+
+
 ### A native font can silently fall back in a browser preview
 *2026-09-08*
 
@@ -401,6 +671,14 @@ screen.
 with interpolation disabled so the pixel grid survives, and put it in the scale
 slot matching its render size — for a 44×52pt marker, 3x. The result here was
 67×156 and 20 KB: a sixtyfold reduction with no visual change.
+
+**Watch complication amendment, September 13.** A 17-point SwiftUI image frame
+did not make its source bitmap small. Physical selector previews showed Fitness
+(88-pixel source) while Energy (128 pixels) and Kinetics (1,254 pixels) remained
+system placeholders. Rasterize the retained artwork to the actual maximum icon
+size before passing it to WidgetKit, and test the resulting bitmap dimensions.
+ImageRenderer component exports alone do not exercise watchOS's widget image
+limits; require physical face acceptance as well.
 
 ---
 
@@ -528,6 +806,25 @@ suite in the production Docker build stage, mount both `scripts` and
 `qa/fixtures` read-only under `/build`; the Dockerfile copies neither directory.
 Retain the real fixture assertion and rerun the complete gate after correcting
 the test context.
+
+**15 September update.** The full 2,279-test suite also needs `qa/calibration`
+and `Apps/Fixtures` (including notification payloads). The real calibration CLI
+requires a Git revision, so include a committed snapshot of the exported inputs
+and `.gitignore`; the latter keeps build/dependency directories out of the brand
+scan. Keep this test-only context outside the unchanged production Dockerfile.
+Verify the container's tracked input bytes against that snapshot before running
+the full gate; don't skip the CLI's provenance check.
+
+**23 September update.** The manual Linux CI job still tested in the build
+stage, so 44 tests failed there for want of a file. The Dockerfile now has a
+`test` stage, built from `build` after the release compile, that copies
+`Apps/Fixtures/Notifications`, `assets/world`, `qa/calibration`, `qa/fixtures`
+and `qa/push` and commits a Git snapshot of what it holds for the calibration
+CLI. The job builds and tests in that stage, and the production stage is
+unchanged. On any Docker host, `docker build --target test -t ironroad-test .`
+then `docker run --rm ironroad-test swift test` is the CI job's Linux run, with
+nothing to mount. A test that reads another folder needs a `COPY` line in that
+stage.
 
 ### Keep database snapshots real across Swift concurrency boundaries
 *2026-09-09*

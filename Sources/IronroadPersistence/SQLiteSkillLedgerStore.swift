@@ -117,7 +117,7 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                     entries.append(SkillLedgerEntryPayload(
                         id: "xp-\(award.id)",
                         workoutID: award.workoutID,
-                        workoutTitle: award.workoutTitle ?? fallbackTitle(for: award.kind),
+                        workoutTitle: award.workoutTitle ?? fallbackTitle(for: award.kind, workoutID: award.workoutID),
                         occurredAt: occurredAt,
                         exerciseIndex: nil,
                         exerciseTitle: nil,
@@ -165,8 +165,10 @@ private func readAwards(
             FROM xp_event event
             LEFT JOIN workout_log history
                 ON history.workout_id = event.workout_id
+               AND history.user_id = event.user_id
             LEFT JOIN recovery_energy_xp_outcome outcome
                 ON outcome.workout_id = event.workout_id
+               AND outcome.user_id = event.user_id
             WHERE event.user_id = ? AND event.skill = ? AND event.xp > 0
               AND (
                   event.kind != 'earned'
@@ -210,8 +212,10 @@ private func readExerciseContributions(
             JOIN workout_exercise exercise
               ON exercise.workout_id = set_xp.workout_id
              AND exercise.exercise_index = set_xp.exercise_index
+             AND exercise.user_id = set_xp.user_id
             LEFT JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = set_xp.workout_id
+             AND outcome.user_id = set_xp.user_id
             WHERE set_xp.user_id = ? AND set_xp.skill = ?
               AND set_xp.workout_id IN (\(placeholders))
             GROUP BY set_xp.workout_id, exercise.exercise_index, exercise.title
@@ -243,6 +247,10 @@ private func readExerciseContributions(
     return result
 }
 
-private func fallbackTitle(for kind: String) -> String {
-    kind == XPKind.granted.rawValue ? "Granted XP" : "Workout"
+/// A lamp's award id names its grade (`LampSpend.awardID`), so its row reads
+/// as the lamp rather than as anonymous granted XP.
+private func fallbackTitle(for kind: String, workoutID: String) -> String {
+    guard kind == XPKind.granted.rawValue else { return "Workout" }
+    guard let grade = LampSpend.grade(fromAwardID: workoutID) else { return "Granted XP" }
+    return ItemCatalog.item(grade.itemID)?.name ?? "Granted XP"
 }

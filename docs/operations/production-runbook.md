@@ -31,72 +31,63 @@ argument, a screenshot, or a log. `fly secrets list` displays names and digests
 and is safe to retain; `env`, `printenv`, shell tracing and raw HTTP headers are
 not.
 
-## 0. Ironroad is deployed; these operator steps remain
+## 0. Current deployment and completed legacy retirement
 
-The empty-database cutover happened on 2026-09-03. On **2026-09-09 at 21:32 UTC**,
-PR #60 (merged `8beeed06`) reached Fly release **v7** on the same canonical
-Machine `7811d23eb2e278` and encrypted 1 GB `ironroad_data` volume
-`vol_re1edo289g9k26l4`, mounted at `/data`. The database remains
-`/data/ironroad.sqlite`; app/origin are `ironroad` / `ironroad.fly.dev` in `lhr`.
-The image is
-`registry.fly.io/ironroad@sha256:d8052b90e00ec1b74ac3c7f494cb7262e2b5fbaf34f5338ab80f519c6a0de1ba`.
-The service health check passes, with `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`,
-`IRONROAD_IMPORT_INTERVAL_SECONDS=300` and `PUSH_ENABLED=false`. Receipt:
-`/tmp/ironroad-physical-rollout/fly-deployment.json`. Physical iPhone and Watch installation is complete. Automatic Watch
-configuration and actual Hevy recovery/readback remain pending; follow the
-[current release record](2026-09-09-workout-slice-release.md) for subsequent evidence.
+**Checked 2026-09-13.** Ironroad is live as Fly release **v10**, created at
+09:54:51 UTC, on serving Machine `7811d23eb2e278` in `lhr`. Its encrypted
+1 GB canonical volume is `vol_re1edo289g9k26l4` (`ironroad_data`), mounted at
+`/data`; the database remains `/data/ironroad.sqlite`. The deployed image is
+`registry.fly.io/ironroad@sha256:5fd07d3967299b56a560d07ab65805ce2a775f31db9ae50e6bd06d5308a03948`.
+`WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`,
+`IRONROAD_IMPORT_INTERVAL_SECONDS=300` and `PUSH_ENABLED=true` were read from
+the serving Machine. Two additional Machines are stopped rehearsals on separate
+volumes; there is still exactly one serving writer.
 
-**Subsequent v8 release:** after the corrected physical apps registered on both
-sandbox topics, the same qualified image and canonical Machine/volume were
-updated with `PUSH_ENABLED=true`. Health passes, and the September 4 workout
-remains recorded once with total level 126. This is the current delivery-enabled
-configuration; v7 above records the initial muted migration. Actual fresh-workout
-APNs transport and device presentation remain separate proof.
+Public `/health` and authenticated `/skills` return 200; a missing read key
+returns 401. The skills read shows fifteen skills and total level 196. `/sync`
+reports a fresh source check and no queued, processing or failed imports.
+Authenticated `/health/report` returns **503**, with six `unscoredWorkouts`;
+all eight other signals pass. The liveness check does not establish full
+operational health. The [retirement audit](2026-09-13-legacy-deployment-retirement.md)
+records the exact check and its limits.
 
-The old `fitness-xp` app is **still running and untouched**. Its data was
-deliberately not migrated — this deployment is R&D and its stored XP was
-disposable — so `fitness-xp` exists purely as a rollback that does not depend
-on a backup being good.
+The September 3 cutover deliberately began with an empty database. The current
+service has since recorded real workouts and progress: that old R&D decision is
+not permission to reset today's canonical data. The separate pre-cutover
+deployment was stopped at 21:59 UTC on September 13 and permanently removed
+with explicit owner approval at 22:18 UTC. The app and associated cloud resources
+are gone; an independently verified database backup remains in protected local
+storage. Post-removal checks confirm unchanged current Machine, volume, image
+and complete skills data with working discovery. The existing historical
+monitoring caveat above is unchanged. The removed environment cannot serve as a
+rollback of current Ironroad data. Exact action and verification belong in the
+[retirement receipt](2026-09-13-legacy-deployment-retirement.md); saved callback
+and full original-container restoration remain unproved, disclosed limitations.
 
-### Credential preflight for the next deploy
+### Proven setup and remaining checks
 
-The notification work made `NOTIFICATION_WRITE_API_KEY` required. A read-only
-inventory on 2026-09-09 confirmed all six required secret names are deployed,
-including this key. Verify names again during release preflight; no rotation
-is required merely to deploy the workout slice. If a required key is absent,
-setting it is a maintenance-window action:
-
-```sh
-fly secrets set --app ironroad \
-  NOTIFICATION_WRITE_API_KEY='<long random, distinct from every other credential>'
-```
-
-It is the scoped iPhone/Watch credential for push registration, disable, and
-seen receipts. It must differ from `READ_API_KEY` and `APP_WRITE_API_KEY`.
-
-### Remaining operator steps
-
-1. **Verify the existing Hevy subscription and recovery.** Ollie reports the
-   correct `https://ironroad.fly.dev/webhooks/hevy` URL and a successful save.
-   Authorization must equal the complete deployed `HEVY_WEBHOOK_SECRET` literally,
-   including its existing `Bearer ` prefix. The local development `.env` token
-   does not match Ironroad; do not copy it or infer delivery from subscription
-   success. Check `/sync`, `/workouts` and `/skills` for the bounded bootstrap
-   result before any manual recovery action, then use section 6 for a new real
-   delivery/idempotency proof.
-2. **Install and configure the signed iPhone build.** Save the canonical URL,
-   read, app-write and notification-write keys in normal iPhone Settings, using
-   the setup-code/Paste flow if preferred. Preserve existing Keychain/cache
-   state. Optional HealthKit permission is separate and is not required for
-   immediate workout XP.
-3. **Install/open the paired Watch build.** Verify automatic iPhone configuration
-   adoption and direct reads, then phone-away refresh/relaunch. No re-pairing,
-   Watch credential entry or opt-in transfer is required. Only URL, read and
-   notification-write access cross to Watch.
-4. **Keep push disabled** until both physical registrations and APNs preflight
-   pass in `push-notifications.md`. The key is securely staged; delivery is not
-   yet proved. Retirement of `fitness-xp` remains a separate explicit action,
-   not a prerequisite for this rollout.
+- The physical iPhone and Watch are installed and configured. Normal iPhone
+  setup transfers URL/read/notification-write access to Watch. Real workout
+  recovery and accepted notifications on both devices were proved on September 9;
+  see [that release](2026-09-09-workout-slice-release.md) and
+  [the real-workout proof](2026-09-09-real-workout-push-proof.md). Later device
+  versions are recorded in their own release documents.
+- Keep the existing scoped credentials. `NOTIFICATION_WRITE_API_KEY` has been
+  deployed since before the physical rollout; verify required names during the
+  next deploy's preflight. A rename does not require credential rotation,
+  re-pairing or another setup-code entry.
+- Ollie previously reported the saved Hevy callback as
+  `https://ironroad.fly.dev/webhooks/hevy`. Its Authorization must equal the
+  complete deployed `HEVY_WEBHOOK_SECRET`, including its existing `Bearer `
+  prefix. The local development `.env` token is not the production authority.
+  The September 9 fresh workout was discovered periodically, so it did not prove
+  Hevy-origin webhook delivery. Re-read the saved callback and complete section 6
+  before claiming that delivery path is proved; no public subscription API is
+  available.
+- Phone-away Watch use and detailed physical interaction remain separate
+  acceptance checks. Keep delivery enabled unless a concrete incident calls for
+  the notification runbook's rollback. Do not repeat the superseded initial
+  rollout instruction to disable push.
 
 ### Historical defects exposed by the September 3 deploy
 
@@ -386,11 +377,12 @@ into, at `IronroadDatabase.registeredMigrationIdentifiers`:
 29. `v35-workout-import-recovery`
 30. `v36-per-skill-level-up-notifications`
 31. `v37-kinetics-forge`
+32. `v38-fitness-level-notices`
 
 The registration order follows already shipped migrations and foreign-key
 dependencies, rather than sorting reserved numbers. S1 owns v23/v24/v34, S2
 owns v25, scroll rules owns v29, W1 owns v33 and import recovery owns v35;
-per-skill notifications owns v36, Kinetics forging owns v37, and unstarted F1 account work starts at v38. Kinetics records its activation instant without backfilling historical workouts.
+per-skill notifications owns v36, Kinetics forging owns v37, Fitness level notices own v38, and unstarted F1 account work starts at v39. Kinetics records its activation instant without backfilling historical workouts.
 The additive v33 column
 `recovery_energy_xp_outcome.finalization_policy` defaults existing rows to
 `energyEvidence`; it changes no XP, challenge, deadline, receipt or presentation.
@@ -416,6 +408,13 @@ preserved. The v24 correction inbox and v25 body-mass audit foreign keys follow
 v34's projection-table rebuild. Migration alone never performs a rescore.
 The v35 import ledger retains the one-time bootstrap decision and durable
 source queue across restart.
+The v38 rebuild of `workout_level_up_notice` (copy, drop, rename, as v9 did)
+widens the notice subject column so it accepts `fitness` beside the fifteen
+skills; every existing notice and `level_up_push_delivery` row is copied
+unchanged, the delivery foreign key follows the rename, the insert trigger is
+recreated, and it registers with deferred foreign-key checks so the whole
+database is checked once the rename completes. It creates no notice and changes
+no XP, level, receipt or delivery identity.
 
 Recoverable histories now materialize nightly decay through the same dated
 scoring fold as replay. Earlier partial-day rows can be reconciled as time
@@ -490,13 +489,29 @@ The backup helper uses SQLite's online backup API, incorporates committed WAL
 content, creates mode-`0600` output, and runs `integrity_check` and
 `foreign_key_check`. It refuses an existing destination. The migration helper
 refuses `/data`, symlinks, open files, the `DATABASE_PATH` value, and names
-without `.rehearsal.sqlite`. It preserves append-only row counts and the XP sum
-and never deletes its copy.
+without `.rehearsal.sqlite`. It preserves append-only row counts and the XP sum,
+`game_event`'s row count and content hash, and the row count of every table with a
+foreign key to `game_event`, and never deletes its copy.
 
 ### Rehearsal using the Fly snapshot
 
 A quarterly restore drill, and every high-risk migration, should use the real
 snapshot rather than only a fixture:
+
+`scripts/snapshot_rehearsal.py all` runs sections 2 and 3 end to end from the operator's Mac.
+It prints every command, asks for a typed `yes` before each production mutation, resumes
+where it stopped, and never deletes anything. Before each create it records the intent,
+and on resume it adopts an existing matching snapshot, volume or Machine instead of making
+another. It confirms the isolated Machine's mounts, services and deploy metadata from
+`fly machine list --json` before every use. Every rehearsal attempt uses a fresh copy of
+the download, with its own log. Its `bootcheck` step boots the exact amd64 release image
+twice against a second copy, offline, as 19 September did. Its `predeploy` step is run
+before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
+old (`freshsnapshot` takes a new one each time), and after, it fails unless production
+runs the boot-checked image. The release note
+[2026-09-23-health-results-release.md](2026-09-23-health-results-release.md) describes
+each step and what the first real run has and has not been tested against. The steps
+below are what it does.
 
 1. **PRODUCTION MUTATION:** restore the snapshot into a *new*, explicitly named
    volume. Never overwrite or detach the canonical volume for a rehearsal.

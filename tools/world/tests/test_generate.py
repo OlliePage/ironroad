@@ -117,6 +117,66 @@ def test_W_GEN_01_generation_error_carries_region_and_failures():
 
 
 # --------------------------------------------------------------------------
+# W-GEN-02: reseed on refusal (§4.8 step 25, amended 2026-09-22). The input
+# below, found by tools/world/parity_sweep.py, is refused on its first
+# attempt: two forks and the campfire-gap rule leave no event candidate.
+# --------------------------------------------------------------------------
+
+_REFUSED_FIRST_SEED = 0xE6984080BAB12A02
+_REFUSED_FIRST_PARAMS = dataclasses.replace(contract.PARAMS_DEFAULT, region_index=6)
+
+
+def test_W_GEN_02_a_refused_attempt_reseeds_to_a_self_consistent_region():
+    from ironroad_world.generate import _attempt, reseed
+    from ironroad_world.validate import region_to_dict
+
+    with pytest.raises(GenerationError) as excinfo:
+        _attempt(_REFUSED_FIRST_SEED, LEVELS, _REFUSED_FIRST_PARAMS)
+    assert _codes(excinfo.value.failures) == {"W-GRAPH-04"}
+
+    region = generate(_REFUSED_FIRST_SEED, LEVELS, _REFUSED_FIRST_PARAMS)
+    assert int(region.seed, 16) == reseed(_REFUSED_FIRST_SEED, 1)
+    assert region.id == f"region_{region.seed}"
+    again = generate(int(region.seed, 16), LEVELS, _REFUSED_FIRST_PARAMS)
+    assert region_to_dict(again) == region_to_dict(region)
+
+
+def test_W_GEN_02_a_first_attempt_region_is_unchanged():
+    from ironroad_world.generate import _attempt
+    from ironroad_world.validate import region_to_dict
+
+    for seed in range(20):
+        assert region_to_dict(generate(seed, LEVELS)) == region_to_dict(_attempt(seed, LEVELS, contract.PARAMS_DEFAULT))
+
+
+# --------------------------------------------------------------------------
+# W-GEN-03: a generator places only the node kinds of its registry prefix
+# (§10). `den` and `gather` are registered (§2.1) but pending for generator
+# 1.1.0 (§4.10); a 1.0.0 region holding either would change what every
+# recorded 1.0.0 region replays to.
+# --------------------------------------------------------------------------
+
+
+def test_W_GEN_03_generator_1_0_0_places_only_its_prefix_node_kinds():
+    import json
+    from pathlib import Path
+
+    prefix = {k.id for k in contract.NODE_KINDS[: contract.GENERATOR_PREFIXES["1.0.0"]["node_kinds"]]}
+    assert {"den", "gather"} <= {k.id for k in contract.NODE_KINDS} - prefix
+
+    golden = Path(__file__).resolve().parents[3] / "assets" / "world" / "regions" / "1.0.0"
+    golden_paths = sorted(golden.glob("*.region.json"))
+    assert golden_paths
+    for path in golden_paths:
+        kinds = {node["kind"] for node in json.loads(path.read_text())["nodes"]}
+        assert kinds <= prefix, f"{path.name}: {kinds - prefix}"
+
+    for seed in range(60):
+        kinds = {node.kind for node in generate(seed, LEVELS).nodes}
+        assert kinds <= prefix, f"seed {seed}: {kinds - prefix}"
+
+
+# --------------------------------------------------------------------------
 # W-GRAPH-06: the reveal guard holds for every generated region, including
 # ones that separately fail W-ROAD-04 -- the guard is a graph/cost property,
 # independent of geometry.

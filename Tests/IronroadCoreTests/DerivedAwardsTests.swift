@@ -234,6 +234,35 @@ struct DerivedAwardsTests {
         }
     }
 
+    @Test("A mindful award at exactly v5's per-award ceiling (10,200 base) passes")
+    func mindfulAwardAtV5CeilingPasses() throws {
+        // 136 XP a credited minute × (60 full-rate + 30 half-rate / 2) = 10,200.
+        let request = makeRequest(
+            source: "healthkit.mindful-minutes", skill: .prayer, xp: 10_200, formulaVersion: 5
+        )
+        let source = try DerivedAwards.validate(request, now: now)
+        #expect(source.id == "healthkit.mindful-minutes")
+    }
+
+    @Test("A mindful award one XP above v5's per-award ceiling is refused")
+    func mindfulAwardAboveV5CeilingIsRefused() {
+        let request = makeRequest(
+            source: "healthkit.mindful-minutes", skill: .prayer, xp: 10_201, formulaVersion: 5
+        )
+        #expect(throws: DerivedAwardValidationError.xpAboveSourceMaximum) {
+            try DerivedAwards.validate(request, now: now)
+        }
+    }
+
+    @Test("The per-source ceiling only applies to mindful-minutes: an endurance award of 10,201 is unaffected")
+    func endurance10201IsUnaffected() throws {
+        let request = makeRequest(
+            source: "healthkit.workout.endurance", skill: .endurance, xp: 10_201, formulaVersion: 5
+        )
+        let source = try DerivedAwards.validate(request, now: now)
+        #expect(source.id == "healthkit.workout.endurance")
+    }
+
     @Test("isDerivedAwardID recognises the prefix, and only the prefix")
     func isDerivedAwardIDRecognisesThePrefix() {
         #expect(DerivedAwards.isDerivedAwardID("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"))
@@ -269,5 +298,23 @@ struct DerivedAwardsTests {
         let data = try APIJSONCoding.encode(receipt)
         let decoded = try APIJSONCoding.decode(DerivedAwardReceiptPayload.self, from: data)
         #expect(decoded == receipt)
+    }
+
+    @Test("A Health award names the session its skills came from")
+    func healthAwardKindFollowsTheCreditedSkills() {
+        let id = "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: [.prayer]) == .mindfulSession)
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: [.flexibility]) == .mobilitySession)
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: [.endurance]) == .recordedWorkout)
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: [.conditioning]) == .recordedWorkout)
+        // A skill no Health source credits today, as a lifting skill will be
+        // once cardio attribution lands, is still a recorded workout.
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: [.quads]) == .recordedWorkout)
+        #expect(DerivedAwards.healthAwardKind(awardID: id, skills: []) == .recordedWorkout)
+    }
+
+    @Test("A Hevy workout is not a Health award, whatever it credited")
+    func hevyWorkoutHasNoHealthAwardKind() {
+        #expect(DerivedAwards.healthAwardKind(awardID: "7f1c2e", skills: [.prayer]) == nil)
     }
 }

@@ -149,6 +149,7 @@ override only the webhook-secret check locally.
 | `WEBHOOK_ARCHIVE_DIR` | `./webhook-archive` | Where unparseable deliveries are kept |
 | `LOG_LEVEL` | `info` | |
 | `PUSH_ENABLED` | `false` | Enables delivery-intent creation and the APNs worker; leave false through migration verification |
+| `DECAY_DIGEST_ENABLED` | `false` | Enables durable 48-hour level-drop forecasts after nightly decay, at most one per account per rolling seven days. Push also requires `PUSH_ENABLED` and the decay-warning preference. Keep disabled until compatible phone/Watch clients and migration are qualified; see [digest rollout](docs/operations/2026-09-16-weekly-decay-digest.md). |
 | `PUSH_BATCH_SIZE` | `20` | Maximum delivery claims per worker pass; accepted range 1–100 |
 | `PUSH_POLL_INTERVAL_SECONDS` | `2` | Idle polling interval; accepted range 0.25–60 seconds |
 | `PUSH_LEASE_TTL_SECONDS` | `30` | Recoverable delivery lease; accepted range 5–300 seconds |
@@ -301,7 +302,13 @@ a day or Energy. The hand is derived from the worn weapon and the bag; a turn is
 any number of card plays on a Stamina budget, then End Turn; prayers light and
 drain Chi. The server opens a fight with a seed (`POST /fights`), the phone
 plays, and the server replays the submitted plays through the same engine
-(`POST /fights/:id/plays`) before paying out. Fighting never writes XP. The bag
+(`POST /fights/:id/plays`) before paying out. A fight is an encounter
+(decision 10): while one is open a second `POST /fights` answers
+`409 encounter_open`, `GET /fights/open` returns the same seed and board to
+resume it, and it ends only by a win, a death or a Flee. The encounter card
+reads `GET /fights/preview/:speciesID`, which carries no seed, so walking on
+opens nothing and pressing Fight is what issues the seed. Fighting never
+writes XP. The bag
 (`GET /bag`, `PUT /bag/worn/:slot`), the death pile (`GET /pile`,
 `POST /pile/recover`) and the compendium (`GET /fights/records`) sit beside it.
 The only dev affordance is `POST /dev/fights/replay` on the QA server; there is
@@ -336,6 +343,23 @@ with `"duplicate": true` rather than a second transaction. Reforging is
 `docs/superpowers/plans/2026-09-06-coins-and-shop.md` and
 `docs/product/2026-09-02-world-map-and-journey-progression.md`, *Coins and
 the shop*.
+
+### Lamps
+
+A lamp is rubbed from the phone bag (tap it, Rub, pick a skill and a count,
+confirm once). `POST /bag/lamps/spend` (app-write key) takes `{requestID,
+itemID, skill, quantity}`, removes the lamps and pays each one as its own
+*granted* award in one SQLite transaction, with an audit row in `lamp_spend`
+(migration `v48-lamp-spend`). Each lamp pays its grade's share of the skill's
+next-level cost at its current level when it is rubbed, rounded up to whole
+XP (`LampSpend` and `LampRules` in `IronroadCore`; 2/5/10/25 per cent), so a
+batch that crosses a level pays the later lamps at the dearer level and lamps
+never merge (decision 3). No lamp is priced from a session (Ollie,
+2026-09-23), and a lamp that would land on a level-99 skill refuses the whole
+batch rather than wasting it. With the decay forecast on, the price reads the
+same live-decayed level `GET /skills` shows. The request id
+(`lamp-` and a lowercase UUID) makes a retry a replay, exactly as the shop's
+does. See `docs/superpowers/plans/2026-09-23-it-lamps.md`.
 
 ### Move Points and the journey
 
@@ -727,6 +751,48 @@ event — so it already moves `/skills` totals, appears in the Adventure Log
 and resets Atrophy's grace, with no separate code path. It carries no set
 trace, so it does not move Move Points, and it writes no Energy debit or
 outcome, so no push follows it.
+
+**Cardio from Apple Health (`pr-cardio`).** The phone is the first client of
+this route. `HealthKitWorkoutClient` reads workouts recorded in Health
+through an anchored query from the moment the connection is enabled (a
+fortnight back, mirroring decision 7's window — assumption A5), and for each
+one fetches its heart-rate samples with a predicate bounded strictly by that
+workout's start and end. The bands' denominator (`pr-cardio-maximum-heart-rate`)
+is the highest rate *held* for thirty seconds inside any workout recorded in
+the trailing year, read the same bounded way and never a single spike from
+anywhere in Health (the first live award read a band low for exactly that
+reason); the age formula is the fallback, and a figure set by hand under
+Settings › Workouts from Health takes precedence. Since
+`pr-cardio-heart-rate-reserve` (scoring version 4, decision 38) the bands are
+measured on heart-rate reserve, the scale Fitness uses for its zones, from a
+resting heart rate read as the fortnight median of the Watch's daily figure (a
+hand-set figure first, an assumed 60 when Health has none). The page shows both
+figures in use with their sources, and the last award's minutes, points, median
+on the scale used and minutes per band, so a session can be checked against
+what Fitness showed. Awards already
+recorded stand: there is no correction route for a derived award yet.
+`CardioWorkoutScoring` in
+`IronroadCore` turns the samples into time-in-band (each reading stands for
+the time until the next, capped at two minutes so a hole in the record is
+never paid), scores effort points from the version's band table at its rate
+(MyZone's 1-2-3-4-4 on percent of maximum under v1 to v3; 2-3-4-5-6 on
+heart-rate reserve under v4, decision 38; 50 a point flat under v2 and v3,
+decision 28; 35 a point under v4 with the level multiplier applied by the
+server at the skill's own level, decision 39), splits endurance from
+conditioning on the duration-weighted median (walks and hikes are always
+endurance), and only when a workout has no heart-rate reading at all falls
+back to kilocalories against the server's seven-day body mass (decision 16:
+a fallback, never a second method, and such a session lands in endurance).
+The award id is `derived-<the workout's own Health UUID>`, so a re-read or a
+retry is a `duplicate`, never a second session; `occurredAt` is the
+workout's end. `CardioAwardStore` keeps one protected document per server
+scope with the exact request bytes in an outbox, submits them with the
+app-write key, and treats a `409` as history winning. Raw samples are held
+in memory only while a workout is scored. Strength workouts recorded on the
+Watch are deliberately not scored here — Hevy already scores that session —
+and yoga, mobility and cool-downs wait for `pr-flex-prayer`. The modality
+map that also feeds muscle groups is `pr-cardio-attribution`, not yet
+built.
 
 ### Completed workout outcomes and notifications
 

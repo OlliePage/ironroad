@@ -87,7 +87,7 @@ final class PhoneWorkoutSyncPresentationTests: XCTestCase {
         })
         try await settle()
         let stats = try grid.renderedText(test: self, name: "workout-source-failed-stats-retained")
-        XCTAssertNotNil(stats.range(of: "\\btotal le[vy]el 16\\b", options: .regularExpression), stats)
+        XCTAssertNotNil(stats.range(of: "\\btotal\\s*le[vy]el:\\s*16\\b", options: .regularExpression), stats)
         grid.close()
         let history = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.reads.settings,
             unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: fixture.coordinator.history))

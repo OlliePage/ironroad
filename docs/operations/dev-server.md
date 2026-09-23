@@ -83,8 +83,20 @@ Five secrets, none shared with production, all generated fresh at deployment:
 `NOTIFICATION_WRITE_API_KEY`, `BODY_MASS_KG`. Rotate one with
 `fly secrets set NAME=value -a ironroad-dev`.
 
-The webhook secret is also what the seven `/dev` routes require, sent verbatim
-in `Authorization`. A missing key and a wrong key are both a bare 401.
+The webhook secret is also what the ten `/dev` routes require, sent verbatim
+in `Authorization`. A missing key and a wrong key are both a bare 401 —
+`QADevRouteAuthParityTests` proves it for every route by reading the list
+straight off the router (`Router.routes`) rather than a hand-typed copy, so a
+route added later is covered automatically.
+
+**The destructive `reset` is CLI-only and never reachable over HTTP.** It
+runs from `ironroad-qa reset` (`Sources/ironroad-qa/ResetCommand.swift`)
+straight against the local filesystem and a health probe; no route any
+`/dev` router mounts calls it, or could — `QADevRouteAuthParityTests`'
+`noResetRouteExists` proves the mounted route list contains nothing that
+names it. Wiping a hosted deployment means running `reset` against its data
+directory from a machine that can reach it, not a request to the server
+itself.
 
 ## Driving it by hand
 

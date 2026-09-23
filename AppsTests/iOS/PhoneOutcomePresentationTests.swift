@@ -7,24 +7,124 @@ import XCTest
 
 @MainActor
 final class PhoneOutcomePresentationTests: XCTestCase {
+    func testOriginalPowerSkillsReview() async throws {
+        let outcome = try powerRewardReviewFixture()
+        let rows = try XCTUnwrap(outcome.progression).skills
+        let payload = SkillsPayload(skills: rows.map { row in
+            .init(skill: row.skill.rawValue, displayName: row.skill.displayName,
+                  level: row.levelAfter, earnedXP: row.totalXPAfter, grantedXP: 0,
+                  totalXP: row.totalXPAfter, xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: Int(row.totalXPAfter)), progress: 0)
+        }, totalLevel: 280)
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://power-review.invalid"
+        settings.readKey = "isolated-review"
+        let cacheRoot = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: cacheRoot) }
+        let model = SkillGridViewModel(settings: settings, cache: .skills(rootURL: cacheRoot),
+            request: { _, _ in payload })
+        await model.refresh()
+        XCTAssertEqual(model.fitnessLevel, 21)
+        XCTAssertEqual(model.totalLevel, 280)
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+        for (name, size): (String, DynamicTypeSize) in [("regular", .large), ("large-text", .accessibility1)] {
+            let host = try PhoneOutcomeTestHost(NavigationStack {
+                PhoneSkillGridScreen(viewModel: model, settings: settings)
+                    .padding(.horizontal, 14).navigationTitle("Skills")
+            }.environment(\.dynamicTypeSize, size))
+            defer { host.close() }
+            try await settle()
+            let top = try host.renderedText(test: self, name: "original-skills-\(name)-top")
+            XCTAssertTrue(top.contains("power") && top.contains("chest"), top)
+            XCTAssertFalse(top.contains("primary") || top.contains("ancillary") || top.contains("70%") || top.contains("30%"), top)
+            let scroll = try XCTUnwrap(scrollView(host.window))
+            scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+            try await settle()
+            let bottom = try host.renderedText(test: self, name: "original-skills-\(name)-bottom")
+            XCTAssertTrue(bottom.contains("prayer") && bottom.contains("280"), bottom)
+        }
+    }
+
+    func testPowerRewardReview() async throws {
+        let outcome = try powerRewardReviewFixture()
+        let inbox = PhoneOutcomeInbox(clientProvider: { nil })
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "power-rewards-top")
+        XCTAssertTrue(text.contains("power level"), text)
+        XCTAssertTrue(text.contains("skills grown") && text.contains("chest") && text.contains("back"), text)
+        XCTAssertFalse(text.contains("stats at this update") || text.contains(".02"), text)
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+        let scroll = try XCTUnwrap(scrollView(host.window))
+        scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+        try await settle()
+        let bottom = try host.renderedText(test: self, name: "power-rewards-xp")
+        XCTAssertTrue(bottom.contains("workout details"), bottom)
+        XCTAssertFalse(bottom.contains(".11") || bottom.contains(".24") || bottom.contains(".53"), bottom)
+    }
+
+    func testForgeLargeTextUsesStaticReward() async throws {
+        let outcome = try powerRewardReviewFixture()
+        let host = try PhoneOutcomeTestHost(PhoneKineticsForgeView(awards: outcome.skillAwards,
+            totalXP: outcome.totalXP, receipt: try XCTUnwrap(outcome.kinetics), onContinue: {})
+            .environment(\.dynamicTypeSize, .accessibility3))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "forge-accessibility")
+        XCTAssertTrue(text.contains("kinetics") && text.contains("forged"), text)
+    }
+
+    func testContainedForgeReview() async throws {
+        let outcome = try powerRewardReviewFixture()
+        for (name, time) in [("ready", 0.0), ("gather", 4.4), ("windup", 5.75),
+                             ("strike", 6.18), ("puck", 6.8), ("blank", 8.0),
+                             ("stamp", 8.54), ("coins", 9.8), ("collected", 10.55)] {
+            let receipt = try XCTUnwrap(outcome.kinetics)
+            let host = try PhoneOutcomeTestHost(NavigationStack {
+                PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
+                    receipt: receipt, onContinue: {}, previewTime: time)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Close") {} }
+                        ToolbarItem(placement: .confirmationAction) { Button("Skip") {} }
+                    }
+                    .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
+                    .toolbarBackground(.visible, for: .navigationBar)
+            }.preferredColorScheme(.dark))
+            try await settle()
+            let text = try host.renderedText(test: self, name: "forge-review-\(name)")
+            XCTAssertTrue(text.contains("kinetic forge"), text)
+            host.close()
+        }
+    }
+
     func testReducedMotionRendersCanonicalFacts() async throws {
         let outcome = try phoneOutcomeFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-        let sequence = PhoneLevelUpSequence()
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true, sequence: sequence))
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
         defer { host.close() }
         try await settle()
-        finishPhoneLevelUpIntro(sequence)
         try await settle()
         let text = try host.renderedText(test: self, name: "canonical-reduced-motion")
-        XCTAssertTrue(text.contains("4 levels gained!"), text)
-        XCTAssertTrue(text.contains("chest 1 → 4") && text.contains("triceps 1 → 2"), text)
-        XCTAssertTrue(text.contains("497.56"), text)
-        XCTAssertTrue(text.contains("374.11"), text)
-        XCTAssertTrue(text.contains("123.46"), text)
+            .replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
+        XCTAssertFalse(text.contains("4 levels gained!"), "A raised-level receipt has no level-count card: \(text)")
+        XCTAssertFalse(text.contains("fitness level"), "A legacy receipt has no snapshot for a Fitness tile: \(text)")
+        // The stored aggregate body ("Chest 1 → 4 · Triceps 1 → 2") is no
+        // longer rendered; the level tiles carry the same recorded facts.
+        XCTAssertTrue(text.contains("skills grown") && text.contains("triceps"), text)
+        XCTAssertTrue(text.contains("1 → 4") && text.contains("1 → 2"), text)
+        XCTAssertTrue(text.contains("498"), text)
+        XCTAssertTrue(text.contains("374"), text)
+        XCTAssertTrue(text.contains("123"), text)
         XCTAssertTrue(text.contains("chest") && text.contains("triceps"), text)
         XCTAssertTrue(text.contains("15") && text.contains("19"), text)
         let marked = await api.markedEventIDs()
@@ -47,14 +147,17 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                          outcomes: [outcome.id: outcome])
             let inbox = PhoneOutcomeInbox(clientProvider: { api })
             await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-            let sequence = PhoneLevelUpSequence()
-            let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true, sequence: sequence))
+            let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
             try await settle()
-            finishPhoneLevelUpIntro(sequence)
             try await settle()
             let text = try host.renderedText(test: self, name: "canonical-variant-" + outcome.id)
-            XCTAssertTrue(text.contains(outcome.presentation.title.lowercased()), text)
-            XCTAssertTrue(text.contains(outcome.presentation.body.lowercased()), text)
+            if outcome.presentation.category == .levelUp {
+                XCTAssertFalse(text.contains(outcome.presentation.title.lowercased()),
+                               "A raised-level receipt shows facts, not its stored headline: \(text)")
+            } else {
+                XCTAssertTrue(text.contains(outcome.presentation.title.lowercased()), text)
+                XCTAssertTrue(text.contains(outcome.presentation.body.lowercased()), text)
+            }
             XCTAssertTrue(text.contains("+\(Int(outcome.totalXP))"), text)
             XCTAssertTrue(text.contains("\(outcome.totalLevelAfter)"), text)
             XCTAssertFalse(text.contains("100"), "The level cap must not invent a level 100: \(text)")
@@ -152,11 +255,9 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
         await api.holdNextSeen()
-        let sequence = PhoneLevelUpSequence()
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, sequence: sequence))
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox))
         defer { host.close(); Task { await api.releaseSeen() } }
         await api.waitForSeenRequest()
-        finishPhoneLevelUpIntro(sequence)
         try await settle()
         let text = try host.renderedText(test: self, name: "reveal-with-held-receipt")
         XCTAssertTrue(text.contains("skill xp"), text)
@@ -166,16 +267,17 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 
     func testNextDetailResetsRevealBeforeItsReceiptCompletes() async throws {
         let first = try phoneOutcomeFixture()
-        let second = try phoneOutcomeFixture(id: phoneEventID(2))
+        // A raised-level receipt now opens complete (14 September), so the
+        // timed reveal that this test watches restart belongs to a no-level
+        // result.
+        let second = try phoneLevelUpFixture(noLevel: true, id: phoneEventID(2))
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [first.id: first, second.id: second])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: first.id), origin: .response)
-        let sequence = PhoneLevelUpSequence()
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, sequence: sequence))
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox))
         defer { host.close(); Task { await api.releaseSeen() } }
         try await settle()
-        finishPhoneLevelUpIntro(sequence)
         try await settle()
         let firstText = try host.renderedText(test: self, name: "first-detail-complete")
         XCTAssertTrue(firstText.contains("skill xp"), firstText)
@@ -195,8 +297,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
                                      outcomeErrors: [outcome.id: .transport])
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
         await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
-        let sequence = PhoneLevelUpSequence()
-        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true, sequence: sequence))
+        let host = try PhoneOutcomeTestHost(PhoneTestOutcomeDetail(inbox: inbox, reduceMotion: true))
         defer { host.close() }
         try await settle()
         let before = await api.markedEventIDs()
@@ -204,10 +305,9 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
         await inbox.refresh()
         try await settle()
-        finishPhoneLevelUpIntro(sequence)
         try await settle()
         let text = try host.renderedText(test: self, name: "fallback-upgraded-in-place")
-        XCTAssertTrue(text.contains("497.56"), text)
+        XCTAssertTrue(text.contains("498"), text)
         let marked = await api.markedEventIDs()
         XCTAssertEqual(marked, [outcome.id])
     }
@@ -355,13 +455,11 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 private struct PhoneTestOutcomeDetail: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
     var reduceMotion: Bool?
-    var sequence: PhoneLevelUpSequence?
 
     var body: some View {
         if let detail = inbox.presentedDetail {
             PhoneWorkoutOutcomeScreen(detail: detail, inbox: inbox,
-                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: reduceMotion,
-                levelUpSequence: sequence)
+                performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: reduceMotion)
         }
     }
 }
@@ -417,7 +515,7 @@ private final class PhoneOutcomeTestHost {
         attachment.name = name + "-recognized-text"
         attachment.lifetime = .keepAlways
         test.add(attachment)
-        return text.lowercased()
+        return text.lowercased().replacingOccurrences(of: "w'orkout", with: "workout")
     }
 }
 
@@ -442,4 +540,31 @@ private func phoneSingleSkillRenderFixture(
             actionTitle: gainsLevel ? "View levels" : "View workout", route: .workoutOutcome),
         seenAt: nil
     ).validated()
+}
+
+private func powerRewardReviewFixture() throws -> WorkoutOutcomePayload {
+    let before = [31, 40, 24, 17, 21, 17, 22, 24, 29, 1, 12, 2, 10, 1, 1]
+    let after = [33, 45, 28, 20, 24, 20, 24, 26, 33, 1, 12, 2, 10, 1, 1]
+    let xp = [3965.11, 22856.50, 3884.28, 1214.24, 1832.19, 1214.24, 1946.06, 2059.88, 7235.53]
+    let rows = Skill.allCases.enumerated().map { i, skill in
+        WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: Double(LevelCurve.xp(forLevel: before[i])),
+            totalXPAfter: Double(LevelCurve.xp(forLevel: after[i])), levelBefore: before[i], levelAfter: after[i])
+    }
+    let awards = rows.prefix(9).enumerated().map { i, row in
+        WorkoutOutcomeSkillAward(skill: row.skill, xpAwarded: xp[i], totalXPBefore: row.totalXPBefore,
+            totalXPAfter: row.totalXPAfter, levelBefore: row.levelBefore, levelAfter: row.levelAfter)
+    }
+    let date = Date(timeIntervalSince1970: 1_789_827_960)
+    let total = xp.reduce(0, +)
+    return try WorkoutOutcomePayload(schemaVersion: 2, id: phoneEventID(719), source: .hevy,
+        sourceWorkoutID: "review-sample", workoutID: "review-sample", workoutTitle: "Ollie & Chris",
+        occurredAt: date, finalizedAt: date,
+        energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: total, totalLevelBefore: before.reduce(0, +), totalLevelAfter: after.reduce(0, +),
+        skillAwards: awards, reward: nil,
+        presentation: .init(contentVersion: 1, category: .levelUp, categoryIdentifier: .levelUp,
+            title: "Workout complete!", body: "Your skills have grown.", iconToken: .skill(.chest),
+            actionIdentifier: .viewLevels, actionTitle: "View levels", route: .workoutOutcome),
+        seenAt: date, progression: .init(asOf: date, skills: rows),
+        kinetics: Kinetics.forge(xp: total, bankedUnits: 78_875_000)).validated()
 }

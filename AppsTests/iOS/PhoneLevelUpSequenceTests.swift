@@ -30,12 +30,12 @@ struct PhoneLevelUpSequenceTests {
         let sequence = PhoneLevelUpSequence()
         sequence.activate(outcome, identity: identity)
         let first = try #require(sequence.currentPage)
-        #expect(first.gain.skill == .chest && first.number == 1 && first.count == 2)
+        #expect(first.gain.subject == .skill(.chest) && first.number == 1 && first.count == 2)
         #expect(first.gain.congratulations == "Congratulations, you just advanced a Chest level.")
         #expect(first.gain.newLevel == "Your Chest level is now 4.")
         sequence.advance(first)
         let second = try #require(sequence.currentPage)
-        #expect(second.gain.skill == .triceps && second.number == 2 && second.count == 2)
+        #expect(second.gain.subject == .skill(.triceps) && second.number == 2 && second.count == 2)
         sequence.advance(second)
         #expect(sequence.currentPage == nil)
         sequence.activate(outcome, identity: identity)
@@ -47,10 +47,13 @@ struct PhoneLevelUpSequenceTests {
         let sequence = PhoneLevelUpSequence()
         sequence.activate(try phoneLevelUpFixture(chestLevel: 30), identity: identity)
         let page = try #require(sequence.currentPage)
-        #expect(page.count == 1 && page.number == 1)
+        #expect(page.count == 2 && page.number == 1)
         #expect(page.gain.congratulations == "Congratulations, you just advanced a Chest level.")
         #expect(page.gain.newLevel == "Your Chest level is now 30.")
         sequence.advance(page)
+        let power = try #require(sequence.currentPage)
+        #expect(power.gain.subject == .fitness && power.gain.after == 4)
+        sequence.advance(power)
         #expect(sequence.currentPage == nil)
     }
 
@@ -67,6 +70,40 @@ struct PhoneLevelUpSequenceTests {
         let outcome = try phoneOutcomeFixture()
         #expect(PhoneLevelUpSequence.gains(in: .outcome(outcome)) == [
             .init(skill: .chest, before: 1, after: 4), .init(skill: .triceps, before: 1, after: 2)])
+    }
+
+    @Test("A raised Fitness level follows the skills as its own final page, from the snapshot only")
+    func fitnessGainFollowsSkills() throws {
+        // Chest alone to level 60 lifts weighted Power from 1 to 7.
+        let outcome = try phoneLevelUpFixture(chestLevel: 60)
+        let gains = PhoneLevelUpSequence.gains(in: .outcome(outcome))
+        #expect(gains == [.init(subject: .skill(.chest), before: 1, after: 60), .init(subject: .fitness, before: 1, after: 7)])
+        #expect(gains.last?.congratulations == "Congratulations, you just advanced a Power level.")
+        #expect(gains.last?.newLevel == "Your Power level is now 7.")
+        let sequence = PhoneLevelUpSequence()
+        sequence.activate(outcome, identity: identity)
+        let first = try #require(sequence.currentPage)
+        #expect(first.gain.subject == .skill(.chest) && first.count == 2)
+        #expect(!sequence.dismissNotice(first))
+        let second = try #require(sequence.currentPage)
+        #expect(second.gain.subject == .fitness && second.number == 2)
+        #expect(sequence.dismissNotice(second))
+        #expect(sequence.currentPage == nil)
+        // A legacy receipt has no complete snapshot, so no Fitness page.
+        #expect(PhoneLevelUpSequence.gains(in: .outcome(try phoneOutcomeFixture())).allSatisfy { $0.subject.skill != nil })
+    }
+
+    @Test("Notification rows name every recorded final level and never count levels")
+    func historyCopy() throws {
+        #expect(PhoneLevelUpSequence.historyCopy(for: []) == nil)
+        let single = PhoneLevelUpSequence.gains(in: .outcome(try phoneLevelUpFixture()))
+        let one = try #require(PhoneLevelUpSequence.historyCopy(for: single))
+        #expect(one.title == "Congratulations!" && one.body == "Your Chest level is now 2.")
+        let several = PhoneLevelUpSequence.gains(in: .outcome(try phoneLevelUpFixture(chestLevel: 60)))
+        let many = try #require(PhoneLevelUpSequence.historyCopy(for: several))
+        #expect(many.title == "Congratulations!")
+        #expect(many.body == "New levels: Chest 60 · Power 7.")
+        #expect(!many.body.contains("levels gained"))
     }
 
     @Test("A correction or no-level workout never creates a celebration page")

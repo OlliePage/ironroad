@@ -5,7 +5,7 @@ struct PhoneSkillGridScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     var xpFinalizationRevision = 0
-    var openWornEquipment: (() -> Void)? = nil
+    var showFitnessGuide: () -> Void = {}
     var refreshAction: (@MainActor () async -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var dynamicType
 
@@ -14,9 +14,16 @@ struct PhoneSkillGridScreen: View {
             let columnCount = dynamicType.isAccessibilitySize ? 2 : 3
             let rowCount = max(1, (viewModel.snapshots.count + columnCount - 1) / columnCount)
             let rowHeight = max(dynamicType.isAccessibilitySize ? 116 : 64,
-                (proxy.size.height - 52 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+                (proxy.size.height - 72 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
+                    Button(action: showFitnessGuide) {
+                        Text("Power level \(viewModel.fitnessLevel)")
+                            .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
+                            .frame(maxWidth: .infinity, minHeight: 32)
+                    }.buttonStyle(.plain).fitnessAnchor("skills")
+                        .accessibilityHint("Shows the levels needed for your next Power level")
+                        .accessibilityIdentifier("phone.skills.fitness")
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
                         ForEach(viewModel.snapshots) { snapshot in
                             NavigationLink {
@@ -36,23 +43,13 @@ struct PhoneSkillGridScreen: View {
                     }
                     .accessibilityIdentifier("phone.skills.grid")
 
-                    HStack {
-                        Text("TOTAL LEVEL \(viewModel.totalLevel)")
-                            .font(IronroadStyle.gameFont(size: 18))
-                            .foregroundStyle(IronroadStyle.figure)
-                        Spacer(minLength: 4)
-                        if let openWornEquipment {
-                            Button(action: openWornEquipment) {
-                                Image("NavEquipment").resizable().scaledToFit().frame(width: 30, height: 30)
-                                    .frame(width: 44, height: 44)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Open worn equipment")
-                            .accessibilityIdentifier("phone.skills.open-worn-equipment")
-                        }
-                    }
-                    .frame(height: 44)
-                    .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
+                    Text("Total level: \(viewModel.totalLevel)")
+                        .font(IronroadStyle.gameFont(size: 16))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                        .background(Color.black.opacity(0.24))
+                        .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
+                        .accessibilityIdentifier("phone.skills.total-level")
 
                 }
             }
@@ -70,7 +67,7 @@ struct PhoneSkillGridScreen: View {
     }
 }
 
-private struct PhoneSkillTile: View {
+struct PhoneSkillTile: View {
     let snapshot: SkillSnapshot
     let height: CGFloat
     @ScaledMetric(relativeTo: .caption) private var labelSize = 16.0
@@ -109,6 +106,15 @@ private struct PhoneSkillTile: View {
                 PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(5)
             }
         }
+        .overlay(alignment: .topLeading) {
+            if snapshot.decayWarning != nil {
+                Image(systemName: "arrow.down")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(IronroadStyle.decayText)
+                    .padding(4)
+                    .accessibilityHidden(true)
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(snapshot.displayedCurrentLevel == snapshot.level
             ? "\(snapshot.skill.displayName), level \(snapshot.level)"
@@ -116,11 +122,12 @@ private struct PhoneSkillTile: View {
         .accessibilityValue(accessibilityValue)
     }
 
-    private var accessibilityValue: String {
+    var accessibilityValue: String {
         var parts = [snapshot.level >= LevelCurve.maximumLevel
             ? "maximum level" : "\(Int(snapshot.progress * 100)) per cent to next level"]
         if let days = snapshot.decayDaysRemaining { parts.append("decaying in \(days) days") }
         if snapshot.hasPet { parts.append("pet obtained") }
+        if let warning = snapshot.decayWarning { parts.append(warning.accessibilityText) }
         return parts.joined(separator: ", ")
     }
 }

@@ -4,15 +4,22 @@ import IronroadCore
 import IronroadServer
 
 enum SQLiteNotificationEventKind: Sendable {
-    case workout, correction, levelUp
+    case workout, correction, levelUp, decayDigest
     var deliveryTable: String {
         switch self {
         case .workout: "push_delivery"
         case .correction: "correction_push_delivery"
         case .levelUp: "level_up_push_delivery"
+        case .decayDigest: "decay_digest_push_delivery"
         }
     }
-    var eventTable: String { self == .correction ? "correction_event" : "game_event" }
+    var eventTable: String {
+        switch self {
+        case .correction: "correction_event"
+        case .decayDigest: "decay_digest_event"
+        case .workout, .levelUp: "game_event"
+        }
+    }
 }
 
 public struct SQLiteNotificationOutbox: NotificationOutbox {
@@ -57,7 +64,8 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                 JOIN workout_level_up_notice notice ON notice.notification_id = delivery.notification_id
                     AND notice.event_id = delivery.event_id AND notice.user_id = delivery.user_id
                 """ : ""
-            let skillCases = Skill.allCases.enumerated().map { "WHEN '\($0.element.rawValue)' THEN \($0.offset)" }.joined(separator: " ")
+            // Stats order for the skills, then the Fitness headline last.
+            let skillCases = LevelUpSubject.allCases.enumerated().map { "WHEN '\($0.element.rawValue)' THEN \($0.offset)" }.joined(separator: " ")
             let noticeOrder = kind == .levelUp ? """
                 delivery.event_id ASC, CASE notice.skill \(skillCases) END ASC,
                 delivery.installation_id ASC, delivery.platform ASC,
@@ -268,6 +276,19 @@ private func cancelExpiredAndStaleDeliveries(
     kind: SQLiteNotificationEventKind,
     in db: Database
 ) throws {
+    if kind == .decayDigest {
+        // Opt-out cancels only this kind, including retry/expired leases. The
+        // immutable inbox receipt and sibling notification kinds remain intact.
+        try db.execute(sql: """
+            UPDATE decay_digest_push_delivery
+            SET state = 'cancelled', lease_id = NULL, lease_expires_at = NULL, completed_at = ?,
+                failure_kind = 'permanent', failure_reason = 'preference_disabled'
+            WHERE state IN ('pending', 'retry_wait', 'leased')
+              AND EXISTS (SELECT 1 FROM notification_preference preference
+                  WHERE preference.user_id = decay_digest_push_delivery.user_id
+                    AND preference.singleton_id = 1 AND preference.decay_warnings = 0)
+            """, arguments: [at.timeIntervalSince1970])
+    }
     try db.execute(
         sql: """
             UPDATE \(kind.deliveryTable)
@@ -431,5 +452,6 @@ private func readNotificationPresentation(kind: SQLiteNotificationEventKind, eve
     case .workout: return try readStoredWorkoutOutcome(eventID: eventID, for: user, from: db)?.presentation
     case .correction: return try readStoredCorrection(eventID: eventID, for: user, from: db)?.presentation
     case .levelUp: throw PushContractError.unavailable
+    case .decayDigest: return try readStoredDecayDigest(eventID: eventID, for: user, from: db)?.presentation
     }
 }

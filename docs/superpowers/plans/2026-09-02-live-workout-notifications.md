@@ -1146,7 +1146,7 @@ git commit -m "Present workout outcomes on iPhone"
 **Files:**
 
 - Create: `Apps/watchOS/IronroadWatch.entitlements`
-- Rename: `Apps/watchOS/FitnessXPWatchApp.swift` to `Apps/watchOS/IronroadWatchApp.swift`, preserving the existing `IronroadWatchApp` entry-point type
+- Entry-point rename completed: `Apps/watchOS/IronroadWatchApp.swift` preserves the existing `IronroadWatchApp` entry-point type; the prior filename is retained only in Git history.
 - Create: `Apps/watchOS/IronroadWatchAppDelegate.swift`
 - Create: `Apps/watchOS/WatchNotificationCoordinator.swift`
 - Create: `Apps/watchOS/WatchWorkoutOutcomeScreen.swift`

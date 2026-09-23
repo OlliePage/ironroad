@@ -53,24 +53,33 @@ final class IronroadInventoryNotificationTests: XCTestCase {
                        "A vertical item drag must not scroll or pull the panel down")
 
         let samples = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'artwork sample'"))
-        XCTAssertEqual(samples.count, 6)
-        for balance in [1, 3, 8, 16, 60, 250] {
-            XCTAssertTrue(samples.matching(NSPredicate(format: "label ENDSWITH %@", "\(balance) Kinetics, artwork sample")).firstMatch.exists)
-        }
-        let one = samples.matching(NSPredicate(format: "label ENDSWITH '1 Kinetics, artwork sample'")).firstMatch
-        let sampleSlot = one.identifier
-        one.press(forDuration: 0.01, thenDragTo: slot(4, in: app))
-        XCTAssertTrue(slot(4, in: app).label.contains("1 Kinetics, artwork sample"))
-        let movedCoins = app.descendants(matching: .any).matching(identifier: sampleSlot).firstMatch
+        XCTAssertEqual(samples.count, 0)
+        let realStacks = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Kinetics'"))
+        XCTAssertEqual(realStacks.count, 1, "Only the real currency stack occupies a slot")
+        let weapon = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Barbell'" )).firstMatch
+        XCTAssertTrue(weapon.exists)
+        let weaponSlot = weapon.identifier
+        weapon.press(forDuration: 0.01, thenDragTo: slot(4, in: app))
+        XCTAssertTrue(slot(4, in: app).label.contains("Barbell"))
+        let movedCoins = app.descendants(matching: .any).matching(identifier: weaponSlot).firstMatch
         XCTAssertTrue(movedCoins.label.contains("8 Kinetics"))
-        XCTAssertFalse(movedCoins.label.contains("artwork sample"))
 
         movedCoins.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.01, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)))
         XCTAssertTrue(movedCoins.label.contains("8 Kinetics"))
         XCTAssertFalse(movedCoins.label.contains("artwork sample"))
         let capture = XCTAttachment(screenshot: app.screenshot())
-        capture.name = "Inventory — all six coin stages and direct finger drag"; capture.lifetime = .keepAlways; add(capture)
+        capture.name = "Inventory — real coins swap with owned equipment"; capture.lifetime = .keepAlways; add(capture)
+    }
+
+    func testZeroBalanceLeavesNoFakeCurrencySlots() {
+        let app = app(balance: 0, equipped: true)
+        defer { app.terminate() }
+        XCTAssertTrue(slot(27, in: app).waitForExistence(timeout: 10))
+        XCTAssertFalse(coins(in: app).exists)
+        let samples = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'artwork sample'"))
+        XCTAssertEqual(samples.count, 0)
+        XCTAssertTrue(app.staticTexts["0 OF 28 SLOTS USED"].exists)
     }
 
     func testReturningToSkillsTabOpensOverviewAfterVisitingAnotherTab() {

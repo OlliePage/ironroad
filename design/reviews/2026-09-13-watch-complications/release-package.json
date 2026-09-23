@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "bundles": [
+    {
+      "bundleIdentifier": "uk.co.ollie.ironroad",
+      "architectures": [
+        "x86_64",
+        "arm64"
+      ]
+    },
+    {
+      "bundleIdentifier": "uk.co.ollie.ironroad.watch",
+      "architectures": [
+        "x86_64",
+        "arm64"
+      ]
+    },
+    {
+      "bundleIdentifier": "uk.co.ollie.ironroad.watch.complications",
+      "architectures": [
+        "x86_64",
+        "arm64"
+      ]
+    }
+  ]
+}

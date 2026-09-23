@@ -28,6 +28,40 @@ struct PhoneOutcomeInboxTests {
         #expect(await api.markedEventIDs().isEmpty)
     }
 
+    @Test("A Health result enters the inbox like a Hevy workout")
+    func healthResultEntersInbox() async throws {
+        let identity = PhoneOutcomeConnectionIdentity(readScope: "health", configurationVersion: 0)
+        let derivedID = "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+        let base = try phoneOutcomeFixture()
+        let outcome = try WorkoutOutcomePayload(
+            schemaVersion: base.schemaVersion,
+            id: base.id,
+            source: .healthKit,
+            sourceWorkoutID: derivedID,
+            workoutID: derivedID,
+            workoutTitle: "Mindful minutes",
+            occurredAt: base.occurredAt,
+            finalizedAt: base.finalizedAt,
+            energyXP: base.energyXP,
+            totalXP: base.totalXP,
+            totalLevelBefore: base.totalLevelBefore,
+            totalLevelAfter: base.totalLevelAfter,
+            skillAwards: base.skillAwards,
+            reward: base.reward,
+            presentation: base.presentation,
+            seenAt: base.seenAt,
+            progression: base.progression,
+            kinetics: base.kinetics
+        ).validated()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity })
+
+        await inbox.refresh()
+
+        #expect(inbox.canonicalWorkout(for: derivedID, connection: identity) == outcome)
+        #expect(inbox.items.compactMap(\.workoutOutcome) == [outcome])
+    }
+
     @Test("Workout result actions reject replaced scope and generation even before inbox invalidation")
     func workoutResultActionRejectsRetiredIdentity() async throws {
         for changesReadScope in [false, true] {
@@ -1038,9 +1072,9 @@ struct PhoneOutcomeInboxTests {
                 Issue.record("Expected the same noncanonical connection fallback")
                 return
             }
-            #expect(envelope?.levelUpPreview?.skill == skill)
+            #expect(envelope?.levelUpPreview?.subject == .skill(skill))
             #expect(envelope?.levelUpPreview?.eventID == eventID)
-            #expect(store.envelope(for: eventID)?.levelUpPreview?.skill == skill)
+            #expect(store.envelope(for: eventID)?.levelUpPreview?.subject == .skill(skill))
             #expect(inbox.presentedDetail?.item == nil)
             #expect(inbox.outcomes.isEmpty)
             #expect(inbox.unseenCount == 0)

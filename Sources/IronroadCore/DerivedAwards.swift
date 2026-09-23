@@ -173,6 +173,12 @@ public enum DerivedAwardValidationError: Error, Equatable {
     case xpAboveMaximum
     case occurredInTheFuture
     case invalidFormulaVersion
+    /// A `healthkit.mindful-minutes` award whose `xp` exceeds a full day's
+    /// ceiling under the stamped scoring version:
+    /// `prayerXPPerMinute × (prayerDailyMinuteCap + prayerHalfRateMinutes /
+    /// 2)`. A single session cannot legitimately exceed what a whole day of
+    /// decision 8's curve pays (`docs/superpowers/specs/2026-09-15-prayer-xp-design.md`).
+    case xpAboveSourceMaximum
 }
 
 /// Pure validation and copy for a derived award. No I/O, no stored clock.
@@ -222,6 +228,17 @@ public enum DerivedAwards {
         guard request.formulaVersion > 0 else {
             throw .invalidFormulaVersion
         }
+        if source.id == "healthkit.mindful-minutes" {
+            guard let version = ScoringVersion.supported(id: request.formulaVersion) else {
+                throw .invalidFormulaVersion
+            }
+            let cardio = version.cardio
+            let ceiling = cardio.prayerXPPerMinute
+                * (cardio.prayerDailyMinuteCap + cardio.prayerHalfRateMinutes / 2)
+            guard request.xp <= ceiling else {
+                throw .xpAboveSourceMaximum
+            }
+        }
         return source
     }
 
@@ -242,6 +259,30 @@ public enum DerivedAwards {
     public static func isDerivedAwardID(_ id: String) -> Bool {
         id.hasPrefix(DerivedAwardConstants.awardIDPrefix)
     }
+
+    /// What a Health award was, for the history screens, or nil for a Hevy
+    /// workout. The server stores no source beside the award, but every
+    /// source credits its own skills, so the skills it paid identify it: a
+    /// meditation must never be shown as a workout (Ollie, 22 September).
+    /// Anything that is not solely mindfulness or mobility is a recorded
+    /// workout, which keeps cardio attributed to lifting skills correct too.
+    public static func healthAwardKind(awardID: String, skills: some Sequence<Skill>) -> HealthAwardKind? {
+        guard isDerivedAwardID(awardID) else { return nil }
+        let sources = Set(skills.flatMap { skill in
+            DerivedAwardSources.all.filter { $0.skills.contains(skill) }.map(\.id)
+        })
+        switch sources {
+        case ["healthkit.mindful-minutes"]: return .mindfulSession
+        case ["healthkit.flexibility"]: return .mobilitySession
+        default: return .recordedWorkout
+        }
+    }
+}
+
+public enum HealthAwardKind: Sendable, Equatable {
+    case mindfulSession
+    case mobilitySession
+    case recordedWorkout
 }
 
 /// The response to a successful `POST /awards/derived`, whether this call

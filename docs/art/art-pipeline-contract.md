@@ -1,6 +1,13 @@
 # Ironroad art pipeline contract
 
-**Version 1.0.0, ratified 2026-09-05.** This document fixes how every piece of
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
+**Version 1.2.0, amended 2026-09-23 (AD-029); amended 2026-09-08; ratified 2026-09-05.** This document fixes how every piece of
 art in Ironroad is made: characters, garments, props, world plates, icons. It
 sits beside the character contract (`docs/character/character-contract.md`)
 and the world contract (`docs/world/world-contract.md`), which fix *what* is
@@ -131,13 +138,13 @@ about the art has been judged yet.
 
 **Input.** The integrated build.
 
-**Work.** Render the asset the way the player sees it: the journey camera at
-64 px/m and the equipment view at 160 px/m for characters (character contract
-§1.6, §11.4), the journey composer for world plates, the real device frame
-for icons. The renders come from the app in the simulator or from the bake
-that feeds it, never from a Blender viewport, a preview script, or a contact
-sheet at a resolution the game does not use. Editor screenshots are for
-debugging and may not be cited as evidence.
+**Work.** Render the asset from the real app's live map, fight and equipment
+cameras at phone size, following `docs/art/visual-standard.md`. Include short
+motion captures for animated work and physical-device performance evidence.
+The 64/160 px-per-metre bake profiles remain the referee for stills consumers,
+not a replacement for live-camera evidence. Neither a Blender viewport nor
+an AI concept proves integration or motion. Editor screenshots are debugging
+evidence only.
 
 **Output.** `design/reviews/<date>-<subject>/` holding the in-game renders,
 named by view (`journey-l4.png`, `equipment.png`, `camp-fire.png`), and,
@@ -228,10 +235,44 @@ so a script or a test can drive a running Blender without the MCP layer.
 
 ### 3.3 Referee renders
 
-`ironroad_bake` (character contract §11.4) and the iOS simulator with
-`IRONROAD_BAKED_AVATAR=1` are the character's in-game camera; the world's is
-the journey composer in `tools/world`. A new class of asset gets its referee
-named here before its first concept pass.
+The live RealityKit map/fight/equipment views are the character's referee;
+the live journey composer is the world's. Until those exist, report their
+evidence as missing, not as passed by a concept. `ironroad_bake` (§11.4) and
+`IRONROAD_BAKED_AVATAR=1` remain valid for the legacy/stills path only.
+
+### 3.4 Generated and third-party meshes
+
+A generated or third-party mesh is an **input**, never an output. It is
+committed under a `raw/` directory beside the asset it feeds, with a
+`<filename>.provenance.txt` sidecar:
+
+```
+tool: Meshy 5, image-to-3D
+source: design/concepts/warden/2026-09-07-warden-front.png
+licence: Meshy Pro plan, commercial use
+date: 2026-09-07
+```
+
+A committed script names it in an `# in:` header and does every downstream
+step deterministically — decimate to the governing contract's triangle budget,
+anchor at the origin, orient +Y up and front toward +Z, scale to metres,
+assign materials, export. What the manifest hashes and the build consumes is
+the script's output; the raw input never reaches the build on its own. The
+licence is recorded in the decision log, as §3.2 already requires for Poly
+Haven.
+
+This is what makes the route safe: the input is committed, the script is
+committed, and two runs still give an asset the validator cannot tell apart.
+A mesh no script declares is a breach (§8, T-ART-08).
+
+Where a generated mesh earns its place is a judgement per asset, and the
+principle is that it rises with complexity and falls away when a family or a
+fixed viewing angle is wanted: heroes and one-offs (ruins, bosses, creature
+blockouts) yes; things needed as families with variation (trees, rocks) or at
+200 to 300 triangles (a trail stone, a fire, a bedroll) no, because a script
+is quicker than the cleanup; anything seen from one fixed angle at map scale
+is drawn, not modelled. `docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md`
+sorts the current asset list and argues each row.
 
 ---
 
@@ -241,19 +282,19 @@ named here before its first concept pass.
 every later generation of that subject is measured against and passed as
 `image 1`. Anchors are chosen by the art director (§2.1) and replaced only
 by a `USER` decision-log row. The world's anchors on ratification day are the
-plates in `design/world/` (`act-map-tall-source.png` for the map,
-`avatar-gear-tiers-source.png` for the character at map scale); the character
-has no ratified anchor yet (AD-010): the realistic turnaround in
-`design/character/turnaround-reference.png` and the painted map figure
-disagree, and the concept pass decides between them.
+plates in `design/world/`. The current character and fight anchors, and the
+framing-only map reference, are pinned in `design/style/approved-visuals.json`
+under USER decisions AD-025/018/019. Their roles and supersession scope are in
+`docs/art/visual-standard.md`; old plates do not override the live camera.
 
 **4.2 Palette.** A subject's palette is read from its anchor and named in
-every prompt. Until the character anchor is chosen, the D4 palette in the
-avatar demo-path design stands as `proposed` (AD-005).
+every prompt. The chosen anchor supersedes the proposed D4 demo palette
+(AD-005); maintain separate world/fight material treatments on one body.
 
 **4.3 Camera.** Every character concept names the camera it will be seen
-from: the journey view (behind and above, the character walking away up the
-road, 64 px/m) or the equipment view (front three-quarter, 160 px/m). A
+from: the Closer map follow view, orthographic fight view or equipment view
+defined by `docs/art/visual-standard.md`. The 64/160 px/m profiles are stills
+profiles, not the new live-camera framing. A
 concept that looks right from a camera the game does not have proves
 nothing, which is the "flat sandy pancakes" lesson.
 
@@ -266,6 +307,7 @@ nothing, which is the "flat sandy pancakes" lesson.
 | Concept candidates and prompt sidecars | `design/concepts/<subject>/` |
 | Chosen anchors | `design/style/<subject>.png` |
 | Blender scripts (the sources) | `tools/character/blender/`, `tools/world/blender/` |
+| Generated and third-party mesh inputs | `<asset directory>/raw/` with a `.provenance.txt` each |
 | Exported sources | as the governing contract names them (`assets/character/...`) |
 | In-game renders and critiques | `design/reviews/<date>-<subject>/` |
 | Decision log | `docs/art/decision-log.md` |
@@ -283,12 +325,15 @@ choosing between is deleted, not committed.
 Each of these was found the hard way by someone in the research.
 
 - **No whole sprite sheets from an image model, and no per-frame
-  regeneration.** Animation comes from the rig and the bake (character
+  regeneration.** Animation comes from the rig and live renderer, with the bake for stills (character
   contract §8), which keep the character the same character in every frame.
-- **No generated meshes as sources.** A mesh from Rodin, Meshy, Hunyuan or an
-  image-to-3D service may be studied; it may not be a source. Its joints are
-  wrong, its topology costs more to fix than a script costs to write, and it
-  cannot be regenerated with a changed proportion.
+- **No generated meshes as sources — but they may be inputs.** A mesh from
+  Rodin, Meshy, Hunyuan, an image-to-3D service or a CC0 kit may never be an
+  exported source. It may be a **committed input to a script or to a drawing**
+  under §3.4. For the character body and its garments not even that: the
+  registry's joint positions, the region values, the shape keys and the growth
+  bands make the script the only way, and the body's whole purpose is that it
+  changes with proportion.
 - **No judging from the editor.** A Blender viewport, a preview script or a
   contact sheet is not evidence of how the asset looks in the game.
 - **No self-approval.** The session that made a thing does not score it and
@@ -321,5 +366,36 @@ around it.
 | T-ART-03 | Every row of the decision log has an id `AD-nnn` in sequence, a date, an origin of `USER` or `AI`, and a status from the §2.6 list; a `superseded by` status names an existing id. |
 | T-ART-04 | Every `design/reviews/<date>-<subject>/` directory with a `critique.md` has at least one in-game render beside it, and the critique's score sheet parses to the rubric's attributes with scores in 0–10. |
 | T-ART-05 | No `.blend` file is tracked anywhere in the repository. |
+| T-ART-06 | The approved-visual manifest pins all three scoped anchors, source-image hashes, exact prompts and current USER decisions; references cannot escape the repository. |
+| T-ART-07 | Required handovers, mesh/world contracts, art brief and app spec point to the current visual and intent-only standards. |
+| T-ART-08 | Every file under a `raw/` directory in `assets/` or `design/` has a `.provenance.txt` sidecar naming a `tool`, a `licence` and a `date`, and is declared by the `# in:` header of a script under `tools/*/blender/`; every `# in:` names a file that exists. |
 
 What the validator cannot check is written in §1 and §6 so that a reader can.
+
+### Imported references and UI-shell reviews (2026-09-15 reconciliation)
+
+Concept sidecars distinguish `origin: generated`, `origin: user-provided` and
+`origin: capture`. Generated artwork still requires the original `prompt:`; a
+source receipt or an unavailable-prompt statement does not satisfy that gate.
+A user-supplied reference or browser/native capture has no generation prompt:
+its sidecar instead names an existing repository evidence file with `source:`
+and explains the capture/reference context. Existing untyped sidecars retain
+the generated-art requirement. Do not relabel generated artwork as a capture.
+
+A frame/background review uses `Class: ui-shell` and all seven UI-shell
+attributes in the critique rubric. This does not claim world, character or
+icon acceptance. The class preserves the actual scope of the native gate
+review; its original scores and acceptance limits remain unchanged.
+
+### Approved historical prompt exception — 15 September 2026
+
+Ollie explicitly approved a historical exception for exactly the eight images
+in `design/style/historical-prompt-exceptions.json`. Original prompt text is
+unavailable; this decision does not recover it or assert generation proof.
+Each entry pins the exact repository path, SHA-256 of the image and immutable
+source commit. The validator fixes the eight path/hash/source-commit tuples in code as well,
+so editing an image and its manifest cannot silently replace approved content. It rejects
+path escape and verifies approval metadata and all image hashes. A changed image,
+a new image or an expanded/malformed manifest cannot use this exception.
+Existing sidecars retain the missing-provenance statements and original content.
+All other generated artwork continues to require its original prompt.

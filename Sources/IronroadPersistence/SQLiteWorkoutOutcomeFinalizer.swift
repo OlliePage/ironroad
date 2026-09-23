@@ -62,11 +62,33 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         in db: Database,
         beforeTotals transactionBeforeTotals: [SkillTotals]? = nil
     ) throws -> WorkoutOutcomePayload? {
+        try finalizeOutcome(
+            source: .hevy, workoutID: workoutID, terminalEnergy: terminalEnergy,
+            finalizedAt: finalizedAt, for: user, in: db, beforeTotals: transactionBeforeTotals
+        )
+    }
+
+    func finalizeOutcome(
+        source: WorkoutOutcomeSource,
+        workoutID: String,
+        terminalEnergy: RecoveryEnergyXPOutcomePayload,
+        finalizedAt: Date,
+        for user: UserID,
+        in db: Database,
+        beforeTotals transactionBeforeTotals: [SkillTotals]? = nil
+    ) throws -> WorkoutOutcomePayload? {
         if failpoint == .afterEnergyUpdate {
             throw SQLiteTerminalOutcomeInjectedFailure.afterEnergyUpdate
         }
 
-        let marker = try Int.fetchOne(
+        // A single fetch answers both "does an Energy row exist" and "what
+        // schema version has it been promoted to": `Int.fetchOne` alone
+        // cannot tell a missing row apart from a present one with a NULL
+        // `event_schema_version` (Hevy's own transient state between its
+        // debit write and its shell write), and a Health session must be
+        // able to tell those two apart from a corrupt one (a Health shell
+        // beside an Energy row that should never exist for it).
+        let energyRow = try Row.fetchOne(
             db,
             sql: """
                 SELECT event_schema_version
@@ -75,26 +97,40 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 """,
             arguments: [workoutID, user.rawValue]
         )
+        let marker: Int? = energyRow?["event_schema_version"]
+        let energyRowExists = energyRow != nil
         let shellRow = try Row.fetchOne(
             db,
             sql: """
                 SELECT event_id, schema_version, source, source_workout_id,
                        workout_id, workout_title, occurred_at, created_at, state
                 FROM game_event
-                WHERE source = 'hevy' AND source_workout_id = ?
+                WHERE source = ? AND source_workout_id = ?
                   AND user_id = ?
                 """,
-            arguments: [workoutID, user.rawValue]
+            arguments: [source.rawValue, workoutID, user.rawValue]
         )
 
-        switch (marker, shellRow) {
-        case (nil, nil):
+        // Hevy is eligible through its Energy row's event marker, promoted to
+        // the shell's schema version in lockstep by `writePendingWorkoutEventShell`
+        // (marker and shell always appear together, so neither alone without
+        // the other is ever legitimate). A Health session has no Energy row
+        // by design and is eligible through its own pending schema-1 shell
+        // alone; an Energy row beside it is corruption, whether or not that
+        // row has been promoted to a marker (`energyRowExists` catches a
+        // NULL-valued marker `Int.fetchOne` alone would read the same as "no
+        // row at all").
+        switch (source, marker, shellRow) {
+        case (_, nil, nil):
             return nil
-        case (let version?, let row?) where (1...2).contains(version) && version == (row["schema_version"] as Int): break
+        case (.hevy, let version?, let row?)
+            where (1...2).contains(version) && version == (row["schema_version"] as Int):
+            break
+        case (.healthKit, nil, let row?)
+            where !energyRowExists && (row["schema_version"] as Int) == 1:
+            break
         default:
-            throw SQLiteWorkoutOutcomeFinalizerError.corruptEligibility(
-                workoutID: workoutID
-            )
+            throw SQLiteWorkoutOutcomeFinalizerError.corruptEligibility(workoutID: workoutID)
         }
 
         guard let shellRow,
@@ -118,8 +154,10 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         if schemaVersion == 2 {
             try db.execute(sql: "UPDATE game_event SET schema_version = 2 WHERE event_id = ? AND user_id = ? AND state = 'pending'",
                            arguments: [shellRow["event_id"] as String, user.rawValue])
-            try db.execute(sql: "UPDATE recovery_energy_xp_outcome SET event_schema_version = 2 WHERE workout_id = ? AND user_id = ?",
-                           arguments: [workoutID, user.rawValue])
+            if source == .hevy {
+                try db.execute(sql: "UPDATE recovery_energy_xp_outcome SET event_schema_version = 2 WHERE workout_id = ? AND user_id = ?",
+                               arguments: [workoutID, user.rawValue])
+            }
         }
         let shell = WorkoutEventShell(
             eventID: shellRow["event_id"],
@@ -347,9 +385,13 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             deliveryCreationEnabled: deliveryCreationEnabled && preferences.levelUps,
             deliveryIDGenerator: deliveryIDGenerator, apnsIDGenerator: apnsIDGenerator, in: db, for: user)
 
-        // Per-skill notices replace the aggregate only when level-ups are
-        // selected. Otherwise preserve the existing summary/reward preferences.
-        if levelNotices.isEmpty || !preferences.levelUps || ((forged?.forged ?? 0) > 0 && preferences.workoutSummaries), deliveryCreationEnabled, presented.isPushEligible {
+        // Per-subject notices replace the aggregate whenever level-ups are
+        // selected. The aggregate counts levels ("46 levels gained!"), which
+        // Ollie rejected as noise on 14 September, so a forged Kinetics
+        // balance no longer reinstates it beside the congratulations; the
+        // forge is still celebrated when the result opens. Otherwise preserve
+        // the existing summary/reward preferences.
+        if levelNotices.isEmpty || !preferences.levelUps, deliveryCreationEnabled, presented.isPushEligible {
             // Only this user's own registered devices: a push about one
             // account's workout must never reach another account's phone.
             let registrations = try Row.fetchAll(

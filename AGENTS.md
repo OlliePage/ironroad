@@ -1,14 +1,50 @@
 # Ironroad, for every agent that works here (AGENTS.md mirrors CLAUDE.md; keep them identical)
 
+> **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
+> and `design/style/approved-visuals.json` record the approved character/fight
+> look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
+> makes intent-only binding. These supersede conflicting presentation guidance
+> below, not mesh/generator schemas or combat balance. Read them before visual
+> work; run `python3 tools/art/validate_art.py` before handing it off.
+
 Read `HANDOVER.md` first: how to work, what is settled, what is open. This file adds
 the one rule that binds all of it together.
 
 ## Workspace layout
 
-`~/Developer` is reserved for project roots. Keep Ironroad's local commands,
-shortcuts and helper files inside this repository. Put new agent worktrees in
-`.claude/worktrees/`; do not create sibling `fitscape-*` checkouts or updater
-shortcuts directly under `~/Developer` (Ollie, 2026-09-10).
+`~/Developer` is reserved for existing project roots. Keep Ironroad's commands
+and helper files inside its repository; do not create sibling checkouts or
+updater shortcuts directly under `~/Developer`.
+
+**Storage decision, 2026-09-15:** all new relocatable storage belongs on
+`/Volumes/2TB SSD_Storage/MacOffload`. This includes the primary Ironroad
+checkout (target `Development/Projects/ironroad`) and every existing worktree,
+not only new work. Active callers require a coordinated migration with content
+verification, Git repair and rollback; temporary holds must name the owner and
+next action. Old-path compatibility links may point to the external files.
+New agent worktrees go under
+`Development/Worktrees/ironroad/<topic>`; builds, dependencies, downloads,
+recordings and disposable outputs use external scratch/cache/download paths
+from the global storage policy. This replaces the earlier instruction to
+create worktrees in the internal `.claude/worktrees/` directory. Existing
+active worktrees stay in place until a verified Git worktree migration.
+
+**Laptop exception, 2026-09-15:** Ollie confirmed that the external-SSD
+requirement above applies to his other machine. On his laptop, continue using
+local storage inside this existing repository and its worktrees; no SSD is
+required. Keep explicit build/cache paths and check available space. Set
+`IRONROAD_ROADMAP_SCRATCH_ROOT` to an absolute local task directory for roadmap
+commands on the laptop. The SSD machine retains its original checks and no
+silent internal fallback.
+
+Before writes, verify mount UUID `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`,
+writability, free space and each tool's actual output/cache paths. Never fall
+back internally when the SSD is unavailable. Configure Swift scratch and
+Xcode build/dependency/download paths explicitly; an external worktree alone
+does not relocate them. Report any unavoidable OS-managed internal storage
+with its path, size and reason before a bulky install. Keep the 4 TB drive for
+backups. No machine-wide temporary-directory changes or unsupported relocation
+of macOS-managed data.
 
 ## The roadmap contract
 
@@ -36,6 +72,15 @@ full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
    built pages on top of `origin/master`, pushes that one commit to master, and publishes the
    page mirror (Ollie, 2026-09-06). Code and docs still travel by pull request; only the three
    files under `docs/roadmap/` take this road.
+
+Install the Git-native gate with `python3 tools/roadmap/git_hooks.py install`.
+If a global dispatcher is already configured, inspect that it delegates to the
+repository's hooks, then use `install --delegated`; never overwrite user hooks
+or global Git configuration. It checks outgoing commits and publishes after a
+confirmed push to `origin/master`. Failures log in the common Git directory's
+`roadmap/publish.log`; retry with `bash tools/roadmap/publish_pages.sh`.
+Other clones and GitHub-web merges need their own installation/publish path.
+Automatic paid Actions remains off. See the 2026-09-08 full-game audit.
 
 The rule is enforced, not just written. Hooks in `.claude/settings.json` refuse an edit to a
 work file while no node is claimed on the branch, refuse `git push` or `gh pr create` when work

@@ -108,23 +108,23 @@ struct SQLiteCanonicalDecayTests {
             receivedAt: instant, scoringVersion: 1, for: .owner)
     }
 
-    private func decayRows(_ database: IronroadDatabase, includingID: Bool = true) async throws -> [Row] {
+    private func decayRows(_ database: IronroadDatabase, includingID: Bool = true) async throws -> [SQLiteTestRowSnapshot] {
         try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT \(includingID ? "*" : "user_id, skill, evaluated_day, xp_removed, occurred_at") FROM skill_decay_event ORDER BY skill, CAST(evaluated_day AS INTEGER)")
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT \(includingID ? "*" : "user_id, skill, evaluated_day, xp_removed, occurred_at") FROM skill_decay_event ORDER BY skill, CAST(evaluated_day AS INTEGER)")
         }
     }
 
-    private func sourceRows(_ database: IronroadDatabase) async throws -> [String: [Row]] {
+    private func sourceRows(_ database: IronroadDatabase) async throws -> [String: [SQLiteTestRowSnapshot]] {
         try await database.writer.read { db in
             try Dictionary(uniqueKeysWithValues: ["xp_award", "workout_log", "derived_award", "xp_event", "muscle_memory_event",
                 "workout_base_award", "rolling_best", "game_event", "game_event_presentation", "event_receipt",
                 "session_drop", "session_drop_roll", "bag_item", "clue_scroll", "skill_pet", "equipment_drop"].map {
-                ($0, try Row.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
+                ($0, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid"))
             })
         }
     }
 
-    private func auditRows(_ database: IronroadDatabase) async throws -> [Row] {
-        try await database.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM projection_run ORDER BY id") }
+    private func auditRows(_ database: IronroadDatabase) async throws -> [SQLiteTestRowSnapshot] {
+        try await database.writer.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM projection_run ORDER BY id") }
     }
 }

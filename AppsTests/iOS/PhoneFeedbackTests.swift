@@ -7,36 +7,44 @@ import Testing
 @Suite("Phone feedback behaviour", .serialized)
 @MainActor
 struct PhoneFeedbackTests {
-    @Test("Temporary coin samples never enter the saved inventory or displace owned items during refresh")
-    func coinSampleProjectionPreservesCanonicalInventory() {
-        var canonical = InventoryArrangement()
-        canonical.reconcile(availableIDs: ["kinetics", "weapon"])
-        canonical.move("kinetics", to: 15)
-        var display = PhoneInventoryReviewSamples.project(canonical, preserving: nil, enabled: true)
-        #expect(display.slots.compactMap { $0 }.count == 8)
-        #expect(display.slots[15] == "kinetics")
-        #expect(PhoneInventoryReviewSamples.removingSamples(from: display) == canonical)
-        display.move(PhoneInventoryReviewSamples.ids[0], to: 25)
-        let refreshed = PhoneInventoryReviewSamples.project(canonical, preserving: display, enabled: true)
-        #expect(refreshed.slots[25] == PhoneInventoryReviewSamples.ids[0])
-        #expect(PhoneInventoryReviewSamples.removingSamples(from: refreshed) == canonical)
-        display.move("kinetics", to: 25)
-        let saved = PhoneInventoryReviewSamples.removingSamples(from: display)
-        #expect(saved.slots[25] == "kinetics")
-        #expect(Set(saved.slots.compactMap { $0 }) == ["kinetics", "weapon"])
-        #expect(PhoneInventoryReviewSamples.project(saved, preserving: display, enabled: false) == saved)
-    }
-
     @Test("Elapsed time never advances the forge; every phase needs a tap")
     func forgeWaitsForPlayer() {
         for elapsed in [0.0, 8, 60, 3600] {
             #expect(PhoneForgeStage.workout.animationTime(elapsed: elapsed) < 3)
-            #expect((3..<5.35).contains(PhoneForgeStage.forging.animationTime(elapsed: elapsed)))
-            #expect(PhoneForgeStage.banked.animationTime(elapsed: elapsed) <= 7.5)
+            #expect((3..<9.85).contains(PhoneForgeStage.forging.animationTime(elapsed: elapsed)))
+            #expect(PhoneForgeStage.banked.animationTime(elapsed: elapsed) <= 10.55)
         }
+        #expect(PhoneForgeStage.forging.animationTime(elapsed: 60) == PhoneForgeStage.forging.animationTime(elapsed: 3600))
+        #expect(PhoneForgeStage.forging.animationTime(elapsed: 2) <= PhoneForgeStage.forging.animationTime(elapsed: 3))
         #expect(PhoneForgeStage.workout.next == .forging)
         #expect(PhoneForgeStage.forging.next == .banked)
         #expect(PhoneForgeStage.banked.next == nil)
+    }
+
+    @Test("Three strikes progressively shape the metal; only the third strike reveals coins")
+    func forgeTransformationOrder() {
+        let gathering = ForgeMotion(time: 4, makesCoins: true)
+        #expect(gathering.fill > 0 && gathering.fill < 1)
+        #expect(gathering.hammerOpacity == 0 && gathering.coins == 0)
+        #expect(ForgeMotion.contacts.count == 3)
+        for (index, strike) in ForgeMotion.contacts.enumerated() {
+            let contact = ForgeMotion(time: 3 + strike, makesCoins: true)
+            #expect(contact.fill == 1 && contact.impact > 0.99)
+            #expect(abs(contact.hammerAngle) < 0.0001 && contact.coins == 0)
+            let after = ForgeMotion(time: 3 + strike + 0.2, makesCoins: true)
+            #expect(after.completedStrikes == index + 1)
+            if index < 2 {
+                #expect(after.coins == 0)
+                #expect(after.materialWeight(index + 1) == 1)
+            } else {
+                #expect(after.coins > 0)
+            }
+        }
+        let settled = ForgeMotion(time: PhoneForgeStage.forging.endTime, makesCoins: true)
+        #expect(settled.coins == 1 && settled.hammerOpacity == 0)
+        #expect(settled.completedStrikes == 3)
+        let carried = ForgeMotion(time: 10.55, makesCoins: false)
+        #expect(carried.coins == 0 && carried.hammerOpacity == 0 && carried.impact == 0)
     }
 
     @Test("Removal clears the cached workout only after server confirmation; an older GET cannot restore it")
@@ -46,7 +54,8 @@ struct PhoneFeedbackTests {
         fixture.settings.appWriteKey = "write-test-key"
         let api = ControlledWorkoutRead(workoutHistoryFixture(id: "removed"))
         let model = PhoneAdventureLogViewModel(settings: fixture.settings, cache: fixture.historyCache,
-            request: { _, _ in try await api.read() }, removeRequest: { _, _, _, _ in })
+            request: { _, _ in try await api.read() }, removeRequest: { _, _, _, _ in },
+            dropsRequest: noWorkoutDrops)
         await model.refresh()
         await api.holdNext()
         let stale = Task { await model.refresh() }
@@ -65,7 +74,8 @@ struct PhoneFeedbackTests {
         fixture.settings.appWriteKey = "write-test-key"
         let payload = workoutHistoryFixture(id: "keep")
         let model = PhoneAdventureLogViewModel(settings: fixture.settings, cache: fixture.historyCache,
-            request: { _, _ in payload }, removeRequest: { _, _, _, _ in throw SkillsAPIError.transport })
+            request: { _, _ in payload }, removeRequest: { _, _, _, _ in throw SkillsAPIError.transport },
+            dropsRequest: noWorkoutDrops)
         await model.refresh()
         #expect(await model.removeWorkout(id: "keep") == false)
         #expect(model.workouts.map(\.id) == ["keep"])

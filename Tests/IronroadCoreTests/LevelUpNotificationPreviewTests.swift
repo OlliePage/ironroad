@@ -12,7 +12,7 @@ struct LevelUpNotificationPreviewTests {
         let preview = try #require(Self.parse(Self.metadata(skill: skill)))
         #expect(preview.eventID == Self.eventID)
         #expect(preview.notificationID == Self.eventID + ".level." + skill.rawValue)
-        #expect(preview.skill == skill)
+        #expect(preview.subject == .skill(skill))
         #expect(preview.finalLevel == 30)
         #expect(preview.title == "Level up!")
         #expect(preview.body == "Stored alert text.")
@@ -42,7 +42,7 @@ struct LevelUpNotificationPreviewTests {
                 "evt_0123456789ABCDEF0123456789ABCDEF", "../skill.chest", 1, NSNull()]),
             ("route", ["", "skills", "https://example.invalid", 1, NSNull()]),
             ("icon_token", ["", "adventureLog", "chest", "skill.Chest", "skill.unknown",
-                "skill.chest/image.png", "skill../chest", 1, NSNull()])
+                "skill.chest/image.png", "skill../chest", "skill.fitness", "Fitness", 1, NSNull()])
         ]
         for (key, values) in invalid {
             var missing = Self.metadata()
@@ -96,11 +96,36 @@ struct LevelUpNotificationPreviewTests {
         metadata["level"] = 99
         metadata["seen_at"] = "untrusted"
         let preview = try #require(Self.parse(metadata, body: "Chest is now level 99."))
-        #expect(preview.skill == .back)
+        #expect(preview.subject == .skill(.back))
         #expect(preview.finalLevel == 30)
         #expect(preview.body == "Chest is now level 99.")
         metadata.removeValue(forKey: "icon_token")
         #expect(Self.parse(metadata, body: "Chest is now level 99.") == nil)
+    }
+
+    @Test("The Fitness headline decodes from its own token and identity")
+    func fitnessSubject() throws {
+        var metadata = Self.metadata()
+        metadata["icon_token"] = WorkoutOutcomeIconToken.fitness.rawValue
+        metadata["notification_id"] = Self.eventID + ".level.fitness"
+        let preview = try #require(Self.parse(metadata, body: "Your Fitness level is now 30."))
+        #expect(preview.subject == .fitness)
+        #expect(preview.subject.skill == nil)
+        #expect(preview.subject.displayName == "Power")
+        #expect(preview.body == "Your Fitness level is now 30.", "Frozen legacy copy survives the rename")
+        #expect(preview.notificationID == Self.eventID + ".level.fitness")
+        #expect(preview.finalLevel == 30)
+        // A skill identity cannot borrow the Fitness art, nor the reverse.
+        metadata["notification_id"] = Self.eventID + ".level.chest"
+        #expect(Self.parse(metadata) == nil)
+        var skillWithFitnessID = Self.metadata(skill: .chest)
+        skillWithFitnessID["notification_id"] = Self.eventID + ".level.fitness"
+        #expect(Self.parse(skillWithFitnessID) == nil)
+        #expect(LevelUpSubject(rawValue: "fitness") == .fitness)
+        #expect(LevelUpSubject(rawValue: "chest") == .skill(.chest))
+        #expect(LevelUpSubject(rawValue: "Fitness") == nil)
+        #expect(LevelUpSubject.allCases.last == .fitness)
+        #expect(LevelUpSubject.allCases.count == Skill.allCases.count + 1)
     }
 
     @Test("An old aggregate alert cannot opt into a per-skill congratulations")

@@ -36,9 +36,10 @@ The existing `project.yml` and generated Xcode project already name these
 catalogues. Xcode derives the platform renditions. Notification mockups link
 directly to the iPhone catalogue, so they follow this change automatically.
 The repository README and app documentation point to this kit. Historical
-research and gameplay equipment sprites retain their own artwork; the previous
-FS icon source is archived as
-[app-icon-fitscape-2026-09-02.png](../research/app-icon-fitscape-2026-09-02.png).
+research and gameplay equipment sprites retain their own artwork. The retired
+lettered icon source was removed from the current tree on 2026-09-13; Git
+history retains the original. The unlettered [skill study](../research/skill-logo-study.png)
+remains available under its descriptive filename.
 
 Reproduce the app and companion size exports on macOS with:
 

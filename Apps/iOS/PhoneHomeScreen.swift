@@ -17,6 +17,7 @@ struct PhoneHomeScreen: View {
     private let xpFinalizationRevision: Int
     private let outcomeSyncMessage: String?
     private let outcomeInbox: PhoneOutcomeInbox?
+    private let openFitnessWiki: () -> Void
 
     init(
         viewModel: SkillGridViewModel,
@@ -28,7 +29,8 @@ struct PhoneHomeScreen: View {
         refreshWorkoutProgress: @escaping @MainActor () async -> Void,
         xpFinalizationRevision: Int = 0,
         outcomeSyncMessage: String? = nil,
-        outcomeInbox: PhoneOutcomeInbox? = nil
+        outcomeInbox: PhoneOutcomeInbox? = nil,
+        openFitnessWiki: @escaping () -> Void = {}
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -40,6 +42,7 @@ struct PhoneHomeScreen: View {
         self.xpFinalizationRevision = xpFinalizationRevision
         self.outcomeSyncMessage = outcomeSyncMessage
         self.outcomeInbox = outcomeInbox
+        self.openFitnessWiki = openFitnessWiki
     }
 
     var body: some View {
@@ -82,29 +85,31 @@ struct PhoneHomeScreen: View {
             }
             .padding(.horizontal, 12)
 
-            HStack(spacing: 0) {
-                PhoneHomeHeadlineNumber(
-                    label: "TOTAL LEVEL",
-                    value: viewModel.totalLevel,
-                    accessibilityLabel: "Total level"
-                )
-
-                Rectangle()
-                    .fill(IronroadStyle.phoneBevelDark)
-                    .frame(width: 1, height: 54)
-                    .overlay {
-                        Rectangle()
-                            .fill(IronroadStyle.phoneBevelLight.opacity(0.28))
-                            .frame(width: 1)
-                            .offset(x: 1)
+            HStack(spacing: 14) {
+                VStack(spacing: 5) {
+                    Text("POWER LEVEL").font(IronroadStyle.gameFont(size: 15))
+                    HStack(spacing: 6) {
+                        Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                            .frame(width: 26, height: 34).accessibilityHidden(true)
+                        Text("\(viewModel.fitnessLevel)").font(IronroadStyle.gameFont(size: 40))
                     }
+                }
+                .foregroundStyle(IronroadStyle.figure)
+                .frame(width: 106)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Power level \(viewModel.fitnessLevel)")
+                .accessibilityIdentifier("phone.home.fitness")
 
-                PhoneHomeHeadlineNumber(
-                    label: "FITNESS",
-                    value: viewModel.fitnessLevel,
-                    accessibilityLabel: "Fitness level"
-                )
+                Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.45)).frame(width: 1)
+
+                homeFitnessRoutes
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("phone.home.fitness-routes")
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 12)
+
         }
         .padding(.top, 9)
         .padding(.bottom, 12)
@@ -115,6 +120,49 @@ struct PhoneHomeScreen: View {
             seed: 4_100,
             shadow: true
         )
+    }
+
+    private var fitnessGuide: FitnessLevelGuide {
+        FitnessLevelGuide(levelsBySkill: Dictionary(uniqueKeysWithValues:
+            viewModel.snapshots.map { ($0.skill, $0.level) }))
+    }
+
+    private var homeFitnessRoutes: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let next = fitnessGuide.nextLevel {
+                Text("NEXT LEVEL: \(next)")
+                    .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.header)
+                if fitnessGuide.routes.isEmpty {
+                    Text("Build several skills together.")
+                        .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
+                } else {
+                    Text("Suggested routes · any one")
+                        .font(.system(size: 10)).foregroundStyle(IronroadStyle.muted)
+                    ForEach(fitnessGuide.routes.prefix(3)) { route in
+                        HStack(spacing: 5) {
+                            SkillIcon(skill: route.skill).frame(width: 19, height: 19).accessibilityHidden(true)
+                            Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
+                            Spacer(minLength: 2)
+                            Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure)
+                        }
+                        .font(IronroadStyle.gameFont(size: 15))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(route.skill.displayName), gain \(route.gain) levels")
+                    }
+                }
+            } else {
+                Text("LEVEL 99").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
+                Text("Your Power is at its highest level.")
+                    .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
+            }
+            Button(action: openFitnessWiki) {
+                Text("All routes & how it works")
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .frame(minHeight: 30, alignment: .leading)
+            }
+            .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
+            .accessibilityIdentifier("phone.home.fitness-wiki")
+        }
     }
 
     private var progressPanel: some View {

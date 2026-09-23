@@ -1,5 +1,9 @@
 # P1 texture coordinates, and the proof renderer's normals and supersampling
 
+> Workspace paths below are relative to the main repository root. They name the
+> original character-contract checkout; verify its availability before resuming.
+> Historical test evidence is unchanged by this path normalisation.
+
 **Date:** 2026-09-04 · **Branch:** `avatar-p1-texcoords` (off
 `worktree-character-contract`) · **Parent plan:**
 `docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md`, items
@@ -38,7 +42,7 @@ the end with `tools/character/scripts/build_all.py`.
 
 ## Rules for the implementer
 
-- Work only under `/Users/ollie/Developer/fitscape/.claude/worktrees/character-contract/`.
+- Work only under `.claude/worktrees/character-contract/`.
   Use absolute paths. Refuse any edit outside that tree.
 - **Do not edit** `docs/character/character-contract.md`, anything under
   `assets/character/`, or `tools/character/tests/fixtures/`. If a task cannot
@@ -48,7 +52,7 @@ the end with `tools/character/scripts/build_all.py`.
   `tests/test_validate_smoke.py`. T-MAN-01 and `verify` fail by design until
   the rebuild; that is expected and not yours to fix.
 - Run the module tests from inside `tools/character` with the repo's venv:
-  `cd /Users/ollie/Developer/fitscape/.claude/worktrees/character-contract/tools/character && ../../.venv/bin/python -m pytest tests/test_gltf.py tests/test_render.py -q`
+  `cd .claude/worktrees/character-contract/tools/character && ../../.venv/bin/python -m pytest tests/test_gltf.py tests/test_render.py -q`
   and so on. The full module suite (everything except the two files above)
   takes about six minutes; run it once at the very end.
 - Write each test so that a one-line change to the production code would

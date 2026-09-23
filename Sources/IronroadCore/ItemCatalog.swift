@@ -14,7 +14,7 @@ public enum ItemCatalog {
     private static func weapon(
         _ id: ItemID, _ name: String, _ skill: Skill, _ level: Int,
         _ type: DamageType, _ first: (String, Int), _ second: (String, Int),
-        staggerPercent: Int = 0, sell: Int, ledgerSide: Bool = false
+        staggerPercent: Int = 0, sell: Int, ledgerSide: Bool = false, twoHanded: Bool = false
     ) -> ItemDefinition {
         ItemDefinition(
             id: id, name: name, kind: .weapon, slot: .weapon,
@@ -24,7 +24,7 @@ public enum ItemCatalog {
                 WeaponMove(name: second.0, power: second.1, type: type,
                            staminaCost: secondMoveStaminaCost, staggerPercent: staggerPercent)
             ],
-            sellPrice: sell, ledgerSide: ledgerSide, assetName: "Item_\(id.rawValue)"
+            sellPrice: sell, ledgerSide: ledgerSide, assetName: "Item_\(id.rawValue)", twoHanded: twoHanded
         )
     }
 
@@ -74,6 +74,14 @@ public enum ItemCatalog {
                        ledgerSide: true, assetName: "Item_\(id.rawValue)")
     }
 
+    /// A visitor's signature cosmetic (`it-random-events`): no requirement,
+    /// no defence, a nominal sell price, in a slot no armour uses — the
+    /// Willow Wreath is the one exception and displaces a helm cosmetically.
+    private static func cosmetic(_ id: ItemID, _ name: String, _ slot: WornSlot) -> ItemDefinition {
+        ItemDefinition(id: id, name: name, kind: .cosmetic, slot: slot, sellPrice: 3,
+                       assetName: "Item_\(id.rawValue)")
+    }
+
     public static let all: [ItemDefinition] = [
         // Weapons, tier one.
         weapon("moor_cudgel", "Moor Cudgel", .back, 1, .crush, ("Clout", 8), ("Heavy Clout", 10), sell: 12),
@@ -92,7 +100,7 @@ public enum ItemCatalog {
         weapon("ash_king_brand", "Ash King's Brand", .calves, 60, .fire, ("Immolate", 24), ("Conflagration", 28), sell: 240),
         // The first vertical slice's weapon, bridged. Its XP boost lives on
         // `EquipmentCatalog`; here it is a crush weapon anyone can wield.
-        weapon("ironbound_barbell", "Ironbound Barbell", .chest, 1, .crush, ("Press", 9), ("Slam", 11), sell: 40, ledgerSide: true),
+        weapon("ironbound_barbell", "Ironbound Barbell", .chest, 1, .crush, ("Press", 9), ("Slam", 11), sell: 40, ledgerSide: true, twoHanded: true),
         // Armour: leather, chain, plate. Bare "plate"/"plates" are ordinary
         // English (coordinator ruling on this task's report — the same
         // reasoning as row/raise/press/lunge/thrust/slam), so these three
@@ -119,8 +127,8 @@ public enum ItemCatalog {
         ItemDefinition(id: "tattered_cape", name: "Tattered Cape", kind: .cosmetic, slot: .cape,
                        sellPrice: 3, assetName: "Item_tattered_cape"),
         // The session drop table's content (`it-drop-table`), all ledger-side:
-        // never a fight drop, never a hand card. Lamps spend into XP
-        // (`it-lamps`, not yet built); the Bonus XP and Preservation potions
+        // never a fight drop, never a hand card. Lamps are rubbed into
+        // granted XP (`LampSpend`); the Bonus XP and Preservation potions
         // are the ledger-side potions the spec names; fragments collect into
         // `FragmentSets`.
         ledgerSidePotion("preservation_potion", "Preservation Potion"),
@@ -131,7 +139,16 @@ public enum ItemCatalog {
         lamp("lamp_radiant", "Radiant Lamp"),
         fragment("fragment_iron_frame", "Iron Frame Fragment"),
         fragment("fragment_ash_icons", "Ash Icon Fragment"),
-        fragment("fragment_moor_palette", "Moor Palette Fragment")
+        fragment("fragment_moor_palette", "Moor Palette Fragment"),
+        // The six random-event visitors' signature cosmetics
+        // (`RandomEventVisitors`, `it-random-events`): paid once each, on a
+        // completed visit, never rolled by any drop table.
+        cosmetic("llama_wool_scarf", "Llama Wool Scarf", .neck),
+        cosmetic("roadwarden_boots", "Roadwarden's Boots", .feet),
+        cosmetic("stoker_gauntlets", "Stoker's Gauntlets", .hands),
+        cosmetic("quarryman_ring", "Quarryman's Ring", .ring),
+        cosmetic("ironbelly_sash", "Ironbelly Sash", .cape),
+        cosmetic("willow_wreath", "Willow Wreath", .head)
     ]
 
     private static let byID: [ItemID: ItemDefinition] =
@@ -139,6 +156,13 @@ public enum ItemCatalog {
 
     public static func item(_ id: ItemID) -> ItemDefinition? {
         byID[id]
+    }
+
+    /// False for an unknown id, matching `ItemDefinition.twoHanded`'s own
+    /// default. The phone bridges an `EquipmentItemID`'s raw string straight
+    /// into an `ItemID` to call this (see `ItemCatalogTests.barbellBridge`).
+    public static func isTwoHanded(_ id: ItemID) -> Bool {
+        item(id)?.twoHanded ?? false
     }
 
     /// Punch and Kick, every character's attacks. Kick costs more and can stagger.

@@ -65,20 +65,20 @@ struct WatchNotificationEnvelope: Sendable, Equatable {
 
     let title: String
     let body: String
-    private let levelUpSkill: Skill?
+    private let levelUpIcon: WorkoutOutcomeIconToken?
 
     var fallbackIconToken: WorkoutOutcomeIconToken {
-        levelUpSkill.map(WorkoutOutcomeIconToken.skill) ?? .adventureLog
+        levelUpIcon ?? .adventureLog
     }
 
     init(title: String, body: String) {
-        self.init(title: title, body: body, levelUpSkill: nil)
+        self.init(title: title, body: body, levelUpIcon: nil)
     }
 
-    private init(title: String, body: String, levelUpSkill: Skill?) {
+    private init(title: String, body: String, levelUpIcon: WorkoutOutcomeIconToken?) {
         self.title = Self.bounded(title, bytes: Self.maximumTitleBytes)
         self.body = Self.bounded(body, bytes: Self.maximumBodyBytes)
-        self.levelUpSkill = levelUpSkill
+        self.levelUpIcon = levelUpIcon
     }
 
     static func from(_ userInfo: [AnyHashable: Any]) -> Self? {
@@ -97,7 +97,7 @@ struct WatchNotificationEnvelope: Sendable, Equatable {
         let preview = LevelUpNotificationPreview.parse(
             userInfo: userInfo, title: title, body: body,
             categoryIdentifier: aps["category"] as? String ?? "")
-        return Self(title: title, body: body, levelUpSkill: preview?.skill)
+        return Self(title: title, body: body, levelUpIcon: preview?.subject.iconToken)
     }
 
     private static func bounded(_ value: String, bytes: Int) -> String {
@@ -791,6 +791,7 @@ final class WatchNotificationCoordinator: ObservableObject {
         switch item {
         case .outcome(let outcome): try outcome.validated()
         case .correction(let correction): try correction.validated()
+        case .decayDigest(let digest): try digest.validated()
         }
     }
 

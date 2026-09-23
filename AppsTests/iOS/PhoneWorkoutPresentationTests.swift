@@ -77,7 +77,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertEqual(inbox.presentedDetail?.id, outcome.id)
         XCTAssertEqual(inbox.presentedDetail?.item?.workoutOutcome?.totalXP, outcome.totalXP)
         let text = try host.renderedText(test: self, name: "workout-detail-opens-canonical-result")
-        XCTAssertTrue(text.contains("congratulations"), text)
+        // The paged parchment dialog is gone (14 September): the known
+        // canonical result opens straight onto its complete receipt.
+        XCTAssertFalse(text.contains("congratulations") || text.contains("tap here to continue"), text)
+        XCTAssertTrue(text.contains("skill xp") && text.contains("total level"), text)
+        XCTAssertNotNil(text.range(of: "[vy]iew le[vy]els", options: .regularExpression), text)
         let firstMarks = await api.markedEventIDs()
         XCTAssertEqual(firstMarks, [outcome.id])
         XCTAssertEqual(inbox.unseenCount, 0)
@@ -467,12 +471,16 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             environmentProvider: { nil }, appVersion: "W3-test", inbox: inbox)
     }
 
-    private func settle() async throws { try await Task.sleep(for: .milliseconds(350)) }
+    private func settle() async throws {
+        // The native panel reveal takes 450 ms. Capture its settled footer,
+        // not the still-masked frame partway through that animation.
+        try await Task.sleep(for: .seconds(PhoneShellOverlayLayout.presentationAnimationDuration + 0.15))
+    }
 
     private func assertRenderedTotal(_ expected: Int, in text: String) {
         // Vision reads this font's V as Y. Keep the numeric assertion exact;
         // the real UI acceptance also checks the exact accessibility label.
-        XCTAssertNotNil(text.range(of: "\\btotal le[vy]el \(expected)\\b", options: .regularExpression), text)
+        XCTAssertNotNil(text.range(of: "\\btotal\\s*le[vy]el:\\s*\(expected)\\b", options: .regularExpression), text)
     }
 }
 
@@ -576,17 +584,46 @@ final class WorkoutViewHost {
     }
 
     func renderedText(test: XCTestCase, name: String) throws -> String {
+        let (image, text) = try recognizedText()
+        attach(image, to: test, name: name)
+        return text
+    }
+
+    /// Reads the window until `condition` accepts its text and returns that text.
+    /// When `timeout` passes first it returns the last text read, so the caller's
+    /// assertion fails with what was actually on screen rather than with a timeout.
+    /// A fixed sleep before `renderedText(test:name:)` races the first frame on a
+    /// cold simulator and any opening animation; this waits for the frame itself.
+    func renderedText(test: XCTestCase, name: String, timeout: Duration = .seconds(5),
+                      until condition: (String) -> Bool) async throws -> String {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: timeout)
+        while true {
+            let (image, text) = try recognizedText()
+            if condition(text) || clock.now >= deadline {
+                attach(image, to: test, name: name)
+                return text
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    private func recognizedText() throws -> (image: UIImage, text: String) {
         window.layoutIfNeeded()
         let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
         let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-        let attachment = XCTAttachment(image: image)
-        attachment.name = name; attachment.lifetime = .keepAlways; test.add(attachment)
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
         request.recognitionLanguages = ["en-GB"]
         try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-        return request.results?.compactMap { $0.topCandidates(1).first?.string }
+        let text = request.results?.compactMap { $0.topCandidates(1).first?.string }
             .joined(separator: " ").lowercased() ?? ""
+        return (image, text)
+    }
+
+    private func attach(_ image: UIImage, to test: XCTestCase, name: String) {
+        let attachment = XCTAttachment(image: image)
+        attachment.name = name; attachment.lifetime = .keepAlways; test.add(attachment)
     }
 }

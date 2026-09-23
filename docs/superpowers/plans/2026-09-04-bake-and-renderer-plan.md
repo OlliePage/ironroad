@@ -1,11 +1,15 @@
 # Plan A: the bake package and the production renderer (P3, P4a, P5, P6)
 
+> Workspace paths below are relative to the main repository root. They name the
+> original character-contract checkout; verify its availability before resuming.
+> Historical test evidence is unchanged by this path normalisation.
+
 **Design:** `docs/superpowers/specs/2026-09-04-avatar-demo-path-design.md`
 (read it first; the atlas format, colours, sizes and decisions are there).
 **Contract:** `docs/character/character-contract.md` §1.6, §2.10, §2.11, §2.14,
 §3.7, §5, §6, §8.6, §9.3, §9.5, §11.4, §13.6, §13.21, Appendix E.
 **Branch:** `avatar-p1-texcoords` in the worktree
-`/Users/ollie/Developer/fitscape/.claude/worktrees/character-contract`.
+`.claude/worktrees/character-contract`.
 
 ## Rules for the implementer
 
@@ -18,7 +22,7 @@
   an 80-minute rebuild and conformance run.)
 - Do not run `build_all.py`, `python -m ironroad_character build/verify`,
   `tests/test_conformance.py` or `tests/test_validate_smoke.py`.
-- Python is `/Users/ollie/Developer/fitscape/.claude/worktrees/character-contract/.venv/bin/python`
+- Python is `.claude/worktrees/character-contract/.venv/bin/python`
   (3.11, numpy 2.4.6, scipy, scikit-image, pytest). The bake package may import
   only `ironroad_character`, numpy, scipy, scikit-image and the standard
   library.
@@ -47,7 +51,7 @@ tools/character/scripts/bake_demo_set.py
 
 `tests_bake/conftest.py` puts `tools/character` on `sys.path` like
 `tests/conftest.py` does. Run with
-`cd /Users/ollie/Developer/fitscape/.claude/worktrees/character-contract/tools/character && ../../.venv/bin/python -m pytest tests_bake -q -p no:cacheprovider`.
+`cd .claude/worktrees/character-contract/tools/character && ../../.venv/bin/python -m pytest tests_bake -q -p no:cacheprovider`.
 Tests that need the committed assets read them from `assets/character`
 (`REPO_ROOT = Path(__file__).resolve().parents[3]`) and skip if absent.
 

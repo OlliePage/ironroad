@@ -23,10 +23,11 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var detailsExpanded: Bool
     @State private var forgeFinishedID: String?
     @State private var revealPhase = 0
     @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
-    @StateObject private var levelUpSequence: PhoneLevelUpSequence
 
     init(
         detail: PhoneOutcomeDetail,
@@ -35,7 +36,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         openAdventureLog: @escaping () -> Void,
         historyActionLabel: String = "Adventure Log",
         reduceMotionOverride: Bool? = nil,
-        levelUpSequence: PhoneLevelUpSequence? = nil
+        detailsExpandedInitially: Bool = false
     ) {
         self.detail = detail
         self.inbox = inbox
@@ -46,7 +47,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         // yield to a connection change or another presentation.
         renderIdentity = inbox.presentationIdentity
         self.reduceMotionOverride = reduceMotionOverride
-        _levelUpSequence = StateObject(wrappedValue: levelUpSequence ?? PhoneLevelUpSequence())
+        _detailsExpanded = State(initialValue: detailsExpandedInitially)
     }
 
     private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
@@ -66,11 +67,6 @@ struct PhoneWorkoutOutcomeScreen: View {
             storedPhase: revealIdentity == revealTaskIdentity ? revealPhase : 0,
             reduceMotion: reduceMotion
         )
-    }
-
-    private var levelUpPage: PhoneLevelUpSequence.Page? {
-        guard case .canonical(let outcome) = detail else { return nil }
-        return levelUpSequence.page(for: outcome, identity: renderIdentity)
     }
 
     private var shouldForge: Bool {
@@ -95,12 +91,6 @@ struct PhoneWorkoutOutcomeScreen: View {
                         Button("Skip") { finishForge() }
                             .accessibilityIdentifier("phone.forge.skip")
                     }
-                } else if let page = levelUpPage {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Skip") { levelUpSequence.skip(page) }
-                            .fontWeight(.bold)
-                            .accessibilityIdentifier("phone.outcome.skip")
-                    }
                 } else if case .canonical = detail, !reduceMotion,
                           displayedPhase < PhoneOutcomeRevealPolicy.finalPhase {
                     ToolbarItem(placement: .confirmationAction) {
@@ -118,15 +108,12 @@ struct PhoneWorkoutOutcomeScreen: View {
         .task(id: renderTaskIdentity) {
             guard let item = detail.item else { return }
             guard !Task.isCancelled else { return }
-            if case .outcome(let outcome) = item {
-                levelUpSequence.activate(outcome, identity: renderIdentity)
-                if !PhoneLevelUpSequence.gains(in: item).isEmpty {
-                    // A same-ID upgrade may introduce the first level gain
-                    // while its earlier no-level reveal is still running.
-                    // Continue/Skip must open all of the upgraded facts now.
-                    revealIdentity = revealTaskIdentity
-                    revealPhase = PhoneOutcomeRevealPolicy.finalPhase
-                }
+            if !PhoneLevelUpSequence.gains(in: item).isEmpty {
+                // A same-ID upgrade may introduce the first level gain while
+                // its earlier no-level reveal is still running. A raised-level
+                // receipt always opens complete.
+                revealIdentity = revealTaskIdentity
+                revealPhase = PhoneOutcomeRevealPolicy.finalPhase
             }
             await Task.yield()
             guard !Task.isCancelled else { return }
@@ -136,6 +123,9 @@ struct PhoneWorkoutOutcomeScreen: View {
             revealIdentity = revealTaskIdentity
             revealPhase = 0
             guard case .canonical(let outcome) = detail else { return }
+            // A raised-level receipt opens complete: its congratulations arrive
+            // as banners and notifications, and the forge already paces the
+            // reward. Only a no-level result keeps the short timed reveal.
             guard !reduceMotion, PhoneLevelUpSequence.gains(in: .outcome(outcome)).isEmpty else {
                 revealPhase = PhoneOutcomeRevealPolicy.finalPhase
                 return
@@ -169,20 +159,11 @@ struct PhoneWorkoutOutcomeScreen: View {
             if shouldForge, let receipt = outcome.kinetics {
                 PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
                     receipt: receipt, onContinue: { finishForge() })
-            } else if let page = levelUpPage {
-                GeometryReader { geometry in
-                    ScrollView {
-                        PhoneLevelUpDialog(page: page, recordedAt: outcome.progression?.asOf ?? outcome.finalizedAt) {
-                            levelUpSequence.advance(page)
-                        }
-                        .frame(minHeight: geometry.size.height)
-                    }
-                    .scrollIndicators(.hidden)
-                }
             } else {
                 canonical(outcome)
             }
         case .correction(let correction): correctionContent(correction)
+        case .decayDigest(let digest): decayDigestContent(digest)
         case .connectionRequired(_, let envelope):
             fallback(
                 envelope: envelope,
@@ -201,9 +182,25 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
         return ScrollView {
             VStack(spacing: 14) {
-                presentationHeader(.outcome(outcome))
+                // A raised-level result has no headline card: the stored
+                // aggregate counts levels, which Ollie rejected as noise. Its
+                // congratulations are the per-subject banners and
+                // notifications; the receipt below carries every fact.
+                if outcome.presentation.category != .levelUp {
+                    presentationHeader(.outcome(outcome))
+                }
                 if let receipt = outcome.kinetics {
-                    KineticsRewardView(receipt: receipt)
+                    HStack(spacing: 12) {
+                        KineticCoin().frame(width: 48, height: 48)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(receipt.forged > 0 ? "+\(receipt.forged.formatted()) Kinetics forged" : "Forge progress saved")
+                                .font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.figure)
+                            Text("\(receipt.balanceAfter.formatted()) Kinetics in your pouch")
+                                .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.cream)
+                        }
+                        Spacer(minLength: 0)
+                    }.padding(.vertical, 6)
+                    .accessibilityElement(children: .combine)
                 }
 
                 if displayedPhase >= 1 {
@@ -212,8 +209,10 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
 
                 if displayedPhase >= 2 {
+                    levelRewards(outcome)
+                        .transition(.opacity)
                     skillAwards(outcome.skillAwards, hasProgression: outcome.progression != nil)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .transition(.opacity)
                 }
 
                 if displayedPhase >= 3 {
@@ -252,6 +251,34 @@ struct PhoneWorkoutOutcomeScreen: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+    }
+
+    private func decayDigestContent(_ digest: DecayDigestOutcomePayload) -> some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                presentationHeader(.decayDigest(digest))
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(DecayDigestContentV1.forecastAssumption)
+                        .font(.system(size: 13))
+                        .foregroundStyle(IronroadStyle.cream)
+                    progressionFacts(digest.skills, awardedSkills: [], isForecast: true)
+                    Text("Snapshot " + digest.occurredAt.formatted(date: .abbreviated, time: .shortened))
+                    Text("Forecast for " + digest.forecastAt.formatted(date: .abbreviated, time: .shortened))
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(IronroadStyle.muted)
+                .padding(14)
+                .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
+                              cornerRadius: 6, seed: 9_180)
+                outcomeActions(.decayDigest(digest))
+            }
+            .frame(maxWidth: 620)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+        .accessibilityIdentifier("phone.decay-digest.detail")
     }
 
     private func outcomeActions(_ item: ProgressionInboxItem) -> some View {
@@ -319,7 +346,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func outcomeTotals(_ outcome: WorkoutOutcomePayload) -> some View {
-        HStack(spacing: 8) {
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
             factTile(label: "WORKOUT XP", value: "+\(xp(outcome.totalXP))")
             factTile(
                 label: "TOTAL LEVEL",
@@ -327,6 +355,16 @@ struct PhoneWorkoutOutcomeScreen: View {
                     ? "\(outcome.totalLevelAfter)"
                     : "\(outcome.totalLevelBefore) → \(outcome.totalLevelAfter)"
             )
+            // Power uses recorded snapshot levels, never today's live grid.
+            if let fitness = outcome.progression?.fitnessLevelChange {
+                factTile(
+                    label: "POWER LEVEL",
+                    value: fitness.after == fitness.before
+                        ? "\(fitness.after)"
+                        : "\(fitness.before) → \(fitness.after)"
+                )
+                .accessibilityIdentifier("phone.outcome.fitness-level")
+            }
         }
     }
 
@@ -365,46 +403,76 @@ struct PhoneWorkoutOutcomeScreen: View {
         }
     }
 
-    private func finalFacts(_ outcome: WorkoutOutcomePayload) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            if let progression = outcome.progression {
-                progressionFacts(progression.skills, awardedSkills: Set(outcome.skillAwards.map(\.skill)))
-            } else {
-                ForEach(outcome.skillAwards.filter { $0.levelAfter > $0.levelBefore }, id: \.skill) {
-                    award in
-                    HStack {
-                        Text("\(award.skill.displayName) level")
-                        Spacer()
-                        Text("\(award.levelBefore) → \(award.levelAfter)")
-                            .foregroundStyle(IronroadStyle.levelUp)
+    private func levelRewards(_ outcome: WorkoutOutcomePayload) -> some View {
+        let rows = outcome.progression?.levelIncreases ?? outcome.skillAwards.compactMap { award in
+            award.levelAfter > award.levelBefore ? WorkoutOutcomeSkillProgression(skill: award.skill,
+                totalXPBefore: award.totalXPBefore, totalXPAfter: award.totalXPAfter,
+                levelBefore: award.levelBefore, levelAfter: award.levelAfter) : nil
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            if !rows.isEmpty {
+                Text("SKILLS GROWN")
+                    .font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.figure)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
+                                         count: textSize.isAccessibilitySize ? 1 : 2), spacing: 10) {
+                    ForEach(rows, id: \.skill) { row in
+                        VStack(alignment: .leading, spacing: 9) {
+                            HStack(spacing: 7) {
+                                SkillIcon(skill: row.skill).frame(width: 38, height: 38)
+                                Text(row.skill.displayName).font(IronroadStyle.gameFont(size: 19))
+                                    .foregroundStyle(IronroadStyle.cream)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                                Text("\(row.levelBefore)").foregroundStyle(IronroadStyle.muted)
+                                Text("→").font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.header)
+                                Text("\(row.levelAfter)").foregroundStyle(IronroadStyle.figure)
+                            }.font(IronroadStyle.gameFont(size: 34)).monospacedDigit()
+                            Text("+\(row.levelChange) " + (row.levelChange == 1 ? "LEVEL" : "LEVELS"))
+                                .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.levelUp)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                        .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze,
+                                      cornerRadius: 5, seed: 9_500 + UInt64(Skill.allCases.firstIndex(of: row.skill) ?? 0))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(row.skill.displayName) level \(row.levelBefore) to \(row.levelAfter), gained \(row.levelChange) levels")
+                        .accessibilityIdentifier("phone.outcome.level-reward.\(row.skill.rawValue)")
                     }
-                    .font(IronroadStyle.gameFont(size: 19))
                 }
             }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
 
+    private func finalFacts(_ outcome: WorkoutOutcomePayload) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if outcome.progression != nil || outcome.kinetics != nil {
+                DisclosureGroup("Workout details", isExpanded: $detailsExpanded) {
+                    if let progression = outcome.progression {
+                        progressionFacts(progression.skills, awardedSkills: Set(outcome.skillAwards.map(\.skill)))
+                            .padding(.top, 10)
+                    }
+                    if let receipt = outcome.kinetics {
+                        KineticsWalletView(wallet: receipt.walletAfter).padding(.top, 10)
+                    }
+                }
+                .font(IronroadStyle.gameFont(size: 19))
+                .tint(IronroadStyle.header)
+                .accessibilityIdentifier("phone.outcome.details")
+            }
             Text(outcome.workoutTitle)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(IronroadStyle.header)
-            Text((outcome.progression == nil ? "" : "Stats as of ")
-                 + outcome.finalizedAt.formatted(date: .abbreviated, time: .shortened))
-                .font(.system(size: 12))
-                .foregroundStyle(IronroadStyle.muted)
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(IronroadStyle.header)
+            Text(outcome.finalizedAt.formatted(date: .abbreviated, time: .shortened))
+                .font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .stoneSurface(
-            IronroadStyle.phoneRail,
-            border: IronroadStyle.phoneBronze,
-            cornerRadius: 5,
-            seed: 9_300
-        )
+        .padding(.vertical, 10)
     }
 
     private func progressionFacts(_ skills: [WorkoutOutcomeSkillProgression],
-                                  awardedSkills: Set<Skill>) -> some View {
+                                  awardedSkills: Set<Skill>, isForecast: Bool = false) -> some View {
         let rows = skills.filter { $0.xpChange != 0 || $0.levelChange != 0 || awardedSkills.contains($0.skill) }
         return VStack(alignment: .leading, spacing: 10) {
-            Text("STATS AT THIS UPDATE")
+            Text(isForecast ? "CURRENT → PROJECTED" : "RECORDED SKILL CHANGES")
                 .font(.system(size: 10, weight: .bold))
                 .tracking(1.2)
                 .foregroundStyle(IronroadStyle.header)
@@ -418,10 +486,12 @@ struct PhoneWorkoutOutcomeScreen: View {
                     HStack {
                         Text(row.skill.displayName).fontWeight(.semibold)
                         Spacer()
-                        Text("Level \(row.levelBefore) → \(row.levelAfter)")
+                        Text(isForecast ? "Level \(row.levelBefore) → projected \(row.levelAfter)" : "Level \(row.levelBefore) → \(row.levelAfter)")
                             .foregroundStyle(row.levelChange < 0 ? IronroadStyle.decayText : IronroadStyle.cream)
                     }
-                    Text("Total XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
+                    Text(isForecast
+                        ? "XP \(xp(row.totalXPBefore)) → projected \(xp(row.totalXPAfter))"
+                        : "Total XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
                         .font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -502,7 +572,6 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func xp(_ value: Double) -> String {
-        if value.rounded() == value { return String(Int(value)) }
-        return value.formatted(.number.precision(.fractionLength(0...2)))
+        value.formatted(.number.precision(.fractionLength(0)))
     }
 }

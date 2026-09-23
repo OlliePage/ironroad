@@ -113,6 +113,17 @@ struct ItemCatalogTests {
         }
     }
 
+    @Test("Only the Ironbound Barbell is two-handed")
+    func twoHandedWeapons() {
+        let twoHanded = Self.weapons.filter(\.twoHanded)
+        #expect(twoHanded.map(\.id.rawValue) == ["ironbound_barbell"])
+        #expect(ItemCatalog.isTwoHanded("ironbound_barbell"))
+        for weapon in Self.weapons where weapon.id.rawValue != "ironbound_barbell" {
+            #expect(!ItemCatalog.isTwoHanded(weapon.id), "\(weapon.id.rawValue)")
+        }
+        #expect(!ItemCatalog.isTwoHanded("no_such_item"))
+    }
+
     @Test("Every weapon's second attack costs at least its first, and the unarmed moves carry the rules' costs")
     func moveCosts() {
         for item in ItemCatalog.all where item.kind == .weapon {

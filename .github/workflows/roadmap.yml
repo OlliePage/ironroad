@@ -4,10 +4,10 @@ name: Roadmap
 # from a public mirror repository. Two jobs turn the roadmap contract
 # (docs/roadmap/production-schematic.md §4) into gates:
 #
-#   contract  every pull request: work files changed => the graph changed;
-#             the built pages are current; no claim is left active on the branch.
-#   publish   every push to master: push the built page to the mirror, when the
-#             deploy key secret is present.
+#   contract  manual dispatch: graph validates and built pages are current.
+#   publish   manual dispatch: publish verified master with the configured key.
+# There are deliberately NO push/PR/schedule triggers. Local Git-native hooks
+# and the explicit publisher cover installed clones; see the 2026-09-08 audit.
 
 # Manual only, as ci.yml has been since 2026-09-05: every run failed in two
 # seconds with no runner assigned (an account-level rejection, not a code

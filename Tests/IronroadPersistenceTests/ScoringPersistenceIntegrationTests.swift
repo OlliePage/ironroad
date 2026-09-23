@@ -88,7 +88,7 @@ struct ScoringPersistenceIntegrationTests {
             })
             // S1-projection ruling B (2026-09-06): `ScoringWorkoutProcessor`
             // now scores with the constants of whichever version it stamps
-            // (`ScoringVersion.current`, `v2` as of Task 3's Step 5) instead
+            // (`ScoringVersion.current`, `v3` since 2026-09-14) instead
             // of an independent `.default` (`v1`'s), so the stamp always
             // describes how the row was actually scored. P now applies at the prior level,
             // using the same scorer as replay. These are pre-Energy values.
@@ -321,14 +321,15 @@ struct ScoringPersistenceIntegrationTests {
                 WHERE delivery.event_id = ? AND delivery.user_id = 'owner'
                 ORDER BY notice.skill, delivery.platform
                 """, arguments: [eventID])
-            #expect(deliveries.count == 4)
-            #expect(deliveries.map { $0["platform"] as String } == ["ios", "watchos", "ios", "watchos"])
+            #expect(deliveries.count == 6)
+            #expect(deliveries.map { $0["platform"] as String } == ["ios", "watchos", "ios", "watchos", "ios", "watchos"])
             #expect(deliveries.map { $0["topic"] as String } == [
                 "uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch",
+                "uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch",
                 "uk.co.ollie.ironroad", "uk.co.ollie.ironroad.watch"])
-            #expect(deliveries.map { $0["final_level"] as Int } == [9, 9, 4, 4])
+            #expect(deliveries.map { $0["final_level"] as Int } == [9, 9, 2, 2, 4, 4])
             for delivery in deliveries {
-                let skill = try #require(Skill(rawValue: delivery["skill"]))
+                let skill = try #require(LevelUpSubject(rawValue: delivery["skill"]))
                 let presentation = try JSONDecoder().decode(WorkoutOutcomePresentationPayload.self,
                     from: Data((delivery["presentation_json"] as String).utf8))
                 #expect((delivery["event_id"] as String) == eventID)
@@ -337,7 +338,7 @@ struct ScoringPersistenceIntegrationTests {
                 #expect((delivery["environment"] as String) == "sandbox")
                 #expect(presentation.title == "Congratulations!")
                 #expect(presentation.body == "Your \(skill.displayName) level is now \(delivery["final_level"] as Int).")
-                #expect(presentation.iconToken == .skill(skill))
+                #expect(presentation.iconToken == skill.iconToken)
             }
         }
     }

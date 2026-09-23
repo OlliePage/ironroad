@@ -118,8 +118,8 @@ the painted maul, the gold companion emblem and downloadable PNGs. The two
 companion mauls are for other brand placements; both app targets use the rich
 icon. Notification mockups already reference the iPhone catalogue image.
 Run `bash scripts/export-brand-assets.sh` from any directory to reproduce the
-exports from the saved sources. The former FS source is preserved as
-`design/research/app-icon-fitscape-2026-09-02.png` for historical reference.
+exports from the saved sources. The retired icon source was removed from the
+current tree on 2026-09-13; its original artwork remains in Git history.
 
 ## Equipment artwork
 
@@ -130,7 +130,7 @@ sprite for the first weapon drop. Its preserved high-resolution source is
 The source was prepared from the supplied 2 September 2026 icon with the
 built-in image editing workflow in precise-object-edit mode. The requested
 weapon geometry, plates, blue-steel bar, leather grip and loop were preserved;
-only the gold `FS`, metal app frame and stone background were removed. Because
+only the old gold monogram, metal app frame and stone background were removed. Because
 the edit result encoded a checkerboard rather than real alpha,
 `scripts/extract-checkerboard-alpha.swift` performs the final deterministic
 edge-connected background extraction. The checked-in source and renditions are
@@ -138,3 +138,20 @@ RGBA PNGs with genuine transparent pixels.
 
 > `WorldMapAvatar` is cropped to its alpha bounding box and supplied in the
 > 3x slot at 67x156, matching the 44x52pt marker frame at retina scale.
+
+## Headline artwork in the same catalogue
+
+`HeadlineFitness` is a copy of `EquipmentWeapon` (the art the Fitness guide and
+Watch complication already use for the derived Fitness level). It lives in
+`SkillIcons.xcassets` rather than `SkillAssets.xcassets` because both
+notification extensions bundle only this catalogue, and a Fitness level-up
+notification needs the art available offline in the extension (2026-09-14).
+The extractor does not manage it; it is not one of the fifteen skill logos.
+
+## Complication copies
+
+The Watch complication extension bundles `SkillIcons.xcassets` for the Skills
+complication's skill art, and `ComplicationAssets.xcassets` holds a copy of
+`NavSkills` for its Total level choice (2026-09-23), the same art as the Watch
+STATS card. The extension does not bundle `SkillAssets.xcassets`, so keep the
+copy in step if the navigation art changes.

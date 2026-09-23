@@ -1,5 +1,9 @@
 # Character contract — reference implementation plan
 
+> Workspace paths below are relative to the main repository root. They name the
+> original character-contract checkout; verify its availability before resuming.
+> Historical test evidence is unchanged by this path normalisation.
+
 **Date:** 2026-09-03 · **Contract:** `docs/character/character-contract.md` v1.0.0
 (revised after review — read the contract, not memory of it).
 
@@ -18,7 +22,7 @@ disagree, the contract wins and the disagreement is reported.
   standard library (T-MAN-02 checks the import graph). No network at any point.
   No randomness, no timestamps, no set/dict iteration order affecting output.
 - Absolute paths only when reading or writing files during a task:
-  `/Users/ollie/Developer/fitscape/.claude/worktrees/character-contract/`.
+  `.claude/worktrees/character-contract/`.
   Never write outside that worktree.
 - Run tests with `.venv/bin/python -m pytest tools/character/tests -q` from the
   worktree root.
