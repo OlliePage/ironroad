@@ -87,8 +87,8 @@ Apps:
   passes the display vocabulary scan.
 - `SQLiteJourneyStoreTests` / `JourneyRouteTests`: `lastSpendOrdinal` and
   `movePointsPerLeg` on the read after spends.
-- `JourneyClientTests` (iOS unit, only if the orchestration tests cannot
-  cover it): the 409 codes, the ordinal on the wire.
+- The 409 codes are read by `JourneySpendReply.read`, covered in
+  `JourneyWalkTests`, so no simulator test was needed for the client.
 
 ## Assumptions
 
@@ -115,9 +115,9 @@ Apps:
 
 ## Steps
 
-- [ ] Claim; this plan; draft PR.
-- [ ] Server fields with tests (red, then green).
-- [ ] `JourneyWalk.swift` with `JourneyWalkTests` (red, then green).
-- [ ] Client, store, map and root screen; regenerate the project.
-- [ ] Targeted suites, full Swift suite, iOS and Watch compile gates.
-- [ ] Merge master (lamps, PR #139, touches the same two files); PR ready; report.
+- [x] Claim; this plan; draft PR.
+- [x] Server fields with tests (red, then green).
+- [x] `JourneyWalk.swift` with `JourneyWalkTests` (red, then green).
+- [x] Client, store, map and root screen; regenerate the project.
+- [x] Targeted suites, full Swift suite, iOS and Watch compile gates.
+- [x] Merge master (lamps, PR #139, touches the same two files); PR ready; report.
