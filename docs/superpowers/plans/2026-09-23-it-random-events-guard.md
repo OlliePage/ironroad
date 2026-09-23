@@ -46,4 +46,4 @@ not the unknown visitor.
 - [x] Failing test, with the logger plumbing.
 - [x] Savepoint and redacted log (test red without it, green with it; a catch without the savepoint also fails it).
 - [x] Documents and the migration comment.
-- [ ] Targeted suites, full Swift suite; PR ready with the claim active.
+- [x] Targeted suites (84 tests in 7 suites) and the full Swift suite (2587 tests in 306 suites) pass after merging master; PR ready with the claim active.
