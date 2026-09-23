@@ -475,15 +475,39 @@ The helper then imports the package's production persistence module and asks its
 exact GRDB migrator to open an explicit disposable copy. It does not start the
 HTTP server, retry worker, Energy timeout service or a network client.
 
-```sh
-./scripts/verify-sqlite-backup.sh \
-  /absolute/path/to/source.sqlite \
-  /absolute/path/to/release-2026-09-02.rehearsal.sqlite
+First prepare and verify a disposable backup with the existing backup helper.
+Then run the prompt-based launcher from this checkout:
 
-./scripts/rehearse-sqlite-migrations.sh \
-  /absolute/path/to/release-2026-09-02.rehearsal.sqlite \
-  --confirm-disposable-copy
+```sh
+python3 scripts/rehearse_sqlite.py
 ```
+
+It asks for the absolute disposable database path, an absolute build/cache work
+directory, and confirmation. Paths containing spaces are passed directly to the
+helper without shell interpolation. On the SSD machine, use a task directory
+under `/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad` after
+checking its mount, UUID and capacity; the documented laptop exception still
+applies. The helper verifies the designated SSD is mounted with the expected
+UUID before creating any directory there. Allow about 6 GiB for a fresh build
+and dependencies. Exclude the
+rebuildable build/cache/module-cache directories through Time Machine, retaining source and
+qualification evidence.
+
+Automation can call the shell helper with the existing copy and confirmation
+arguments followed by `--work-dir` and an absolute path. Omitting that path is
+an error: there is no implicit cache or temporary-directory fallback. The helper
+prints its effective scratch/cache locations and uses them for every Swift
+invocation. It understands both classic module maps and Xcode's generated
+module-map directory by reading the persistence compiler inputs in SwiftPM’s
+build plan. A missing or unusable plan stops the rehearsal before migration.
+Validation reads use SQLite query-only mode, allowing required WAL bookkeeping
+files to be created for closed copies while refusing SQL writes.
+
+The snapshot workflow passes a separate work directory for each attempt. Its
+default build root is on the designated SSD. On the laptop, start it with
+`--build-work-root` to be prompted for an absolute local directory; the selected
+root is saved in the run state and reused on subsequent attempts. The flag takes
+no path argument, so spaces do not need shell escaping.
 
 The backup helper uses SQLite's online backup API, incorporates committed WAL
 content, creates mode-`0600` output, and runs `integrity_check` and

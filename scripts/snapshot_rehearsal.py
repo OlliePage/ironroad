@@ -29,9 +29,11 @@ import datetime
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import secrets
 import shlex
+import shutil
 import subprocess
 import sys
 import threading
@@ -39,6 +41,9 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
+BUILD_SSD = Path("/Volumes/2TB SSD_Storage")
+BUILD_SSD_UUID = "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"
+DEFAULT_BUILD_ROOT = BUILD_SSD / "MacOffload/Development/Scratch/ironroad/snapshot-rehearsal"
 APP = "ironroad"
 REGION = "lhr"
 CANONICAL_VOLUME_NAME = "ironroad_data"
@@ -1502,6 +1507,49 @@ def preflight(state, options, docker=True):
     print("Local checks passed.")
 
 
+def select_build_work_root(state, options):
+    """Choose storage explicitly; a missing SSD never means this is a laptop."""
+    if getattr(options, "build_work_root", False):
+        value = answer("Absolute build/cache root (local storage only for the laptop exception): ")
+    else:
+        value = state["build_work_root"] or str(DEFAULT_BUILD_ROOT)
+    requested = Path(value)
+    if not requested.is_absolute() or requested.resolve() == Path("/"):
+        raise RehearsalError("Build/cache root must be an absolute directory other than /. Nothing was created.")
+    root = requested.resolve()
+    if requested.is_relative_to(BUILD_SSD) or root.is_relative_to(BUILD_SSD):
+        try:
+            result = run(["diskutil", "info", "-plist", BUILD_SSD], echo=False, timeout=30)
+            info = plistlib.loads(result.stdout.encode())
+            if not isinstance(info, dict):
+                raise ValueError("diskutil did not return a volume record")
+            valid = (
+                info.get("MountPoint") == str(BUILD_SSD)
+                and info.get("VolumeUUID") == BUILD_SSD_UUID
+                and os.path.ismount(BUILD_SSD)
+                and os.access(BUILD_SSD, os.W_OK)
+                and root.is_relative_to(BUILD_SSD)
+                and all(info.get(key) is True for key in ("Writable", "WritableMedia", "WritableVolume"))
+                and info.get("FreeSpace", 0) >= 6 * 1024**3
+            )
+            if not valid:
+                raise ValueError("mount, UUID, or writable volume does not match")
+        except (RehearsalError, OSError, ValueError, TypeError, plistlib.InvalidFileException) as error:
+            raise RehearsalError(
+                "The required build SSD is unavailable or incorrect; no internal fallback. "
+                "On the laptop, use --build-work-root to enter an explicit local path."
+            ) from error
+    existing = root
+    while not existing.exists():
+        existing = existing.parent
+    if not existing.is_dir() or not os.access(existing, os.W_OK):
+        raise RehearsalError(f"Build/cache root is not writable: {root}")
+    if shutil.disk_usage(existing).free < 6 * 1024**3:
+        raise RehearsalError(f"Build/cache root needs at least 6 GiB free: {root}")
+    state.update(build_work_root=str(root))
+    return root
+
+
 def rehearse(state, options):
     """LOCAL: a fresh copy of the download per attempt, migrated by this checkout."""
     state.require("downloaded", "download_dir")
@@ -1512,9 +1560,11 @@ def rehearse(state, options):
             f"Attempt {state['rehearsal_passed_attempt']} already passed from {head[:12]}; skipping."
         )
         return
+    build_root = select_build_work_root(state, options)
     attempts_root = state.directory / "attempts"
     attempts_root.mkdir(mode=0o700, exist_ok=True)
     number = next_numbered(attempts_root, "attempt")
+    work_dir = build_root / state["label"] / f"attempt-{number}"
     directory = private_directory(attempts_root / f"attempt-{number}")
     copy = directory / f"ironroad-{state['label']}.attempt-{number}.rehearsal.sqlite"
     log_path = directory / "rehearsal.log"
@@ -1525,6 +1575,7 @@ def rehearse(state, options):
         "head_equals_origin_master": head == origin,
         "download": state["download_dir"],
         "copy": str(copy),
+        "work_dir": str(work_dir),
         "log": str(log_path),
         "started_at": now(),
         "exit": None,
@@ -1557,6 +1608,8 @@ def rehearse(state, options):
                 ROOT / "scripts/rehearse-sqlite-migrations.sh",
                 copy,
                 "--confirm-disposable-copy",
+                "--work-dir",
+                work_dir,
             ],
             check=False,
             timeout=3600,
@@ -2371,6 +2424,12 @@ def main(argv):
         "--label",
         help="rehearsal folder name: 1-10 of a-z, 0-9 and '-'. Default: the most recently "
         "used rehearsal not yet verified after deploy, otherwise today's date",
+    )
+    parser.add_argument(
+        "--build-work-root",
+        action="store_true",
+        help="prompt for an absolute build/cache root, including an explicit local path on the laptop; "
+        "saved for this rehearsal. Otherwise reuse the saved root or the verified 2 TB SSD default",
     )
     parser.add_argument(
         "--skip-bootcheck",

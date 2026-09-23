@@ -56,6 +56,18 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**MIGRATION REHEARSAL PORTABILITY — 2026-09-23.** Branch
+`Codex/migration-rehearsal-portability`, node `qa-migration-rehearsal-portability`,
+repairs explicit external build/cache paths, compiler module-map discovery,
+closed-WAL validation and fail-closed migration execution. The snapshot caller
+forwards the new required work directory; `scripts/rehearse_sqlite.py` prompts
+for paths safely. Local evidence: 13 command tests, 7 caller tests, 6 ledger
+tests, 22 database tests, and a synthetic v40-to-v43 upgrade plus repeat with
+all seeded records unchanged. Independent review has no remaining findings.
+Review/merge the PR, then perform the separately authorized production snapshot
+qualification; no deployment or physical-device acceptance is implied. Read the
+[record and storage receipt](docs/operations/2026-09-23-migration-rehearsal-portability.md).
+
 **WEEKLY DECAY DIGEST — 2026-09-22.** [PR #114](https://github.com/OlliePage/ironroad/pull/114)
 (`Codex/weekly-decay-digest`, node `nt-decay-warnings`) adds counted 48-hour
 level-drop forecasts, durable weekly throttling, scoped inbox detail and shared
