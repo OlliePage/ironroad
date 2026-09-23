@@ -1136,7 +1136,7 @@
         "ironroad-app-spec.md#lamp-grades"
       ],
       "updated": "2026-09-23",
-      "session": "claude/it-lamps — spend lamps from the bag as granted XP, with a batch-spend confirmation"
+      "session": "claude/it-lamps — lamps rubbed from the phone bag as granted XP: rule, store, route and phone sheet built on the branch; gates running"
     },
     {
       "id": "it-collection-log",
@@ -2167,7 +2167,7 @@
       "id": "ch-mesh-inputs",
       "area": "character",
       "title": "Generated meshes as script inputs",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract §6.",
       "depends": [
@@ -2181,8 +2181,7 @@
         "docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md",
         "tools/art/tests/test_validate_art.py"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/ch-mesh-inputs"
+      "updated": "2026-09-23"
     },
     {
       "id": "ch-vrising-art-direction",
@@ -3485,7 +3484,8 @@
         "qa-pr49-record-preservation",
         "qa-fullscreen-outcome-flake",
         "qa-fixture-tests-linux-skip",
-        "qa-linux-test-image-data"
+        "qa-linux-test-image-data",
+        "qa-python-pin"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -6629,7 +6629,7 @@
       "status": "active",
       "size": "M",
       "summary": "Ollie, 2026-09-23: game content lives in content/ironroad-content.sqlite, edited in DataGrip; one check refuses bad rows in plain words and writes a compiled copy; one publish command sends it to the server, which re-checks it, keeps numbered versions and switches at once, so the phone picks it up with no app release. Diaries are the first tenant; the item catalogue (it-self-serve-catalogue) adds its tables next. A new kind of check still needs code once.",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — Build the shared content pipeline, diaries first: the DataGrip content file, its check, the publish command and the server's published versions",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — Content pipeline: the DataGrip file, its check and the check tool are built, and the app now runs from the file; strikes and notices next",
       "depends": [
         "it-catalogue"
       ],
@@ -6640,13 +6640,32 @@
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Run disposable-database migration rehearsal with explicit build/cache paths and standard or Xcode generated module maps; retain production-target guards and verify synthetic data.",
-      "session": "Codex/migration-rehearsal-portability — Repairing migration rehearsal storage paths and Swift module layout discovery",
       "depends": [
         "pl-runbook",
         "qa-swift-suite"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-migration-rehearsal-portability.md",
+        "https://github.com/OlliePage/ironroad/pull/145",
+        "scripts/tests/test_rehearse_sqlite_migrations.py",
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-23",
+      "branch": "Codex/migration-rehearsal-portability"
+    },
+    {
+      "id": "qa-python-pin",
+      "area": "quality",
+      "title": "The Python gate builds on the pinned 3.11",
+      "status": "active",
+      "size": "S",
+      "summary": "scripts/test-python.sh built .venv from whatever python3 resolved to (3.14 on the Mac mini), so three world tests failed W-MAN-01 on a clean master: the character contract section 11.6 pins Python 3.11 on major.minor, the world contract inherits it, and every golden manifest's fingerprint covers the toolchain. The gate now builds the venv from a 3.11 interpreter (python3.11 on PATH, else uv's managed 3.11) and rebuilds a venv made on any other Python.",
+      "session": "claude/strange-shtern-4e6555 — fixing the gate so its venv is built on the pinned Python 3.11",
+      "depends": [
+        "qa-python-toolchain"
       ],
       "evidence": [],
       "updated": "2026-09-23"
