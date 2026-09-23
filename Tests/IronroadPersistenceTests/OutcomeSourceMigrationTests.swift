@@ -95,8 +95,15 @@ struct OutcomeSourceMigrationTests {
             let rows = try Dictionary(uniqueKeysWithValues: names.map {
                 ($0, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT rowid, * FROM \($0) ORDER BY rowid"))
             })
+            // `equipment_drop` is also excluded: `it-repeat-drops` Task 2's
+            // `v43-repeat-equipment-drops` migration rebuilds it (and drops
+            // the `source_workout_id` column's old autoindex) independently
+            // of this migration, so its schema legitimately changes across
+            // the same "migrate to head" call this test drives.
             let schema = try SQLiteTestRowSnapshot.fetchAll(db, sql: """
-                SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name <> 'game_event' ORDER BY type, name
+                SELECT type, name, tbl_name, sql FROM sqlite_master
+                WHERE name <> 'game_event' AND tbl_name <> 'equipment_drop'
+                ORDER BY type, name
                 """)
             let table = try String.fetchOne(db, sql: "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'game_event'") ?? ""
             return (rows, schema, table)

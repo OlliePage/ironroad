@@ -50,10 +50,14 @@ private struct NeverCalledEquipmentStore: EquipmentStore {
         Issue.record("equipment.state should not be reached with an unconfigured write key")
         return .empty
     }
-    func update(slot: EquipmentSlot, itemID: EquipmentItemID?, at date: Date,
+    func update(slot: EquipmentSlot, itemID: EquipmentItemID?, copyID: String?, at date: Date,
                 for user: UserID) async throws -> EquipmentSlotUpdateResult {
         Issue.record("equipment.update should not be reached with an unconfigured write key")
         return .itemNotOwned
+    }
+    func discard(copyID: String, at date: Date, for user: UserID) async throws -> EquipmentDiscardResult {
+        Issue.record("equipment.discard should not be reached with an unconfigured write key")
+        return .notFound
     }
 }
 
@@ -168,6 +172,7 @@ struct UnconfiguredWriteRouteTests {
     /// before any parameter is ever parsed.
     private static let routes: [(method: HTTPRequest.Method, path: String, scope: Scope)] = [
         (.put, "/equipment/slots/weapon", .appWrite),
+        (.post, "/equipment/copies/ironbound_barbell@drop-workout/discard", .appWrite),
         (.put, "/energy/workouts/w1/xp-finalisation", .appWrite),
         (.post, "/outcomes/evt_1/seen", .notificationWrite),
         (.put, "/notification-preferences", .appWrite),

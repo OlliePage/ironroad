@@ -18,41 +18,80 @@ struct EquipmentTests {
         #expect(boost.multiplierDenominator == 100)
     }
 
-    @Test("Drop chance scales with base XP and caps at twenty-five percent")
-    func dropChance() {
-        #expect(WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: 0) == 0)
-        #expect(WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: 500) == 0.1)
-        #expect(WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: 1_250) == 0.25)
-        #expect(WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: 20_000) == 0.25)
-        #expect(WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: .nan) == 0)
+    @Test("The Barbell's chance follows Ollie's curve: 15% at 20k, 17.5% at 30k, 20% from 40k")
+    func barbellCurve() {
+        let table = EquipmentDropTable.default
+        func chance(_ xp: Double) -> Double { table.chance(for: .ironboundBarbell, baseWorkoutXP: xp) }
+        #expect(chance(0) == 0)
+        #expect(chance(-5) == 0)
+        #expect(chance(.nan) == 0)
+        #expect(abs(chance(5_000) - 0.0375) < 1e-12)
+        #expect(abs(chance(20_000) - 0.15) < 1e-12)
+        #expect(abs(chance(26_032) - 0.16508) < 1e-12)
+        #expect(abs(chance(30_000) - 0.175) < 1e-12)
+        #expect(abs(chance(40_000) - 0.20) < 1e-12)
+        #expect(abs(chance(80_000) - 0.20) < 1e-12)
     }
 
-    @Test("A boundary roll drops once and an owned unique weapon never rerolls")
-    func uniqueDrop() {
-        let date = Date(timeIntervalSince1970: 1_000)
-        let won = WorkoutDropTable.roll(
-            baseWorkoutXP: 500,
-            unitRoll: 0.099_999,
-            ownedItemIDs: [],
-            acquiredAt: date
-        )
-        let boundary = WorkoutDropTable.roll(
-            baseWorkoutXP: 500,
-            unitRoll: 0.1,
-            ownedItemIDs: [],
-            acquiredAt: date
-        )
-        let duplicate = WorkoutDropTable.roll(
-            baseWorkoutXP: 500,
-            unitRoll: 0,
-            ownedItemIDs: [.ironboundBarbell],
-            acquiredAt: date
-        )
+    @Test("Every table curve rises through increasing XP to a chance at most 1")
+    func curvesAreWellFormed() {
+        for entry in EquipmentDropTable.default.entries {
+            let xs = entry.curve.map(\.baseWorkoutXP), ps = entry.curve.map(\.chance)
+            #expect(!entry.curve.isEmpty)
+            #expect(zip(xs, xs.dropFirst()).allSatisfy { $0 < $1 } && xs.first! > 0)
+            #expect(zip(ps, ps.dropFirst()).allSatisfy { $0 <= $1 } && ps.allSatisfy { $0 > 0 && $0 <= 1 })
+        }
+    }
 
-        #expect(won?.itemID == .ironboundBarbell)
-        #expect(won?.chance == 0.1)
-        #expect(boundary == nil)
-        #expect(duplicate == nil)
+    @Test("Owning an item never stops it dropping again")
+    func repeatsAllowed() {
+        // The table has no notion of ownership at all: same inputs, same win.
+        // 20,000 base XP puts the Barbell's chance at 0.15, comfortably above the 0.01 roll.
+        let at = Date(timeIntervalSince1970: 1_788_000_000)
+        let first = EquipmentDropTable.default.roll(baseWorkoutXP: 20_000, unitRolls: [0.01], acquiredAt: at)
+        let second = EquipmentDropTable.default.roll(baseWorkoutXP: 20_000, unitRolls: [0.01], acquiredAt: at)
+        #expect(first.map(\.itemID) == [.ironboundBarbell])
+        #expect(second == first)
+    }
+
+    @Test("Every row rolls independently and several can win on one workout")
+    func independentRows() {
+        // A single curve point at (1_000, 0.5) reproduces the old
+        // `min(maximumChance, xp / baseXPPerUnitChance)` shape exactly:
+        // linear from (0, 0) to (1_000, 0.5), flat beyond it.
+        let table = EquipmentDropTable(entries: [
+            EquipmentDropEntry(itemID: .ironboundBarbell, curve: [.init(baseWorkoutXP: 1_000, chance: 0.5)]),
+            EquipmentDropEntry(itemID: .ironboundBarbell, curve: [.init(baseWorkoutXP: 1_000, chance: 0.5)])
+        ])
+        let at = Date(timeIntervalSince1970: 1_788_000_000)
+        #expect(table.roll(baseWorkoutXP: 1_000, unitRolls: [0.1, 0.2], acquiredAt: at).count == 2)
+        #expect(table.roll(baseWorkoutXP: 1_000, unitRolls: [0.1, 0.9], acquiredAt: at).count == 1)
+        #expect(table.roll(baseWorkoutXP: 1_000, unitRolls: [0.9, 0.9], acquiredAt: at).isEmpty)
+    }
+
+    @Test("A malformed roll array wins nothing rather than trapping")
+    func malformedRolls() {
+        let at = Date(timeIntervalSince1970: 1_788_000_000)
+        #expect(EquipmentDropTable.default.roll(baseWorkoutXP: 1_250, unitRolls: [], acquiredAt: at).isEmpty)
+        #expect(EquipmentDropTable.default.roll(baseWorkoutXP: 1_250, unitRolls: [1.0], acquiredAt: at).isEmpty)
+        #expect(EquipmentDropTable.default.roll(baseWorkoutXP: 1_250, unitRolls: [.nan], acquiredAt: at).isEmpty)
+    }
+
+    @Test("A copy is named by its item and the workout that found it")
+    func copyIdentity() {
+        let owned = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "w-1",
+            acquiredAt: Date(timeIntervalSince1970: 0), isEquipped: false)
+        #expect(owned.copyID == "ironbound_barbell@w-1")
+        #expect(owned.id == owned.copyID)
+    }
+
+    @Test("An update body may name a copy, and an old item-only body still decodes")
+    func updateRequestCompatibility() throws {
+        let legacy = try JSONDecoder().decode(EquipmentSlotUpdateRequest.self, from: Data(#"{"itemID":"ironbound_barbell"}"#.utf8))
+        #expect(legacy.itemID == .ironboundBarbell && legacy.copyID == nil)
+        let named = try JSONDecoder().decode(EquipmentSlotUpdateRequest.self,
+            from: Data(#"{"itemID":"ironbound_barbell","copyID":"ironbound_barbell@w-1"}"#.utf8))
+        #expect(named.copyID == "ironbound_barbell@w-1")
     }
 
     @Test("The weapon boosts only chest XP on explicitly tagged exercises")

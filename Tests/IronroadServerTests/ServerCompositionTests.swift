@@ -88,10 +88,15 @@ private struct EmptyEquipmentStore: EquipmentStore {
     func update(
         slot: EquipmentSlot,
         itemID: EquipmentItemID?,
+        copyID: String?,
         at date: Date,
         for user: UserID
     ) async throws -> EquipmentSlotUpdateResult {
         .itemNotOwned
+    }
+
+    func discard(copyID: String, at date: Date, for user: UserID) async throws -> EquipmentDiscardResult {
+        .notFound
     }
 }
 

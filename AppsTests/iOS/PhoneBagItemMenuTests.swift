@@ -5,11 +5,12 @@ import Testing
 
 @Suite("Bag item context menu")
 struct PhoneBagItemMenuTests {
-    @Test("Equip disables while an update is in flight; Examine and Cancel never do")
-    func equipDisablesWhileUpdating() {
-        let enabled = Dictionary(uniqueKeysWithValues: PhoneBagItemMenu
-            .rows(itemName: "Ironbound Barbell", isUpdating: true).map { ($0.action, $0.isEnabled) })
-        #expect(enabled == [.equip: false, .examine: true, .cancel: true])
+    @Test("The menu offers Equip, Drop, Examine and Cancel, and Drop disables while updating")
+    func dropRow() {
+        let rows = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", isUpdating: true)
+        #expect(rows.map(\.action) == [.equip, .drop, .examine, .cancel])
+        let enabled = Dictionary(uniqueKeysWithValues: rows.map { ($0.action, $0.isEnabled) })
+        #expect(enabled == [.equip: false, .drop: false, .examine: true, .cancel: true])
     }
 }
 

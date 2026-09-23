@@ -38,7 +38,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: Self.oneDrop
             )
@@ -64,7 +64,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -88,7 +88,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -102,7 +102,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: Self.oneDrop
             )
@@ -127,7 +127,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -160,7 +160,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -227,7 +227,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: []
         )
@@ -257,7 +257,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -302,7 +302,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -339,7 +339,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: fragmentDrop
         )
@@ -377,7 +377,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: extraWorkout,
                 recoveryEnergyDebit: try #require(extraWorkout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: fragmentDrop
             )
@@ -412,7 +412,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: Self.oneDrop
             )
@@ -447,7 +447,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: malformedDrop
             )
@@ -468,7 +468,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -496,7 +496,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: duplicateDrops
             )
@@ -518,7 +518,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )

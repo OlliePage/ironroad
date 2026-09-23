@@ -19,7 +19,7 @@ struct WatchEquipmentReadTests {
         await model.refresh()
         #expect(model.state == equipmentFixture(equipped: true))
         #expect(model.items == model.equippedItems)
-        #expect(model.item(id: .ironboundBarbell)?.item.xpBoosts == EquipmentCatalog.ironboundBarbell.xpBoosts)
+        #expect(model.item(copyID: equipmentFixtureCopyID)?.item.xpBoosts == EquipmentCatalog.ironboundBarbell.xpBoosts)
         #expect(model.failure == nil)
         #expect(await requests.values() == ["https://equipment-a.invalid|equipment-read-a"])
         #expect(fixture.settings.appWriteKey.isEmpty)
@@ -57,7 +57,7 @@ struct WatchEquipmentReadTests {
         await held.release()
         await task.value
         #expect(model.state == nil)
-        #expect(model.item(id: .ironboundBarbell) == nil)
+        #expect(model.item(copyID: equipmentFixtureCopyID) == nil)
         #expect(model.failure == nil)
         #expect(!model.isLoading)
         let newAccount = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root)
@@ -108,7 +108,7 @@ struct WatchEquipmentReadTests {
         let fixture = EquipmentReadFixture()
         defer { fixture.clean() }
         let item = equipmentFixture(equipped: true).items[0]
-        let changedEffect = EquipmentItemDefinition(id: item.id, name: item.item.name, lore: item.item.lore,
+        let changedEffect = EquipmentItemDefinition(id: item.item.id, name: item.item.name, lore: item.item.lore,
             slot: item.item.slot, rarity: item.item.rarity, assetName: item.item.assetName,
             xpBoosts: [.init(skill: .chest, exerciseTag: "barbell", multiplierNumerator: 200, multiplierDenominator: 0)])
         let invalid: [EquipmentStatePayload] = [
@@ -201,7 +201,7 @@ struct WatchEquipmentReadTests {
             now: { Date(timeIntervalSince1970: 1_800_000_000) },
             request: { _, _ in equipmentFixture(equipped: true) })
         await model.refresh()
-        let item = try #require(model.item(id: .ironboundBarbell))
+        let item = try #require(model.item(copyID: equipmentFixtureCopyID))
         for (name, width, size): (String, CGFloat, DynamicTypeSize) in [
             ("small", 162, .medium), ("wide", 198, .medium), ("large-text", 162, .accessibility1)
         ] {
@@ -250,6 +250,8 @@ private struct EquipmentReadFixture {
         try? FileManager.default.removeItem(at: root)
     }
 }
+
+private let equipmentFixtureCopyID = "\(EquipmentItemID.ironboundBarbell.rawValue)@equipment-workout"
 
 private func equipmentFixture(equipped: Bool) -> EquipmentStatePayload {
     .init(items: [.init(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "equipment-workout",
