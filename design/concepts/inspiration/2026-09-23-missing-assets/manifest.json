@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "date": "2026-09-23",
+  "generator": "built-in image_gen",
+  "status": "proposed art-direction inspiration; no selection or runtime acceptance",
+  "decision": "AD-033",
+  "assets": [
+    {
+      "id": "01-reward-relics",
+      "path": "01-reward-relics.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1848703,
+      "sha256": "96082a094940eed815a06f25ec2ff130eff42e0922eaac4682d5f395c7c8ecc1",
+      "prompt_path": "01-reward-relics.prompt.txt",
+      "prompt_sha256": "b3d4a32a76d9000e020932ef7079e4a3945905fcae07da4f0ec6e7ce6bd8d0f0",
+      "approval_status": "proposed",
+      "runtime_ready": false,
+      "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-fbcf1a49-04b9-4a25-9b8f-e6441a1f9d49.png",
+      "storage": "SSD original with original tool path preserved as compatibility symlink"
+    },
+    {
+      "id": "02-lowlands-journey",
+      "path": "02-lowlands-journey.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 3726283,
+      "sha256": "f5e8130cc216c31a8614a98a90da9dc20a2f5b4b6517675d8bb5bf3366c520ca",
+      "prompt_path": "02-lowlands-journey.prompt.txt",
+      "prompt_sha256": "0b20209cf52cff1ebabf171e4760df7b26186207d3751ab29e3a650c5d69e24e",
+      "approval_status": "proposed",
+      "runtime_ready": false,
+      "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-9c5f9086-bfdb-47df-9691-2ac6d3723b7c.png",
+      "storage": "SSD original with original tool path preserved as compatibility symlink"
+    },
+    {
+      "id": "03-moor-bandit",
+      "path": "03-moor-bandit.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 3085891,
+      "sha256": "3ea4749409c44331671d47f5551ddd225120b5be3c8f929fe27b4f57311c459b",
+      "prompt_path": "03-moor-bandit.prompt.txt",
+      "prompt_sha256": "6d36ff71c0ba69fec213e60bd468d974088c14b227a0d3d69331fd87b9e90bf9",
+      "approval_status": "proposed",
+      "runtime_ready": false,
+      "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-5e84bd53-cca1-4bd3-91ea-d3f98d887b87.png",
+      "storage": "SSD original with original tool path preserved as compatibility symlink"
+    }
+  ],
+  "source_refs": {
+    "reward_style": {
+      "pr": 144,
+      "head": "5e25f7f6ec96876792bb27a6b99c850819936aca",
+      "path": "design/items/approved/armoury-v1/images/red_mist_draught.png"
+    },
+    "world_framing": "design/style/map-framing.png",
+    "fight_style": "design/style/fight.png"
+  },
+  "storage": {
+    "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "media_total_bytes": 8660877,
+    "new_internal_media_bytes_after_move": 0
+  }
+}
