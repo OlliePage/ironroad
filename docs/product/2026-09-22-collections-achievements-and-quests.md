@@ -62,8 +62,9 @@ line per lift trained that session, and marks round numbers with a banner.
   history, the server reads every older workout from Hevy **for counting
   only**: those workouts never earn XP, never roll drops and never touch
   decay, so the no-backfill rule for scoring stands. **Assumption**: Hevy's
-  API pages the account's full history; how far back Ollie's Hevy log reaches
-  is unchecked.
+  API pages the account's full history. Ollie's Hevy export (taken
+  2026-09-23) starts on 7 Mar 2022 with 270 workouts, so the counts can
+  reach back about four and a half years, not the full ten years of lifting.
 
 ## Quests are kept
 

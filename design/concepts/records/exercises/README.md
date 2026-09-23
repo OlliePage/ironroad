@@ -14,4 +14,6 @@ Each full-size `.png` is the generator's output on flat black; `-64.png` is the
 cleaned icon from `tools/art/clean_exercise_picture.py` (black background
 removed, cropped, box-downsampled to 64 x 64, hard alpha). Generated with the
 Codex CLI 0.154.0 built-in image tool, signed in with ChatGPT. The remaining
-logged exercises wait on `tools/art/logged_exercises.py`, which needs the read key.
+logged exercises came from Ollie's Hevy export (see `sample-set.md`) and were
+drawn on 2026-09-23 in two batches of four (`batch2.prompt.txt`,
+`batch3.prompt.txt`). All thirteen are in `sample-set-sheet.png`.
