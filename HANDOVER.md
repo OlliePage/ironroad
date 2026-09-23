@@ -1676,8 +1676,9 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    fight-time slice, the collection log its server read
    (`GET /collection-log`, under "Collection log on the server" below) and
    skill pets theirs (`GET /pets`, under "Skill pets on the server" below);
-   the collection log's phone screen, the pet card grid and active pet, and
-   the pet complication are all still unbuilt.
+   the collection log's phone screen and the pet complication are still
+   unbuilt. The pet card grid and active pet followed on September 23
+   (`it-pets`, "Pets on the phone" below).
 6. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
    no steps-to-energy conversion, so implementing it means inventing the one
    number that decides whether it stays inside its 2,000 XP/day cap.
@@ -1925,12 +1926,30 @@ rejected in the plan because it would split one session's rewards across two
 transactions and two moments; that trade-off, not this paragraph, is what
 Ollie should overturn if the divergence above is unacceptable, and nothing
 here changes the shipped code's behaviour on that basis alone.
-*Deliberately absent:* the phone's fifteen-slot pet card grid and
-active pet (`it-pets`, Xcode-gated); the watch/phone complication; any reveal
+*Deliberately absent:* the watch/phone complication; any reveal
 in the outcome payload — `reward` stays `null`, exactly as it does for the
 Barbell; and the wider drop table the spec describes alongside pets —
 cosmetic fragments, potions, clue scrolls, lamps — none of which this plan
 touches.
+
+**Pets on the phone (September 23, `it-pets`).** Inventory has two tabs, **Bag**
+and **Pets**. Pets reads `GET /pets` (default JSON dates, as the route writes) and
+shows a collected count and fifteen bordered cards in grid order: found pets in
+gold, pets not yet found as silhouettes with the server's cumulative chance,
+rounded down ("15% by now", "Under 1% by now"). A found pet opens a card with
+**Show on the Skills screen**; the active pet then sits beside Power level at the
+top of Skills. The choice is stored on the iPhone per server scope (standard user
+defaults; there is no app group) and never reaches the server. Skill tiles now
+show their existing pet marker, and say "pet obtained" to VoiceOver, from the real
+read instead of a hard-coded `false`, only for the account the pets were read for.
+*Placeholders, for Ollie:* every pet is "<Skill> pet" and its art is the skill's
+own icon with the pet glyph, labelled as placeholder art on screen, because the
+spec wants each pet to be its own creature and no names or drawings exist yet
+(open question 5 of the live-outcomes design). *Still to do:* the active pet on
+the Watch complication (the choice lives on the phone and would need syncing), on
+the Worn Equipment avatar's PET slot, and the reveal moment. Pure rules and copy
+live in `Apps/Shared/Orchestration/PetCollection.swift`; the plan is
+`docs/superpowers/plans/2026-09-23-it-pets.md`.
 
 The iPhone Skill Detail reads `GET /skills/{skill}/ledger` when it opens. Its
 Active Boosts & Buffs panel renders only server-authoritative effects. An
