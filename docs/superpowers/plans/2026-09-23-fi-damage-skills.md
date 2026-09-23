@@ -139,13 +139,13 @@ yet. The table admits them as soon as one exists.
 
 ## Steps
 
-- [ ] 1. Plan, draft PR.
-- [ ] 2. Failing table tests; `DamageSkills`.
-- [ ] 3. Failing rules and projection tests; `CombatRules.v3`, `maxHitByAttack`.
-- [ ] 4. Failing engine tests (per-attack figure, refusal, rules from input,
+- [x] 1. Plan, draft PR.
+- [x] 2. Failing table tests; `DamageSkills`.
+- [x] 3. Failing rules and projection tests; `CombatRules.v3`, `maxHitByAttack`.
+- [x] 4. Failing engine tests (per-attack figure, refusal, rules from input,
       v2 goldens untouched, v3 golden); engine.
-- [ ] 5. Merge master after PR #141; failing store, route and negotiation
+- [x] 5. Merge master after PR #141; failing store, route and negotiation
       tests; server and store.
-- [ ] 6. Phone: rules from the ticket, the header, the card; tests.
+- [x] 6. Phone: rules from the ticket, the header, the card; tests.
 - [ ] 7. Merge master again; full Swift suite; iOS and Watch builds.
 - [ ] 8. PR ready for review; claim stays active.
