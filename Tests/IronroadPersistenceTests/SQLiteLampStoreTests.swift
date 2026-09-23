@@ -87,7 +87,7 @@ struct SQLiteLampStoreTests {
         #expect(after.granted == before.granted + 82_696)
 
         let awards = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: """
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: """
                 SELECT award.workout_id, award.kind, event.skill, event.xp
                 FROM xp_award award JOIN xp_event event
                   ON event.workout_id = award.workout_id AND event.kind = award.kind
