@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="118" rx="36" ry="4" fill="#000" opacity=".26"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round">
+    <!-- draped cape with a shoulder yoke, asymmetric drape over one shoulder, pleated zigzag hem -->
+    <path d="M40 24 C 48 16, 60 14, 70 16 C 80 14, 92 18, 100 28 C 110 42, 116 64, 112 86 L106 108 L98 96 L92 110 L84 98 L76 112 L68 98 L60 112 L52 98 L44 110 L38 96 L32 106 C 24 88, 22 66, 28 46 C 32 34, 36 28, 40 24 Z" fill="url(#ir-heather)"/>
+    <!-- shoulder fold line, breaks up the top into a collar/yoke -->
+    <path d="M46 26 C 56 32, 78 30, 88 24" fill="none" stroke="#4a2f62" stroke-width="1.8" stroke-opacity=".55"/>
+    <!-- tartan grid: evenly spaced moss verticals and horizontals crossing -->
+    <g fill="none" stroke-opacity=".45" stroke="url(#ir-moss)" stroke-width="7">
+      <path d="M58 20 C 54 50, 50 80, 48 106"/>
+      <path d="M78 22 C 76 52, 74 82, 72 106"/>
+      <path d="M38 34 C 34 58, 32 82, 34 100"/>
+      <path d="M28 44 C 56 48, 84 48, 110 42"/>
+      <path d="M26 66 C 56 70, 86 70, 112 64"/>
+      <path d="M30 88 C 56 92, 84 92, 108 86"/>
+    </g>
+    <g fill="none" stroke="#3a2350" stroke-width="1.2" stroke-opacity=".45">
+      <path d="M62 20 C 58 50, 54 80, 52 106"/>
+      <path d="M82 22 C 80 52, 78 82, 76 106"/>
+      <path d="M34 34 C 30 58, 28 82, 30 100"/>
+      <path d="M28 50 C 56 54, 84 54, 110 48"/>
+      <path d="M26 72 C 56 76, 86 76, 112 70"/>
+      <path d="M30 94 C 56 98, 84 98, 108 92"/>
+    </g>
+    <path d="M40 34 C 34 48, 30 62, 32 76" fill="none" stroke="#dcc9ea" stroke-width="1.4" stroke-opacity=".4"/>
+    <!-- pleat shading down into each fold of the hem -->
+    <g fill="none" stroke="#3a2350" stroke-width="1.6" stroke-opacity=".5">
+      <path d="M98 96 L98 106"/><path d="M84 98 L84 108"/><path d="M68 98 L68 108"/><path d="M52 98 L52 108"/><path d="M38 96 L38 106"/>
+    </g>
+    <!-- round silver brooch resting on the shoulder yoke -->
+    <circle cx="76" cy="23" r="6" fill="url(#ir-iron)"/>
+    <path d="M76 19 V27 M72 23 H80" fill="none" stroke="#dfe3e6" stroke-width="1.2" stroke-opacity=".7"/>
+    <circle cx="76" cy="23" r="6" fill="none" stroke="#dfe3e6" stroke-width="1" stroke-opacity=".5"/>
+  </g>
+</g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="114" rx="38" ry="5" fill="#000" opacity=".26"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round">
+    <!-- disc thickness, seen at a slight angle -->
+    <ellipse cx="64" cy="72" rx="40" ry="22" fill="url(#ir-blackiron)"/>
+    <path d="M24 72 V 62 A 40 22 0 0 0 104 62 V 72 Z" fill="url(#ir-blackiron)"/>
+    <!-- raised rim and face -->
+    <ellipse cx="64" cy="62" rx="40" ry="22" fill="url(#ir-iron)"/>
+    <ellipse cx="64" cy="62" rx="33" ry="17.5" fill="none" stroke="#5a6167" stroke-width="1.6" stroke-opacity=".45"/>
+    <!-- centre hub -->
+    <ellipse cx="64" cy="62" rx="13" ry="8" fill="url(#ir-blackiron)" stroke-width="2.2"/>
+    <ellipse cx="64" cy="62" rx="5.5" ry="3.2" fill="#17191c" stroke-width="1.6"/>
+  </g>
+  <path d="M30 52 A 38 21 0 0 1 60 40" fill="none" stroke="#c7ccd0" stroke-width="1.8" stroke-opacity=".55"/>
+</g>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="116" rx="44" ry="5" fill="#000" opacity=".28"/>
+  <g transform="rotate(-40 64 64)" stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- long iron-banded wooden pole, grip lower-left -->
+    <rect x="2" y="59" width="76" height="10" rx="4" fill="url(#ir-wood)"/>
+    <path d="M6 61 H74" fill="none" stroke="#fff3d6" stroke-width="1.5" stroke-opacity=".5"/>
+    <g fill="url(#ir-iron)" stroke-width="2.4">
+      <rect x="16" y="58" width="6" height="12" rx="1.5"/>
+      <rect x="40" y="58" width="6" height="12" rx="1.5"/>
+      <rect x="62" y="58" width="6" height="12" rx="1.5"/>
+    </g>
+    <!-- hexagonal trap-bar frame head at upper-right -->
+    <path d="M74 46 L 96 40 L 116 50 L 116 62 L 96 72 L 74 66 Z" fill="url(#ir-iron)"/>
+    <path d="M74 46 L 96 40 L 116 50" fill="none" stroke="#eef3f5" stroke-width="1.8" stroke-opacity=".65"/>
+    <!-- outer edge ground into an axe blade -->
+    <path d="M96 40 L 122 46 L 122 66 L 96 72 L 106 56 Z" fill="url(#ir-bluesteel)"/>
+    <path d="M96 40 L 122 46" fill="none" stroke="#e8f1ff" stroke-width="1.8" stroke-opacity=".7"/>
+    <!-- hook opposite the blade -->
+    <path d="M74 52 C 62 52, 58 60, 66 66" fill="none" stroke="#2b1a0f" stroke-width="6"/>
+    <path d="M74 52 C 62 52, 58 60, 66 66" fill="none" stroke="url(#ir-blackiron)" stroke-width="3.6"/>
+    <!-- top spike -->
+    <path d="M96 40 L 100 22 L 104 40 Z" fill="url(#ir-bluesteel)"/>
+    <path d="M97 39 L 100 26" fill="none" stroke="#e8f1ff" stroke-width="1.4" stroke-opacity=".65"/>
+    <!-- inner hex frame lines -->
+    <path d="M74 46 L74 66" fill="none" stroke="#3e4348" stroke-width="1.6" stroke-opacity=".6"/>
+  </g>
+</g>
+</svg>
