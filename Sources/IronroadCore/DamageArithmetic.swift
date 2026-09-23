@@ -1,0 +1,119 @@
+import Foundation
+
+/// The fight engine's damage arithmetic with the dice taken out. Each step
+/// divides as it goes, in the engine's order, because that truncation is part
+/// of the rules: `FightState.resolve` feeds this the values it draws and
+/// `MaxHit` feeds it the top of the roll, so a bestiary ceiling and a resolved
+/// hit can never disagree about rounding.
+public struct DamageArithmetic: Sendable, Equatable {
+    /// The top of the variance draw. Its floor is `CombatRules.varianceFloorPercent`.
+    public static let topVariancePercent = 100
+
+    public let rules: CombatRules
+
+    public init(rules: CombatRules) {
+        self.rules = rules
+    }
+
+    public func critChancePercent(attackerAccuracy: Int) -> Int {
+        min(
+            rules.maximumCritChancePercent,
+            rules.critBasePercent
+                + attackerAccuracy * rules.critPerAccuracyPointNumerator
+                / rules.critPerAccuracyPointDenominator
+        )
+    }
+
+    /// The enemy's one multiplier: the player's defence potions and lit
+    /// prayers cut its hits, never below nothing.
+    public func enemyMultipliersPercent(defenceBuffPercent: Int) -> [Int] {
+        [max(0, 100 - defenceBuffPercent)]
+    }
+
+    /// One landed hit, before Block.
+    public func damage(
+        power: Int, attackerMaxHit: Int, multipliersPercent: [Int],
+        variancePercent: Int, critical: Bool, defenderRating: Int
+    ) -> Int {
+        var damage = power * (100 + attackerMaxHit * rules.maxHitScalePercent) / 100
+        for multiplier in multipliersPercent {
+            damage = damage * multiplier / 100
+        }
+        damage = damage * variancePercent / 100
+        if critical {
+            damage = damage * rules.critMultiplierPercent / 100
+        }
+        damage = damage * 100 / (100 + defenderRating)
+        return max(1, damage)
+    }
+}
+
+/// Max Hit as `docs/product/2026-09-08-intent-only-combat.md` defines it: the
+/// most one use of a move can do at the baseline (the top of the roll, a
+/// critical wherever the attacker can land one, no potion or prayer on the
+/// player), before the player's defence and Block. Every real mitigation only
+/// lowers a hit from here.
+public struct MaxHitCeiling: Codable, Sendable, Equatable {
+    /// The `CombatRules.schemaVersion` whose arithmetic produced the figures.
+    public let rulesVersion: Int
+    /// Max Hit itself: with a critical whenever one is possible.
+    public let maximum: Int
+    /// The top of an ordinary hit. Never the headline, since a critical passes it.
+    public let withoutCritical: Int
+    /// 1 for a single hit. Above 1 the figures total every hit of one use.
+    public let hits: Int
+    /// Nil at the baseline. Otherwise what must hold for these figures, shown
+    /// beside them so a conditional peak is never read as the usual ceiling.
+    public let condition: String?
+
+    public init(rulesVersion: Int, maximum: Int, withoutCritical: Int, hits: Int = 1, condition: String? = nil) {
+        self.rulesVersion = rulesVersion
+        self.maximum = maximum
+        self.withoutCritical = withoutCritical
+        self.hits = hits
+        self.condition = condition
+    }
+}
+
+/// Takes no stream and no fight, so it can neither draw nor see which move is
+/// pending.
+public enum MaxHit {
+    /// An enemy move of `power` from an attacker with these statistics. Under
+    /// rules v2 every enemy move is one unconditional hit: enemies carry no
+    /// damage buffs and no move strikes twice.
+    public static func ceiling(
+        power: Int, attackerMaxHit: Int, attackerAccuracy: Int, rules: CombatRules = .default
+    ) -> MaxHitCeiling {
+        let arithmetic = DamageArithmetic(rules: rules)
+        func top(critical: Bool) -> Int {
+            arithmetic.damage(
+                power: power, attackerMaxHit: attackerMaxHit,
+                multipliersPercent: arithmetic.enemyMultipliersPercent(defenceBuffPercent: 0),
+                variancePercent: DamageArithmetic.topVariancePercent,
+                critical: critical, defenderRating: 0
+            )
+        }
+        let ordinary = top(critical: false)
+        let canCrit = arithmetic.critChancePercent(attackerAccuracy: attackerAccuracy) > 0
+        return MaxHitCeiling(
+            rulesVersion: rules.schemaVersion,
+            maximum: canCrit ? top(critical: true) : ordinary,
+            withoutCritical: ordinary
+        )
+    }
+
+    public static func ceiling(of move: EnemyMove, species: Species, rules: CombatRules = .default) -> MaxHitCeiling {
+        ceiling(power: move.power, attackerMaxHit: species.maxHit, attackerAccuracy: species.accuracy, rules: rules)
+    }
+
+    /// The creature's: the highest of its moves'. A creature with no moves
+    /// can do no damage.
+    public static func ceiling(of species: Species, rules: CombatRules = .default) -> MaxHitCeiling {
+        let moves = species.moves.map { ceiling(of: $0, species: species, rules: rules) }
+        return MaxHitCeiling(
+            rulesVersion: rules.schemaVersion,
+            maximum: moves.map(\.maximum).max() ?? 0,
+            withoutCritical: moves.map(\.withoutCritical).max() ?? 0
+        )
+    }
+}

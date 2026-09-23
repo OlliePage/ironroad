@@ -1136,7 +1136,7 @@
         "ironroad-app-spec.md#lamp-grades"
       ],
       "updated": "2026-09-23",
-      "session": "claude/it-lamps — spend lamps from the bag as granted XP, with a batch-spend confirmation"
+      "session": "claude/it-lamps — lamps rubbed from the phone bag as granted XP: rule, store, route and phone sheet built on the branch; gates running"
     },
     {
       "id": "it-collection-log",
@@ -2167,7 +2167,7 @@
       "id": "ch-mesh-inputs",
       "area": "character",
       "title": "Generated meshes as script inputs",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract §6.",
       "depends": [
@@ -2181,8 +2181,7 @@
         "docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md",
         "tools/art/tests/test_validate_art.py"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/ch-mesh-inputs"
+      "updated": "2026-09-23"
     },
     {
       "id": "ch-vrising-art-direction",
@@ -2447,7 +2446,7 @@
       "id": "fi-world-amendments",
       "area": "fights",
       "title": "World contract amendments",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "den and gather node kinds, the boss table becoming a species registry, den and gather placement and per-biome rates, boss_camp_gap_min. Owed to the world contract, not written.",
       "depends": [
@@ -2455,10 +2454,15 @@
         "wd-contract"
       ],
       "evidence": [
-        "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract"
+        "Tests/IronroadCoreTests/GatherTablesTests.swift",
+        "Tests/IronroadCoreTests/SpeciesRegistryTests.swift",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md#amendments-to-the-world-contract",
+        "docs/superpowers/plans/2026-09-23-fi-world-amendments.md",
+        "tools/world/tests/test_emit_swift_registry.py",
+        "tools/world/tests/test_foundations.py",
+        "tools/world/tests/test_generate.py"
       ],
-      "updated": "2026-09-23",
-      "session": "claude/fi-world-amendments — amend the world contract: den and gather kinds, species registry pointer, placement rules and parameters pending generator 1.1.0"
+      "updated": "2026-09-23"
     },
     {
       "id": "fi-bosses",
@@ -3181,15 +3185,19 @@
       "id": "pl-dev-auth",
       "area": "platform",
       "title": "Harden the dev routes for the internet",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The seven /dev routes were written for loopback. Exposed publicly they need a credential of production strength, a refusal that does not distinguish a wrong key from a missing one, and a decision about whether the destructive reset is reachable at all.",
       "depends": [
         "pl-dev-deploy"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/IronroadQATests/QADevRouteAuthParityTests.swift",
+        "docs/operations/dev-server.md",
+        "docs/superpowers/plans/2026-09-23-pl-dev-auth.md"
+      ],
       "updated": "2026-09-23",
-      "session": "claude/pl-dev-auth — Hardening /dev routes: route-count test, constant-time 401 parity, reset-unreachable docs"
+      "branch": "claude/pl-dev-auth"
     },
     {
       "id": "pl-dev-rename",
@@ -4568,7 +4576,7 @@
       "id": "fi-bestiary-max-hit",
       "area": "fights",
       "title": "Bestiary damage ceilings, not scaling stats",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Derive true Max Hit from shared versioned engine arithmetic including crits before defence/Block, respecting reveal gates and conditional or multi-hit labels. Endpoint tests prove ceilings and no RNG consumption. Do not expose raw species.maxHit as damage.",
       "depends": [
@@ -4576,11 +4584,15 @@
         "ch-visual-standard"
       ],
       "evidence": [
-        "docs/product/2026-09-08-intent-only-combat.md"
+        "Tests/IronroadAppOrchestrationTests/FightCopyTests.swift",
+        "Tests/IronroadCoreTests/FightPayloadsTests.swift",
+        "Tests/IronroadCoreTests/MaxHitTests.swift",
+        "Tests/IronroadServerTests/FightRouteTests.swift",
+        "docs/product/2026-09-08-intent-only-combat.md",
+        "docs/superpowers/plans/2026-09-23-fi-bestiary-max-hit.md"
       ],
       "updated": "2026-09-23",
-      "releaseRequired": true,
-      "session": "claude/fi-bestiary-max-hit — Derive bestiary damage ceilings from shared engine arithmetic, gated by reveal state"
+      "releaseRequired": true
     },
     {
       "id": "fi-stage-motion",
@@ -6420,21 +6432,21 @@
       "id": "it-armoury-raster-pass",
       "area": "items",
       "title": "Armoury image-generated item candidates",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Image-generated Armoury: initial six icons, then six five-piece armour sets, five weapons, three capes and six shake/ingredient/grip supplies. Art delivery only; mechanics and runtime exports separate.",
       "depends": [
         "it-item-concepts"
       ],
       "evidence": [
+        "design/concepts/items/2026-09-23-armoury-expansion/verification.md",
         "design/concepts/items/2026-09-23-armoury-imagegen/README.md",
         "design/concepts/items/2026-09-23-armoury-imagegen/manifest.json",
         "design/concepts/items/2026-09-23-armoury-imagegen/verification.md"
       ],
       "updated": "2026-09-23",
       "releaseExemption": "Art candidates for owner review only; approving the look and integrating items into runtime are separate deliverables.",
-      "branch": "Codex/armoury-imagegen",
-      "session": "Codex/armoury-imagegen — Expand the approved item-art direction into six five-piece armour sets, five weapons, three capes and shake supplies"
+      "branch": "Codex/armoury-imagegen"
     },
     {
       "id": "pr-activity-scorer",
@@ -6673,6 +6685,21 @@
       ],
       "updated": "2026-09-23",
       "branch": "claude/strange-shtern-4e6555"
+    },
+    {
+      "id": "it-approved-asset-library",
+      "area": "items",
+      "title": "Approved Armoury asset library",
+      "status": "active",
+      "size": "S",
+      "summary": "One versioned directory containing all 48 approved Armoury PNG masters and their prompts, with stable asset IDs, checksums, portable asset-store paths, a JSON manifest and a flat CSV for the future SQLite item catalogue. Art approval is recorded; game registration, balance and runtime exports remain separate.",
+      "session": "Codex/armoury-imagegen — Collect the 48 owner-approved Armoury masters into a portable asset store with stable IDs and SQLite-friendly metadata",
+      "depends": [
+        "it-armoury-raster-pass"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23",
+      "releaseExemption": "Approved source-art library and future import metadata only; runtime exports, item registration and content publication are separate deliverables."
     }
   ],
   "branches": [
