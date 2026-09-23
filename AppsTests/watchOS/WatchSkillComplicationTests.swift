@@ -3,6 +3,7 @@ import IronroadCore
 import ImageIO
 import SwiftUI
 import Testing
+import UIKit
 import WidgetKit
 @testable import Ironroad
 
@@ -55,7 +56,52 @@ struct WatchSkillComplicationTests {
             #expect(WatchSkillComplicationChoice(rawValue: skill.rawValue)?.skill == skill)
             #expect(WatchSkillComplicationChoice(rawValue: skill.rawValue)?.title == skill.displayName)
         }
-        #expect(WatchSkillComplicationChoice.kind != WatchComplicationMetric.fitness.kind)
+    }
+
+    /// The Watch app hosts these tests and embeds the real extension.
+    private func complicationExtension() throws -> Bundle {
+        let url = try #require(Bundle.main.builtInPlugInsURL?.appendingPathComponent("IronroadComplications.appex"))
+        return try #require(Bundle(url: url))
+    }
+
+    @Test("A placed watch face's stored identifiers never change")
+    func storedIdentifiers() throws {
+        // A face stores the widget kind, the intent and parameter identifiers
+        // and the choice's raw value. Renaming any of them silently empties
+        // every slot that already uses it.
+        #expect(WatchComplicationMetric.allCases.map(\.kind) == ["uk.co.ollie.ironroad.complication.fitness",
+            "uk.co.ollie.ironroad.complication.energy", "uk.co.ollie.ironroad.complication.kinetics"])
+        #expect(WatchSkillComplicationChoice.kind == "uk.co.ollie.ironroad.complication.skills")
+        let rawValues = ["totalLevel", "lowestSkill", "chest", "back", "shoulders", "biceps", "triceps",
+            "forearms", "quads", "hamstrings", "glutes", "calves", "core", "endurance", "conditioning",
+            "flexibility", "prayer"]
+        #expect(WatchSkillComplicationChoice.allCases.map(\.rawValue) == rawValues)
+
+        // The intent itself is compiled only into the extension, so read the
+        // App Intents metadata Xcode extracted into the built product.
+        let url = try complicationExtension().bundleURL.appendingPathComponent("Metadata.appintents/extract.actionsdata")
+        let metadata = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let actions = try #require(metadata["actions"] as? [String: [String: Any]])
+        let intent = try #require(actions["IronroadSkillComplicationIntent"])
+        #expect(intent["identifier"] as? String == "IronroadSkillComplicationIntent")
+        let parameters = try #require(intent["parameters"] as? [[String: Any]])
+        #expect(parameters.compactMap { $0["name"] as? String } == ["choice"])
+        let enums = try #require(metadata["enums"] as? [[String: Any]])
+        let choice = try #require(enums.first { $0["identifier"] as? String == "WatchSkillComplicationChoice" })
+        let cases = try #require(choice["cases"] as? [[String: Any]])
+        #expect(cases.compactMap { $0["identifier"] as? String } == rawValues)
+    }
+
+    @Test("The built complication extension carries its own copy of every piece of art")
+    func extensionBundlesArt() throws {
+        // The app host bundles Apps/Shared as well, so art lookups in the other
+        // tests would pass even if the extension lost its catalogues.
+        let bundle = try complicationExtension()
+        let assets = Skill.allCases.map(\.assetName) + [WatchSkillComplicationChoice.totalLevelAsset]
+            + WatchComplicationMetric.allCases.map(\.asset)
+        for asset in assets {
+            #expect(UIImage(named: asset, in: bundle, with: nil) != nil, "\(asset)")
+        }
     }
 
     @Test("A chosen skill shows its own level even when another skill is lower")
