@@ -76,17 +76,37 @@ public struct DiaryEvidence: Sendable {
 }
 ```
 
-`DiaryOutings.fromHevy(sets:rules:)` derives Hevy outings: working sets whose
-template matches a `DiaryOutingTemplates` entry (Running, Treadmill, Walking,
-Hiking, Rowing Machine, Swimming, Yoga, Stretching, Pilates) are grouped by
-workout and kind into one outing each, with distance and duration summed and
-the span the workout's start (or end minus duration) to its end. Treadmill is
+`DiaryOutings.fromHevy(sets:rules:)` derives Hevy outings from sound working
+sets only (`rules.isSound`, the lift sets' own bound, so an absurd Hevy value
+cannot permanently tick a distance, pace or total task): sets whose template
+matches a `DiaryOutingTemplates` entry (Running, Treadmill, Walking, Hiking,
+Rowing Machine, Swimming, Yoga, Stretching, Pilates) are grouped by workout
+and kind into one outing each, with distance and duration summed and the span
+the workout's start (or end minus duration) to its end. Treadmill is
 `running` when its pace is at or under `rules.treadmillRunningSecondsPerKilometre`
-(480) and `walking` otherwise. `DiaryOutings.merged(hevy:health:rules:)` then
-removes cross-source duplicates: two outings from different sources in the
-same duplicate family whose time ranges overlap by at least
-`rules.duplicateOverlapFraction` (0.5) of the shorter one count once, keeping
-the larger distance (else the longer duration) and the larger ascent.
+(480) and `walking` otherwise.
+
+Duplicates only matter when outings are added together (R1 ruling,
+2026-09-23, replacing the original cross-source merge). A presence or
+single-outing requirement (`logOuting`, `logEachOuting`, `outingDistance`,
+`outingPace`, `outingDuration`, `outingAscent`) reads every outing raw —
+Hevy plus every Health outing, no de-duplication at all: a second copy of
+one activity cannot make "one outing reached X" truer than the best single
+copy. An aggregate requirement (`totalDistance`, `totalDuration`,
+`totalAscent`, `ascentWithin`, `weeksInARow`) reads
+`DiaryOutings.groups(_:rules:)` instead. Health outings first collapse among
+themselves exactly as before — two apps recording one activity: the
+survivor is the larger distance, else the longer duration, else the smaller
+id, with ascent the maximum. Each collapsed Health activity then links to
+*every* Hevy outing of the same duplicate family it overlaps by at least
+`rules.duplicateOverlapFraction` (0.5) of the shorter span, never to another
+Hevy outing directly. A `DiaryOutingGroup` is a connected component of Hevy
+outings and collapsed Health activities joined by those links (an unlinked
+outing is a group of one); for a kind set, its distance, duration or ascent
+is the larger of the summed Hevy-side members and the summed Health-side
+members (a missing value counts as 0 within a side's sum; the result is nil
+for distance/ascent only when every member counted towards that kind set has
+none at all).
 
 ### Requirements and matchers
 

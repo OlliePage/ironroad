@@ -223,7 +223,9 @@ public enum DisplayCopyPolicy {
         /// A retrospective record. Exempt from `exercises`, `loads` and
         /// `counts`; still bound by `schedules` — a record may name the
         /// movement it measures and the threshold it was met at, but never
-        /// a training frequency or session.
+        /// a training frequency or session. One narrow carve-out inside
+        /// `schedules` itself: "split squat"/"split jerk" as written text,
+        /// not as tokens (`Contexts.record`'s doc comment; R3).
         case record
         /// A generated quest. Exempt from `loads` and `counts`; still bound
         /// by `exercises` and `schedules` — a quest may name a skill and a
@@ -255,17 +257,24 @@ public enum DisplayCopyPolicy {
         /// never a frequency, a schedule or a session; its streak tasks say
         /// "weeks in a row", never a banned schedule word.
         ///
-        /// Ruling (it-diaries, 2026-09-23; F2): at this tier only, "split
-        /// squat(s)" and "split jerk(s)" are movement names, not programme
-        /// language — Hevy's library carries "Bulgarian Split Squat" and
-        /// "Split Jerk" among its stock titles, and an evidence summary
-        /// quoting one is a record naming a movement, exactly what this
-        /// tier exists to allow. `violations(in:tier:)` removes those two
-        /// phrases token-wise before the `schedules` scan runs, so their
-        /// "split" does not count against `"split"` (a `schedules` word,
-        /// still bound at every tier including this one). Any other
-        /// "split" — a bare "split", "training split", "push pull split" —
-        /// still fails here exactly as it does everywhere else.
+        /// Ruling (it-diaries, 2026-09-23; F2, narrowed by R3): at this tier
+        /// only, "split squat(s)" and "split jerk(s)" are movement names,
+        /// not programme language — Hevy's library carries "Bulgarian Split
+        /// Squat" and "Split Jerk" among its stock titles, and an evidence
+        /// summary quoting one is a record naming a movement, exactly what
+        /// this tier exists to allow. `violations(in:tier:)` matches the raw
+        /// text before tokenising — case-insensitively, "split" then
+        /// exactly one space or one hyphen then "squat(s)"/"jerk(s)", at
+        /// word boundaries — and removes only that matched span. Matching
+        /// the raw text, not the token stream, matters because tokenising
+        /// drops punctuation: "split - squat" (surrounded by spaces) and
+        /// "split, squat" are two words apart, not one, so the exemption
+        /// must not cross that punctuation (R3, fixing a gap the first cut
+        /// left: "Upper/lower split - squat day" and "Push pull split,
+        /// squat focus" wrongly passed at this tier under the token-wise
+        /// version). Any other "split" — a bare "split", "training split",
+        /// "push pull split" — still fails here exactly as it does
+        /// everywhere else.
         public static let record: Set<String> = [
             "collectionLog", "strengthStandards", "movementTable", "diaries",
         ]
@@ -307,30 +316,23 @@ public enum DisplayCopyPolicy {
         pattern: "(?<![a-z])x\\d+", options: [.caseInsensitive]
     )
 
-    /// `Contexts.record`'s F2 ruling: at the record tier only, these name a
-    /// stance, not a programme, so they are removed token-wise before the
-    /// `schedules` scan (see the doc comment on `Contexts.record`).
-    private static let recordTierMovementPhrases: Set<String> = [
-        "split squat", "split squats", "split jerk", "split jerks",
-    ]
+    /// `Contexts.record`'s F2/R3 ruling: "split" then exactly one space or
+    /// one hyphen then "squat(s)"/"jerk(s)", case-insensitively, at word
+    /// boundaries — matched against the raw text (see the doc comment on
+    /// `Contexts.record` for why: tokenising drops the punctuation that
+    /// must stop the match). `[ -]` is a one-character class, so it never
+    /// matches the multi-character gaps in "split - squat" or "split,
+    /// squat".
+    private static let recordTierMovementPattern = try! NSRegularExpression(
+        pattern: "\\bsplit[ -](squats?|jerks?)\\b", options: [.caseInsensitive]
+    )
 
-    /// `text`'s tokens with any `recordTierMovementPhrases` bigram removed,
-    /// rejoined with single spaces. Token-wise (not a raw substring
-    /// replace) so "Bulgarian Split Squat" loses only "split squat", never
-    /// a partial word, and the result re-tokenises identically either way.
+    /// `text` with every `recordTierMovementPattern` match blanked out
+    /// (replaced with a single space, so surrounding words never fuse)
+    /// before the normal tokenise-and-scan runs.
     private static func removingRecordTierMovementPhrases(from text: String) -> String {
-        let tokens = CopyTokeniser.tokens(in: text)
-        var kept: [String] = []
-        var index = 0
-        while index < tokens.count {
-            if index + 1 < tokens.count, recordTierMovementPhrases.contains(tokens[index] + " " + tokens[index + 1]) {
-                index += 2
-                continue
-            }
-            kept.append(tokens[index])
-            index += 1
-        }
-        return kept.joined(separator: " ")
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        return recordTierMovementPattern.stringByReplacingMatches(in: text, range: range, withTemplate: " ")
     }
 
     /// The banned words and phrases found in `text` under the

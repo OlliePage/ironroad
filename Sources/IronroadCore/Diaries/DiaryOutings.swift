@@ -34,7 +34,9 @@ enum DiaryOutingTemplates {
 public enum DiaryOutings {
 
     /// Hevy cardio exercises as outings: one per workout and kind, working
-    /// sets only, distance and duration summed.
+    /// sound sets only (`rules.isSound`, the same bound the lift sets use —
+    /// otherwise an absurd Hevy value permanently ticks a distance, pace or
+    /// total task; it-diaries, 2026-09-23; R2), distance and duration summed.
     public static func fromHevy(sets: [DiarySetEvidence], rules: DiaryRules = .default) -> [DiaryOutingEvidence] {
         struct ExerciseKey: Hashable { let workout: String; let exercise: Int }
         struct Accumulated {
@@ -47,7 +49,7 @@ public enum DiaryOutings {
 
         var exercises: [ExerciseKey: Accumulated] = [:]
         var exerciseOrder: [ExerciseKey] = []
-        for set in sets where rules.isWorking(set) {
+        for set in sets where rules.isWorking(set) && rules.isSound(set) {
             guard let kind = DiaryOutingTemplates.kind(of: set) else { continue }
             let key = ExerciseKey(workout: set.workoutID, exercise: set.exerciseIndex)
             if exercises[key] == nil {
@@ -106,25 +108,40 @@ public enum DiaryOutings {
         }
     }
 
-    /// One activity counts once, but a Hevy outing is never merged with
-    /// another Hevy outing: `fromHevy` already gives at most one outing per
-    /// workout and kind, so two Hevy entries (a walk and a run inside the
-    /// same session, say) are two different activities even when they share
-    /// a family and fully overlap in time. Health outings first collapse
-    /// among themselves — two apps recording one activity — then each
-    /// collapsed Health outing joins at most one Hevy outing, which may
-    /// absorb several (it-diaries, 2026-09-23; F1).
-    public static func merged(_ outings: [DiaryOutingEvidence], rules: DiaryRules = .default) -> [DiaryOutingEvidence] {
+    /// Duplicates only matter when outings are added together (R1 ruling,
+    /// it-diaries, 2026-09-23, replacing F1's merge). A presence or
+    /// single-outing requirement reads every recorded outing raw, with no
+    /// de-duplication at all — `fromHevy(sets:rules:)` plus every Health
+    /// outing, simply concatenated; a second copy of one activity cannot
+    /// make "one outing reached X" truer than the best single copy. Only an
+    /// aggregate requirement (a running total, a window, a streak) needs
+    /// `groups`, below: linking a Health outing to every Hevy outing it
+    /// could be a copy of, so a real second activity that only shares a
+    /// Hevy workout's time window is never mistaken for the same one.
+    ///
+    /// Groups a flat list of Hevy and Health outings for an aggregate
+    /// requirement: Health outings first collapse among themselves — two
+    /// apps recording one activity — exactly as before (sort by start then
+    /// id; each candidate joins the first existing group whose *current
+    /// survivor* it duplicates, never a past member, so a chain of partial
+    /// overlaps cannot pull two genuinely separate outings together; the
+    /// survivor is the larger distance, else longer duration, else smaller
+    /// id, with ascent the maximum). Each collapsed Health activity — one
+    /// node now, carrying its survivor's numbers — then links to *every*
+    /// Hevy outing of the same family it duplicates (never to another Hevy
+    /// outing directly). A group is a connected component of Hevy outings
+    /// and collapsed Health activities joined by those links; an unlinked
+    /// outing is a group of one. Linking to every match, not just the best
+    /// one, is what fixes F1's over-count and lost-kind bugs: a Watch run
+    /// spanning a Hevy walk-then-run workout now links both Hevy outings
+    /// into one group instead of absorbing only the closer kind match.
+    static func groups(_ outings: [DiaryOutingEvidence], rules: DiaryRules = .default) -> [DiaryOutingGroup] {
         let usable = outings.filter(isUsable)
         let hevy = usable.filter { $0.source == .hevy }
         let health = usable.filter { $0.source == .health }.sorted {
             $0.startedAt != $1.startedAt ? $0.startedAt < $1.startedAt : $0.id < $1.id
         }
 
-        // Health outings collapse among themselves first. Each joins the
-        // first existing group whose *current survivor* it duplicates —
-        // never a past member — so a chain of partial overlaps (A–B, B–C,
-        // A and C apart) cannot pull C into A's group through B.
         var healthGroups: [[DiaryOutingEvidence]] = []
         var healthSurvivors: [DiaryOutingEvidence] = []
         for candidate in health {
@@ -137,61 +154,39 @@ public enum DiaryOutings {
             }
         }
 
-        // Each collapsed Health group then joins at most one Hevy outing:
-        // among the Hevy outings it duplicates, prefer the same kind, then
-        // the larger time overlap, then the smaller id. A Hevy outing may
-        // absorb several Health groups.
-        var absorbedByHevyID: [String: [DiaryOutingEvidence]] = [:]
-        var unabsorbed: [[DiaryOutingEvidence]] = []
-        for (index, group) in healthGroups.enumerated() {
-            let candidateSurvivor = healthSurvivors[index]
-            let candidates = hevy.filter { isDuplicate($0, candidateSurvivor, rules: rules) }
-            if let chosen = bestHevyMatch(candidates, joining: candidateSurvivor) {
-                absorbedByHevyID[chosen.id, default: []].append(contentsOf: group)
-            } else {
-                unabsorbed.append(group)
+        // Union-find over Hevy outings (indices 0..<hevy.count) and
+        // collapsed Health activities (indices hevy.count...), linked
+        // wherever a Health survivor duplicates a Hevy outing.
+        let nodes = hevy + healthSurvivors
+        var parent = Array(nodes.indices)
+        func find(_ index: Int) -> Int {
+            var index = index
+            while parent[index] != index { parent[index] = parent[parent[index]]; index = parent[index] }
+            return index
+        }
+        func union(_ a: Int, _ b: Int) {
+            let rootA = find(a), rootB = find(b)
+            if rootA != rootB { parent[Swift.max(rootA, rootB)] = Swift.min(rootA, rootB) }
+        }
+        for (healthOffset, healthSurvivor) in healthSurvivors.enumerated() {
+            for (hevyIndex, hevyOuting) in hevy.enumerated() where isDuplicate(hevyOuting, healthSurvivor, rules: rules) {
+                union(hevy.count + healthOffset, hevyIndex)
             }
         }
 
-        let fromHevy = hevy.map { survivor([$0] + (absorbedByHevyID[$0.id] ?? [])) }
-        let fromHealth = unabsorbed.map(survivor)
-        return (fromHevy + fromHealth).sorted {
+        var membersByRoot: [Int: [DiaryOutingEvidence]] = [:]
+        for index in nodes.indices {
+            membersByRoot[find(index), default: []].append(nodes[index])
+        }
+        return membersByRoot.values.map(DiaryOutingGroup.init).sorted {
             $0.endedAt != $1.endedAt ? $0.endedAt < $1.endedAt : $0.id < $1.id
         }
     }
 
-    /// The Hevy outing among `candidates` that `outing` should join: the
-    /// same kind wins first, then the larger overlap, then the smaller id.
-    private static func bestHevyMatch(_ candidates: [DiaryOutingEvidence], joining outing: DiaryOutingEvidence)
-        -> DiaryOutingEvidence? {
-        var best: DiaryOutingEvidence?
-        var bestOverlap = 0.0
-        for candidate in candidates {
-            let overlap = overlapSeconds(candidate, outing)
-            guard let current = best else {
-                best = candidate
-                bestOverlap = overlap
-                continue
-            }
-            let candidateMatchesKind = candidate.kind == outing.kind
-            let currentMatchesKind = current.kind == outing.kind
-            let better: Bool
-            if candidateMatchesKind != currentMatchesKind {
-                better = candidateMatchesKind
-            } else if overlap != bestOverlap {
-                better = overlap > bestOverlap
-            } else {
-                better = candidate.id < current.id
-            }
-            if better {
-                best = candidate
-                bestOverlap = overlap
-            }
-        }
-        return best
-    }
-
-    private static func isUsable(_ outing: DiaryOutingEvidence) -> Bool {
+    /// Sound enough to consider at all — a finite, non-negative duration
+    /// and a start on or before its end. Shared by `groups` and by
+    /// `DiaryJudge`'s raw (undeduplicated) outing list.
+    static func isUsable(_ outing: DiaryOutingEvidence) -> Bool {
         outing.durationSeconds.isFinite && outing.durationSeconds >= 0
             && outing.startedAt <= outing.endedAt
     }
@@ -224,5 +219,56 @@ public enum DiaryOutings {
             durationSeconds: best.durationSeconds,
             distanceMetres: best.distanceMetres, ascentMetres: ascent
         )
+    }
+}
+
+/// One connected component from `DiaryOutings.groups`: Hevy outings and
+/// collapsed Health activities that duplicate-link into a single stretch of
+/// activity. Members on one side are always distinct activities (separate
+/// Hevy exercises; already-collapsed Health activities), and both sides
+/// measure the same stretch of time, so for any kind set the larger side
+/// total is the best measure of it without double counting (R1 ruling,
+/// it-diaries, 2026-09-23).
+struct DiaryOutingGroup: Sendable, Equatable {
+    let members: [DiaryOutingEvidence]
+    let startedAt: Date
+    let endedAt: Date
+    /// The id of the member that ends last (ties: the smaller id).
+    let id: String
+
+    init(members: [DiaryOutingEvidence]) {
+        self.members = members
+        self.startedAt = members.map(\.startedAt).min() ?? .distantPast
+        let last = members.max { lhs, rhs in
+            lhs.endedAt != rhs.endedAt ? lhs.endedAt < rhs.endedAt : lhs.id > rhs.id
+        }
+        self.endedAt = last?.endedAt ?? .distantPast
+        self.id = last?.id ?? ""
+    }
+
+    /// `max(Σ Hevy members of a kind in `kinds`, Σ Health members of a kind
+    /// in `kinds`)`, a missing value counting as 0 within a side's sum. nil
+    /// only when every member counted towards `kinds` has none at all.
+    func distanceMetres(for kinds: Set<DiaryOutingKind>) -> Double? { amount(for: kinds, measure: \.distanceMetres) }
+
+    /// Same rule as `distanceMetres(for:)`.
+    func ascentMetres(for kinds: Set<DiaryOutingKind>) -> Double? { amount(for: kinds, measure: \.ascentMetres) }
+
+    /// Duration is never optional on a `DiaryOutingEvidence`, so this is
+    /// never nil: `max(Σ Hevy, Σ Health)` over members of a kind in `kinds`,
+    /// 0 when the group has none.
+    func durationSeconds(for kinds: Set<DiaryOutingKind>) -> Double {
+        let relevant = members.filter { kinds.contains($0.kind) }
+        let hevySum = relevant.filter { $0.source == .hevy }.reduce(0.0) { $0 + $1.durationSeconds }
+        let healthSum = relevant.filter { $0.source == .health }.reduce(0.0) { $0 + $1.durationSeconds }
+        return Swift.max(hevySum, healthSum)
+    }
+
+    private func amount(for kinds: Set<DiaryOutingKind>, measure: KeyPath<DiaryOutingEvidence, Double?>) -> Double? {
+        let relevant = members.filter { kinds.contains($0.kind) }
+        guard relevant.contains(where: { $0[keyPath: measure] != nil }) else { return nil }
+        let hevySum = relevant.filter { $0.source == .hevy }.reduce(0.0) { $0 + ($1[keyPath: measure] ?? 0) }
+        let healthSum = relevant.filter { $0.source == .health }.reduce(0.0) { $0 + ($1[keyPath: measure] ?? 0) }
+        return Swift.max(hevySum, healthSum)
     }
 }

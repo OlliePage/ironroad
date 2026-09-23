@@ -15,7 +15,7 @@ public indirect enum DiaryRequirement: Sendable, Equatable {
     case loadForRepetitions(DiaryLiftMatcher, bodyMassRatio: Double, repetitions: Double)
     /// The same on a weighted bodyweight template, whose weight is the added load.
     case addedLoadForRepetitions(DiaryLiftMatcher, bodyMassRatio: Double, repetitions: Double)
-    /// An Epley estimate from a set of two or more repetitions.
+    /// An Epley estimate from a set of two to twelve repetitions.
     case estimatedMax(DiaryLiftMatcher, bodyMassRatio: Double)
     /// The best estimate of each movement, each against its own day's mass, added.
     case estimatedTotal([DiaryLiftMatcher], bodyMassRatio: Double)

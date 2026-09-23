@@ -93,7 +93,14 @@ extension DiaryJudge {
 private struct Context {
     let rules: DiaryRules
     let sets: [DiarySetEvidence]
-    let outings: [DiaryOutingEvidence]
+    /// Every recorded outing, raw — no de-duplication. Presence and
+    /// single-outing requirements read this: a second copy of one activity
+    /// cannot make "one outing reached X" truer than the best single copy
+    /// (R1 ruling, it-diaries, 2026-09-23).
+    let rawOutings: [DiaryOutingEvidence]
+    /// De-duplicated groups, for aggregate requirements only (running
+    /// totals, windows, streaks), where a duplicate would double count.
+    let groups: [DiaryOutingGroup]
     let pauses: [DateInterval]
     let bodyMass: @Sendable (Date) -> BodyMassReading?
 
@@ -107,7 +114,8 @@ private struct Context {
             return $0.setIndex < $1.setIndex
         }
         let hevy = DiaryOutings.fromHevy(sets: evidence.sets, rules: rules)
-        self.outings = DiaryOutings.merged(hevy + evidence.healthOutings, rules: rules)
+        self.rawOutings = (hevy + evidence.healthOutings).filter(DiaryOutings.isUsable)
+        self.groups = DiaryOutings.groups(rawOutings, rules: rules)
         self.pauses = evidence.pauses
         self.bodyMass = evidence.bodyMass
     }
@@ -138,9 +146,9 @@ private struct Context {
         case .outingPace(let kinds, let metres, let seconds): outingPace(kinds, metres: metres, seconds: seconds)
         case .outingDuration(let kinds, let seconds): outingDuration(kinds, seconds)
         case .outingAscent(let kinds, let metres): outingAscent(kinds, metres)
-        case .totalDistance(let kinds, let metres): total(kinds, target: metres, measure: \.distanceMetres, kind: .distance)
-        case .totalDuration(let kinds, let seconds): total(kinds, target: seconds, measure: \.optionalDuration, kind: .duration)
-        case .totalAscent(let kinds, let metres): total(kinds, target: metres, measure: \.ascentMetres, kind: .ascent)
+        case .totalDistance(let kinds, let metres): total(kinds, target: metres, kind: .distance)
+        case .totalDuration(let kinds, let seconds): total(kinds, target: seconds, kind: .duration)
+        case .totalAscent(let kinds, let metres): total(kinds, target: metres, kind: .ascent)
         case .ascentWithin(let kinds, let metres, let window): ascentWithin(kinds, metres: metres, window: window)
         case .weeksInARow(let kinds, let weeks, let minimum): weeksInARow(kinds, weeks: weeks, minimumSeconds: minimum)
         }
@@ -330,8 +338,12 @@ private struct Context {
                         summary: summary ?? DiaryJudge.summary(of: outing))
     }
 
+    private func completion(_ group: DiaryOutingGroup, _ summary: String) -> DiaryCompletion {
+        DiaryCompletion(occurredAt: group.endedAt, evidenceRef: group.id, summary: summary)
+    }
+
     private func outings(_ kinds: Set<DiaryOutingKind>) -> [DiaryOutingEvidence] {
-        outings.filter { kinds.contains($0.kind) }
+        rawOutings.filter { kinds.contains($0.kind) }
     }
 
     private func logOuting(_ kinds: Set<DiaryOutingKind>) -> (DiaryCompletion?, DiaryProgress?) {
@@ -340,7 +352,7 @@ private struct Context {
 
     private func logEachOuting(_ groups: [Set<DiaryOutingKind>]) -> (DiaryCompletion?, DiaryProgress?) {
         var satisfied = Set<Int>()
-        for outing in outings {
+        for outing in rawOutings {
             for (index, group) in groups.enumerated() where group.contains(outing.kind) {
                 satisfied.insert(index)
             }
@@ -416,14 +428,23 @@ private struct Context {
 
     private enum TotalKind { case distance, duration, ascent }
 
-    private func total(_ kinds: Set<DiaryOutingKind>, target: Double,
-                       measure: KeyPath<DiaryOutingEvidence, Double?>, kind: TotalKind)
+    /// The group's amount for `kind`, over members of a kind in `kinds`
+    /// (`DiaryOutingGroup`'s own per-side, larger-wins rule).
+    private func amount(_ group: DiaryOutingGroup, _ kinds: Set<DiaryOutingKind>, _ kind: TotalKind) -> Double? {
+        switch kind {
+        case .distance: group.distanceMetres(for: kinds)
+        case .duration: group.durationSeconds(for: kinds)
+        case .ascent: group.ascentMetres(for: kinds)
+        }
+    }
+
+    private func total(_ kinds: Set<DiaryOutingKind>, target: Double, kind: TotalKind)
         -> (DiaryCompletion?, DiaryProgress?) {
         var sum = 0.0
-        for outing in outings(kinds) {
-            guard let amount = outing[keyPath: measure], amount.isFinite, amount > 0 else { continue }
-            sum += amount
-            if sum >= target { return (completion(outing, totalText(sum, kind: kind) + " in all"), nil) }
+        for group in groups {
+            guard let value = amount(group, kinds, kind), value.isFinite, value > 0 else { continue }
+            sum += value
+            if sum >= target { return (completion(group, totalText(sum, kind: kind) + " in all"), nil) }
         }
         let progress: String
         switch kind {
@@ -444,21 +465,27 @@ private struct Context {
 
     private func ascentWithin(_ kinds: Set<DiaryOutingKind>, metres target: Double, window: Double)
         -> (DiaryCompletion?, DiaryProgress?) {
-        let climbs = outings(kinds)
-            .filter { ($0.ascentMetres ?? 0) > 0 && $0.ascentMetres?.isFinite == true }
-            .sorted { $0.startedAt != $1.startedAt ? $0.startedAt < $1.startedAt : $0.id < $1.id }
+        let climbs = groups
+            .compactMap { group -> (group: DiaryOutingGroup, ascent: Double)? in
+                guard let ascent = group.ascentMetres(for: kinds), ascent.isFinite, ascent > 0 else { return nil }
+                return (group, ascent)
+            }
+            .sorted { $0.group.startedAt != $1.group.startedAt ? $0.group.startedAt < $1.group.startedAt : $0.group.id < $1.group.id }
         var best = 0.0
-        var earliest: (outing: DiaryOutingEvidence, sum: Double)?
+        var earliest: (group: DiaryOutingGroup, sum: Double)?
         for (index, first) in climbs.enumerated() {
-            let closes = first.startedAt.addingTimeInterval(window)
+            let closes = first.group.startedAt.addingTimeInterval(window)
             var sum = 0.0
-            var latest = first
-            for outing in climbs[index...] where outing.endedAt <= closes {
-                sum += outing.ascentMetres ?? 0
-                if outing.endedAt > latest.endedAt { latest = outing }
+            var latest = first.group
+            // "Wholly inside" the window: sorted by start, so every member
+            // from `first` onwards already starts at or after it; only the
+            // end needs checking against the window's close.
+            for (group, ascent) in climbs[index...] where group.endedAt <= closes {
+                sum += ascent
+                if group.endedAt > latest.endedAt { latest = group }
                 best = max(best, sum)
                 if sum >= target {
-                    if let found = earliest, found.outing.endedAt <= latest.endedAt { break }
+                    if let found = earliest, found.group.endedAt <= latest.endedAt { break }
                     earliest = (latest, sum)
                     break
                 }
@@ -466,7 +493,7 @@ private struct Context {
         }
         let hours = DiaryFormat.hoursWord(seconds: window)
         if let found = earliest {
-            return (completion(found.outing, "\(DiaryFormat.metres(found.sum)) inside \(hours)"), nil)
+            return (completion(found.group, "\(DiaryFormat.metres(found.sum)) inside \(hours)"), nil)
         }
         return (nil, DiaryProgress(
             fraction: best / target,
@@ -478,12 +505,14 @@ private struct Context {
         var calendar = Calendar(identifier: .iso8601)
         calendar.timeZone = TimeZone(identifier: rules.weekTimeZoneIdentifier) ?? TimeZone(secondsFromGMT: 0)!
         var totals: [Date: Double] = [:]
-        var lastOuting: [Date: DiaryOutingEvidence] = [:]
-        for outing in outings(kinds) {
-            guard let week = calendar.dateInterval(of: .weekOfYear, for: outing.endedAt)?.start else { continue }
-            totals[week, default: 0] += outing.durationSeconds
-            if let current = lastOuting[week], current.endedAt >= outing.endedAt { continue }
-            lastOuting[week] = outing
+        var lastGroup: [Date: DiaryOutingGroup] = [:]
+        for group in groups {
+            let duration = group.durationSeconds(for: kinds)
+            guard duration > 0, let week = calendar.dateInterval(of: .weekOfYear, for: group.endedAt)?.start
+            else { continue }
+            totals[week, default: 0] += duration
+            if let current = lastGroup[week], current.endedAt >= group.endedAt { continue }
+            lastGroup[week] = group
         }
         guard let first = totals.keys.min(), let last = totals.keys.max() else {
             return (nil, DiaryProgress(fraction: 0, text: "best 0 of \(target) weeks in a row"))
@@ -499,8 +528,8 @@ private struct Context {
                 if (totals[week] ?? 0) >= minimumSeconds {
                     streak += 1
                     best = max(best, streak)
-                    if streak >= target, let outing = lastOuting[week] {
-                        return (completion(outing, "\(target) weeks in a row"), nil)
+                    if streak >= target, let group = lastGroup[week] {
+                        return (completion(group, "\(target) weeks in a row"), nil)
                     }
                 } else {
                     streak = 0
@@ -511,8 +540,4 @@ private struct Context {
         return (nil, DiaryProgress(fraction: Double(best) / Double(max(1, target)),
                                    text: "best \(best) of \(target) weeks in a row"))
     }
-}
-
-private extension DiaryOutingEvidence {
-    var optionalDuration: Double? { durationSeconds }
 }

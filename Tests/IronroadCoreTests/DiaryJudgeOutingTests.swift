@@ -245,10 +245,14 @@ struct DiaryJudgeOutingTests {
 
     @Test("One Hevy workout with Yoga, Pilates and Stretching exercises ticks all three, dated to the workout's end")
     func hevyMobilityExercisesTickIndependently() {
-        // F1: the old merge algorithm clustered every same-family outing
-        // whatever its source, so one Hevy workout's Yoga, Pilates and
-        // Stretching exercises (which all share the workout's own span)
+        // F1 (round 1): the old merge algorithm clustered every same-family
+        // outing whatever its source, so one Hevy workout's Yoga, Pilates
+        // and Stretching exercises (which all share the workout's own span)
         // collapsed into a single outing and this task could never tick.
+        // R1 (round 2): a presence/single-outing requirement like this one
+        // reads outings raw, with no de-duplication, even when a Watch
+        // session over the same workout links all three into one *group*
+        // for an aggregate requirement (asserted below).
         let workoutEnd = at(hours: 10)
         func mobilitySet(_ exercise: Int, _ title: String, seconds: Double) -> DiarySetEvidence {
             DiarySetEvidence(
@@ -257,13 +261,19 @@ struct DiaryJudgeOutingTests {
                 templateType: "duration", primaryMuscleGroup: "full_body", isCustom: false, setType: "normal",
                 weightKilograms: nil, repetitions: nil, durationSeconds: seconds, distanceMetres: nil)
         }
+        let sets = [
+            mobilitySet(0, "Yoga", seconds: 900),
+            mobilitySet(1, "Pilates", seconds: 900),
+            mobilitySet(2, "Stretching", seconds: 900)
+        ]
+        let session = outing("watch-session", .mindAndBody, startHours: 9, minutes: 60)
+
         let requirement = DiaryCatalogue.task("mobility.medium.yoga-pilates-stretching")!.requirement
-        let result = standing(requirement, [], sets: [
-            mobilitySet(0, "Yoga", seconds: 1_800),
-            mobilitySet(1, "Stretching", seconds: 600),
-            mobilitySet(2, "Pilates", seconds: 900)
-        ])
+        let result = standing(requirement, [session], sets: sets)
         #expect(result.completion?.occurredAt == workoutEnd)
+
+        let total = standing(.totalDuration(DiaryOutingKind.mobility, seconds: 3_600), [session], sets: sets)
+        #expect(total.completion != nil)   // the group's larger side: the Watch session's 60 minutes
     }
 
     @Test("A run logged in Hevy and on the Watch counts once towards a total")
@@ -281,5 +291,70 @@ struct DiaryJudgeOutingTests {
         let result = standing(.totalDistance(DiaryOutingKind.onFoot, metres: 10_000), [watchRun], sets: [hevyRun])
         #expect(result.completion == nil)
         #expect(result.progress?.text == "5.05 km of 10 km")
+    }
+
+    @Test("R1: a Watch run over a Hevy walk-then-run workout totals the group once, not the walk plus the absorbed run")
+    func groupedTotalDoesNotOverCount() {
+        // The controller's F1 ruling (round 1) joined a Health outing to
+        // only its best Hevy match, so the walk survived unabsorbed and a
+        // total read 5 km instead of 4. Linking to every match and summing
+        // each side fixes it.
+        let workoutEnd = at(hours: 1)
+        let hevySets = [
+            DiarySetEvidence(
+                workoutID: "w1", startedAt: at(hours: 0), occurredAt: workoutEnd,
+                exerciseIndex: 0, setIndex: 0, templateID: "t-walk", title: "Walking",
+                templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
+                weightKilograms: nil, repetitions: nil, durationSeconds: 600, distanceMetres: 1_000),
+            DiarySetEvidence(
+                workoutID: "w1", startedAt: at(hours: 0), occurredAt: workoutEnd,
+                exerciseIndex: 1, setIndex: 0, templateID: "t-run", title: "Running",
+                templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
+                weightKilograms: nil, repetitions: nil, durationSeconds: 1_200, distanceMetres: 3_000)
+        ]
+        let watchRun = outing("watch-run", .running, startHours: 0, minutes: 60, metres: 4_000)
+        let completes = standing(.totalDistance(DiaryOutingKind.onFoot, metres: 4_000), [watchRun], sets: hevySets)
+        #expect(completes.completion != nil)
+        let doesNotComplete = standing(.totalDistance(DiaryOutingKind.onFoot, metres: 4_001), [watchRun], sets: hevySets)
+        #expect(doesNotComplete.completion == nil)
+    }
+
+    @Test("R1: a Hevy hike and a Health hike of the same outing count their ascent once toward a total and inside a window")
+    func groupedAscentCountsOnce() {
+        let hevyHike = DiarySetEvidence(
+            workoutID: "w1", startedAt: at(hours: 0), occurredAt: at(hours: 7),
+            exerciseIndex: 0, setIndex: 0, templateID: "t-hike", title: "Hiking",
+            templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
+            weightKilograms: nil, repetitions: nil, durationSeconds: 25_200, distanceMetres: 17_000)
+        let healthHike = outing("watch-hike", .hiking, startHours: 0, minutes: 7 * 60, metres: 17_200, ascent: 1_352)
+        let total = standing(.totalAscent(DiaryOutingKind.onFoot, metres: 1_345), [healthHike], sets: [hevyHike])
+        #expect(total.completion != nil)
+        let within = standing(.ascentWithin(DiaryOutingKind.onFoot, metres: 1_345, windowSeconds: 86_400),
+                              [healthHike], sets: [hevyHike])
+        #expect(within.completion != nil)
+    }
+
+    @Test("R2: an absurd Hevy running set is unsound, so it ticks nothing in the Road diary")
+    func unsoundHevyRunningSetTicksNothingInRoad() {
+        let absurd = DiarySetEvidence(
+            workoutID: "w1", startedAt: at(hours: 0), occurredAt: at(hours: 1),
+            exerciseIndex: 0, setIndex: 0, templateID: "t-run", title: "Running",
+            templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
+            weightKilograms: nil, repetitions: nil, durationSeconds: 3_600, distanceMetres: 2_000_000)
+        let evidence = DiaryEvidence(sets: [absurd], now: at(hours: 24 * 400))
+        let standings = DiaryJudge.evaluate(evidence, tasks: DiaryCatalogue.tasks.filter { $0.diary == .road })
+        #expect(standings.allSatisfy { $0.completion == nil })
+    }
+
+    @Test("R2: an absurd Hevy Yoga set is unsound, so it ticks nothing in the Mobility diary")
+    func unsoundHevyYogaSetTicksNothingInMobility() {
+        let absurd = DiarySetEvidence(
+            workoutID: "w1", startedAt: at(hours: 0), occurredAt: at(hours: 1),
+            exerciseIndex: 0, setIndex: 0, templateID: "t-yoga", title: "Yoga",
+            templateType: "duration", primaryMuscleGroup: "full_body", isCustom: false, setType: "normal",
+            weightKilograms: nil, repetitions: nil, durationSeconds: 200_000, distanceMetres: nil)
+        let evidence = DiaryEvidence(sets: [absurd], now: at(hours: 24 * 400))
+        let standings = DiaryJudge.evaluate(evidence, tasks: DiaryCatalogue.tasks.filter { $0.diary == .mobility })
+        #expect(standings.allSatisfy { $0.completion == nil })
     }
 }
