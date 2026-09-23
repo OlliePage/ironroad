@@ -713,7 +713,12 @@ struct PhoneRootScreen: View {
             NavigationStack {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
                     isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading)
+                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                    onBagChanged: {
+                        async let bag: Void = bagStore.refresh()
+                        async let skills: Void = viewModel.refresh()
+                        _ = await (bag, skills)
+                    })
                     .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:

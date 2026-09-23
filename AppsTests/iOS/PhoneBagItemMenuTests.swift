@@ -13,6 +13,27 @@ struct PhoneBagItemMenuTests {
         #expect(enabled == [.equip: false, .drop: false, .examine: true, .cancel: true])
     }
 
+    @Test("A lamp's menu offers Rub, Examine and Cancel, each named for the lamp")
+    func lampRows() {
+        let rows = PhoneBagItemMenu.lampRows(lampName: "Greater Lamp")
+        #expect(rows.map(\.action) == [.rub, .examine, .cancel])
+        #expect(rows.map(\.accessibilityLabel) == ["Rub Greater Lamp", "Examine Greater Lamp", "Cancel"])
+        #expect(rows.allSatisfy(\.isEnabled))
+    }
+
+    @Test("The popup is as tall as the rows it shows, so the equipment menu keeps its size")
+    func popupFollowsRows() {
+        let equipment = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", isUpdating: false).count
+        let lamp = PhoneBagItemMenu.lampRows(lampName: "Greater Lamp").count
+        #expect(equipment == PhoneBagItemMenu.equipmentRowCount)
+        #expect(PhoneBagItemMenu.popupHeight(rowCount: equipment) - PhoneBagItemMenu.popupHeight(rowCount: lamp)
+            == PhoneBagItemMenu.rowHeight + 1)
+        let slot = CGRect(x: 0, y: 0, width: 80, height: 60)
+        let container = CGSize(width: 348, height: 467)
+        #expect(PhoneBagItemMenu.placement(for: slot, in: container, rowCount: lamp).frame.height
+            == PhoneBagItemMenu.popupHeight(rowCount: lamp))
+    }
+
     /// The 28 slot frames `PhoneInventoryScreen` lays out for a bag of this
     /// size: four columns 6pt apart, seven rows sharing the height left after
     /// the summary line.
