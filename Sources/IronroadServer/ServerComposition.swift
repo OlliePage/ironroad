@@ -278,6 +278,7 @@ public struct ServerComposition {
             devicePushRegistrations: stores.devicePushRegistrations,
             fights: stores.fights,
             bag: stores.bag,
+            lamps: stores.lamps,
             journey: stores.journey,
             reconciliation: stores.reconciliation,
             shop: stores.shop,

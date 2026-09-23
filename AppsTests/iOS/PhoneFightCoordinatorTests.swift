@@ -1,0 +1,95 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+/// Decision 10 on the phone: the card before Fight is a seedless preview, so
+/// walking on opens nothing; Fight issues the seed; and an encounter already
+/// open comes back, with its own seed and board, whichever den is tapped.
+@MainActor
+@Suite("Phone fight coordinator")
+struct PhoneFightCoordinatorTests {
+    private func coordinator(_ stub: FightServerStub) -> PhoneFightCoordinator {
+        PhoneFightCoordinator(makeClient: {
+            SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read",
+                            appWriteKey: "write", transport: { try await stub.send($0) })
+        })
+    }
+
+    @Test("Walking on from a fresh card opens nothing on the server")
+    func walkOnWritesNothing() async throws {
+        let stub = FightServerStub()
+        let preview = FightFixtures.preview(species: "moor_bandit")
+        await stub.reply("GET", "/fights/preview/moor_bandit", status: 200, body: try APIJSONCoding.encode(preview))
+        let fight = coordinator(stub)
+
+        await fight.beginEncounter(speciesID: "moor_bandit")
+        #expect(fight.phase == .encounter(.preview(preview), .undiscovered))
+        fight.cancelEncounter()
+        #expect(fight.phase == .idle)
+        #expect(await stub.allRequests.allSatisfy { ($0.httpMethod ?? "GET") == "GET" },
+                "a preview and a walk on write nothing")
+    }
+
+    @Test("Fight on a fresh card issues the seed and starts from the issued ticket")
+    func fightIssuesTheSeed() async throws {
+        let stub = FightServerStub()
+        let ticket = FightFixtures.ticket(fightID: 7, species: "moor_bandit", seed: 42)
+        await stub.reply("GET", "/fights/preview/moor_bandit", status: 200,
+                         body: try APIJSONCoding.encode(FightFixtures.preview(species: "moor_bandit")))
+        await stub.reply("POST", "/fights", status: 201, body: try APIJSONCoding.encode(ticket))
+        let fight = coordinator(stub)
+
+        await fight.beginEncounter(speciesID: "moor_bandit")
+        #expect(await stub.requests("POST", "/fights").isEmpty, "no seed before Fight")
+        await fight.fight()
+        #expect(fight.phase == .fighting(try FightSession(ticket: ticket, revealState: .undiscovered)))
+        #expect(await stub.requests("POST", "/fights").count == 1)
+    }
+
+    @Test("An open encounter comes back on any den and resumes its own seed without a new one")
+    func openEncounterResumes() async throws {
+        let stub = FightServerStub()
+        let open = FightFixtures.ticket(fightID: 11, species: "reeve", seed: 99)
+        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
+        let fight = coordinator(stub)
+
+        await fight.beginEncounter(speciesID: "moor_bandit")
+        #expect(fight.phase == .encounter(.resuming(open), .undiscovered))
+        #expect(await stub.requests("GET", "/fights/preview/moor_bandit").isEmpty,
+                "the tapped den is not previewed while another encounter is open")
+        await fight.fight()
+        #expect(fight.phase == .fighting(try FightSession(ticket: open, revealState: .undiscovered)))
+        #expect(await stub.requests("POST", "/fights").isEmpty, "resuming issues no seed")
+    }
+
+    @Test("Later leaves the open encounter to come back on the next den")
+    func laterKeepsItOpen() async throws {
+        let stub = FightServerStub()
+        let open = FightFixtures.ticket(fightID: 11, species: "reeve", seed: 99)
+        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
+        let fight = coordinator(stub)
+
+        await fight.beginEncounter(speciesID: "moor_bandit")
+        fight.cancelEncounter()
+        #expect(fight.phase == .idle)
+        await fight.beginEncounter(speciesID: "anvil")
+        #expect(fight.phase == .encounter(.resuming(open), .undiscovered))
+    }
+
+    @Test("A 409 at Fight shows the encounter that is open instead")
+    func conflictAtFightShowsTheOpenEncounter() async throws {
+        let stub = FightServerStub()
+        let open = FightFixtures.ticket(fightID: 11, species: "reeve", seed: 99)
+        await stub.reply("GET", "/fights/open", status: 404)
+        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
+        await stub.reply("GET", "/fights/preview/moor_bandit", status: 200,
+                         body: try APIJSONCoding.encode(FightFixtures.preview(species: "moor_bandit")))
+        await stub.reply("POST", "/fights", status: 409)
+        let fight = coordinator(stub)
+
+        await fight.beginEncounter(speciesID: "moor_bandit")
+        await fight.fight()
+        #expect(fight.phase == .encounter(.resuming(open), .undiscovered))
+    }
+}

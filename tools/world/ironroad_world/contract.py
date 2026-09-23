@@ -52,6 +52,8 @@ __all__ = [
     "NodeStateSpec",
     "MusicSet",
     "GenParams",
+    "PendingParams",
+    "BiomeRates",
     "StageSocket",
     "NpcReaction",
     "NODE_KINDS",
@@ -68,6 +70,8 @@ __all__ = [
     "OVERLAYS",
     "MUSIC_SETS",
     "PARAMS_DEFAULT",
+    "PENDING_PARAMS_1_1_0",
+    "BIOME_RATES_1_1_0",
     "STAGE_SOCKETS",
     "REACTIONS",
     "registries_from_markdown",
@@ -146,7 +150,7 @@ WEAKNESSES: tuple[str, str, str, str] = ("crush", "pierce", "slash", "fire")
 # --------------------------------------------------------------------------
 
 GENERATOR_PREFIXES: dict[str, dict[str, int]] = {
-    "1.0.0": {"biomes": 8, "weather": 6, "bosses": 9},
+    "1.0.0": {"biomes": 8, "weather": 6, "bosses": 9, "node_kinds": 6},
 }
 
 # --------------------------------------------------------------------------
@@ -169,6 +173,8 @@ NODE_KINDS: tuple[NodeKind, ...] = (
     NodeKind(3, "treasure", "a guaranteed drop", "stage_treasure"),
     NodeKind(4, "event", "a clue scroll or a lamp", "stage_event"),
     NodeKind(5, "boss", "the region's encounter", "stage_boss"),
+    NodeKind(6, "den", "one species, fought as often as the player likes", "stage_den"),
+    NodeKind(7, "gather", "one yield per arrival from the node's gather table", "stage_gather"),
 )
 
 # --------------------------------------------------------------------------
@@ -548,19 +554,18 @@ class Boss:
     weakness: str
     stage_radius_mm: int
     art: str
-    drops: str
 
 
 BOSSES: tuple[Boss, ...] = (
-    Boss(0, "anvil", "The Anvil", 1, "max_hit", "crush", 8_000, "boss_anvil", "drops_anvil"),
-    Boss(1, "warden", "The Drowned Warden", 1, "defence", "pierce", 8_000, "boss_warden", "drops_warden"),
-    Boss(2, "ash_king", "The Ash King", 2, "accuracy", "fire", 10_000, "boss_ash_king", "drops_ash_king"),
-    Boss(3, "cairn_wight", "The Cairn Wight", 2, "defence", "crush", 8_000, "boss_cairn_wight", "drops_cairn_wight"),
-    Boss(4, "reeve", "The Iron Reeve", 3, "max_hit", "slash", 10_000, "boss_reeve", "drops_reeve"),
-    Boss(5, "pale_hart", "The Pale Hart", 3, "accuracy", "pierce", 12_000, "boss_pale_hart", "drops_pale_hart"),
-    Boss(6, "moss_witch", "The Moss Witch", 1, "accuracy", "fire", 8_000, "boss_moss_witch", "drops_moss_witch"),
-    Boss(7, "quarry_king", "The Quarry King", 2, "max_hit", "slash", 10_000, "boss_quarry_king", "drops_quarry_king"),
-    Boss(8, "drowned_abbot", "The Drowned Abbot", 3, "defence", "crush", 10_000, "boss_drowned_abbot", "drops_drowned_abbot"),
+    Boss(0, "anvil", "The Anvil", 1, "max_hit", "crush", 8_000, "boss_anvil"),
+    Boss(1, "warden", "The Drowned Warden", 1, "defence", "pierce", 8_000, "boss_warden"),
+    Boss(2, "ash_king", "The Ash King", 2, "accuracy", "fire", 10_000, "boss_ash_king"),
+    Boss(3, "cairn_wight", "The Cairn Wight", 2, "defence", "crush", 8_000, "boss_cairn_wight"),
+    Boss(4, "reeve", "The Iron Reeve", 3, "max_hit", "slash", 10_000, "boss_reeve"),
+    Boss(5, "pale_hart", "The Pale Hart", 3, "accuracy", "pierce", 12_000, "boss_pale_hart"),
+    Boss(6, "moss_witch", "The Moss Witch", 1, "accuracy", "fire", 8_000, "boss_moss_witch"),
+    Boss(7, "quarry_king", "The Quarry King", 2, "max_hit", "slash", 10_000, "boss_quarry_king"),
+    Boss(8, "drowned_abbot", "The Drowned Abbot", 3, "defence", "crush", 10_000, "boss_drowned_abbot"),
 )
 
 # --------------------------------------------------------------------------
@@ -659,6 +664,44 @@ class GenParams:
 
 PARAMS_DEFAULT = GenParams()
 
+# Appendix A's two tables pending for generator 1.1.0 (§4.10). They are kept
+# out of `GenParams` because every `GenParams` field is written into every
+# region document's `params`, so a new field there would change every 1.0.0
+# golden file. Generator 1.0.0 reads neither.
+
+
+@dataclass(frozen=True, slots=True)
+class PendingParams:
+    boss_camp_gap_min: int = 3
+    den_min: int = 1
+    den_max: int = 2
+    gather_min: int = 1
+    gather_max: int = 2
+
+
+PENDING_PARAMS_1_1_0 = PendingParams()
+
+
+@dataclass(frozen=True, slots=True)
+class BiomeRates:
+    biome: str
+    encounter_per_mille: int
+    # Ids in the app's gather registry (Sources/IronroadCore/GatherTables.swift),
+    # in the order a gather node's draw indexes them.
+    gather_tables: tuple[str, ...]
+
+
+BIOME_RATES_1_1_0: tuple[BiomeRates, ...] = (
+    BiomeRates("lowland_moor", 100, ("warren", "herb_patch")),
+    BiomeRates("basalt_quarry", 100, ("spring",)),
+    BiomeRates("pine_scarp", 150, ("herb_patch", "warren")),
+    BiomeRates("flooded_causeway", 150, ("spring",)),
+    BiomeRates("shingle_coast", 100, ("spring", "warren")),
+    BiomeRates("still_grove", 150, ("orchard", "herb_patch", "spring")),
+    BiomeRates("forge_road", 100, ("orchard", "spring")),
+    BiomeRates("high_fell", 150, ("warren", "spring")),
+)
+
 # --------------------------------------------------------------------------
 # §5 -- Node stage sockets, copied digit for digit. Grouping these into the
 # per-stage `STAGES` mapping (and `stage_frame`/`sockets_world`) is
@@ -696,6 +739,12 @@ STAGE_SOCKETS: tuple[StageSocket, ...] = (
     StageSocket(
         "stage_shortcut", "gate", 0, 0, 2000, 0,
         "the padlocked gate across the shortcut's start; open or locked per the gates input (§6)",
+    ),
+    StageSocket("stage_den", "monster_mark", 0, 0, 3000, 180, "the den's species, facing -Z (toward the character)"),
+    StageSocket("stage_den", "pile_mark", 1200, 0, 2000, 0, "the dropped pile after a death at the den"),
+    StageSocket(
+        "stage_gather", "yield_mark", -600, 0, 800, 180,
+        "the orchard, spring, herb patch or warren the character reaches for",
     ),
 )
 

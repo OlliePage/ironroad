@@ -1,0 +1,51 @@
+{
+  "appearanceKey" : "af980912af01af4691da817f3e8de1f9de21f3891cb282a9845cee04b22eaf56",
+  "capturedAt" : "2026-09-08T16:06:42Z",
+  "device" : "iPhone",
+  "expectedMotion" : true,
+  "kind" : "technical-runtime-proof",
+  "maximumKitJointDelta" : 0,
+  "motion" : "Walk",
+  "os" : "26.6.1",
+  "parts" : [
+    {
+      "asset" : "Body",
+      "enabled" : true,
+      "jointCount" : 26,
+      "part" : "Avatar",
+      "weights" : {
+        "ir_lean" : 1,
+        "ir_mass_lower" : 1,
+        "ir_mass_lower_x_lean" : 1,
+        "ir_mass_upper" : 1,
+        "ir_mass_upper_x_lean" : 1
+      }
+    },
+    {
+      "asset" : "Armour",
+      "enabled" : true,
+      "jointCount" : 26,
+      "part" : "Avatar",
+      "weights" : {
+        "ir_lean" : 1,
+        "ir_mass_lower" : 1,
+        "ir_mass_lower_x_lean" : 1,
+        "ir_mass_upper" : 1,
+        "ir_mass_upper_x_lean" : 1
+      }
+    },
+    {
+      "asset" : "Weapon",
+      "enabled" : true,
+      "jointCount" : 26,
+      "part" : "Avatar",
+      "weights" : {
+
+      }
+    }
+  ],
+  "passed" : true,
+  "sampledJointDelta" : 0.4314664900302887,
+  "treatment" : "Fight",
+  "weightsMatch" : true
+}

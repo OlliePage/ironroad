@@ -821,8 +821,7 @@ behind a submenu, and a turn holds more than one of it.
 
 ### Amendments to the world contract
 
-The contract lives on an unmerged branch and is not edited here. When it is next
-revised it should take:
+The contract (`docs/world/world-contract.md`, on master) took these on 2026-09-23; placement and `boss_camp_gap_min` are pending there for generator 1.1.0 (§4.10). What it was asked to take:
 
 - §2.1 node kinds, which read "extended by nothing," gain **den** with a
   `stage_den` carrying a `monster_mark` facing the character and a `pile_mark`,

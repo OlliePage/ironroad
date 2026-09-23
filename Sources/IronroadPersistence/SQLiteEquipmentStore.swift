@@ -26,6 +26,7 @@ public struct SQLiteEquipmentStore: EquipmentStore {
     public func update(
         slot: EquipmentSlot,
         itemID: EquipmentItemID?,
+        copyID: String?,
         at date: Date,
         for user: UserID
     ) async throws -> EquipmentSlotUpdateResult {
@@ -51,22 +52,36 @@ public struct SQLiteEquipmentStore: EquipmentStore {
 
             let definition = EquipmentCatalog.item(itemID)
             guard definition.slot == slot else { return .slotMismatch }
-            let isOwned = try Bool.fetchOne(
+            // `LEFT JOIN`, not an `INNER JOIN`: a Health session's drop has
+            // no Energy row by design (Health has no recovery-energy debit),
+            // so a missing match must read as terminal (owned), the same
+            // `COALESCE(outcome.status, 'terminal')` `readSkillPets` uses,
+            // not silently exclude the item from ownership. Discarded copies
+            // are excluded outright: they must never become equippable again.
+            // When `copyID` is given, the match is the exact copy; otherwise
+            // the oldest held copy wins, so an older client body that only
+            // sends `itemID` keeps working (spec: "Server interface").
+            let targetWorkoutID = try String.fetchOne(
                 db,
                 sql: """
-                    SELECT EXISTS (
-                        SELECT 1
-                        FROM equipment_drop drop_row
-                        JOIN recovery_energy_xp_outcome outcome
-                          ON outcome.workout_id = drop_row.source_workout_id
-                        WHERE drop_row.item_id = ?
-                          AND drop_row.user_id = ?
-                          AND outcome.status <> 'pending'
-                    )
+                    SELECT drop_row.source_workout_id
+                    FROM equipment_drop drop_row
+                    LEFT JOIN recovery_energy_xp_outcome outcome
+                      ON outcome.workout_id = drop_row.source_workout_id
+                    WHERE drop_row.item_id = ?
+                      AND drop_row.user_id = ?
+                      AND drop_row.discarded_at IS NULL
+                      AND COALESCE(outcome.status, 'terminal') <> 'pending'
+                      AND (
+                        ? IS NULL
+                        OR (drop_row.item_id || '@' || drop_row.source_workout_id) = ?
+                      )
+                    ORDER BY drop_row.acquired_at, drop_row.source_workout_id
+                    LIMIT 1
                     """,
-                arguments: [itemID.rawValue, user.rawValue]
-            ) ?? false
-            guard isOwned else { return .itemNotOwned }
+                arguments: [itemID.rawValue, user.rawValue, copyID, copyID]
+            )
+            guard let targetWorkoutID else { return .itemNotOwned }
 
             try db.execute(
                 sql: """
@@ -78,13 +93,70 @@ public struct SQLiteEquipmentStore: EquipmentStore {
             try db.execute(
                 sql: """
                     UPDATE equipment_drop SET equipped_at = ?
-                    WHERE item_id = ? AND user_id = ?
+                    WHERE user_id = ? AND source_workout_id = ? AND item_id = ?
                     """,
                 arguments: [
-                    date.timeIntervalSince1970, itemID.rawValue, user.rawValue
+                    date.timeIntervalSince1970, user.rawValue, targetWorkoutID, itemID.rawValue
                 ]
             )
             return .updated(try readEquipmentState(
+                from: db,
+                includePending: false,
+                for: user
+            ))
+        }
+    }
+
+    public func discard(
+        copyID: String,
+        at date: Date,
+        for user: UserID
+    ) async throws -> EquipmentDiscardResult {
+        guard date.timeIntervalSince1970.isFinite else {
+            throw SQLiteEquipmentStoreError.invalidStoredDate
+        }
+
+        return try await database.writer.write { db in
+            // Terminal rows only (a pending workout's copy is not yet real to
+            // the player), but including already-discarded ones, so a repeat
+            // discard is recognised as idempotent rather than "not found".
+            let row = try Row.fetchOne(
+                db,
+                sql: """
+                    SELECT drop_row.item_id, drop_row.source_workout_id, drop_row.discarded_at
+                    FROM equipment_drop drop_row
+                    LEFT JOIN recovery_energy_xp_outcome outcome
+                      ON outcome.workout_id = drop_row.source_workout_id
+                    WHERE drop_row.user_id = ?
+                      AND (drop_row.item_id || '@' || drop_row.source_workout_id) = ?
+                      AND COALESCE(outcome.status, 'terminal') <> 'pending'
+                    """,
+                arguments: [user.rawValue, copyID]
+            )
+            guard let row else { return .notFound }
+
+            let alreadyDiscarded: Double? = row["discarded_at"]
+            guard alreadyDiscarded == nil else {
+                return .discarded(try readEquipmentState(
+                    from: db,
+                    includePending: false,
+                    for: user
+                ))
+            }
+
+            let itemID: String = row["item_id"]
+            let sourceWorkoutID: String = row["source_workout_id"]
+            try db.execute(
+                sql: """
+                    UPDATE equipment_drop
+                    SET equipped_at = NULL, discarded_at = ?
+                    WHERE user_id = ? AND source_workout_id = ? AND item_id = ?
+                    """,
+                arguments: [
+                    date.timeIntervalSince1970, user.rawValue, sourceWorkoutID, itemID
+                ]
+            )
+            return .discarded(try readEquipmentState(
                 from: db,
                 includePending: false,
                 for: user
@@ -98,7 +170,11 @@ func readEquipmentState(
     includePending: Bool,
     for user: UserID
 ) throws -> EquipmentStatePayload {
-    let terminalClause = includePending ? "" : "AND outcome.status <> 'pending'"
+    // `LEFT JOIN`, not an `INNER JOIN`: a Health session's drop has no
+    // Energy row by design (Health has no recovery-energy debit), so a
+    // missing match must read as terminal (visible) rather than excluded,
+    // the same `COALESCE(outcome.status, 'terminal')` `readSkillPets` uses.
+    let terminalClause = includePending ? "" : "AND COALESCE(outcome.status, 'terminal') <> 'pending'"
     let rows = try Row.fetchAll(
         db,
         sql: """
@@ -106,10 +182,10 @@ func readEquipmentState(
                    drop_row.source_workout_id, drop_row.acquired_at,
                    drop_row.equipped_at
             FROM equipment_drop drop_row
-            JOIN recovery_energy_xp_outcome outcome
+            LEFT JOIN recovery_energy_xp_outcome outcome
               ON outcome.workout_id = drop_row.source_workout_id
-            WHERE drop_row.user_id = ? \(terminalClause)
-            ORDER BY drop_row.acquired_at, drop_row.item_id
+            WHERE drop_row.user_id = ? AND drop_row.discarded_at IS NULL \(terminalClause)
+            ORDER BY drop_row.acquired_at, drop_row.source_workout_id, drop_row.item_id
             """,
         arguments: [user.rawValue]
     )

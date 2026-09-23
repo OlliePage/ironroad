@@ -110,11 +110,13 @@ struct ScoringReplayAgreementTests {
         try await SQLiteSkillXPStore(database: database).append(workoutID: "held-peak",
             xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 50))], kind: .granted,
             occurredAt: oldDate.addingTimeInterval(-1), for: .owner)
+        // This fixture's base XP (~443) puts the Barbell's new curve chance around 0.0033;
+        // a roll of 0.001 keeps it a clear equipment win regardless of the loot-table shape.
         try await processor(database: database,
             workout: fixture(id: "earned-weapon", type: "weight_reps", weight: 80, at: oldDate),
-            type: "weight_reps", version: .v1, dropRoll: 0.04).process(workoutID: "earned-weapon")
+            type: "weight_reps", version: .v1, dropRoll: 0.001).process(workoutID: "earned-weapon")
         let equipment = SQLiteEquipmentStore(database: database)
-        guard case .updated = try await equipment.update(slot: .weapon, itemID: .ironboundBarbell, at: date, for: .owner) else {
+        guard case .updated = try await equipment.update(slot: .weapon, itemID: .ironboundBarbell, copyID: nil, at: date, for: .owner) else {
             Issue.record("The real earlier workout must have earned the fixture weapon")
             return
         }
@@ -142,7 +144,7 @@ struct ScoringReplayAgreementTests {
         let recorded = try await snapshot(database)
         let effective = try #require(recorded.totals.first { $0.skill == .chest })
         #expect(abs(effective.total - before.total - 1.5 * (components.2 + components.3)) < 1e-6)
-        _ = try await equipment.update(slot: .weapon, itemID: nil, at: date, for: .owner)
+        _ = try await equipment.update(slot: .weapon, itemID: nil, copyID: nil, at: date, for: .owner)
         for _ in 0..<2 {
             _ = try await SQLiteProjectionStore(database: database, bodyMassResolver: { _, _, _ in 80 })
                 .replay(fromDate: nil, reason: .devReplay, now: date, for: .owner)

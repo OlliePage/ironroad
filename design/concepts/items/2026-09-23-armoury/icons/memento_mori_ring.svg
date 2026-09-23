@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="112" rx="28" ry="5" fill="#000" opacity=".27"/>
+  <g transform="rotate(-6 64 70)" stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round">
+    <!-- hoop and bezel drawn as one welded silhouette so it reads as a ring, not a coin on a plate -->
+    <path d="M30 90 C 30 100 46 106 64 106 C 82 106 98 100 98 90
+      C 98 82 88 77 76 75 C 84 71 89 64 89 56 C 89 43 78 33 64 33
+      C 50 33 39 43 39 56 C 39 64 44 71 52 75 C 40 77 30 82 30 90 Z" fill="url(#ir-bronze)"/>
+    <!-- the hole through the band -->
+    <ellipse cx="64" cy="89" rx="18" ry="8" fill="#1c130a" stroke="none"/>
+    <!-- engraved dark enamel line across the front of the band -->
+    <path d="M35 88 C 42 96 86 96 93 88" fill="none" stroke="#0d0d0f" stroke-width="4" stroke-opacity=".85"/>
+    <path d="M38 83 C 46 89 82 89 90 83" fill="none" stroke="#fff3d6" stroke-width="1.2" stroke-opacity=".35"/>
+    <!-- bezel face -->
+    <ellipse cx="64" cy="54" rx="21" ry="19" fill="url(#ir-bronze)"/>
+    <ellipse cx="64" cy="54" rx="21" ry="19" fill="none" stroke="#fff3d6" stroke-width="1.2" stroke-opacity=".3"/>
+    <!-- carved bone skull, small and understated, no expression -->
+    <path d="M51 46 C 50 36 57 31 64 31 C 71 31 78 36 77 46 C 77 51 74 55 70 57
+      L71 61 L67 61 L65 57 L63 61 L60 61 L58 57 L55 61 L52 61 L53 56 C 49 54 51 49 51 46 Z"
+      fill="url(#ir-chalk)" stroke-width="2"/>
+    <!-- small, close, slightly angular eye sockets -->
+    <path d="M56 43 C 55 40 58 38 60 40 C 61 42 60 45 57 45 C 56 45 56 44 56 43 Z" fill="#241a10" stroke="none"/>
+    <path d="M72 43 C 73 40 70 38 68 40 C 67 42 68 45 71 45 C 72 45 72 44 72 43 Z" fill="#241a10" stroke="none"/>
+    <!-- narrow nasal cavity -->
+    <path d="M63 47 L61 52 L66 52 Z" fill="#241a10" stroke="none"/>
+    <!-- closed jaw line, minimal, no grin -->
+    <path d="M57 56 C 60 58 68 58 71 56" fill="none" stroke="#241a10" stroke-width="1.3" stroke-opacity=".55"/>
+    <path d="M61 61 L61 58 M64.5 61 L64.5 58 M68 61 L68 58" stroke="#241a10" stroke-width="1" stroke-opacity=".45"/>
+    <!-- a worn nick in the band -->
+    <path d="M92 89 L96 92 L93 95" fill="none" stroke="#5a3915" stroke-width="1.6" stroke-opacity=".6"/>
+  </g>
+</g>
+</svg>

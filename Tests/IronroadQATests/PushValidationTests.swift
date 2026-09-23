@@ -93,10 +93,10 @@ struct PushValidationTests {
         #expect(error.description.contains("4096"))
     }
 
-    // The Linux CI image's Docker build copies only `Sources`, `Tests` and
-    // `Apps/Shared/Orchestration` (Dockerfile:18-24), so `qa/push` never
-    // reaches that checkout — the same reason `CommittedFixturesTests` gates
-    // its own suite on `qa/fixtures`'s existence.
+    // Gated on the fixture's existence for the reason `CommittedFixturesTests`
+    // gates on `qa/fixtures`: a checkout without `qa/push`, such as the
+    // Dockerfile's `build` stage, should skip rather than fail. The Linux CI
+    // job tests in the `test` stage, which copies `qa/push` in.
     static let pushFixtureURL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()   // IronroadQATests
         .deletingLastPathComponent()   // Tests
@@ -112,7 +112,7 @@ struct PushValidationTests {
     @Test(
         "The committed push fixture both the guide and the plan tell the operator to push decodes as a valid payload",
         .enabled(if: PushValidationTests.pushFixtureExists,
-                 "qa/push is not present in this checkout (the Linux CI image copies Sources and Tests only)")
+                 "qa/push is not present in this checkout (the Dockerfile's build stage does not copy it)")
     )
     func committedPushFixtureValidates() throws {
         let data = try Data(contentsOf: Self.pushFixtureURL)

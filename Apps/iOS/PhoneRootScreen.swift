@@ -16,6 +16,8 @@ struct PhoneRootScreen: View {
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
+    @StateObject private var lampSpends = PhoneLampSpendBook()
+    @StateObject private var clueScrolls: PhoneClueScrollStore
     @State private var presentsRandomEvent = false
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
@@ -111,6 +113,7 @@ struct PhoneRootScreen: View {
         _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
+        _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
@@ -332,9 +335,10 @@ struct PhoneRootScreen: View {
             if destination == .inventory, runsLiveRefreshes {
                 Task {
                     async let bag: Void = bagStore.refresh()
+                    async let clues: Void = clueScrolls.refresh()
                     async let equipment: Void = equipmentModel.refresh()
                     async let skills: Void = viewModel.refresh()
-                    _ = await (bag, equipment, skills)
+                    _ = await (bag, clues, equipment, skills)
                 }
             }
             outcomeInbox.isShowingInbox = false
@@ -418,17 +422,20 @@ struct PhoneRootScreen: View {
             _ = await (energy, equipment, cardio, prayer)
             await randomEvents.refresh()
             await bagStore.refresh()
+            await clueScrolls.refresh()
         }
         .onAppear {
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
             decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, phase in
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive(runsLiveRefreshes && phase == .active)
+            clueScrolls.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsLiveRefreshes && phase == .active)
             sceneRefreshTask?.cancel()
             if runsLiveRefreshes, phase == .active {
@@ -442,6 +449,7 @@ struct PhoneRootScreen: View {
                     _ = await (energy, equipment, cardio, prayer, notifications)
                     await randomEvents.refresh()
                     await bagStore.refresh()
+                    await clueScrolls.refresh()
                 }
             }
         }
@@ -599,6 +607,8 @@ struct PhoneRootScreen: View {
             destination = .skills
         case .openLoot:
             destination = .inventory
+        case .viewVisitor:
+            destination = .quests
         }
         // A stored destination action opens its panel; tab-button taps keep
         // their existing toggle behavior when that panel is already selected.
@@ -697,6 +707,11 @@ struct PhoneRootScreen: View {
                     workoutCoordinator.progressionDidChange()
                     await workoutCoordinator.refresh()
                 },
+                // Opening a drop credits the bag on the server; the retained
+                // bag must not keep showing the stacks from before it.
+                // The log's drop and the bag's clue casket are two doors onto
+                // one bundle, so both must learn it has been opened.
+                dropOpened: { await bagStore.refresh(); await clueScrolls.refresh() },
                 outcomeInbox: outcomeInbox
             )
         case .quests:
@@ -714,8 +729,16 @@ struct PhoneRootScreen: View {
         case .inventory:
             NavigationStack {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
+                    lampSpends: lampSpends, clueScrolls: clueScrolls,
                     isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading)
+                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                    // Rubbing a lamp or opening a clue casket changes the bag
+                    // on the server.
+                    onBagChanged: {
+                        async let bag: Void = bagStore.refresh()
+                        async let skills: Void = viewModel.refresh()
+                        _ = await (bag, skills)
+                    })
                     .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
@@ -739,9 +762,9 @@ struct PhoneRootScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.5))
                 .accessibilityLabel("Opening the fight")
-        case .encounter(let ticket, let reveal):
-            FightEncounterCard(ticket: ticket, revealState: reveal,
-                               fight: { fight.fight() }, walkOn: { fight.cancelEncounter() })
+        case .encounter(let encounter, let reveal):
+            FightEncounterCard(encounter: encounter, revealState: reveal,
+                               fight: { Task { await fight.fight() } }, walkOn: { fight.cancelEncounter() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .submitting(let session):

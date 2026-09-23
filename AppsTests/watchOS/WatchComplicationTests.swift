@@ -138,7 +138,7 @@ struct WatchComplicationTests {
     @Test("Shared context rejects unsupported schemas and invalid display facts")
     func contextValidation() {
         #expect(context().isValid)
-        var future = context(); future.schemaVersion = 2
+        var future = context(); future.schemaVersion = WatchComplicationContext.currentSchemaVersion + 1
         #expect(!future.isValid)
         #expect(!context(readings: [.energy: .init(value: 101, progress: 1, updatedAt: date)]).isValid)
         #expect(!context(readings: [.fitness: .init(value: 0, progress: 0, updatedAt: date)]).isValid)

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="66" cy="116" rx="32" ry="5" fill="#000" opacity=".27"/>
+  <ellipse cx="66" cy="58" rx="44" ry="44" fill="url(#ir-glow)" filter="url(#ir-soft)"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round">
+    <!-- spine -->
+    <path d="M32 18 L40 15 L46 108 L38 112 Z" fill="url(#ir-indigo)"/>
+    <!-- front cover, dark indigo cloth over boards -->
+    <path d="M40 15 L94 22 L100 102 L46 108 Z" fill="url(#ir-indigo)"/>
+    <!-- gold mandala wheel tooled on the cover -->
+    <g fill="none" stroke="url(#ir-gold)" stroke-opacity=".85">
+      <circle cx="68" cy="60" r="22" stroke-width="2.2"/>
+      <circle cx="68" cy="60" r="8" stroke-width="1.6"/>
+      <path d="M68 38 V82 M46 60 H90 M53 45 L83 75 M53 75 L83 45" stroke-width="1.4"/>
+    </g>
+    <circle cx="68" cy="60" r="3" fill="url(#ir-gold)" stroke-width="1"/>
+    <!-- pale page block with a faint glow along the edge -->
+    <path d="M94 22 L106 27 L110 96 L100 102 Z" fill="url(#ir-linen)" stroke-width="2"/>
+    <path d="M105 30 L109 94" fill="none" stroke="#ffe6a8" stroke-width="2" stroke-opacity=".6"/>
+    <g fill="none" stroke="#a8966d" stroke-width="1.2" stroke-opacity=".6">
+      <path d="M97 32 L107 36"/><path d="M97 50 L108 54"/><path d="M97 68 L109 72"/><path d="M97 86 L109 90"/>
+    </g>
+    <!-- highlight on the upper-left edge -->
+    <path d="M42 20 C 50 18, 62 19, 72 21" fill="none" stroke="#fff3d6" stroke-width="1.5" stroke-opacity=".5"/>
+  </g>
+  <!-- prayer-flag coloured ribbon markers -->
+  <path d="M54 106 C 52 112, 51 118, 50 124" fill="none" stroke="#2b1a0f" stroke-width="6"/>
+  <path d="M54 106 C 52 112, 51 118, 50 124" fill="none" stroke="#8a4a3a" stroke-width="3"/>
+  <path d="M66 108 C 66 114, 67 118, 66 124" fill="none" stroke="#2b1a0f" stroke-width="6"/>
+  <path d="M66 108 C 66 114, 67 118, 66 124" fill="none" stroke="url(#ir-honey)" stroke-width="3"/>
+  <path d="M78 106 C 80 112, 82 117, 81 122" fill="none" stroke="#2b1a0f" stroke-width="6"/>
+  <path d="M78 106 C 80 112, 82 117, 81 122" fill="none" stroke="#5b7ea8" stroke-width="3"/>
+</g>
+</svg>

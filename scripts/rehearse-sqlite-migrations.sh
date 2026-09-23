@@ -105,6 +105,22 @@ table_fingerprint() {
             sqlite3 -readonly "$database_path" \
                 "SELECT COUNT(*) || ':' || printf('%.17g', COALESCE(SUM(xp), 0)) FROM xp_event;"
             ;;
+        game_event)
+            # Rebuilt by v42 (copy, drop, rename), so a count alone could hide
+            # a row copied wrongly. The shell's .sha3sum hashes row content,
+            # not the table definition, so it is unchanged by a faithful copy.
+            # An empty or malformed hash would make the comparison vacuous, so
+            # it stops the rehearsal instead (callers assign this under set -e).
+            local game_event_hash
+            game_event_hash=$(sqlite3 -readonly "$database_path" ".sha3sum game_event" || true)
+            if [[ ! "$game_event_hash" =~ ^[0-9a-f]{56,128}\|game_event$ ]]; then
+                echo "sqlite3 did not return a content hash for game_event (got '${game_event_hash}')." >&2
+                exit 70
+            fi
+            printf '%s:%s' \
+                "$(sqlite3 -readonly "$database_path" "SELECT COUNT(*) FROM game_event;")" \
+                "$game_event_hash"
+            ;;
         *)
             sqlite3 -readonly "$database_path" "SELECT COUNT(*) FROM $table;"
             ;;
@@ -135,7 +151,26 @@ protected_tables=(
     workout_exercise
     workout_set
     workout_set_xp
+    game_event
+    game_event_skill_award
+    game_event_presentation
+    game_event_progression
+    event_receipt
+    push_delivery
+    workout_level_up_notice
 )
+# A migration that rebuilds game_event drops the parent of every table with a
+# foreign key to it. Protect each such child too, including any added after
+# this list was written.
+while IFS= read -r child_table; do
+    [[ -n "$child_table" ]] || continue
+    case " ${protected_tables[*]} " in
+        *" $child_table "*) ;;
+        *) protected_tables+=("$child_table") ;;
+    esac
+done < <(sqlite3 -readonly "$database_path" \
+    "SELECT DISTINCT m.name FROM sqlite_schema m JOIN pragma_foreign_key_list(m.name) f
+     WHERE m.type='table' AND lower(f.\"table\")='game_event' ORDER BY m.name;")
 before_fingerprints=()
 for table in "${protected_tables[@]}"; do
     before_fingerprints+=("$(table_fingerprint "$table")")
@@ -243,4 +278,4 @@ done
 
 last_migration=$(printf '%s\n' "$actual_migrations" | tail -n 1)
 echo "Migration rehearsal passed: $database_path"
-echo "Applied through ${last_migration}; integrity and foreign keys pass; protected row counts and XP sum are unchanged."
+echo "Applied through ${last_migration}; integrity and foreign keys pass; protected row counts, XP sum and game_event rows are unchanged."
