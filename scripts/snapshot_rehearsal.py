@@ -322,6 +322,29 @@ def unfinished_labels(base):
     return [name for _, name in sorted(found, reverse=True)]
 
 
+STALE_REHEARSAL = datetime.timedelta(hours=48)
+
+
+def rehearsal_age(directory):
+    """How long ago a rehearsal began: its inventory time, else the receipt's."""
+    receipt = directory / "state.json"
+    started = None
+    try:
+        started = parse_time(json.loads(receipt.read_text()).get("inventory_at"))
+    except (OSError, json.JSONDecodeError):
+        pass
+    if started is None:
+        started = datetime.datetime.fromtimestamp(
+            receipt.stat().st_mtime, datetime.timezone.utc
+        )
+    return datetime.datetime.now(datetime.timezone.utc) - started
+
+
+def format_age(age):
+    hours = int(age.total_seconds() // 3600)
+    return f"{hours // 24} days {hours % 24} hours" if hours >= 24 else f"{hours} hours"
+
+
 def command(state, step, *extra):
     """Every follow-up command names its --label, so it survives midnight."""
     return shlex.join(
@@ -583,14 +606,45 @@ def release_image(release):
     return str(image or "")
 
 
+def release_version_of(release):
+    """A missing version must never compare equal to another missing one."""
+    raw = field(release, "version")
+    try:
+        return int(str(raw).lstrip("v"))
+    except ValueError:
+        raise RehearsalError(
+            f"`fly releases --json` shows no usable version for the newest release (got {raw!r}). "
+            "Without it the script cannot tell whether a deploy has happened, so it stops."
+        ) from None
+
+
+def serving_digest_of(serving):
+    """A missing digest must never compare equal to another missing one."""
+    digest = (serving.get("image_ref") or {}).get("digest") or ""
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        raise RehearsalError(
+            f"`fly machine list --json` shows no image digest for the serving Machine "
+            f"{serving.get('id')} (got {digest!r}). Without it the script cannot tell which image "
+            "production runs, so it stops."
+        )
+    return digest
+
+
+def inventory_digest(state):
+    reference = state["image_digest_ref"] or ""
+    if "@sha256:" not in reference:
+        raise RehearsalError("The receipt has no serving image digest from inventory.")
+    return reference.split("@", 1)[1]
+
+
 def production_marker(state):
     """READ-ONLY: what a deploy would change — the newest release and the
-    serving Machine's image digest."""
+    serving Machine's image digest. Both must be present."""
     _, _, serving, _ = read_topology(state)
     newest, _ = releases()
     return {
-        "release_version": field(newest, "version"),
-        "serving_digest": (serving.get("image_ref") or {}).get("digest"),
+        "release_version": release_version_of(newest),
+        "serving_digest": serving_digest_of(serving),
     }
 
 
@@ -615,19 +669,12 @@ def inventory(state, options):
         )
     config = serving.get("config") or {}
     image_ref = serving.get("image_ref") or {}
-    digest = image_ref.get("digest") or ""
+    # Both are what later steps compare to detect a deploy; a missing value
+    # would compare equal to itself, so it stops the rehearsal here.
+    digest = serving_digest_of(serving)
     newest, _ = releases()
+    version = release_version_of(newest)
     newest_image = release_image(newest)
-    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
-        print(
-            "The Machine listing carries no image digest. Run `fly image show -a ironroad` "
-            "in another terminal and paste the sha256 digest it shows."
-        )
-        digest = ask_id("Image digest (sha256:...): ", r"sha256:[0-9a-f]{64}")
-        if digest not in newest_image and digest not in json.dumps(serving):
-            raise RehearsalError(
-                "That digest is in neither the newest release's image nor the Machine's record; refusing it."
-            )
     registry = image_ref.get("registry") or "registry.fly.io"
     repository = image_ref.get("repository") or APP
     digest_ref = f"{registry}/{repository}@{digest}"
@@ -638,7 +685,7 @@ def inventory(state, options):
         image=config.get("image"),
         image_ref=image_ref,
         image_digest_ref=digest_ref,
-        release_version=field(newest, "version"),
+        release_version=version,
         release_status=field(newest, "status"),
         release_created_at=field(newest, "createdat", "created_at"),
         release_image=newest_image,
@@ -1260,6 +1307,16 @@ def git(*arguments, check=True, echo=False):
     return run(["git", "-C", ROOT, *arguments], check=check, echo=echo, timeout=300)
 
 
+def is_tool_cache(path):
+    parts = Path(path.rstrip("/")).parts
+    return (
+        "__pycache__" in parts
+        or ".ruff_cache" in parts
+        or path.endswith(".pyc")
+        or (parts and parts[-1] == ".DS_Store")
+    )
+
+
 def check_git_tree():
     """The rehearsal must describe exactly what master will deploy."""
     tracked = git("status", "--porcelain", "--untracked-files=no").stdout.strip()
@@ -1269,17 +1326,32 @@ def check_git_tree():
             "The checkout has uncommitted changes to tracked files, so the rehearsal would test code "
             "that is not on master. Commit or discard them (this script does neither) and re-run."
         )
-    untracked = [
-        line
-        for line in git(
-            "status", "--porcelain", "--untracked-files=all", "--", *BUILD_INPUTS
-        ).stdout.splitlines()
-        if line.startswith("??")
-    ]
+    listed = git(
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--ignored=matching",
+        "--",
+        *BUILD_INPUTS,
+    ).stdout.splitlines()
+    untracked = [line for line in listed if line.startswith("??")]
     if untracked:
         print("\n".join(untracked))
         raise RehearsalError(
             "Untracked files sit inside the build inputs listed above, so the build would differ from master."
+        )
+    # Ignored files can change a build too (a generated source, a stray
+    # resource). Tool caches are the exception: Python bytecode, ruff's cache
+    # and Finder's .DS_Store are neither compiled by SwiftPM nor copied by the
+    # Dockerfile, and a normal checkout has scripts/__pycache__/.
+    ignored = [
+        line for line in listed if line.startswith("!!") and not is_tool_cache(line[3:])
+    ]
+    if ignored:
+        print("\n".join(ignored))
+        raise RehearsalError(
+            "Ignored files sit inside the build inputs listed above, so the build could differ from "
+            "master. Move them out of the checkout (this script deletes nothing) and re-run."
         )
     git("fetch", "origin", "master", echo=True)
     head = git("rev-parse", "HEAD").stdout.strip()
@@ -1357,24 +1429,15 @@ def docker_disk_location():
     socket = host[len("unix://") :] if host.startswith("unix://") else ""
     home = Path.home()
     if socket.startswith(str(home / ".docker")) or "com.docker" in socket:
-        # Docker Desktop keeps its disk image in its data folder, which a
-        # setting can move; otherwise it is under ~/Library/Containers.
-        for settings in (
-            home / "Library/Group Containers/group.com.docker/settings-store.json",
-            home / "Library/Group Containers/group.com.docker/settings.json",
-        ):
-            try:
-                values = json.loads(settings.read_text())
-            except (OSError, json.JSONDecodeError):
-                continue
-            folder = field(values, "dataFolder", "DataFolder", "customDataFolder")
-            if folder:
-                return os.path.realpath(
-                    folder
-                ), f"Docker Desktop setting in {settings.name}"
+        # Docker Desktop's disk location lives in its own settings under
+        # ~/Library/Group Containers, which macOS protects: reading it makes
+        # the script wait on a permission prompt (seen in testing). So the
+        # script does not look; it reports the default, which is internal.
         return (
-            os.path.realpath(home / "Library/Containers/com.docker.docker/Data"),
-            "Docker Desktop's default data folder",
+            None,
+            "Docker Desktop, whose disk image stays on the internal drive unless it was moved in "
+            "Settings > Resources > Advanced > Disk image location. The script cannot read that "
+            "setting without a macOS permission prompt, so it has not checked",
         )
     if socket:
         # Colima and other Lima-based engines keep the VM disk beside the socket's profile.
@@ -1399,7 +1462,13 @@ def check_docker(options):
             "with --skip-bootcheck; the report then says the boot check was not run."
         )
     location, how = docker_disk_location()
-    if location is None:
+    if location is None and how.startswith("Docker Desktop"):
+        print(
+            f"WARNING: Docker's disk is probably on the INTERNAL drive. This is {how}. Your storage "
+            "rule puts it on the 2 TB SSD. The pull and boot check add a few hundred MB there. "
+            "Continuing."
+        )
+    elif location is None:
         print(
             f"NOTE: could not tell where Docker keeps its disk from {how}; check it is on the SSD."
         )
@@ -1419,6 +1488,14 @@ def preflight(state, options, docker=True):
     checked once the boot check is behind this rehearsal."""
     print("Checking this Mac before anything is created on Fly:")
     check_path()
+    for tool, purpose in (
+        ("swift", "the rehearse step builds and runs the migrations with it"),
+        ("sqlite3", "every copy is made and checked with it"),
+    ):
+        try:
+            run([tool, "--version"], timeout=120)
+        except RehearsalError as error:
+            raise RehearsalError(f"{error} It is needed because {purpose}.") from error
     check_git_tree()
     if docker:
         check_docker(options)
@@ -1654,6 +1731,13 @@ def bootcheck(state, options):
             "if either changed.",
             kind="REGISTRY PUSH",
         )
+        # The prompt may have waited a long time; the tree is checked again
+        # so the build is exactly the rehearsed commit.
+        again, _, _ = check_git_tree()
+        if again != head:
+            raise RehearsalError(
+                f"HEAD moved from {head[:12]} to {again[:12]} while the prompt waited; nothing was built."
+            )
         state.update(
             release_image_source=head,
             release_image_tag_ref=f"registry.fly.io/{APP}:{tag}",
@@ -1682,8 +1766,12 @@ def bootcheck(state, options):
             )
         finally:
             # Checked even when the build fails: the question is whether
-            # anything reached production, not whether the build worked.
-            after = production_marker(state)
+            # anything reached production, not whether the build worked. A
+            # listing that no longer matches inventory counts as a change.
+            try:
+                after = production_marker(state)
+            except RehearsalError as error:
+                after = {"unreadable": str(error)}
             state.update(production_after_build=after)
             if after != before:
                 state.update(build_changed_production=True)
@@ -1924,6 +2012,26 @@ def deploy_command(state, only_machines=True):
     return shlex.join(arguments + ["--ha=false", "--strategy", "immediate"])
 
 
+def release_carries_image(release, digest, tag_ref):
+    """The release shows the boot-checked image either by digest or by the
+    tag the build step recorded for that digest."""
+    image = field(release, "imageref", "image_ref", "image")
+    if isinstance(image, dict):
+        if image.get("digest") == digest:
+            return True
+        tag = image.get("tag")
+        named = (
+            f"{image.get('registry') or 'registry.fly.io'}/{image.get('repository') or APP}:{tag}"
+            if tag
+            else None
+        )
+        return bool(tag_ref) and named == tag_ref
+    text = str(image or "")
+    if digest in text:
+        return True
+    return bool(tag_ref) and (text == tag_ref or text.startswith(tag_ref + "@"))
+
+
 def local_copy_of_release_image(state):
     """True when the local Docker daemon is running and still holds the
     boot-checked image, which `fly deploy --image` could find and re-push."""
@@ -1974,12 +2082,19 @@ def predeploy(state, options):
             f"The canonical volume is now {canonical.get('id')}, not {state['canonical_volume']}."
         )
     newest, history_of_releases = releases()
-    newest_version = field(newest, "version")
-    after_deploy = str(newest_version) != str(state["release_version"])
+    # Missing values stop here rather than comparing equal to each other,
+    # which would make a post-deploy run look like a pre-deploy one.
+    newest_version = release_version_of(newest)
+    serving_digest = serving_digest_of(serving)
+    recorded_version = release_version_of({"version": state["release_version"]})
+    recorded_digest = inventory_digest(state)
+    after_deploy = (
+        newest_version != recorded_version or serving_digest != recorded_digest
+    )
     phase = "after deploy" if after_deploy else "before deploy"
     print(
-        f"Phase: {phase} (newest release v{newest_version}; inventory recorded "
-        f"v{state['release_version']})."
+        f"Phase: {phase} (newest release v{newest_version}, serving image {serving_digest}; "
+        f"inventory recorded v{recorded_version}, {recorded_digest})."
     )
     problems = []
     if serving.get("id") != state["serving_machine"]:
@@ -2019,7 +2134,6 @@ def predeploy(state, options):
                 "volumes": mount_volumes(machine),
             }
         )
-    serving_digest = (serving.get("image_ref") or {}).get("digest")
     record = {
         "at": now(),
         "phase": phase,
@@ -2088,33 +2202,18 @@ def predeploy(state, options):
             )
         supported = flyctl_supports_only_machines()
         record["flyctl_only_machines"] = supported
-        if checked:
-            if supported is False:
-                print(
-                    "NOTE: this flyctl's `deploy --help` does not list --only-machines, so the command "
-                    "below leaves it out. `predeploy` after the deploy still checks every other Machine."
-                )
-            elif supported is None:
-                print(
-                    "NOTE: could not read `fly deploy --help`; the command below assumes --only-machines exists."
-                )
-            print(
-                "Deploy exactly the boot-checked image:\n  "
-                + deploy_command(state, only_machines=supported is not False)
-            )
-            print(
-                "`--strategy immediate` returns before the new server has finished migrating. After it "
-                f"returns, run `{command(state, 'predeploy')}` until it passes; it does not wait "
-                "itself, and fails while the health check is not yet passing."
-            )
     else:
         if checked and serving_digest != checked:
             problems.append(
                 f"the serving Machine runs {serving_digest}, not the boot-checked {checked}"
             )
-        if checked and checked not in record["release_image"]:
+        if checked and not release_carries_image(
+            newest, checked, state["release_image_tag_ref"]
+        ):
             problems.append(
-                f"the newest release's image ({record['release_image'] or 'not shown'}) is not the boot-checked {checked}"
+                f"the newest release's image ({record['release_image'] or 'not shown'}) is neither the "
+                f"boot-checked {checked} nor its tag {state['release_image_tag_ref']}. If this is the only "
+                "problem and the serving digest matched, stop and ask for a review; do not roll back"
             )
         if lifecycle(serving) != "started":
             problems.append(
@@ -2122,9 +2221,11 @@ def predeploy(state, options):
             )
         health = serving.get("checks")
         if health is None:
-            print(
-                "NOTE: the Machine listing shows no health checks; confirm with "
-                "`curl -fsS https://ironroad.fly.dev/health -o /dev/null && echo healthy`."
+            # fly.toml defines the /health check, so its absence from the
+            # listing is itself a reason not to call the deploy good.
+            problems.append(
+                "the Machine listing shows no health checks, although fly.toml defines /health; check "
+                "`fly checks list -a ironroad` and run this again"
             )
         else:
             failing = [
@@ -2166,7 +2267,27 @@ def predeploy(state, options):
             "live file, so this is the read-only proof available."
         )
     else:
-        print("Pre-deploy check passed.")
+        only = record.get("flyctl_only_machines")
+        if only is False:
+            print(
+                "NOTE: this flyctl's `deploy --help` does not list --only-machines, so the command "
+                "below leaves it out. `predeploy` after the deploy still checks every other Machine."
+            )
+        elif only is None:
+            print(
+                "NOTE: could not read `fly deploy --help`; the command below assumes --only-machines exists."
+            )
+        created, snapshot_id = newest_snapshot(state)
+        deadline = (created + SNAPSHOT_MAX_AGE).astimezone()
+        print(
+            "Pre-deploy check passed.\n"
+            f"Deploy before {deadline:%H:%M} local time ({deadline:%Z}), 30 minutes after snapshot "
+            f"{snapshot_id} was created. Deploy exactly the boot-checked image:\n  "
+            + deploy_command(state, only_machines=only is not False)
+            + "\n`--strategy immediate` returns before the new server has finished migrating. After it "
+            f"returns, run `{command(state, 'predeploy')}` until it passes; it does not wait itself, "
+            "and fails while the health check is not yet passing."
+        )
 
 
 def report(state, options):
@@ -2257,16 +2378,32 @@ def main(argv):
         help="record the exact-image boot check as NOT RUN instead of running it",
     )
     options = parser.parse_args(argv)
-    unfinished = unfinished_labels(rehearsal_base())
+    base = rehearsal_base()
+    unfinished = unfinished_labels(base)
     if options.label is None:
         # Resuming after midnight must not start a second snapshot, volume
         # and Machine under a new date.
         if unfinished:
             options.label = unfinished[0]
+            age = rehearsal_age(base / options.label)
             print(
                 f"Using --label {options.label}, the most recent rehearsal not yet verified after "
-                "deploy. To start a new one instead, pass --label <new name>."
+                f"deploy, started {format_age(age)} ago. To start a new one instead, pass --label <new name>."
             )
+            if age > STALE_REHEARSAL:
+                if (
+                    answer(
+                        f'That rehearsal is over 48 hours old. Type "yes" to resume {options.label}, '
+                        "anything else to stop: "
+                    )
+                    != "yes"
+                ):
+                    print(
+                        "Stopped. To start a new rehearsal, pass --label <new name>; to resume that one, "
+                        f"pass --label {options.label}.",
+                        file=sys.stderr,
+                    )
+                    return 1
         else:
             options.label = datetime.date.today().isoformat()
     if not re.fullmatch(LABEL_PATTERN, options.label):
