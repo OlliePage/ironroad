@@ -42,18 +42,21 @@ public struct SkillDecayPolicy: Sendable, Equatable {
 /// evaluates only that account on every tick.
 public struct SkillDecayService: Service {
     public typealias Evaluate = @Sendable (_ now: Date) async throws -> SkillDecayBatch
+    typealias EvaluateDigest = @Sendable (Date) async throws -> Void
     typealias Clock = @Sendable () -> Date
     typealias Sleep = @Sendable (Duration) async throws -> Void
 
     private let interval: Duration
     private let evaluationHourUTC: Int
     private let evaluate: Evaluate
+    private let evaluateDigest: EvaluateDigest?
     private let now: Clock
     private let sleep: Sleep
     private let logger: Logger
 
     public init(
         store: any SkillDecayStore,
+        digest: (any DecayDigestStore)? = nil,
         user: UserID,
         policy: SkillDecayPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
@@ -63,6 +66,9 @@ public struct SkillDecayService: Service {
             interval: policy.scanInterval,
             evaluationHourUTC: policy.evaluationHourUTC,
             evaluate: { instant in try await store.evaluate(at: instant, for: user) },
+            evaluateDigest: { instant in
+                _ = try await digest?.evaluate(at: instant, for: user)
+            },
             now: now,
             sleep: { try await Task.sleep(for: $0) },
             logger: logger
@@ -75,6 +81,7 @@ public struct SkillDecayService: Service {
         interval: Duration,
         evaluationHourUTC: Int,
         evaluate: @escaping Evaluate,
+        evaluateDigest: EvaluateDigest? = nil,
         now: @escaping Clock,
         sleep: @escaping Sleep,
         logger: Logger = Logger(label: "ironroad.skill-decay")
@@ -84,6 +91,7 @@ public struct SkillDecayService: Service {
         self.interval = interval
         self.evaluationHourUTC = evaluationHourUTC
         self.evaluate = evaluate
+        self.evaluateDigest = evaluateDigest
         self.now = now
         self.sleep = sleep
         self.logger = logger
@@ -93,6 +101,7 @@ public struct SkillDecayService: Service {
         do {
             try await cancelWhenGracefulShutdown {
                 var lastEvaluatedEpochDay: Int?
+                var lastDigestEpochDay: Int?
                 while true {
                     try Task.checkCancellation()
                     let instant = now()
@@ -124,6 +133,21 @@ public struct SkillDecayService: Service {
                         }
                     }
 
+                    // Retry a failed digest independently of the day's already
+                    // successful decay. The store owns durable weekly idempotency.
+                    let day = Self.epochDay(instant)
+                    if lastEvaluatedEpochDay == day, lastDigestEpochDay != day {
+                        do {
+                            try await evaluateDigest?(instant)
+                            lastDigestEpochDay = day
+                        } catch is CancellationError {
+                            throw CancellationError()
+                        } catch {
+                            logger.error("Could not evaluate decay digest", metadata: [
+                                "error": .string(String(describing: error))
+                            ])
+                        }
+                    }
                     try await sleep(interval)
                 }
             }

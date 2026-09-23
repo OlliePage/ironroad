@@ -84,6 +84,8 @@ public enum QADevRoutes {
         projection: (any ProjectionStore)? = nil,
         scoringProcessor: ScoringWorkoutProcessor? = nil,
         workoutHistory: (any WorkoutHistoryStore)? = nil,
+        skillDecay: (any SkillDecayStore)? = nil,
+        decayDigest: (any DecayDigestStore)? = nil,
         currentUser: any CurrentUserResolving = SingleOwnerUserResolver(),
         constants: Constants = .default,
         logger: Logger = Logger(label: "ironroad.qa.dev")
@@ -171,9 +173,12 @@ public enum QADevRoutes {
                     at: instant,
                     batchLimit: sweepBatchLimit
                 )
+                let user = try currentUser.user(origin: .backgroundService)
+                _ = try await skillDecay?.evaluate(at: instant, for: user)
+                _ = try await decayDigest?.evaluate(at: instant, for: user)
                 return nil
             } catch {
-                logger.error("Expired-outcome sweep failed while \(whileVerb) the QA clock", metadata: [
+                logger.error("Progression sweep failed while \(whileVerb) the QA clock", metadata: [
                     "error": .string(String(describing: error))
                 ])
                 return try clockResponse(status: .badGateway)

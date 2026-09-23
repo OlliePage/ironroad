@@ -1791,6 +1791,9 @@ public struct IronroadDatabase: Sendable {
                 CREATE INDEX decay_pause_user_started ON decay_pause(user_id, started_at);
                 """)
         }
+        migrator.registerMigration("v41-decay-digest") { db in
+            try migrateDecayDigests(in: db)
+        }
         return migrator
     }
 }

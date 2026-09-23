@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import IronroadCore
 import SwiftUI
 import Testing
 @testable import Ironroad
@@ -7,6 +8,17 @@ import Testing
 @Suite("Watch workout style exports")
 @MainActor
 struct WatchWorkoutStyleTests {
+    @Test("Watch risk markers speak the registered warning without active decay")
+    func forecastMarkerAccessibility() {
+        var snapshot = PreviewSkillState.skills[0]
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        snapshot.decayWarning = .init(generatedAt: at, validUntil: at.addingTimeInterval(300), forecastAt: at.addingTimeInterval(172_800))
+        #expect(WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
+        #expect(!snapshot.isDecaying)
+        snapshot.decayWarning = nil
+        #expect(!WatchSkillTile(snapshot: snapshot).accessibilityValue.contains(SkillDecayForecastContent.warning))
+    }
+
     @Test("Export actual workout cards and launcher at small, wide and large-text sizes")
     func exportWorkoutComponents() throws {
         for (name, width, size): (String, CGFloat, DynamicTypeSize) in [

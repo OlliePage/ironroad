@@ -272,6 +272,7 @@ public struct ServerComposition {
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyXP: stores.workoutEnergyXP,
             workoutOutcomes: stores.workoutOutcomes,
+            decayDigest: stores.decayDigest,
             kinetics: stores.kinetics,
             notificationPreferences: stores.notificationPreferences,
             devicePushRegistrations: stores.devicePushRegistrations,
@@ -312,6 +313,7 @@ public struct ServerComposition {
         if let skillDecayStore = stores.skillDecay {
             let skillDecayService = SkillDecayService(
                 store: skillDecayStore,
+                digest: stores.decayDigest,
                 user: try currentUser.user(origin: .backgroundService),
                 policy: settings.skillDecayPolicy,
                 now: now,
