@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-23",
+    "asOf": "2026-09-24",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -1320,7 +1320,7 @@
       "id": "it-quests-ui",
       "area": "items",
       "title": "The clue scroll in the bag",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Ollie (2026-09-14): a clue scroll is a bag item, as in OSRS: one slot, dragged like any other item, tapped to lay the clue open on screen with its countable progress, a casket in its slot when done. GET /quests stays the read; whether the phone folds it into the grid or the server exposes a bag row is this node's call. Decision 20's no-expiry and one-open rules stand; its container clause is withdrawn. The Quests panel is freed for the random-event visitor.",
       "depends": [
@@ -1332,8 +1332,7 @@
         "docs/superpowers/plans/2026-09-23-it-quests-ui.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/it-quests-ui"
+      "updated": "2026-09-23"
     },
     {
       "id": "it-drop-reroll",
@@ -2561,8 +2560,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#18-damage-comes-from-the-weapons-named-lifting-skills"
       ],
-      "updated": "2026-09-23",
-      "session": "claude/fi-damage-skills — Per-weapon damage skills: max hit from the wielded weapon's lifting skills under a new frozen CombatRules v3"
+      "updated": "2026-09-24",
+      "session": "claude/fi-damage-skills — Ready for review: damage from the weapon's lifting skills, rules v3, PR #150"
     },
     {
       "id": "fi-hit-points",
@@ -3567,7 +3566,8 @@
         "pr-activity-scoring",
         "pr-deadlift-standard-matcher",
         "nt-decay-warning-ux",
-        "nt-source-plugins"
+        "nt-source-plugins",
+        "pr-pause-repeat-fix"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6542,6 +6542,21 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "pr-pause-repeat-fix",
+      "area": "progression",
+      "title": "Repeat decay pauses reply correctly",
+      "status": "merged",
+      "size": "S",
+      "summary": "Second-and-later decay pauses in a UTC year could reply with endsByAllowanceAt before startedAt when the just-opened pause's own effective interval was zero length and got dropped, leaking the previous pause's end; fix restricts SQLiteDecayPauseStore.state to only trust the last effective interval when it actually covers the open pause.",
+      "depends": [
+        "pr-decay"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteDecayPauseStoreTests.swift"
+      ],
+      "updated": "2026-09-24"
+    },
+    {
       "id": "in-activity-identity",
       "area": "ingest",
       "title": "One award per real activity across Hevy and Health",
@@ -6593,7 +6608,7 @@
       "id": "ch-exercise-pictures",
       "area": "character",
       "title": "Exercise pictures in the app's style",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "One pixel-art picture per exercise, drawn in the style of the skill icons (tan skin, working muscles in red, dark outline) so records and count lines show the lift itself instead of an item. Generated with the Codex CLI's built-in image tool against the approved bench press picture as the style reference, cleaned to a 64 x 64 grid with a transparent background, prompts kept beside each file, and reviewed by Ollie. First batch covers only exercises already logged on the app (2026-09-22); the rest of the movement table follows once the sample set is approved. GymVisual was priced and rejected: about 150 dollars and it breaks the look.",
       "depends": [
@@ -6605,10 +6620,10 @@
         "design/concepts/records/exercises/sample-set-sheet.png",
         "design/concepts/records/exercises/sample-set.md",
         "design/reviews/2026-09-23-exercise-pictures/README.md",
-        "docs/product/2026-09-22-collections-achievements-and-quests.md"
+        "docs/product/2026-09-22-collections-achievements-and-quests.md",
+        "https://github.com/OlliePage/ironroad/pull/156"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/exercise-pictures"
+      "updated": "2026-09-24"
     },
     {
       "id": "qa-fullscreen-outcome-flake",
@@ -6784,7 +6799,7 @@
       "status": "active",
       "size": "S",
       "summary": "The lifting-visitor step runs in its own savepoint inside the score transaction, so a bad visitor row is logged and skipped instead of rolling back the workout's XP. Ollie 2026-09-23: the flag stays off until the phone can show lifting visitors.",
-      "session": "claude/it-random-events-guard — visitor failures never cost workout XP; record Ollie's keep-off decision",
+      "session": "claude/it-random-events-guard — built and tested: savepoint around the visitor step, Ollie's keep-off decision recorded; PR opening",
       "depends": [
         "it-random-events-server"
       ],
@@ -6826,6 +6841,20 @@
       "updated": "2026-09-23",
       "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
       "branch": "codex/asset-inspiration"
+    },
+    {
+      "id": "qa-ui-suite-green",
+      "area": "quality",
+      "title": "iPhone UI suite green on master",
+      "status": "active",
+      "size": "S",
+      "summary": "The five iPhone UI tests that fail identically on clean master and on the weekly-decay-digest branch (docs/operations/2026-09-16-weekly-decay-digest.md) get root-caused and fixed: stale Quests screen accessibility identifiers after the visitor's-board change, and a Bag-store readiness gate that blocks the --ironroad-inventory-review demo harness.",
+      "session": "worktree-agent-a113194f12bbde1d6 — Fix five iPhone UI test failures from 2026-09-22 (inventory drag/zero-balance, compact layout, screen tour, overlay switching)",
+      "depends": [
+        "qa-swift-suite"
+      ],
+      "evidence": [],
+      "updated": "2026-09-22"
     }
   ],
   "branches": [
