@@ -1777,3 +1777,67 @@ private struct PhoneDropItemRow: View {
         .accessibilityLabel("\(name), \(stack.quantity)")
     }
 }
+
+#if DEBUG
+/// Developer-only proof of the drop strip on a simulator, with fixed demo
+/// workouts and one unopened drop and no server. Launched with
+/// `--ironroad-demo-drop-log`; release builds contain none of it.
+struct PhoneWorkoutDropDemoScreen: View {
+    @StateObject private var settings: ConnectionSettings
+    private let model: PhoneAdventureLogViewModel
+
+    init() {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://demo.invalid"
+        settings.readKey = "demo-read"
+        settings.appWriteKey = "demo-write"
+        let ended = Date(timeIntervalSince1970: 1_800_000_000)
+        let workouts = WorkoutListPayload(workouts: [
+            .init(id: "demo-legs", title: "Leg day", startedAt: ended.addingTimeInterval(-3_900),
+                  endedAt: ended, exerciseCount: 4,
+                  attributions: [.init(skill: .quads, xp: 412), .init(skill: .glutes, xp: 238)],
+                  detailsAvailable: true),
+            .init(id: "demo-push", title: "Push day", startedAt: ended.addingTimeInterval(-176_400),
+                  endedAt: ended.addingTimeInterval(-172_800), exerciseCount: 3,
+                  attributions: [.init(skill: .chest, xp: 356), .init(skill: .triceps, xp: 121)],
+                  detailsAvailable: true)
+        ])
+        let listing = SessionDropsPayload(bundles: [
+            .init(workoutID: "demo-legs", occurredAt: ended, state: .unopened, items: [
+                .init(itemID: "fragment_iron_frame", quantity: 1), .init(itemID: "lamp_lesser", quantity: 1)
+            ]),
+            .init(workoutID: "demo-push", occurredAt: ended.addingTimeInterval(-172_800), state: .opened,
+                  items: [.init(itemID: "lamp_lesser", quantity: 1)])
+        ], fragmentSets: [])
+        let cache = ReadSnapshotCache<WorkoutListPayload>.history(
+            rootURL: FileManager.default.temporaryDirectory.appendingPathComponent("drop-demo-\(UUID().uuidString)")
+        )
+        _settings = StateObject(wrappedValue: settings)
+        model = PhoneAdventureLogViewModel(
+            settings: settings, cache: cache,
+            request: { _, _ in workouts },
+            removeRequest: { _, _, _, _ in },
+            dropsRequest: { _, _ in listing },
+            openDropRequest: { _, _, _, workoutID in
+                try await Task.sleep(for: .milliseconds(600))
+                let items = listing.bundles.first { $0.workoutID == workoutID }?.items ?? []
+                return OpenDropsResponse(workoutID: workoutID, items: items, opened: true, duplicate: false)
+            }
+        )
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("WORKOUT LOG · DEMO DATA · DEBUG")
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(0.6)
+                .foregroundStyle(IronroadStyle.levelUp)
+                .frame(maxWidth: .infinity, minHeight: 24)
+                .background(IronroadStyle.phoneFrame)
+            PhoneAdventureLogScreen(settings: settings, unseenOutcomeCount: 0, openOutcomeInbox: {},
+                                    viewModel: model, managesLifecycle: true)
+        }
+        .background(IronroadStyle.phoneFrame)
+    }
+}
+#endif
