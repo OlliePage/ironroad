@@ -506,7 +506,9 @@ another. It confirms the isolated Machine's mounts, services and deploy metadata
 `fly machine list --json` before every use. Every rehearsal attempt uses a fresh copy of
 the download, with its own log. Its `bootcheck` step boots the exact amd64 release image
 twice against a second copy, offline, as 19 September did. Its `predeploy` step is run
-before and after `fly deploy`. The release note
+before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
+old (`freshsnapshot` takes a new one each time), and after, it fails unless production
+runs the boot-checked image. The release note
 [2026-09-23-health-results-release.md](2026-09-23-health-results-release.md) describes
 each step and what the first real run has and has not been tested against. The steps
 below are what it does.

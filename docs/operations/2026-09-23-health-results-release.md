@@ -30,15 +30,36 @@ and nothing is deployed until it passes.
 
 ## 1. Rehearse on a snapshot (your laptop, allow about an hour and a half)
 
-Run this on the Mac that has `fly` signed in to the ironroad app (the laptop),
-from the repository root at `~/Developer/ironroad`, on an up-to-date master with
-Docker running. The local step imports the server's database code through the
-Swift REPL, which cannot handle a folder path containing a space, so it cannot
-run from a checkout on the "2TB SSD_Storage" drive:
+The script and the migration-helper changes it relies on are on
+[PR #128](https://github.com/OlliePage/ironroad/pull/128). They reach master
+only when that PR merges, so the order is:
+
+1. Merge PR #128.
+2. On the laptop (the Mac that has `fly` signed in to the ironroad app), in
+   `~/Developer/ironroad` with master checked out, run `git pull`.
+3. Start Docker, then run:
 
 ```sh
 python3 scripts/snapshot_rehearsal.py all
 ```
+
+Run it from `~/Developer/ironroad`, not from a checkout on the "2TB
+SSD_Storage" drive. The local step imports the server's database code through
+the Swift REPL, which cannot handle a folder path containing a space.
+
+Before it creates anything on Fly, the script checks three things on the
+laptop:
+
+- the folder path has no spaces;
+- the checkout has no uncommitted changes to tracked files and no untracked
+  files among the build inputs, and HEAD is on `origin/master`;
+- Docker is running.
+
+If any of these fails, it stops without a snapshot, volume or Machine
+existing. It also looks at where Docker keeps its disk. If that disk appears to
+be on the internal drive, it prints a warning, because your storage rule puts
+it on the 2 TB SSD, but it carries on. The pull and the two boots add a few
+hundred megabytes there.
 
 Most of the time goes on waiting for builds. The rehearse step runs the
 database test suite and two Swift builds, which can take 10 to 30 minutes on
@@ -56,26 +77,41 @@ type `yes` before each change it makes:
 | inventory | Finds the serving Machine through the `ironroad_data` volume it is attached to. Records its exact image digest, the release version and the volume's snapshot retention | Reads only |
 | snapshot | Takes a Fly snapshot of the data volume, finds the new snapshot by comparing listings from before and after, and waits for it to complete | Adds a snapshot. The database is not changed |
 | restore | Creates a volume from that snapshot, then a separate Machine that runs only `sleep`, from the serving image's digest. Checks the Machine mounts only that volume, has no services and no deploy metadata, and is not the serving Machine | Two new billable resources. The serving Machine and its volume are untouched |
-| fetch | Waits for the separate Machine to start, re-checks its isolation, then downloads the three database files into a new numbered folder. The `/data` listing is filtered to those filenames | Reads only |
+| fetch | Re-checks the separate Machine's isolation. If it is stopped (after an interrupted run), it starts it again, after a `yes`. It waits for the Machine to start, then downloads the three database files into a new numbered folder. The `/data` listing is filtered to those filenames | Reads the separate Machine's volume. May start the separate Machine. The serving Machine is untouched |
 | stop | Re-checks isolation, stops the separate Machine and waits until Fly reports it stopped | Stops the separate Machine only |
-| rehearse | Refuses a checkout with uncommitted changes, or a HEAD that is not on `origin/master`. Makes a fresh copy of the download for this attempt and applies every migration to it | No |
-| bootcheck | Builds this commit on Fly's remote builder and pushes it to the app's registry without deploying. Pulls it for linux/amd64 and boots it twice with Docker against a second, unmigrated copy of the snapshot. The boots run offline with push and discovery disabled and disposable credentials | Adds an image to the app's registry. No Machine or release changes |
-| report | Prints the receipt, the verdict and the exact deploy command | No |
+| rehearse | Makes a fresh copy of the download for this attempt and applies every migration to it | No |
+| bootcheck | Builds this commit on Fly's remote builder with `fly deploy --build-only` and pushes it to the app's registry. Before and after the build it reads the newest release and the serving Machine's image; if either changed, it stops with a warning that a deploy may have happened. It then pulls the image for linux/amd64 and boots it twice with Docker against a second, unmigrated copy of the snapshot. The boots run offline with push and discovery disabled and disposable credentials | Adds an image to the app's registry. The check before and after confirms that no release or Machine changed |
+| report | Prints the receipt, the verdict and the next commands | No |
+
+"Deploy metadata" means two labels, `fly_process_group` and
+`fly_platform_version`, that `fly deploy` puts on the Machines it manages. A
+Machine without them is "unmanaged": `fly deploy` leaves it alone.
 
 The boot check is the 19 September standard. The rehearse step applies the
 migrations with macOS SQLite 3.51, but production runs the container's older
 SQLite. Migration v7 once passed on the Mac and failed in exactly that gap.
 The boot check makes the release image apply the migrations itself, inside the
 container, to real data. It also runs `fly auth docker` and `docker pull`,
-after asking you. These write a registry login to `~/.docker/config.json`
-and download the image. The boot containers,
-the pulled image and the registry image are kept, not removed. Only
-`--skip-bootcheck` bypasses this step, and the report then says "Boot check
-NOT RUN" and "Ready to deploy: no".
+after asking you. These write a registry login to `~/.docker/config.json` and
+download the image. The boot containers, the pulled image and the registry
+image are kept, not removed. Only `--skip-bootcheck` bypasses this step, and
+the report then says "Boot check NOT RUN" and "Ready to deploy: no".
 
-If anything fails, the script stops and says why. Run the same command again
-to resume, and completed steps are skipped. Before each create, the script
-writes down that it is about to create something. It then looks for an existing
+**If the boot check fails only on `protected_tables_unchanged`,** stop and ask
+for a review before deploying. The server's Energy timeout sweep and decay
+evaluator run at boot, as they do in production, and they could legitimately
+change a protected row, for example by finalising an expired Energy result.
+That would be expected behaviour rather than damage from the migration, but
+the script cannot tell the two apart. Do not deploy until someone has read the
+boot log and the changed table named in the message.
+
+**When the boot check has passed,** run `docker logout registry.fly.io` to
+remove the registry login it added. On 19 September the login was removed the
+same way.
+
+If anything fails, the script stops, says why, and prints the exact command
+to resume. Completed steps are skipped. Before each create, the script writes
+down that it is about to create something. It then looks for an existing
 resource and adopts exactly one match instead of creating another:
 
 - For a snapshot, it only accepts one that appeared after the request.
@@ -86,9 +122,14 @@ If a create command fails or times out after Fly acted, the next run adopts
 what was made. If the script finds more than one match, it stops and asks you
 to decide. Each rehearsal attempt and each boot check uses a fresh copy and
 its own log, in `attempts/attempt-N/` and `bootcheck-N/`. A failed attempt's
-copy is kept for inspection and never reused. To resume on a later day, pass
-`--label <the first day's date>`; otherwise a new day starts a new set. To check
-progress at any time, run `python3 scripts/snapshot_rehearsal.py status`.
+copy is kept for inspection and never reused.
+
+Without `--label`, the script resumes the most recent rehearsal that has not
+yet been verified after deploy, so a run that crosses midnight does not start
+a second set. It says which label it chose. Every command it prints for you to
+run next includes `--label`. The commands below show `--label <label>`; use
+the label the script printed. To check progress at any time, run
+`python3 scripts/snapshot_rehearsal.py status --label <label>`.
 
 The downloaded database, the copies and the receipt stay in the repository's
 shared Git directory, under `ironroad-rehearsals/<label>/`, readable only by
@@ -100,7 +141,8 @@ The rehearsal has passed when the report says all three of the following:
   integrity and foreign-key checks are clean. `xp_event` has the same row count
   and XP total. `game_event` has the same row count and content hash, and every
   other protected table, including each child of `game_event`, has the same row
-  count.
+  count. If sqlite3 cannot produce the content hash, the check stops rather
+  than passing without it.
 - **`Boot check PASSED`.** Both boots listened and shut down cleanly, and after
   each one the ledger matched the rehearsal. The integrity and foreign-key checks
   were clean, and the protected tables were unchanged.
@@ -108,38 +150,71 @@ The rehearsal has passed when the report says all three of the following:
 
 ## 2. Deploy the server (after the rehearsal passes)
 
-**Deploy in the same sitting as the snapshot.** Section 7 of the runbook rolls
-back to the pre-deploy snapshot, and anything recorded after that snapshot
-would be lost. On 19 September the gap between snapshot and deploy was 12
-minutes. If the deploy is not in the same maintenance window as the rehearsal
-snapshot, run `python3 scripts/snapshot_rehearsal.py freshsnapshot` immediately
-before `fly deploy`. It takes and records a new section 2 snapshot the same
-careful way.
+Section 7 of the runbook rolls back to the pre-deploy snapshot, and anything
+recorded after that snapshot would be lost. The deploy must therefore follow a
+snapshot closely. On 19 September the gap was 12 minutes. `predeploy` enforces
+a limit of 30 minutes.
 
 1. Follow section 1 of `production-runbook.md` (preflight and baseline) exactly
    as for the 19 September release.
-2. Run `python3 scripts/snapshot_rehearsal.py predeploy`. This is read-only. It
-   must pass, which means:
-   - the separate rehearsal Machine is stopped, with no services and no
-     `fly_process_group` or `fly_platform_version` metadata, so `fly deploy`
-     treats it as unmanaged;
-   - no other non-serving Machine carries that metadata.
-   It also records each older rehearsal Machine's image and which release that
-   image belongs to, and it prints the snapshot's age.
-3. Deploy the image the boot check tested, using the command the report prints:
-   `fly deploy -a ironroad --image registry.fly.io/ironroad@sha256:<digest> --ha=false --strategy immediate`.
-   This is the runbook's section 4 command with `--image` added, so production
-   runs exactly the image that booted twice on your data.
-4. Run `python3 scripts/snapshot_rehearsal.py predeploy` again. It compares
-   against the first run. The rehearsal Machine and the older stopped Machines
-   must keep their images. If `fly deploy` had rewritten any of them, this run
-   fails and names the Machine. Stop and inspect it before anything else. The
-   two runs are also the evidence of whether a deploy touches Machines it does
-   not manage. The runbook recorded two older stopped rehearsal Machines, and if
-   their images still belong to releases before v11, the 19 September deploy
-   left them alone.
-5. Follow section 5 (post-deploy checks). The migration ledger must end in
-   `v42-health-outcome-source`, and stored XP must match the baseline.
+2. Quit Docker. `fly deploy --image` may look for the image in the local Docker
+   first. If it finds the copy the boot check pulled, it could push that copy
+   again under a different digest, and production would then not run the image
+   that was checked. Quitting Docker deletes nothing. Removing the local image
+   instead would also do. `predeploy` refuses to pass while Docker is running
+   and still holds the image.
+3. Run `python3 scripts/snapshot_rehearsal.py freshsnapshot --label <label>`
+   unless the newest snapshot is under 30 minutes old. Each run takes a new
+   snapshot and adds it to the receipt's list, so running it again after an
+   interruption does not reuse an old one.
+4. Run `python3 scripts/snapshot_rehearsal.py predeploy --label <label>`. It is
+   read-only and tells from the release history that the deploy has not
+   happened yet. It must pass, which means all of the following:
+   - the separate rehearsal Machine is stopped and unmanaged;
+   - no other non-serving Machine carries deploy metadata;
+   - the boot check passed;
+   - the newest snapshot is no more than 30 minutes old;
+   - Docker is not holding the image.
+
+   It records each older rehearsal Machine's image and the release it belongs
+   to. It then prints the deploy command.
+5. Deploy with the command `predeploy` printed. It has this shape:
+   `fly deploy -a ironroad --image registry.fly.io/ironroad@sha256:<digest> --only-machines <serving Machine ID> --ha=false --strategy immediate`.
+   This is the runbook's section 4 command, plus two flags:
+   - `--image` deploys the boot-checked image;
+   - `--only-machines` updates only the serving Machine, as the 9 September note
+     recommended (`2026-09-09-workout-slice-release.md:351`).
+
+   `predeploy` checks that your flyctl lists `--only-machines` in
+   `fly deploy --help`. If it does not, the printed command leaves the flag out
+   and says so. No flyctl version is recorded for the 13 or 19 September
+   deploys, which used the command without this flag.
+6. `--strategy immediate` returns before the new server has finished its
+   migrations. Wait, then run
+   `python3 scripts/snapshot_rehearsal.py predeploy --label <label>` again.
+   It sees a newer release and checks the deploy. It fails, and asks you to run
+   it again in a minute, until the serving Machine's health checks pass. It
+   passes only when all of the following hold:
+   - the serving Machine runs the boot-checked digest;
+   - the newest release's image is that digest;
+   - the Machine is started with passing health checks;
+   - the rehearsal Machine and the older stopped Machines kept their images.
+
+   If `fly deploy` had rewritten any of those Machines, this run names it. Stop
+   and inspect it before anything else. The two runs are also the evidence of
+   whether a deploy touches Machines it does not manage. The runbook recorded
+   two older stopped rehearsal Machines, and if their images still belong to
+   releases before v11, the 19 September deploy left them alone.
+7. Confirm the migration ledger. The runtime image has no `sqlite3`, and the
+   runbook forbids copying the live database file, so the ledger cannot be read
+   directly without another snapshot restore. When the post-deploy `predeploy`
+   passes, it prints the proof instead. Production runs the boot-checked image,
+   whose registered ledger ends in `v42-health-outcome-source`. The server
+   applies every registered migration before it opens its listener
+   (`Sources/IronroadPersistence/Database.swift:18`), and it exits if that
+   fails. A passing health check on that image therefore means the production
+   ledger ends in v42. The next quarterly restore drill reads it directly.
+8. Follow section 5 (post-deploy checks). Stored XP must match the baseline.
 
 Destroying the rehearsal Machine and its volume is a separate cleanup, done
 after the release is signed off.
@@ -203,13 +278,25 @@ and stop, including:
 - the checks that refuse a Machine with deploy metadata or the serving
   Machine's ID.
 
-The rehearse and boot-check steps ran only in a small scratch repository, with
-a stub in place of the migration helper and a stand-in for Docker. That tested
-that each attempt gets a fresh copy, the git checks, the boot-check commands
-and its failure paths. It did not run Swift, a real image or Docker, because
-the Mac mini has no Docker running and its checkout path has a space in it.
-The earlier dry run on the same day did pass the helper's 22 database tests on
-the merged code.
+The second round of checks, after the second safety review, ran the whole
+flow in a small scratch repository without a space in its path. It covered:
+
+- the local checks stopping `all` and `snapshot` before any Fly call;
+- the default label resuming an unfinished rehearsal;
+- `freshsnapshot` taking a new snapshot every time;
+- `predeploy` failing on a snapshot over 30 minutes old, and while Docker
+  still held the image;
+- the post-deploy `predeploy` failing on unhealthy checks or a different
+  digest, and passing on the boot-checked one;
+- a build-only push that changed the release, which stopped the boot check
+  and every later step.
+
+In that scratch repository, a stub replaced the migration helper and a
+stand-in replaced Docker. These checks tested the script's own logic. They
+did not run Swift, a real image or Docker, because the Mac mini has no Docker
+running and its own checkout path has a space in it. The helper's new
+hash check was tested directly with sqlite3. The earlier dry run on the same
+day did pass the helper's 22 database tests on the merged code.
 
 ## Receipts
 
