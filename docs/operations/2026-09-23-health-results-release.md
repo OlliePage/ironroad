@@ -31,23 +31,46 @@ and nothing is deployed until it passes.
 ## 1. Rehearse on a snapshot (your laptop, allow about an hour and a half)
 
 The script and the migration-helper changes it relies on are on
-[PR #128](https://github.com/OlliePage/ironroad/pull/128). They reach master
-only when that PR merges, so the order is:
+[PR #128](https://github.com/OlliePage/ironroad/pull/128), merged on 23
+September. The build/cache switch in the command below comes from
+[PR #145](https://github.com/OlliePage/ironroad/pull/145), so the order is:
 
-1. Merge PR #128.
+1. Merge PR #145.
 2. On the laptop (the Mac that has `fly` signed in to the ironroad app), in
    `~/Developer/ironroad` with master checked out, run `git pull`.
 3. Start Docker, then run:
 
 ```sh
-python3 scripts/snapshot_rehearsal.py all
+cd ~/Developer/ironroad
+python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"
 ```
 
 Run it from `~/Developer/ironroad`, not from a checkout on the "2TB
 SSD_Storage" drive. The local step imports the server's database code through
 the Swift REPL, which cannot handle a folder path containing a space.
 
-Before it creates anything on Fly, the script checks four things on the
+`--build-work-root` says where the rehearse step's Swift builds and caches go.
+Without it the script uses its default on the 2 TB SSD, which the laptop does
+not have, and it stops at the local checks rather than build on the internal
+drive unasked. The path above was chosen because it is:
+
+- absolute and on the laptop's own disk, which the laptop exception allows;
+- inside the repository, next to `.git/ironroad-rehearsals/`, where the
+  database copies and receipt already live, so one place holds the whole
+  rehearsal;
+- outside the working tree, so the clean-checkout check and `git status` never
+  see it;
+- not under `/tmp`, so a failed attempt's build survives a restart for
+  inspection, like its copy and log.
+
+Each attempt builds into its own folder there: allow about 6 GiB free (the
+script refuses less) and expect about 4 GiB per attempt, as measured on the
+laptop on 23 September. The script saves the path, so resumed and later
+attempts reuse it without the switch. Everything under it can be rebuilt;
+remove it once the release is signed off with
+`rm -rf ~/Developer/ironroad/.git/snapshot-rehearsal-build`.
+
+Before it creates anything on Fly, the script checks five things on the
 laptop:
 
 - the folder path has no spaces;
@@ -57,6 +80,10 @@ laptop:
   - no untracked or git-ignored files among the build inputs (`Sources`,
     `Tests`, `scripts` and the like), except tool caches such as
     `scripts/__pycache__/`, which nothing builds or copies;
+- the build/cache root is absolute, writable and has at least 6 GiB free (a
+  root on the 2 TB SSD must also pass that drive's mount, identity and
+  writability checks); it is not checked again once this commit's rehearsal
+  has passed;
 - Docker is running.
 
 It checks the git tree again right after you answer the registry-push prompt,
@@ -321,6 +348,16 @@ did not run Swift, a real image or Docker, because the Mac mini has no Docker
 running and its own checkout path has a space in it. The helper's new
 hash check was tested directly with sqlite3. The earlier dry run on the same
 day did pass the helper's 22 database tests on the merged code.
+
+Later on 23 September the migration helper from PR #145 ran for real on the
+laptop, with Swift 6.4 and the build/cache root on local disk. It applied the
+migrations to synthetic databases: a fresh one, a v40 one upgraded to
+`v48-lamp-spend`, and a closed-WAL repeat. Every seeded row was unchanged.
+Before two fixes, every laptop rehearsal would have stopped at the rehearse
+step: the laptop's Swift needed the native build system, and master's tests did
+not compile there. See
+[the portability record](2026-09-23-migration-rehearsal-portability.md). That
+run did not use `fly`, Docker or a real snapshot.
 
 ## Receipts
 

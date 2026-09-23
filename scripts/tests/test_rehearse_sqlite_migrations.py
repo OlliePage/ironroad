@@ -64,7 +64,9 @@ class MigrationRehearsalTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='migration rehearsal ')
         self.addCleanup(self.temp.cleanup)
-        self.base = Path(self.temp.name)
+        # The helper resolves its work directory (pwd -P), and macOS's default
+        # TMPDIR is under the /var -> /private/var symlink: compare real paths.
+        self.base = Path(self.temp.name).resolve()
         self.repo = self.base/'repository with spaces'
         # A tiny, explicit compiler fixture, not a repository or state copy.
         for name in ['scripts/rehearse-sqlite-migrations.sh', 'scripts/test.sh',
@@ -191,6 +193,9 @@ sys.stdout.buffer.write(plistlib.dumps(info))
             if '-e' not in args:
                 self.assertIn('--jobs', args)
                 self.assertEqual(args[args.index('--jobs')+1], '2')
+                # Swift 6.4 defaults to Swift Build, which writes no build plan.
+                self.assertIn('--build-system', args)
+                self.assertEqual(args[args.index('--build-system')+1], 'native')
                 for flag in ['--scratch-path', '--cache-path', '--config-path', '--security-path']:
                     self.assertTrue(Path(args[args.index(flag)+1]).is_relative_to(self.work), args)
             self.assertTrue(any('module-cache' in a or 'fmodules-cache-path=' in a for a in args), args)

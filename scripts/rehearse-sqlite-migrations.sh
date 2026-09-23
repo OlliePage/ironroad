@@ -131,7 +131,13 @@ export SWIFTPM_MODULECACHE_OVERRIDE="$module_cache"
 mkdir -p -- "$scratch_directory" "$module_cache" "$clang_module_cache" \
     "$TMPDIR" "$XDG_CACHE_HOME/swiftpm" "$work_directory/config" "$work_directory/security"
 # Bound compiler concurrency to limit memory pressure and OS-managed swap.
+# Pin SwiftPM's native build system: from Swift 6.4 (Xcode 27, the laptop) the
+# default is Swift Build, which writes no description.json build plan, so the
+# persistence compiler's module maps could not be read below. Native is the
+# default before 6.4 (the SSD machine's 6.3.3). A toolchain without it refuses
+# the flag at the first Swift command, before the copy is touched.
 swiftpm_arguments=(
+    --build-system native
     --jobs 2
     --scratch-path "$scratch_directory"
     --cache-path "$XDG_CACHE_HOME/swiftpm"

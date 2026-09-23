@@ -86,17 +86,21 @@ struct SQLiteLampStoreTests {
         #expect(after.earned == before.earned)
         #expect(after.granted == before.granted + 82_696)
 
+        // Row is not Sendable (an error from Swift 6.4), so read the columns
+        // inside the closure rather than returning the rows.
         let awards = try await database.writer.read { db in
             try Row.fetchAll(db, sql: """
                 SELECT award.workout_id, award.kind, event.skill, event.xp
                 FROM xp_award award JOIN xp_event event
                   ON event.workout_id = award.workout_id AND event.kind = award.kind
                 WHERE award.workout_id LIKE 'lamp_%' ORDER BY award.workout_id
-                """)
+                """).map { row -> (workoutID: String, kind: String, skill: String) in
+                    (row["workout_id"], row["kind"], row["skill"])
+                }
         }
         #expect(awards.count == 2)
-        #expect(awards.allSatisfy { ($0["kind"] as String) == "granted" && ($0["skill"] as String) == "chest" })
-        #expect(awards.map { LampSpend.grade(fromAwardID: $0["workout_id"]) } == [.standard, .standard])
+        #expect(awards.allSatisfy { $0.kind == "granted" && $0.skill == "chest" })
+        #expect(awards.map { LampSpend.grade(fromAwardID: $0.workoutID) } == [.standard, .standard])
         #expect(try await count(database, "SELECT COUNT(*) FROM lamp_spend") == 1)
     }
 

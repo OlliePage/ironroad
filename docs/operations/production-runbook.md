@@ -504,10 +504,20 @@ Validation reads use SQLite query-only mode, allowing required WAL bookkeeping
 files to be created for closed copies while refusing SQL writes.
 
 The snapshot workflow passes a separate work directory for each attempt. Its
-default build root is on the designated SSD. On the laptop, start it with
-`--build-work-root` to be prompted for an absolute local directory; the selected
-root is saved in the run state and reused on subsequent attempts. The flag takes
-no path argument, so spaces do not need shell escaping.
+default build root is on the designated SSD. On the laptop, name an absolute
+local directory; from `~/Developer/ironroad`:
+
+```sh
+python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"
+```
+
+Given without a path, `--build-work-root` prompts for one instead, so a path
+containing spaces needs no shell escaping. Either way the root passes the same
+checks, including the SSD's mount, UUID and writability when it is on the SSD,
+and is saved in the run state and reused on subsequent attempts. Without the
+switch the saved root or the SSD default is used. The local checks select the
+root before anything is created on Fly, so a missing SSD stops the run there,
+with no internal fallback.
 
 The backup helper uses SQLite's online backup API, incorporates committed WAL
 content, creates mode-`0600` output, and runs `integrity_check` and

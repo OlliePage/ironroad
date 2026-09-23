@@ -64,6 +64,14 @@ forwards the new required work directory; `scripts/rehearse_sqlite.py` prompts
 for paths safely. Local evidence: 13 command tests, 7 caller tests, 6 ledger
 tests, 22 database tests, and a synthetic v40-to-v43 upgrade plus repeat with
 all seeded records unchanged. Independent review has no remaining findings.
+Proved on the laptop the same evening (Swift 6.4, local disk): SwiftPM is pinned
+to its native build system, since Swift Build writes no build plan; four
+non-`Sendable` `Row` reads in master's tests, which stopped every laptop
+rehearsal, now return plain values; and a synthetic v40 upgrade to v48, plus a
+closed-WAL repeat, passed. The laptop command is
+`python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"`,
+run from `~/Developer/ironroad`. Its local checks refuse a missing SSD before
+anything is created on Fly.
 Review/merge the PR, then perform the separately authorized production snapshot
 qualification; no deployment or physical-device acceptance is implied. Read the
 [record and storage receipt](docs/operations/2026-09-23-migration-rehearsal-portability.md).

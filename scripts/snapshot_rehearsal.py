@@ -22,6 +22,11 @@ own numbered folder, copy and log; an earlier attempt's copy is never reused.
                                                          # bootcheck | report
     python3 scripts/snapshot_rehearsal.py predeploy      # before AND after `fly deploy`
     python3 scripts/snapshot_rehearsal.py freshsnapshot  # a new snapshot just before deploy
+
+The rehearse step's Swift builds default to the 2 TB SSD. On the laptop, name a
+local build/cache root once, from ~/Developer/ironroad; it is saved and reused:
+
+    python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"
 """
 
 import argparse
@@ -1489,8 +1494,10 @@ def check_docker(options):
 
 def preflight(state, options, docker=True):
     """Everything local that could stop a later step, checked before any Fly
-    resource is created: the path, the git tree and Docker. Docker is not
-    checked once the boot check is behind this rehearsal."""
+    resource is created: the path, the git tree, the rehearse step's
+    build/cache root and Docker. The build root is not checked once this
+    commit's rehearsal has passed, nor Docker once the boot check is behind
+    this rehearsal."""
     print("Checking this Mac before anything is created on Fly:")
     check_path()
     for tool, purpose in (
@@ -1501,16 +1508,27 @@ def preflight(state, options, docker=True):
             run([tool, "--version"], timeout=120)
         except RehearsalError as error:
             raise RehearsalError(f"{error} It is needed because {purpose}.") from error
-    check_git_tree()
+    head, _, _ = check_git_tree()
+    if not (state["rehearsal_passed_attempt"] and state["rehearsal_source"] == head):
+        # A laptop without the SSD must stop here, not after the snapshot,
+        # volume and Machine exist. rehearse() checks the saved root again.
+        print(f"Build/cache root for the rehearse step: {select_build_work_root(state, options)}")
     if docker:
         check_docker(options)
     print("Local checks passed.")
 
 
 def select_build_work_root(state, options):
-    """Choose storage explicitly; a missing SSD never means this is a laptop."""
-    if getattr(options, "build_work_root", False):
+    """Choose storage explicitly; a missing SSD never means this is a laptop.
+
+    `--build-work-root PATH` names the root, a bare `--build-work-root`
+    prompts for it, and without the switch the saved root or the SSD default
+    is used. Whatever is chosen passes the same checks before it is saved."""
+    given = getattr(options, "build_work_root", False)
+    if given is True:
         value = answer("Absolute build/cache root (local storage only for the laptop exception): ")
+    elif given:
+        value = given
     else:
         value = state["build_work_root"] or str(DEFAULT_BUILD_ROOT)
     requested = Path(value)
@@ -1537,7 +1555,8 @@ def select_build_work_root(state, options):
         except (RehearsalError, OSError, ValueError, TypeError, plistlib.InvalidFileException) as error:
             raise RehearsalError(
                 "The required build SSD is unavailable or incorrect; no internal fallback. "
-                "On the laptop, use --build-work-root to enter an explicit local path."
+                "On the laptop, pass --build-work-root /absolute/local/path "
+                "(or --build-work-root alone to be asked for one)."
             ) from error
     existing = root
     while not existing.exists():
@@ -1547,6 +1566,9 @@ def select_build_work_root(state, options):
     if shutil.disk_usage(existing).free < 6 * 1024**3:
         raise RehearsalError(f"Build/cache root needs at least 6 GiB free: {root}")
     state.update(build_work_root=str(root))
+    if given:
+        # preflight and rehearse both select in one run; answer the prompt once.
+        options.build_work_root = str(root)
     return root
 
 
@@ -2415,7 +2437,7 @@ def status(state, options):
     print(f"Receipt: {state.path}")
 
 
-def main(argv):
+def parse_arguments(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
         "step", nargs="?", default="status", choices=(*STEPS, "all", *EXTRA_STEPS)
@@ -2427,9 +2449,13 @@ def main(argv):
     )
     parser.add_argument(
         "--build-work-root",
-        action="store_true",
-        help="prompt for an absolute build/cache root, including an explicit local path on the laptop; "
-        "saved for this rehearsal. Otherwise reuse the saved root or the verified 2 TB SSD default",
+        nargs="?",
+        const=True,
+        default=False,
+        metavar="ABSOLUTE_PATH",
+        help="absolute build/cache root for the rehearse step's Swift builds, such as an explicit "
+        "local path on the laptop; given without a path, it prompts for one. Saved for this "
+        "rehearsal. Otherwise reuse the saved root or the verified 2 TB SSD default",
     )
     parser.add_argument(
         "--skip-bootcheck",
@@ -2437,6 +2463,17 @@ def main(argv):
         help="record the exact-image boot check as NOT RUN instead of running it",
     )
     options = parser.parse_args(argv)
+    if isinstance(options.build_work_root, str) and not Path(options.build_work_root).is_absolute():
+        # Also catches `--build-work-root all`, which would take the step name as the path.
+        parser.error(
+            "--build-work-root takes an absolute path, after the step: "
+            'all --build-work-root "/absolute/path"'
+        )
+    return parser, options
+
+
+def main(argv):
+    parser, options = parse_arguments(argv)
     base = rehearsal_base()
     unfinished = unfinished_labels(base)
     if options.label is None:

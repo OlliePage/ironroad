@@ -1,4 +1,6 @@
 """Caller contract only: no network, real Swift, or database copies."""
+from contextlib import redirect_stderr
+import io
 from pathlib import Path
 import plistlib
 import subprocess
@@ -31,7 +33,9 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="caller contract ")
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        # The selected root is resolved, and macOS's default TMPDIR is under
+        # the /var -> /private/var symlink, so compare against the real path.
+        self.root = Path(self.temporary.name).resolve()
         self.state = FakeState(self.root)
         self.options = SimpleNamespace(build_work_root=False)
 
@@ -59,6 +63,84 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
         self.assertEqual(reused, local)
         self.assertEqual(self.state["build_work_root"], str(local))
         run.assert_not_called()
+
+    def test_path_value_is_used_without_prompt_then_persisted_and_reused(self):
+        local = self.root / "laptop build root"
+        with patch.object(rehearsal, "answer") as answer, \
+             patch.object(rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")), \
+             patch.object(rehearsal, "run") as run:
+            selected = rehearsal.select_build_work_root(
+                self.state, SimpleNamespace(build_work_root=str(local)))
+            reused = rehearsal.select_build_work_root(self.state, self.options)
+        self.assertEqual(selected, local)
+        self.assertEqual(reused, local)
+        self.assertEqual(self.state["build_work_root"], str(local))
+        answer.assert_not_called()
+        run.assert_not_called()
+
+    def test_path_value_gets_the_same_ssd_and_space_checks(self):
+        on_ssd = SimpleNamespace(build_work_root=str(rehearsal.BUILD_SSD / "Scratch/rehearsal"))
+        with patch.object(rehearsal, "run", side_effect=rehearsal.RehearsalError("missing disk")):
+            with self.assertRaises(rehearsal.RehearsalError):
+                rehearsal.select_build_work_root(self.state, on_ssd)
+        local = SimpleNamespace(build_work_root=str(self.root / "laptop"))
+        with patch.object(rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")), \
+             patch.object(rehearsal.shutil, "disk_usage", return_value=SimpleNamespace(free=1024)):
+            with self.assertRaises(rehearsal.RehearsalError):
+                rehearsal.select_build_work_root(self.state, local)
+        self.assertIsNone(self.state["build_work_root"])
+
+    def test_build_work_root_takes_a_path_a_bare_prompt_or_nothing(self):
+        _, given = rehearsal.parse_arguments(["all", "--build-work-root", "/abs/path with space"])
+        _, bare = rehearsal.parse_arguments(["all", "--build-work-root"])
+        _, absent = rehearsal.parse_arguments(["all"])
+        self.assertEqual((given.step, given.build_work_root), ("all", "/abs/path with space"))
+        self.assertEqual(bare.step, "all")
+        self.assertIs(bare.build_work_root, True)
+        self.assertIs(absent.build_work_root, False)
+        # A relative path, or a step name swallowed as the path, stops at parsing.
+        for argv in (["all", "--build-work-root", "relative"], ["--build-work-root", "all"],
+                     ["all", "--build-work-root", ""]):
+            with self.subTest(argv=argv), redirect_stderr(io.StringIO()), \
+                 self.assertRaises(SystemExit) as stop:
+                rehearsal.parse_arguments(argv)
+            self.assertEqual(stop.exception.code, 2)
+
+    def test_preflight_stops_on_a_missing_ssd_before_anything_reaches_fly(self):
+        ok = subprocess.CompletedProcess([], 0, "")
+        with patch.object(rehearsal, "check_path"), \
+             patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
+             patch.object(rehearsal, "check_docker") as docker, \
+             patch.object(rehearsal, "run", side_effect=[ok, ok, rehearsal.RehearsalError("missing disk")]):
+            with self.assertRaises(rehearsal.RehearsalError) as stop:
+                rehearsal.preflight(self.state, self.options)
+        self.assertIn("--build-work-root /absolute/local/path", str(stop.exception))
+        self.assertIsNone(self.state["build_work_root"])
+        docker.assert_not_called()
+
+    def test_prompt_is_answered_once_in_preflight_and_reused_by_rehearse(self):
+        local = self.root / "laptop build root"
+        options = SimpleNamespace(build_work_root=True)
+        with patch.object(rehearsal, "answer", return_value=str(local)) as answer, \
+             patch.object(rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")), \
+             patch.object(rehearsal, "check_path"), \
+             patch.object(rehearsal, "check_docker"), \
+             patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
+             patch.object(rehearsal, "ledger", return_value=["v1"]), \
+             patch.object(rehearsal, "run", return_value=subprocess.CompletedProcess([], 0, "")) as run:
+            rehearsal.preflight(self.state, options)
+            rehearsal.rehearse(self.state, options)
+        answer.assert_called_once()
+        self.assertEqual(run.call_args_list[-1].args[0][-2:], ["--work-dir", local / "test" / "attempt-1"])
+
+    def test_preflight_leaves_storage_alone_once_this_commit_has_passed(self):
+        self.state.update(rehearsal_passed_attempt=1, rehearsal_source="head")
+        with patch.object(rehearsal, "check_path"), \
+             patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
+             patch.object(rehearsal, "run", return_value=subprocess.CompletedProcess([], 0, "")), \
+             patch.object(rehearsal, "select_build_work_root") as select:
+            rehearsal.preflight(self.state, self.options, docker=False)
+        select.assert_not_called()
 
     def test_missing_ssd_does_not_fall_back_or_create_attempt(self):
         with patch.object(rehearsal, "run", side_effect=rehearsal.RehearsalError("missing disk")), \
