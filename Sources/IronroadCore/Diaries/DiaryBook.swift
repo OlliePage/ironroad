@@ -35,11 +35,17 @@ public enum DiaryBook {
     /// has seen it. `linkedRefs` remembers the activity's whole known
     /// duplicate cluster as of the last announcement or re-point — not just
     /// today's `DiaryCompletion.linkedRefs` — so a copy the state has once
-    /// seen can later be deleted from evidence entirely and the notice still
-    /// recognises whichever copy remains as the same activity (fix round 2,
-    /// it-diaries, 2026-09-23). Kept even while the task is unticked, so
-    /// evidence that re-syncs to the same result (a Hevy resync, a strike
-    /// restored) announces nothing twice.
+    /// seen *alongside* another, overlapping one can later be deleted from
+    /// evidence entirely, and the notice still recognises the copy that
+    /// remains (fix round 2, it-diaries, 2026-09-23). That needs an
+    /// intervening `noticeUpdates` pass that saw both copies together to
+    /// fold the second one in first: if a second copy arrives and the
+    /// originally-announced one is deleted with no read in between, the
+    /// state was never widened to include it, the survivor shares no id
+    /// with what the state remembers, and the activity is announced again.
+    /// Kept even while the task is unticked, so evidence that re-syncs to
+    /// the same result (a Hevy resync, a strike restored) announces nothing
+    /// twice.
     public struct NoticeState: Sendable, Equatable {
         public let taskID: String
         public let evidenceRef: String

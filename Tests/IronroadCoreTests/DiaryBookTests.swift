@@ -205,6 +205,36 @@ struct DiaryBookTests {
                                                        noticedAt: newActivityAt, seenAt: nil)])
     }
 
+    @Test("A copy folded into the state on a pass that still sees the original is still recognised once that original is later deleted — the union has to happen while both are visible, not after")
+    func noticeUpdatesUnionsANewlySeenCopyBeforeTheOriginalIsDeleted() {
+        let taskID = "a.easy.t0"
+
+        // A ticks and is announced alone; the judge does not yet know of B.
+        let announced = DiaryBook.noticeUpdates(
+            standings: [ticked(taskID, at: Self.now, ref: "A", linkedRefs: ["A"])], states: [], at: Self.now)
+        #expect(announced == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "A", linkedRefs: ["A"],
+                                                     noticedAt: Self.now, seenAt: nil)])
+
+        // B (a duplicate of A) arrives: still ticked by A, but now aware of
+        // B too. `evidenceRef` does not move, but `linkedRefs` must widen to
+        // include B now — on this very pass, while A still exists — because
+        // once A is gone there is nothing left to recognise B by unless this
+        // state already remembers it.
+        let foldedInAt = Self.now.addingTimeInterval(60)
+        let foldedIn = DiaryBook.noticeUpdates(
+            standings: [ticked(taskID, at: Self.now, ref: "A", linkedRefs: ["A", "B"])], states: announced, at: foldedInAt)
+        #expect(foldedIn == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "A", linkedRefs: ["A", "B"],
+                                                    noticedAt: Self.now, seenAt: nil)])
+
+        // Applied; A is then deleted and B ticks alone. No entry is dated to
+        // this call — nothing is announced, because the state's own
+        // `linkedRefs`, widened above, still names B.
+        let afterADeletedAt = Self.now.addingTimeInterval(120)
+        let afterADeleted = DiaryBook.noticeUpdates(
+            standings: [ticked(taskID, at: Self.now, ref: "B", linkedRefs: ["B"])], states: foldedIn, at: afterADeletedAt)
+        #expect(afterADeleted.allSatisfy { $0.noticedAt != afterADeletedAt })
+    }
+
     // MARK: - payload: notices
 
     @Test("A notice acknowledged (seenAt set) does not show, even though the task is still ticked with the same evidence")
