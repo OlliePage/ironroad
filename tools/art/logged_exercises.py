@@ -11,6 +11,8 @@ written anywhere or printed.
 """
 
 import argparse
+import base64
+import binascii
 import getpass
 import json
 import pathlib
@@ -18,6 +20,7 @@ import sys
 import urllib.error
 import urllib.request
 
+SETUP_PREFIX = "IRONROAD1."
 WORLDS = {"prod": "https://ironroad.fly.dev", "dev": "https://ironroad-dev.fly.dev"}
 SSD = pathlib.Path("/Volumes/2TB SSD_Storage")
 OUT = SSD / "MacOffload/Development/Scratch/ironroad/movement-art/logged-exercises.json"
@@ -37,15 +40,35 @@ def main() -> int:
         )
         return 2
 
-    url = WORLDS[args.world] + "/collection-log"
-    key = (
-        getpass.getpass(f"Read key for {args.world} (input hidden): ")
+    base = WORLDS[args.world]
+    entered = (
+        getpass.getpass(
+            f"Read key or IRONROAD1. setup code for {args.world} (input hidden): "
+        )
         .strip()
         .strip("\\")
     )
-    if not key:
+    if not entered:
         print("No key entered; nothing fetched.", file=sys.stderr)
         return 2
+    key = entered
+    # The phone's setup code bundles the server address and all three keys
+    # (tools/connection/setup_code.py); accept it so either can be pasted.
+    if entered.startswith(SETUP_PREFIX):
+        body = entered[len(SETUP_PREFIX) :]
+        try:
+            code = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+        except (ValueError, binascii.Error):
+            print(
+                "That looks like a setup code but could not be decoded; was it copied whole?",
+                file=sys.stderr,
+            )
+            return 2
+        key, base = code.get("r", ""), code.get("u", base).rstrip("/")
+        print(f"Setup code read: server {base}, read key of {len(key)} characters.")
+    else:
+        print(f"Key read: {len(key)} characters.")
+    url = base + "/collection-log"
 
     print(f"GET {url}")
     request = urllib.request.Request(
