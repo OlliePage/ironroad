@@ -42,6 +42,14 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     }
 }
 
+/// `POST /fights` answers 409 for exactly one reason: another encounter is
+/// still open. A result rather than a `SkillsAPIError` case, because the
+/// caller resumes rather than reports it.
+enum FightOpenResult: Sendable, Equatable {
+    case opened(FightTicketPayload)
+    case encounterOpen
+}
+
 struct SkillsAPIClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
     private let baseURL: URL
@@ -173,11 +181,34 @@ struct SkillsAPIClient: Sendable {
 
     // MARK: Fights, bag and pile
 
-    func openFight(speciesID: String) async throws -> FightTicketPayload {
-        try await sendAPI(
-            try writeRequest(path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID)),
-            as: FightTicketPayload.self
-        )
+    /// Issues the seed, which opens the encounter (decision 10). The header
+    /// tells the server this build understands `409 encounter_open`; without
+    /// it an older build is handed the open encounter back instead.
+    func openFight(speciesID: String) async throws -> FightOpenResult {
+        var request = try writeRequest(path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID))
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Encounters")
+        do {
+            return .opened(try await sendAPI(request, as: FightTicketPayload.self))
+        } catch SkillsAPIError.conflict {
+            return .encounterOpen
+        }
+    }
+
+    /// The unresolved encounter to resume, with its original seed and board,
+    /// or nil when nothing is open. A server from before open encounters has
+    /// no such route and also answers 404, which reads correctly as nothing open.
+    func openEncounter() async throws -> FightTicketPayload? {
+        do {
+            return try await sendAPI(try writeRequest(path: ["fights", "open"], method: "GET", body: nil as Data?),
+                                     as: FightTicketPayload.self)
+        } catch SkillsAPIError.server(status: 404) {
+            return nil
+        }
+    }
+
+    /// The encounter card's numbers before the player commits; no seed.
+    func fightPreview(speciesID: String) async throws -> FightPreviewPayload {
+        try await sendAPI(readRequest(path: ["fights", "preview", speciesID]), as: FightPreviewPayload.self)
     }
 
     func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
