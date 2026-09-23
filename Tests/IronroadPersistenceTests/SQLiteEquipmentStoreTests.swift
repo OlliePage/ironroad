@@ -1,3 +1,4 @@
+import HevyKit
 import IronroadCore
 import IronroadServer
 import Foundation
@@ -275,6 +276,105 @@ struct SQLiteEquipmentStoreTests {
         "\(EquipmentItemID.ironboundBarbell.rawValue)@\(Self.pendingWorkoutID)"
     }
 
+    @Test("A discarded copy stays discarded after its workout is replayed or corrected")
+    func discardedCopyStaysDiscardedAfterReplay() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workoutID = "equipment-workout-replay"
+        let processor = Self.replayProcessor(database: database, workoutID: workoutID)
+
+        try await processor.process(workoutID: workoutID)
+
+        let energyStore = SQLiteRecoveryEnergyXPStore(
+            database: database, bodyMassResolver: { _, _, _ in 80 }
+        )
+        let challenge = try #require(
+            try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.first
+        )
+        _ = try await energyStore.apply(RecoveryEnergyXPAttestationPayload(
+            formulaVersion: challenge.formulaVersion,
+            evidenceVersion: challenge.evidenceVersion,
+            workoutID: challenge.workoutID,
+            challenge: challenge.challenge,
+            preWorkoutBalance: 50,
+            energyRulesVersion: challenge.energyRulesVersion,
+            storeInstanceID: "equipment-replay-tests",
+            ledgerRevision: 1,
+            workoutCursor: challenge.requiredDebitCursor,
+            computedAt: Self.occurredAt.addingTimeInterval(200),
+            evidenceStatus: .complete
+        ), for: .owner)
+
+        let equipmentStore = SQLiteEquipmentStore(database: database)
+        let copyID = "\(EquipmentItemID.ironboundBarbell.rawValue)@\(workoutID)"
+        guard case .discarded = try await equipmentStore.discard(
+            copyID: copyID, at: Self.later, for: .owner
+        ) else {
+            Issue.record("expected discard")
+            return
+        }
+
+        // Replay/correction: the same source workout, re-ingested exactly the
+        // way a Hevy edit reaches the store (`ScoringWorkoutProcessor
+        // .reingest`), never a hand-written second INSERT.
+        _ = try await processor.reingest(
+            workoutID: workoutID,
+            causeKey: "equipment-replay-correction",
+            at: Self.later.addingTimeInterval(100)
+        )
+
+        #expect(try await equipmentStore.state(for: .owner).items.isEmpty)
+        let discardedAt = try await database.writer.read { db in
+            try Double.fetchOne(
+                db,
+                sql: """
+                    SELECT discarded_at FROM equipment_drop
+                    WHERE user_id = ? AND source_workout_id = ? AND item_id = ?
+                    """,
+                arguments: [UserID.owner.rawValue, workoutID, EquipmentItemID.ironboundBarbell.rawValue]
+            )
+        }
+        #expect(discardedAt != nil)
+    }
+
+    /// A full `ScoringWorkoutProcessor` over a real Hevy fixture, forced to
+    /// always drop the Barbell (`dropRoll` near zero), so `reingest` below
+    /// exercises the actual replay path rather than a second hand-rolled
+    /// `commit`.
+    private static func replayProcessor(
+        database: IronroadDatabase,
+        workoutID: String
+    ) -> ScoringWorkoutProcessor {
+        let formatter = ISO8601DateFormatter()
+        let workout = HevyWorkout(
+            id: workoutID,
+            title: "Replay fixture",
+            startTime: formatter.string(from: occurredAt.addingTimeInterval(-1_800)),
+            endTime: formatter.string(from: occurredAt),
+            exercises: [
+                HevyExercise(
+                    title: "Recorded exercise",
+                    exerciseTemplateID: "exercise",
+                    sets: (0..<12).map { _ in HevySet(type: .normal, weightKg: 80, reps: 8) }
+                )
+            ]
+        )
+        return ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout },
+            templates: EquipmentReplayTemplates(values: ["exercise": HevyExerciseTemplate(
+                id: "exercise", title: "Recorded exercise", type: "weight_reps",
+                primaryMuscleGroup: .chest, secondaryMuscleGroups: [], isCustom: false
+            )]),
+            scoreStore: SQLiteWorkoutScoreStore(
+                database: database,
+                bodyMassResolver: { _, _, _ in 80 },
+                now: { occurredAt },
+                user: .owner
+            ),
+            configuration: BodyweightConfiguration(bodyMassKilograms: 80),
+            dropRoll: { 0.0001 }
+        )
+    }
+
     @Test("A failed drop insert rolls back XP, trace, debit and award key")
     func dropFailureRollsBackScore() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -406,5 +506,12 @@ struct SQLiteEquipmentStoreTests {
             detailMessage: nil,
             recoveryEnergyDebit: debit
         )
+    }
+}
+
+private struct EquipmentReplayTemplates: ExerciseTemplateProviding {
+    let values: [String: HevyExerciseTemplate]
+    func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+        values.filter { ids.contains($0.key) }
     }
 }
