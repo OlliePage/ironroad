@@ -256,6 +256,8 @@ targets:
     sources:
       - path: Apps/WatchComplications
       - path: Apps/WatchComplicationSupport
+      - path: Apps/Shared/SkillIcon.swift
+      - path: Apps/Shared/SkillIcons.xcassets
       - path: Apps/Shared/SkillsAPIClient.swift
       - path: Apps/Shared/ReadSnapshotCache.swift
       - path: Apps/Shared/Orchestration
