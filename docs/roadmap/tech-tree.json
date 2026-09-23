@@ -3515,7 +3515,8 @@
         "pr-flexibility-xp",
         "pr-activity-scoring",
         "pr-deadlift-standard-matcher",
-        "nt-decay-warning-ux"
+        "nt-decay-warning-ux",
+        "nt-source-plugins"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5130,17 +5131,21 @@
       "id": "nt-source-neutral-outcomes",
       "area": "outcomes",
       "title": "Same result and notifications whatever app recorded it",
-      "status": "active",
+      "status": "branch",
       "size": "L",
-      "summary": "Every scored activity, whether Hevy, Apple Health or a future app, produces the same result card, level-up notifications, Kinetics and rewards on phone and Watch, so the player cannot tell which app recorded it. Stage 1 gives Health awards parity through the existing outcome pipeline; stage 2 turns Hevy into one pluggable source behind a source-neutral activity commit. Asked for by Ollie on 22 September 2026 after a Prayer level-up arrived with no notification.",
-      "session": "claude/source-neutral-outcomes — Write the design for one result, notification and reward pipeline whatever app recorded the activity, Hevy as a pluggable source",
+      "summary": "Stage 1: an Apple Health session produces the same result card, per-skill level-up congratulations, result push, inbox entry on phone and Watch, Kinetics and reward rolls (same odds) as a Hevy workout, under the same notification switches, with no Energy rows for Health. Migration v42-health-outcome-source lets a stored result come from Apple Health. Decisions A and B taken by Ollie on 22 September 2026. Stage 2, Hevy as one pluggable source, is nt-source-plugins.",
       "depends": [
         "nt-outcomes",
         "nt-per-skill-level-up-delivery",
         "pr-derived-awards"
       ],
-      "evidence": [],
-      "updated": "2026-09-22"
+      "evidence": [
+        "docs/operations/2026-09-22-health-results-parity-qualification.md",
+        "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md",
+        "https://github.com/OlliePage/ironroad/pull/120"
+      ],
+      "updated": "2026-09-23",
+      "branch": "claude/source-neutral-outcomes"
     },
     {
       "id": "nt-decay-warning-ux",
@@ -5170,6 +5175,22 @@
       ],
       "evidence": [
         "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "nt-source-plugins",
+      "area": "outcomes",
+      "title": "Every activity app is a swappable plugin",
+      "status": "designed",
+      "size": "L",
+      "summary": "Stage 2 of docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md: each app (Hevy, Apple Health, future Strava or Garmin) becomes an adapter that reports a recorded activity with its evidence; one commit path replaces the Hevy and Health paths; rewards declare the evidence they need; workout wire names gain versioned activity aliases. Planned together with pr-activity-scoring phases 2 and 3 so the two do not build competing commit paths. Asked for by Ollie on 22 September 2026.",
+      "depends": [
+        "nt-source-neutral-outcomes",
+        "pr-activity-scoring"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md"
       ],
       "updated": "2026-09-23"
     },
