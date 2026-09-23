@@ -117,4 +117,41 @@ struct ContentFileTests {
             ])
         }
     }
+
+    /// A blob is unreadable in a text or boolean cell exactly as it is in a
+    /// numeric one (review finding 4): reported as a problem, not silently
+    /// read as `nil`/`false`. Movements are read before tasks, so a
+    /// movement's problem is expected to precede a task's.
+    @Test("A blob cell is a problem, not a silent nil or false")
+    func blobCellsAreReportedAsProblems() throws {
+        try withScratchFile { url in
+            try ContentFile.create(at: url)
+            let blob = Data([0xDE, 0xAD, 0xBE, 0xEF])
+            let queue = try DatabaseQueue(path: url.path)
+            try queue.write { db in
+                try db.execute(
+                    sql: "INSERT INTO diary (id, position, name, motto, icon) VALUES (?, ?, ?, ?, ?)",
+                    arguments: ["road", 1, "Road", "Keep moving forward.", "road"])
+                try db.execute(
+                    sql: "INSERT INTO movement (id, types, all_of, any_title) VALUES (?, ?, ?, ?)",
+                    arguments: ["bench", "weight_reps", "bench", blob])
+                try db.execute(
+                    sql: """
+                        INSERT INTO diary_task (id, diary_id, tier, position, text, check_kind, movement, activities)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                    arguments: ["road.easy.blob", "road", "easy", 1, "A blob row.", "log_lift", "bench", blob])
+            }
+
+            let result = try ContentFile.read(at: url)
+            let movement = try #require(result.document.movements.first { $0.id == "bench" })
+            let task = try #require(result.document.tasks.first { $0.id == "road.easy.blob" })
+            #expect(movement.anyTitle == false)
+            #expect(task.activities == nil)
+            #expect(result.problems.map(\.description) == [
+                "movement bench: any_title must be 0 or 1, not \"<binary data>\"",
+                "diary_task road.easy.blob: activities must be text, not \"<binary data>\""
+            ])
+        }
+    }
 }

@@ -21,7 +21,7 @@ public enum LegacyConversion {
     /// than failing the conversion outright — a fixture gap is a fixture
     /// problem, not a reason to block moving today's list into the file.
     public static func document(note: (String) -> Void = { _ in }) throws -> ContentDocument {
-        let library = try loadLibrary()
+        let library = try HevyLibraryFixture.load(from: URL(fileURLWithPath: fixturePath))
         // First fixture title wins on a lowercase collision; none is
         // expected in a real Hevy library, but a deterministic pick beats a
         // dictionary-literal crash either way.
@@ -211,29 +211,5 @@ public enum LegacyConversion {
 
     private static func activities(_ kinds: Set<DiaryOutingKind>) -> String? {
         joined(activityList(kinds))
-    }
-
-    // MARK: - The Hevy library fixture
-
-    private struct FixtureTemplate: Decodable {
-        let title: String
-        let type: String?
-        let primaryMuscleGroup: String?
-        let isCustom: Bool
-
-        enum CodingKeys: String, CodingKey {
-            case title, type
-            case primaryMuscleGroup = "primary_muscle_group"
-            case isCustom = "is_custom"
-        }
-    }
-
-    private static func loadLibrary() throws -> [HevyLibraryTemplate] {
-        let url = URL(fileURLWithPath: fixturePath)
-        let templates = try JSONDecoder().decode([FixtureTemplate].self, from: Data(contentsOf: url))
-        return templates.map {
-            HevyLibraryTemplate(
-                title: $0.title, type: $0.type, primaryMuscleGroup: $0.primaryMuscleGroup, isCustom: $0.isCustom)
-        }
     }
 }

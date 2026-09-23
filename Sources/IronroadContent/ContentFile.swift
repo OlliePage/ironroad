@@ -70,7 +70,7 @@ public enum ContentFile {
                 """)
             try db.execute(sql: """
                 CREATE TABLE diary_reward (
-                    diary_id TEXT NOT NULL,
+                    diary_id TEXT NOT NULL REFERENCES diary(id),
                     tier     TEXT NOT NULL CHECK (tier IN ('easy', 'medium', 'hard', 'elite')),
                     item_id  TEXT NOT NULL,
                     quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
@@ -161,26 +161,54 @@ public enum ContentFile {
                                  motto: requiredText(row, "motto"), icon: requiredText(row, "icon"))
             }
 
+            // Every nullable cell (text or boolean) is read into a `let`
+            // first, in the SQL table's own column order, for the same
+            // reason the task loop below does: deterministic problem order,
+            // independent of Swift's own argument-evaluation order.
             let movements = try Row.fetchAll(db, sql: "SELECT * FROM movement ORDER BY id").map { row -> MovementRow in
-                MovementRow(
-                    id: requiredText(row, "id"), note: textCell(row, "note"), types: requiredText(row, "types"),
-                    anyOf: textCell(row, "any_of"), allOf: textCell(row, "all_of"), noneOf: textCell(row, "none_of"),
-                    exactTitles: textCell(row, "exact_titles"), primaryMuscles: textCell(row, "primary_muscles"),
-                    excludedPrimaryMuscles: textCell(row, "excluded_primary_muscles"),
-                    anyTitle: boolCell(row, "any_title"))
+                let id = requiredText(row, "id")
+                let (note, noteProblem) = textCell(row, "note", table: "movement", id: id)
+                record(noteProblem)
+                let (anyOf, anyOfProblem) = textCell(row, "any_of", table: "movement", id: id)
+                record(anyOfProblem)
+                let (allOf, allOfProblem) = textCell(row, "all_of", table: "movement", id: id)
+                record(allOfProblem)
+                let (noneOf, noneOfProblem) = textCell(row, "none_of", table: "movement", id: id)
+                record(noneOfProblem)
+                let (exactTitles, exactTitlesProblem) = textCell(row, "exact_titles", table: "movement", id: id)
+                record(exactTitlesProblem)
+                let (primaryMuscles, primaryMusclesProblem) = textCell(row, "primary_muscles", table: "movement", id: id)
+                record(primaryMusclesProblem)
+                let (excludedPrimaryMuscles, excludedPrimaryMusclesProblem) =
+                    textCell(row, "excluded_primary_muscles", table: "movement", id: id)
+                record(excludedPrimaryMusclesProblem)
+                let (anyTitle, anyTitleProblem) = boolCell(row, "any_title", table: "movement", id: id)
+                record(anyTitleProblem)
+                return MovementRow(
+                    id: id, note: note, types: requiredText(row, "types"), anyOf: anyOf, allOf: allOf, noneOf: noneOf,
+                    exactTitles: exactTitles, primaryMuscles: primaryMuscles,
+                    excludedPrimaryMuscles: excludedPrimaryMuscles, anyTitle: anyTitle)
             }
 
-            // Every numeric cell is read into a `let` first, in the SQL
-            // table's own column order (`DiaryTaskColumn.allCases`'
-            // ordering, minus the text-shaped movement/movements/activities
-            // columns), before `DiaryTaskRow` is built from those already-
-            // computed values — so a row with more than one bad cell always
-            // reports its problems in that same fixed order, independent of
-            // Swift's own argument-evaluation order.
+            // Every nullable or numeric cell is read into a `let` first, in
+            // the SQL table's own column order, before `DiaryTaskRow` is
+            // built from those already-computed values — so a row with more
+            // than one bad cell always reports its problems in that same
+            // fixed order, independent of Swift's own argument-evaluation
+            // order.
             let tasks = try Row.fetchAll(db, sql: "SELECT * FROM diary_task ORDER BY id").map { row -> DiaryTaskRow in
                 let id = requiredText(row, "id")
                 let (position, positionProblem) = requiredInt(row, "position", table: "diary_task", id: id)
                 record(positionProblem)
+
+                let (detail, detailProblem) = textCell(row, "detail", table: "diary_task", id: id)
+                record(detailProblem)
+                let (movement, movementProblem) = textCell(row, "movement", table: "diary_task", id: id)
+                record(movementProblem)
+                let (movements, movementsProblem) = textCell(row, "movements", table: "diary_task", id: id)
+                record(movementsProblem)
+                let (activities, activitiesProblem) = textCell(row, "activities", table: "diary_task", id: id)
+                record(activitiesProblem)
 
                 let (count, countProblem) = intCell(row, "count", table: "diary_task", id: id)
                 record(countProblem)
@@ -203,9 +231,9 @@ public enum ContentFile {
 
                 return DiaryTaskRow(
                     id: id, diaryID: requiredText(row, "diary_id"), tier: requiredText(row, "tier"),
-                    position: position, text: requiredText(row, "text"), detail: textCell(row, "detail"),
-                    checkKind: requiredText(row, "check_kind"), movement: textCell(row, "movement"),
-                    movements: textCell(row, "movements"), activities: textCell(row, "activities"),
+                    position: position, text: requiredText(row, "text"), detail: detail,
+                    checkKind: requiredText(row, "check_kind"), movement: movement,
+                    movements: movements, activities: activities,
                     count: count, repetitions: repetitions, bodyMassRatio: bodyMassRatio, kilograms: kilograms,
                     metres: metres, seconds: seconds, minutes: minutes, windowHours: windowHours, weeks: weeks)
             }
@@ -230,36 +258,48 @@ public enum ContentFile {
     // MARK: - Cell reading
 
     /// A `NOT NULL TEXT` column: the trimmed text, or `""` if somehow blank
-    /// (the schema's own `NOT NULL` already keeps this from happening for a
-    /// file `write` produced; a hand-edited file that violated it would have
-    /// been refused by SQLite itself at write time).
+    /// or unreadable (the schema's own `NOT NULL` already keeps this from
+    /// happening for a file `write` produced; a hand-edited file that
+    /// violated it, including a blob in a structural column no editor would
+    /// plausibly put one in, would have been refused by SQLite itself at
+    /// write time). Deliberately not problem-aware like `textCell` below:
+    /// these are id/diary_id/tier/check_kind/name/motto/icon/text/types,
+    /// where there is no previously-read row id to blame a problem on in
+    /// the first place.
     private static func requiredText(_ row: Row, _ column: String) -> String {
-        textCell(row, column) ?? ""
-    }
-
-    /// A nullable `TEXT` column: trimmed, with `NULL` and blank/whitespace
-    /// cells both reading as `nil` (the DataGrip-quirks rule).
-    private static func textCell(_ row: Row, _ column: String) -> String? {
         switch (row[column] as DatabaseValue).storage {
-        case .null: return nil
-        case .string(let value):
-            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? nil : trimmed
+        case .null: return ""
+        case .string(let value): return value.trimmingCharacters(in: .whitespacesAndNewlines)
         case .int64(let value): return String(value)
         case .double(let value): return String(value)
-        case .blob: return nil
+        case .blob: return ""
         }
     }
 
-    private static func boolCell(_ row: Row, _ column: String) -> Bool {
+    /// A nullable `TEXT` column: trimmed, with `NULL` and blank/whitespace
+    /// cells both reading as `nil` (the DataGrip-quirks rule); a blob is a
+    /// problem, exactly like an unreadable numeric cell.
+    private static func textCell(_ row: Row, _ column: String, table: String, id: String) -> (String?, ContentProblem?) {
         switch (row[column] as DatabaseValue).storage {
-        case .null: return false
-        case .int64(let value): return value != 0
-        case .double(let value): return value != 0
+        case .null: return (nil, nil)
+        case .string(let value):
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (trimmed.isEmpty ? nil : trimmed, nil)
+        case .int64(let value): return (String(value), nil)
+        case .double(let value): return (String(value), nil)
+        case .blob: return (nil, problem(table, id, "\(column) must be text, not \"<binary data>\""))
+        }
+    }
+
+    private static func boolCell(_ row: Row, _ column: String, table: String, id: String) -> (Bool, ContentProblem?) {
+        switch (row[column] as DatabaseValue).storage {
+        case .null: return (false, nil)
+        case .int64(let value): return (value != 0, nil)
+        case .double(let value): return (value != 0, nil)
         case .string(let value):
             let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return !trimmed.isEmpty && trimmed != "0" && trimmed != "false"
-        case .blob: return false
+            return (!trimmed.isEmpty && trimmed != "0" && trimmed != "false", nil)
+        case .blob: return (false, problem(table, id, "\(column) must be 0 or 1, not \"<binary data>\""))
         }
     }
 

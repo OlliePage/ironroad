@@ -62,33 +62,24 @@ struct BuiltInContentTests {
         #expect(libraryProblems.isEmpty, "\(libraryProblems)")
     }
 
-    @Test("DiaryCatalogue.builtIn builds without a precondition failure, from the same 125 tasks")
+    /// Deliberately not "…from the same 125 tasks": a code test never
+    /// depends on the content file's particular rows (the plan's Global
+    /// Constraints), so Ollie can add a task in DataGrip without breaking
+    /// this. The only thing worth proving here is that the compiled-in
+    /// `DiaryCatalogue.builtIn` builds at all, without a precondition
+    /// failure, and is not trivially empty — the row counts themselves are
+    /// `committedFilesAgree`'s job, and that test does not hard-code them
+    /// either.
+    @Test("DiaryCatalogue.builtIn builds without a precondition failure")
     func builtInCatalogueBuilds() {
-        #expect(DiaryCatalogue.builtIn.tasks.count == 125)
-        #expect(DiaryCatalogue.builtIn.diaries.count == 7)
+        #expect(!DiaryCatalogue.builtIn.diaries.isEmpty)
+        #expect(!DiaryCatalogue.builtIn.tasks.isEmpty)
     }
 
     // MARK: - The Hevy library fixture
 
-    private struct FixtureTemplate: Decodable {
-        let title: String
-        let type: String?
-        let primaryMuscleGroup: String?
-        let isCustom: Bool
-
-        enum CodingKeys: String, CodingKey {
-            case title, type
-            case primaryMuscleGroup = "primary_muscle_group"
-            case isCustom = "is_custom"
-        }
-    }
-
     private static func hevyLibrary() throws -> [HevyLibraryTemplate] {
-        let url = repositoryRoot.appendingPathComponent("qa/fixtures/exercise-templates.json", isDirectory: false)
-        let templates = try JSONDecoder().decode([FixtureTemplate].self, from: Data(contentsOf: url))
-        return templates.map {
-            HevyLibraryTemplate(
-                title: $0.title, type: $0.type, primaryMuscleGroup: $0.primaryMuscleGroup, isCustom: $0.isCustom)
-        }
+        try HevyLibraryFixture.load(
+            from: repositoryRoot.appendingPathComponent("qa/fixtures/exercise-templates.json", isDirectory: false))
     }
 }

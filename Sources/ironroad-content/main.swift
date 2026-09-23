@@ -20,41 +20,30 @@ func fileOption(_ arguments: [String]) -> String {
     return arguments[index + 1]
 }
 
-// MARK: - The Hevy library fixture (local-only check, ruling 7's exact-title lookup)
-
-private struct FixtureTemplate: Decodable {
-    let title: String
-    let type: String?
-    let primaryMuscleGroup: String?
-    let isCustom: Bool
-
-    enum CodingKeys: String, CodingKey {
-        case title, type
-        case primaryMuscleGroup = "primary_muscle_group"
-        case isCustom = "is_custom"
-    }
-}
-
-func loadLibrary() throws -> [HevyLibraryTemplate] {
-    let url = URL(fileURLWithPath: LegacyConversion.fixturePath)
-    let templates = try JSONDecoder().decode([FixtureTemplate].self, from: Data(contentsOf: url))
-    return templates.map {
-        HevyLibraryTemplate(title: $0.title, type: $0.type, primaryMuscleGroup: $0.primaryMuscleGroup, isCustom: $0.isCustom)
-    }
-}
-
 /// The checker's business-rule problems plus the local-only Hevy-library
-/// check, and separately its warnings. Read-time parse problems from
-/// `ContentFile.read` are each caller's own concern, folded in before this
-/// runs.
-func evaluate(_ document: ContentDocument) -> (problems: [ContentProblem], warnings: [ContentProblem]) {
+/// check (skipped, with one problem of its own, if the fixture cannot be
+/// read at all — never cascaded into "every movement matches nothing"),
+/// and separately its warnings. Loads the fixture at most once: `library`
+/// is returned too, so `check --movements` reuses it instead of loading it
+/// again. Read-time parse problems from `ContentFile.read` are each
+/// caller's own concern, folded in before this runs.
+struct Evaluation {
+    let problems: [ContentProblem]
+    let warnings: [ContentProblem]
+    let library: [HevyLibraryTemplate]
+}
+
+func evaluate(_ document: ContentDocument) -> Evaluation {
     var problems = ContentChecker.problems(in: document)
-    if let library = try? loadLibrary() {
+    let library: [HevyLibraryTemplate]
+    do {
+        library = try HevyLibraryFixture.load(from: URL(fileURLWithPath: LegacyConversion.fixturePath))
         problems += ContentChecker.libraryProblems(in: document, library: library)
-    } else {
+    } catch {
+        library = []
         problems.append(ContentProblem(table: "document", row: "", message: "could not read \(LegacyConversion.fixturePath)"))
     }
-    return (problems, ContentChecker.warnings(in: document))
+    return Evaluation(problems: problems, warnings: ContentChecker.warnings(in: document), library: library)
 }
 
 func summary(for document: ContentDocument, file: String) -> String {
@@ -110,8 +99,8 @@ func runCheck(_ arguments: [String]) {
         fail("Could not read \(file): \(error)", code: CLIExitCode.problems)
     }
 
-    let (checkerProblems, warnings) = evaluate(result.document)
-    let problems = result.problems + checkerProblems
+    let evaluation = evaluate(result.document)
+    let problems = result.problems + evaluation.problems
     guard problems.isEmpty else {
         for problem in problems { print(problem.description) }
         exit(CLIExitCode.problems)
@@ -120,11 +109,15 @@ func runCheck(_ arguments: [String]) {
     let previous = previousBuiltInDocument()
     print(summary(for: result.document, file: file))
     print(changeSummary(old: previous, new: result.document))
-    for warning in warnings { print(warning.description) }
+    for warning in evaluation.warnings { print(warning.description) }
 
-    if showMovements, let library = try? loadLibrary() {
+    // `evaluation.library` is already loaded above (and, since `problems`
+    // is empty, definitely loaded successfully — a failed load always
+    // contributes a problem, which would have exited already) — reused
+    // here rather than loading the fixture a second time.
+    if showMovements {
         for movement in result.document.movements.sorted(by: { $0.id < $1.id }) {
-            let titles = ContentChecker.matchingTitles(of: movement, in: library)
+            let titles = ContentChecker.matchingTitles(of: movement, in: evaluation.library)
             print("\(movement.id): \(titles.joined(separator: ", "))")
         }
     }
@@ -152,15 +145,15 @@ func runExportJSON(_ arguments: [String]) {
         exit(CLIExitCode.problems)
     }
 
-    let (checkerProblems, warnings) = evaluate(result.document)
-    let problems = result.problems + checkerProblems
+    let evaluation = evaluate(result.document)
+    let problems = result.problems + evaluation.problems
     guard problems.isEmpty else {
         for problem in problems {
             FileHandle.standardError.write(Data((problem.description + "\n").utf8))
         }
         exit(CLIExitCode.problems)
     }
-    for warning in warnings {
+    for warning in evaluation.warnings {
         FileHandle.standardError.write(Data((warning.description + "\n").utf8))
     }
 
