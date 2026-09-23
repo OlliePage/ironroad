@@ -2,6 +2,7 @@ import IronroadCore
 import IronroadServer
 import Foundation
 import GRDB
+import Logging
 
 public enum SQLiteStoreValidationError: Error, Equatable, CustomStringConvertible {
     case invalidRollingBest(exerciseID: String)
@@ -158,6 +159,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// drawn and judged beside the clue scrolls, and the rules they read.
     private let liftingVisitorsEnabled: Bool
     private let randomEventRules: RandomEventRules
+    /// Where a skipped visitor step is reported; the workout still scores.
+    private let visitorLogger: Logger
 
     public init(
         database: IronroadDatabase,
@@ -171,7 +174,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
-        randomEventRules: RandomEventRules = .default
+        randomEventRules: RandomEventRules = .default,
+        visitorLogger: Logger = Logger(label: "ironroad.random-events")
     ) {
         self.database = database
         self.bodyMassResolver = bodyMassResolver
@@ -185,6 +189,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.randomEventRules = randomEventRules
+        self.visitorLogger = visitorLogger
         self.eventIDGenerator = {
             "evt_" + UUID().uuidString
                 .replacingOccurrences(of: "-", with: "")
@@ -213,12 +218,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
         terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none,
         liftingVisitorsEnabled: Bool = false,
-        randomEventRules: RandomEventRules = .default
+        randomEventRules: RandomEventRules = .default,
+        visitorLogger: Logger = Logger(label: "ironroad.random-events")
     ) {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.randomEventRules = randomEventRules
+        self.visitorLogger = visitorLogger
         self.database = database
         self.bodyMassResolver = bodyMassResolver
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
@@ -783,9 +790,25 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 clueScrollOutcome = .lost
             }
             if liftingVisitorsEnabled {
-                try runLiftingVisitors(workout: workout, occurredAt: occurredAt, now: committedAt,
-                    rules: randomEventRules, bodyMassResolver: bodyMassResolver,
-                    deliveryCreationEnabled: deliveryCreationEnabled, in: db, for: user)
+                // A visitor is a bonus on the workout, never a condition of it.
+                // Any failure rolls back only the visitor work, including a
+                // completion and grant it had already made, and the workout
+                // still scores. The likeliest is a visit a later build wrote
+                // that this build cannot decode. The log names the error's
+                // type, never the stored visit.
+                do {
+                    try db.inSavepoint {
+                        try runLiftingVisitors(workout: workout, occurredAt: occurredAt, now: committedAt,
+                            rules: randomEventRules, bodyMassResolver: bodyMassResolver,
+                            deliveryCreationEnabled: deliveryCreationEnabled, in: db, for: user)
+                        return .commit
+                    }
+                } catch {
+                    visitorLogger.error("Lifting visitors skipped; the workout scored without them", metadata: [
+                        "workoutID": .string(workoutID),
+                        "errorType": .string(String(reflecting: type(of: error)))
+                    ])
+                }
             }
             if scoringInput == nil { try write(bests: rollingBests, to: db, for: user) }
             try writePendingWorkoutEventShell(
