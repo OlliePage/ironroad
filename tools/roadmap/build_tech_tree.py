@@ -20,9 +20,14 @@ commit and pull request, how long ago, and what moved), computed from git:
 
     python3 tools/roadmap/build_tech_tree.py --history origin/master --out DIR [--root REPO] [--limit 20]
 
-The committed pages never embed history: the page is built before the commit
-that carries it, so a page that knew its own commit could never be current.
-publish_pages.sh renders with --history from master at publish time.
+With --history the page also carries a burn-up: finished and total size points
+after every change to the graph on that ref, whose ratio is the headline
+percentage, so a day that finishes work while adding scope is still visible.
+
+The committed pages never embed history or the burn-up: the page is built
+before the commit that carries it, so a page that knew its own commit could
+never be current. publish_pages.sh renders with --history from master at
+publish time.
 """
 from __future__ import annotations
 
@@ -30,6 +35,7 @@ import json
 import re
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -186,7 +192,8 @@ def compute(tree: dict) -> dict:
             weight += w
             earned += w * p
         pct = round(100 * earned / weight) if weight else 0
-        return {"percent": pct, "counts": counts, "weighted": weight}
+        exact = round(100 * earned / weight, 1) if weight else 0.0
+        return {"percent": pct, "exact": exact, "counts": counts, "weighted": weight, "earned": round(earned, 2)}
 
     areas = {}
     for area in tree["areas"]:
@@ -235,11 +242,11 @@ def graph_at(root: Path, ref: str) -> dict | None:
         return None
 
 
-def percent_of(tree: dict | None) -> int | None:
+def percent_of(tree: dict | None) -> float | None:
     if not tree:
         return None
     try:
-        return compute(tree)["overall"]["percent"]
+        return compute(tree)["overall"]["exact"]
     except Exception:
         return None
 
@@ -292,7 +299,7 @@ def diff_graph(old: dict | None, new: dict | None) -> list[dict]:
     return changes
 
 
-def summarise(changes: list[dict], pct_from: int | None, pct_to: int | None) -> str:
+def summarise(changes: list[dict], pct_from: float | None, pct_to: float | None) -> str:
     counts = {}
     for c in changes:
         counts[c["kind"]] = counts.get(c["kind"], 0) + 1
@@ -304,7 +311,7 @@ def summarise(changes: list[dict], pct_from: int | None, pct_to: int | None) -> 
     if not bits and (counts.get("evidence") or counts.get("edited") or counts.get("meta")):
         bits.append("details edited")
     if pct_from is not None and pct_to is not None and pct_from != pct_to:
-        bits.append(f"{pct_from} → {pct_to} %")
+        bits.append(f"{pct_from:.1f} → {pct_to:.1f} %")
     return " · ".join(bits) if bits else "no node changes"
 
 
@@ -345,6 +352,80 @@ def history(root: Path, ref: str, limit: int) -> list[dict]:
             "summary": summarise(changes, pct_from, pct_to),
         })
     return entries
+
+
+# ------------------------------------------------------------------ burn-up
+
+# Every change this recent keeps its own point; older history keeps the last
+# point of each hour, so the page stays small while the roadmap's history grows.
+BURNUP_DETAIL = timedelta(hours=48)
+
+
+def graphs_at(root: Path, refs: list[str]) -> list[dict | None]:
+    """The graph at each ref, read through one `git cat-file --batch` process."""
+    if not refs:
+        return []
+    names = "".join(f"{ref}:{GRAPH_REL}\n" for ref in refs).encode()
+    try:
+        out = subprocess.run(["git", "-C", str(root), "cat-file", "--batch"], input=names,
+                             capture_output=True, timeout=120).stdout
+    except Exception:
+        return [None] * len(refs)
+    graphs: list[dict | None] = []
+    pos = 0
+    for _ in refs:
+        end = out.find(b"\n", pos)
+        if end < 0:
+            break
+        header = out[pos:end].split()
+        if len(header) != 3:  # "<name> missing"
+            graphs.append(None)
+            pos = end + 1
+            continue
+        size = int(header[2])
+        body = out[end + 1:end + 1 + size]
+        pos = end + 1 + size + 1
+        try:
+            graphs.append(json.loads(body))
+        except json.JSONDecodeError:
+            graphs.append(None)
+    return graphs + [None] * (len(refs) - len(graphs))
+
+
+def thin_points(points: list[dict]) -> list[dict]:
+    """Keep the first point, every point within BURNUP_DETAIL of the newest, and
+    before that only the last point of each hour."""
+    times = [datetime.fromisoformat(p["t"]) for p in points]
+
+    def hour(t: datetime) -> datetime:
+        return t.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
+
+    recent = times[-1] - BURNUP_DETAIL if times else None
+    return [p for i, (p, t) in enumerate(zip(points, times))
+            if i == 0 or i == len(points) - 1 or t >= recent or hour(times[i + 1]) != hour(t)]
+
+
+def burnup(root: Path, ref: str) -> dict | None:
+    """Finished and total size points after each first-parent change to the graph
+    on `ref`, oldest first. The page's percentage is the ratio of the two."""
+    out = git(root, "log", "--first-parent", "--format=%H%x1f%h%x1f%cI", ref, "--", GRAPH_REL)
+    rows = [line.split("\x1f") for line in reversed(out.splitlines()) if line.count("\x1f") == 2]
+    points: list[dict] = []
+    previous: tuple[datetime, str] | None = None
+    for (_, short, date), tree in zip(rows, graphs_at(root, [r[0] for r in rows])):
+        if not tree:
+            continue
+        try:
+            overall = compute(tree)["overall"]
+        except Exception:
+            continue
+        when = datetime.fromisoformat(date)
+        if previous and when < previous[0]:
+            when, date = previous  # a commit dated before its parent must not run the line backwards
+        previous = (when, date)
+        points.append({"t": date, "hash": short, "total": overall["weighted"],
+                       "done": overall["earned"], "pct": overall["exact"]})
+    return {"points": thin_points(points)} if points else None
 
 
 # ------------------------------------------------------------------ render
@@ -414,9 +495,10 @@ def main(argv: list[str]) -> int:
     computed = compute(tree)
     computed["history"] = history(opts["root"], opts["history"], opts["limit"]) if opts["history"] else []
     computed["historyRef"] = opts["history"]
+    computed["burnup"] = burnup(opts["root"], opts["history"]) if opts["history"] else None
     o = computed["overall"]
     print(f"{len(tree['nodes'])} nodes, {len(tree['areas'])} areas, max depth {computed['maxDepth']}, "
-          f"overall {o['percent']} %, frontier {len(computed['frontier'])}, "
+          f"overall {o['exact']:.1f} %, frontier {len(computed['frontier'])}, "
           f"active {len(computed['active'])}, blocked {len(computed['blocked'])}"
           + (f", history {len(computed['history'])} update(s) from {opts['history']}" if opts["history"] else ""))
     fragment, standalone = render(tree, computed)
