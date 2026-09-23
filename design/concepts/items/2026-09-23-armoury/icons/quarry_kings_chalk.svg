@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="114" rx="32" ry="5" fill="#000" opacity=".28"/>
+  <circle cx="64" cy="60" r="34" fill="url(#ir-glow)" opacity=".4"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- bronze cup -->
+    <path d="M32 88 C30 100 34 110 64 112 C94 110 98 100 96 88 Z" fill="url(#ir-bronze)"/>
+    <path d="M32 88 C40 94 88 94 96 88 C88 82 40 82 32 88 Z" fill="url(#ir-bronze)"/>
+    <g fill="none" stroke="#5a3915" stroke-width="1.4" stroke-opacity=".6">
+      <path d="M38 90 C36 98 40 105 64 107"/><path d="M90 90 C92 98 88 105 64 107"/>
+    </g>
+    <path d="M36 85 C44 90 84 90 92 85" fill="none" stroke="#fff0b8" stroke-width="1.6" stroke-opacity=".55"/>
+    <!-- chalk block -->
+    <path d="M42 40 L58 30 L86 40 L84 82 C84 86 44 86 44 82 Z" fill="url(#ir-chalk)"/>
+    <path d="M42 40 L86 40 L84 82 L44 82 Z" fill="#fff" opacity=".12"/>
+    <g fill="none" stroke="#a39c8a" stroke-width="1.4" stroke-opacity=".55">
+      <path d="M50 44 L48 78"/><path d="M78 44 L80 78"/><path d="M42 40 L58 30 L86 40"/>
+    </g>
+    <!-- carved crown mark -->
+    <path d="M56 56 L58 50 L62 55 L65 48 L68 55 L72 50 L74 56 Z" fill="none" stroke="#8c7c5c" stroke-width="1.8" stroke-opacity=".8"/>
+    <path d="M56 56 H74" fill="none" stroke="#8c7c5c" stroke-width="1.8" stroke-opacity=".8"/>
+  </g>
+</g>
+</svg>

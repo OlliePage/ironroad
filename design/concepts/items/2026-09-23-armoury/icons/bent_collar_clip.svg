@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="114" rx="38" ry="5" fill="#000" opacity=".28"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- main spring ring, bent oval rather than round -->
+    <path d="M30 58 C 26 40, 46 26, 68 28 C 92 30, 104 48, 98 68 C 92 88, 68 98, 46 92 C 28 87, 24 74, 30 58 Z"
+      fill="none" stroke="url(#ir-iron)" stroke-width="9"/>
+    <path d="M30 58 C 26 40, 46 26, 68 28 C 92 30, 104 48, 98 68 C 92 88, 68 98, 46 92 C 28 87, 24 74, 30 58 Z"
+      fill="none" stroke="#2b1a0f" stroke-width="3"/>
+    <!-- rust patches over the ring -->
+    <path d="M34 50 C 38 42, 48 36, 58 34" fill="none" stroke="#8a4a28" stroke-width="7" stroke-opacity=".6" stroke-linecap="round"/>
+    <path d="M86 44 C 92 52, 94 62, 90 72" fill="none" stroke="#8a4a28" stroke-width="7" stroke-opacity=".55" stroke-linecap="round"/>
+    <path d="M48 90 C 40 87, 34 82, 31 74" fill="none" stroke="#6e3a20" stroke-width="6" stroke-opacity=".5" stroke-linecap="round"/>
+    <!-- intact handle, lower left -->
+    <path d="M32 66 L 14 74" fill="none" stroke="#2b1a0f" stroke-width="8"/>
+    <path d="M32 66 L 14 74" fill="none" stroke="url(#ir-blackiron)" stroke-width="4.5"/>
+    <circle cx="14" cy="74" r="4.5" fill="url(#ir-iron)" stroke-width="2"/>
+    <!-- snapped handle stub, upper right, jagged break -->
+    <path d="M96 58 L 108 51 L 106 46 L 112 49" fill="none" stroke="#2b1a0f" stroke-width="7"/>
+    <path d="M96 58 L 104 53.5" fill="none" stroke="url(#ir-blackiron)" stroke-width="4"/>
+    <path d="M104 53.5 L 100 50 L 106 49.5 L 102 45" fill="none" stroke="#7c828a" stroke-width="2.2" stroke-opacity=".8"/>
+    <!-- highlight on upper left of ring -->
+    <path d="M36 48 C 40 36, 54 30, 64 30" fill="none" stroke="#e8ecef" stroke-width="1.6" stroke-opacity=".55"/>
+  </g>
+</g>
+</svg>

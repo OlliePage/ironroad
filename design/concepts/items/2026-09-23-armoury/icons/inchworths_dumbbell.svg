@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="114" rx="46" ry="5" fill="#000" opacity=".28"/>
+  <ellipse cx="64" cy="64" rx="52" ry="27" fill="url(#ir-ember)" opacity=".22" filter="url(#ir-soft)"/>
+  <g transform="rotate(-38 64 64)" stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="46" y="55" width="36" height="18" rx="7" fill="url(#ir-blackiron)"/>
+    <path d="M50 59 L64 60" fill="none" stroke="#f6ecd6" stroke-width="2" stroke-opacity=".55" stroke-linecap="round"/>
+    <path d="M52 67 L70 68" fill="none" stroke="#f3ecdd" stroke-width="1.8" stroke-opacity=".5" stroke-linecap="round"/>
+    <circle cx="25" cy="64" r="23" fill="url(#ir-blackiron)"/>
+    <circle cx="103" cy="64" r="23" fill="url(#ir-blackiron)"/>
+    <path d="M48 50 C 50 55, 50 73, 48 78" fill="none" stroke="url(#ir-gold)" stroke-width="3"/>
+    <path d="M80 50 C 78 55, 78 73, 80 78" fill="none" stroke="url(#ir-gold)" stroke-width="3"/>
+    <g fill="none" stroke="#b98542" stroke-opacity=".55" stroke-width="1.8">
+      <path d="M10 50 Q 18 39, 32 40"/><path d="M88 50 Q 96 39, 110 40"/>
+    </g>
+    <g fill="none" stroke="#f0dcb0" stroke-opacity=".5" stroke-width="1.6">
+      <path d="M12 45 Q 20 36, 34 37"/><path d="M90 45 Q 98 36, 112 37"/>
+    </g>
+    <g fill="none" stroke="#e2571c" stroke-opacity=".4" stroke-width="1.6">
+      <path d="M12 82 Q 8 88, 12 93"/><path d="M116 82 Q 120 88, 116 93"/>
+    </g>
+  </g>
+</g>
+</svg>

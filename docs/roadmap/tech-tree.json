@@ -6390,14 +6390,17 @@
       "id": "it-item-concepts",
       "area": "items",
       "title": "Item concepts and the drop table",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Ollie, 2026-09-23: a design session for the items beyond the Barbell. Concept art and stats for weapons, armour, jewellery, food, potions and junk, with nods to real training carried by gym objects rather than exercise names, and one drop table giving rarity, level requirement, source and odds. Rarity and level are separate axes. Design only: every number is a proposal for it-progression-contracts to calibrate, and nothing enters the game until Ollie picks items for it-equipment-ladder.",
-      "session": "claude/fitness-item-design-drops-e53a5f — Design session: item concepts, stats and one drop table",
       "depends": [
         "it-catalogue"
       ],
-      "evidence": [],
+      "evidence": [
+        "PR #134",
+        "design/concepts/items/2026-09-23-armoury/armoury.html",
+        "docs/product/2026-09-23-item-concepts-and-drop-table.md"
+      ],
       "updated": "2026-09-23"
     },
     {
@@ -6499,18 +6502,15 @@
       "id": "sh-bag-menu-placement",
       "area": "shell",
       "title": "Bag menu beside the tapped item",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "The bag item menu grows (bigger text, the item name once as a gold heading, verb-only rows) and opens full width below or above the tapped slot with a pointer, never covering it; the tapped slot is highlighted while the menu is open. Ollie, 2026-09-23.",
+      "session": "claude/menu-tooltip-improvements-1cb7ff — bigger bag menu with the item name as heading, opening above or below the tapped item, which is highlighted",
       "depends": [
         "sh-bag-item-menu"
       ],
-      "evidence": [
-        "AppsTests/iOS/PhoneBagItemMenuTests.swift",
-        "design/reviews/2026-09-23-bag-menu-placement/README.md"
-      ],
-      "updated": "2026-09-23",
-      "branch": "claude/menu-tooltip-improvements-1cb7ff"
+      "evidence": [],
+      "updated": "2026-09-23"
     },
     {
       "id": "ch-exercise-pictures",
