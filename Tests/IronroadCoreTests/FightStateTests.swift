@@ -74,6 +74,62 @@ struct FightStateTests {
             speciesID: "moor_bandit", seed: 1, rulesVersion: 99
         )
         #expect(throws: FightError.unsupportedRules(99)) { try FightState(input: foreign) }
+
+        let noFigures = FightInput(
+            character: CombatStatistics.project(levelsBySkill: Self.uniform(30), rules: .v2),
+            weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
+            speciesID: "moor_bandit", seed: 1, rulesVersion: CombatRules.v3.schemaVersion
+        )
+        #expect(throws: FightError.missingMaxHitByAttack) { try FightState(input: noFigures) }
+    }
+
+    static func character(punch: Int, kick: Int) -> CombatStatistics {
+        let base = CombatStatistics.project(levelsBySkill: uniform(40), rules: .v2)
+        return CombatStatistics(
+            maxHit: base.maxHit, accuracy: base.accuracy, defence: base.defence,
+            hitPoints: base.hitPoints, stamina: base.stamina, staminaRegen: base.staminaRegen,
+            escape: base.escape, prayer: base.prayer, chi: base.chi, maxHitByAttack: [punch, kick]
+        )
+    }
+
+    @Test("Under v3 each attack reads its own figure: Punch's moves only Punch, draw for draw")
+    func perAttackFigures() throws {
+        func fight(punch: Int) throws -> [FightEvent] {
+            let input = FightInput(
+                character: Self.character(punch: punch, kick: 20), weapon: nil, armourDefence: 0,
+                prayersUnlocked: [], bag: [], speciesID: "iron_golem", seed: 9,
+                rulesVersion: CombatRules.v3.schemaVersion
+            )
+            var state = try FightState(input: input)
+            for _ in 0..<6 {
+                guard !state.isOver else { break }
+                for card in [CardID.attack(0), .attack(1)] where !state.isOver {
+                    if state.stamina >= state.hand.first(where: { $0.id == card })!.staminaCost {
+                        try state.apply(.play(card))
+                    }
+                }
+                if !state.isOver { try state.apply(.endTurn) }
+            }
+            return state.events
+        }
+        func attacks(_ events: [FightEvent], _ move: String) -> [(hit: Bool, damage: Int, critical: Bool)] {
+            events.compactMap {
+                guard case .attacked(.character, let name, let hit, let damage, let critical, _) = $0,
+                      name == move else { return nil }
+                return (hit, damage, critical)
+            }
+        }
+        let weak = try fight(punch: 10)
+        let strong = try fight(punch: 70)
+        let weakPunches = attacks(weak, "Punch")
+        let strongPunches = attacks(strong, "Punch")
+        try #require(weakPunches.count == strongPunches.count && weakPunches.contains { $0.hit })
+        for (a, b) in zip(weakPunches, strongPunches) {
+            #expect(a.hit == b.hit && a.critical == b.critical)
+            #expect(b.damage >= a.damage)
+        }
+        #expect(zip(weakPunches, strongPunches).contains { $0.damage < $1.damage })
+        #expect(attacks(weak, "Kick").map(\.damage) == attacks(strong, "Kick").map(\.damage))
     }
 
     @Test("Same input, same events")

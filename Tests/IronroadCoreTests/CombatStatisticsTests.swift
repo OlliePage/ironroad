@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import IronroadCore
@@ -93,12 +94,62 @@ struct CombatStatisticsTests {
         }
     }
 
-    @Test("The frozen v2 rules are the default and are looked up by version")
+    @Test("v3 is the default for new fights; v2 and v3 are both looked up by version and differ only in where damage comes from")
     func frozenRules() {
-        #expect(CombatRules.default == CombatRules.v2)
-        #expect(CombatRules.default.schemaVersion == 2)
+        #expect(CombatRules.default == CombatRules.v3)
+        #expect(CombatRules.v2.schemaVersion == 2)
+        #expect(CombatRules.v3.schemaVersion == 3)
+        #expect(!CombatRules.v2.damageFromWeaponSkills)
+        #expect(CombatRules.v3.damageFromWeaponSkills)
         #expect(CombatRules.supported(schemaVersion: 2) == CombatRules.v2)
+        #expect(CombatRules.supported(schemaVersion: 3) == CombatRules.v3)
         #expect(CombatRules.supported(schemaVersion: 1) == nil)
-        #expect(CombatRules.supported(schemaVersion: 3) == nil)
+        #expect(CombatRules.supported(schemaVersion: 4) == nil)
+        #expect(CombatRules(schemaVersion: 3, damageFromWeaponSkills: true) == CombatRules.v3)
+    }
+
+    @Test("A client gets the newest rules it can play; one that names none gets v2, all phones knew before v3")
+    func rulesForClient() {
+        #expect(CombatRules.forClient(maximumVersion: nil) == CombatRules.v2)
+        #expect(CombatRules.forClient(maximumVersion: 2) == CombatRules.v2)
+        #expect(CombatRules.forClient(maximumVersion: 3) == CombatRules.v3)
+        #expect(CombatRules.forClient(maximumVersion: 7) == CombatRules.v3)
+        #expect(CombatRules.forClient(maximumVersion: 1) == nil)
+    }
+
+    @Test("Under v3 each attack's max hit is the mean of the skills it reads")
+    func maxHitByAttack() {
+        var levels = Self.uniform(10)
+        levels[.back] = 60
+        levels[.shoulders] = 41
+        levels[.chest] = 30
+        levels[.triceps] = 21
+        levels[.quads] = 50
+        levels[.glutes] = 70
+
+        let maul = CombatStatistics.project(levelsBySkill: levels, weapon: "iron_maul", rules: .v3)
+        #expect(maul.maxHitByAttack == [50, 50])      // (60 + 41) / 2, truncated
+        let hands = CombatStatistics.project(levelsBySkill: levels, weapon: nil, rules: .v3)
+        #expect(hands.maxHitByAttack == [25, 60])     // Punch (30 + 21) / 2, Kick (50 + 70) / 2
+        let blade = CombatStatistics.project(levelsBySkill: levels, weapon: "quarry_blade", rules: .v3)
+        #expect(blade.maxHitByAttack == [15, 15])     // forearms 10, triceps 21
+
+        var forearmsOnly = levels
+        forearmsOnly[.forearms] = 99
+        #expect(CombatStatistics.project(levelsBySkill: forearmsOnly, weapon: "iron_maul", rules: .v3).maxHitByAttack
+            == maul.maxHitByAttack, "a skill the maul does not read moved its damage")
+        #expect(maul.maxHit == CombatStatistics.project(levelsBySkill: levels, rules: .v2).maxHit)
+    }
+
+    @Test("Under v2 there are no per-attack figures, and the snapshot keeps its v2 keys")
+    func v2SnapshotUnchanged() throws {
+        let stats = CombatStatistics.project(levelsBySkill: Self.uniform(30), weapon: "iron_maul", rules: .v2)
+        #expect(stats.maxHitByAttack == nil)
+        let object = try #require(
+            try JSONSerialization.jsonObject(with: try APIJSONCoding.encode(stats)) as? [String: Any]
+        )
+        #expect(Set(object.keys) == [
+            "maxHit", "accuracy", "defence", "hitPoints", "stamina", "staminaRegen", "escape", "prayer", "chi"
+        ])
     }
 }

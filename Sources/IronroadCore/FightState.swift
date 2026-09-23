@@ -16,6 +16,9 @@ public struct FightState: Sendable, Equatable {
     public let rules: CombatRules
     /// Punch and Kick, or the worn weapon's two.
     public let attackMoves: [WeaponMove]
+    /// The max hit each attack card scales by: under v3 the snapshot's
+    /// per-attack figures (decision 18), under v2 the one `maxHit` for all.
+    public let attackMaxHits: [Int]
 
     public private(set) var turn = 0
     public private(set) var characterHitPoints: Int
@@ -45,11 +48,15 @@ public struct FightState: Sendable, Equatable {
     private var stream: SeededStream
     private var cycleIndex = 0
 
-    public init(input: FightInput, rules: CombatRules = .default) throws {
+    /// With no rules given, the fight runs under the rules its input names,
+    /// so a log replays under the version it was opened with whatever the
+    /// current default.
+    public init(input: FightInput, rules: CombatRules? = nil) throws {
         guard let species = SpeciesRegistry.species(input.speciesID) else {
             throw FightError.unknownSpecies(input.speciesID)
         }
-        guard input.rulesVersion == rules.schemaVersion else {
+        guard let rules = rules ?? CombatRules.supported(schemaVersion: input.rulesVersion),
+              input.rulesVersion == rules.schemaVersion else {
             throw FightError.unsupportedRules(input.rulesVersion)
         }
         if let weaponID = input.weapon {
@@ -59,6 +66,14 @@ public struct FightState: Sendable, Equatable {
             }
         }
         attackMoves = FightHand.attackMoves(weapon: input.weapon, rules: rules)
+        if rules.damageFromWeaponSkills {
+            guard let figures = input.character.maxHitByAttack, figures.count == attackMoves.count else {
+                throw FightError.missingMaxHitByAttack
+            }
+            attackMaxHits = figures
+        } else {
+            attackMaxHits = attackMoves.map { _ in input.character.maxHit }
+        }
         self.input = input
         self.species = species
         self.rules = rules
@@ -227,7 +242,7 @@ public struct FightState: Sendable, Equatable {
         )
         let result = resolve(
             power: move.power,
-            attackerMaxHit: input.character.maxHit,
+            attackerMaxHit: attackMaxHits[index],
             attackerAccuracy: input.character.accuracy + activeBuffPercent(.accuracy),
             defenderDefence: species.defence,
             defenderRating: species.defence,
