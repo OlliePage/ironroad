@@ -19,7 +19,9 @@ struct SkillsAPIClientEquipmentTests {
         _ = try await client.discardEquipment(copyID: "ironbound_barbell@w-1")
 
         let request = try #require(await recorder.requests.first)
-        #expect(request.url?.path == "/equipment/copies/ironbound_barbell@w-1/discard")
+        let requestURL = try #require(request.url)
+        #expect(URLComponents(url: requestURL, resolvingAgainstBaseURL: false)?.percentEncodedPath
+            == "/equipment/copies/ironbound_barbell@w-1/discard")
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "write")
     }
@@ -72,7 +74,8 @@ struct PhoneEquipmentViewModelTests {
 
         #expect(viewModel.state == initialState)
         #expect(viewModel.errorMessage != nil)
-        #expect(EquipmentDiscardStubURLProtocol.requests.last?.url?.path
+        let lastRequestURL = try #require(EquipmentDiscardStubURLProtocol.requests.last?.url)
+        #expect(URLComponents(url: lastRequestURL, resolvingAgainstBaseURL: false)?.percentEncodedPath
             == "/equipment/copies/ironbound_barbell@w-1/discard")
     }
 }
