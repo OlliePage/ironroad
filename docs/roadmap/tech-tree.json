@@ -4520,7 +4520,7 @@
       "id": "ch-runtime-proof",
       "area": "character",
       "title": "Growth and skinning on a real phone",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "VS-01: import one canonical rigged body with all growth keys; apply skinning and growth together on a signed phone. Compare world/fight geometry, kit and sockets at asymmetric and armoured extremes. Record the supported conversion path before building the full renderer.",
       "depends": [
@@ -4532,14 +4532,13 @@
         "design/reviews/2026-09-08-runtime-proof/README.md",
         "docs/character/2026-09-08-runtime-proof.md",
         "docs/character/2026-09-15-pr50-reconciliation.md",
+        "docs/character/2026-09-23-pr50-native-gates.md",
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "https://github.com/OlliePage/ironroad/pull/50",
         "tools/character/runtime/README.md"
       ],
       "updated": "2026-09-23",
-      "releaseRequired": true,
-      "branch": "codex/avatar-runtime-proof",
-      "session": "codex/avatar-runtime-proof — reconcile PR #50 with master and run the owed native gates on the laptop"
+      "releaseRequired": true
     },
     {
       "id": "ch-brand-exploration",
@@ -6150,7 +6149,8 @@
       "size": "M",
       "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board. The Quests panel is its home: the clue scroll lives in the bag (it-quests-ui), and between visits the panel shows the bare board.",
       "depends": [
-        "it-random-events-server"
+        "it-random-events-server",
+        "it-random-events-guard"
       ],
       "evidence": [
         "docs/product/2026-09-14-random-events.md"
@@ -6685,7 +6685,7 @@
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Run disposable-database migration rehearsal with explicit build/cache paths and standard or Xcode generated module maps; retain production-target guards and verify synthetic data.",
       "depends": [
@@ -6699,8 +6699,7 @@
         "scripts/tests/test_snapshot_rehearsal_workdir.py"
       ],
       "updated": "2026-09-23",
-      "branch": "Codex/migration-rehearsal-portability",
-      "session": "Codex/migration-rehearsal-portability — Review fixes for PR #145: converge the Row fix with PR #159, reword docs and a script comment"
+      "branch": "Codex/migration-rehearsal-portability"
     },
     {
       "id": "qa-python-pin",
@@ -6777,6 +6776,20 @@
       ],
       "updated": "2026-09-23",
       "releaseExemption": "Draft item design for owner review only; calibration, content schema and runtime integration have their own deliverables."
+    },
+    {
+      "id": "it-random-events-guard",
+      "area": "items",
+      "title": "Visitor failures never cost workout XP",
+      "status": "active",
+      "size": "S",
+      "summary": "The lifting-visitor step runs in its own savepoint inside the score transaction, so a bad visitor row is logged and skipped instead of rolling back the workout's XP. Ollie 2026-09-23: the flag stays off until the phone can show lifting visitors.",
+      "session": "claude/it-random-events-guard — visitor failures never cost workout XP; record Ollie's keep-off decision",
+      "depends": [
+        "it-random-events-server"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23"
     },
     {
       "id": "ch-asset-inventory-plan",
