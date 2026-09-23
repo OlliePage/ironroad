@@ -2167,18 +2167,22 @@
       "id": "ch-mesh-inputs",
       "area": "character",
       "title": "Generated meshes as script inputs",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract §6.",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
+        "docs/art/art-pipeline-contract.md",
+        "docs/art/decision-log.md",
         "docs/superpowers/plans/2026-09-07-generated-mesh-inputs.md",
-        "docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md"
+        "docs/superpowers/plans/2026-09-23-ch-mesh-inputs-addendum.md",
+        "docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md",
+        "tools/art/tests/test_validate_art.py"
       ],
       "updated": "2026-09-23",
-      "session": "claude/ch-mesh-inputs — implement T-ART-08 provenance check and contract amendment, fixing stale mesh-inputs branch registry"
+      "branch": "claude/ch-mesh-inputs"
     },
     {
       "id": "ch-vrising-art-direction",
@@ -6907,7 +6911,7 @@
       "ahead": 0,
       "files": 0,
       "last": "2026-09-07T09:09:03+01:00",
-      "note": "143 commits behind audit master; 0 unique commits.",
+      "note": "143 commits behind audit master; 0 unique commits. This branch's only commit added the ch-mesh-inputs spec, plan and roadmap node (docs only) -- it never touched validate_art.py or the contract text. The implementation landed separately via ch-mesh-inputs (2026-09-23), not this branch; do not read 'merged' here as the feature having shipped.",
       "nodes": [],
       "checkedAt": "2026-09-09T08:31:18+00:00",
       "head": "f7989d3e8570d0f9858d8491a1ca492e9e9de8c6",
