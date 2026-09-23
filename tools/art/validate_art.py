@@ -4,6 +4,7 @@ Run:  python tools/art/validate_art.py [repo_root]
 Exit status is non-zero when any row fails. Each check returns a list of
 breach strings; an empty list is a pass.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -19,6 +20,8 @@ SUPERSEDED = re.compile(r"^superseded by (AD-\d{3})$")
 ROW_ID = re.compile(r"^AD-(\d{3})$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 OUT_HEADER = re.compile(r"^#\s*out:\s*(\S.*?)\s*$", re.MULTILINE)
+IN_HEADER = re.compile(r"^#\s*in:\s*(\S.*?)\s*$", re.MULTILINE)
+PROVENANCE_FIELDS = ("tool", "licence", "date")
 SCORE_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|(.*)$")
 RENDER_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 HISTORICAL_PROMPT_MANIFEST = "design/style/historical-prompt-exceptions.json"
@@ -61,11 +64,19 @@ VISUAL_MANIFEST = "design/style/approved-visuals.json"
 VISUAL_STANDARD = "docs/art/visual-standard.md"
 INTENT_STANDARD = "docs/product/2026-09-08-intent-only-combat.md"
 VISUAL_CONSUMERS = (
-    "HANDOVER.md", "AGENTS.md", "CLAUDE.md", "ironroad-app-spec.md",
-    "docs/art/art-pipeline-contract.md", "docs/art/handover.md", "docs/art/critique-rubric.md",
-    "docs/character/avatar-handover.md", "docs/character/character-contract.md",
-    "docs/world/world-contract.md", "research/art/ironroad-art-brief.md",
-    "design/fight/fight-screen-reference-addendum.md", "design/world/README.md",
+    "HANDOVER.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "ironroad-app-spec.md",
+    "docs/art/art-pipeline-contract.md",
+    "docs/art/handover.md",
+    "docs/art/critique-rubric.md",
+    "docs/character/avatar-handover.md",
+    "docs/character/character-contract.md",
+    "docs/world/world-contract.md",
+    "research/art/ironroad-art-brief.md",
+    "design/fight/fight-screen-reference-addendum.md",
+    "design/world/README.md",
 )
 
 
@@ -80,19 +91,30 @@ def historical_prompt_exceptions(root: Path) -> tuple[set[str], list[str]]:
         return set(), []
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
-        if (data.get("version") != 1 or data.get("approvedOn") != "2026-09-15"
-                or data.get("approvedBy") != "Ollie Page"
-                or not isinstance(data.get("reason"), str) or not data["reason"].strip()):
+        if (
+            data.get("version") != 1
+            or data.get("approvedOn") != "2026-09-15"
+            or data.get("approvedBy") != "Ollie Page"
+            or not isinstance(data.get("reason"), str)
+            or not data["reason"].strip()
+        ):
             raise ValueError("missing historical user approval")
         assets = data.get("assets")
         if not isinstance(assets, list) or len(assets) != 8:
             raise ValueError("historical exception must contain exactly eight images")
         paths = [asset["path"] for asset in assets]
         if len(set(paths)) != 8 or set(paths) != HISTORICAL_PROMPT_PATHS:
-            raise ValueError("historical paths differ from the approved eight-image scope")
+            raise ValueError(
+                "historical paths differ from the approved eight-image scope"
+            )
         for asset in assets:
-            if (asset.get("sha256"), asset.get("sourceCommit")) != HISTORICAL_PROMPT_PINS[asset["path"]]:
-                raise ValueError(f"{asset['path']}: manifest differs from code-pinned historical content")
+            if (
+                asset.get("sha256"),
+                asset.get("sourceCommit"),
+            ) != HISTORICAL_PROMPT_PINS[asset["path"]]:
+                raise ValueError(
+                    f"{asset['path']}: manifest differs from code-pinned historical content"
+                )
             image = (root / asset["path"]).resolve()
             if not image.is_relative_to(root.resolve()):
                 raise ValueError("historical image escapes repository")
@@ -117,17 +139,29 @@ def check_concept_sidecars(root: Path) -> list[str]:
             breaches.append(f"T-ART-01 {_rel(root, png)}: no {sidecar.name} sidecar")
             continue
         text = sidecar.read_text(encoding="utf-8")
-        origin = re.search(r"^origin:\s*(user-provided|capture|generated)\s*$", text, re.MULTILINE)
+        origin = re.search(
+            r"^origin:\s*(user-provided|capture|generated)\s*$", text, re.MULTILINE
+        )
         source = re.search(r"^source:\s*(\S.*?)\s*$", text, re.MULTILINE)
         if origin and origin.group(1) in {"user-provided", "capture"}:
             if not source or not (root / source.group(1)).is_file():
-                breaches.append(f"T-ART-01 {_rel(root, sidecar)}: missing source evidence {source.group(1) if source else 'path'}")
-        elif _rel(root, png) not in historical and not re.search(r"^prompt:\s*\S", text, re.MULTILINE | re.IGNORECASE):
+                breaches.append(
+                    f"T-ART-01 {_rel(root, sidecar)}: missing source evidence {source.group(1) if source else 'path'}"
+                )
+        elif _rel(root, png) not in historical and not re.search(
+            r"^prompt:\s*\S", text, re.MULTILINE | re.IGNORECASE
+        ):
             breaches.append(f"T-ART-01 {_rel(root, sidecar)}: no 'prompt:' line")
-        for m in re.finditer(r"^(?:image|reference)\s*\d*:\s*(\S.*?)\s*$", text, re.MULTILINE | re.IGNORECASE):
+        for m in re.finditer(
+            r"^(?:image|reference)\s*\d*:\s*(\S.*?)\s*$",
+            text,
+            re.MULTILINE | re.IGNORECASE,
+        ):
             ref = m.group(1)
             if not (root / ref).exists():
-                breaches.append(f"T-ART-01 {_rel(root, sidecar)}: reference {ref} does not exist")
+                breaches.append(
+                    f"T-ART-01 {_rel(root, sidecar)}: reference {ref} does not exist"
+                )
     return breaches
 
 
@@ -144,7 +178,58 @@ def check_blender_scripts(root: Path) -> list[str]:
             continue
         for out in outs:
             if not (root / out).exists():
-                breaches.append(f"T-ART-02 {_rel(root, script)}: declared output {out} does not exist")
+                breaches.append(
+                    f"T-ART-02 {_rel(root, script)}: declared output {out} does not exist"
+                )
+    return breaches
+
+
+def _blender_scripts(root: Path) -> list[Path]:
+    return [
+        s
+        for s in sorted(root.glob("tools/*/blender/*.py"))
+        if not s.name.startswith("_") and s.name != "conftest.py"
+    ]
+
+
+def check_raw_inputs(root: Path) -> list[str]:
+    """T-ART-08: every raw input has provenance and is declared by a script's '# in:'."""
+    breaches: list[str] = []
+    declared: set[str] = set()
+    for script in _blender_scripts(root):
+        for ref in IN_HEADER.findall(script.read_text(encoding="utf-8")):
+            declared.add(ref)
+            if not (root / ref).exists():
+                breaches.append(
+                    f"T-ART-08 {_rel(root, script)}: declared input {ref} does not exist"
+                )
+    for top in ("assets", "design"):
+        base = root / top
+        if not base.exists():
+            continue
+        for raw_dir in sorted(base.rglob("raw")):
+            if not raw_dir.is_dir():
+                continue
+            for item in sorted(raw_dir.iterdir()):
+                if not item.is_file() or item.name.endswith(".provenance.txt"):
+                    continue
+                rel = _rel(root, item)
+                sidecar = item.with_name(item.name + ".provenance.txt")
+                if not sidecar.exists():
+                    breaches.append(f"T-ART-08 {rel}: no {sidecar.name} sidecar")
+                    continue
+                text = sidecar.read_text(encoding="utf-8")
+                for field in PROVENANCE_FIELDS:
+                    if not re.search(
+                        rf"^{field}:\s*\S", text, re.MULTILINE | re.IGNORECASE
+                    ):
+                        breaches.append(
+                            f"T-ART-08 {_rel(root, sidecar)}: no '{field}:' line"
+                        )
+                if rel not in declared:
+                    breaches.append(
+                        f"T-ART-08 {rel}: no script declares it with '# in:'"
+                    )
     return breaches
 
 
@@ -157,7 +242,9 @@ def parse_decision_log(text: str) -> list[dict[str, str]]:
         if len(cells) != 6:
             rows.append({"id": cells[0] if cells else "?", "malformed": line})
             continue
-        rows.append(dict(zip(("id", "date", "decision", "origin", "status", "evidence"), cells)))
+        rows.append(
+            dict(zip(("id", "date", "decision", "origin", "status", "evidence"), cells))
+        )
     return rows
 
 
@@ -182,10 +269,14 @@ def check_decision_log(root: Path) -> list[str]:
         if not DATE.match(row["date"]):
             breaches.append(f"T-ART-03 {rid}: date {row['date']!r} is not YYYY-MM-DD")
         if row["origin"] not in ORIGINS:
-            breaches.append(f"T-ART-03 {rid}: origin {row['origin']!r} is not USER or AI")
+            breaches.append(
+                f"T-ART-03 {rid}: origin {row['origin']!r} is not USER or AI"
+            )
         status = row["status"]
         if status not in STATUSES and not SUPERSEDED.match(status):
-            breaches.append(f"T-ART-03 {rid}: status {status!r} is not in the §2.6 list")
+            breaches.append(
+                f"T-ART-03 {rid}: status {status!r} is not in the §2.6 list"
+            )
         if not row["decision"]:
             breaches.append(f"T-ART-03 {rid}: empty decision")
     for n, rid in enumerate(ids, start=1):
@@ -223,12 +314,17 @@ def parse_score_sheet(text: str) -> list[tuple[int, str, list[int]]]:
 
 def rubric_attributes(root: Path, cls: str) -> list[str]:
     rubric = (root / "docs" / "art" / "critique-rubric.md").read_text(encoding="utf-8")
-    headings = {"character": "## Character", "world": "## World", "icon": "## Icon", "ui-shell": "## UI shell"}
+    headings = {
+        "character": "## Character",
+        "world": "## World",
+        "icon": "## Icon",
+        "ui-shell": "## UI shell",
+    }
     start = rubric.find(headings[cls])
     if start < 0:
         return []
     end = rubric.find("\n## ", start + 1)
-    section = rubric[start:end if end > 0 else None]
+    section = rubric[start : end if end > 0 else None]
     names: list[str] = []
     for line in section.splitlines():
         m = re.match(r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|", line)
@@ -247,11 +343,19 @@ def check_reviews(root: Path) -> list[str]:
         folder = critique.parent
         renders = [p for p in folder.iterdir() if p.suffix.lower() in RENDER_SUFFIXES]
         if not renders:
-            breaches.append(f"T-ART-04 {_rel(root, folder)}: critique without an in-game render")
+            breaches.append(
+                f"T-ART-04 {_rel(root, folder)}: critique without an in-game render"
+            )
         text = critique.read_text(encoding="utf-8")
-        m = re.search(r"^Class:\s*(character|world|icon|ui-shell)\b", text, re.MULTILINE | re.IGNORECASE)
+        m = re.search(
+            r"^Class:\s*(character|world|icon|ui-shell)\b",
+            text,
+            re.MULTILINE | re.IGNORECASE,
+        )
         if not m:
-            breaches.append(f"T-ART-04 {_rel(root, critique)}: no 'Class:' line naming character, world, icon or ui-shell")
+            breaches.append(
+                f"T-ART-04 {_rel(root, critique)}: no 'Class:' line naming character, world, icon or ui-shell"
+            )
             continue
         expected = rubric_attributes(root, m.group(1).lower())
         rows = parse_score_sheet(text)
@@ -263,7 +367,9 @@ def check_reviews(root: Path) -> list[str]:
         for number, name, scores in rows:
             for s in scores:
                 if not 0 <= s <= 10:
-                    breaches.append(f"T-ART-04 {_rel(root, critique)}: #{number} {name} score {s} outside 0–10")
+                    breaches.append(
+                        f"T-ART-04 {_rel(root, critique)}: #{number} {name} score {s} outside 0–10"
+                    )
     return breaches
 
 
@@ -272,20 +378,28 @@ def check_no_blend_files(root: Path) -> list[str]:
     try:
         out = subprocess.run(
             ["git", "-C", str(root), "ls-files", "--", "*.blend", "*.blend1"],
-            check=True, capture_output=True, text=True,
+            check=True,
+            capture_output=True,
+            text=True,
         ).stdout
     except (subprocess.CalledProcessError, FileNotFoundError):
         tracked = [p for p in root.rglob("*.blend") if ".git" not in p.parts]
         return [f"T-ART-05 {_rel(root, p)}: .blend file in the tree" for p in tracked]
-    return [f"T-ART-05 {line}: tracked .blend file" for line in out.splitlines() if line]
+    return [
+        f"T-ART-05 {line}: tracked .blend file" for line in out.splitlines() if line
+    ]
 
 
 def check_approved_visuals(root: Path) -> list[str]:
     """T-ART-06/07: pinned USER-approved references and reachable contract authority."""
     manifest = root / VISUAL_MANIFEST
-    if not manifest.exists() and not (root / "docs/art/art-pipeline-contract.md").exists():
+    if (
+        not manifest.exists()
+        and not (root / "docs/art/art-pipeline-contract.md").exists()
+    ):
         return []  # legacy/synthetic tree without the presentation contract
     breaches = []
+
     def path(value):
         if not isinstance(value, str) or not value or Path(value).is_absolute():
             raise ValueError("reference must be a repository-relative path")
@@ -293,23 +407,37 @@ def check_approved_visuals(root: Path) -> list[str]:
         if not result.is_relative_to(root.resolve()) or not result.is_file():
             raise ValueError(f"missing or escaping reference: {value}")
         return result
+
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("version") != 1:
             raise ValueError("unsupported visual manifest version")
-        if data.get("standard") != VISUAL_STANDARD or data.get("intent") != INTENT_STANDARD:
+        if (
+            data.get("standard") != VISUAL_STANDARD
+            or data.get("intent") != INTENT_STANDARD
+        ):
             raise ValueError("canonical standard/intent document changed")
         path(VISUAL_STANDARD)
         path(INTENT_STANDARD)
         anchors = data.get("anchors")
-        if not isinstance(anchors, list) or len(anchors) != 3 or any(not isinstance(a, dict) for a in anchors):
+        if (
+            not isinstance(anchors, list)
+            or len(anchors) != 3
+            or any(not isinstance(a, dict) for a in anchors)
+        ):
             raise ValueError("expected three scoped anchors")
         if {a.get("id") for a in anchors} != {"character", "fight", "map-framing"}:
             raise ValueError("character, fight and map-framing anchors are required")
-        decisions = {d["id"]: d for d in parse_decision_log(path("docs/art/decision-log.md").read_text())}
+        decisions = {
+            d["id"]: d
+            for d in parse_decision_log(path("docs/art/decision-log.md").read_text())
+        }
         for anchor in anchors:
             decision = decisions.get(anchor.get("decision"), {})
-            if decision.get("origin") != "USER" or decision.get("status") not in {"anchor", "in build"}:
+            if decision.get("origin") != "USER" or decision.get("status") not in {
+                "anchor",
+                "in build",
+            }:
                 raise ValueError(f"{anchor['id']}: no current USER approval")
             if not isinstance(anchor.get("scope"), str) or not anchor["scope"].strip():
                 raise ValueError(f"{anchor['id']}: missing approval scope")
@@ -318,21 +446,33 @@ def check_approved_visuals(root: Path) -> list[str]:
             for key in ("path", "source"):
                 digest = hashlib.sha256(path(anchor.get(key)).read_bytes()).hexdigest()
                 if digest != anchor.get("sha256"):
-                    raise ValueError(f"{anchor['id']}: {key} hash differs from approved reference")
-            if not re.search(r"^prompt:\s*\S", path(anchor.get("prompt")).read_text(), re.MULTILINE | re.IGNORECASE):
+                    raise ValueError(
+                        f"{anchor['id']}: {key} hash differs from approved reference"
+                    )
+            if not re.search(
+                r"^prompt:\s*\S",
+                path(anchor.get("prompt")).read_text(),
+                re.MULTILINE | re.IGNORECASE,
+            ):
                 raise ValueError(f"{anchor['id']}: exact prompt sidecar missing prompt")
     except (OSError, ValueError, TypeError) as exc:
         breaches.append(f"T-ART-06 {exc}")
     for consumer in VISUAL_CONSUMERS:
         doc = root / consumer
-        if not doc.is_file() or any(name not in doc.read_text(encoding="utf-8") for name in (VISUAL_STANDARD, INTENT_STANDARD)):
-            breaches.append(f"T-ART-07 {consumer}: missing current visual/intent authority pointer")
+        if not doc.is_file() or any(
+            name not in doc.read_text(encoding="utf-8")
+            for name in (VISUAL_STANDARD, INTENT_STANDARD)
+        ):
+            breaches.append(
+                f"T-ART-07 {consumer}: missing current visual/intent authority pointer"
+            )
     return breaches
 
 
 CHECKS = (
     check_concept_sidecars,
     check_blender_scripts,
+    check_raw_inputs,
     check_decision_log,
     check_reviews,
     check_no_blend_files,
@@ -348,7 +488,11 @@ def validate(root: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    root = Path(argv[1]).resolve() if len(argv) > 1 else Path(__file__).resolve().parents[2]
+    root = (
+        Path(argv[1]).resolve()
+        if len(argv) > 1
+        else Path(__file__).resolve().parents[2]
+    )
     breaches = validate(root)
     for b in breaches:
         print(b)
