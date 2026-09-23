@@ -16,6 +16,9 @@ enum FightAbandonment: String {
     case preEncounterRule = "pre_encounter_rule"
     /// Opened under rules the engine no longer supports.
     case rulesRetired = "rules_retired"
+    /// Its stored input no longer decodes or names a species the registry
+    /// knows, so it can be neither resumed nor replayed.
+    case unreadable = "unreadable"
 }
 
 /// Fights, the bag and the pile share one type because a submission writes
@@ -50,8 +53,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
             .equippedItemIDs.contains(.ironboundBarbell)
         let rules = self.rules
         return try await database.writer.write { db in
-            try closeRetiredEncounters(db, at: date, for: user)
-            if let open = try readOpenEncounter(db, for: user) {
+            try closeUnresumableEncounters(db, at: date, for: user)
+            if let open = try fightOpenEncounter(db, for: user) {
                 return .encounterOpen(open)
             }
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
@@ -73,7 +76,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
 
     public func openEncounter(for user: UserID) async throws -> FightTicket? {
         try await database.writer.read { db in
-            try readOpenEncounter(db, for: user)
+            try fightOpenEncounter(db, for: user)
         }
     }
 
@@ -127,51 +130,23 @@ public struct SQLiteFightStore: FightStore, Sendable {
         )
     }
 
-    /// The user's one open encounter (the unique index allows no second),
-    /// decoded exactly as it was issued. An encounter under retired rules can
-    /// be neither replayed nor resumed, so it does not count as open.
-    func readOpenEncounter(_ db: Database, for user: UserID) throws -> FightTicket? {
-        guard let row = try openEncounterRow(db, for: user) else { return nil }
-        let fightID: Int64 = row["id"]
-        let inputJSON: String = row["input_json"]
-        guard let input = try? APIJSONCoding.decode(FightInput.self, from: Data(inputJSON.utf8)),
-              let species = SpeciesRegistry.species(input.speciesID) else {
-            throw SQLiteFightStoreError.corruptRow(fightID)
-        }
-        return FightTicket(fightID: fightID, input: input, species: species)
-    }
-
-    /// The open row, if its rules can still replay it. Existence alone, for
-    /// `hasOpenFight`, never decodes the input.
-    func openEncounterRow(_ db: Database, for user: UserID) throws -> Row? {
-        guard let row = try Row.fetchOne(
-            db,
-            sql: """
-                SELECT id, rules_version, input_json FROM fight
-                WHERE user_id = ? AND submitted_at IS NULL AND abandoned_at IS NULL
-                """,
-            arguments: [user.rawValue]
-        ), CombatRules.supported(schemaVersion: row["rules_version"]) != nil else { return nil }
-        return row
-    }
-
-    /// An encounter opened under rules the engine has since retired can never
-    /// end by a win, a death or a Flee, so it would block every fight after
-    /// it. It closes as abandoned, without penalty, when the next one opens.
-    func closeRetiredEncounters(_ db: Database, at date: Date, for user: UserID) throws {
-        let rows = try Row.fetchAll(
-            db,
-            sql: """
-                SELECT id, rules_version FROM fight
-                WHERE user_id = ? AND submitted_at IS NULL AND abandoned_at IS NULL
-                """,
-            arguments: [user.rawValue]
-        )
-        for row in rows where CombatRules.supported(schemaVersion: row["rules_version"]) == nil {
+    /// An open row that cannot be resumed (its rules retired, or its stored
+    /// input no longer decodes or names a species the registry knows) can
+    /// never end by a win, a death or a Flee, so it would block every fight
+    /// after it. It closes as abandoned, without penalty, when the next opens.
+    func closeUnresumableEncounters(_ db: Database, at date: Date, for user: UserID) throws {
+        for row in try openFightRows(db, for: user) {
+            let reason: FightAbandonment
+            if CombatRules.supported(schemaVersion: row["rules_version"]) == nil {
+                reason = .rulesRetired
+            } else if resumableTicket(row) == nil {
+                reason = .unreadable
+            } else {
+                continue
+            }
             try db.execute(
                 sql: "UPDATE fight SET abandoned_at = ?, abandoned_reason = ? WHERE id = ?",
-                arguments: [date.timeIntervalSince1970, FightAbandonment.rulesRetired.rawValue,
-                            row["id"] as Int64]
+                arguments: [date.timeIntervalSince1970, reason.rawValue, row["id"] as Int64]
             )
         }
     }
@@ -301,7 +276,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
 
     public func hasOpenFight(for user: UserID) async throws -> Bool? {
         try await database.writer.read { db in
-            try openEncounterRow(db, for: user) != nil
+            try fightOpenEncounter(db, for: user) != nil
         }
     }
 
@@ -525,6 +500,34 @@ func bagAdjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for u
             arguments: [delta, delta, date.timeIntervalSince1970, user.rawValue, item.rawValue]
         )
     }
+}
+
+/// The user's one open encounter (the unique index allows no second) if it
+/// can still be resumed, decoded exactly as it was issued. Shared with
+/// `SQLiteShopStore`, which will not sell food or potions the open
+/// encounter's board still counts on.
+func fightOpenEncounter(_ db: Database, for user: UserID) throws -> FightTicket? {
+    try openFightRows(db, for: user).lazy.compactMap(resumableTicket).first
+}
+
+private func openFightRows(_ db: Database, for user: UserID) throws -> [Row] {
+    try Row.fetchAll(
+        db,
+        sql: """
+            SELECT id, rules_version, input_json FROM fight
+            WHERE user_id = ? AND submitted_at IS NULL AND abandoned_at IS NULL
+            """,
+        arguments: [user.rawValue]
+    )
+}
+
+/// Nil for a row that can never be resumed. Never throws: an unreadable row
+/// must not turn every later fight into a server error.
+private func resumableTicket(_ row: Row) -> FightTicket? {
+    guard CombatRules.supported(schemaVersion: row["rules_version"]) != nil,
+          let input = try? APIJSONCoding.decode(FightInput.self, from: Data((row["input_json"] as String).utf8)),
+          let species = SpeciesRegistry.species(input.speciesID) else { return nil }
+    return FightTicket(fightID: row["id"], input: input, species: species)
 }
 
 /// One `bag_item` row: `SQLiteFightStore.readStacks` and `SQLiteShopStore`'s

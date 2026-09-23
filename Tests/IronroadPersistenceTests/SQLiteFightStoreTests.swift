@@ -738,12 +738,20 @@ struct SQLiteFightStoreTests {
     @Test("The preview shows the numbers a fight would use without opening one")
     func previewOpensNothing() async throws {
         let store = try Self.makeStore()
+        // A worn weapon, so a preview that read a different weapon from the
+        // fight's snapshot would show here.
+        try await store.database.writer.write { db in
+            try bagAdjust(db, item: "iron_maul", by: 1, at: Self.openedAt, for: .owner)
+        }
+        guard case .updated = try await store.wear(
+            itemID: "iron_maul", slot: .weapon, levelsBySkill: Self.uniform(99), at: Self.openedAt, for: .owner
+        ) else { Issue.record("expected the maul to be worn"); return }
         let preview = try #require(try await store.preview(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), for: .owner
         ))
         #expect(preview.species.id == "moor_bandit")
         #expect(preview.character == CombatStatistics.project(levelsBySkill: Self.uniform(40)))
-        #expect(preview.weapon == nil)
+        #expect(preview.weapon == "iron_maul")
         #expect(try await Self.fightRowCount(store) == 0)
         #expect(try await store.openEncounter(for: .owner) == nil)
         #expect(try await store.preview(speciesID: "nobody", levelsBySkill: [:], for: .owner) == nil)
@@ -753,6 +761,43 @@ struct SQLiteFightStoreTests {
         ))
         #expect(ticket.input.character == preview.character)
         #expect(ticket.input.weapon == preview.weapon)
+    }
+
+    @Test("An open encounter the server can no longer read neither locks fights out nor throws, and closes as abandoned")
+    func unreadableEncounterDoesNotLockOut() async throws {
+        let store = try Self.makeStore()
+        let old = try #require(try await store.openFresh(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 42, at: Self.openedAt, for: .owner
+        ))
+        // The species was renamed or removed from the registry after the
+        // encounter opened: its stored input names an id nothing knows.
+        let renamed = FightInput(
+            character: old.input.character, weapon: old.input.weapon, armourDefence: old.input.armourDefence,
+            prayersUnlocked: old.input.prayersUnlocked, bag: old.input.bag, speciesID: "made_up_species",
+            seed: old.input.seed, rulesVersion: old.input.rulesVersion
+        )
+        let renamedJSON = String(decoding: try APIJSONCoding.encode(renamed), as: UTF8.self)
+        try await store.database.writer.write { db in
+            try db.execute(sql: "UPDATE fight SET input_json = ?, species_id = 'made_up_species' WHERE id = ?",
+                           arguments: [renamedJSON, old.fightID])
+        }
+        #expect(try await store.openEncounter(for: .owner) == nil)
+        #expect(try await store.hasOpenFight(for: .owner) == false)
+
+        guard case .opened(let fresh) = try await store.open(
+            speciesID: "reeve", levelsBySkill: Self.uniform(40), seed: 43, at: Self.submittedAt, for: .owner
+        ) else { Issue.record("an unreadable encounter must not block the next"); return }
+        #expect(try await store.openEncounter(for: .owner) == fresh)
+        let (reason, outcome) = try await store.database.writer.read { db -> (String?, String?) in
+            guard let row = try Row.fetchOne(
+                db, sql: "SELECT abandoned_reason, outcome FROM fight WHERE id = ?", arguments: [old.fightID]
+            ) else { return (nil, nil) }
+            return (row["abandoned_reason"] as String?, row["outcome"] as String?)
+        }
+        #expect(reason == "unreadable")
+        #expect(outcome == nil, "abandoned, never a death")
+        #expect(try await store.submit(fightID: old.fightID, plays: [.run], fingerprint: "0000000000000000",
+                                       at: Self.submittedAt, for: .owner) == .rejected(.abandoned))
     }
 
     @Test("A fight abandoned before the rule cannot be submitted and counts nowhere")
