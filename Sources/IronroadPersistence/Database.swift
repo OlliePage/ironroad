@@ -1862,8 +1862,32 @@ public struct IronroadDatabase: Sendable {
                 WHERE submitted_at IS NULL AND abandoned_at IS NULL
                 """)
         }
+        // Rubbing lamps (`it-lamps`): an append-only audit of each spend,
+        // written in the same transaction as the `bag_item` debit and the
+        // granted `xp_award`/`xp_event` rows it pays (one award per lamp, its
+        // id built from this row's `id`, `LampSpend.awardID`). `UNIQUE
+        // (user_id, request_id)` is what makes a retried
+        // `POST /bag/lamps/spend` a replay rather than a second spend. The
+        // XP itself lives only in the ledger; `xp` here is for audit.
+        migrator.registerMigration("v48-lamp-spend") { db in
+            try db.execute(sql: """
+                CREATE TABLE lamp_spend (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    request_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    skill TEXT NOT NULL,
+                    quantity INTEGER NOT NULL CHECK (quantity > 0),
+                    xp INTEGER NOT NULL CHECK (xp >= 0),
+                    level_before INTEGER NOT NULL,
+                    level_after INTEGER NOT NULL CHECK (level_after >= level_before),
+                    occurred_at DOUBLE NOT NULL,
+                    UNIQUE (user_id, request_id)
+                )
+                """)
+        }
         // `it-random-events-server`: a lifting visitor's arrival push. Additive
-        // only; v49 as assigned, since v44 and v48 are claimed by open branches.
+        // only; v49 as assigned (v44 is the diaries branch's).
         migrator.registerMigration("v49-visitor-arrival-push") { db in
             try migrateVisitorArrivalPush(in: db)
         }

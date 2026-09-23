@@ -316,8 +316,9 @@ Energy and Kinetics in circular, rectangular, inline and corner slots. Read
 data ownership and setup. Open Ironroad once after installing, then add a
 complication through the watch face's Edit screen. The Watch retains its original
 private Keychain group and shares only a read configuration and small display
-snapshot with the extension. The separate skill/total/lowest picker remains future
-work. [Verification](design/reviews/2026-09-13-watch-complications/README.md) distinguishes
+snapshot with the extension. The separate skill/total/lowest picker followed on
+September 23 as a fourth, configurable Skills complication (see the amendment's
+Skills section). [Verification](design/reviews/2026-09-13-watch-complications/README.md) distinguishes
 native builds and renders from manual watch-face acceptance.
 
 `ironroad-app-spec.md` in the repo root is the authority on mechanics, formulas

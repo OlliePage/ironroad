@@ -16,6 +16,7 @@ struct PhoneRootScreen: View {
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
+    @StateObject private var lampSpends = PhoneLampSpendBook()
     @State private var presentsRandomEvent = false
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
@@ -717,8 +718,13 @@ struct PhoneRootScreen: View {
         case .inventory:
             NavigationStack {
                 PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                    isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading)
+                    lampSpends: lampSpends, isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                    onBagChanged: {
+                        async let bag: Void = bagStore.refresh()
+                        async let skills: Void = viewModel.refresh()
+                        _ = await (bag, skills)
+                    })
                     .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:

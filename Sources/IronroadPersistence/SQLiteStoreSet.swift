@@ -47,6 +47,7 @@ public struct SQLiteStoreSet: Sendable {
     public let bodyMass: SQLiteBodyMassStore
     public let bodyMassProvider: SQLiteBodyMassProvider
     public let decayPause: SQLiteDecayPauseStore
+    public let lamps: SQLiteLampStore
 
     public init(
         database: IronroadDatabase,
@@ -101,6 +102,10 @@ public struct SQLiteStoreSet: Sendable {
         // (`Sources/IronroadServer/MonitoringFilesystem.swift`).
         monitoringFilesystemUsePercent: (@Sendable () throws -> Double)? = nil,
         monitoringArchiveCount: (@Sendable () throws -> Int)? = nil,
+        // The four lamp grades' shares of a level (`it-lamps`). `.default`
+        // is the spec's 2/5/10/25 per cent; tunable, not yet read from the
+        // environment.
+        lampRules: LampRules = .default,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
@@ -109,6 +114,8 @@ public struct SQLiteStoreSet: Sendable {
         self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider,
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
+        self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
+            bodyMassResolver: datedBodyMassResolver)
         self.ingestLedger = SQLiteIngestLedger(
             database: database,
             now: now,
@@ -240,7 +247,8 @@ public struct SQLiteStoreSet: Sendable {
             projection: projection,
             bodyMass: bodyMass,
             bodyMassProvider: bodyMassProvider,
-            decayPause: decayPause
+            decayPause: decayPause,
+            lamps: lamps
         )
     }
 }

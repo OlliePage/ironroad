@@ -925,7 +925,7 @@
       "id": "nt-reward-reveal",
       "area": "outcomes",
       "title": "Sealed reward in the outcome",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Outcome content version 2: the session's sealed drop and a completed clue scroll travel in the push and the reveal, opened from the row rather than read. Phase 2 of the outcomes design.",
       "depends": [
@@ -936,7 +936,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-23",
+      "session": "claude/nt-reward-reveal — Sealed reward travels in the workout outcome push and reveal; opened from the row via openDrop"
     },
     {
       "id": "nt-decay-warnings",
@@ -1126,7 +1127,7 @@
       "id": "it-lamps",
       "area": "items",
       "title": "Lamps and lamp grades",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Lamps in four grades, spent from the bag one at a time; a batch-spend control applies several sequentially under one confirmation; lamps never merge. Checked under decision 27: at level 94 the grade term gives 41,347 against the session term's 4,315. Decisions 3 and 27.",
       "depends": [
@@ -1141,8 +1142,7 @@
         "docs/superpowers/plans/2026-09-23-it-lamps.md",
         "ironroad-app-spec.md#lamp-grades"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/it-lamps"
+      "updated": "2026-09-23"
     },
     {
       "id": "it-collection-log",
@@ -1319,18 +1319,20 @@
       "id": "it-quests-ui",
       "area": "items",
       "title": "The clue scroll in the bag",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie (2026-09-14): a clue scroll is a bag item, as in OSRS: one slot, dragged like any other item, tapped to lay the clue open on screen with its countable progress, a casket in its slot when done. GET /quests stays the read; whether the phone folds it into the grid or the server exposes a bag row is this node's call. Decision 20's no-expiry and one-open rules stand; its container clause is withdrawn. The Quests panel is freed for the random-event visitor.",
       "depends": [
         "it-quests"
       ],
       "evidence": [
+        "Tests/IronroadAppOrchestrationTests/ClueScrollBagTests.swift",
         "docs/product/2026-09-14-clue-scrolls-in-the-bag.md",
+        "docs/superpowers/plans/2026-09-23-it-quests-ui.md",
         "ironroad-app-spec.md#screens"
       ],
       "updated": "2026-09-23",
-      "session": "claude/it-quests-ui — clue scroll in the phone bag: built and tested, PR #149 in review"
+      "branch": "claude/it-quests-ui"
     },
     {
       "id": "it-drop-reroll",
@@ -5810,7 +5812,7 @@
       "id": "sh-complication-skill-picker",
       "area": "shell",
       "title": "Skill and total-level complications",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Extend the first Fitness/Energy/Kinetics release with the original selectable skill, total level and lowest skill choices. Never fix every complication to the lowest skill.",
       "depends": [
@@ -5824,8 +5826,7 @@
         "docs/superpowers/plans/2026-09-23-sh-complication-skill-picker.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/sh-complication-skill-picker"
+      "updated": "2026-09-23"
     },
     {
       "id": "sh-fitness-wiki-native",
@@ -6734,6 +6735,62 @@
       "updated": "2026-09-23",
       "releaseExemption": "Approved source-art library and future import metadata only; runtime exports, item registration and content publication are separate deliverables.",
       "branch": "Codex/armoury-imagegen"
+    },
+    {
+      "id": "it-armoury-balance-draft",
+      "area": "items",
+      "title": "Armoury item balance draft",
+      "status": "branch",
+      "size": "M",
+      "summary": "Reviewable first-pass names, skill requirements, combat statistics, XP boosts and consumable rules linked to every approved Armoury asset. Draft values remain separate from approved artwork and live item definitions.",
+      "depends": [
+        "it-approved-asset-library",
+        "it-item-concepts"
+      ],
+      "evidence": [
+        "design/items/approved/armoury-v1/balance-draft/README.md",
+        "design/items/approved/armoury-v1/balance-draft/catalogue.csv",
+        "design/items/approved/armoury-v1/balance-draft/catalogue.json",
+        "design/items/approved/armoury-v1/balance-draft/verification.md"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Draft item design for owner review only; calibration, content schema and runtime integration have their own deliverables.",
+      "branch": "Codex/armoury-imagegen"
+    },
+    {
+      "id": "ch-asset-inventory-plan",
+      "area": "character",
+      "title": "Whole-game asset inventory and production plan",
+      "status": "branch",
+      "size": "M",
+      "summary": "Evidence-based visual inventory across native assets, procedural renderers, approved source art and concepts, with missing-asset batches and acceptance gates. Planning only; asset generation and integration follow review.",
+      "depends": [
+        "ch-art-contract",
+        "ch-visual-standard"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-23-game-asset-production.md"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Inventory and proposed production sequence only; creation, integration, device qualification and approval remain separate deliverables.",
+      "branch": "codex/asset-inventory-plan"
+    },
+    {
+      "id": "ch-asset-inspiration",
+      "area": "character",
+      "title": "Missing-asset inspiration renders",
+      "status": "branch",
+      "size": "M",
+      "summary": "Proposed directions for missing rewards, Lowlands and Moor Bandit; concept evidence only, no runtime integration.",
+      "depends": [
+        "ch-asset-inventory-plan"
+      ],
+      "evidence": [
+        "design/concepts/inspiration/2026-09-23-missing-assets/review-notes.md"
+      ],
+      "updated": "2026-09-23",
+      "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
+      "branch": "codex/asset-inspiration"
     }
   ],
   "branches": [

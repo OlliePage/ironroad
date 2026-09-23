@@ -147,9 +147,10 @@ Roadwarden. The flag stays off until `it-random-events-ui` ships.
 
 ## Outcome (2026-09-23)
 
-Built as planned. One extra change: `OutcomeSourceMigrationTests` migrated to
-head and compared every table, so any later additive migration broke it; it is
-now pinned to its own migration, v42, as the decay digest test pins to v41.
+Built as planned. `OutcomeSourceMigrationTests` migrated to head and compared
+every table, so the new v49 tables failed it; this branch pinned it to v42,
+and `it-lamps` made the same fix on master first, so the merge takes master's
+copy. Master's v45 and v48 register before v49.
 The flag-off identity tests normalise three things that differ between two
 identical runs of master itself: `kinetics_policy.enabled_at` (the migration's
 wall clock), `recovery_energy_xp_outcome.challenge` (a random identifier) and

@@ -880,7 +880,8 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
 
     #Preview("Inventory weapon") {
         NavigationStack {
-            PhoneInventoryScreen(viewModel: .preview(equipped: false), skills: .preview(), settings: .preview())
+            PhoneInventoryScreen(viewModel: .preview(equipped: false), skills: .preview(), settings: .preview(),
+                                 lampSpends: PhoneLampSpendBook())
         }
     }
 #endif
