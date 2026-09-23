@@ -27,6 +27,9 @@ struct FightRouteTests {
         var openState: Bool?
         /// When set, every open is refused as this encounter still being open.
         var stillOpen: FightTicket?
+        /// When set, every open throws as a snapshot the engine would refuse.
+        var unplayable = false
+        func setUnplayable(_ value: Bool) { unplayable = value }
         func setOpenState(_ value: Bool?) { openState = value }
         func hasOpenFight(for user: UserID) async throws -> Bool? { openState }
         func setStillOpen(_ ticket: FightTicket?) { stillOpen = ticket }
@@ -36,7 +39,7 @@ struct FightRouteTests {
         static func ticket(fightID: Int64 = 7, species speciesID: SpeciesID = "anvil", seed: UInt64 = 0xDEAD_BEEF,
                            levelsBySkill: [Skill: Int] = [:], rules: CombatRules = .default) -> FightTicket {
             let input = FightInput(
-                character: CombatStatistics.project(levelsBySkill: levelsBySkill, rules: rules), weapon: nil,
+                character: CombatStatistics.project(levelsBySkill: levelsBySkill, weapon: nil, rules: rules), weapon: nil,
                 armourDefence: 0, prayersUnlocked: [], bag: [], speciesID: speciesID,
                 seed: seed, rulesVersion: rules.schemaVersion
             )
@@ -47,6 +50,7 @@ struct FightRouteTests {
                   at date: Date, for user: UserID) async throws -> FightOpening {
             guard SpeciesRegistry.species(speciesID) != nil else { return .unknownSpecies }
             if let stillOpen { return .encounterOpen(stillOpen) }
+            if unplayable { throw FightOpenError.unplayable(.missingMaxHitByAttack) }
             opened.append((speciesID, seed, date))
             openedRules.append(rules.schemaVersion)
             return .opened(Self.ticket(species: speciesID, seed: seed, levelsBySkill: levelsBySkill, rules: rules))
@@ -59,7 +63,7 @@ struct FightRouteTests {
             guard let species = SpeciesRegistry.species(speciesID) else { return nil }
             previewedRules.append(rules.schemaVersion)
             return FightPreviewPayload(species: species,
-                                       character: CombatStatistics.project(levelsBySkill: levelsBySkill, rules: rules),
+                                       character: CombatStatistics.project(levelsBySkill: levelsBySkill, weapon: nil, rules: rules),
                                        weapon: nil)
         }
 
@@ -130,7 +134,7 @@ struct FightRouteTests {
                     #expect(response.status == .ok)
                     let value = try Self.decode(response.body, as: WatchCharacterPayload.self)
                     #expect(value.combatLevel == 1)
-                    #expect(value.maximumHitPoints == CombatStatistics.project(levelsBySkill: [:]).hitPoints)
+                    #expect(value.maximumHitPoints == CombatStatistics.project(levelsBySkill: [:], weapon: nil).hitPoints)
                     #expect(value.currentHitPoints == (state == false ? value.maximumHitPoints : nil))
                     #expect(value.sampledAt == Self.instant)
                 }
@@ -385,7 +389,7 @@ struct FightRouteTests {
                 #expect(response.status == .ok)
                 let preview = try Self.decode(response.body, as: FightPreviewPayload.self)
                 #expect(preview.species.id == "anvil")
-                #expect(preview.character == CombatStatistics.project(levelsBySkill: [:], rules: .v2))
+                #expect(preview.character == CombatStatistics.project(levelsBySkill: [:], weapon: nil, rules: .v2))
                 let object = try JSONSerialization.jsonObject(with: Data(response.body.readableBytesView)) as? [String: Any]
                 #expect(object?["seed"] == nil && object?["fightID"] == nil)
             }
@@ -433,6 +437,21 @@ struct FightRouteTests {
         }
         #expect(await store.openedRules == [2, 2, 3, 3, 2])
         #expect(await store.previewedRules == [2, 3])
+    }
+
+    @Test("A fight the engine would refuse to start answers a clear error and issues no seed")
+    func unplayableOpen() async throws {
+        let store = RecordingFightStore()
+        await store.setUnplayable(true)
+        try await makeApplication(fights: store).test(.router) { client in
+            try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
+                                     body: ByteBuffer(string: #"{"speciesID":"anvil"}"#)) { response in
+                #expect(response.status == .internalServerError)
+                let code = try Self.errorCode(response.body)
+                #expect(code == "fight_unplayable")
+            }
+        }
+        #expect(await store.opened.isEmpty)
     }
 
     // MARK: End to end over the real store

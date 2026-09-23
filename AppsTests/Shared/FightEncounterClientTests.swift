@@ -102,7 +102,7 @@ actor FightServerStub {
 enum FightFixtures {
     static func ticket(fightID: Int64 = 7, species: SpeciesID = "moor_bandit", seed: UInt64 = 42) -> FightTicketPayload {
         let input = FightInput(
-            character: CombatStatistics.project(levelsBySkill: [:]), weapon: nil, armourDefence: 0,
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
             prayersUnlocked: [], bag: [], speciesID: species, seed: seed,
             rulesVersion: CombatRules.default.schemaVersion
         )
@@ -112,6 +112,6 @@ enum FightFixtures {
 
     static func preview(species: SpeciesID) -> FightPreviewPayload {
         FightPreviewPayload(species: SpeciesRegistry.species(species)!,
-                            character: CombatStatistics.project(levelsBySkill: [:]), weapon: nil)
+                            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil)
     }
 }

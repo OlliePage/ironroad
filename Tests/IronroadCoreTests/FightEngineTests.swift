@@ -15,7 +15,7 @@ struct FightEngineTests {
     /// End Turns, which is what pins the draw order. Pinned to rules v2, which
     /// is frozen: this input and its fingerprint never change again.
     static let goldenInput = FightInput(
-        character: CombatStatistics.project(levelsBySkill: uniform(30), rules: .v2),
+        character: CombatStatistics.project(levelsBySkill: uniform(30), weapon: nil, rules: .v2),
         weapon: nil, armourDefence: 21, prayersUnlocked: ["ward"],
         bag: [ItemStack(itemID: "stew", quantity: 2)], speciesID: "anvil",
         seed: 42, rulesVersion: CombatRules.v2.schemaVersion

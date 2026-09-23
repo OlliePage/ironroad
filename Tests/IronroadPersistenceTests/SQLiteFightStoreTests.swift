@@ -80,7 +80,7 @@ struct SQLiteFightStoreTests {
         #expect(ticket.input.seed == 42)
         #expect(ticket.input.speciesID == "moor_bandit")
         #expect(ticket.input.weapon == nil)
-        #expect(ticket.input.character == CombatStatistics.project(levelsBySkill: Self.uniform(40)))
+        #expect(ticket.input.character == CombatStatistics.project(levelsBySkill: Self.uniform(40), weapon: nil))
         #expect(ticket.input.prayersUnlocked == PrayerRegistry.unlocked(atLevel: 40).map(\.id))
         #expect(ticket.species.id == "moor_bandit")
         #expect(try await store.open(speciesID: "nobody", levelsBySkill: [:], seed: 1, at: Self.openedAt, for: .owner)
@@ -750,7 +750,7 @@ struct SQLiteFightStoreTests {
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), for: .owner
         ))
         #expect(preview.species.id == "moor_bandit")
-        #expect(preview.character == CombatStatistics.project(levelsBySkill: Self.uniform(40)))
+        #expect(preview.character == CombatStatistics.project(levelsBySkill: Self.uniform(40), weapon: "iron_maul"))
         #expect(preview.weapon == "iron_maul")
         #expect(try await Self.fightRowCount(store) == 0)
         #expect(try await store.openEncounter(for: .owner) == nil)
@@ -796,6 +796,28 @@ struct SQLiteFightStoreTests {
                 Issue.record("v\(rules.schemaVersion) replay refused: \(submission)"); return
             }
         }
+    }
+
+    @Test("A snapshot the engine would refuse is never opened, so it cannot block every later fight")
+    func unplayableSnapshotIsRefused() async throws {
+        let store = try Self.makeStore()
+        // A weapon still worn in the bag but gone from the catalogue and the
+        // damage table: v3 has no figure for its attacks.
+        try await store.database.writer.write { db in
+            try db.execute(
+                sql: """
+                    INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at)
+                    VALUES (?, 'retired_sword', 1, 'weapon', ?)
+                    """,
+                arguments: [UserID.owner.rawValue, Self.openedAt.timeIntervalSince1970]
+            )
+        }
+        await #expect(throws: FightOpenError.unplayable(.unknownWeapon("retired_sword"))) {
+            try await store.open(speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), rules: .v3,
+                                 seed: 3, at: Self.openedAt, for: .owner)
+        }
+        #expect(try await Self.fightRowCount(store) == 0)
+        #expect(try await store.hasOpenFight(for: .owner) == false)
     }
 
     @Test("An open encounter the server can no longer read neither locks fights out nor throws, and closes as abandoned")

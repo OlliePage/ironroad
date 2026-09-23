@@ -13,7 +13,7 @@ struct CombatStatisticsTests {
     @Test("Uniform levels project to that level everywhere", arguments: [1, 30, 60, 99])
     func uniformLevels(level: Int) {
         let rules = CombatRules.default
-        let stats = CombatStatistics.project(levelsBySkill: Self.uniform(level))
+        let stats = CombatStatistics.project(levelsBySkill: Self.uniform(level), weapon: nil)
         #expect(stats.maxHit == level)
         #expect(stats.accuracy == level)
         #expect(stats.defence == level)
@@ -34,7 +34,7 @@ struct CombatStatisticsTests {
         levels[.core] = 40
         levels[.forearms] = 40
         levels[.conditioning] = 40
-        let stats = CombatStatistics.project(levelsBySkill: levels)
+        let stats = CombatStatistics.project(levelsBySkill: levels, weapon: nil)
         let rules = CombatRules.default
         #expect(stats.accuracy == 40)
         #expect(stats.defence == 10)   // endurance 10, flexibility 10; conditioning is not a defence source
@@ -50,11 +50,11 @@ struct CombatStatisticsTests {
 
     @Test("Stamina moves with the cardio levels only, and Chi with prayer only")
     func staminaAndChiInputs() {
-        let base = CombatStatistics.project(levelsBySkill: Self.uniform(20))
+        let base = CombatStatistics.project(levelsBySkill: Self.uniform(20), weapon: nil)
 
         var lifting = Self.uniform(20)
         for skill in Skill.lifting { lifting[skill] = 90 }
-        let liftingOnly = CombatStatistics.project(levelsBySkill: lifting)
+        let liftingOnly = CombatStatistics.project(levelsBySkill: lifting, weapon: nil)
         #expect(liftingOnly.stamina == base.stamina)
         #expect(liftingOnly.staminaRegen == base.staminaRegen)
         #expect(liftingOnly.chi == base.chi)
@@ -62,21 +62,21 @@ struct CombatStatisticsTests {
         var cardio = Self.uniform(20)
         cardio[.endurance] = 90
         cardio[.conditioning] = 90
-        let cardioOnly = CombatStatistics.project(levelsBySkill: cardio)
+        let cardioOnly = CombatStatistics.project(levelsBySkill: cardio, weapon: nil)
         #expect(cardioOnly.stamina > base.stamina)
         #expect(cardioOnly.staminaRegen >= base.staminaRegen)
         #expect(cardioOnly.chi == base.chi)
 
         var prayer = Self.uniform(20)
         prayer[.prayer] = 90
-        let prayerOnly = CombatStatistics.project(levelsBySkill: prayer)
+        let prayerOnly = CombatStatistics.project(levelsBySkill: prayer, weapon: nil)
         #expect(prayerOnly.chi > base.chi)
         #expect(prayerOnly.stamina == base.stamina)
     }
 
     @Test("Missing skills count as level one, as headline numbers do")
     func missingSkills() {
-        let stats = CombatStatistics.project(levelsBySkill: [:])
+        let stats = CombatStatistics.project(levelsBySkill: [:], weapon: nil)
         #expect(stats.maxHit == 1)
         #expect(stats.prayer == 1)
         #expect(stats.hitPoints == CombatRules.default.baseHitPoints + CombatRules.default.hitPointsPerFitnessLevel)
@@ -88,7 +88,7 @@ struct CombatStatisticsTests {
         for level in 1...99 {
             var levels = Self.uniform(1)
             levels[.chest] = level
-            let maxHit = CombatStatistics.project(levelsBySkill: levels).maxHit
+            let maxHit = CombatStatistics.project(levelsBySkill: levels, weapon: nil).maxHit
             #expect(maxHit >= previous)
             previous = maxHit
         }
@@ -138,7 +138,7 @@ struct CombatStatisticsTests {
         forearmsOnly[.forearms] = 99
         #expect(CombatStatistics.project(levelsBySkill: forearmsOnly, weapon: "iron_maul", rules: .v3).maxHitByAttack
             == maul.maxHitByAttack, "a skill the maul does not read moved its damage")
-        #expect(maul.maxHit == CombatStatistics.project(levelsBySkill: levels, rules: .v2).maxHit)
+        #expect(maul.maxHit == CombatStatistics.project(levelsBySkill: levels, weapon: nil, rules: .v2).maxHit)
     }
 
     @Test("Under v2 there are no per-attack figures, and the snapshot keeps its v2 keys")

@@ -27,12 +27,15 @@ struct MaxHitTests {
         let ceiling = MaxHit.playerCeiling(character: hands, weapon: nil, against: Self.anvil)
         #expect(ceiling.maximum == top(60, critical: true))
         #expect(ceiling.withoutCritical == top(60, critical: false))
-        #expect(ceiling.maximum != hands.maxHit, "the card must not show the raw scaling stat")
+        // Chest and triceps (Punch) sit apart from the other nine, so the
+        // mean of all eleven (27) gives a different ceiling from Punch's 60.
+        #expect(hands.maxHit == 27)
+        #expect(ceiling.maximum != top(hands.maxHit, critical: true), "v3 read the single maxHit")
 
         let unknown = MaxHit.playerCeiling(character: hands, weapon: nil, against: nil)
         #expect(unknown.maximum < ceiling.maximum, "an undiscovered creature's weakness must not show through")
 
-        let v2 = CombatStatistics.project(levelsBySkill: levels, rules: .v2)
+        let v2 = CombatStatistics.project(levelsBySkill: levels, weapon: nil, rules: .v2)
         #expect(MaxHit.playerCeiling(character: v2, weapon: nil, against: Self.anvil).maximum == top(v2.maxHit, critical: true))
     }
 

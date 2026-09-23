@@ -15,7 +15,7 @@ struct FightStateTests {
         prayers: [PrayerID] = []
     ) -> FightInput {
         FightInput(
-            character: CombatStatistics.project(levelsBySkill: uniform(level)),
+            character: CombatStatistics.project(levelsBySkill: uniform(level), weapon: weapon),
             weapon: weapon, armourDefence: armourDefence, prayersUnlocked: prayers,
             bag: bag, speciesID: species, seed: seed, rulesVersion: CombatRules.default.schemaVersion
         )
@@ -69,14 +69,14 @@ struct FightStateTests {
             try FightState(input: Self.input(level: 1, weapon: "bread", species: "moor_bandit"))
         }
         let foreign = FightInput(
-            character: CombatStatistics.project(levelsBySkill: Self.uniform(1)),
+            character: CombatStatistics.project(levelsBySkill: Self.uniform(1), weapon: nil),
             weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
             speciesID: "moor_bandit", seed: 1, rulesVersion: 99
         )
         #expect(throws: FightError.unsupportedRules(99)) { try FightState(input: foreign) }
 
         let noFigures = FightInput(
-            character: CombatStatistics.project(levelsBySkill: Self.uniform(30), rules: .v2),
+            character: CombatStatistics.project(levelsBySkill: Self.uniform(30), weapon: nil, rules: .v2),
             weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
             speciesID: "moor_bandit", seed: 1, rulesVersion: CombatRules.v3.schemaVersion
         )
@@ -84,7 +84,7 @@ struct FightStateTests {
     }
 
     static func character(punch: Int, kick: Int) -> CombatStatistics {
-        let base = CombatStatistics.project(levelsBySkill: uniform(40), rules: .v2)
+        let base = CombatStatistics.project(levelsBySkill: uniform(40), weapon: nil, rules: .v2)
         return CombatStatistics(
             maxHit: base.maxHit, accuracy: base.accuracy, defence: base.defence,
             hitPoints: base.hitPoints, stamina: base.stamina, staminaRegen: base.staminaRegen,

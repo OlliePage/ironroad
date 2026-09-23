@@ -40,9 +40,12 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
         self.maxHitByAttack = maxHitByAttack
     }
 
+    /// `weapon` has no default: under v3 it decides every attack's figure, and
+    /// a caller that forgot it would silently get Punch and Kick's. Pass nil
+    /// only for a character who really is bare-handed.
     public static func project(
         levelsBySkill: [Skill: Int],
-        weapon: ItemID? = nil,
+        weapon: ItemID?,
         rules: CombatRules = .default
     ) -> CombatStatistics {
         func level(_ skill: Skill) -> Int {

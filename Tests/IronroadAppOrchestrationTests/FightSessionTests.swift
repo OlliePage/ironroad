@@ -14,9 +14,9 @@ struct FightSessionTests {
     static func ticket(
         level: Int, species: SpeciesID = "moor_bandit", weapon: ItemID? = nil,
         bag: [ItemStack] = [], prayerLevel: Int? = nil, seed: UInt64 = 4,
-        rules: CombatRules = .default
+        rules: CombatRules = .default, overriding: [Skill: Int] = [:]
     ) -> FightTicketPayload {
-        var levels = uniform(level)
+        var levels = uniform(level).merging(overriding) { $1 }
         if let prayerLevel { levels[.prayer] = prayerLevel }
         let character = CombatStatistics.project(levelsBySkill: levels, weapon: weapon, rules: rules)
         let input = FightInput(
@@ -31,9 +31,16 @@ struct FightSessionTests {
     func rulesFromTicket() throws {
         let old = try FightSession(ticket: Self.ticket(level: 40, rules: .v2), revealState: .encountered)
         #expect(old.state.rules == .v2)
-        let new = try FightSession(ticket: Self.ticket(level: 40, weapon: "iron_maul", rules: .v3), revealState: .encountered)
+        // Back and shoulders apart from the rest, so the maul's figure (their
+        // mean, 60) differs from the mean of all eleven (27): a session that
+        // read the single maxHit under v3 fails here.
+        let new = try FightSession(
+            ticket: Self.ticket(level: 20, weapon: "iron_maul", rules: .v3, overriding: [.back: 70, .shoulders: 50]),
+            revealState: .encountered
+        )
         #expect(new.state.rules == .v3)
-        #expect(new.state.attackMaxHits == [40, 40])
+        #expect(new.state.input.character.maxHit == 27)
+        #expect(new.state.attackMaxHits == [60, 60])
     }
 
     @Test("At open, every row is derived from the ticket")
