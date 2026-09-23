@@ -87,6 +87,10 @@ public struct ServerStores: Sendable {
     /// Same reason again: optional so a router built without it serves all
     /// three routes as 503.
     public let decayPause: (any DecayPauseStore)?
+    /// `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and
+    /// `POST /diaries/{diary}/{tier}/claim`. Same reason again: optional so a
+    /// router built without it serves all four routes as 503.
+    public let diaries: (any DiaryStore)?
 
     public init(
         ingestLedger: any IngestLedger,
@@ -123,12 +127,14 @@ public struct ServerStores: Sendable {
         projection: (any ProjectionStore)? = nil,
         bodyMass: (any BodyMassStore)? = nil,
         bodyMassProvider: (any BodyMassProviding)? = nil,
-        decayPause: (any DecayPauseStore)? = nil
+        decayPause: (any DecayPauseStore)? = nil,
+        diaries: (any DiaryStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
         self.bodyMassProvider = bodyMassProvider
         self.decayPause = decayPause
+        self.diaries = diaries
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards

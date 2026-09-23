@@ -47,6 +47,7 @@ public struct SQLiteStoreSet: Sendable {
     public let bodyMass: SQLiteBodyMassStore
     public let bodyMassProvider: SQLiteBodyMassProvider
     public let decayPause: SQLiteDecayPauseStore
+    public let diaries: SQLiteDiaryStore
 
     public init(
         database: IronroadDatabase,
@@ -97,6 +98,7 @@ public struct SQLiteStoreSet: Sendable {
         // (`Sources/IronroadServer/MonitoringFilesystem.swift`).
         monitoringFilesystemUsePercent: (@Sendable () throws -> Double)? = nil,
         monitoringArchiveCount: (@Sendable () throws -> Int)? = nil,
+        diariesEnabled: Bool = false,
         refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
@@ -191,6 +193,7 @@ public struct SQLiteStoreSet: Sendable {
             archiveCount: monitoringArchiveCount
         )
         self.projection = SQLiteProjectionStore(database: database, bodyMassResolver: datedBodyMassResolver, deliveryCreationEnabled: deliveryCreationEnabled)
+        self.diaries = SQLiteDiaryStore(database: database, bodyMass: bodyMassProvider, enabled: diariesEnabled)
     }
 
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
@@ -231,7 +234,8 @@ public struct SQLiteStoreSet: Sendable {
             projection: projection,
             bodyMass: bodyMass,
             bodyMassProvider: bodyMassProvider,
-            decayPause: decayPause
+            decayPause: decayPause,
+            diaries: diaries
         )
     }
 }

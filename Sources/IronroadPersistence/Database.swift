@@ -1794,6 +1794,10 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v41-decay-digest") { db in
             try migrateDecayDigests(in: db)
         }
+        // v42 is reserved by another branch and is not registered here.
+        migrator.registerMigration("v43-diaries") { db in
+            try migrateDiaries(in: db)
+        }
         return migrator
     }
 }
