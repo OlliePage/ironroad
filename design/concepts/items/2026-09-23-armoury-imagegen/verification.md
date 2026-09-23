@@ -39,7 +39,7 @@ Expected task growth was below 1 GiB for the worktree and images, with no native
 |---|---|---|
 | `/Volumes/2TB SSD_Storage/MacOffload/Development/Worktrees/ironroad/armoury-imagegen` | 521 MiB including the existing repository contents | Retain: unique branch work, PR evidence and installed repository hook target |
 | `/Volumes/2TB SSD_Storage/MacOffload/Development/Worktrees/ironroad/armoury-imagegen/design/concepts/items/2026-09-23-armoury-imagegen` | Six PNGs: 5,591,209 bytes, plus small prompts/gallery/receipts | Durable proposed artwork; retained in Git |
-| `/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad/armoury-imagegen-20260923` | 8.3 MiB at inspection; Chrome profile and gallery capture | Disposable profile can be removed after no active browser process uses it; review by 25 September |
+| `/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad/armoury-imagegen-20260923` | 8.3 MiB at inspection; Chrome profile and gallery capture | Profile removed after process check; duplicate capture removed after hash verification. Only the small receipt remains. Review by 25 September |
 | `/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417` | 0 bytes after transfer | Each of the six outputs copied, SHA-256 compared, then its internal temporary original removed |
 | Primary checkout Git metadata | 963 MiB before, 964 MiB after | Existing canonical control data; preserved |
 
@@ -58,3 +58,5 @@ SSH access to the public page mirror failed; the supported HTTPS remote succeede
 No Claude Artifact publishing tool is available in this task, so that separate artifact preview could not be refreshed.
 The GitHub Pages mirror is the available publication path; its source commit is verified at release.
 
+
+Independent package review found no blockers in counts, prerequisites, hashes, prompt references, relative links or proposed-status labelling.
