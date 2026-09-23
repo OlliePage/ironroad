@@ -167,6 +167,7 @@ public struct ServerConfiguration: Sendable, Equatable {
     public let notificationWriteAPIKey: String
 
     public let pushEnabled: Bool
+    public let decayDigestEnabled: Bool
     public let apnsTeamID: String?
     public let apnsKeyID: String?
     /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
@@ -223,6 +224,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         appWriteAPIKey: String,
         notificationWriteAPIKey: String,
         pushEnabled: Bool,
+        decayDigestEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
         apnsPrivateKeyPEM: String?,
@@ -252,6 +254,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.pushEnabled = pushEnabled
+        self.decayDigestEnabled = decayDigestEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
         self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
@@ -402,6 +405,13 @@ public struct ServerConfiguration: Sendable, Equatable {
             }
         }
 
+        let decayDigestEnabled: Bool
+        switch environment["DECAY_DIGEST_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": decayDigestEnabled = true
+        case "false", "0": decayDigestEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "DECAY_DIGEST_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
         let pushEnabled: Bool
         switch environment["PUSH_ENABLED"]?.lowercased() ?? "false" {
         case "true", "1": pushEnabled = true
@@ -639,6 +649,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             appWriteAPIKey: writeKey,
             notificationWriteAPIKey: notificationWriteKey,
             pushEnabled: pushEnabled,
+            decayDigestEnabled: decayDigestEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
             apnsPrivateKeyPEM: apnsPrivateKeyPEM,

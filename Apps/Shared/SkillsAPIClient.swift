@@ -63,10 +63,11 @@ struct SkillsAPIClient: Sendable {
     }
 
     func skills() async throws -> SkillsPayload {
-        try await get(
-            baseURL.appendingPathComponent("skills"),
-            as: SkillsPayload.self
-        )
+        var request = readRequest(path: ["skills"])
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Forecast")
+        let payload = try await send(request, as: SkillsPayload.self)
+        try ReadPayloadValidation.skills(payload)
+        return payload
     }
 
     func workouts() async throws -> WorkoutListPayload {

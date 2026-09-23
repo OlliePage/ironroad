@@ -60,6 +60,7 @@ public enum WebhookRouter {
         workoutEnergyXP: (any WorkoutEnergyXPStore)? = nil,
         workoutEnergyXPConstants: WorkoutEnergyXPConstants = .default,
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
+        decayDigest: (any DecayDigestStore)? = nil,
         kinetics: (any KineticsStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
@@ -178,12 +179,21 @@ public enum WebhookRouter {
                 return Response(status: .unauthorized)
             }
 
-            let totals: [SkillTotals]
-            let wallet: KineticsWallet?
+            let payload: SkillsPayload
             do {
                 let user = try currentUser.user(origin: .apiRequest)
-                totals = try await xpStore.totals(for: user)
-                wallet = try await kinetics?.wallet(for: user)
+                let snapshot: DecaySkillSnapshot?
+                if request.headers[.init("X-Ironroad-Decay-Forecast")!] == "1" {
+                    snapshot = try await decayDigest?.skillsSnapshot(at: now(), for: user)
+                } else {
+                    snapshot = nil
+                }
+                let totals: [SkillTotals]
+                if let snapshot { totals = snapshot.totals }
+                else { totals = try await xpStore.totals(for: user) }
+                let wallet = try await kinetics?.wallet(for: user)
+                payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast)
+                try payload.validateDecayForecast()
             } catch {
                 logger.error("Could not read skill totals", metadata: [
                     "error": .string(String(describing: error))
@@ -192,7 +202,7 @@ public enum WebhookRouter {
             }
 
             var buffer = ByteBuffer()
-            try buffer.writeJSONEncodable(SkillsPayload(totals: totals, kinetics: wallet))
+            try buffer.writeJSONEncodable(payload)
             return Response(
                 status: .ok,
                 headers: [.contentType: "application/json"],
@@ -1019,6 +1029,7 @@ public enum WebhookRouter {
                     WorkoutOutcomeListPayload(
                         page: try await workoutOutcomes.unseen(
                             limit: limit,
+                            includeDecayDigests: request.headers[.init("X-Ironroad-Decay-Digest")!] == "1",
                             for: try currentUser.user(origin: .apiRequest)
                         )
                     ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1"
@@ -1054,6 +1065,10 @@ public enum WebhookRouter {
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
+                }
+                if request.headers[.init("X-Ironroad-Decay-Digest")!] == "1",
+                   let digest = try await workoutOutcomes.decayDigest(eventID: eventID, for: user) {
+                    return try apiJSONResponse(.ok, digest)
                 }
                 return apiError(.notFound, code: "outcome_not_found", message: "The outcome was not found.")
             } catch {
@@ -1100,6 +1115,10 @@ public enum WebhookRouter {
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
+                }
+                if request.headers[.init("X-Ironroad-Decay-Digest")!] == "1",
+                   let digest = try await workoutOutcomes.markDecayDigestSeen(eventID: eventID, at: seenAt, for: user) {
+                    return try apiJSONResponse(.ok, digest)
                 }
                 return apiError(.notFound, code: "outcome_not_found", message: "The outcome was not found.")
             } catch StrictJSONError.tooLarge {

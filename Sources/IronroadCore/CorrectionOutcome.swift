@@ -7,7 +7,7 @@ public enum CorrectionCause: String, Codable, CaseIterable, Sendable {
     case rescore
 }
 
-public enum ProgressionInboxKind: String, Codable, Sendable { case outcome, correction }
+public enum ProgressionInboxKind: String, Codable, Sendable { case outcome, correction, decayDigest }
 
 /// A correction records current Stats changes caused by an explicit source
 /// change. It is separate from immutable workout-earned XP and loot receipts.
@@ -108,23 +108,27 @@ public struct CorrectionOutcomePayload: Codable, Equatable, Sendable, Identifiab
 public enum ProgressionInboxItem: Codable, Equatable, Sendable, Identifiable {
     case outcome(WorkoutOutcomePayload)
     case correction(CorrectionOutcomePayload)
+    case decayDigest(DecayDigestOutcomePayload)
 
-    public var id: String { switch self { case .outcome(let value): value.id; case .correction(let value): value.id } }
-    public var finalizedAt: Date { switch self { case .outcome(let value): value.finalizedAt; case .correction(let value): value.finalizedAt } }
-    public var seenAt: Date? { switch self { case .outcome(let value): value.seenAt; case .correction(let value): value.seenAt } }
-    public var presentation: WorkoutOutcomePresentationPayload { switch self { case .outcome(let value): value.presentation; case .correction(let value): value.presentation } }
+    public var id: String { switch self { case .outcome(let value): value.id; case .correction(let value): value.id; case .decayDigest(let value): value.id } }
+    public var finalizedAt: Date { switch self { case .outcome(let value): value.finalizedAt; case .correction(let value): value.finalizedAt; case .decayDigest(let value): value.finalizedAt } }
+    public var seenAt: Date? { switch self { case .outcome(let value): value.seenAt; case .correction(let value): value.seenAt; case .decayDigest(let value): value.seenAt } }
+    public var presentation: WorkoutOutcomePresentationPayload { switch self { case .outcome(let value): value.presentation; case .correction(let value): value.presentation; case .decayDigest(let value): value.presentation } }
     public var workoutOutcome: WorkoutOutcomePayload? { if case .outcome(let value) = self { value } else { nil } }
 
-    private enum CodingKeys: String, CodingKey { case kind, outcome, correction }
+    private enum CodingKeys: String, CodingKey { case kind, outcome, correction, decayDigest }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         switch try c.decode(ProgressionInboxKind.self, forKey: .kind) {
         case .outcome:
-            guard !c.contains(.correction) else { throw WorkoutOutcomeValidationError.inconsistentTotals }
+            guard !c.contains(.correction), !c.contains(.decayDigest) else { throw WorkoutOutcomeValidationError.inconsistentTotals }
             self = .outcome(try c.decode(WorkoutOutcomePayload.self, forKey: .outcome))
         case .correction:
-            guard !c.contains(.outcome) else { throw WorkoutOutcomeValidationError.inconsistentTotals }
+            guard !c.contains(.outcome), !c.contains(.decayDigest) else { throw WorkoutOutcomeValidationError.inconsistentTotals }
             self = .correction(try c.decode(CorrectionOutcomePayload.self, forKey: .correction))
+        case .decayDigest:
+            guard !c.contains(.outcome), !c.contains(.correction) else { throw WorkoutOutcomeValidationError.inconsistentTotals }
+            self = .decayDigest(try c.decode(DecayDigestOutcomePayload.self, forKey: .decayDigest))
         }
     }
     public func encode(to encoder: Encoder) throws {
@@ -136,6 +140,9 @@ public enum ProgressionInboxItem: Codable, Equatable, Sendable, Identifiable {
         case .correction(let value):
             try c.encode(ProgressionInboxKind.correction, forKey: .kind)
             try c.encode(value, forKey: .correction)
+        case .decayDigest(let value):
+            try c.encode(ProgressionInboxKind.decayDigest, forKey: .kind)
+            try c.encode(value, forKey: .decayDigest)
         }
     }
 }

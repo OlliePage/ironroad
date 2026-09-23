@@ -95,6 +95,30 @@ private func evaluateOneSkill(
     rules: SkillDecay.GroupRules,
     pausedIntervals: [SkillDecay.PauseInterval]
 ) throws -> (appended: Int, removed: Double) {
+    let rows = try legacyDecayPlan(skill, at: now, in: db, for: user, rules: rules, pausedIntervals: pausedIntervals)
+    var appended = 0
+    var removed = 0.0
+    for row in rows {
+        try db.execute(sql: """
+            INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+            VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, skill, evaluated_day) DO NOTHING
+            """, arguments: [user.rawValue, skill.rawValue, String(row.evaluatedDay), row.xpRemoved,
+                              row.occurredAt!.timeIntervalSince1970])
+        if db.changesCount == 1 { appended += 1; removed += row.xpRemoved }
+    }
+    return (appended, removed)
+}
+
+/// Read-only legacy plan shared by nightly materialization and digest forecasts.
+/// Existing append-only checkpoints retain their historical semantics.
+func legacyDecayPlan(
+    _ skill: Skill,
+    at now: Date,
+    in db: Database,
+    for user: UserID,
+    rules: SkillDecay.GroupRules,
+    pausedIntervals: [SkillDecay.PauseInterval]
+) throws -> [ProjectedDecayEvent] {
     // "Grace resets on any session that feeds it" — `granted` XP does not
     // reset grace, a lamp is not a session, so only `earned` rows anchor it.
     guard let lastFedAtSeconds = try Double.fetchOne(
@@ -105,7 +129,7 @@ private func evaluateOneSkill(
             """,
         arguments: [user.rawValue, skill.rawValue]
     ) else {
-        return (0, 0)
+        return []
     }
     let lastFedAt = Date(timeIntervalSince1970: lastFedAtSeconds)
 
@@ -124,14 +148,14 @@ private func evaluateOneSkill(
             """,
         arguments: [user.rawValue, skill.rawValue]
     ) ?? 0
-    guard peakXP.isFinite, peakXP > 0 else { return (0, 0) }
+    guard peakXP.isFinite, peakXP > 0 else { return [] }
 
     // Atrophy's manual pause: paused seconds are removed from elapsed time
     // before the grace comparison, so a fully-paused stretch never counts
     // towards, or past, grace.
     let pausedSecondsNow = SkillDecay.pausedSeconds(in: pausedIntervals, from: lastFedAt, to: now)
     let elapsedDaysNow = max(0, (now.timeIntervalSince(lastFedAt) - pausedSecondsNow) / secondsPerDay)
-    guard elapsedDaysNow > rules.graceDays else { return (0, 0) }
+    guard elapsedDaysNow > rules.graceDays else { return [] }
 
     let graceEnd = graceEndInstant(
         lastFedAt: lastFedAt, graceDays: rules.graceDays, pausedIntervals: pausedIntervals
@@ -152,7 +176,7 @@ private func evaluateOneSkill(
     // reset `lastFedAt` — so a grace reset produces no rows until this
     // skill's new grace has itself elapsed.
     let startDay = max(firstDayPastGrace, (lastEvaluatedDay.map { $0 + 1 }) ?? firstDayPastGrace)
-    guard startDay <= endDay else { return (0, 0) }
+    guard startDay <= endDay else { return [] }
 
     var decayedSoFar = try Double.fetchOne(
         db,
@@ -163,8 +187,7 @@ private func evaluateOneSkill(
         arguments: [user.rawValue, skill.rawValue]
     ) ?? 0
 
-    var appended = 0
-    var removed = 0.0
+    var rows: [ProjectedDecayEvent] = []
 
     for day in startDay...endDay {
         // Every day but the last is evaluated at its own end (the start of
@@ -184,26 +207,11 @@ private func evaluateOneSkill(
             pausedSeconds: SkillDecay.pausedSeconds(in: pausedIntervals, from: lastFedAt, to: checkpoint)
         )
 
-        try db.execute(
-            sql: """
-                INSERT INTO skill_decay_event
-                    (user_id, skill, evaluated_day, xp_removed, occurred_at)
-                VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(user_id, skill, evaluated_day) DO NOTHING
-                """,
-            arguments: [
-                user.rawValue, skill.rawValue, String(day), amount,
-                checkpoint.timeIntervalSince1970
-            ]
-        )
-        if db.changesCount == 1 {
-            appended += 1
-            removed += amount
-            decayedSoFar += amount
-        }
+        rows.append(ProjectedDecayEvent(skill: skill, evaluatedDay: day, xpRemoved: amount, occurredAt: checkpoint))
+        decayedSoFar += amount
     }
 
-    return (appended, removed)
+    return rows
 }
 
 /// This user's raw pause intervals from `decay_pause`, unsorted and
