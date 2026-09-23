@@ -2,14 +2,15 @@ import Foundation
 
 /// The reward luck one recorded session draws, in the one order every source
 /// shares (decision A, 22 September 2026: the same rolls on the same odds,
-/// whatever app recorded the activity): the equipment roll; one pet roll per
-/// skill with base XP, in `Skill.allCases` order; then one unit roll per
-/// `SessionDropTable.default` entry, the fragment-set pick and the clue-scroll
-/// roll. Every chance reads the unmodified base, so equipment never improves
-/// odds. Pure: the caller supplies the randomness.
+/// whatever app recorded the activity): the equipment rolls, one per
+/// `EquipmentDropTable.default` entry; one pet roll per skill with base XP,
+/// in `Skill.allCases` order; then one unit roll per `SessionDropTable.default`
+/// entry, the fragment-set pick and the clue-scroll roll. Every chance reads
+/// the unmodified base, so equipment never improves odds. Pure: the caller
+/// supplies the randomness.
 public struct SessionRewardDraws: Sendable, Equatable {
     public let baseWorkoutXP: Double
-    public let equipmentDrop: WorkoutEquipmentDrop?
+    public let equipmentDrops: [WorkoutEquipmentDrop]
     public let petRolls: [Skill: Double]
     /// Persisted as `session_drop_roll`; replay rebuilds unopened drops from these.
     public let unitRolls: [Double]
@@ -20,15 +21,14 @@ public struct SessionRewardDraws: Sendable, Equatable {
 
     public static func draw(
         baseXPBySkill: [Skill: Double],
-        ownedItemIDs: Set<EquipmentItemID>,
         occurredAt: Date,
         clueScrollRules: ClueScrollRules,
         dropRoll: () -> Double
     ) -> SessionRewardDraws {
         let baseWorkoutXP = baseXPBySkill.values.reduce(0, +)
-        let equipmentDrop = WorkoutDropTable.roll(
-            baseWorkoutXP: baseWorkoutXP, unitRoll: dropRoll(),
-            ownedItemIDs: ownedItemIDs, acquiredAt: occurredAt
+        let equipmentUnitRolls = (0..<EquipmentDropTable.default.entries.count).map { _ in dropRoll() }
+        let equipmentDrops = EquipmentDropTable.default.roll(
+            baseWorkoutXP: baseWorkoutXP, unitRolls: equipmentUnitRolls, acquiredAt: occurredAt
         )
         // The `> 0` gate below reads unmodified base XP -- the same figure
         // the Barbell's own loot quality reads -- so equipment can never
@@ -50,7 +50,7 @@ public struct SessionRewardDraws: Sendable, Equatable {
         let clueScrollChance = clueScrollRules.chance(baseWorkoutXP: baseWorkoutXP)
         let clueScrollUnitRoll = unitRolls[entryCount + 1]
         return SessionRewardDraws(
-            baseWorkoutXP: baseWorkoutXP, equipmentDrop: equipmentDrop, petRolls: petRolls,
+            baseWorkoutXP: baseWorkoutXP, equipmentDrops: equipmentDrops, petRolls: petRolls,
             unitRolls: unitRolls, sessionDrops: sessionDrops, clueScrollChance: clueScrollChance,
             clueScrollRoll: clueScrollUnitRoll < clueScrollChance ? clueScrollUnitRoll : nil
         )

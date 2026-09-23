@@ -25,11 +25,16 @@ struct WebhookRouterClockTests {
         func update(
             slot: EquipmentSlot,
             itemID: EquipmentItemID?,
+            copyID: String?,
             at date: Date,
             for user: UserID
         ) -> EquipmentSlotUpdateResult {
             stamps.append(date)
             return .updated(.empty)
+        }
+
+        func discard(copyID: String, at date: Date, for user: UserID) -> EquipmentDiscardResult {
+            .notFound
         }
     }
 

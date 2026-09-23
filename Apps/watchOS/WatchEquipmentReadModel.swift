@@ -14,7 +14,7 @@ final class WatchEquipmentReadModel: ObservableObject {
     var cacheError: String? { read.cacheError }
     var hasLoadedOnce: Bool { state != nil }
     var items: [OwnedEquipmentItemPayload] {
-        (state?.items ?? []).sorted { $0.id.rawValue < $1.id.rawValue }
+        (state?.items ?? []).sorted { $0.id < $1.id }
     }
     var equippedItems: [OwnedEquipmentItemPayload] { items.filter(\.isEquipped) }
     var errorMessage: String? { failure?.message }
@@ -36,8 +36,8 @@ final class WatchEquipmentReadModel: ObservableObject {
         observation = read.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     }
 
-    func item(id: EquipmentItemID) -> OwnedEquipmentItemPayload? {
-        items.first { $0.id == id }
+    func item(copyID: String) -> OwnedEquipmentItemPayload? {
+        items.first { $0.id == copyID }
     }
 
     func refresh() async { await read.refresh() }
@@ -53,7 +53,7 @@ enum WatchEquipmentReadValidation {
               value.items.allSatisfy({ owned in
                   // Known IDs cannot smuggle a different asset, slot or effect.
                   // The client displays the same released catalog as the phone.
-                  owned.item == EquipmentCatalog.item(owned.id)
+                  owned.item == EquipmentCatalog.item(owned.item.id)
                       && !owned.sourceWorkoutID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                       && owned.acquiredAt.timeIntervalSinceReferenceDate.isFinite
               }) else {

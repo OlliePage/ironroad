@@ -55,8 +55,9 @@ public protocol WorkoutScoreStore: Sendable {
     /// workout calculation, never a workout already in flight.
     func equipmentState() async throws -> EquipmentStatePayload
 
-    /// Production persists a successful loot roll beside the award, trace,
-    /// Energy debit and rolling bests. A retry can therefore never mint it twice.
+    /// Production persists every winning equipment roll beside the award,
+    /// trace, Energy debit and rolling bests. A retry can therefore never
+    /// mint any of them twice.
     func commit(
         workoutID: String,
         xpBySkill: [Skill: Double],
@@ -65,7 +66,7 @@ public protocol WorkoutScoreStore: Sendable {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?
+        equipmentDrops: [WorkoutEquipmentDrop]
     ) async throws
 
     /// Production persists each skill's pet roll in the same transaction as
@@ -82,7 +83,7 @@ public protocol WorkoutScoreStore: Sendable {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double]
     ) async throws -> [Skill]
 
@@ -101,7 +102,7 @@ public protocol WorkoutScoreStore: Sendable {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll]
     ) async throws -> [Skill]
@@ -124,7 +125,7 @@ public protocol WorkoutScoreStore: Sendable {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?
@@ -144,7 +145,7 @@ public protocol WorkoutScoreStore: Sendable {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?,
@@ -170,7 +171,7 @@ public protocol WorkoutScoreStore: Sendable {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?,
@@ -183,7 +184,7 @@ public protocol WorkoutScoreStore: Sendable {
     func commit(
         workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
         rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrop: WorkoutEquipmentDrop?,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
         scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
         scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result
@@ -230,14 +231,14 @@ public extension WorkoutScoreStore {
     func commit(
         workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
         rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrop: WorkoutEquipmentDrop?,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
         scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
         scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
         try await commit(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
                          rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
-                         equipmentDrop: equipmentDrop, petRolls: petRolls, sessionDrops: sessionDrops,
+                         equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
                          clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
                          scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls)
     }
@@ -293,7 +294,7 @@ public extension WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop _: WorkoutEquipmentDrop?
+        equipmentDrops _: [WorkoutEquipmentDrop]
     ) async throws {
         try await commit(
             workoutID: workoutID,
@@ -317,7 +318,7 @@ public extension WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls _: [Skill: Double]
     ) async throws -> [Skill] {
         try await commit(
@@ -328,7 +329,7 @@ public extension WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop
+            equipmentDrops: equipmentDrops
         )
         return []
     }
@@ -344,7 +345,7 @@ public extension WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops _: [SessionDropRoll]
     ) async throws -> [Skill] {
@@ -356,7 +357,7 @@ public extension WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls
         )
     }
@@ -372,7 +373,7 @@ public extension WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll _: Double?
@@ -385,7 +386,7 @@ public extension WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops
         )
@@ -406,7 +407,7 @@ public extension WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?,
@@ -420,7 +421,7 @@ public extension WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll
@@ -441,7 +442,7 @@ public extension WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?,
@@ -458,7 +459,7 @@ public extension WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll,
@@ -777,12 +778,11 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // source (`SessionRewardDraws`, decision A of 22 September 2026).
         let draws = SessionRewardDraws.draw(
             baseXPBySkill: baseResult.xpBySkill,
-            ownedItemIDs: equipmentState.ownedItemIDs,
             occurredAt: occurredAt,
             clueScrollRules: clueScrollRules,
             dropRoll: dropRoll
         )
-        let equipmentDrop = draws.equipmentDrop
+        let equipmentDrops = draws.equipmentDrops
         let petRolls = draws.petRolls
         let unitRolls = draws.unitRolls
         let sessionDrops = draws.sessionDrops
@@ -809,7 +809,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             rollingBests: result.rollingBestsByExerciseID,
             workout: workoutHistory,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll,

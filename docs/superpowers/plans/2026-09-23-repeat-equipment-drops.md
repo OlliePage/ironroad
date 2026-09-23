@@ -570,6 +570,55 @@ Add a view-model test for Review Focus 2, a Drop against an old server. Use the 
 
 - [ ] **Step 6: Commit.** `git commit -m "Phone: bag keyed by copy, Drop with a warning, Equip names the tapped copy"`
 
+### Task 5b: Barbell drop curve (Ollie's decision, 2026-09-23)
+
+The released rule reaches its 25 % cap at 1,250 base XP, and every real session scores 12,000 to 26,000, so every session got the same odds. Ollie chose a curve: the chance rises linearly from nothing to **15 % at 20,000 base XP**, then gently to **17.5 % at 30,000** and **20 % at 40,000**, and stays at 20 % beyond that. This task applies to the equipment table only. The session loot table (lamps, potions and fragments) keeps its current odds until the loot rebalance.
+
+**Files:**
+- Modify: `Sources/IronroadCore/Equipment.swift` (`EquipmentDropEntry`, `EquipmentDropTable.default`, `chance`)
+- Modify: `Sources/IronroadCalibration/CalibrationRunner.swift` and `Sources/IronroadCalibration/CalibrationSensitivities.swift`. The `registered-v2-barbell` control must keep the released formula `min(0.25, baseWorkoutXP / 5_000)` locally, so historical comparisons stay faithful.
+- Modify: any test whose fixtures assume the old formula (hard-coded chances such as `0.02` at 100 XP, or winning rolls such as `0.01` at 1,250 XP). Find them by running the suite.
+- Test: `Tests/IronroadCoreTests/EquipmentTests.swift`
+
+**Interfaces:**
+- Produces: `public struct EquipmentDropPoint: Sendable, Equatable { baseWorkoutXP: Double; chance: Double }`, and `EquipmentDropEntry(itemID:curve:)` where `curve: [EquipmentDropPoint]`. `EquipmentDropTable.chance(for:baseWorkoutXP:)` and `roll(...)` keep their signatures.
+
+- [ ] **Step 1: Write the failing test** (replacing `barbellChance`):
+
+```swift
+@Test("The Barbell's chance follows Ollie's curve: 15% at 20k, 17.5% at 30k, 20% from 40k")
+func barbellCurve() {
+    let table = EquipmentDropTable.default
+    func chance(_ xp: Double) -> Double { table.chance(for: .ironboundBarbell, baseWorkoutXP: xp) }
+    #expect(chance(0) == 0)
+    #expect(chance(-5) == 0)
+    #expect(chance(.nan) == 0)
+    #expect(abs(chance(5_000) - 0.0375) < 1e-12)
+    #expect(abs(chance(20_000) - 0.15) < 1e-12)
+    #expect(abs(chance(26_032) - 0.16508) < 1e-12)
+    #expect(abs(chance(30_000) - 0.175) < 1e-12)
+    #expect(abs(chance(40_000) - 0.20) < 1e-12)
+    #expect(abs(chance(80_000) - 0.20) < 1e-12)
+}
+
+@Test("Every table curve rises through increasing XP to a chance at most 1")
+func curvesAreWellFormed() {
+    for entry in EquipmentDropTable.default.entries {
+        let xs = entry.curve.map(\.baseWorkoutXP), ps = entry.curve.map(\.chance)
+        #expect(!entry.curve.isEmpty)
+        #expect(zip(xs, xs.dropFirst()).allSatisfy { $0 < $1 } && xs.first! > 0)
+        #expect(zip(ps, ps.dropFirst()).allSatisfy { $0 <= $1 } && ps.allSatisfy { $0 > 0 && $0 <= 1 })
+    }
+}
+```
+
+- [ ] **Step 2: Run it and confirm it fails.**
+- [ ] **Step 3: Implement.** Linear interpolation from `(0, 0)` through each point in order, flat after the last. Non-finite or non-positive XP gives 0. Default: `EquipmentDropEntry(itemID: .ironboundBarbell, curve: [.init(baseWorkoutXP: 20_000, chance: 0.15), .init(baseWorkoutXP: 30_000, chance: 0.175), .init(baseWorkoutXP: 40_000, chance: 0.20)])`. Replace the `[ASSUMPTION]` comment with the decision: "Ollie, 2026-09-23: a normal session (about 20,000 base XP) earns 15 %, bigger sessions a little more, capped at 20 % from 40,000; about one drop a fortnight at four sessions a week."
+- [ ] **Step 4: Keep the calibration control faithful.** Keep a private `releasedV2BarbellChance(baseWorkoutXP:)` = `min(0.25, xp / 5_000)` in the calibration target, and use it for `registered-v2-barbell` and its sensitivity.
+- [ ] **Step 5: Fix fixture-dependent tests.** Change base XP or rolls so each test still exercises what it was written to test (a win, a loss, a forged chance). Never delete a test to make the suite pass.
+- [ ] **Step 6: Run the shared suite, the iPhone `IronroadTests` suites touching equipment, and the Watch build.** All must be green.
+- [ ] **Step 7: Commit.** `git commit -m "Items: Barbell drop chance follows Ollie's curve, 15% at 20k base XP"`
+
 ### Task 6: Whole-branch review, pull request, merge
 
 Coordinator task.

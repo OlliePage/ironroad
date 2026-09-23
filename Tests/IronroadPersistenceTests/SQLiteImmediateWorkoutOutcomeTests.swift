@@ -362,8 +362,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
             occurredAt: endedAt,
             rollingBests: allStateWrites ? ["bench": .init(peak: 110, referenceValue: 110, lastObservation: endedAt)] : [:],
             workout: workout, recoveryEnergyDebit: debit,
-            equipmentDrop: allStateWrites ? .init(itemID: .ironboundBarbell, slot: .weapon,
-                baseWorkoutXP: total, roll: 0, chance: WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: total), acquiredAt: endedAt) : nil,
+            equipmentDrops: allStateWrites ? [.init(itemID: .ironboundBarbell, slot: .weapon,
+                baseWorkoutXP: total, roll: 0, chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: total), acquiredAt: endedAt)] : [],
             petRolls: allStateWrites ? [.chest: 0] : [:],
             sessionDrops: allStateWrites ? [.init(itemID: "lamp_lesser", quantity: 1, roll: 0, chance: 0.2)] : [],
             clueScrollRoll: allStateWrites ? 0 : nil, clueScrollChance: allStateWrites ? 0.5 : nil)

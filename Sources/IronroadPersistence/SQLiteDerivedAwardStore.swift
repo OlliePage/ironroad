@@ -212,7 +212,6 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             // every Hevy roll reads.
             let draws = SessionRewardDraws.draw(
                 baseXPBySkill: [request.skill: request.xp],
-                ownedItemIDs: try readEquipmentState(from: db, includePending: true, for: user).ownedItemIDs,
                 occurredAt: request.occurredAt, clueScrollRules: clueScrollRules, dropRoll: dropRoll
             )
             try validate(unitRolls: draws.unitRolls)
@@ -232,7 +231,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 guard let skill = Skill(rawValue: row["skill"] as String) else { throw WorkoutScoring.Error.invalidProgression }
                 result[skill] = row["xp"] as Double
             }
-            if let drop = draws.equipmentDrop {
+            for drop in draws.equipmentDrops {
                 try writeEquipmentDrop(drop, workoutID: request.awardID, to: db, for: user)
             }
             _ = try writeSkillPetDrops(draws.petRolls, xpBySkill: committedXP, workoutID: request.awardID,

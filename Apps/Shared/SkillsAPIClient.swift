@@ -129,7 +129,8 @@ struct SkillsAPIClient: Sendable {
 
     func updateEquipment(
         slot: EquipmentSlot,
-        itemID: EquipmentItemID?
+        itemID: EquipmentItemID?,
+        copyID: String? = nil
     ) async throws -> EquipmentStatePayload {
         guard let appWriteKey,
               !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -145,8 +146,28 @@ struct SkillsAPIClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.timeoutInterval = 15
         request.httpBody = try JSONEncoder().encode(
-            EquipmentSlotUpdateRequest(itemID: itemID)
+            EquipmentSlotUpdateRequest(itemID: itemID, copyID: copyID)
         )
+        return try await send(request, as: EquipmentStatePayload.self)
+    }
+
+    /// `copyID` reaches the server as a raw path segment: `@` is a legal
+    /// `pchar` under RFC 3986, so `appendingPathComponent` leaves it
+    /// unescaped, which is what the discard route matches on.
+    func discardEquipment(copyID: String) async throws -> EquipmentStatePayload {
+        guard let appWriteKey,
+              !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw SkillsAPIError.writeNotConfigured }
+        let url = baseURL
+            .appendingPathComponent("equipment")
+            .appendingPathComponent("copies")
+            .appendingPathComponent(copyID)
+            .appendingPathComponent("discard")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = 15
         return try await send(request, as: EquipmentStatePayload.self)
     }
 

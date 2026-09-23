@@ -1799,6 +1799,46 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v42-health-outcome-source", foreignKeyChecks: .deferred) { db in
             try migrateOutcomeSources(in: db)
         }
+        // Ollie, 2026-09-22: the same item can drop any number of times, and a
+        // dropped copy keeps its find record. The old key (user_id, item_id)
+        // was the database form of "one ever"; each copy is now keyed by the
+        // workout that found it. See the 2026-09-22 repeat-drops spec.
+        migrator.registerMigration("v43-repeat-equipment-drops") { db in
+            try db.execute(sql: """
+                CREATE TABLE equipment_drop_v43 (
+                    user_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    slot TEXT NOT NULL,
+                    source_workout_id TEXT NOT NULL,
+                    base_workout_xp DOUBLE NOT NULL CHECK (base_workout_xp > 0),
+                    roll DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    chance DOUBLE NOT NULL CHECK (chance > 0 AND chance <= 1),
+                    acquired_at DOUBLE NOT NULL,
+                    equipped_at DOUBLE,
+                    discarded_at DOUBLE,
+                    PRIMARY KEY (user_id, source_workout_id, item_id),
+                    CHECK (discarded_at IS NULL OR equipped_at IS NULL),
+                    FOREIGN KEY (source_workout_id)
+                        REFERENCES workout_log (workout_id)
+                        ON UPDATE RESTRICT ON DELETE RESTRICT
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO equipment_drop_v43
+                    (user_id, item_id, slot, source_workout_id, base_workout_xp,
+                     roll, chance, acquired_at, equipped_at, discarded_at)
+                SELECT user_id, item_id, slot, source_workout_id, base_workout_xp,
+                       roll, chance, acquired_at, equipped_at, NULL
+                FROM equipment_drop
+                """)
+            try db.execute(sql: "DROP TABLE equipment_drop")
+            try db.execute(sql: "ALTER TABLE equipment_drop_v43 RENAME TO equipment_drop")
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX idx_equipment_one_item_per_equipped_slot
+                ON equipment_drop (user_id, slot)
+                WHERE equipped_at IS NOT NULL
+                """)
+        }
         return migrator
     }
 }

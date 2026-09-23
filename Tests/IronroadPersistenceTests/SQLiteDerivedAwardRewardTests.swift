@@ -65,7 +65,7 @@ struct SQLiteDerivedAwardRewardTests {
         let equipmentSourceWorkoutID: String? = equipmentRows.first?["source_workout_id"]
         let equipmentChance: Double? = equipmentRows.first?["chance"]
         #expect(equipmentSourceWorkoutID == req.awardID)
-        #expect(equipmentChance == WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: 1_250))
+        #expect(equipmentChance == EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 1_250))
         #expect(equipmentState.ownedItemIDs.contains(.ironboundBarbell))
 
         #expect(petSkills == ["endurance"])
@@ -175,8 +175,8 @@ struct SQLiteDerivedAwardRewardTests {
         #expect(ironFrameQuantity == 2)
     }
 
-    @Test("An item already owned is never dropped twice, even on a second winning roll")
-    func ownedItemIsNotDroppedTwice() async throws {
+    @Test("A second winning roll for an already-owned item stores a second copy")
+    func secondWinningRollStoresASecondCopy() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteDerivedAwardStore(database: database, dropRoll: { 0 })
         let first = request(awardID: "derived-11111111-1111-4111-8111-111111111111")
@@ -185,10 +185,21 @@ struct SQLiteDerivedAwardRewardTests {
 
         let secondOccurredAt = occurredAt.addingTimeInterval(3_600)
         let second = request(awardID: "derived-22222222-2222-4222-8222-222222222222", occurredAt: secondOccurredAt)
+        // The roll itself has no notion of ownership (`EquipmentDropTable.roll`),
+        // so the same item can legitimately win again. `it-repeat-drops` Task 2's
+        // `v43-repeat-equipment-drops` migration widened `equipment_drop`'s
+        // primary key to `(user_id, source_workout_id, item_id)`, so this
+        // second win is now persisted as its own copy rather than silently
+        // dropped.
         let secondResult = try await store.record(second, source: source, receivedAt: secondOccurredAt, for: .owner)
         guard case .recorded = secondResult else { Issue.record("Expected .recorded, got \(secondResult)"); return }
 
-        let equipmentCount = try await HealthSessionTestSupport.counts(database, tables: ["equipment_drop"])[0]
-        #expect(equipmentCount == 1)
+        let equipmentState = try await SQLiteEquipmentStore(database: database).state(for: .owner)
+        let copyIDs = equipmentState.items.map(\.copyID)
+        #expect(Set(copyIDs) == [
+            "ironbound_barbell@\(first.awardID)",
+            "ironbound_barbell@\(second.awardID)"
+        ])
+        #expect(copyIDs.count == 2)
     }
 }
