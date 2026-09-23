@@ -1,7 +1,7 @@
 # Verification receipt · 23 September 2026
 
 Owner: Codex task `01a0cef9-f571-7510-a01d-dcf679efc417`.
-Branch: `codex/armoury-imagegen`. Source baseline: `f0b20861`.
+Branch: `Codex/armoury-imagegen`. Source baseline: `f0b20861`.
 Scope: six proposed item images and a review gallery; no runtime or economy changes.
 
 ## Checks performed
@@ -60,3 +60,5 @@ The GitHub Pages mirror is the available publication path; its source commit is 
 
 
 Independent package review found no blockers in counts, prerequisites, hashes, prompt references, relative links or proposed-status labelling.
+
+The local filesystem stored the branch under `Codex/`; the HEAD spelling was normalized to that existing reference before push. The push gate required the final manifest evidence to be included in the branch roadmap diff; no guard was disabled.
