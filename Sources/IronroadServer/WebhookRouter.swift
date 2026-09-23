@@ -1410,6 +1410,11 @@ public enum WebhookRouter {
             }
         }
 
+        @Sendable func fightTicketPayload(_ ticket: FightTicket) -> FightTicketPayload {
+            FightTicketPayload(fightID: ticket.fightID, seed: SeedHex.encode(ticket.input.seed),
+                               input: ticket.input, species: ticket.species)
+        }
+
         router.post("/fights") { request, _ -> Response in
             guard appWriteAPIKey != nil, let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -1425,17 +1430,27 @@ public enum WebhookRouter {
                 let data = try await collectFightBody(request)
                 let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
                 let user = try currentUser.user(origin: .apiRequest)
-                guard let ticket = try await fights.open(
+                switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID),
                     levelsBySkill: try await levels(for: user),
                     seed: seedGenerator(), at: now(), for: user
-                ) else {
+                ) {
+                case .opened(let ticket):
+                    return try apiJSONResponse(.created, fightTicketPayload(ticket))
+                case .unknownSpecies:
                     return apiError(.notFound, code: "species_not_found", message: "No such species.")
+                case .encounterOpen(let ticket):
+                    // Decision 10: no second encounter while one is open. A
+                    // build from before this rule neither sends the header nor
+                    // knows a 409 here, so it would be stranded behind an
+                    // encounter it cannot see; it is handed the open one back
+                    // instead, the same resume and never a new seed.
+                    guard request.headers[.init("X-Ironroad-Encounters")!] == "1" else {
+                        return try apiJSONResponse(.ok, fightTicketPayload(ticket))
+                    }
+                    return apiError(.conflict, code: "encounter_open",
+                        message: "Finish the fight that is still open first.")
                 }
-                return try apiJSONResponse(.created, FightTicketPayload(
-                    fightID: ticket.fightID, seed: SeedHex.encode(ticket.input.seed),
-                    input: ticket.input, species: ticket.species
-                ))
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
                     message: "The request body exceeds 64 KiB.")
@@ -1491,6 +1506,9 @@ public enum WebhookRouter {
                 case .rejected(.staleRules):
                     return apiError(.gone, code: "fight_rules_retired",
                         message: "This fight was opened under retired rules. Open a new one.")
+                case .rejected(.abandoned):
+                    return apiError(.gone, code: "fight_abandoned",
+                        message: "This fight was closed without a result. Open a new one.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -1500,6 +1518,65 @@ public enum WebhookRouter {
                     message: "The request does not match the fight contract.")
             } catch {
                 logger.error("Could not submit a fight", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+        }
+
+        // The ticket `POST /fights` issued, to resume an unresolved encounter
+        // with its original seed and board. The write key, like the route that
+        // issued it: only a client that can submit the plays needs the seed.
+        router.get("/fights/open") { request, _ -> Response in
+            guard appWriteAPIKey != nil, let fights else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                guard let ticket = try await fights.openEncounter(
+                    for: try currentUser.user(origin: .apiRequest)
+                ) else {
+                    return apiError(.notFound, code: "no_open_encounter", message: "No fight is open.")
+                }
+                return try apiJSONResponse(.ok, fightTicketPayload(ticket))
+            } catch {
+                logger.error("Could not read the open fight", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+        }
+
+        // The encounter card before the player commits: no seed, nothing written.
+        router.get("/fights/preview/:speciesID") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .read, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let fights else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Fights are temporarily unavailable.")
+            }
+            guard let speciesID = context.parameters.get("speciesID") else {
+                return apiError(.notFound, code: "species_not_found", message: "No such species.")
+            }
+            do {
+                let user = try currentUser.user(origin: .apiRequest)
+                guard let preview = try await fights.preview(
+                    speciesID: SpeciesID(rawValue: speciesID),
+                    levelsBySkill: try await levels(for: user), for: user
+                ) else {
+                    return apiError(.notFound, code: "species_not_found", message: "No such species.")
+                }
+                return try apiJSONResponse(.ok, preview)
+            } catch {
+                logger.error("Could not preview a fight", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }

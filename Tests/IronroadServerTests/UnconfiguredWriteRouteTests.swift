@@ -10,8 +10,17 @@ import Testing
 /// before it reaches a store, so a call recorded here is itself a failure.
 private struct NeverCalledFightStore: FightStore {
     func open(speciesID: SpeciesID, levelsBySkill: [Skill: Int], seed: UInt64,
-              at date: Date, for user: UserID) async throws -> FightTicket? {
+              at date: Date, for user: UserID) async throws -> FightOpening {
         Issue.record("fights.open should not be reached with an unconfigured write key")
+        return .unknownSpecies
+    }
+    func openEncounter(for user: UserID) async throws -> FightTicket? {
+        Issue.record("fights.openEncounter should not be reached with an unconfigured write key")
+        return nil
+    }
+    func preview(speciesID: SpeciesID, levelsBySkill: [Skill: Int],
+                 for user: UserID) async throws -> FightPreviewPayload? {
+        Issue.record("fights.preview is not a write route and is not under test here")
         return nil
     }
     func submit(fightID: Int64, plays: [FightPlay], fingerprint: String,
@@ -180,6 +189,7 @@ struct UnconfiguredWriteRouteTests {
         (.delete, "/devices/x/push", .notificationWrite),
         (.post, "/fights", .appWrite),
         (.post, "/fights/1/plays", .appWrite),
+        (.get, "/fights/open", .appWrite),
         (.put, "/bag/worn/weapon", .appWrite),
         (.post, "/pile/recover", .appWrite),
         (.post, "/journey/spend", .appWrite),

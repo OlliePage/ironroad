@@ -36,12 +36,30 @@ struct SQLiteFightStoreTests {
         return (state.plays, log)
     }
 
+    /// Attack when affordable, otherwise end the turn, until the fight is over.
+    static func fightOn(_ state: inout FightState) throws {
+        while !state.isOver {
+            if state.stamina >= state.attackMoves[0].staminaCost {
+                try state.apply(.play(.attack(0)))
+            } else {
+                try state.apply(.endTurn)
+            }
+            try #require(state.turn < 1_000)
+        }
+    }
+
+    static func fightRowCount(_ store: SQLiteFightStore) async throws -> Int {
+        try await store.database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM fight") ?? 0
+        }
+    }
+
     @Test("Open-fight knowledge is scoped and changes only after a valid submission")
     func openFightKnowledge() async throws {
         let store = try Self.makeStore()
         let other = try UserID("watch-other")
         #expect(try await store.hasOpenFight(for: .owner) == false)
-        let ticket = try #require(try await store.open(speciesID: "moor_bandit",
+        let ticket = try #require(try await store.openFresh(speciesID: "moor_bandit",
             levelsBySkill: Self.uniform(40), seed: 42, at: Self.openedAt, for: .owner))
         #expect(try await store.hasOpenFight(for: .owner) == true)
         #expect(try await store.hasOpenFight(for: other) == false)
@@ -54,7 +72,7 @@ struct SQLiteFightStoreTests {
     @Test("Opening snapshots the inputs and issues the seed")
     func open() async throws {
         let store = try Self.makeStore()
-        let ticket = try #require(try await store.open(
+        let ticket = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 42,
             at: Self.openedAt, for: .owner
         ))
@@ -65,13 +83,14 @@ struct SQLiteFightStoreTests {
         #expect(ticket.input.character == CombatStatistics.project(levelsBySkill: Self.uniform(40)))
         #expect(ticket.input.prayersUnlocked == PrayerRegistry.unlocked(atLevel: 40).map(\.id))
         #expect(ticket.species.id == "moor_bandit")
-        #expect(try await store.open(speciesID: "nobody", levelsBySkill: [:], seed: 1, at: Self.openedAt, for: .owner) == nil)
+        #expect(try await store.open(speciesID: "nobody", levelsBySkill: [:], seed: 1, at: Self.openedAt, for: .owner)
+            == .unknownSpecies)
     }
 
     @Test("A won fight is accepted once, credits its drops, and counts in the records")
     func win() async throws {
         let store = try Self.makeStore()
-        let ticket = try #require(try await store.open(
+        let ticket = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 5,
             at: Self.openedAt, for: .owner
         ))
@@ -110,7 +129,7 @@ struct SQLiteFightStoreTests {
     func knockOut() async throws {
         let store = try Self.makeStore()
         // Earn a purse first, through a real win.
-        let first = try #require(try await store.open(
+        let first = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
             at: Self.openedAt, for: .owner
         ))
@@ -120,7 +139,7 @@ struct SQLiteFightStoreTests {
         let before = try await store.bag(for: .owner)
         #expect(before.coins >= 2)
 
-        let second = try #require(try await store.open(
+        let second = try #require(try await store.openFresh(
             speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
             at: Self.submittedAt, for: .owner
         ))
@@ -151,7 +170,7 @@ struct SQLiteFightStoreTests {
     @Test("Bad submissions are rejected and change nothing")
     func rejections() async throws {
         let store = try Self.makeStore()
-        let ticket = try #require(try await store.open(
+        let ticket = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(50), seed: 3,
             at: Self.openedAt, for: .owner
         ))
@@ -190,7 +209,7 @@ struct SQLiteFightStoreTests {
         var seed: UInt64 = 1
         var breadBefore = 0
         while breadBefore == 0 && seed < 200 {
-            let ticket = try #require(try await store.open(
+            let ticket = try #require(try await store.openFresh(
                 speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
                 at: Self.openedAt, for: .owner
             ))
@@ -202,7 +221,7 @@ struct SQLiteFightStoreTests {
         }
         try #require(breadBefore > 0, "no bread dropped in 200 bandit fights")
 
-        let ticket = try #require(try await store.open(
+        let ticket = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 300,
             at: Self.submittedAt, for: .owner
         ))
@@ -240,7 +259,7 @@ struct SQLiteFightStoreTests {
         var weapon: ItemID?
         var seed: UInt64 = 1
         while weapon == nil && seed < 200 {
-            let ticket = try #require(try await store.open(
+            let ticket = try #require(try await store.openFresh(
                 speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
                 at: Self.openedAt, for: .owner
             ))
@@ -270,7 +289,7 @@ struct SQLiteFightStoreTests {
         ) else { Issue.record("expected an update"); return }
         #expect(worn.worn == [WornItemPayload(slot: "weapon", itemID: owned.rawValue)])
 
-        let ticket = try #require(try await store.open(
+        let ticket = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 500,
             at: Self.submittedAt, for: .owner
         ))
@@ -285,14 +304,14 @@ struct SQLiteFightStoreTests {
     @Test("Recovering the pile returns what rot has left")
     func recover() async throws {
         let store = try Self.makeStore()
-        let first = try #require(try await store.open(
+        let first = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
             at: Self.openedAt, for: .owner
         ))
         let firstPlay = try Self.play(first)
         _ = try await store.submit(fightID: first.fightID, plays: firstPlay.plays,
                                    fingerprint: try firstPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
-        let second = try #require(try await store.open(
+        let second = try #require(try await store.openFresh(
             speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
             at: Self.submittedAt, for: .owner
         ))
@@ -328,7 +347,7 @@ struct SQLiteFightStoreTests {
         var weapon: ItemID?
         var seed: UInt64 = 1
         while weapon == nil && seed < 200 {
-            let ticket = try #require(try await store.open(
+            let ticket = try #require(try await store.openFresh(
                 speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
                 at: Self.openedAt, for: .owner
             ))
@@ -361,7 +380,7 @@ struct SQLiteFightStoreTests {
         let store = try Self.makeStore()
         // Two knock-outs without recovering between, through real fights:
         // two open piles that can share an item.
-        let firstWin = try #require(try await store.open(
+        let firstWin = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
             at: Self.openedAt, for: .owner
         ))
@@ -369,7 +388,7 @@ struct SQLiteFightStoreTests {
         _ = try await store.submit(fightID: firstWin.fightID, plays: firstWinPlay.plays,
                                    fingerprint: try firstWinPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
 
-        let firstKO = try #require(try await store.open(
+        let firstKO = try #require(try await store.openFresh(
             speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
             at: Self.submittedAt, for: .owner
         ))
@@ -380,7 +399,7 @@ struct SQLiteFightStoreTests {
         ) else { Issue.record("expected acceptance"); return }
         try #require(!firstResult.dropped.isEmpty)
 
-        let secondWin = try #require(try await store.open(
+        let secondWin = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
             at: Self.submittedAt, for: .owner
         ))
@@ -388,7 +407,7 @@ struct SQLiteFightStoreTests {
         _ = try await store.submit(fightID: secondWin.fightID, plays: secondWinPlay.plays,
                                    fingerprint: try secondWinPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
 
-        let secondKO = try #require(try await store.open(
+        let secondKO = try #require(try await store.openFresh(
             speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
             at: Self.submittedAt, for: .owner
         ))
@@ -420,7 +439,7 @@ struct SQLiteFightStoreTests {
         let rules = CombatRules.default
         // Earn a purse through real wins at a high level, then lose at the perk level.
         for seed: UInt64 in 1...3 {
-            let ticket = try #require(try await store.open(
+            let ticket = try #require(try await store.openFresh(
                 speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
                 at: Self.openedAt, for: .owner
             ))
@@ -433,7 +452,7 @@ struct SQLiteFightStoreTests {
 
         var levels = Self.uniform(1)
         levels[.prayer] = rules.protectItemPrayerLevel
-        let ticket = try #require(try await store.open(
+        let ticket = try #require(try await store.openFresh(
             speciesID: "reeve", levelsBySkill: levels, seed: 8, at: Self.submittedAt, for: .owner
         ))
         #expect(ticket.input.character.prayer == rules.protectItemPrayerLevel)
@@ -452,7 +471,7 @@ struct SQLiteFightStoreTests {
     @Test("A fight opened under retired rules is rejected, not thrown")
     func staleRules() async throws {
         let store = try Self.makeStore()
-        let ticket = try #require(try await store.open(
+        let ticket = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 42,
             at: Self.openedAt, for: .owner
         ))
@@ -477,7 +496,7 @@ struct SQLiteFightStoreTests {
         var seed: UInt64 = 1
         var fled: (ticket: FightTicket, plays: [FightPlay], log: FightLog)?
         while fled == nil && seed < 500 {
-            let ticket = try #require(try await store.open(
+            let ticket = try #require(try await store.openFresh(
                 speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
                 at: Self.openedAt, for: .owner
             ))
@@ -486,6 +505,12 @@ struct SQLiteFightStoreTests {
             if state.isOver, state.outcome == .fled {
                 let log = try FightEngine.run(input: ticket.input, plays: state.plays)
                 fled = (ticket, state.plays, log)
+            } else {
+                // Decision 10: the next seed cannot open until this fight ends.
+                try Self.fightOn(&state)
+                let log = try FightEngine.run(input: ticket.input, plays: state.plays)
+                _ = try await store.submit(fightID: ticket.fightID, plays: state.plays,
+                                           fingerprint: try log.fingerprint(), at: Self.submittedAt, for: .owner)
             }
             seed += 1
         }
@@ -506,7 +531,8 @@ struct SQLiteFightStoreTests {
 
         let records = try await store.records(for: .owner)
         let bandit = try #require(records.first { $0.speciesID == "moor_bandit" })
-        #expect(bandit.fought == 1 && bandit.killed == 0 && bandit.killedYou == 0)
+        #expect(bandit.killed + bandit.killedYou == bandit.fought - 1, "exactly one of the fights was fled")
+        #expect(try await store.openEncounter(for: .owner) == nil, "a Flee ends the encounter")
     }
 
     @Test("Eating more of an item than the bag holds is rejected, and the bag is left exactly as it was")
@@ -516,7 +542,7 @@ struct SQLiteFightStoreTests {
         var seed: UInt64 = 1
         var breadBefore = 0
         while breadBefore == 0 && seed < 200 {
-            let ticket = try #require(try await store.open(
+            let ticket = try #require(try await store.openFresh(
                 speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
                 at: Self.openedAt, for: .owner
             ))
@@ -528,7 +554,7 @@ struct SQLiteFightStoreTests {
         }
         try #require(breadBefore > 0, "no bread dropped in 200 bandit fights")
 
-        let ticket = try #require(try await store.open(
+        let ticket = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 300,
             at: Self.submittedAt, for: .owner
         ))
@@ -593,7 +619,7 @@ struct SQLiteFightStoreTests {
     @Test("A garbage input_json row makes submit throw corruptRow, not decode silently")
     func corruptInputRowThrows() async throws {
         let store = try Self.makeStore()
-        let ticket = try #require(try await store.open(
+        let ticket = try #require(try await store.openFresh(
             speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 42,
             at: Self.openedAt, for: .owner
         ))
@@ -607,5 +633,164 @@ struct SQLiteFightStoreTests {
             try await store.submit(fightID: ticket.fightID, plays: [], fingerprint: "0",
                                    at: Self.submittedAt, for: .owner)
         }
+    }
+
+    // MARK: Open encounters (decision 10)
+
+    @Test("A second open is refused while one is unresolved, and inserts nothing")
+    func secondOpenIsRefusedWhileOneIsOpen() async throws {
+        let store = try Self.makeStore()
+        let first = try #require(try await store.openFresh(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 42, at: Self.openedAt, for: .owner
+        ))
+        let second = try await store.open(
+            speciesID: "reeve", levelsBySkill: Self.uniform(40), seed: 43, at: Self.submittedAt, for: .owner
+        )
+        #expect(second == .encounterOpen(first))
+        #expect(try await Self.fightRowCount(store) == 1)
+        #expect(try await store.open(speciesID: "nobody", levelsBySkill: [:], seed: 1, at: Self.submittedAt,
+                                     for: .owner) == .unknownSpecies)
+        // Another user's encounters are their own.
+        guard case .opened = try await store.open(
+            speciesID: "reeve", levelsBySkill: Self.uniform(40), seed: 44, at: Self.submittedAt,
+            for: try UserID("someone_else")
+        ) else { Issue.record("another user should open freely"); return }
+    }
+
+    @Test("Resuming returns the identical seed and board, even after the bag changes beneath it")
+    func resumeReturnsSameSeedAndBoard() async throws {
+        let store = try Self.makeStore()
+        #expect(try await store.openEncounter(for: .owner) == nil)
+        try await store.database.writer.write { db in
+            try bagAdjust(db, item: "bread", by: 2, at: Self.openedAt, for: .owner)
+        }
+        let ticket = try #require(try await store.openFresh(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 42, at: Self.openedAt, for: .owner
+        ))
+        try #require(ticket.input.bag == [ItemStack(itemID: "bread", quantity: 2)])
+        try await store.database.writer.write { db in
+            try bagAdjust(db, item: "bread", by: -2, at: Self.submittedAt, for: .owner)
+        }
+        #expect(try await store.openEncounter(for: .owner) == ticket)
+        #expect(try await store.openEncounter(for: try UserID("someone_else")) == nil)
+    }
+
+    @Test("An encounter closes only by a win, a death or a Flee; a rejected submission leaves it open")
+    func closesOnlyByWinDeathOrFlee() async throws {
+        let store = try Self.makeStore()
+        let win = try #require(try await store.openFresh(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8, at: Self.openedAt, for: .owner
+        ))
+        let winPlay = try Self.play(win)
+        #expect(try await store.submit(fightID: win.fightID, plays: winPlay.plays, fingerprint: "0000000000000000",
+                                       at: Self.submittedAt, for: .owner) == .rejected(.replayMismatch))
+        #expect(try await store.openEncounter(for: .owner) == win, "a rejected submission ends nothing")
+        #expect(try await store.hasOpenFight(for: .owner) == true)
+        guard case .accepted(let won) = try await store.submit(
+            fightID: win.fightID, plays: winPlay.plays, fingerprint: try winPlay.log.fingerprint(),
+            at: Self.submittedAt, for: .owner
+        ) else { Issue.record("expected the win to be accepted"); return }
+        guard case .won = won.outcome else { Issue.record("expected a win"); return }
+        #expect(try await store.openEncounter(for: .owner) == nil, "a win ends it")
+
+        let death = try #require(try await store.openFresh(
+            speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8, at: Self.submittedAt, for: .owner
+        ))
+        let deathPlay = try Self.play(death)
+        try #require(deathPlay.log.outcome == .knockedOut)
+        _ = try await store.submit(fightID: death.fightID, plays: deathPlay.plays,
+                                   fingerprint: try deathPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
+        #expect(try await store.openEncounter(for: .owner) == nil, "a death ends it")
+        #expect(try await store.hasOpenFight(for: .owner) == false)
+    }
+
+    @Test("An encounter under retired rules neither blocks the next nor reads as open, and closes as abandoned")
+    func retiredRulesDoNotBlock() async throws {
+        let store = try Self.makeStore()
+        let old = try #require(try await store.openFresh(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 42, at: Self.openedAt, for: .owner
+        ))
+        try await store.database.writer.write { db in
+            try db.execute(sql: "UPDATE fight SET rules_version = 1 WHERE id = ?", arguments: [old.fightID])
+        }
+        #expect(try await store.openEncounter(for: .owner) == nil)
+        #expect(try await store.hasOpenFight(for: .owner) == false)
+
+        guard case .opened(let fresh) = try await store.open(
+            speciesID: "reeve", levelsBySkill: Self.uniform(40), seed: 43, at: Self.submittedAt, for: .owner
+        ) else { Issue.record("a retired encounter must not block the next"); return }
+        #expect(try await store.openEncounter(for: .owner) == fresh)
+        let (abandonedAt, reason, outcome) = try await store.database.writer.read { db -> (Double?, String?, String?) in
+            guard let row = try Row.fetchOne(
+                db, sql: "SELECT abandoned_at, abandoned_reason, outcome FROM fight WHERE id = ?",
+                arguments: [old.fightID]) else { return (nil, nil, nil) }
+            return (row["abandoned_at"] as Double?, row["abandoned_reason"] as String?, row["outcome"] as String?)
+        }
+        #expect(abandonedAt == Self.submittedAt.timeIntervalSince1970)
+        #expect(reason == "rules_retired")
+        #expect(outcome == nil, "abandoned, never a death")
+        let played = try Self.play(old)
+        #expect(try await store.submit(fightID: old.fightID, plays: played.plays,
+                                       fingerprint: try played.log.fingerprint(), at: Self.submittedAt,
+                                       for: .owner) == .rejected(.staleRules))
+    }
+
+    @Test("The preview shows the numbers a fight would use without opening one")
+    func previewOpensNothing() async throws {
+        let store = try Self.makeStore()
+        let preview = try #require(try await store.preview(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), for: .owner
+        ))
+        #expect(preview.species.id == "moor_bandit")
+        #expect(preview.character == CombatStatistics.project(levelsBySkill: Self.uniform(40)))
+        #expect(preview.weapon == nil)
+        #expect(try await Self.fightRowCount(store) == 0)
+        #expect(try await store.openEncounter(for: .owner) == nil)
+        #expect(try await store.preview(speciesID: "nobody", levelsBySkill: [:], for: .owner) == nil)
+
+        let ticket = try #require(try await store.openFresh(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(40), seed: 7, at: Self.openedAt, for: .owner
+        ))
+        #expect(ticket.input.character == preview.character)
+        #expect(ticket.input.weapon == preview.weapon)
+    }
+
+    @Test("A fight abandoned before the rule cannot be submitted and counts nowhere")
+    func abandonedFightCannotBeSubmitted() async throws {
+        let store = try Self.makeStore()
+        let ticket = try #require(try await store.openFresh(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 5, at: Self.openedAt, for: .owner
+        ))
+        let played = try Self.play(ticket)
+        // What v45 does to every row the pre-rule phone left open.
+        try await store.database.writer.write { db in
+            try db.execute(
+                sql: "UPDATE fight SET abandoned_at = ?, abandoned_reason = 'pre_encounter_rule' WHERE id = ?",
+                arguments: [Self.openedAt.timeIntervalSince1970, ticket.fightID]
+            )
+        }
+        #expect(try await store.openEncounter(for: .owner) == nil)
+        #expect(try await store.hasOpenFight(for: .owner) == false)
+        #expect(try await store.submit(fightID: ticket.fightID, plays: played.plays,
+                                       fingerprint: try played.log.fingerprint(), at: Self.submittedAt,
+                                       for: .owner) == .rejected(.abandoned))
+        #expect(try await store.records(for: .owner).isEmpty)
+        #expect(try await store.pile(at: Self.submittedAt, for: .owner) == .empty)
+        guard case .opened = try await store.open(
+            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 6, at: Self.submittedAt, for: .owner
+        ) else { Issue.record("an abandoned fight must not block the next"); return }
+    }
+}
+
+private extension SQLiteFightStore {
+    /// The fresh ticket, or nil when the open was refused. Every test that
+    /// opens more than one fight resolves each before opening the next.
+    func openFresh(
+        speciesID: SpeciesID, levelsBySkill: [Skill: Int], seed: UInt64, at date: Date, for user: UserID
+    ) async throws -> FightTicket? {
+        guard case .opened(let ticket) = try await open(
+            speciesID: speciesID, levelsBySkill: levelsBySkill, seed: seed, at: date, for: user
+        ) else { return nil }
+        return ticket
     }
 }
