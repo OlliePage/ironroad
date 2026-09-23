@@ -3471,7 +3471,9 @@
         "qa-character-suites",
         "qa-full-game-roadmap",
         "qa-pr49-record-preservation",
-        "qa-fullscreen-outcome-flake"
+        "qa-fullscreen-outcome-flake",
+        "qa-fixture-tests-linux-skip",
+        "qa-linux-test-image-data"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -5876,7 +5878,7 @@
       "id": "sh-bag-item-menu",
       "area": "shell",
       "title": "Bag item menu and tap-to-unequip",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Tapping a bag item opens a RuneScape-style menu (Equip, Examine, Cancel) instead of a separate page; tapping a filled worn slot unequips it; a two-handed weapon greys out the shield slot. Phone and Watch copy; no server change. Ollie, 2026-09-22.",
       "depends": [
@@ -5884,10 +5886,11 @@
         "it-catalogue"
       ],
       "evidence": [
+        "Ollie accepted on his iPhone 17 Pro, Ironroad 0.1.0 (1838) from master e079ea6, 23 Sept 2026: bag menu Equip/Examine/Cancel, tap worn slot to unequip, shield slot greyed while the two-handed barbell is worn",
         "design/reviews/2026-09-22-bag-item-menu/README.md",
         "https://github.com/OlliePage/ironroad/pull/123"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-23"
     },
     {
       "id": "pl-device-update-selection",
@@ -6014,7 +6017,11 @@
       "id": "pl-health-results-release",
       "area": "platform",
       "title": "Release Apple Health results parity to server and devices",
+<<<<<<< HEAD
       "status": "active",
+=======
+      "status": "blocked",
+>>>>>>> origin/master
       "size": "S",
       "summary": "Take a Fly snapshot, restore it to an isolated volume and non-serving Machine, download the database, rehearse migrations up to v42-health-outcome-source on a disposable copy, then deploy the server and update the phone and Watch. The rehearsal runs from Ollie's laptop (flyctl) through scripts/snapshot_rehearsal.py, which prints every command and confirms before each production mutation. Authorised by Ollie on 23 September 2026 (prepare the rehearsal); deployment still needs his go-ahead.",
       "depends": [
@@ -6027,7 +6034,11 @@
       ],
       "updated": "2026-09-23",
       "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there.",
+<<<<<<< HEAD
       "session": "claude/health-results-release — Harden the rehearsal script after the safety review (re-claimed: an earlier edit bypassed the guard while the node was blocked)"
+=======
+      "blocker": "Ollie: on the laptop, from ~/Developer/ironroad on current master, run python3 scripts/snapshot_rehearsal.py all and type yes at each of its four Fly steps; deployment follows only after it reports PASSED."
+>>>>>>> origin/master
     },
     {
       "id": "it-random-events",
@@ -6300,14 +6311,16 @@
       "id": "wd-generator-linux-parity",
       "area": "world",
       "title": "Generator parity on Linux",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "The Swift world generator's golden checks pass on the Linux server image as well as on Apple platforms, so a server and a phone generate the same world.",
-      "session": "claude/noise-golden-linux — prove the Swift generator matches its noise golden on Linux as well as macOS",
       "depends": [
         "wd-generator-swift"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/IronroadCoreTests/WorldGeneratorParityTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/129"
+      ],
       "updated": "2026-09-23"
     },
     {
@@ -6503,6 +6516,40 @@
         "https://github.com/OlliePage/ironroad/pull/124"
       ],
       "updated": "2026-09-22"
+    },
+    {
+      "id": "qa-fixture-tests-linux-skip",
+      "area": "quality",
+      "title": "Fixture tests skip on the Linux image",
+      "status": "merged",
+      "size": "S",
+      "summary": "DisplayCopyPolicyTests.curatedListCoversTheFixture demanded qa/fixtures/exercise-templates.json through #require, so the manual server-linux job failed: it tests in the Dockerfile's build stage, which copies Package.swift, Package.resolved, Sources, Apps/Shared/Orchestration and Tests but never qa/. The test now skips, with its reason, only in a checkout without the qa/fixtures directory; wherever the directory exists a missing fixture still fails. It and StrengthStandardsTests read the fixture through one shared test-only loader, ExerciseTemplatesFixture. The Linux job's other missing-data failures are qa-linux-test-image-data.",
+      "depends": [
+        "qa-swift-suite",
+        "qa-ci"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/DisplayCopyPolicyTests.swift",
+        "Tests/IronroadCoreTests/ExerciseTemplatesFixture.swift",
+        "https://github.com/OlliePage/ironroad/pull/130",
+        "master ffd035ae (PR #130)"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "qa-linux-test-image-data",
+      "area": "quality",
+      "title": "Linux test image carries its test data",
+      "status": "active",
+      "size": "S",
+      "summary": "The manual Linux CI job ran swift test in the Dockerfile build stage, which holds only the manifest, Sources, the shared orchestration folder and Tests, so 44 tests in 15 files that find committed data by walking up from #filePath failed for want of a file (46 of 2,459 in a macOS run over exactly the image's inputs, 2026-09-23). A test stage built FROM build, after the release build, copies qa/calibration, qa/fixtures, qa/push, assets/world and Apps/Fixtures/Notifications (about 0.85 MB); the CI job builds and runs that stage, and the production image still copies only the server binary from build, so it is unchanged.",
+      "session": "claude/keen-williamson-b56ffc — Add a Dockerfile test stage carrying the qa, world and notification data so the Linux job runs the fixture tests",
+      "depends": [
+        "qa-swift-suite",
+        "qa-ci"
+      ],
+      "evidence": [],
+      "updated": "2026-09-23"
     }
   ],
   "branches": [

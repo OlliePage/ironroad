@@ -196,42 +196,6 @@ struct StrengthStandardsTests {
 
     // MARK: - Matcher: the owner's captured Hevy library
 
-    /// A minimal decode of `qa/fixtures/exercise-templates.json`'s rows: the
-    /// same five fields production reads back from the `exercise_template`
-    /// cache. Test-only: production code must never read this fixture.
-    private struct FixtureRow: Decodable {
-        let id: String
-        let title: String
-        let type: String?
-        let primaryMuscleGroup: String?
-        let isCustom: Bool
-
-        enum CodingKeys: String, CodingKey {
-            case id, title, type
-            case primaryMuscleGroup = "primary_muscle_group"
-            case isCustom = "is_custom"
-        }
-    }
-
-    private static let fixtureURL = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent()   // IronroadCoreTests
-        .deletingLastPathComponent()   // Tests
-        .deletingLastPathComponent()   // repository root
-        .appendingPathComponent("qa", isDirectory: true)
-        .appendingPathComponent("fixtures", isDirectory: true)
-        .appendingPathComponent("exercise-templates.json", isDirectory: false)
-
-    // The Linux CI image copies only Sources and Tests (Dockerfile), so the
-    // library test runs where the fixture exists and is skipped there, as
-    // `CommittedFixturesTests` is, rather than failing for want of a file.
-    static var fixtureExists: Bool {
-        FileManager.default.fileExists(atPath: fixtureURL.path)
-    }
-
-    private static func capturedLibrary() throws -> [FixtureRow] {
-        try JSONDecoder().decode([FixtureRow].self, from: Data(contentsOf: fixtureURL))
-    }
-
     /// The matcher tables above pair titles with the muscle groups their
     /// author expected; Hevy's own library files `Deadlift (Barbell)` under
     /// `glutes`, which no pair tried, so the 2× deadlift could never be
@@ -239,8 +203,8 @@ struct StrengthStandardsTests {
     /// a standard counts and the library lookalikes it must turn away.
     @Test(
         "Each standard accepts exactly its own lift from the owner's captured Hevy library",
-        .enabled(if: StrengthStandardsTests.fixtureExists,
-                 "qa/fixtures/exercise-templates.json is not present in this checkout (the Linux CI image copies Sources and Tests only)"),
+        .enabled(if: ExerciseTemplatesFixture.fixturesDirectoryExists,
+                 "qa/fixtures is not present in this checkout (the Dockerfile's build stage does not copy it)"),
         arguments: [
             (
                 "bench-press",
@@ -291,7 +255,7 @@ struct StrengthStandardsTests {
         ] as [(String, [String], [String])]
     )
     func matchersAgainstTheCapturedLibrary(id: String, accepted: [String], turnedAway: [String]) throws {
-        let library = try Self.capturedLibrary()
+        let library = try ExerciseTemplatesFixture.rows()
         let matchedIDs = StrengthStandards.templateIDs(
             for: standard(id),
             templates: library.map {
