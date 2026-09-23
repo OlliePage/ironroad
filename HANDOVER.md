@@ -826,7 +826,8 @@ four tables (`fight`, `bag_item`, `fight_drop`, `pile_item`; the `choices_json`
 column keeps its v11 name and holds the plays). Routes: `POST /fights` opens
 with a server-issued seed, `POST /fights/:id/plays` replays and pays out (the
 renamed submit route; a v1 row answers `410 fight_rules_retired`), `GET /bag`,
-`PUT /bag/worn/:slot`, `GET /pile`, `POST /pile/recover`, `GET /fights/records`.
+`PUT /bag/worn/:slot`, `GET /pile`, `POST /pile/recover`, `GET /fights/records`,
+and for open encounters `GET /fights/open` and `GET /fights/preview/:speciesID`.
 The QA server's one fight affordance is `POST /dev/fights/replay`. The map has
 the `den` node kind with a species. The app has typed client methods for all
 of it, and the fight screen under `Apps/iOS/Fight`: the encounter card, the
@@ -852,11 +853,33 @@ display word; the mechanic keeps the name Run in code, the log and the spec.
 The fight bar is **Stamina**, never Energy, because Energy is the sleep and
 recovery balance the fight is walled off from. Flee is an endurance gamble
 against the species' pursuit rating with a free enemy turn on failure and a
-Stamina cost (decision 10a); a fight is a server-side encounter that stays
-open until a win, a death or a Flee, one at a time (decision 10); damage
-reads the weapon's named lifting skills and hit points read lifting and body
-mass (decisions 18 and 19). All unbuilt: `fi-flee`, `fi-open-encounter`,
-`fi-damage-skills`, `fi-hit-points`.
+Stamina cost (decision 10a); damage reads the weapon's named lifting skills
+and hit points read lifting and body mass (decisions 18 and 19). Unbuilt:
+`fi-flee`, `fi-damage-skills`, `fi-hit-points`.
+
+**Open encounters (decision 10, `fi-open-encounter`, 2026-09-23).** A fight
+is a server-side encounter that stays open until a win, a death or a Flee,
+one at a time. `SQLiteFightStore.open` refuses a second inside its write
+transaction and a unique partial index on `fight` backs it; `POST /fights`
+answers `409 encounter_open` to a client sending `X-Ironroad-Encounters: 1`
+and hands a client without it (every build before this one) the open ticket
+instead, so an older phone is never stranded. `GET /fights/open` returns
+the ticket exactly as issued. The phone checks it on every den tap and shows
+the open encounter's card (RESUME, LATER) whichever den was tapped; a fresh
+card reads the seedless `GET /fights/preview/:speciesID`, so WALK ON writes
+nothing and FIGHT issues the seed. Resuming restarts at turn 1 with the same
+seed and board. Rows left open before the rule were closed by v45 as
+abandoned (`abandoned_reason = 'pre_encounter_rule'`), and an encounter
+under retired rules closes as `rules_retired` at the next open; neither is a
+death or a compendium count, and a late submission answers
+`410 fight_abandoned`. An open row that no longer decodes or names a species
+the registry knows closes the same way (`unreadable`), so a renamed species
+cannot lock fights out. The shop will not sell food or potions the open
+encounter's bag snapshot counts on (`409 shop_refuses`, reason
+`held_for_open_fight`); surplus still sells. **Deploy the server before
+installing a phone build from this change:** the new phone reads the preview
+route on every den tap, and an older server answers 404 there. The plan's
+assumptions are in `docs/superpowers/plans/2026-09-23-fi-open-encounter.md`.
 
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a

@@ -111,4 +111,14 @@ public struct Species: Codable, Sendable, Equatable, Identifiable {
         self.drops = drops
         self.isBoss = isBoss
     }
+
+    /// The first move with the greatest power: the one `heaviestEvery`
+    /// schedules and the fight screen labels a heavy attack.
+    public var heaviestMoveIndex: Int {
+        var best = 0
+        for index in moves.indices where moves[index].power > moves[best].power {
+            best = index
+        }
+        return best
+    }
 }

@@ -64,6 +64,7 @@ struct MigrationLedgerTests {
         "v41-decay-digest",
         "v42-health-outcome-source",
         "v43-repeat-equipment-drops",
+        "v45-open-encounters",
         "v49-visitor-arrival-push"
     ]
 

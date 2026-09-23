@@ -20,6 +20,18 @@ public enum FightRejection: String, Sendable, Equatable {
     case replayMismatch
     /// Opened under a rules version the engine no longer supports.
     case staleRules
+    /// Closed without a result: left open before encounters were enforced.
+    case abandoned
+}
+
+/// Decision 10: issuing a seed opens an encounter, and no other may open
+/// until it ends by a win, a death or a Flee.
+public enum FightOpening: Sendable, Equatable {
+    case opened(FightTicket)
+    /// Refused: this encounter is still open. Carried so a caller can resume
+    /// it with its original seed and board.
+    case encounterOpen(FightTicket)
+    case unknownSpecies
 }
 
 public enum FightSubmission: Sendable, Equatable {
@@ -30,14 +42,27 @@ public enum FightSubmission: Sendable, Equatable {
 /// Opens a fight by snapshotting its inputs against a server-issued seed,
 /// replays a submission through the engine, and records what happened.
 public protocol FightStore: Sendable {
-    /// Nil when the species is unknown.
+    /// Opens an encounter unless one is already open. The open check and the
+    /// insert share one write transaction.
     func open(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
         seed: UInt64,
         at date: Date,
         for user: UserID
-    ) async throws -> FightTicket?
+    ) async throws -> FightOpening
+
+    /// The open encounter, exactly as `open` issued it, or nil.
+    func openEncounter(for user: UserID) async throws -> FightTicket?
+
+    /// What the encounter card shows before the player commits: the numbers
+    /// `open` would snapshot now, with no seed and nothing written. Nil when
+    /// the species is unknown.
+    func preview(
+        speciesID: SpeciesID,
+        levelsBySkill: [Skill: Int],
+        for user: UserID
+    ) async throws -> FightPreviewPayload?
 
     func submit(
         fightID: Int64,

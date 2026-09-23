@@ -1,14 +1,50 @@
 import Foundation
 import IronroadCore
 
-/// Owns the fight's phase and its two network calls: open, then submit.
-/// Everything in between is `FightSession`, offline.
+/// What the encounter card shows. Decision 10: issuing a seed opens an
+/// encounter that closes only by a win, a death or a Flee, and the fight
+/// spec makes pressing Fight the commitment. So a fresh card is a seedless
+/// preview that Walk On can leave without writing anything, and a card for
+/// an encounter already open resumes it.
+enum FightEncounter: Equatable {
+    case preview(FightPreviewPayload)
+    case resuming(FightTicketPayload)
+
+    var species: Species {
+        switch self {
+        case .preview(let preview): preview.species
+        case .resuming(let ticket): ticket.species
+        }
+    }
+
+    var character: CombatStatistics {
+        switch self {
+        case .preview(let preview): preview.character
+        case .resuming(let ticket): ticket.input.character
+        }
+    }
+
+    var weapon: ItemID? {
+        switch self {
+        case .preview(let preview): preview.weapon
+        case .resuming(let ticket): ticket.input.weapon
+        }
+    }
+
+    var isResuming: Bool {
+        if case .resuming = self { true } else { false }
+    }
+}
+
+/// Owns the fight's phase and its network calls: the open-encounter check,
+/// the preview, the seed on Fight, then the submit. Everything in between is
+/// `FightSession`, offline.
 @MainActor
 final class PhoneFightCoordinator: ObservableObject {
     enum Phase: Equatable {
         case idle
         case opening(speciesID: String)
-        case encounter(FightTicketPayload, RevealState)
+        case encounter(FightEncounter, RevealState)
         case fighting(FightSession)
         case submitting(FightSession)
         case submitFailed(FightSession, String)
@@ -19,16 +55,26 @@ final class PhoneFightCoordinator: ObservableObject {
 
     @Published private(set) var phase: Phase = .idle
 
-    private let settings: ConnectionSettings?
+    private let makeClient: (() throws -> SkillsAPIClient)?
     private let isDemo: Bool
 
-    init(settings: ConnectionSettings) {
-        self.settings = settings
+    convenience init(settings: ConnectionSettings) {
+        self.init(makeClient: {
+            guard let read = settings.configuration,
+                  let write = settings.writeConfiguration,
+                  write.url == read.url
+            else { throw SkillsAPIError.writeNotConfigured }
+            return SkillsAPIClient(baseURL: read.url, readKey: read.key, appWriteKey: write.key)
+        })
+    }
+
+    init(makeClient: @escaping () throws -> SkillsAPIClient) {
+        self.makeClient = makeClient
         isDemo = false
     }
 
     private init(demo session: FightSession) {
-        settings = nil
+        makeClient = nil
         isDemo = true
         phase = .fighting(session)
     }
@@ -57,34 +103,79 @@ final class PhoneFightCoordinator: ObservableObject {
 
     // MARK: Opening
 
+    /// A den was tapped. An encounter already open on the server comes first,
+    /// whichever den it was: nothing else may begin until it ends.
     func beginEncounter(speciesID: String) async {
         guard case .idle = phase else { return }
         phase = .opening(speciesID: speciesID)
         do {
             let client = try client()
-            let ticket = try await client.openFight(speciesID: speciesID)
-            let reveal = (try? await client.fightRecords())?
-                .records.first { $0.speciesID == speciesID }?.revealState ?? .undiscovered
+            if let open = try await client.openEncounter() {
+                let reveal = await revealState(of: open.species.id, client: client)
+                guard case .opening = phase else { return }
+                phase = .encounter(.resuming(open), reveal)
+                return
+            }
+            let preview = try await client.fightPreview(speciesID: speciesID)
+            let reveal = await revealState(of: preview.species.id, client: client)
             guard case .opening = phase else { return }
-            phase = .encounter(ticket, reveal)
+            phase = .encounter(.preview(preview), reveal)
         } catch {
             phase = .failed(message(for: error))
         }
     }
 
-    func fight() {
-        guard case .encounter(let ticket, let reveal) = phase else { return }
-        do {
-            let session = try FightSession(ticket: ticket, revealState: reveal)
-            phase = .fighting(session)
-        } catch {
-            phase = .failed(message(for: error))
+    /// Fight on a fresh card issues the seed; on a resuming card it restarts
+    /// the open encounter from turn one with its original seed and board.
+    func fight() async {
+        guard case .encounter(let encounter, let reveal) = phase else { return }
+        switch encounter {
+        case .resuming(let ticket):
+            start(ticket, reveal: reveal)
+        case .preview(let preview):
+            let speciesID = preview.species.id.rawValue
+            phase = .opening(speciesID: speciesID)
+            do {
+                let client = try client()
+                switch try await client.openFight(speciesID: speciesID) {
+                case .opened(let ticket):
+                    guard case .opening = phase else { return }
+                    start(ticket, reveal: reveal)
+                case .encounterOpen:
+                    // Another device, or an earlier launch, opened one first:
+                    // show that encounter rather than start this one.
+                    guard let open = try await client.openEncounter() else {
+                        phase = .failed("A fight is still open. Try again in a moment.")
+                        return
+                    }
+                    let openReveal = await revealState(of: open.species.id, client: client)
+                    guard case .opening = phase else { return }
+                    phase = .encounter(.resuming(open), openReveal)
+                }
+            } catch {
+                phase = .failed(message(for: error))
+            }
         }
     }
 
+    /// Walk On from a fresh card writes nothing. Later on a resuming card
+    /// leaves the encounter open on the server, so it is back on the next den.
     func cancelEncounter() {
         if case .encounter = phase { phase = .idle }
         if case .failed = phase { phase = .idle }
+    }
+
+    private func start(_ ticket: FightTicketPayload, reveal: RevealState) {
+        do {
+            phase = .fighting(try FightSession(ticket: ticket, revealState: reveal))
+        } catch {
+            phase = .failed(message(for: error))
+        }
+    }
+
+    private func revealState(of speciesID: SpeciesID, client: SkillsAPIClient) async -> RevealState {
+        (try? await client.fightRecords())?
+            .records.first { $0.speciesID == speciesID.rawValue }?.revealState ?? .undiscovered
     }
 
     // MARK: Plays
@@ -143,12 +234,8 @@ final class PhoneFightCoordinator: ObservableObject {
     // MARK: Client
 
     private func client() throws -> SkillsAPIClient {
-        guard let settings,
-              let read = settings.configuration,
-              let write = settings.writeConfiguration,
-              write.url == read.url
-        else { throw SkillsAPIError.writeNotConfigured }
-        return SkillsAPIClient(baseURL: read.url, readKey: read.key, appWriteKey: write.key)
+        guard let makeClient else { throw SkillsAPIError.writeNotConfigured }
+        return try makeClient()
     }
 
     private func message(for error: Error) -> String {

@@ -445,6 +445,20 @@ struct FightStateTests {
         #expect(heavyTurns.filter { $0 <= 6 } == [3, 6])
     }
 
+    @Test("The move a species schedules as its heaviest is the one Species.heaviestMoveIndex names")
+    func heaviestMoveIsShared() throws {
+        for species in SpeciesRegistry.all {
+            guard case .heaviestEvery(let rounds) = species.pattern else { continue }
+            var state = try FightState(input: Self.input(level: 60, species: species.id, seed: 3))
+            while state.turn < rounds * 3 && !state.isOver {
+                if state.turn % rounds == 0 {
+                    #expect(state.intent == species.heaviestMoveIndex, "\(species.id.rawValue) turn \(state.turn)")
+                }
+                try state.apply(.endTurn)
+            }
+        }
+    }
+
     @Test("Strength, accuracy and defence buffs move the resolved numbers")
     func buffsChangeOutcomes() throws {
         func fight(seed: UInt64, first: FightPlay) throws -> FightState {

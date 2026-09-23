@@ -8,6 +8,19 @@ public enum SQLiteFightStoreError: Error, Equatable {
     case invalidDate
 }
 
+/// Why an encounter closed without a win, a death or a Flee: the vocabulary
+/// of `fight.abandoned_reason`. Neither is a penalty; an abandoned fight has
+/// no outcome, so it is never a death and never a compendium count.
+enum FightAbandonment: String {
+    /// Left open by the phone before encounters were enforced (v45).
+    case preEncounterRule = "pre_encounter_rule"
+    /// Opened under rules the engine no longer supports.
+    case rulesRetired = "rules_retired"
+    /// Its stored input no longer decodes or names a species the registry
+    /// knows, so it can be neither resumed nor replayed.
+    case unreadable = "unreadable"
+}
+
 /// Fights, the bag and the pile share one type because a submission writes
 /// all three in one transaction.
 public struct SQLiteFightStore: FightStore, Sendable {
@@ -33,33 +46,19 @@ public struct SQLiteFightStore: FightStore, Sendable {
         seed: UInt64,
         at date: Date,
         for user: UserID
-    ) async throws -> FightTicket? {
-        guard let species = SpeciesRegistry.species(speciesID) else { return nil }
+    ) async throws -> FightOpening {
+        guard let species = SpeciesRegistry.species(speciesID) else { return .unknownSpecies }
         guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
         let barbellEquipped = try await equipment.state(for: user)
             .equippedItemIDs.contains(.ironboundBarbell)
         let rules = self.rules
         return try await database.writer.write { db in
-            let stacks = try readStacks(db, for: user)
-            let wornWeapon = stacks.first { $0.wornSlot == .weapon }?.itemID
-            let armourDefence = stacks
-                .filter { $0.wornSlot != nil && $0.wornSlot != .weapon }
-                .compactMap { ItemCatalog.item($0.itemID)?.defence }
-                .reduce(0, +)
-            let consumables = stacks
-                .filter { [.food, .potion].contains(ItemCatalog.item($0.itemID)?.kind) }
-                .map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
-            let character = CombatStatistics.project(levelsBySkill: levelsBySkill, rules: rules)
-            let input = FightInput(
-                character: character,
-                weapon: wornWeapon ?? (barbellEquipped ? ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue) : nil),
-                armourDefence: armourDefence,
-                prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),
-                bag: consumables,
-                speciesID: speciesID,
-                seed: seed,
-                rulesVersion: rules.schemaVersion
-            )
+            try closeUnresumableEncounters(db, at: date, for: user)
+            if let open = try fightOpenEncounter(db, for: user) {
+                return .encounterOpen(open)
+            }
+            let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
+                                          barbellEquipped: barbellEquipped, seed: seed, rules: rules, for: user)
             try db.execute(
                 sql: """
                     INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at)
@@ -71,7 +70,84 @@ public struct SQLiteFightStore: FightStore, Sendable {
                     date.timeIntervalSince1970
                 ]
             )
-            return FightTicket(fightID: db.lastInsertedRowID, input: input, species: species)
+            return .opened(FightTicket(fightID: db.lastInsertedRowID, input: input, species: species))
+        }
+    }
+
+    public func openEncounter(for user: UserID) async throws -> FightTicket? {
+        try await database.writer.read { db in
+            try fightOpenEncounter(db, for: user)
+        }
+    }
+
+    public func preview(
+        speciesID: SpeciesID,
+        levelsBySkill: [Skill: Int],
+        for user: UserID
+    ) async throws -> FightPreviewPayload? {
+        guard let species = SpeciesRegistry.species(speciesID) else { return nil }
+        let barbellEquipped = try await equipment.state(for: user)
+            .equippedItemIDs.contains(.ironboundBarbell)
+        let rules = self.rules
+        return try await database.writer.read { db in
+            // The snapshot needs a seed; a preview's is discarded unread.
+            let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
+                                          barbellEquipped: barbellEquipped, seed: 0, rules: rules, for: user)
+            return FightPreviewPayload(species: species, character: input.character, weapon: input.weapon)
+        }
+    }
+
+    /// The fight's inputs as they stand now: the one definition shared by
+    /// `open` and `preview`, so the card shows what the fight will use.
+    func snapshotInput(
+        _ db: Database,
+        speciesID: SpeciesID,
+        levelsBySkill: [Skill: Int],
+        barbellEquipped: Bool,
+        seed: UInt64,
+        rules: CombatRules,
+        for user: UserID
+    ) throws -> FightInput {
+        let stacks = try readStacks(db, for: user)
+        let wornWeapon = stacks.first { $0.wornSlot == .weapon }?.itemID
+        let armourDefence = stacks
+            .filter { $0.wornSlot != nil && $0.wornSlot != .weapon }
+            .compactMap { ItemCatalog.item($0.itemID)?.defence }
+            .reduce(0, +)
+        let consumables = stacks
+            .filter { [.food, .potion].contains(ItemCatalog.item($0.itemID)?.kind) }
+            .map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
+        let character = CombatStatistics.project(levelsBySkill: levelsBySkill, rules: rules)
+        return FightInput(
+            character: character,
+            weapon: wornWeapon ?? (barbellEquipped ? ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue) : nil),
+            armourDefence: armourDefence,
+            prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),
+            bag: consumables,
+            speciesID: speciesID,
+            seed: seed,
+            rulesVersion: rules.schemaVersion
+        )
+    }
+
+    /// An open row that cannot be resumed (its rules retired, or its stored
+    /// input no longer decodes or names a species the registry knows) can
+    /// never end by a win, a death or a Flee, so it would block every fight
+    /// after it. It closes as abandoned, without penalty, when the next opens.
+    func closeUnresumableEncounters(_ db: Database, at date: Date, for user: UserID) throws {
+        for row in try openFightRows(db, for: user) {
+            let reason: FightAbandonment
+            if CombatRules.supported(schemaVersion: row["rules_version"]) == nil {
+                reason = .rulesRetired
+            } else if resumableTicket(row) == nil {
+                reason = .unreadable
+            } else {
+                continue
+            }
+            try db.execute(
+                sql: "UPDATE fight SET abandoned_at = ?, abandoned_reason = ? WHERE id = ?",
+                arguments: [date.timeIntervalSince1970, reason.rawValue, row["id"] as Int64]
+            )
         }
     }
 
@@ -86,7 +162,10 @@ public struct SQLiteFightStore: FightStore, Sendable {
         return try await database.writer.write { db in
             guard let row = try Row.fetchOne(
                 db,
-                sql: "SELECT input_json, submitted_at, rules_version FROM fight WHERE id = ? AND user_id = ?",
+                sql: """
+                    SELECT input_json, submitted_at, rules_version, abandoned_at
+                    FROM fight WHERE id = ? AND user_id = ?
+                    """,
                 arguments: [fightID, user.rawValue]
             ) else {
                 return .rejected(.notFound)
@@ -97,6 +176,9 @@ public struct SQLiteFightStore: FightStore, Sendable {
             let rulesVersion: Int = row["rules_version"]
             guard let storedRules = CombatRules.supported(schemaVersion: rulesVersion) else {
                 return .rejected(.staleRules)
+            }
+            if (row["abandoned_at"] as Double?) != nil {
+                return .rejected(.abandoned)
             }
             let inputJSON: String = row["input_json"]
             guard let input = try? APIJSONCoding.decode(FightInput.self, from: Data(inputJSON.utf8)),
@@ -194,9 +276,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
 
     public func hasOpenFight(for user: UserID) async throws -> Bool? {
         try await database.writer.read { db in
-            try Bool.fetchOne(db,
-                sql: "SELECT EXISTS(SELECT 1 FROM fight WHERE user_id = ? AND submitted_at IS NULL)",
-                arguments: [user.rawValue])
+            try fightOpenEncounter(db, for: user) != nil
         }
     }
 
@@ -420,6 +500,34 @@ func bagAdjust(_ db: Database, item: ItemID, by delta: Int, at date: Date, for u
             arguments: [delta, delta, date.timeIntervalSince1970, user.rawValue, item.rawValue]
         )
     }
+}
+
+/// The user's one open encounter (the unique index allows no second) if it
+/// can still be resumed, decoded exactly as it was issued. Shared with
+/// `SQLiteShopStore`, which will not sell food or potions the open
+/// encounter's board still counts on.
+func fightOpenEncounter(_ db: Database, for user: UserID) throws -> FightTicket? {
+    try openFightRows(db, for: user).lazy.compactMap(resumableTicket).first
+}
+
+private func openFightRows(_ db: Database, for user: UserID) throws -> [Row] {
+    try Row.fetchAll(
+        db,
+        sql: """
+            SELECT id, rules_version, input_json FROM fight
+            WHERE user_id = ? AND submitted_at IS NULL AND abandoned_at IS NULL
+            """,
+        arguments: [user.rawValue]
+    )
+}
+
+/// Nil for a row that can never be resumed. Never throws: an unreadable row
+/// must not turn every later fight into a server error.
+private func resumableTicket(_ row: Row) -> FightTicket? {
+    guard CombatRules.supported(schemaVersion: row["rules_version"]) != nil,
+          let input = try? APIJSONCoding.decode(FightInput.self, from: Data((row["input_json"] as String).utf8)),
+          let species = SpeciesRegistry.species(input.speciesID) else { return nil }
+    return FightTicket(fightID: row["id"], input: input, species: species)
 }
 
 /// One `bag_item` row: `SQLiteFightStore.readStacks` and `SQLiteShopStore`'s
