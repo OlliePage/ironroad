@@ -4892,17 +4892,17 @@
       "id": "qa-device-refresh-20260908",
       "area": "quality",
       "title": "Latest app build on phone and Watch, 8 September",
-      "status": "blocked",
+      "status": "live",
       "size": "S",
       "summary": "2026-09-08: signed iPhone and Watch Debug builds and signature checks pass; latest merged app installed and launched on iPhone 17 Pro with the existing private world configuration. Fixed Xcode repeatedly rewriting the generated Watch scheme; five generator regression tests and regeneration pass on branch. Watch installation remains unconfirmed after disconnect and network-tunnel timeout. No live 3D renderer or broader device QA is claimed.",
       "depends": [
         "sh-stored-keys"
       ],
       "evidence": [
+        ".git/ironroad-updates/runs/20260923T232001Z-1bbf953f/receipt.json",
         "docs/operations/2026-09-08-device-refresh.md"
       ],
-      "updated": "2026-09-08",
-      "blocker": "Device connection: unlock the paired Watch and make it reachable from Xcode; installation and launch remain unconfirmed after disconnect and network-tunnel timeout."
+      "updated": "2026-09-24"
     },
     {
       "id": "qa-hevy-loop-plan",
@@ -5487,7 +5487,7 @@
       "id": "pl-phone-feedback-release",
       "area": "platform",
       "title": "Phone feedback server and device release",
-      "status": "paused",
+      "status": "live",
       "size": "S",
       "summary": "Deploy the approved phone refinements and compatible workout exclusion endpoint; preserve production progress and verify signed physical installs.",
       "depends": [
@@ -5496,11 +5496,10 @@
         "nt-forge-manual-pacing"
       ],
       "evidence": [
+        ".git/ironroad-updates/runs/20260923T232001Z-1bbf953f/receipt.json",
         "docs/operations/2026-09-13-phone-feedback-release.md"
       ],
-      "updated": "2026-09-13",
-      "branch": "codex/phone-feedback",
-      "pauseReason": "Fly v10 and physical iPhone build 1232 verified; Watch installation awaits recovery from Apple device connection failures."
+      "updated": "2026-09-24"
     },
     {
       "id": "pl-device-updater-terminal",
@@ -6063,18 +6062,18 @@
       "id": "pl-power-forge-rollout",
       "area": "platform",
       "title": "Deploy Power and workout rewards to server and devices",
-      "status": "blocked",
+      "status": "live",
       "size": "S",
       "summary": "Fly v11 and iPhone 0.1.0 (1713) deployed and verified from 553cb806. Fresh snapshot, migration preservation and exact-image Linux startup checks pass. Watch update remains unverified after lock and developer-tunnel failures.",
       "depends": [
         "sh-power-forge-feedback"
       ],
       "evidence": [
+        ".git/ironroad-updates/runs/20260923T232001Z-1bbf953f/receipt.json",
         "docs/operations/2026-09-19-power-forge-release.md"
       ],
-      "updated": "2026-09-19",
-      "releaseExemption": "Owner-specific September 19 rollout receipt; the implemented feature and its production release path are tracked by sh-power-forge-feedback.",
-      "blocker": "Owner: unlock the Watch and keep it near the Mac/iPhone with Wi-Fi enabled; then rerun the updater and independently verify its installed build."
+      "updated": "2026-09-24",
+      "releaseExemption": "Owner-specific September 19 rollout receipt; the implemented feature and its production release path are tracked by sh-power-forge-feedback."
     },
     {
       "id": "pl-health-results-release",
