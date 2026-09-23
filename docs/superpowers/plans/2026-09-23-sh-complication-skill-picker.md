@@ -102,11 +102,11 @@ existing complications (Power, Energy, Kinetics) keep their behaviour.
 
 ## Steps
 
-- [ ] Claim node, plan, draft PR
-- [ ] Core lowest-skill selector (test first)
-- [ ] Choice, skill-level snapshot, schema 2 and reader (tests first)
-- [ ] Publisher and deep link (tests first)
-- [ ] View and art (render tests and exports)
-- [ ] Extension widget, intent and recommendations; project regeneration
-- [ ] Docs
-- [ ] Gates: full Swift suite, iOS and Watch compile, Watch unit tests on the assigned simulator
+- [x] Claim node, plan, draft PR
+- [x] Core lowest-skill selector (test first)
+- [x] Choice, skill-level snapshot, schema 2 and reader (tests first)
+- [x] Publisher and deep link (tests first)
+- [x] View and art (render tests and exports)
+- [x] Extension widget, intent and recommendations; project regeneration
+- [x] Docs
+- [x] Gates: full Swift suite, iOS and Watch compile, Watch unit tests on the assigned simulator
