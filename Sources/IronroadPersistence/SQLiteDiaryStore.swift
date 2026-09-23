@@ -3,6 +3,13 @@ import GRDB
 import IronroadCore
 import IronroadServer
 
+public enum SQLiteDiaryStoreError: Error, Equatable {
+    /// A `diary_reward_claim` row whose `diary_id` or `tier` no longer
+    /// parses. Never silently dropped: a dropped claim would make its tier
+    /// claimable again and pay its reward twice.
+    case corruptClaim
+}
+
 func migrateDiaries(in db: Database) throws {
     try db.execute(sql: """
         CREATE TABLE diary_outing (
@@ -94,17 +101,22 @@ public struct SQLiteDiaryStore: DiaryStore {
         guard request.taskIDs.count <= rules.maximumAcknowledgedTasks else {
             throw DiaryStoreError.invalid("too_many_task_ids")
         }
+        // SQLite accepts `IN ()`, so the guard below is purely "nothing to
+        // write", not a defence against invalid SQL.
         guard !request.taskIDs.isEmpty else { return DiaryAcknowledgementReceipt(acknowledged: 0) }
         return try await database.writer.write { db in
             let placeholders = request.taskIDs.map { _ in "?" }.joined(separator: ", ")
-            // `+` needs one common element type, so the leading scalars are
-            // erased to the same existential as the id list before joining.
-            let values: [(any DatabaseValueConvertible)?] =
-                [date.timeIntervalSince1970, user.rawValue] + request.taskIDs.map { $0 as (any DatabaseValueConvertible)? }
+            // `StatementArguments(arrayLiteral:)` named explicitly: a bare
+            // `StatementArguments([date.timeIntervalSince1970, user.rawValue])`
+            // is not an array-literal-in-parameter-position, so the compiler
+            // tries to unify Double and String into one Sequence.Element and
+            // fails, rather than reaching for the heterogeneous initialiser.
+            let arguments = StatementArguments(arrayLiteral: date.timeIntervalSince1970, user.rawValue)
+                + StatementArguments(request.taskIDs)
             try db.execute(sql: """
                 UPDATE diary_task_completion SET seen_at = ?
                 WHERE user_id = ? AND seen_at IS NULL AND task_id IN (\(placeholders))
-                """, arguments: StatementArguments(values))
+                """, arguments: arguments)
             return DiaryAcknowledgementReceipt(acknowledged: db.changesCount)
         }
     }
@@ -187,7 +199,11 @@ public struct SQLiteDiaryStore: DiaryStore {
                 """, arguments: [user.rawValue, standing.taskID, DiaryCatalogue.version,
                                   completion.occurredAt.timeIntervalSince1970, completion.evidenceRef,
                                   completion.summary, date.timeIntervalSince1970])
-            inserted.append(standing.taskID)
+            // `existing` already excludes this task id, so `OR IGNORE` only
+            // fires here on a same-transaction race that cannot happen
+            // (one writer). Checked anyway so "actually inserted" is true by
+            // construction rather than by the pre-filter's absence alone.
+            if db.changesCount == 1 { inserted.append(standing.taskID) }
         }
 
         let completions = try readStoredCompletions(in: db, for: user)
@@ -204,7 +220,7 @@ public struct SQLiteDiaryStore: DiaryStore {
 
 private struct MaterialisedDiaries {
     let payload: DiariesPayload
-    /// Task ids this call's `INSERT OR IGNORE` actually inserted, in catalogue order.
+    /// Task ids this call's `INSERT OR IGNORE` actually inserted (`db.changesCount == 1`), in catalogue order.
     let newlyCompleted: [String]
     let completedTaskIDs: Set<String>
 }
@@ -249,32 +265,40 @@ private func readSets(in db: Database, for user: UserID) throws -> [DiarySetEvid
     }
 }
 
-/// Every outing the phone has ever submitted, decoded back to evidence. The
-/// judge merges these with the Hevy-derived outings itself
-/// (`DiaryOutings.merged`); the store's only job is to hand over the raw set.
+/// Every outing the phone has ever submitted, read from its typed columns
+/// straight into evidence (never through `payload_json`, which stays the
+/// canonical form `recordOutings` compares for duplicate/conflict detection
+/// only). A row whose `kind` no longer parses is skipped rather than
+/// thrown — the judge's own rule (bad data is skipped, never thrown) applied
+/// to stored evidence too, so one odd row cannot hide every other tick. The
+/// judge merges these with the Hevy-derived outings itself (`DiaryOutings.merged`).
 private func readStoredOutings(in db: Database, for user: UserID) throws -> [DiaryOutingEvidence] {
-    try Row.fetchAll(db, sql: "SELECT payload_json FROM diary_outing WHERE user_id = ?",
-        arguments: [user.rawValue]).map { row in
-        let json: String = row["payload_json"]
-        let payload = try APIJSONCoding.decode(DiaryOutingPayload.self, from: Data(json.utf8))
-        return payload.evidence
+    try Row.fetchAll(db, sql: """
+        SELECT outing_id, kind, started_at, ended_at, duration_seconds, distance_metres, ascent_metres
+        FROM diary_outing WHERE user_id = ?
+        """, arguments: [user.rawValue]).compactMap { row in
+        guard let kind = DiaryOutingKind(rawValue: row["kind"]) else { return nil }
+        let startedAt: Double = row["started_at"]
+        let endedAt: Double = row["ended_at"]
+        return DiaryOutingEvidence(
+            id: row["outing_id"], source: .health, kind: kind,
+            startedAt: Date(timeIntervalSince1970: startedAt), endedAt: Date(timeIntervalSince1970: endedAt),
+            durationSeconds: row["duration_seconds"], distanceMetres: row["distance_metres"],
+            ascentMetres: row["ascent_metres"])
     }
 }
 
-/// Raw, untruncated pause intervals, matching `rawPauseIntervals` in
-/// `SQLiteSkillDecayStore.swift` but as `DateInterval`, which the judge takes
-/// directly. An open pause (`ended_at IS NULL`) is still open at `date`; a
-/// row whose end somehow precedes its start is dropped rather than handed to
+/// Raw, untruncated pause intervals, reusing `rawPauseIntervals`
+/// (`SQLiteSkillDecayStore.swift`) rather than repeating its query and row
+/// decoding, converted to `DateInterval`, which the judge takes directly. An
+/// open pause (`ended_at IS NULL`) is still open at `date`; a row whose end
+/// somehow precedes its start is dropped rather than handed to
 /// `DateInterval`, which traps on that.
 private func readPauses(in db: Database, for user: UserID, now date: Date) throws -> [DateInterval] {
-    try Row.fetchAll(db, sql: "SELECT started_at, ended_at FROM decay_pause WHERE user_id = ?",
-        arguments: [user.rawValue]).compactMap { row in
-        let startedAt: Double = row["started_at"]
-        let endedAt: Double? = row["ended_at"]
-        let start = Date(timeIntervalSince1970: startedAt)
-        let end = endedAt.map(Date.init(timeIntervalSince1970:)) ?? date
-        guard end >= start else { return nil }
-        return DateInterval(start: start, end: end)
+    try rawPauseIntervals(in: db, for: user).compactMap { interval in
+        let end = interval.end ?? date
+        guard end >= interval.start else { return nil }
+        return DateInterval(start: interval.start, end: end)
     }
 }
 
@@ -290,10 +314,15 @@ private func readStoredCompletions(in db: Database, for user: UserID) throws -> 
     }
 }
 
+/// Unlike a stored completion or outing row, a claim row that fails to parse
+/// is thrown rather than skipped: dropping it would make its tier look
+/// unclaimed again, and `claimReward` would pay it a second time.
 private func readStoredClaims(in db: Database, for user: UserID) throws -> [DiaryBook.StoredClaim] {
     try Row.fetchAll(db, sql: "SELECT diary_id, tier, claimed_at FROM diary_reward_claim WHERE user_id = ?",
-        arguments: [user.rawValue]).compactMap { row in
-        guard let diary = DiaryID(rawValue: row["diary_id"]), let tier = DiaryTier(rawValue: row["tier"]) else { return nil }
+        arguments: [user.rawValue]).map { row in
+        guard let diary = DiaryID(rawValue: row["diary_id"]), let tier = DiaryTier(rawValue: row["tier"]) else {
+            throw SQLiteDiaryStoreError.corruptClaim
+        }
         let claimedAt: Double = row["claimed_at"]
         return DiaryBook.StoredClaim(diary: diary, tier: tier, claimedAt: Date(timeIntervalSince1970: claimedAt))
     }
