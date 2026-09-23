@@ -5878,7 +5878,7 @@
       "id": "sh-bag-item-menu",
       "area": "shell",
       "title": "Bag item menu and tap-to-unequip",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Tapping a bag item opens a RuneScape-style menu (Equip, Examine, Cancel) instead of a separate page; tapping a filled worn slot unequips it; a two-handed weapon greys out the shield slot. Phone and Watch copy; no server change. Ollie, 2026-09-22.",
       "depends": [
@@ -5886,10 +5886,11 @@
         "it-catalogue"
       ],
       "evidence": [
+        "Ollie accepted on his iPhone 17 Pro, Ironroad 0.1.0 (1838) from master e079ea6, 23 Sept 2026: bag menu Equip/Examine/Cancel, tap worn slot to unequip, shield slot greyed while the two-handed barbell is worn",
         "design/reviews/2026-09-22-bag-item-menu/README.md",
         "https://github.com/OlliePage/ironroad/pull/123"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-23"
     },
     {
       "id": "pl-device-update-selection",
