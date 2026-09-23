@@ -1197,7 +1197,8 @@
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
-        "pr-skills"
+        "pr-skills",
+        "pl-content-pipeline"
       ],
       "evidence": [
         "ironroad-app-spec.md#diaries"
@@ -6343,7 +6344,8 @@
       "summary": "Ollie, 2026-09-22: add items without spending tokens. Every item (name, slot, two-handed, stats, XP bonus, drop odds, sell price) becomes a row in a repository SQLite file he edits in DataGrip; art is a PNG dropped in a folder named by item id; a validator refuses bad odds, missing art, duplicate ids and unknown effect kinds; one publish command sends the list and art to the server and the phone downloads them, so no app rebuild. New effect kinds still need code once. Not the live database edited by hand: a tracked file keeps history and review. Builds on it-repeat-drops (odds as table rows) and serves it-equipment-ladder's sixty to seventy items.",
       "depends": [
         "it-catalogue",
-        "it-repeat-drops"
+        "it-repeat-drops",
+        "pl-content-pipeline"
       ],
       "evidence": [],
       "updated": "2026-09-22"
@@ -6550,6 +6552,20 @@
         "docs/lessons-learned.md#a-full-linux-test-run-needs-the-source-fixtures",
         "https://github.com/OlliePage/ironroad/pull/131"
       ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "pl-content-pipeline",
+      "area": "platform",
+      "title": "Shared content pipeline",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie, 2026-09-23: game content lives in content/ironroad-content.sqlite, edited in DataGrip; one check refuses bad rows in plain words and writes a compiled copy; one publish command sends it to the server, which re-checks it, keeps numbered versions and switches at once, so the phone picks it up with no app release. Diaries are the first tenant; the item catalogue (it-self-serve-catalogue) adds its tables next. A new kind of check still needs code once.",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — Build the shared content pipeline, diaries first: the DataGrip content file, its check, the publish command and the server's published versions",
+      "depends": [
+        "it-catalogue"
+      ],
+      "evidence": [],
       "updated": "2026-09-23"
     }
   ],
