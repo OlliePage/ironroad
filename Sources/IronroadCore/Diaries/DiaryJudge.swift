@@ -7,11 +7,21 @@ public struct DiaryCompletion: Sendable, Equatable {
     public let evidenceRef: String
     /// What did it, in record-tier words ("Bench Press (Barbell), 100 kg × 5").
     public let summary: String
+    /// Every recording this same tick is also true of: `evidenceRef`'s whole
+    /// duplicate cluster, always including `evidenceRef` itself. A lift's is
+    /// just `[evidenceRef]` (its own workout id); a raw outing's or a
+    /// group's includes every copy `DiaryOutings.groups` folded together —
+    /// evidence identity is the activity, not the recording (fix round 1,
+    /// it-diaries, 2026-09-23), so a strike naming any one of them holds even
+    /// after arrival order, a deletion, or a later sync changes which copy
+    /// `evidenceRef` itself points at.
+    public let linkedRefs: Set<String>
 
-    public init(occurredAt: Date, evidenceRef: String, summary: String) {
+    public init(occurredAt: Date, evidenceRef: String, summary: String, linkedRefs: Set<String>) {
         self.occurredAt = occurredAt
         self.evidenceRef = evidenceRef
         self.summary = summary
+        self.linkedRefs = linkedRefs
     }
 }
 
@@ -154,18 +164,32 @@ private struct Context {
         self.bodyMass = bodyMass
     }
 
-    /// This context with every set, raw outing and group `refs` names
-    /// dropped: sets by `workoutID`, raw outings by `id`, groups (already
-    /// built from every raw outing, struck or not — striking never
-    /// re-groups) by any member's own `id`. A task's evidence ref is always
-    /// exactly one of these three kinds, so filtering all three at once is
-    /// safe for any task — its own requirement only ever reads the one that
-    /// matters to it.
+    /// The whole duplicate cluster `groups` currently folds `ref` into — a
+    /// `DiaryOutingGroup.foldedIDs` — or just `ref` alone when no current
+    /// group folds it (a lift's workout id; an outing linked into no group
+    /// of its own).
+    private func cluster(of ref: String) -> Set<String> {
+        groups.first { $0.foldedIDs.contains(ref) }?.foldedIDs ?? [ref]
+    }
+
+    /// This context with every set, raw outing and group naming any of
+    /// `refs`' current duplicate clusters dropped: sets by `workoutID`, raw
+    /// outings by `id`, groups (already built from every raw outing, struck
+    /// or not — striking never re-groups) by a folded id. Each ref is first
+    /// expanded to its whole cluster via `cluster(of:)`, not matched
+    /// literally, so a strike named against one recording of an activity
+    /// still holds once a duplicate copy arrives, is promoted to survivor,
+    /// or otherwise changes which id would have matched on its own (fix
+    /// round 1, it-diaries, 2026-09-23). A task's evidence ref is always
+    /// exactly one of the three evidence kinds, so filtering all three at
+    /// once is safe for any task — its own requirement only ever reads the
+    /// one that matters to it.
     func strikingOut(_ refs: Set<String>) -> Context {
-        Context(rules: rules,
-                sets: sets.filter { !refs.contains($0.workoutID) },
-                rawOutings: rawOutings.filter { !refs.contains($0.id) },
-                groups: groups.filter { group in !group.members.contains { refs.contains($0.id) } },
+        let expanded = refs.reduce(into: Set<String>()) { $0.formUnion(cluster(of: $1)) }
+        return Context(rules: rules,
+                sets: sets.filter { !expanded.contains($0.workoutID) },
+                rawOutings: rawOutings.filter { !expanded.contains($0.id) },
+                groups: groups.filter { $0.foldedIDs.isDisjoint(with: expanded) },
                 pauses: pauses, bodyMass: bodyMass)
     }
 
@@ -217,7 +241,7 @@ private struct Context {
 
     private func completion(_ set: DiarySetEvidence, _ summary: String? = nil) -> DiaryCompletion {
         DiaryCompletion(occurredAt: set.occurredAt, evidenceRef: set.workoutID,
-                        summary: summary ?? DiaryJudge.summary(of: set))
+                        summary: summary ?? DiaryJudge.summary(of: set), linkedRefs: [set.workoutID])
     }
 
     private func logLift(_ matcher: DiaryLiftMatcher) -> (DiaryCompletion?, DiaryProgress?) {
@@ -387,11 +411,11 @@ private struct Context {
 
     private func completion(_ outing: DiaryOutingEvidence, _ summary: String? = nil) -> DiaryCompletion {
         DiaryCompletion(occurredAt: outing.endedAt, evidenceRef: outing.id,
-                        summary: summary ?? DiaryJudge.summary(of: outing))
+                        summary: summary ?? DiaryJudge.summary(of: outing), linkedRefs: cluster(of: outing.id))
     }
 
     private func completion(_ group: DiaryOutingGroup, _ summary: String) -> DiaryCompletion {
-        DiaryCompletion(occurredAt: group.endedAt, evidenceRef: group.id, summary: summary)
+        DiaryCompletion(occurredAt: group.endedAt, evidenceRef: group.id, summary: summary, linkedRefs: group.foldedIDs)
     }
 
     private func outings(_ kinds: Set<DiaryOutingKind>) -> [DiaryOutingEvidence] {

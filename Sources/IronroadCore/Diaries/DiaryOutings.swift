@@ -174,11 +174,25 @@ public enum DiaryOutings {
             }
         }
 
+        // Every id folded into each node: a Hevy outing contributes only its
+        // own id; a collapsed Health activity contributes every id in its
+        // whole duplicate cluster (`healthGroups`), not just its current
+        // survivor's — a strike named against a copy that later loses the
+        // survivor election to a better one must still hold (fix round 1,
+        // it-diaries, 2026-09-23: evidence identity is the activity, not the
+        // recording).
+        let foldedByNode: [Set<String>] = hevy.map { Set([$0.id]) } + healthGroups.map { Set($0.map(\.id)) }
+
         var membersByRoot: [Int: [DiaryOutingEvidence]] = [:]
+        var foldedByRoot: [Int: Set<String>] = [:]
         for index in nodes.indices {
-            membersByRoot[find(index), default: []].append(nodes[index])
+            let root = find(index)
+            membersByRoot[root, default: []].append(nodes[index])
+            foldedByRoot[root, default: []].formUnion(foldedByNode[index])
         }
-        return membersByRoot.values.map(DiaryOutingGroup.init).sorted {
+        return membersByRoot.map { root, members in
+            DiaryOutingGroup(members: members, foldedIDs: foldedByRoot[root] ?? Set(members.map(\.id)))
+        }.sorted {
             $0.endedAt != $1.endedAt ? $0.endedAt < $1.endedAt : $0.id < $1.id
         }
     }
@@ -235,9 +249,18 @@ struct DiaryOutingGroup: Sendable, Equatable {
     let endedAt: Date
     /// The id of the member that ends last (ties: the smaller id).
     let id: String
+    /// Every outing id `DiaryOutings.groups` folded into this group: each
+    /// Hevy member's own id, and — for a Health member, already collapsed to
+    /// one survivor per duplicate cluster — every id in that whole cluster,
+    /// not just the survivor's. Always a superset of `members.map(\.id)`, and
+    /// always contains `id`. This is what a strike expands a ref through, so
+    /// naming any one copy of an activity holds even once a better copy
+    /// takes over as survivor (fix round 1, it-diaries, 2026-09-23).
+    let foldedIDs: Set<String>
 
-    init(members: [DiaryOutingEvidence]) {
+    init(members: [DiaryOutingEvidence], foldedIDs: Set<String>) {
         self.members = members
+        self.foldedIDs = foldedIDs
         self.startedAt = members.map(\.startedAt).min() ?? .distantPast
         let last = members.max { lhs, rhs in
             lhs.endedAt != rhs.endedAt ? lhs.endedAt < rhs.endedAt : lhs.id > rhs.id

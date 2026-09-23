@@ -71,7 +71,7 @@ struct DiaryBookTests {
     /// sharing a single movement — enough structure for `DiaryBook.payload`
     /// to build a real `DiaryPayload`/`DiaryTierPayload` from, with no
     /// evidence needed since these tests hand-build their own standings.
-    private static func catalogue(easyTaskCount: Int = 1) throws -> DiaryCatalogue {
+    private static func catalogue(easyTaskCount: Int = 1, rewardQuantity: Int = 1) throws -> DiaryCatalogue {
         let tasks = (0..<easyTaskCount).map { index in
             DiaryTaskRow(id: "a.easy.t\(index)", diaryID: "a", tier: "easy", position: index,
                         text: "Log a working set of the press.", checkKind: "log_lift", movement: "press")
@@ -80,7 +80,7 @@ struct DiaryBookTests {
             diaries: [DiaryRow(id: "a", position: 1, name: "Alpha", motto: "Keep moving forward.", icon: "road")],
             movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press")],
             tasks: tasks,
-            rewards: [DiaryRewardRow(diaryID: "a", tier: "easy", itemID: "test-item", quantity: 1)])
+            rewards: [DiaryRewardRow(diaryID: "a", tier: "easy", itemID: "test-item", quantity: rewardQuantity)])
         return try DiaryCatalogue(document: document, knownItemIDs: ["test-item"])
     }
 
@@ -121,8 +121,15 @@ struct DiaryBookTests {
         return try DiaryCatalogue(document: document, knownItemIDs: ["sample-item"])
     }
 
-    private func ticked(_ taskID: String, at date: Date, ref: String = "r", summary: String = "s") -> DiaryStanding {
-        DiaryStanding(taskID: taskID, completion: DiaryCompletion(occurredAt: date, evidenceRef: ref, summary: summary),
+    /// `linkedRefs` defaults to just `ref` itself — no known duplicate — so
+    /// every existing call site that does not care about the duplicate
+    /// cluster keeps working unchanged; a test of that cluster passes its
+    /// own set explicitly.
+    private func ticked(_ taskID: String, at date: Date, ref: String = "r", summary: String = "s",
+                        linkedRefs: Set<String>? = nil) -> DiaryStanding {
+        DiaryStanding(taskID: taskID,
+                     completion: DiaryCompletion(occurredAt: date, evidenceRef: ref, summary: summary,
+                                                 linkedRefs: linkedRefs ?? [ref]),
                      progress: nil)
     }
 
@@ -157,6 +164,40 @@ struct DiaryBookTests {
         #expect(afterRetick == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "ref-2", noticedAt: retickAt, seenAt: nil)])
     }
 
+    @Test("Evidence identity is the activity: a duplicate copy taking over re-points without a new notice, a copy going away afterwards announces nothing, and a genuinely new activity still announces")
+    func noticeUpdatesFollowsTheActivityNotTheRecording() {
+        let taskID = "a.easy.t0"
+
+        // Copy A ticks first; A and B are the same run's two recordings.
+        let announced = DiaryBook.noticeUpdates(
+            standings: [ticked(taskID, at: Self.now, ref: "A", linkedRefs: ["A", "B"])], states: [], at: Self.now)
+        #expect(announced == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "A", noticedAt: Self.now, seenAt: nil)])
+
+        // B becomes the winning copy of the very same activity: re-pointed,
+        // not a new notice — `noticedAt`/`seenAt` carry over from `announced`.
+        let repointedAt = Self.now.addingTimeInterval(60)
+        let repointed = DiaryBook.noticeUpdates(
+            standings: [ticked(taskID, at: repointedAt, ref: "B", linkedRefs: ["A", "B"])],
+            states: announced, at: repointedAt)
+        #expect(repointed == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "B", noticedAt: Self.now, seenAt: nil)])
+        #expect(repointed.first?.noticedAt != repointedAt)   // a re-point, not a fresh announcement
+
+        // A is deleted; only B is left (its cluster is now just itself).
+        // The state already points at B, so nothing changes — no notice.
+        let afterADeleted = DiaryBook.noticeUpdates(
+            standings: [ticked(taskID, at: repointedAt, ref: "B", linkedRefs: ["B"])],
+            states: repointed, at: Self.now.addingTimeInterval(120))
+        #expect(afterADeleted.isEmpty)
+
+        // A later, genuinely separate activity (no relation to A or B) still
+        // announces fresh, with `noticedAt` equal to the call's own `date`.
+        let newActivityAt = Self.now.addingTimeInterval(180)
+        let newActivity = DiaryBook.noticeUpdates(
+            standings: [ticked(taskID, at: newActivityAt, ref: "C", linkedRefs: ["C"])],
+            states: repointed, at: newActivityAt)
+        #expect(newActivity == [DiaryBook.NoticeState(taskID: taskID, evidenceRef: "C", noticedAt: newActivityAt, seenAt: nil)])
+    }
+
     // MARK: - payload: notices
 
     @Test("A notice acknowledged (seenAt set) does not show, even though the task is still ticked with the same evidence")
@@ -185,6 +226,36 @@ struct DiaryBookTests {
         #expect(payload.notices.map(\.taskID) == [earlyID, lateID])
         #expect(payload.notices.first?.tierMessage == nil)
         #expect(payload.notices.last?.tierMessage != nil)
+    }
+
+    @Test("Notices tied on completion date fall back to catalogue order, not array or dictionary iteration order")
+    func noticesTieBreakByCatalogueOrderOnEqualDates() throws {
+        let catalogue = try Self.catalogue(easyTaskCount: 2)
+        let firstID = catalogue.tasks[0].id
+        let secondID = catalogue.tasks[1].id
+        // Both tick at the exact same instant; only catalogue position (t0
+        // before t1) can break the tie.
+        let standings = [ticked(secondID, at: Self.now, ref: "r2"), ticked(firstID, at: Self.now, ref: "r1")]
+        let states = [
+            DiaryBook.NoticeState(taskID: firstID, evidenceRef: "r1", noticedAt: Self.now, seenAt: nil),
+            DiaryBook.NoticeState(taskID: secondID, evidenceRef: "r2", noticedAt: Self.now, seenAt: nil)
+        ]
+        let payload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0, standings: standings, strikes: [],
+                                        noticeStates: states, claims: [], evidenceSince: nil)
+        #expect(payload.notices.map(\.taskID) == [firstID, secondID])
+    }
+
+    @Test("The live payload echoes a non-zero catalogueVersion, and carries a diary's icon and a reward's own quantity")
+    func payloadEchoesVersionIconAndQuantity() throws {
+        let catalogue = try Self.catalogue(rewardQuantity: 3)
+        let taskID = catalogue.tasks[0].id
+        let payload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 7,
+                                        standings: [ticked(taskID, at: Self.now, ref: "r1")], strikes: [],
+                                        noticeStates: [], claims: [], evidenceSince: nil)
+        #expect(payload.catalogueVersion == 7)
+        #expect(payload.diaries.first?.icon == "road")
+        let reward = payload.diaries.first?.tiers.first { $0.tier == .easy }?.reward
+        #expect(reward?.items.first?.quantity == 3)
     }
 
     // MARK: - payload: claims and strikes
@@ -226,16 +297,28 @@ struct DiaryBookTests {
     @Test("Strike, notice and claim rows for a task, tier or diary the catalogue no longer has are ignored without crashing")
     func orphanRowsIgnored() throws {
         let catalogue = try Self.catalogue()
+        let knownTaskID = catalogue.tasks[0].id
         let strike = DiaryBook.Strike(taskID: "ghost.easy.z", evidenceRef: "r", evidenceSummary: "s", struckAt: Self.now)
         let state = DiaryBook.NoticeState(taskID: "ghost.easy.z", evidenceRef: "r", noticedAt: Self.now, seenAt: nil)
-        let claim = DiaryBook.StoredClaim(diary: "ghost-diary", tier: .easy, claimedAt: Self.now)
-        let standings = [ticked("ghost.easy.z", at: Self.now, ref: "r"), unticked(catalogue.tasks[0].id)]
+        // Two distinct orphan claim shapes: a diary the catalogue does not
+        // define at all, and a diary it does define whose named tier simply
+        // has no tasks (`a`'s only tier is easy).
+        let unknownDiaryClaim = DiaryBook.StoredClaim(diary: "ghost-diary", tier: .easy, claimedAt: Self.now)
+        let emptyTierClaim = DiaryBook.StoredClaim(diary: "a", tier: .medium, claimedAt: Self.now)
+        let standings = [ticked("ghost.easy.z", at: Self.now, ref: "r"), unticked(knownTaskID)]
 
         let payload = DiaryBook.payload(catalogue: catalogue, catalogueVersion: 0, standings: standings,
-                                        strikes: [strike], noticeStates: [state], claims: [claim], evidenceSince: nil)
+                                        strikes: [strike], noticeStates: [state],
+                                        claims: [unknownDiaryClaim, emptyTierClaim], evidenceSince: nil)
         #expect(payload.notices.isEmpty)
         #expect(!payload.diaries.contains { $0.id == "ghost-diary" })
         #expect(payload.diaries.flatMap(\.tiers).flatMap(\.tasks).allSatisfy { $0.id != "ghost.easy.z" })
+
+        // The orphan rows touch nothing about the one real task and tier.
+        let knownTask = payload.diaries.flatMap(\.tiers).flatMap(\.tasks).first { $0.id == knownTaskID }
+        #expect(knownTask?.strike == nil)
+        let knownTier = payload.diaries.first { $0.id == "a" }?.tiers.first { $0.tier == .easy }
+        #expect(knownTier?.reward.claimedAt == nil)
     }
 
     // MARK: - strikeMap, tierIsComplete

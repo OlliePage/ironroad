@@ -60,6 +60,20 @@ struct DiaryStrikeTests {
         )
     }
 
+    /// A Hevy cardio set that `DiaryOutings.fromHevy` turns into a running
+    /// outing `"hevy:\(workout):running"`, on the same London origin as
+    /// `outing(...)`, so a Hevy and a Health recording can be placed in the
+    /// same or a different time window deliberately.
+    private func hevyRunningSet(_ workout: String, startHours: Double, minutes: Double, metres: Double? = nil) -> DiarySetEvidence {
+        DiarySetEvidence(
+            workoutID: workout, startedAt: at(hours: startHours),
+            occurredAt: at(hours: startHours).addingTimeInterval(minutes * 60),
+            exerciseIndex: 0, setIndex: 0, templateID: "id-running", title: "Running",
+            templateType: "distance_duration", primaryMuscleGroup: "cardio", isCustom: false, setType: "normal",
+            weightKilograms: nil, repetitions: nil, durationSeconds: minutes * 60, distanceMetres: metres
+        )
+    }
+
     // MARK: - Tests
 
     @Test("Striking a lift task's workout unticks it; a later workout re-ticks it dated to itself")
@@ -152,5 +166,138 @@ struct DiaryStrikeTests {
         let standings = DiaryJudge.evaluate(evidence, tasks: [taskX, taskY], strikes: ["test.x": ["A"]])
         #expect(standings.first { $0.taskID == "test.x" }?.completion == nil)
         #expect(standings.first { $0.taskID == "test.y" }?.completion?.evidenceRef == "A")
+    }
+
+    // MARK: - Fix round 1: evidence identity is the activity, not the recording
+
+    @Test("A single-outing task ticked by a run recorded twice (Hevy and a duplicate Health copy) stays struck while both exist; a genuinely separate later run re-ticks it")
+    func strikingASingleOutingHevyAndHealthDuplicateHolds() throws {
+        let task = DiaryTask("test.dup1", "road", .easy, "A test task.", .logOuting([.running]))
+        let hevy = hevyRunningSet("w1", startHours: 0, minutes: 30, metres: 5_000)
+        let healthDup = outing("h1", .running, startHours: 0, minutes: 30, metres: 5_100)
+        let evidence = DiaryEvidence(sets: [hevy], healthOutings: [healthDup], now: at(hours: 24 * 400))
+
+        let ticked = DiaryJudge.evaluate(evidence, tasks: [task])[0]
+        let evidenceRef = try #require(ticked.completion?.evidenceRef)
+        #expect(ticked.completion?.linkedRefs == ["hevy:w1:running", "h1"])
+
+        // Strike whichever copy ticked it — both recordings still exist.
+        let struck = DiaryJudge.evaluate(evidence, tasks: [task], strikes: ["test.dup1": [evidenceRef]])[0]
+        #expect(struck.completion == nil)
+
+        // A genuinely separate, non-overlapping later run re-ticks it.
+        let laterRun = outing("h2", .running, startHours: 240, minutes: 30, metres: 5_000)
+        let evidenceWithLater = DiaryEvidence(sets: [hevy], healthOutings: [healthDup, laterRun], now: at(hours: 24 * 400))
+        let retick = DiaryJudge.evaluate(evidenceWithLater, tasks: [task], strikes: ["test.dup1": [evidenceRef]])[0]
+        #expect(retick.completion?.evidenceRef == "h2")
+    }
+
+    @Test("The same for a Health-Health pair (two apps recording one run)")
+    func strikingASingleOutingHealthHealthDuplicateHolds() throws {
+        let task = DiaryTask("test.dup2", "road", .easy, "A test task.", .logOuting([.running]))
+        let watch = outing("watch", .running, startHours: 0, minutes: 30, metres: 5_000)
+        let phone = outing("phone", .running, startHours: 0, minutes: 30, metres: 5_050)
+        let evidence = DiaryEvidence(sets: [], healthOutings: [watch, phone], now: at(hours: 24 * 400))
+
+        let ticked = DiaryJudge.evaluate(evidence, tasks: [task])[0]
+        let evidenceRef = try #require(ticked.completion?.evidenceRef)
+        // "watch" loses the survivor election (smaller distance) and is
+        // folded away — not a `member` of the group — but the strike must
+        // still find it through the cluster.
+        #expect(ticked.completion?.linkedRefs == ["watch", "phone"])
+
+        let struck = DiaryJudge.evaluate(evidence, tasks: [task], strikes: ["test.dup2": [evidenceRef]])[0]
+        #expect(struck.completion == nil)
+
+        let laterRun = outing("later", .running, startHours: 240, minutes: 30, metres: 5_000)
+        let evidenceWithLater = DiaryEvidence(sets: [], healthOutings: [watch, phone, laterRun], now: at(hours: 24 * 400))
+        let retick = DiaryJudge.evaluate(evidenceWithLater, tasks: [task], strikes: ["test.dup2": [evidenceRef]])[0]
+        #expect(retick.completion?.evidenceRef == "later")
+    }
+
+    @Test("A group strike keeps holding when a better Health copy of the same activity arrives afterwards and becomes the survivor")
+    func strikingAGroupHoldsWhenABetterHealthCopyLaterBecomesSurvivor() throws {
+        let task = DiaryTask("test.group-dup", "road", .medium, "A test task.", .totalDistance([.running], metres: 3_000))
+        let hevy = hevyRunningSet("w1", startHours: 0, minutes: 30, metres: 3_000)
+        let hOld = outing("h-old", .running, startHours: 0, minutes: 30, metres: 3_500)
+        let firstEvidence = DiaryEvidence(sets: [hevy], healthOutings: [hOld], now: at(hours: 24 * 400))
+
+        let ticked = DiaryJudge.evaluate(firstEvidence, tasks: [task])[0]
+        let struckRef = try #require(ticked.completion?.evidenceRef)
+
+        // A better copy of the very same activity arrives afterwards and
+        // becomes the group's survivor — "h-old" is no longer even a member.
+        let hNew = outing("h-new", .running, startHours: 0, minutes: 30, metres: 4_000)
+        let laterEvidence = DiaryEvidence(sets: [hevy], healthOutings: [hOld, hNew], now: at(hours: 24 * 400))
+
+        let struck = DiaryJudge.evaluate(laterEvidence, tasks: [task], strikes: ["test.group-dup": [struckRef]])[0]
+        #expect(struck.completion == nil)
+        #expect(struck.progress?.fraction == 0)
+    }
+
+    @Test("Striking a two-member group drops the whole group's contribution, not just the named member — groups are never rebuilt from what is left")
+    func strikingATwoMemberGroupDropsItWhollyRatherThanRegrouping() {
+        let task = DiaryTask("test.two-member", "road", .medium, "A test task.", .totalDistance([.running], metres: 6_000))
+        let hevy = hevyRunningSet("w1", startHours: 0, minutes: 30, metres: 3_000)
+        let health = outing("h1", .running, startHours: 0, minutes: 30, metres: 4_000)   // same window: groups with hevy
+        let separateLater = outing("h2", .running, startHours: 240, minutes: 30, metres: 3_000)   // its own group
+        let evidence = DiaryEvidence(sets: [hevy], healthOutings: [health, separateLater], now: at(hours: 24 * 400))
+
+        let ticked = DiaryJudge.evaluate(evidence, tasks: [task])[0]
+        #expect(ticked.completion != nil)   // the pair's 4,000 + h2's 3,000 = 7,000 ≥ 6,000
+
+        // Striking the pair via the Health member's own id. Regrouping what
+        // is left (rather than dropping the whole group) would let the Hevy
+        // outing survive alone: 3,000 (hevy) + 3,000 (h2) would still tick.
+        let struck = DiaryJudge.evaluate(evidence, tasks: [task], strikes: ["test.two-member": ["h1"]])[0]
+        #expect(struck.completion == nil)
+        #expect(struck.progress?.text == "3 km of 6 km")
+    }
+
+    @Test("Two tasks struck on different refs in one evaluation each use their own struck context")
+    func twoTasksStruckOnDifferentRefsUseIndependentContexts() {
+        let taskX = DiaryTask("test.cache-x", "barbell", .easy, "Task X.", .logLift(TestMovements.bench))
+        let taskY = DiaryTask("test.cache-y", "barbell", .easy, "Task Y.", .logLift(TestMovements.squat))
+        let sets = [
+            set("A", day: 1, title: "Bench Press (Barbell)", kg: 60, reps: 8),
+            set("B", day: 2, exercise: 1, title: "Squat (Barbell)", primary: "quadriceps", kg: 80, reps: 5),
+            set("C", day: 3, title: "Bench Press (Barbell)", kg: 65, reps: 6),
+            set("D", day: 4, exercise: 1, title: "Squat (Barbell)", primary: "quadriceps", kg: 85, reps: 5)
+        ]
+        let evidence = DiaryEvidence(sets: sets, bodyMass: configured80, now: at(100))
+
+        let standings = DiaryJudge.evaluate(evidence, tasks: [taskX, taskY],
+                                            strikes: ["test.cache-x": ["A"], "test.cache-y": ["B"]])
+        #expect(standings.first { $0.taskID == "test.cache-x" }?.completion?.evidenceRef == "C")
+        #expect(standings.first { $0.taskID == "test.cache-y" }?.completion?.evidenceRef == "D")
+    }
+
+    @Test("linkedRefs is the workout id alone for a lift, the outing's own duplicate cluster for a raw outing, and the group's whole folded set for a total")
+    func linkedRefsPerEvidenceFamily() {
+        // Lift: just the workout id.
+        let liftTask = DiaryTask("test.linked.lift", "barbell", .easy, "A test task.", .logLift(TestMovements.bench))
+        let liftEvidence = DiaryEvidence(sets: [set("W", day: 1, kg: 60, reps: 8)], bodyMass: configured80, now: at(100))
+        let liftStanding = DiaryJudge.evaluate(liftEvidence, tasks: [liftTask])[0]
+        #expect(liftStanding.completion?.linkedRefs == ["W"])
+
+        // A raw outing with no duplicate: just its own id.
+        let outingTask = DiaryTask("test.linked.outing", "road", .easy, "A test task.", .logOuting([.running]))
+        let soloRun = outing("solo", .running, startHours: 0, minutes: 30, metres: 5_000)
+        let soloEvidence = DiaryEvidence(sets: [], healthOutings: [soloRun], now: at(hours: 24 * 400))
+        let soloStanding = DiaryJudge.evaluate(soloEvidence, tasks: [outingTask])[0]
+        #expect(soloStanding.completion?.linkedRefs == ["solo"])
+
+        // A raw outing with a duplicate: the whole cluster, not just
+        // whichever copy happened to tick it first.
+        let dupA = outing("dup-a", .running, startHours: 0, minutes: 30, metres: 5_000)
+        let dupB = outing("dup-b", .running, startHours: 0, minutes: 30, metres: 5_100)
+        let dupEvidence = DiaryEvidence(sets: [], healthOutings: [dupA, dupB], now: at(hours: 24 * 400))
+        let dupStanding = DiaryJudge.evaluate(dupEvidence, tasks: [outingTask])[0]
+        #expect(dupStanding.completion?.linkedRefs == ["dup-a", "dup-b"])
+
+        // A group (a total): the group's whole folded id set, the same pair.
+        let totalTask = DiaryTask("test.linked.total", "road", .medium, "A test task.", .totalDistance([.running], metres: 5_000))
+        let groupStanding = DiaryJudge.evaluate(dupEvidence, tasks: [totalTask])[0]
+        #expect(groupStanding.completion?.linkedRefs == ["dup-a", "dup-b"])
     }
 }

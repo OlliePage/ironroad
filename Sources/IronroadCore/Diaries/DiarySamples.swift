@@ -90,22 +90,24 @@ public enum DiarySamples {
         }
         let claimedTier = completeTiers.first
         let claimableTier = completeTiers.dropFirst().first
-        let reserved = Set([claimedTier, claimableTier].compactMap { $0 }
-            .map { "\($0.diary.rawValue).\($0.tier.rawValue)" })
+        let reserved = Set([claimedTier, claimableTier].compactMap { $0 }.map { DiaryBook.key($0.diary, $0.tier) })
 
         // A ticked task outside the two reserved tiers whose strike
         // actually unticks it, tried in catalogue order so the sample is
         // deterministic; none found simply means no struck task this build.
+        // Judging only `[task]` per candidate is sufficient — a task's own
+        // standing never depends on which other tasks are in the list — so
+        // this never re-judges the whole catalogue just to test one.
         var strike: DiaryBook.Strike?
         for task in catalogue.tasks {
-            guard !reserved.contains("\(task.diary.rawValue).\(task.tier.rawValue)"),
+            guard !reserved.contains(DiaryBook.key(task.diary, task.tier)),
                   let completion = firstPass.first(where: { $0.taskID == task.id })?.completion
             else { continue }
             let candidate = DiaryBook.Strike(taskID: task.id, evidenceRef: completion.evidenceRef,
                                              evidenceSummary: completion.summary, struckAt: at(0.5))
-            let restruck = DiaryJudge.evaluate(evidence, tasks: catalogue.tasks,
+            let restruck = DiaryJudge.evaluate(evidence, tasks: [task],
                                                strikes: DiaryBook.strikeMap([candidate]), rules: .default)
-            if restruck.first(where: { $0.taskID == task.id })?.completion == nil {
+            if restruck.first?.completion == nil {
                 strike = candidate
                 break
             }
@@ -122,7 +124,16 @@ public enum DiarySamples {
             DiaryBook.NoticeState(taskID: taskID, evidenceRef: completion.evidenceRef, noticedAt: completion.occurredAt,
                                   seenAt: unseen.contains(taskID) ? nil : completion.occurredAt)
         }
-        let claims = claimedTier.map { [DiaryBook.StoredClaim(diary: $0.diary, tier: $0.tier, claimedAt: at(10))] } ?? []
+        // Claimed at or after the tier's own latest completion — never
+        // before, whatever day offsets the evidence above happens to use.
+        let claims: [DiaryBook.StoredClaim] = claimedTier.map { tier in
+            let tierTaskIDs = Set(catalogue.tasks(in: tier.diary, tier: tier.tier).map(\.id))
+            let latestCompletion = firstPass
+                .filter { tierTaskIDs.contains($0.taskID) }
+                .compactMap { $0.completion?.occurredAt }
+                .max() ?? now
+            return [DiaryBook.StoredClaim(diary: tier.diary, tier: tier.tier, claimedAt: latestCompletion)]
+        } ?? []
 
         return DiaryBook.payload(
             catalogue: catalogue, catalogueVersion: 0, standings: standings, strikes: strikes,
