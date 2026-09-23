@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-23",
+    "asOf": "2026-09-24",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -6845,15 +6845,20 @@
       "id": "qa-ui-suite-green",
       "area": "quality",
       "title": "iPhone UI suite green on master",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The five iPhone UI tests that fail identically on clean master and on the weekly-decay-digest branch (docs/operations/2026-09-16-weekly-decay-digest.md) get root-caused and fixed: stale Quests screen accessibility identifiers after the visitor's-board change, and a Bag-store readiness gate that blocks the --ironroad-inventory-review demo harness.",
-      "session": "worktree-agent-a113194f12bbde1d6 — Fix five iPhone UI test failures from 2026-09-22 (inventory drag/zero-balance, compact layout, screen tour, overlay switching)",
       "depends": [
         "qa-swift-suite"
       ],
-      "evidence": [],
-      "updated": "2026-09-22"
+      "evidence": [
+        "Apps/iOS/PhoneBagStore.swift",
+        "Tests/iOSUITests/IronroadInventoryNotificationTests.swift",
+        "Tests/iOSUITests/IronroadNativeReviewTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+      ],
+      "updated": "2026-09-24",
+      "branch": "worktree-agent-a113194f12bbde1d6"
     }
   ],
   "branches": [
