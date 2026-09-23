@@ -63,7 +63,8 @@ struct MigrationLedgerTests {
         "v40-decay-pause",
         "v41-decay-digest",
         "v42-health-outcome-source",
-        "v43-repeat-equipment-drops"
+        "v43-repeat-equipment-drops",
+        "v45-open-encounters"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")
