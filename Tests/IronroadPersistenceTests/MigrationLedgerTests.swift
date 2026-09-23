@@ -66,6 +66,7 @@ struct MigrationLedgerTests {
         "v43-repeat-equipment-drops",
         "v45-open-encounters",
         "v48-lamp-spend",
+        "v49-visitor-arrival-push",
         "v53-outcome-sealed-reward"
     ]
 

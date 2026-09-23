@@ -1886,6 +1886,11 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+        // `it-random-events-server`: a lifting visitor's arrival push. Additive
+        // only; v49 as assigned (v44 is the diaries branch's).
+        migrator.registerMigration("v49-visitor-arrival-push") { db in
+            try migrateVisitorArrivalPush(in: db)
+        }
         // `nt-reward-reveal`: a finished workout's result may carry a frozen
         // reference to its unopened drop bundle, in a new insert-only child
         // of `game_event` written by the terminal writer. Outcomes finalised

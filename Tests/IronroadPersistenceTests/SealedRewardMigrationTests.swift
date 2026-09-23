@@ -67,7 +67,7 @@ struct SealedRewardMigrationTests {
 
     private func databaseBeforeSealedRewards() throws -> DatabaseQueue {
         let queue = try DatabaseQueue()
-        try IronroadDatabase.migrator.migrate(queue, upTo: "v48-lamp-spend")
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v49-visitor-arrival-push")
         try queue.write { db in
             try insertEvent(Self.oldEvent, workoutID: "w-old", state: "terminal", in: db)
             try insertPresentation(Self.oldEvent, category: "workoutSummary",

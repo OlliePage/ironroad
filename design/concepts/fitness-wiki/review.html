@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ironroad — Wiki & Fitness · revised designs</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../inventory-notifications/shell.css">
+<link rel="stylesheet" href="review.css">
+</head>
+<body>
+<main>
+  <header class="review-heading">
+    <div><p class="eyebrow">Ironroad · design review · revised</p><h1>A place for the Wiki</h1>
+    <p>Nine permanent tabs. A quieter Skills panel. A small guide, discovered by touch.</p></div>
+    <p class="sample-note">Selected guide: A · Dark Panel<br>Illustrative character · Total 191 · Fitness 5</p>
+  </header>
+  <div class="shared-controls" aria-label="Compare a screen across both designs">
+    <span>View</span><button data-scene="skills" aria-pressed="true">Skills</button>
+    <button data-scene="fitness" aria-pressed="false">Level-up guide</button>
+    <button data-scene="entry" aria-pressed="false">Wiki tab</button>
+    <button data-scene="home" aria-pressed="false">Home</button>
+  </div>
+  <nav class="option-selector" aria-label="Choose a guide design"><button data-option="a" aria-pressed="true">A · Dark panel</button><button data-option="b" aria-pressed="false">B · Parchment</button></nav>
+  <div class="options">
+    <section class="option focused-option" id="option-a" aria-labelledby="heading-a">
+      <div class="option-heading"><span class="option-letter">A</span><div><h2 id="heading-a">Dark Panel · selected</h2><p>Dark stone, a fine bronze frame, and skill icons.</p></div></div>
+      <div id="phone-a" class="phone" aria-label="Dark panel prototype"></div>
+      <div class="tradeoff"><strong>Tap “Fitness level 5” to discover the guide.</strong><p>A compact panel in the same materials as the game. Tap outside it to return.</p></div>
+    </section>
+    <section class="option" id="option-b" aria-labelledby="heading-b">
+      <div class="option-heading"><span class="option-letter">B</span><div><h2 id="heading-b">Parchment · reference only</h2><p>Warm parchment, ink, and the same compact proportions.</p></div></div>
+      <div id="phone-b" class="phone" aria-label="Parchment guide prototype"></div>
+      <div class="tradeoff"><strong>The same content, with a different material.</strong><p>A small page from the Wiki, opened over your skills. It leads into the full guidebook.</p></div>
+    </section>
+  </div>
+  <footer class="review-footer"><div><h2>Wiki is an addition</h2><p>The top row is Skills, Quests, Inventory, Equipment, Wiki. The bottom row stays Map, Home, Log, Settings. Every existing destination remains.</p></div><div><h2>More room for your skills</h2><p>No resource island on Skills. No chevron beside Fitness. Total level is a small, centred footer. These are mockups; the installed app and progression rules have not changed.</p></div></footer>
+</main>
+<script src="review.js"></script>
+</body>
+</html>

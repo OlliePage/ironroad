@@ -37,13 +37,17 @@ func migrateRandomEvents(in db: Database) throws {
 /// Roadwarden-only capability boundary. Both composition and the phone must opt in.
 /// Rewards use a dedicated ledger because a session_drop row can already be open,
 /// and its unique workout/item key cannot represent two independent opening states.
+/// Lifting visitors need no phone capability, because the server judges them;
+/// `liftingVisitorsEnabled` alone decides whether a live one is shown.
 public struct SQLiteRandomEventStore: RandomEventStore {
     private let database: IronroadDatabase
     private let enabled: Bool
+    private let liftingVisitorsEnabled: Bool
 
-    public init(database: IronroadDatabase, enabled: Bool = false) {
+    public init(database: IronroadDatabase, enabled: Bool = false, liftingVisitorsEnabled: Bool = false) {
         self.database = database
         self.enabled = enabled
+        self.liftingVisitorsEnabled = liftingVisitorsEnabled
     }
 
     public func events(at date: Date, for user: UserID) async throws -> RandomEventsPayload {
@@ -55,9 +59,12 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                 ORDER BY arrived_at DESC, id DESC
                 """, arguments: [user.rawValue])
             let payloads = try rows.map { try readRandomEvent($0, in: db, for: user) }
-            let active = enabled && capable ? payloads.first {
-                $0.completedAt == nil && $0.arrivedAt <= date && ($0.departsAt.map { date < $0 } ?? true)
-            } : nil
+            let active = payloads.first { event in
+                guard event.completedAt == nil, event.arrivedAt <= date,
+                      event.departsAt.map({ date < $0 }) ?? true else { return false }
+                return RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace
+                    ? liftingVisitorsEnabled : enabled && capable
+            }
             return RandomEventsPayload(enabled: enabled && capable, active: active,
                 completed: payloads.filter { $0.completedAt != nil }, serverNow: date)
         }
@@ -141,9 +148,11 @@ private func randomEventCapability(in db: Database, for user: UserID) throws -> 
         arguments: [user.rawValue])
 }
 
-private func randomEventCosmeticOwned(in db: Database, for user: UserID) throws -> Bool {
+/// Worn copies stay in `bag_item`, so this covers them too.
+private func randomEventCosmeticOwned(in db: Database, for user: UserID,
+                                      visitor: RandomEventVisitorID = .roadwarden) throws -> Bool {
     try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM bag_item WHERE user_id = ? AND item_id = ? AND quantity > 0)",
-        arguments: [user.rawValue, RandomEventVisitors.visitor(for: .roadwarden).cosmeticItemID.rawValue]) ?? false
+        arguments: [user.rawValue, RandomEventVisitors.visitor(for: visitor).cosmeticItemID.rawValue]) ?? false
 }
 
 private func readRandomEvent(_ row: Row, in db: Database, for user: UserID) throws -> RandomEventPayload {
@@ -159,7 +168,8 @@ private func readRandomEvent(_ row: Row, in db: Database, for user: UserID) thro
     } else { rewards = frozen.reward }
     return RandomEventPayload(id: row["id"], visitorID: frozen.visitorID, templateID: frozen.templateID,
         params: frozen.params, conditionText: frozen.conditionText, pitch: frozen.pitch, targetLevel: frozen.targetLevel,
-        lampGrade: frozen.lampGrade, cosmeticAlreadyOwned: try randomEventCosmeticOwned(in: db, for: user),
+        lampGrade: frozen.lampGrade,
+        cosmeticAlreadyOwned: try randomEventCosmeticOwned(in: db, for: user, visitor: frozen.visitorID),
         arrivedAt: frozen.arrivedAt, departsAt: frozen.departsAt, completedAt: completed,
         reward: rewards, rewardWorkoutID: row["completed_ref"])
 }
@@ -189,16 +199,242 @@ func issueRoadwardenAfterDerivedAward(_ request: DerivedAwardRequest, receivedAt
         trainedSkills: [.endurance], ownedCosmetics: owned ? [cosmetic] : [], availablePaths: [.deviceHealth])
     guard let generated = RandomEventGenerator.generate(stream: &stream, context: context, rules: rules),
           generated.visitorID == .roadwarden else { return }
-    let arrival = Date(timeIntervalSince1970: floor(receivedAt.timeIntervalSince1970 * 1_000) / 1_000)
+    _ = try insertRandomEvent(generated, sourceRef: request.awardID, at: receivedAt, cosmeticOwned: owned,
+                              rules: rules, in: db, for: user)
+}
+
+/// Freezes a generated visit at its arrival, which is kept to whole
+/// milliseconds so the column and the frozen payload's date agree exactly.
+private func insertRandomEvent(_ generated: GeneratedRandomEvent, sourceRef: String, at now: Date, cosmeticOwned: Bool,
+                               rules: RandomEventRules, in db: Database, for user: UserID) throws -> (id: Int64, arrivedAt: Date) {
+    let arrival = Date(timeIntervalSince1970: floor(now.timeIntervalSince1970 * 1_000) / 1_000)
     var rewards = [SessionDropItemPayload(itemID: generated.lampGrade.itemID.rawValue, quantity: 1)]
     if let item = generated.cosmeticItemID { rewards.append(.init(itemID: item.rawValue, quantity: 1)) }
     let frozen = RandomEventPayload(id: 0, visitorID: generated.visitorID, templateID: generated.templateID,
         params: generated.params, conditionText: generated.conditionText, pitch: generated.pitch,
-        targetLevel: generated.targetLevel, lampGrade: generated.lampGrade, cosmeticAlreadyOwned: owned,
+        targetLevel: generated.targetLevel, lampGrade: generated.lampGrade, cosmeticAlreadyOwned: cosmeticOwned,
         arrivedAt: arrival, departsAt: RandomEventGenerator.departure(arrivedAt: arrival, rules: rules), completedAt: nil,
         reward: rewards, rewardWorkoutID: nil)
     try db.execute(sql: """
         INSERT INTO random_event(user_id, source_ref, arrived_at, payload_json) VALUES (?, ?, ?, ?)
-        """, arguments: [user.rawValue, request.awardID, arrival.timeIntervalSince1970,
+        """, arguments: [user.rawValue, sourceRef, arrival.timeIntervalSince1970,
                            String(decoding: try APIJSONCoding.encode(frozen), as: UTF8.self)])
+    return (db.lastInsertedRowID, arrival)
+}
+
+// MARK: - Lifting visitors (`it-random-events-server`)
+
+/// v49: a lifting arrival's push, in the outbox's two-table shape. The notice
+/// is the immutable event the worker reads its presentation from; the
+/// delivery table copies the decay digest's, keyed to the notice.
+func migrateVisitorArrivalPush(in db: Database) throws {
+    let dateLowerBound = -62_135_596_800.0
+    let dateUpperBound = 253_402_300_799.999
+    try db.execute(sql: """
+        CREATE TABLE random_event_arrival_notice (
+            user_id TEXT NOT NULL,
+            event_id TEXT PRIMARY KEY NOT NULL CHECK (
+                length(CAST(event_id AS BLOB)) = 36 AND substr(event_id, 1, 4) = 'evt_'
+                AND substr(event_id, 5) = lower(substr(event_id, 5))
+                AND substr(event_id, 5) NOT GLOB '*[^0-9a-f]*'
+            ),
+            random_event_id INTEGER NOT NULL UNIQUE REFERENCES random_event (id)
+                ON UPDATE RESTRICT ON DELETE RESTRICT,
+            finalized_at DOUBLE NOT NULL CHECK (finalized_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+            presentation_json TEXT NOT NULL,
+            UNIQUE (user_id, event_id)
+        )
+        """)
+    try db.execute(sql: """
+        CREATE TABLE random_event_push_delivery (
+            user_id TEXT NOT NULL,
+            delivery_id TEXT PRIMARY KEY NOT NULL
+                CHECK (length(CAST(delivery_id AS BLOB)) BETWEEN 1 AND 64),
+            event_id TEXT NOT NULL,
+            installation_id TEXT NOT NULL,
+            platform TEXT NOT NULL CHECK (platform IN ('ios', 'watchos')),
+            registration_revision INTEGER NOT NULL CHECK (registration_revision >= 1),
+            apns_id TEXT NOT NULL UNIQUE CHECK (length(apns_id) = 36 AND apns_id = lower(apns_id)),
+            collapse_id TEXT NOT NULL CHECK (length(CAST(collapse_id AS BLOB)) BETWEEN 1 AND 64),
+            state TEXT NOT NULL CHECK (state IN ('pending', 'leased', 'retry_wait', 'accepted', 'dead_letter', 'cancelled')),
+            attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+            created_at DOUBLE NOT NULL CHECK (created_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+            due_at DOUBLE NOT NULL CHECK (due_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+            expires_at DOUBLE NOT NULL CHECK (
+                expires_at BETWEEN \(dateLowerBound) AND \(dateUpperBound) AND expires_at >= created_at
+            ),
+            lease_id TEXT,
+            lease_expires_at DOUBLE CHECK (lease_expires_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+            completed_at DOUBLE CHECK (completed_at BETWEEN \(dateLowerBound) AND \(dateUpperBound)),
+            provider_status INTEGER,
+            failure_kind TEXT CHECK (failure_kind IN ('transient', 'rate_limited', 'invalid_token', 'permanent', 'expired')),
+            failure_reason TEXT CHECK (failure_reason IS NULL OR length(CAST(failure_reason AS BLOB)) BETWEEN 1 AND 256),
+            FOREIGN KEY (user_id, event_id) REFERENCES random_event_arrival_notice (user_id, event_id)
+                ON UPDATE RESTRICT ON DELETE RESTRICT,
+            FOREIGN KEY (installation_id, platform) REFERENCES device_push_registration (installation_id, platform)
+                ON UPDATE RESTRICT ON DELETE RESTRICT,
+            UNIQUE (event_id, installation_id, platform, registration_revision),
+            CHECK ((state = 'leased' AND lease_id IS NOT NULL AND lease_expires_at IS NOT NULL)
+                OR (state <> 'leased' AND lease_id IS NULL AND lease_expires_at IS NULL))
+        )
+        """)
+    try db.execute(sql: "CREATE INDEX idx_random_event_push_delivery_due ON random_event_push_delivery (state, due_at, expires_at)")
+}
+
+/// Runs only inside the first score commit of a Hevy workout, after the clue
+/// scrolls. A retried ingest never gets here (`claimAward` throws first) and
+/// edits and deletions replay without calling it, so a visit is never
+/// re-rolled or re-judged: its arrival, target and reward are world state
+/// (decision 4). Judging comes first, so a visitor never completes on the
+/// workout that summoned it.
+func runLiftingVisitors(workout: WorkoutDetailPayload, occurredAt: Date, now: Date, rules: RandomEventRules,
+                        bodyMassResolver: ProjectionBodyMassResolver, deliveryCreationEnabled: Bool,
+                        in db: Database, for user: UserID) throws {
+    try rules.validate()
+    try judgeLiftingVisitors(workout: workout, occurredAt: occurredAt, now: now, in: db, for: user)
+    try drawLiftingVisitor(workoutID: workout.id, occurredAt: occurredAt, now: now, rules: rules,
+                           bodyMassResolver: bodyMassResolver, deliveryCreationEnabled: deliveryCreationEnabled,
+                           in: db, for: user)
+}
+
+/// A sitting counts for a visit when it started at or after the arrival and
+/// ended before the departure, whenever the server hears of it: a workout
+/// delivered late still completes the visit it happened inside, as a late
+/// Roadwarden proof does.
+private func judgeLiftingVisitors(workout: WorkoutDetailPayload, occurredAt: Date, now: Date,
+                                  in db: Database, for user: UserID) throws {
+    let startedAt = workout.startedAt ?? occurredAt
+    let session = RandomEventSession.from(workout: workout)
+    let rows = try Row.fetchAll(db, sql: """
+        SELECT * FROM random_event WHERE user_id = ? AND completed_at IS NULL AND source_ref <> ?
+        ORDER BY arrived_at, id
+        """, arguments: [user.rawValue, workout.id])
+    for row in rows {
+        let event = try readRandomEvent(row, in: db, for: user)
+        guard RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace,
+              startedAt >= event.arrivedAt, event.departsAt.map({ occurredAt < $0 }) ?? true,
+              RandomEventJudge.evaluate(templateID: event.templateID, params: event.params, session: session).satisfied
+        else { continue }
+        try db.execute(sql: """
+            UPDATE random_event SET completed_at = ?, completed_ref = ?
+            WHERE id = ? AND user_id = ? AND completed_at IS NULL
+            """, arguments: [now.timeIntervalSince1970, workout.id, event.id, user.rawValue])
+        guard db.changesCount == 1 else { continue }
+        // Frozen at arrival; the cosmetic may have been found since, and is
+        // paid once however many visits offered it.
+        let cosmeticID = RandomEventVisitors.visitor(for: event.visitorID).cosmeticItemID.rawValue
+        let cosmeticOwned = try randomEventCosmeticOwned(in: db, for: user, visitor: event.visitorID)
+        for item in event.reward where item.itemID != cosmeticID || !cosmeticOwned {
+            try bagAdjust(db, item: ItemID(rawValue: item.itemID), by: item.quantity, at: now, for: user)
+            try db.execute(sql: """
+                INSERT INTO random_event_reward(event_id, user_id, proof_award_id, item_id, quantity, granted_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, arguments: [event.id, user.rawValue, workout.id, item.itemID, item.quantity,
+                                   now.timeIntervalSince1970])
+        }
+    }
+}
+
+/// The arrival draw, offering only the visitors the server can judge. The
+/// one-live and five-day rules count every visitor, the Roadwarden included.
+/// An imported workout older than the history window summons nobody, the
+/// Roadwarden's own guard.
+private func drawLiftingVisitor(workoutID: String, occurredAt: Date, now: Date, rules: RandomEventRules,
+                                bodyMassResolver: ProjectionBodyMassResolver, deliveryCreationEnabled: Bool,
+                                in db: Database, for user: UserID) throws {
+    let windowStart = now.addingTimeInterval(-rules.historyDays * RandomEventRules.secondsPerDay)
+    guard occurredAt >= windowStart else { return }
+    let rows = try Row.fetchAll(db, sql: "SELECT * FROM random_event WHERE user_id = ? ORDER BY arrived_at DESC, id DESC",
+        arguments: [user.rawValue])
+    let events = try rows.map { try readRandomEvent($0, in: db, for: user) }
+    let liveCount = events.filter { $0.completedAt == nil && ($0.departsAt.map { now < $0 } ?? true) }.count
+    var stream = RandomEventGenerator.stream(seed: FNV1a64.hash(user.rawValue.utf8), sourceRef: workoutID)
+    guard RandomEventGenerator.arrives(stream: &stream, liveEventCount: liveCount,
+        lastArrivalAt: events.first?.arrivedAt, now: now, rules: rules) else { return }
+
+    let history = try Row.fetchAll(db, sql: """
+        SELECT xp.skill AS skill, MAX(COALESCE(ws.duration_seconds, 0) > 0) AS held
+        FROM workout_set ws
+        JOIN workout_set_xp xp
+          ON xp.workout_id = ws.workout_id AND xp.exercise_index = ws.exercise_index AND xp.set_index = ws.set_index
+        JOIN workout_log wl ON wl.workout_id = ws.workout_id AND wl.user_id = ws.user_id
+        WHERE ws.user_id = ? AND ws.is_scored = 1 AND wl.deleted_at IS NULL
+          AND wl.ended_at >= ? AND wl.ended_at <= ?
+        GROUP BY xp.skill
+        """, arguments: [user.rawValue, windowStart.timeIntervalSince1970,
+                         max(now, occurredAt).timeIntervalSince1970])
+    var trained: Set<Skill> = []
+    var coreHoldSeen = false
+    for row in history {
+        guard let skill = Skill(rawValue: row["skill"] as String) else { continue }
+        trained.insert(skill)
+        if skill == .core, row["held"] as Bool { coreHoldSeen = true }
+    }
+    let cosmetics = Set(RandomEventVisitors.all.map(\.cosmeticItemID.rawValue))
+    let owned = try String.fetchAll(db, sql: "SELECT item_id FROM bag_item WHERE user_id = ? AND quantity > 0",
+        arguments: [user.rawValue]).filter(cosmetics.contains)
+    let context = RandomEventContext(
+        levelsBySkill: Dictionary(uniqueKeysWithValues: try readTotals(in: db, for: user).map { ($0.skill, $0.level) }),
+        trainedSkills: trained, coreHoldSeenInWindow: coreHoldSeen,
+        bodyMassKilograms: try bodyMassResolver(db, now, user),
+        ownedCosmetics: Set(owned.map { ItemID(rawValue: $0) }), availablePaths: [.serverTrace]
+    )
+    guard let generated = RandomEventGenerator.generate(stream: &stream, context: context, rules: rules),
+          generated.path == .serverTrace else { return }
+    let cosmeticOwned = owned.contains(RandomEventVisitors.visitor(for: generated.visitorID).cosmeticItemID.rawValue)
+    let visit = try insertRandomEvent(generated, sourceRef: workoutID, at: now, cosmeticOwned: cosmeticOwned,
+                                      rules: rules, in: db, for: user)
+    try queueVisitorArrival(randomEventID: visit.id, visitorID: generated.visitorID, at: visit.arrivedAt,
+                            deliveryCreationEnabled: deliveryCreationEnabled, in: db, for: user)
+}
+
+/// The notice is written for every lifting arrival; a push is queued to each
+/// enabled device only when pushes are on and the player keeps the *Bonus
+/// events* switch on. It lives the same 24 hours every outcome push does.
+private func queueVisitorArrival(randomEventID: Int64, visitorID: RandomEventVisitorID, at arrival: Date,
+                                 deliveryCreationEnabled: Bool, in db: Database, for user: UserID) throws {
+    let presentation = try RandomEventArrivalContentV1.make(visitorID: visitorID)
+    var eventID: String
+    repeat {
+        eventID = "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+    } while try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM game_event WHERE event_id = ?)
+            OR EXISTS (SELECT 1 FROM correction_event WHERE event_id = ?)
+            OR EXISTS (SELECT 1 FROM decay_digest_event WHERE event_id = ?)
+            OR EXISTS (SELECT 1 FROM random_event_arrival_notice WHERE event_id = ?)
+        """, arguments: [eventID, eventID, eventID, eventID]) ?? false
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    try db.execute(sql: """
+        INSERT INTO random_event_arrival_notice (user_id, event_id, random_event_id, finalized_at, presentation_json)
+        VALUES (?, ?, ?, ?, ?)
+        """, arguments: [user.rawValue, eventID, randomEventID, arrival.timeIntervalSince1970,
+                         String(decoding: try encoder.encode(presentation), as: UTF8.self)])
+    let preference = try Bool.fetchOne(db, sql: "SELECT bonus_events FROM notification_preference WHERE user_id = ? AND singleton_id = 1",
+                                       arguments: [user.rawValue]) ?? NotificationPreferenceSet.defaults.bonusEvents
+    guard deliveryCreationEnabled, preference else { return }
+    let registrations = try Row.fetchAll(db, sql: """
+        SELECT installation_id, platform, revision FROM device_push_registration
+        WHERE user_id = ? AND enabled = 1 ORDER BY installation_id, platform
+        """, arguments: [user.rawValue])
+    for registration in registrations {
+        try db.execute(sql: """
+            INSERT INTO random_event_push_delivery (user_id, delivery_id, event_id, installation_id, platform,
+                registration_revision, apns_id, collapse_id, state, attempts, created_at, due_at, expires_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?)
+            """, arguments: [user.rawValue, UUID().uuidString.lowercased(), eventID,
+                registration["installation_id"] as String, registration["platform"] as String,
+                registration["revision"] as Int, UUID().uuidString.lowercased(), eventID,
+                arrival.timeIntervalSince1970, arrival.timeIntervalSince1970,
+                arrival.addingTimeInterval(86_400).timeIntervalSince1970])
+    }
+}
+
+func readStoredVisitorArrival(eventID: String, for user: UserID, from db: Database) throws -> WorkoutOutcomePresentationPayload? {
+    guard let json = try String.fetchOne(db, sql: """
+        SELECT presentation_json FROM random_event_arrival_notice WHERE user_id = ? AND event_id = ?
+        """, arguments: [user.rawValue, eventID]) else { return nil }
+    do {
+        return try JSONDecoder().decode(WorkoutOutcomePresentationPayload.self, from: Data(json.utf8))
+    } catch { throw WorkoutOutcomeStoreError.corruption }
 }

@@ -1,0 +1,10 @@
+origin: generated
+tool: built-in image_gen.imagegen
+date: 2026-09-23
+item-id: rope_sandals
+status: proposed; owner visual approval and runtime integration pending
+reference 1: design/equipment-glyph-contact-sheet.png
+prompt: Create ONE standalone Ironroad inventory-item image as a genuinely transparent PNG, square composition. Reference image 1 is STYLE ONLY: the game's equipment glyph contact sheet. Match its restrained old-school RuneScape pixel-art vocabulary crossed with a weathered souls-game inventory icon, but use muted real colours, not monochrome. Design for adult players. Coarse deliberate pixel clusters, crisp stepped silhouette, about 64x64 logical pixels enlarged cleanly, no smooth vector edges, no photorealism, no fine noisy texture. Dark warm-brown outline; broad 3-4 matte shade bands; soft upper-left lighting, subdued highlights, shadow falling lower-right. Northern British moor / quarry / drowned abbey world. One isolated object (a matched pair only when specified), visually centred, occupying 75-82% of square with every part inside 8% margins. Slight three-quarter inventory camera, no perspective scene. True transparent background and transparent holes, not a checkerboard painted into the image. No tile, frame, ground plane, lettering, numerals, labels, watermark, sparkle, glow, bloom, glossy plastic, cute face, or extra objects. Readable silhouette at 48 and 56 pixels. Do not reproduce the reference sheet, only the single requested item.
+
+Subject: a matched PAIR of simple plaited rope-soled sandals with weathered dark leather thongs. Both empty sandals fully visible, side by side with slight overlap, toes toward upper-right, heels lower-left. Recognisable broad pale-tan braided soles and dark Y-shaped leather straps; several chunky rope bands sell the material, no tiny repeated lines. Plain common-tier objects, frayed edges restrained, quiet abbey footwear. Muted straw, umber and olive shadow, no buckles, jewels, feet or socks.
+
