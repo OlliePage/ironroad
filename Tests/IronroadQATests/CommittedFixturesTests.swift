@@ -25,7 +25,7 @@ struct CommittedFixturesTests {
     @Test(
         "Every committed fixture decodes as its expected type",
         .enabled(if: CommittedFixturesTests.fixturesDirectoryExists,
-                 "qa/fixtures is not present in this checkout; the Linux job copies it into the Dockerfile's test stage")
+                 "qa/fixtures is not present in this checkout (the Dockerfile's build stage does not copy it)")
     )
     func everyFixtureDecodes() throws {
         let readmeURL = Self.fixturesDirectory.appendingPathComponent("README.md")

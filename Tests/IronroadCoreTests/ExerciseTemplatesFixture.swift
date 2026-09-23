@@ -8,7 +8,8 @@ import Foundation
 /// skips the tests that read the library rather than failing for want of a
 /// file. The gate is on the directory, as `CommittedFixturesTests`' is, not on
 /// this file, so a missing or renamed fixture still fails wherever
-/// `qa/fixtures` exists.
+/// `qa/fixtures` exists. The Linux CI job tests in the Dockerfile's `test`
+/// stage, which copies `qa/fixtures` in, so these tests run there.
 enum ExerciseTemplatesFixture {
     /// A minimal decode of one row: the same five fields production reads
     /// back from the `exercise_template` cache.

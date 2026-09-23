@@ -112,7 +112,7 @@ struct PushValidationTests {
     @Test(
         "The committed push fixture both the guide and the plan tell the operator to push decodes as a valid payload",
         .enabled(if: PushValidationTests.pushFixtureExists,
-                 "qa/push is not present in this checkout; the Linux job copies it into the Dockerfile's test stage")
+                 "qa/push is not present in this checkout (the Dockerfile's build stage does not copy it)")
     )
     func committedPushFixtureValidates() throws {
         let data = try Data(contentsOf: Self.pushFixtureURL)
