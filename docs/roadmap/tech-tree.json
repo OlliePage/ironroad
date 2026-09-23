@@ -1126,7 +1126,7 @@
       "id": "it-lamps",
       "area": "items",
       "title": "Lamps and lamp grades",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Lamps in four grades, spent from the bag one at a time; a batch-spend control applies several sequentially under one confirmation; lamps never merge. Checked under decision 27: at level 94 the grade term gives 41,347 against the session term's 4,315. Decisions 3 and 27.",
       "depends": [
@@ -1141,8 +1141,7 @@
         "docs/superpowers/plans/2026-09-23-it-lamps.md",
         "ironroad-app-spec.md#lamp-grades"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/it-lamps"
+      "updated": "2026-09-23"
     },
     {
       "id": "it-collection-log",
