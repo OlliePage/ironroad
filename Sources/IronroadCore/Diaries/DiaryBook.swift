@@ -37,7 +37,7 @@ public enum DiaryBook {
         completions: [StoredCompletion],
         claims: [StoredClaim],
         evidenceSince: Date?,
-        tasks: [DiaryTask] = DiaryCatalogue.tasks
+        tasks: [DiaryTask] = LegacyDiaryCatalogue.tasks
     ) -> DiariesPayload {
         let stored = Dictionary(completions.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
         let standing = Dictionary(standings.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
@@ -70,13 +70,13 @@ public enum DiaryBook {
             }
             return DiaryPayload(id: diary, name: DiaryCopy.name(diary), motto: DiaryCopy.motto(diary), tiers: tiers)
         }
-        return DiariesPayload(catalogueVersion: DiaryCatalogue.version, evidenceSince: evidenceSince,
+        return DiariesPayload(catalogueVersion: LegacyDiaryCatalogue.version, evidenceSince: evidenceSince,
                               diaries: diaries, notices: notices(completions: completions, tasks: tasks))
     }
 
     /// True when every task of the tier has a stored completion.
     public static func tierIsComplete(_ diary: DiaryID, _ tier: DiaryTier, completions: Set<String>,
-                                      tasks: [DiaryTask] = DiaryCatalogue.tasks) -> Bool {
+                                      tasks: [DiaryTask] = LegacyDiaryCatalogue.tasks) -> Bool {
         let tierTasks = tasks.filter { $0.diary == diary && $0.tier == tier }
         return !tierTasks.isEmpty && tierTasks.allSatisfy { completions.contains($0.id) }
     }

@@ -46,7 +46,7 @@ public enum DiaryJudge {
 
     public static func evaluate(
         _ evidence: DiaryEvidence,
-        tasks: [DiaryTask] = DiaryCatalogue.tasks,
+        tasks: [DiaryTask] = LegacyDiaryCatalogue.tasks,
         rules: DiaryRules = .default
     ) -> [DiaryStanding] {
         let context = Context(evidence: evidence, rules: rules)

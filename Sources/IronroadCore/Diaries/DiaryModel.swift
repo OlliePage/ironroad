@@ -47,8 +47,18 @@ public struct DiaryID: RawRepresentable, Codable, Hashable, Sendable, Comparable
 
     public static func < (lhs: DiaryID, rhs: DiaryID) -> Bool { lhs.rawValue < rhs.rawValue }
 
+    /// A character scan, not a `$`-anchored regular expression: ICU's `$`
+    /// also matches just before a single trailing line terminator (proven
+    /// against `NSRegularExpression.firstMatch` directly — `"road\n"`
+    /// matches `^[a-z][a-z0-9-]{0,39}$` there, even though the bridged
+    /// `String.range(of:options:.regularExpression)` this file used to call
+    /// happened not to reach that behaviour on this toolchain), so a scan
+    /// is the shape check that cannot regress onto it on any platform.
     private static func isValidShape(_ value: String) -> Bool {
-        value.range(of: #"^[a-z][a-z0-9-]{0,39}$"#, options: .regularExpression) != nil
+        let scalars = value.unicodeScalars
+        guard scalars.count >= 1, scalars.count <= 40 else { return false }
+        guard let first = scalars.first, ("a"..."z").contains(first) else { return false }
+        return scalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "-" }
     }
 
     // Temporary: the seven diaries exactly as the closed enum listed them,

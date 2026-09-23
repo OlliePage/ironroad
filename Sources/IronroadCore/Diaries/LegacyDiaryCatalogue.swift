@@ -4,7 +4,13 @@ import Foundation
 /// `docs/product/2026-09-22-diaries.md`. Every threshold is an
 /// **Assumption** for Ollie to move; moving one means a new task id, so a
 /// stored completion keeps meaning what it said.
-public enum DiaryCatalogue {
+///
+/// Renamed from `DiaryCatalogue` (pl-content-pipeline, Task 2) to make room
+/// for the runtime `DiaryCatalogue` built from a checked `ContentDocument`
+/// (`Sources/IronroadCore/Content/DiaryCatalogue.swift`). Every call site
+/// still reads this hard-coded list; Task 4 switches them over and deletes
+/// this file.
+public enum LegacyDiaryCatalogue {
     public static let version = 1
 
     public static func tasks(in diary: DiaryID, tier: DiaryTier) -> [DiaryTask] {

@@ -90,7 +90,7 @@ struct DiaryBookTests {
 
     @Test("A tier can be claimed only when every task is done and nothing has been claimed")
     func claimable() {
-        let easy = DiaryCatalogue.tasks(in: .road, tier: .easy).map(\.id)
+        let easy = LegacyDiaryCatalogue.tasks(in: .road, tier: .easy).map(\.id)
         let partial = DiaryBook.payload(standings: [], completions: easy.dropLast().map { stored($0, daysAgo: 1) },
                                         claims: [], evidenceSince: nil)
         #expect(tier(partial, .road, .easy)?.reward.claimable == false)
@@ -114,7 +114,7 @@ struct DiaryBookTests {
 
     @Test("Notices list unseen ticks in the order they happened, and the tier's last tick carries its message")
     func notices() {
-        let easy = DiaryCatalogue.tasks(in: .mobility, tier: .easy).map(\.id)
+        let easy = LegacyDiaryCatalogue.tasks(in: .mobility, tier: .easy).map(\.id)
         let completions = [
             stored(easy[0], daysAgo: 9),
             stored(easy[2], daysAgo: 1, seen: false),

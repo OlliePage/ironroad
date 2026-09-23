@@ -37,13 +37,13 @@ struct DiaryCatalogueTests {
 
     @Test("There are 125 tasks, with the product record's count in every tier")
     func counts() {
-        #expect(DiaryCatalogue.tasks.count == 125)
+        #expect(LegacyDiaryCatalogue.tasks.count == 125)
         let expected: [DiaryID: [Int]] = [
             .barbell: [5, 5, 6, 5], .dumbbell: [5, 5, 5, 5], .calisthenics: [5, 6, 6, 5],
             .road: [4, 4, 4, 5], .hills: [3, 3, 3, 3], .water: [4, 5, 5, 5], .mobility: [4, 4, 3, 3]
         ]
         for diary in DiaryID.legacyAll {
-            let counts = DiaryTier.allCases.map { DiaryCatalogue.tasks(in: diary, tier: $0).count }
+            let counts = DiaryTier.allCases.map { LegacyDiaryCatalogue.tasks(in: diary, tier: $0).count }
             #expect(counts == expected[diary], "\(diary.rawValue)")
         }
     }
@@ -53,7 +53,7 @@ struct DiaryCatalogueTests {
         let tables = try recordTables()
         for diary in DiaryID.legacyAll {
             let record = tables[diary] ?? []
-            let catalogue = DiaryCatalogue.tasks.filter { $0.diary == diary }
+            let catalogue = LegacyDiaryCatalogue.tasks.filter { $0.diary == diary }
             #expect(record.count == catalogue.count, "\(diary.rawValue): record \(record.count), catalogue \(catalogue.count)")
             for (row, task) in zip(record, catalogue) {
                 #expect(row.text == task.text, "\(task.id)")
@@ -64,22 +64,22 @@ struct DiaryCatalogueTests {
 
     @Test("Ids are unique, stable in shape and name their own diary and tier")
     func ids() {
-        let ids = DiaryCatalogue.tasks.map(\.id)
+        let ids = LegacyDiaryCatalogue.tasks.map(\.id)
         #expect(Set(ids).count == ids.count)
-        for task in DiaryCatalogue.tasks {
+        for task in LegacyDiaryCatalogue.tasks {
             let parts = task.id.split(separator: ".").map(String.init)
             #expect(parts.count == 3, "\(task.id)")
             #expect(parts.first == task.diary.rawValue, "\(task.id)")
             #expect(parts.dropFirst().first == task.tier.rawValue, "\(task.id)")
             #expect(parts.last?.allSatisfy { $0.isLowercase || $0.isNumber || $0 == "-" } == true, "\(task.id)")
-            #expect(DiaryCatalogue.task(task.id) == task)
+            #expect(LegacyDiaryCatalogue.task(task.id) == task)
         }
     }
 
     @Test("Tasks are grouped diary by diary and tier by tier")
     func ordering() {
         var seen: [(DiaryID, DiaryTier)] = []
-        for task in DiaryCatalogue.tasks where seen.last.map({ $0 != (task.diary, task.tier) }) ?? true {
+        for task in LegacyDiaryCatalogue.tasks where seen.last.map({ $0 != (task.diary, task.tier) }) ?? true {
             seen.append((task.diary, task.tier))
         }
         let expected = DiaryID.legacyAll.flatMap { diary in DiaryTier.allCases.map { (diary, $0) } }
@@ -141,7 +141,7 @@ struct DiaryCatalogueTests {
 
     @Test("Every requirement's movements and kinds are ones the judge can see")
     func requirementsAreJudgeable() {
-        for task in DiaryCatalogue.tasks {
+        for task in LegacyDiaryCatalogue.tasks {
             switch task.requirement {
             case .distinctLifts(_, let count): #expect(count > 1, "\(task.id)")
             case .weeksInARow(_, let weeks, let minimum): #expect(weeks > 1 && minimum > 0, "\(task.id)")

@@ -117,7 +117,7 @@ public enum DiaryCopy {
     /// Record-tier strings: every task and detail, and samples of each
     /// evidence and progress shape the judge writes.
     static func recordStrings() -> [String] {
-        var strings = DiaryCatalogue.tasks.flatMap { [$0.text] + ($0.detail.map { [$0] } ?? []) }
+        var strings = LegacyDiaryCatalogue.tasks.flatMap { [$0.text] + ($0.detail.map { [$0] } ?? []) }
         let bench = DiarySetEvidence(
             workoutID: "sample", startedAt: nil, occurredAt: Date(timeIntervalSince1970: 0),
             exerciseIndex: 0, setIndex: 0, templateID: nil, title: "Bench Press (Barbell)",

@@ -14,7 +14,7 @@ struct DiaryIDTests {
 
     @Test("Ids that could not be typed into a URL or a file safely are refused")
     func refusesBadShapes() {
-        for bad in ["", "Road", "road diary", "9road", "road_1", String(repeating: "a", count: 41), "rôad"] {
+        for bad in ["", "Road", "road diary", "9road", "road_1", String(repeating: "a", count: 41), "rôad", "road\n"] {
             #expect(DiaryID(rawValue: bad) == nil, "\(bad)")
         }
         #expect(throws: DecodingError.self) { try APIJSONCoding.decode(DiaryID.self, from: Data("\"Road\"".utf8)) }
