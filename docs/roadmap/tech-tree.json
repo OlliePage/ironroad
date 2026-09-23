@@ -6674,15 +6674,18 @@
       "id": "qa-python-pin",
       "area": "quality",
       "title": "The Python gate builds on the pinned 3.11",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "scripts/test-python.sh built .venv from whatever python3 resolved to (3.14 on the Mac mini), so three world tests failed W-MAN-01 on a clean master: the character contract section 11.6 pins Python 3.11 on major.minor, the world contract inherits it, and every golden manifest's fingerprint covers the toolchain. The gate now builds the venv from a 3.11 interpreter (python3.11 on PATH, else uv's managed 3.11) and rebuilds a venv made on any other Python.",
-      "session": "claude/strange-shtern-4e6555 — fixing the gate so its venv is built on the pinned Python 3.11",
       "depends": [
         "qa-python-toolchain"
       ],
-      "evidence": [],
-      "updated": "2026-09-23"
+      "evidence": [
+        "HANDOVER.md",
+        "scripts/test-python.sh"
+      ],
+      "updated": "2026-09-23",
+      "branch": "claude/strange-shtern-4e6555"
     },
     {
       "id": "it-approved-asset-library",
