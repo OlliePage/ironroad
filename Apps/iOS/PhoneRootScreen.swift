@@ -695,6 +695,9 @@ struct PhoneRootScreen: View {
                     workoutCoordinator.progressionDidChange()
                     await workoutCoordinator.refresh()
                 },
+                // Opening a drop credits the bag on the server; the retained
+                // bag must not keep showing the stacks from before it.
+                dropOpened: { await bagStore.refresh() },
                 outcomeInbox: outcomeInbox
             )
         case .quests:

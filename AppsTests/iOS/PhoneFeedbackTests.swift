@@ -54,7 +54,8 @@ struct PhoneFeedbackTests {
         fixture.settings.appWriteKey = "write-test-key"
         let api = ControlledWorkoutRead(workoutHistoryFixture(id: "removed"))
         let model = PhoneAdventureLogViewModel(settings: fixture.settings, cache: fixture.historyCache,
-            request: { _, _ in try await api.read() }, removeRequest: { _, _, _, _ in })
+            request: { _, _ in try await api.read() }, removeRequest: { _, _, _, _ in },
+            dropsRequest: noWorkoutDrops)
         await model.refresh()
         await api.holdNext()
         let stale = Task { await model.refresh() }
@@ -73,7 +74,8 @@ struct PhoneFeedbackTests {
         fixture.settings.appWriteKey = "write-test-key"
         let payload = workoutHistoryFixture(id: "keep")
         let model = PhoneAdventureLogViewModel(settings: fixture.settings, cache: fixture.historyCache,
-            request: { _, _ in payload }, removeRequest: { _, _, _, _ in throw SkillsAPIError.transport })
+            request: { _, _ in payload }, removeRequest: { _, _, _, _ in throw SkillsAPIError.transport },
+            dropsRequest: noWorkoutDrops)
         await model.refresh()
         #expect(await model.removeWorkout(id: "keep") == false)
         #expect(model.workouts.map(\.id) == ["keep"])
