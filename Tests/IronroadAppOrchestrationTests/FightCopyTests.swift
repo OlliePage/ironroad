@@ -49,6 +49,34 @@ struct FightCopyTests {
         #expect(FightCopy.lean(.defence) == "Hard to hurt")
     }
 
+    @Test("Max Hit leads with the critical ceiling and states its baseline")
+    func maxHitLine() {
+        #expect(FightCopy.maxHitLine(MaxHitCeiling(rulesVersion: 2, maximum: 42, withoutCritical: 28))
+            == "Max Hit 42 with a critical, 28 without. Before your defence and Block.")
+        #expect(FightCopy.maxHitLine(MaxHitCeiling(rulesVersion: 2, maximum: 28, withoutCritical: 28))
+            == "Max Hit 28. Before your defence and Block.")
+    }
+
+    @Test("A multi-hit total and a conditional peak are labelled as such, never as a plain hit")
+    func maxHitLabels() {
+        #expect(FightCopy.maxHitLine(MaxHitCeiling(rulesVersion: 2, maximum: 60, withoutCritical: 40, hits: 3))
+            == "Max Hit 60 in total over 3 hits with criticals, 40 without. Before your defence and Block.")
+        #expect(FightCopy.maxHitLine(
+            MaxHitCeiling(rulesVersion: 2, maximum: 63, withoutCritical: 42, condition: "while it rages")
+        ) == "Max Hit 63 while it rages with a critical, 42 without. Before your defence and Block.")
+    }
+
+    @Test("Every creature's and every move's Max Hit line passes the fight's vocabulary rule")
+    func maxHitVocabulary() {
+        for species in SpeciesRegistry.all {
+            let ceilings = [MaxHit.ceiling(of: species)] + species.moves.map { MaxHit.ceiling(of: $0, species: species) }
+            for ceiling in ceilings {
+                let line = FightCopy.maxHitLine(ceiling)
+                #expect(FightSurfaceStyle.violations(in: line).isEmpty, "\(line)")
+            }
+        }
+    }
+
     @Test("Every line the copy can produce passes the banned-vocabulary scan")
     func vocabulary() {
         var samples: [String] = []
@@ -96,5 +124,6 @@ struct FightCopyTests {
         #expect(entries.map(\.text).contains("You get away."))
         #expect(entries.map(\.text).contains("Your Chi runs dry. Every seal goes out."))
         #expect(entries.map(\.text).contains("Hits hard"))
+        #expect(entries.map(\.text).contains(FightCopy.maxHitLine(MaxHit.ceiling(of: Self.anvil))))
     }
 }

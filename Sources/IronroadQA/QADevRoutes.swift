@@ -12,17 +12,23 @@ import Logging
 /// this type is what makes them reachable at all, and only where a QA
 /// server's own composition calls `mount`.
 ///
-/// Mounts seven routes from one call site: the three clock routes
-/// (`GET /clock`, `POST /clock/advance`, `POST /clock/set`), the three
-/// fixture-and-ingest routes (`POST /hevy/workouts`,
-/// `PUT /hevy/exercise-templates`, `GET /ingest/:workoutID`), and
-/// `POST /fights/replay`. The fixture-and-ingest three write only through
-/// `FixtureStash` and read only through `IngestLedger.status(workoutID:)` —
-/// a stashed workout still reaches XP, awards and the set trace exclusively
-/// through the webhook, the scorer and the ledger, the same as a live Hevy
-/// delivery would. `POST /fights/replay` is the fight's only dev
-/// affordance: it runs `FightEngine.run` over a caller-supplied input and
-/// play list and returns the log, never a kill, grant or drop override.
+/// Mounts ten routes from one call site: `POST /sync`; the three clock
+/// routes (`GET /clock`, `POST /clock/advance`, `POST /clock/set`); the
+/// three fixture-and-ingest routes (`POST /hevy/workouts`,
+/// `PUT /hevy/exercise-templates`, `GET /ingest/:workoutID`);
+/// `POST /fights/replay`; and, via `QAProjectionRoutes.mount`, two more
+/// (`POST /projection/replay`, `POST /projection/revision`). The
+/// fixture-and-ingest three write only through `FixtureStash` and read only
+/// through `IngestLedger.status(workoutID:)` — a stashed workout still
+/// reaches XP, awards and the set trace exclusively through the webhook, the
+/// scorer and the ledger, the same as a live Hevy delivery would.
+/// `POST /fights/replay` is the fight's only dev affordance: it runs
+/// `FightEngine.run` over a caller-supplied input and play list and returns
+/// the log, never a kill, grant or drop override. Every one of the ten
+/// requires the webhook secret verbatim in `Authorization`, with a missing
+/// and a wrong key both answering the identical bare 401
+/// (`QADevRouteAuthParityTests`, which derives the route list from
+/// `Router.routes` rather than a count hand-typed here).
 public enum QADevRoutes {
 
     /// Every constant these routes use, so a caller can retune paths, batch

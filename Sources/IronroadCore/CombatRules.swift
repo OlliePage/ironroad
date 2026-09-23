@@ -80,6 +80,10 @@ public struct CombatRules: Sendable, Equatable {
 
     // Compendium.
     public let killedRepeatedlyThreshold: Int
+    /// The first reveal state whose card carries the creature's Max Hit.
+    public let creatureMaxHitRevealState: RevealState
+    /// The first reveal state whose card carries each move's Max Hit.
+    public let moveMaxHitRevealState: RevealState
 
     public init(
         schemaVersion: Int = 2,
@@ -133,7 +137,13 @@ public struct CombatRules: Sendable, Equatable {
         keptItemsOnDeath: Int = 3,
         protectItemBonus: Int = 1,
         pileRotIntervalDays: Int = 3,
-        killedRepeatedlyThreshold: Int = 5
+        killedRepeatedlyThreshold: Int = 5,
+        // [ASSUMPTION] The creature's Max Hit takes the card's old raw-stat
+        // slot, shown from the first encounter; a move's waits until the move
+        // is learned, because the fights design keeps "how hard the move
+        // hits" back until the killed-n-times state.
+        creatureMaxHitRevealState: RevealState = .encountered,
+        moveMaxHitRevealState: RevealState = .killedRepeatedly
     ) {
         precondition(schemaVersion > 0)
         precondition(baseHitPoints > 0 && hitPointsPerFitnessLevel > 0)
@@ -218,6 +228,8 @@ public struct CombatRules: Sendable, Equatable {
         self.protectItemBonus = protectItemBonus
         self.pileRotIntervalDays = pileRotIntervalDays
         self.killedRepeatedlyThreshold = killedRepeatedlyThreshold
+        self.creatureMaxHitRevealState = creatureMaxHitRevealState
+        self.moveMaxHitRevealState = moveMaxHitRevealState
     }
 
     /// Frozen. A fight opened under v2 replays under v2 after any later
