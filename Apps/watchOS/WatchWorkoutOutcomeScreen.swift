@@ -128,6 +128,9 @@ struct WatchWorkoutOutcomeScreen: View {
                     WatchLevelUpDialog(gain: gain)
                 }
                 finalSummary(outcome)
+                if let reveal = SealedRewardReveal(reward: outcome.reward) {
+                    sealedReward(reveal)
+                }
                 Button(outcome.presentation.actionTitle, action: storedAction)
                     .buttonStyle(.borderedProminent)
                     .tint(IronroadStyle.phoneBronze)
@@ -193,6 +196,33 @@ struct WatchWorkoutOutcomeScreen: View {
             }
             receiptStatus
         }
+    }
+
+    /// The sealed drop, one fact on its own screenful. The Watch never holds
+    /// the app write key (binding decision 7), so it cannot open the drop and
+    /// sends the player to the iPhone, where the same outcome opens it.
+    private func sealedReward(_ reveal: SealedRewardReveal) -> some View {
+        VStack(spacing: 4) {
+            Image(reveal.casket == .clue ? "NavQuests" : "NavInventory")
+                .resizable()
+                .interpolation(.none)
+                .scaledToFit()
+                .frame(width: 34, height: 34)
+                .accessibilityHidden(true)
+            Text(SealedRewardRevealCopy.heading(reveal.casket))
+                .font(IronroadStyle.gameFont(size: 16))
+                .foregroundStyle(IronroadStyle.levelUp)
+            Text(SealedRewardRevealCopy.openOnPhone)
+                .font(.system(size: 11))
+                .foregroundStyle(IronroadStyle.cream)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(7)
+        .background(IronroadStyle.well)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("watch.outcome.sealed-reward")
     }
 
     private func correctionSummary(_ correction: CorrectionOutcomePayload) -> some View {

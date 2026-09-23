@@ -353,7 +353,8 @@ struct PhoneRootScreen: View {
                 detail: detail,
                 inbox: outcomeInbox,
                 performStoredAction: routeStoredAction,
-                openAdventureLog: { openDestination(.adventureLog) }
+                openAdventureLog: { openDestination(.adventureLog) },
+                openSealedReward: openSealedReward
             )
         }
         .fullScreenCover(isPresented: $presentsRandomEvent, onDismiss: {
@@ -587,6 +588,21 @@ struct PhoneRootScreen: View {
     private func openDestination(_ destination: ShellDestination) {
         fitnessGuideSource = nil
         if shell.openDestination != destination { shell.select(destination) }
+    }
+
+    /// The result's sealed drop opens through the log's own idempotent route;
+    /// afterwards the retained bag and the log row reflect it, as they do
+    /// after an open from the row.
+    private func openSealedReward(_ dropID: String) async throws -> OpenDropsResponse {
+        guard let configuration = settings.configuration else { throw SkillsAPIError.notConfigured }
+        let response = try await SkillsAPIClient(
+            baseURL: configuration.url, readKey: configuration.key, appWriteKey: settings.appWriteKey
+        ).openDrop(workoutID: dropID)
+        if response.workoutID == dropID, response.opened {
+            workoutHistory.dropWasOpened(workoutID: dropID)
+            await bagStore.refresh()
+        }
+        return response
     }
 
     private func routeStoredAction(_ outcome: ProgressionInboxItem) {
