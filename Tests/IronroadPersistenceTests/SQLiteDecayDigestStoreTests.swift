@@ -151,6 +151,12 @@ struct SQLiteDecayDigestStoreTests {
     func preferencesAndClaims() async throws {
         let database = try IronroadDatabase.inMemory()
         try await seed(database)
+        // Stage 1 (`nt-source-neutral-outcomes`) opens and finishes this
+        // seeded Health award's own result too; mark it seen, as a client
+        // that already viewed it would, so the digest inbox count below
+        // isolates the digest's own claim behaviour.
+        let seededOutcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: "derived-00000000-0000-4000-8000-000000000001"))
+        _ = try await SQLiteGameEventStore(database: database).markSeen(eventID: seededOutcome.id, at: origin, for: .owner)
         try await register(database, user: .owner, installation: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
         try await register(database, user: try UserID("other"), installation: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
         guard case .issued(_, let count) = try await SQLiteDecayDigestStore(database: database, enabled: true, deliveryCreationEnabled: true).evaluate(at: now, for: .owner) else {
@@ -197,7 +203,12 @@ struct SQLiteDecayDigestStoreTests {
             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT name, rootpage, sql FROM sqlite_master WHERE type = 'table' ORDER BY name")
         }
         let preferences = try queue.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM notification_preference") }
-        try migrator.migrate(queue)
+        // Pinned to v41, not full head: this test proves v41-decay-digest is
+        // additive over what came before it. v42-health-outcome-source
+        // rebuilds game_event by design (source-neutral-outcomes stage 1),
+        // which changes that table's sql and rootpage on any later head —
+        // an assertion this test was never making a claim about.
+        try migrator.migrate(queue, upTo: "v41-decay-digest")
         try queue.read { db in
             for table in before {
                 let name: String = table["name"]

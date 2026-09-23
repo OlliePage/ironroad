@@ -122,6 +122,18 @@ private func readPeakEarnedXP(from db: Database, for user: UserID) throws -> [St
 /// against anything: "never rolled again" is a fast no-op, not a wasted
 /// throw. Returns the skills a pet was newly won for, in the same order, so
 /// the caller can log a win without a second read.
+///
+/// `xpBySkill` is the XP as written to `xp_event` for this workout, after
+/// the equipment modifier -- not the unmodified base XP the pet-roll gate in
+/// `SessionRewardDraws` reads. That is correct, not an inconsistency: `a`
+/// (`peakEarnedXPBefore`) is the sum of already-written ledger rows and
+/// `b` (`peakEarnedXPAfter`) is `a` plus this session's written XP, so
+/// reading anything other than the ledger's own value would break the
+/// telescoping identity `1 - P(a->b) == (1 - P(a->m)) * (1 - P(m->b))`
+/// across sessions, since the next session's `a` is that same written sum.
+/// So equipment does move `b` by its boost -- widening the pet's chance for
+/// the session it applies to -- unlike the gate's own chance, which stays
+/// keyed to unmodified XP throughout.
 func writeSkillPetDrops(
     _ petRolls: [Skill: Double],
     xpBySkill: [Skill: Double],

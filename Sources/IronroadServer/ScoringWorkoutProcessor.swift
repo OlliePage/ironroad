@@ -772,67 +772,22 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 attribution: attributionsByExerciseIndex, scoringInput: scoringInput,
                 expectedSourceRevision: revision.context.sourceRevision, causeKey: revision.causeKey, at: revision.at)
         }
-        // Loot quality is based on unmodified workout XP. Equipment may make
-        // progression more valuable, but it must never improve its own (or a
-        // future item's) drop odds.
-        let baseWorkoutXP = baseResult.xpBySkill.values.reduce(0, +)
-        let equipmentDrop = WorkoutDropTable.roll(
-            baseWorkoutXP: baseWorkoutXP,
-            unitRoll: dropRoll(),
+        // Loot quality is based on unmodified workout XP; equipment never
+        // improves drop odds. The draws and their order are shared with every
+        // source (`SessionRewardDraws`, decision A of 22 September 2026).
+        let draws = SessionRewardDraws.draw(
+            baseXPBySkill: baseResult.xpBySkill,
             ownedItemIDs: equipmentState.ownedItemIDs,
-            acquiredAt: occurredAt
+            occurredAt: occurredAt,
+            clueScrollRules: clueScrollRules,
+            dropRoll: dropRoll
         )
-
-        // One pet roll per skill this session actually earned XP for, drawn
-        // after the Barbell's own roll and in fixed `Skill.allCases` order so
-        // a test can script every roll deterministically.
-        //
-        // The `> 0` gate below reads `baseResult.xpBySkill`, unmodified workout
-        // XP -- the same figure the Barbell's own loot quality reads -- so
-        // equipment can never create a pet-rolling opportunity for itself or
-        // another item that a bare workout would not already have. The curve
-        // itself (`a` and `b` in `SQLiteSkillPetStore`) reads something
-        // different: the XP as written to `xp_event`, i.e. `result.xpBySkill`,
-        // after the equipment modifier. That is correct, not an inconsistency:
-        // `a` is the sum of already-written ledger rows and `b = a + this
-        // session's written XP`, so reading anything other than the ledger's
-        // own value would break the telescoping identity
-        // `1 - P(a->b) == (1 - P(a->m)) * (1 - P(m->b))` across sessions, since
-        // the next session's `a` is that same written sum. So equipment does
-        // move `b` by its boost -- widening the pet's chance for the session it
-        // applies to -- unlike the Barbell's own chance, which stays keyed to
-        // unmodified XP throughout.
-        var petRolls: [Skill: Double] = [:]
-        for skill in Skill.allCases where (baseResult.xpBySkill[skill] ?? 0) > 0 {
-            petRolls[skill] = dropRoll()
-        }
-
-        // The session loot table (`it-drop-table`) plus `it-quests`'s own
-        // roll, drawn last, together, into one array (`v23-scoring-version`):
-        // one unit roll per `SessionDropTable.default.entries`, in that
-        // fixed order, one more for the fragment-set pick, then one more for
-        // the clue scroll — nine rolls total, so a test can script every
-        // roll deterministically and `SQLiteWorkoutScoreStore.commit` can
-        // persist exactly these for a later replay to reuse
-        // (`session_drop_roll`). Reads the same unmodified `baseWorkoutXP`
-        // as the Barbell's own roll throughout, for the same reason:
-        // equipment must never improve drop odds.
-        let unitRolls = (0..<(SessionDropTable.default.entries.count + 2))
-            .map { _ in dropRoll() }
-        let sessionDropUnitRolls = Array(unitRolls[0..<(SessionDropTable.default.entries.count + 1)])
-        let sessionDrops = SessionDropTable.default.roll(
-            baseWorkoutXP: baseWorkoutXP,
-            unitRolls: sessionDropUnitRolls
-        )
-
-        // The win/lose decision is made right here, not by the store:
-        // `clueScrollRoll` carries the roll only when it won, `nil` on a
-        // loss, mirroring `equipmentDrop`'s own nil-on-loss shape even
-        // though a roll was always drawn (and is always stored, win or
-        // lose, as the last entry of `unitRolls`).
-        let clueScrollUnitRoll = unitRolls[SessionDropTable.default.entries.count + 1]
-        let clueScrollChance = clueScrollRules.chance(baseWorkoutXP: baseWorkoutXP)
-        let clueScrollRoll: Double? = clueScrollUnitRoll < clueScrollChance ? clueScrollUnitRoll : nil
+        let equipmentDrop = draws.equipmentDrop
+        let petRolls = draws.petRolls
+        let unitRolls = draws.unitRolls
+        let sessionDrops = draws.sessionDrops
+        let clueScrollChance = draws.clueScrollChance
+        let clueScrollRoll = draws.clueScrollRoll
 
         for unrecognised in result.unrecognisedSets {
             logger.warning("Unrecognised set type", metadata: [

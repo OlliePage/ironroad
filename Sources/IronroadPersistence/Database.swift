@@ -1794,6 +1794,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v41-decay-digest") { db in
             try migrateDecayDigests(in: db)
         }
+        // Stage 1 of source-neutral outcomes: a result may come from Apple
+        // Health as well as Hevy. A rebuild, as SQLite cannot widen a CHECK.
+        migrator.registerMigration("v42-health-outcome-source", foreignKeyChecks: .deferred) { db in
+            try migrateOutcomeSources(in: db)
+        }
         return migrator
     }
 }
