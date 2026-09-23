@@ -2560,8 +2560,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#18-damage-comes-from-the-weapons-named-lifting-skills"
       ],
-      "updated": "2026-09-23",
-      "session": "claude/fi-damage-skills — Per-weapon damage skills: max hit from the wielded weapon's lifting skills under a new frozen CombatRules v3"
+      "updated": "2026-09-24",
+      "session": "claude/fi-damage-skills — Ready for review: damage from the weapon's lifting skills, rules v3, PR #150"
     },
     {
       "id": "fi-hit-points",
