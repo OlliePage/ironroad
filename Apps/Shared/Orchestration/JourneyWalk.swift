@@ -107,6 +107,43 @@ public enum JourneySpendReply: Sendable, Equatable {
     case insufficientMovePoints
     /// An unknown region or an unreachable leg. Nothing was written.
     case refused
+
+    public enum Failure: Error, Sendable, Equatable {
+        case unauthorised
+        /// A 409 whose code this build does not know.
+        case otherConflict
+        case server(status: Int)
+        case malformed
+    }
+
+    /// Reads an HTTP answer. Both refusals are 409, so the error code in the
+    /// body decides which.
+    public static func read(status: Int, body: Data) -> Result<JourneySpendReply, Failure> {
+        switch status {
+        case 200..<300:
+            guard let response = try? APIJSONCoding.decode(JourneySpendResponsePayload.self, from: body) else {
+                return .failure(.malformed)
+            }
+            return .success(.spent(response))
+        case 400:
+            return .success(.refused)
+        case 401, 403:
+            return .failure(.unauthorised)
+        case 409:
+            switch (try? JSONDecoder().decode(ErrorBody.self, from: body))?.error.code {
+            case "wrong_ordinal": return .success(.wrongOrdinal)
+            case "insufficient_move_points": return .success(.insufficientMovePoints)
+            default: return .failure(.otherConflict)
+            }
+        default:
+            return .failure(.server(status: status))
+        }
+    }
+
+    private struct ErrorBody: Decodable {
+        struct Detail: Decodable { let code: String }
+        let error: Detail
+    }
 }
 
 /// One stop on a walk: the leg the avatar stands on, and what to show
@@ -191,10 +228,12 @@ public enum JourneyWalkCopy {
     public static let clueScroll = "You found a clue scroll."
     public static let merchant = "A merchant keeps a stall here."
     public static let alreadyClaimed = "Nothing left here: you took it on an earlier visit."
+    public static let notLoaded = "Still finding your place on the road. Try again in a moment."
+    public static let refused = "That walk can't be taken from here. Nothing was spent."
 
     public static let staticCopy = [
         walk, notNow, carryOn, tryAgain, dismiss, cannotWalkYet, olderServer, landedEarlier, movedOn,
-        unreachable, writeKey, failed, rested, clueScroll, merchant, alreadyClaimed
+        unreachable, writeKey, failed, rested, clueScroll, merchant, alreadyClaimed, notLoaded, refused
     ]
 
     public static func confirmTitle(destination: String) -> String {

@@ -117,6 +117,24 @@ struct JourneyWalkTests {
         #expect(try JSONDecoder().decode(JourneyPendingSpend.self, from: data) == pending)
     }
 
+    @Test("The spend's answer is read from the status and, for the two 409s, the error code")
+    func spendAnswersAreReadByCode() throws {
+        func error(_ code: String) -> Data { Data(#"{"error":{"code":"\#(code)","message":"x"}}"#.utf8) }
+        let spent = JourneySpendResponsePayload(
+            balance: 4, position: 3, regionID: "lowlands", spendable: 4, respawnLeg: nil, nodeKind: "merchant",
+            arrivals: [JourneyArrivalPayload(leg: 3, kind: "merchant", outcome: .shop)]
+        )
+        #expect(JourneySpendReply.read(status: 200, body: try APIJSONCoding.encode(spent)) == .success(.spent(spent)))
+        #expect(JourneySpendReply.read(status: 409, body: error("wrong_ordinal")) == .success(.wrongOrdinal))
+        #expect(JourneySpendReply.read(status: 409, body: error("insufficient_move_points"))
+            == .success(.insufficientMovePoints))
+        #expect(JourneySpendReply.read(status: 409, body: error("something_new")) == .failure(.otherConflict))
+        #expect(JourneySpendReply.read(status: 400, body: error("invalid_leg")) == .success(.refused))
+        #expect(JourneySpendReply.read(status: 401, body: Data()) == .failure(.unauthorised))
+        #expect(JourneySpendReply.read(status: 503, body: Data()) == .failure(.server(status: 503)))
+        #expect(JourneySpendReply.read(status: 200, body: Data("{}".utf8)) == .failure(.malformed))
+    }
+
     // MARK: Arrivals
 
     @Test("Arrivals come back in leg order: waypoints pass, a den stops for its encounter, outcomes are notices")
