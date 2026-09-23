@@ -138,12 +138,6 @@ struct SettingsScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    #if DEBUG
-                    settingsHeading("DEVELOPMENT")
-                    settingsLink("Avatar lab — live 3D proof", detail: "Explore body shape, equipment and motion", icon: "person", id: "avatar-proof") {
-                        AvatarRuntimeProofScreen()
-                    }
-                    #endif
                     settingsHeading("YOUR PREFERENCES")
                     VStack(spacing: 0) {
                         if let bodyMassStore {
@@ -213,6 +207,13 @@ struct SettingsScreen: View {
                         }
                     }
                     .settingsSurface()
+
+                    #if DEBUG
+                    settingsHeading("DEVELOPMENT")
+                    settingsLink("Avatar lab — live 3D proof", detail: "Explore body shape, equipment and motion", icon: "person", id: "avatar-proof") {
+                        AvatarRuntimeProofScreen()
+                    }
+                    #endif
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text("IRONROAD").font(IronroadStyle.gameFont(size: 17))

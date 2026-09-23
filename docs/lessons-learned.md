@@ -52,9 +52,9 @@ sampled runtime poses caught problems the initial tests could not.
 its source name. Sample all derived instances on one presentation clock. Check
 the actual imported growth weights and joint transforms while motion runs, then
 inspect signed-phone captures. Keep that engineering proof separate from art
-approval. `tools/character/runtime/README.md` records the tested path. Also retain
-normal simulator signing when running the existing Keychain persistence tests;
-disabling signing caused eight unrelated assertions that disappeared when signed.
+approval. `tools/character/runtime/README.md` records the tested path. For the
+existing Keychain persistence tests, see *Keychain tests need a signed simulator
+host* under Simulator qualification.
 
 ## Xcode 27 migration rehearsal module maps
 

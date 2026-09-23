@@ -16,7 +16,10 @@ image/hash/source-commit pins (716fe21) and verified external publication storag
   no default-world auto-connect/live-demo override, no live refreshes or push
   coordinator registration/callbacks. Normal launches retain current behavior.
 - Keep current Settings scroll/navigation design and all newer controls; add
-  only a DEBUG Avatar lab link using its existing settings-row component.
+  only a DEBUG Avatar lab link using its existing settings-row component. On
+  23 September the link moved below Connection & Support, above the version
+  footer, so master's rows above the fold stay where its compact-layout UI test
+  expects them (Workout diagnostics is asserted hittable without scrolling).
 - Check isolation before foreground build-update notification handling; normal
   launches keep current update banners, isolated proofs suppress all callbacks.
 - Keep both current lessons and the original rendering/device lesson.
