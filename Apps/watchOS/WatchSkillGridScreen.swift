@@ -338,6 +338,7 @@ private struct WatchHomeHeadlinePanel: View {
 private struct WatchHomeHeadlineValue: View {
     let label: String
     let value: Int
+    @Environment(\.motion) private var motion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -352,7 +353,7 @@ private struct WatchHomeHeadlineValue: View {
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .contentTransition(.numericText())
+                .contentTransition(motion.contentTransition(.numericText()))
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
         }
         .frame(maxWidth: .infinity)
@@ -637,8 +638,8 @@ struct WatchSkillTile: View {
             colors: [WatchMasterStyle.raised, WatchMasterStyle.panel], startPoint: .topLeading, endPoint: .bottomTrailing)))
         .overlay(RoundedRectangle(cornerRadius: 5).stroke(WatchMasterStyle.bronze, lineWidth: 0.8))
         .overlay(alignment: .topTrailing) {
-            if snapshot.decayWarning != nil {
-                Image(systemName: "arrow.down")
+            if let glyph = snapshot.accessibility.cornerGlyph {
+                Image(systemName: glyph)
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(IronroadStyle.decayText)
                     .padding(3)
@@ -646,14 +647,11 @@ struct WatchSkillTile: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(snapshot.skill.displayName), current level \(snapshot.displayedCurrentLevel), base level \(snapshot.level) of 99")
+        .accessibilityLabel(snapshot.accessibility.label)
         .accessibilityValue(accessibilityValue)
     }
 
-    var accessibilityValue: String {
-        ([snapshot.isAtMaximumLevel ? "Mastered" : "\(Int(snapshot.progress * 100)) percent to next level"]
-            + [snapshot.decayWarning?.accessibilityText].compactMap { $0 }).joined(separator: ", ")
-    }
+    var accessibilityValue: String { snapshot.accessibility.value }
 }
 
 private struct WatchAdventureLogScreen: View {

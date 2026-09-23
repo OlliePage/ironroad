@@ -40,6 +40,14 @@ struct SkillSnapshot: Identifiable, Sendable {
     var isAtMaximumLevel: Bool { level >= LevelCurve.maximumLevel }
     /// The number the panel shows on the left of the slash.
     var displayedCurrentLevel: Int { currentLevel ?? level }
+
+    /// What the tile shows besides colour and says to VoiceOver, on both grids.
+    var accessibility: SkillTileAccessibility {
+        SkillTileAccessibility(
+            skill: skill, level: level, currentLevel: displayedCurrentLevel, progress: progress,
+            decayDaysRemaining: decayDaysRemaining, hasPet: hasPet, hasDecayWarning: decayWarning != nil
+        )
+    }
 }
 
 enum PreviewSkillState {

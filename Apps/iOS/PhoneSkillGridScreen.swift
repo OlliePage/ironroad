@@ -96,7 +96,7 @@ struct PhoneSkillTile: View {
         .modifier(PhonePanelCell())
         .overlay(alignment: .bottom) {
             GeometryReader { proxy in
-                Rectangle().fill(snapshot.isDecaying ? IronroadStyle.decay : IronroadStyle.phoneProgress)
+                Rectangle().fill(IronroadStyle.colour(for: accessibility.progressBar.tone))
                     .frame(width: proxy.size.width * snapshot.progress)
             }
             .frame(height: 2).padding(.horizontal, 5).padding(.bottom, 3)
@@ -107,8 +107,8 @@ struct PhoneSkillTile: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            if snapshot.decayWarning != nil {
-                Image(systemName: "arrow.down")
+            if let glyph = accessibility.cornerGlyph {
+                Image(systemName: glyph)
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(IronroadStyle.decayText)
                     .padding(4)
@@ -116,20 +116,12 @@ struct PhoneSkillTile: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(snapshot.displayedCurrentLevel == snapshot.level
-            ? "\(snapshot.skill.displayName), level \(snapshot.level)"
-            : "\(snapshot.skill.displayName), level \(snapshot.displayedCurrentLevel) of a base \(snapshot.level)")
-        .accessibilityValue(accessibilityValue)
+        .accessibilityLabel(accessibility.label)
+        .accessibilityValue(accessibility.value)
     }
 
-    var accessibilityValue: String {
-        var parts = [snapshot.level >= LevelCurve.maximumLevel
-            ? "maximum level" : "\(Int(snapshot.progress * 100)) per cent to next level"]
-        if let days = snapshot.decayDaysRemaining { parts.append("decaying in \(days) days") }
-        if snapshot.hasPet { parts.append("pet obtained") }
-        if let warning = snapshot.decayWarning { parts.append(warning.accessibilityText) }
-        return parts.joined(separator: ", ")
-    }
+    var accessibility: SkillTileAccessibility { snapshot.accessibility }
+    var accessibilityValue: String { accessibility.value }
 }
 
 #Preview("Skills") {
