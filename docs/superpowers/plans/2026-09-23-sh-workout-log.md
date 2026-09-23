@@ -79,6 +79,11 @@ award id).
   explains why; a listing read before the open cannot restore the casket; a
   scope change clears drops; the rendered row shows the casket strip and never
   the item name; the result sheet renders the items.
+- `Tests/iOSUITests/IronroadWorkoutDropTests.swift` (added during the build):
+  a real tap on the strip inside its List row opens the drop rather than the
+  workout, the strip then leaves the row, and the rest of the row still opens
+  the workout. It runs against a DEBUG-only launch, `--ironroad-demo-drop-log`,
+  which shows the log with fixed demo data and no server.
 
 ## [ASSUMPTION]s
 
@@ -96,10 +101,10 @@ award id).
 
 ## Steps
 
-- [ ] Plan, draft PR.
-- [ ] `WorkoutLogDrops` projection: failing tests, then implementation.
-- [ ] `SkillsAPIClient.drops()` / `openDrop(workoutID:)`: failing tests, then implementation.
-- [ ] View model drop state, refresh and open flow: failing tests, then implementation.
-- [ ] Row strip, result sheet, root bag refresh; rendering tests.
-- [ ] Regenerate the Xcode project; full Swift suite; iOS and Watch builds; iOS unit tests on the assigned simulator; screenshot.
-- [ ] PR ready for review (claim stays active).
+- [x] Plan, draft PR.
+- [x] `WorkoutLogDrops` projection: failing tests, then implementation.
+- [x] `SkillsAPIClient.drops()` / `openDrop(workoutID:)`: failing tests, then implementation.
+- [x] View model drop state, refresh and open flow: failing tests, then implementation.
+- [x] Row strip, result sheet, root bag refresh; rendering tests.
+- [x] Regenerate the Xcode project; full Swift suite; iOS and Watch builds; iOS unit tests on the assigned simulator; screenshot.
+- [x] PR ready for review (claim stays active).
