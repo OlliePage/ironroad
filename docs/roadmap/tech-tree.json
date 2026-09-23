@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-22",
+    "asOf": "2026-09-23",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -1140,17 +1140,20 @@
     {
       "id": "it-collection-log",
       "area": "items",
-      "title": "Collection log",
+      "title": "Collection log of items",
       "status": "designed",
       "size": "M",
-      "summary": "Muscle-group sections with filled/total counts, tier pips, sessions and best e1RM per entry, and the strength-standards strip beneath. Mostly a view over data the server already serves.",
+      "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
-        "in-read-api"
+        "in-read-api",
+        "it-catalogue",
+        "it-repeat-drops"
       ],
       "evidence": [
+        "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "ironroad-app-spec.md#collection-log"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-22"
     },
     {
       "id": "it-pets",
@@ -1190,7 +1193,7 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
@@ -1199,7 +1202,8 @@
       "evidence": [
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-22",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — Flesh out and build the diaries: seven domains Easy to Elite, ticked automatically from Hevy and Health, kept on the server, shown on the phone under Achievements"
     },
     {
       "id": "it-collection-log-server",
@@ -1207,7 +1211,7 @@
       "title": "Collection log on the server",
       "status": "merged",
       "size": "M",
-      "summary": "GET /collection-log: every library template is a slot grouped by muscle group so the log mirrors the skill grid (filled/total per group); a filled slot carries sessions logged, best e1RM, lifetime volume and first-logged date, and its tier (logged once, 10 sessions, 100 sessions). A projection over the immutable workout trace and the exercise template cache; nothing is written. The phone screen is it-collection-log.",
+      "summary": "GET /collection-log: every library template is a slot grouped by muscle group so the log mirrors the skill grid (filled/total per group); a filled slot carries sessions logged, best e1RM, lifetime volume and first-logged date, and its tier (logged once, 10 sessions, 100 sessions). A projection over the immutable workout trace and the exercise template cache; nothing is written. Despite its name this is the per-lift record read; the phone screen for it is sh-skill-records (2026-09-22).",
       "depends": [
         "in-read-api"
       ],
@@ -3440,7 +3444,8 @@
         "sh-watch-honeycomb-text-fit",
         "sh-complication-art",
         "sh-watch-inventory-parity",
-        "nt-source-neutral-outcomes"
+        "nt-source-neutral-outcomes",
+        "nt-quiet-hours"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3465,7 +3470,8 @@
         "qa-art-validator",
         "qa-character-suites",
         "qa-full-game-roadmap",
-        "qa-pr49-record-preservation"
+        "qa-pr49-record-preservation",
+        "qa-fullscreen-outcome-flake"
       ],
       "evidence": [],
       "updated": "2026-09-08"
@@ -3507,7 +3513,9 @@
         "pr-cardio-heart-rate-reserve",
         "pr-decay-account-isolation",
         "pr-flexibility-xp",
-        "pr-activity-scoring"
+        "pr-activity-scoring",
+        "pr-deadlift-standard-matcher",
+        "nt-decay-warning-ux"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3586,7 +3594,10 @@
         "fi-progression-loot-sources",
         "it-random-events-health",
         "it-random-events-ui",
-        "it-roadwarden-native-acceptance"
+        "it-roadwarden-native-acceptance",
+        "sh-skill-records",
+        "it-achievements",
+        "ch-exercise-pictures"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5132,6 +5143,37 @@
       "updated": "2026-09-22"
     },
     {
+      "id": "nt-decay-warning-ux",
+      "area": "outcomes",
+      "title": "Decay warnings: named, definite, explained",
+      "status": "designed",
+      "size": "M",
+      "summary": "Ollie's 22 Sep design review of the built decay warnings: no hedged copy (it will drop unless you practise), pushes name the skills with the skill's pixel art (reverses decision 23), and XP history shows a row for every nightly decay. Open: rich push with a Pause action, a notice when a level actually drops, muscle memory on the result. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
+      "depends": [
+        "nt-decay-warnings",
+        "nt-level-up-art-payload"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "nt-quiet-hours",
+      "area": "outcomes",
+      "title": "Quiet hours: no notifications 10pm to 6am",
+      "status": "designed",
+      "size": "S",
+      "summary": "Ollie, 22 Sep: no notifications of any kind between 10pm and 6am; anything due then waits until 6am. Covers decay warnings, workout results, level-ups and corrections. Assumed until confirmed: the phone's local time, and held items merged into one push. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md.",
+      "depends": [
+        "nt-outbox"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
       "id": "sh-watch-inventory-grid",
       "area": "shell",
       "title": "Watch 28-slot inventory and item inspection",
@@ -5813,15 +5855,17 @@
       "id": "sh-bag-item-menu",
       "area": "shell",
       "title": "Bag item menu and tap-to-unequip",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Tapping a bag item opens a RuneScape-style menu (Equip, Examine, Cancel) instead of a separate page; tapping a filled worn slot unequips it; a two-handed weapon greys out the shield slot. Phone and Watch copy; no server change. Ollie, 2026-09-22.",
-      "session": "claude/bag-item-menu — Bag item menu (Equip / Examine), tap a worn slot to unequip, two-handed weapons grey out the shield slot",
       "depends": [
         "it-equipment-screen",
         "it-catalogue"
       ],
-      "evidence": [],
+      "evidence": [
+        "design/reviews/2026-09-22-bag-item-menu/README.md",
+        "https://github.com/OlliePage/ironroad/pull/123"
+      ],
       "updated": "2026-09-22"
     },
     {
@@ -6164,13 +6208,14 @@
       "title": "Score activities the same from Hevy and Health",
       "status": "designed",
       "size": "L",
-      "summary": "Phases 2 to 4 of docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md, built to Ollie's 22 September decisions once he signs off the Phase 1 calibration: one activity registry and shared scorer, Hevy and Health adapters, one award per real activity with auto-linking and 'Same activity?' prompts, audited revisions, explainable receipts, and the single 19 September row correction.",
+      "summary": "Phases 2 to 4 of the activity-scoring plan, built in five stages to Ollie's signed-off calibration: pr-activity-scorer, in-hevy-activity, pr-health-activity, in-activity-identity and sh-activity-receipts. Complete when all five are live.",
       "depends": [
         "pr-activity-calibration",
-        "pr-cardio-attribution"
+        "sh-activity-receipts"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md",
+        "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
       ],
       "updated": "2026-09-22"
     },
@@ -6238,6 +6283,171 @@
         "it-repeat-drops"
       ],
       "evidence": [],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "sh-skill-records",
+      "area": "shell",
+      "title": "Personal records and lifetime counts in each skill",
+      "status": "active",
+      "size": "M",
+      "summary": "Tapping a skill opens its lifts: sessions, best e1RM, lifetime volume, first-logged date and the lifts never tried. Each lift carries lifetime counts of sessions, sets and reps, a count line after each workout in the way OSRS reports a boss kill count, and milestone notices at round numbers (100th session, 10,000th rep). The server adds set and rep totals to the existing per-lift read. Question 2 of the 2026-09-22 collections record.",
+      "session": "claude/skill-records — Design record splitting collection log, personal records, achievements and quests; mockups; then build per-skill records",
+      "depends": [
+        "it-collection-log-server",
+        "sh-iphone"
+      ],
+      "evidence": [
+        "docs/product/2026-09-22-collections-achievements-and-quests.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "it-achievements",
+      "area": "items",
+      "title": "Achievements",
+      "status": "designed",
+      "size": "M",
+      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, the five strength standards and, once fights are live, fight tasks, each tiered Easy to Elite with points and unlocks. Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
+      "depends": [
+        "it-diaries",
+        "pr-strength-standards",
+        "sh-skill-records"
+      ],
+      "evidence": [
+        "docs/product/2026-09-22-collections-achievements-and-quests.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "pr-activity-scorer",
+      "area": "progression",
+      "title": "Shared activity scorer and scoring version 6",
+      "status": "active",
+      "size": "M",
+      "summary": "Stage 1: the signed-off rules in IronroadCore as ActivityScoring, carried by scoring version 6, registered but not current, with a test pinning Core to the signed-off calibration report. No live effect.",
+      "depends": [
+        "pr-activity-calibration"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
+      ],
+      "updated": "2026-09-22",
+      "session": "claude/activity-scoring-build — Stage 1: port the signed-off activity rules into IronroadCore as a shared scorer and scoring version 6, registered but not current"
+    },
+    {
+      "id": "in-hevy-activity",
+      "area": "ingest",
+      "title": "Score Hevy distance and duration rows",
+      "status": "designed",
+      "size": "M",
+      "summary": "Stage 2: Hevy cardio rows (distance/duration sets, skipped today) scored on the server through the shared scorer and kept in the replayable workout record, behind ACTIVITY_SCORING_ENABLED, off until linking exists.",
+      "depends": [
+        "pr-activity-scorer"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "pr-health-activity",
+      "area": "progression",
+      "title": "Score Health workouts through the shared scorer",
+      "status": "designed",
+      "size": "M",
+      "summary": "Stage 3: phone Health workouts scored through the shared scorer, awards that credit several skills, and the D6 workout summary on the wire; old clients keep working. Absorbs decision 17's muscle map from pr-cardio-attribution. Off until linking exists.",
+      "depends": [
+        "pr-activity-scorer",
+        "pr-cardio"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "pr-deadlift-standard-matcher",
+      "area": "progression",
+      "title": "Strength standards match the real exercise library",
+      "status": "merged",
+      "size": "S",
+      "summary": "The 2x deadlift standard could never be awarded: Hevy files Deadlift (Barbell) under glutes, which its matcher did not accept. Adds glutes, narrows bench, squat and pull-up to the plain lift (kipping and scapular pull-ups no longer count as strict), and a test pins every standard to the owner's captured library.",
+      "depends": [
+        "pr-strength-standards"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/StrengthStandards.swift",
+        "Tests/IronroadCoreTests/StrengthStandardsTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/126"
+      ],
+      "updated": "2026-09-23"
+    },
+    {
+      "id": "in-activity-identity",
+      "area": "ingest",
+      "title": "One award per real activity across Hevy and Health",
+      "status": "designed",
+      "size": "L",
+      "summary": "Stage 4: auto-link sure cross-source matches, 'Same activity?' candidates for doubtful ones, and audited revisions where the final figure wins and one-off rewards stand (decisions D4 and D5).",
+      "depends": [
+        "in-hevy-activity",
+        "pr-health-activity"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "sh-activity-receipts",
+      "area": "shell",
+      "title": "Explained activity receipts and switch-on",
+      "status": "designed",
+      "size": "M",
+      "summary": "Stage 5: receipts on phone and Watch that name the method and both sources, v6 becomes current, server before phone, the single previewed 19 September correction, then ACTIVITY_SCORING_ENABLED on.",
+      "depends": [
+        "in-activity-identity"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "ch-exercise-pictures",
+      "area": "character",
+      "title": "Exercise pictures in the app's style",
+      "status": "active",
+      "size": "M",
+      "summary": "One pixel-art picture per exercise, drawn in the style of the skill icons (tan skin, working muscles in red, dark outline) so records and count lines show the lift itself instead of an item. Generated with the Codex CLI's built-in image tool against the approved bench press picture as the style reference, cleaned to a 64 x 64 grid with a transparent background, prompts kept beside each file, and reviewed by Ollie. First batch covers only exercises already logged on the app (2026-09-22); the rest of the movement table follows once the sample set is approved. GymVisual was priced and rejected: about 150 dollars and it breaks the look.",
+      "session": "claude/skill-records — Generate pixel-art pictures for the exercises Ollie has logged, bench press style as the reference",
+      "depends": [
+        "ch-visual-standard",
+        "sh-skill-records"
+      ],
+      "evidence": [
+        "design/concepts/records/2026-09-22-movement-bench-press.prompt.txt",
+        "docs/product/2026-09-22-collections-achievements-and-quests.md"
+      ],
+      "updated": "2026-09-22"
+    },
+    {
+      "id": "qa-fullscreen-outcome-flake",
+      "area": "quality",
+      "title": "Stable full-screen outcome iPhone test",
+      "status": "merged",
+      "size": "S",
+      "summary": "testFullScreenOutcomeKeepsForegroundReadsActive failed about half its runs on the Mac mini (2026-09-22). Probing showed the test's own wait giving up after 11-18 ms while the app's refresh arrived 32-89 ms later: the shared waits counted 10,000 Task.yield() calls rather than measuring time. XCTest printed a Gestures InvalidTransition message, but the thrown value was the test's timeout. waitForCalls, waitForSleeps and waitForWorkoutRefresh now use a five-second clock deadline; 12 consecutive passes on iPhone 17 Pro (iOS 26.5) and the six suites sharing the helpers green (62 tests).",
+      "depends": [
+        "qa-swift-suite",
+        "nt-inbox-recovery"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneWorkoutRefreshCoordinatorTests.swift",
+        "AppsTests/iOS/WorkoutReadModelTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/124"
+      ],
       "updated": "2026-09-22"
     }
   ],
