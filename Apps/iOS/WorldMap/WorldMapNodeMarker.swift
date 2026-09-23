@@ -18,24 +18,11 @@ struct WorldMapNodeMarker: View {
         static let bossDiameter: CGFloat = 40
         static let glyphScale: CGFloat = 0.5
         static let outlineWidth: CGFloat = 2
-        static let reachedOutlineDash: [CGFloat] = []
-        static let aheadOutlineDash: [CGFloat] = [3, 3]
         static let reachedOpacity = 1.0
         static let aheadOpacity = 0.55
     }
 
-    private var glyph: String {
-        switch node.kind {
-        case .waypoint: "circle.fill"
-        case .campfire: "flame.fill"
-        case .merchant: "cart.fill"
-        case .treasure: "shippingbox.fill"
-        case .event: "questionmark.diamond.fill"
-        case .boss: "crown.fill"
-        case .den: "pawprint.fill"
-        case .gather: "leaf.fill"
-        }
-    }
+    private var cue: StateCue { WorldMapAccessibility.node(node.kind, isReached: isReached) }
 
     private var diameter: CGFloat {
         switch node.kind {
@@ -45,14 +32,6 @@ struct WorldMapNodeMarker: View {
         }
     }
 
-    private var outlineStyle: StrokeStyle {
-        StrokeStyle(
-            lineWidth: Metrics.outlineWidth,
-            dash: isReached
-                ? Metrics.reachedOutlineDash
-                : Metrics.aheadOutlineDash
-        )
-    }
 
     var body: some View {
         Group {
@@ -73,10 +52,10 @@ struct WorldMapNodeMarker: View {
     private var marker: some View {
         ZStack {
             Circle()
-                .fill(isReached ? IronroadStyle.levelUp : IronroadStyle.subdued)
+                .fill(IronroadStyle.colour(for: cue.tone))
                 .frame(width: diameter, height: diameter)
 
-            if node.kind != .waypoint {
+            if let glyph = cue.glyph {
                 Image(systemName: glyph)
                     .font(
                         .system(
@@ -92,14 +71,11 @@ struct WorldMapNodeMarker: View {
             Circle()
                 .stroke(
                     IronroadStyle.phoneBevelDark,
-                    style: outlineStyle
+                    style: IronroadStyle.outline(cue.pattern, lineWidth: Metrics.outlineWidth)
                 )
         }
         .opacity(isReached ? Metrics.reachedOpacity : Metrics.aheadOpacity)
     }
 
-    private var accessibilityLabel: String {
-        let state = isReached ? "reached" : "ahead"
-        return "\(node.kind.rawValue.capitalized), \(state)"
-    }
+    private var accessibilityLabel: String { WorldMapAccessibility.nodeLabel(node.kind, isReached: isReached) }
 }
