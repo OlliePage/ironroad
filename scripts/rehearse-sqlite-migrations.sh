@@ -109,9 +109,17 @@ table_fingerprint() {
             # Rebuilt by v42 (copy, drop, rename), so a count alone could hide
             # a row copied wrongly. The shell's .sha3sum hashes row content,
             # not the table definition, so it is unchanged by a faithful copy.
+            # An empty or malformed hash would make the comparison vacuous, so
+            # it stops the rehearsal instead (callers assign this under set -e).
+            local game_event_hash
+            game_event_hash=$(sqlite3 -readonly "$database_path" ".sha3sum game_event" || true)
+            if [[ ! "$game_event_hash" =~ ^[0-9a-f]{56,128}\|game_event$ ]]; then
+                echo "sqlite3 did not return a content hash for game_event (got '${game_event_hash}')." >&2
+                exit 70
+            fi
             printf '%s:%s' \
                 "$(sqlite3 -readonly "$database_path" "SELECT COUNT(*) FROM game_event;")" \
-                "$(sqlite3 -readonly "$database_path" ".sha3sum game_event")"
+                "$game_event_hash"
             ;;
         *)
             sqlite3 -readonly "$database_path" "SELECT COUNT(*) FROM $table;"
