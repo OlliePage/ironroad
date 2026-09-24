@@ -3,7 +3,8 @@
 Date: 24 September 2026. Roadmap: `it-equipment-pilot-assets`.
 Decision: AD-033. Branch: `Codex/equipment-pilot-assets`.
 Base: `affcab0f`. Captured app: `1f73d082`.
-Status: five items pass native icon review; compact amulet revision required.
+Status: five original items pass native icon review; compact amulet candidate
+also passes and awaits Ollie's appearance choice.
 
 ## Delivered
 
@@ -42,8 +43,8 @@ model remains separate from this six-item art preview.
 | Compiled asset catalogs | PASS: all six names present in both apps' Assets.car |
 | Independent code review | No actionable findings; see review scope below |
 | Focused native XCTest execution | PASS: artwork resolver and conflicting-flags isolation, 2 tests / 0 failures |
-| Native screenshots | PASS: 19 unmodified captures, including all six items on both platforms |
-| Independent smallest-size critique | Five pass; road amulet fails at 25/31 pt |
+| Native screenshots | PASS: 22 unmodified captures, including all six items and the compact amulet candidate |
+| Independent smallest-size critique | Five originals pass; original amulet fails; compact candidate passes at 8.17 |
 | iPhone largest accessibility text | Captured: wrapping and labels remain readable in the preview |
 | Physical iPhone / Watch and accessibility acceptance | Not performed |
 
@@ -63,7 +64,7 @@ permitted). Ollie subsequently approved the bounded 4 GiB internal Simulator
 exception with “approved, proceed”. Both existing devices were used and then
 shut down; the exact measurements are in the storage receipt.
 
-The [capture manifest](native/capture-manifest.json) records all 19 PNGs with
+The [capture manifest](native/capture-manifest.json) records all 22 PNGs with
 dimensions and hashes. Captures use the real shared renderer on iPhone 17 Pro
 (iOS 26.5, 1206 × 2622) and Watch Series 11 46 mm (watchOS 26.5, 416 × 496).
 The small Watch views are full native screenshots after scrolling, not crops.
@@ -78,7 +79,27 @@ amulet scores 7.50 with detail floor 5: its large cord loop leaves too little
 space for the pendant and winding-road mark at 25 and 31 pt. The next change
 is a compact variant with a larger pendant, shorter cord and a broad, simple
 road mark. The approved source is preserved; the failed compact presentation
-is not marked qualified. The roadmap node remains active and PR stays draft.
+is not marked qualified.
+
+The [compact sibling](../../items/candidates/equipment-pilot-v2/road-amulet-compact/README.md)
+was generated with the built-in ImageGen tool after Ollie approved up to
+10 MB of temporary image output. Its 912,078-byte source was moved immediately
+to the SSD, with the exact prompt and source/reference hashes preserved. It
+uses the same deterministic padding and sRGB export recipe. A DEBUG-only
+appearance identifier lets the existing shared renderer show it in the
+native proof; it remains absent from the Release appearance enum and is not
+a gameplay item. Its captured app source is `c31815c7`.
+
+A fresh reviewer, given only the candidate screenshots, five family reference
+screenshots and the fixed rubric, scored it **8.17**, with no attribute below
+**7**. The [standalone score sheet](native/compact-amulet-critique.md) finds the
+pendant and winding symbol readable at 25 pt. Its cleaner finish is a minor
+family-consistency limitation. Debug/test and Release builds pass again, and
+both focused native tests execute successfully after the candidate addition.
+
+The original remains approved and unchanged. The new appearance is proposed
+under AD-034 until Ollie chooses it, as required by art-pipeline-contract
+§1.1–1.4. The roadmap stays active and PR stays draft pending that choice.
 
 The preview launches with `--ironroad-equipment-art-proof` and optionally
 `--ironroad-equipment-art-item <asset_id>`. Phone samples are 240/32/48/64 pt;
@@ -94,8 +115,10 @@ focused tests executed successfully. Logs and result bundles are retained
 under external scratch (`native-final-tests.log` / `.xcresult`).
 
 The [mobile review site](https://ironroad-equipment-concepts.olliepage.chatgpt.site/)
-keeps approved concepts distinct from native Simulator evidence. The complete
-set must pass the small-icon gate before this asset stage is called complete.
+keeps approved concepts distinct from native Simulator evidence and the
+proposed compact variant. The set is technically ready to use the compact
+variant after the art director's appearance selection; that selection is not
+inferred from authorizing generation or temporary storage.
 
 ## Storage and continuation
 

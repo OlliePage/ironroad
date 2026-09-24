@@ -140,6 +140,33 @@
       "bytes": 27528,
       "width": 416,
       "height": 496
+    },
+    {
+      "file": "phone-road_amulet_compact.png",
+      "sha256": "086c4acfc34e81c802d5fa876e3284c1fbfbdaba18fdbf39c7baad02016acf4a",
+      "bytes": 445106,
+      "width": 1206,
+      "height": 2622,
+      "app_source_commit": "c31815c7bd88aa7bef51e371ab2f15a3cead8fea",
+      "approval": "proposed compact candidate; user choice pending"
+    },
+    {
+      "file": "watch-road_amulet_compact-small.png",
+      "sha256": "98747e22734526b6d6ecabfff589a1a1b882454f82d735e946da0f7d7009849a",
+      "bytes": 43814,
+      "width": 416,
+      "height": 496,
+      "app_source_commit": "c31815c7bd88aa7bef51e371ab2f15a3cead8fea",
+      "approval": "proposed compact candidate; user choice pending"
+    },
+    {
+      "file": "watch-road_amulet_compact.png",
+      "sha256": "92057e07b96dfb676176d375c4b494b58d3f0b1ca86aeb95faddf8a897883fd3",
+      "bytes": 34889,
+      "width": 416,
+      "height": 496,
+      "app_source_commit": "c31815c7bd88aa7bef51e371ab2f15a3cead8fea",
+      "approval": "proposed compact candidate; user choice pending"
     }
   ]
 }

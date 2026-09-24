@@ -19,14 +19,14 @@
   "artifacts": [
     {
       "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-pilot-assets",
-      "bytes": 702951424,
+      "bytes": 705028096,
       "purpose": "Isolated source worktree, approved masters and app integration",
       "state": "retain pending PR and native qualification",
       "time_machine": "not excluded"
     },
     {
       "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-assets",
-      "bytes": 4307001344,
+      "bytes": 4311617536,
       "purpose": "Native derived data, logs, failed external Simulator device set, test scratch and roadmap preview",
       "state": "retain while native qualification is unresolved",
       "review_deadline": "2026-10-08",
@@ -51,14 +51,15 @@
     "approval_quote": "approved, proceed",
     "approved_at": "2026-09-24T07:41:36.911848+00:00",
     "baseline_directory_bytes": 7117381632,
-    "final_directory_bytes": 7545544704,
-    "net_growth_bytes": 428163072,
-    "devices_shutdown": true
+    "final_directory_bytes": 7121117184,
+    "net_growth_bytes": 3735552,
+    "devices_shutdown": true,
+    "measured_peak_net_growth_bytes": 428163072
   },
   "hook_repair_receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-assets/hook-path-repair.json",
   "preservation": "Six masters are pinned by hashes in manifest and approval.json; source archive retained. No unrelated worktrees, registrations or state were removed.",
   "cleanup": "Owned simulator sessions shut down; original iPhone text size restored; capture staging emptied and removed; accidental small PNG from simctl dash filename moved to external scratch. Existing simulators and app data preserved. Rebuildable external scratch retained for amulet correction; review deadline unchanged.",
-  "updated_at": "2026-09-24T07:58:38.840102+00:00",
+  "updated_at": "2026-09-24T08:12:57.026145+00:00",
   "capture_staging": {
     "path": "/Users/olliepage/Library/Developer/CoreSimulator/equipment-pilot-review",
     "purpose": "Native screenshot service could not write directly to SSD or stdout. Each screenshot was moved immediately to SSD.",
@@ -67,14 +68,14 @@
     "empty_directory_removed": true
   },
   "free_bytes_after_native_review": {
-    "internal": 39462608896,
-    "external": 470012870656
+    "internal": 37428371456,
+    "external": 469251407872
   },
   "internal_growth_investigation": {
     "core_simulator_net_growth_bytes": 428163072,
     "xcode_internal_derived_data_bytes": 0,
-    "os_managed_vm_measured_bytes": 11811160064,
-    "note": "Available internal capacity decreased more than the 0.40 GiB measured CoreSimulator growth. OS-managed VM is 11 GiB at inspection; no pre-review VM baseline exists, so the remaining change is not attributed solely to this task. No VM files were moved or deleted; internal free capacity remains above 30 GiB."
+    "os_managed_vm_measured_bytes": 13958643712,
+    "note": "Additional OS-managed VM measured after native builds; no initial VM baseline exists, so remaining free-space change is not attributed solely to this task. No VM files moved or deleted. CoreSimulator remains below its approved4GiB growth budget; internal free capacity remains above30GiB."
   },
   "image_tool_exception": {
     "authorized": true,
@@ -82,7 +83,7 @@
     "approved_at": "2026-09-24T08:01:41.180025+00:00",
     "temporary_path": "/Users/olliepage/.codex/generated_images",
     "budget_bytes": 10000000,
-    "next_action": "Generate one compact amulet candidate and immediately move its output to the SSD, retaining exact prompt and source provenance.",
+    "next_action": "Completed: 912078-byte image moved to SSD; appearance choice pending.",
     "generated_bytes": 912078,
     "source_path_removed_by_authorized_move": true,
     "final_path": "design/items/candidates/equipment-pilot-v2/road-amulet-compact/images/road_amulet_compact.png",
