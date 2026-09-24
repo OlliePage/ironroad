@@ -634,11 +634,18 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
         let expectedRevision: Int?
     }
 
+    struct TimeZoneCall: Sendable, Equatable {
+        let installationID: String
+        let platform: NotificationPushPlatform
+        let timeZone: String
+    }
+
     private let items: [String: ProgressionInboxItem]
     private let outcomeErrors: [String: WorkoutOutcomeClientError]
     private var outcomeRequests = 0
     private var marked: [String] = []
     private var registrations: [RegistrationCall] = []
+    private var timeZoneRequests: [TimeZoneCall] = []
     private var holdOutcome: Bool
     private var heldOutcome: CheckedContinuation<Void, Never>?
     private var outcomeWaiters: [CheckedContinuation<Void, Never>] = []
@@ -741,9 +748,23 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
         .disabled
     }
 
+    func updateTimeZone(
+        installationID: String,
+        platform: NotificationPushPlatform,
+        timeZone: String
+    ) -> Bool {
+        timeZoneRequests.append(.init(
+            installationID: installationID,
+            platform: platform,
+            timeZone: timeZone
+        ))
+        return true
+    }
+
     func outcomeRequestCount() -> Int { outcomeRequests }
     func markedEventIDs() -> [String] { marked }
     func registrationCalls() -> [RegistrationCall] { registrations }
+    func timeZoneCalls() -> [TimeZoneCall] { timeZoneRequests }
     func waitUntilOutcomeHeld() async {
         if heldOutcome != nil { return }
         await withCheckedContinuation { outcomeWaiters.append($0) }

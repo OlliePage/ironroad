@@ -81,10 +81,10 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                 delivery.event_id ASC, CASE notice.skill \(skillCases) END ASC,
                 delivery.installation_id ASC, delivery.platform ASC,
                 """ : ""
-            let candidates = try String.fetchAll(
+            let candidates = try Row.fetchAll(
                 db,
                 sql: """
-                    SELECT delivery.delivery_id
+                    SELECT delivery.delivery_id, registration.time_zone
                     FROM \(kind.deliveryTable) delivery
                     \(noticeJoin)
                     JOIN device_push_registration registration
@@ -115,7 +115,19 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
             )
 
             var claims: [ClaimedPushDelivery] = []
-            for deliveryID in candidates {
+            for candidate in candidates {
+                let deliveryID: String = candidate["delivery_id"]
+                let timeZoneIdentifier: String = candidate["time_zone"]
+                // D4: quiet hours. The row is left exactly as it is — still
+                // due, never leased — so it is picked up again, in the same
+                // due-order, the next time this poll runs after 06:00 local;
+                // reading the registration's current time zone on every
+                // pass (rather than one captured when the delivery was
+                // created) is what makes a time-zone change mid-hold take
+                // effect immediately instead of on the next notification.
+                guard !QuietHours.isHeld(at: at, timeZoneIdentifier: timeZoneIdentifier) else {
+                    continue
+                }
                 let leaseID = leaseIDGenerator()
                 try db.execute(
                     sql: """

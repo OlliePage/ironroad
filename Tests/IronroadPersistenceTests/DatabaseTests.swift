@@ -905,9 +905,10 @@ struct DatabaseTests {
                 "level_ups", "loot_ready", "zero_xp_diagnostics",
                 "decay_warnings", "bonus_events", "revision", "updated_at"
             ],
-            "device_push_registration": ["user_id", 
+            "device_push_registration": ["user_id",
                 "installation_id", "platform", "environment", "topic",
-                "token", "revision", "app_version", "enabled", "updated_at"
+                "token", "revision", "app_version", "enabled", "updated_at",
+                "time_zone"
             ],
             "push_delivery": ["user_id", 
                 "delivery_id", "event_id", "installation_id", "platform",
@@ -936,9 +937,9 @@ struct DatabaseTests {
                 "INTEGER", "INTEGER", "INTEGER", "INTEGER", "INTEGER",
                 "INTEGER", "INTEGER", "INTEGER", "INTEGER", "DOUBLE"
             ],
-            "device_push_registration": ["TEXT", 
+            "device_push_registration": ["TEXT",
                 "TEXT", "TEXT", "TEXT", "TEXT", "BLOB", "INTEGER", "TEXT",
-                "INTEGER", "DOUBLE"
+                "INTEGER", "DOUBLE", "TEXT"
             ],
             "push_delivery": ["TEXT", 
                 "TEXT", "TEXT", "TEXT", "TEXT", "INTEGER", "TEXT", "TEXT",
@@ -994,6 +995,10 @@ struct DatabaseTests {
                         expectedDefault = "0"
                     } else if table == "game_event_skill_award" && name == "schema_version" {
                         expectedDefault = "1"
+                    } else if table == "device_push_registration" && name == "time_zone" {
+                        // The fallback until a phone reports a real zone
+                        // (D4, quiet hours); see v50-device-time-zone.
+                        expectedDefault = "'Europe/London'"
                     } else {
                         expectedDefault = nil
                     }

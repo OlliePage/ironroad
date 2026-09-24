@@ -8,8 +8,14 @@ import Testing
 
 @Suite("Weekly decay digest persistence")
 struct SQLiteDecayDigestStoreTests {
-    // March 18, 2024 keeps the within-year pause fixture away from annual renewal.
-    private let origin = Date(timeIntervalSince1970: 86_400 * 19_800)
+    // March 18, 2024 keeps the within-year pause fixture away from annual
+    // renewal. Noon, not midnight: every offset below is a whole number of
+    // days or weeks added to this, so shifting the time-of-day (never the
+    // date) keeps every one of them at noon local too — outside D4's
+    // 22:00-06:00 quiet hours in the default Europe/London zone, across
+    // both sides of a DST change — without changing which day anything in
+    // this file lands on.
+    private let origin = Date(timeIntervalSince1970: 86_400 * 19_800 + 12 * 3_600)
     private var now: Date { origin.addingTimeInterval(10 * 86_400) }
 
     @Test("Disabled emission never reads a corrupt forecast or writes a receipt")

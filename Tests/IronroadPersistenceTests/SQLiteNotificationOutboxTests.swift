@@ -349,6 +349,167 @@ struct SQLiteNotificationOutboxTests {
         #expect(retried.collapseID == claim.collapseID)
     }
 
+    // MARK: - D4, quiet hours
+
+    /// Builds the `Date` for a wall-clock instant in `timeZoneIdentifier`,
+    /// so a fixture is stated the way Ollie's rule is stated ("22:30
+    /// local"), with Foundation's real tz database — the same one
+    /// `QuietHours.isHeld` reads — doing the local/UTC conversion, DST
+    /// included.
+    private static func localDate(
+        year: Int, month: Int, day: Int, hour: Int, minute: Int = 0,
+        timeZoneIdentifier: String
+    ) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: timeZoneIdentifier)!
+        return calendar.date(from: DateComponents(
+            year: year, month: month, day: day, hour: hour, minute: minute
+        ))!
+    }
+
+    @Test("Quiet hours hold a push from 22:00 to 06:00 local, then release it at 06:00")
+    func quietHoursHoldsAndReleasesAtSixLocal() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await register(database: database)
+        // January: Europe/London is on GMT, so this fixture is not
+        // incidentally exercising DST — that is covered separately below.
+        let dueAt = Self.localDate(
+            year: 2026, month: 1, day: 15, hour: 22, minute: 30,
+            timeZoneIdentifier: "Europe/London"
+        )
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-quiet-hours",
+            eventID: "evt_11111111111111111111111111111111",
+            deliveryID: "delivery-quiet-hours",
+            finalizedAt: dueAt
+        )
+        let store = SQLiteNotificationOutbox(database: database)
+
+        // Due, but 22:30 local: held.
+        #expect(try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30).isEmpty)
+        // Still held one minute before 06:00.
+        #expect(try await store.claimDue(
+            at: Self.localDate(
+                year: 2026, month: 1, day: 16, hour: 5, minute: 59,
+                timeZoneIdentifier: "Europe/London"
+            ),
+            limit: 20, leaseTTL: 30
+        ).isEmpty)
+
+        let released = try #require(try await store.claimDue(
+            at: Self.localDate(
+                year: 2026, month: 1, day: 16, hour: 6, minute: 0,
+                timeZoneIdentifier: "Europe/London"
+            ),
+            limit: 20, leaseTTL: 30
+        ).first)
+        #expect(released.deliveryID == "delivery-quiet-hours")
+        // Held, not retried: this is the delivery's first attempt.
+        #expect(released.attempt == 1)
+    }
+
+    @Test("Several notifications held overnight are delivered as separate pushes at 06:00, due-ordered, never merged")
+    func heldOvernightItemsAreDeliveredSeparatelyAndInOrder() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await register(database: database)
+        let firstDueAt = Self.localDate(
+            year: 2026, month: 1, day: 15, hour: 23, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        let secondDueAt = Self.localDate(
+            year: 2026, month: 1, day: 16, hour: 2, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-overnight-1",
+            eventID: "evt_22222222222222222222222222222222",
+            deliveryID: "delivery-overnight-1",
+            finalizedAt: firstDueAt
+        )
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-overnight-2",
+            eventID: "evt_33333333333333333333333333333333",
+            deliveryID: "delivery-overnight-2",
+            finalizedAt: secondDueAt
+        )
+        let store = SQLiteNotificationOutbox(database: database)
+        let sixAM = Self.localDate(
+            year: 2026, month: 1, day: 16, hour: 6, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        let released = try await store.claimDue(at: sixAM, limit: 20, leaseTTL: 30)
+        // Two ClaimedPushDelivery values, i.e. two pushes: D4 holds each
+        // notification, it does not fold an overnight's worth into one.
+        #expect(released.map(\.deliveryID) == ["delivery-overnight-1", "delivery-overnight-2"])
+    }
+
+    @Test("A device's zone reported mid-hold is read fresh, taking effect on the very next poll")
+    func timeZoneChangeMidHoldTakesEffectImmediately() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let registrationStore = try await register(database: database)
+        let dueAt = Self.localDate(
+            year: 2026, month: 1, day: 15, hour: 23, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-tz-change",
+            eventID: "evt_44444444444444444444444444444444",
+            deliveryID: "delivery-tz-change",
+            finalizedAt: dueAt
+        )
+        let store = SQLiteNotificationOutbox(database: database)
+
+        // 23:00 in London: held.
+        #expect(try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30).isEmpty)
+
+        // The phone travels and reports a new zone where this exact instant
+        // reads as morning. `updateTimeZone`, never `register`, so the
+        // pending delivery's `registration_revision` is untouched — a
+        // revision bump here would cancel it outright
+        // (`registration_superseded`), which this proves does not happen.
+        #expect(try await registrationStore.updateTimeZone(
+            installationID: installationID,
+            platform: .ios,
+            timeZoneIdentifier: "Asia/Tokyo",
+            at: dueAt,
+            for: .owner
+        ) == .updated)
+
+        let released = try #require(try await store.claimDue(
+            at: dueAt, limit: 20, leaseTTL: 30
+        ).first)
+        #expect(released.deliveryID == "delivery-tz-change")
+    }
+
+    @Test("Quiet hours track wall-clock time across a DST change, not a fixed UTC offset")
+    func dstDoesNotShiftTheWallClockWindow() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/London"))
+        let winter = Self.localDate(
+            year: 2026, month: 1, day: 15, hour: 22, minute: 30,
+            timeZoneIdentifier: "Europe/London"
+        )
+        let summer = Self.localDate(
+            year: 2026, month: 7, day: 15, hour: 22, minute: 30,
+            timeZoneIdentifier: "Europe/London"
+        )
+        // The fixture must actually straddle a DST change, or the assertions
+        // below would still pass with a fixed offset baked in by mistake.
+        #expect(zone.secondsFromGMT(for: winter) != zone.secondsFromGMT(for: summer))
+        #expect(QuietHours.isHeld(at: winter, timeZoneIdentifier: "Europe/London"))
+        #expect(QuietHours.isHeld(at: summer, timeZoneIdentifier: "Europe/London"))
+        #expect(!QuietHours.isHeld(
+            at: Self.localDate(
+                year: 2026, month: 7, day: 15, hour: 12, minute: 0,
+                timeZoneIdentifier: "Europe/London"
+            ),
+            timeZoneIdentifier: "Europe/London"
+        ))
+    }
+
     private func register(
         database: IronroadDatabase
     ) async throws -> SQLiteDevicePushRegistrationStore {

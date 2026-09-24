@@ -239,6 +239,11 @@ protocol WatchWorkoutOutcomeAPI: Sendable {
         token: Data,
         expectedRevision: Int
     ) async throws -> DevicePushDisableResult
+    func updateTimeZone(
+        installationID: String,
+        platform: NotificationPushPlatform,
+        timeZone: String
+    ) async throws -> Bool
 }
 
 extension WorkoutOutcomeClient: WatchWorkoutOutcomeAPI {}
@@ -848,6 +853,15 @@ final class WatchNotificationCoordinator: ObservableObject {
                     )
                     registrationState = .registered
                     statusMessage = nil
+                    // D4 (quiet hours): best-effort, and never touches
+                    // `revision` (see `WorkoutOutcomeClient.updateTimeZone`),
+                    // so it cannot race or conflict with the registration
+                    // this just did.
+                    _ = try? await client.updateTimeZone(
+                        installationID: snapshot.installationID,
+                        platform: .watchos,
+                        timeZone: TimeZone.current.identifier
+                    )
                 case .conflict(let current):
                     _ = try await installation.adoptServerRevision(
                         current.revision,

@@ -192,6 +192,124 @@ struct DevicePushRouteTests {
         }
     }
 
+    @Test("Time zone updates set the zone without a token, revision, or another user's device")
+    func timeZoneRoute() async throws {
+        let store = InMemoryDevicePushRegistrationStore()
+        try await makeApplication(registrations: store).test(.router) { client in
+            let headers: HTTPFields = [
+                .authorization: Self.notificationKey,
+                .contentType: "application/json"
+            ]
+            // No registration yet: 404, not a silent create.
+            try await client.execute(
+                uri: "/devices/\(Self.installationID)/timezone",
+                method: .put,
+                headers: headers,
+                body: ByteBuffer(string: #"{"schemaVersion":1,"platform":"ios","timeZone":"Europe/London"}"#)
+            ) { response in
+                #expect(response.status == .notFound)
+            }
+
+            let create = #"{"schemaVersion":1,"platform":"ios","environment":"sandbox","token":"01020304","expectedRevision":null,"appVersion":"1.0"}"#
+            try await client.execute(
+                uri: "/devices/\(Self.installationID)/push",
+                method: .put,
+                headers: headers,
+                body: ByteBuffer(string: create)
+            ) { response in
+                #expect(response.status == .ok)
+            }
+
+            try await client.execute(
+                uri: "/devices/\(Self.installationID)/timezone",
+                method: .put,
+                headers: headers,
+                body: ByteBuffer(string: #"{"schemaVersion":1,"platform":"ios","timeZone":"America/New_York"}"#)
+            ) { response in
+                #expect(response.status == .noContent)
+                #expect(response.body.readableBytes == 0)
+            }
+
+            // The zone update never bumps revision: a second registration
+            // call still expects revision 1, exactly as if the time zone
+            // route had never been called.
+            let rotate = #"{"schemaVersion":1,"platform":"ios","environment":"sandbox","token":"aabbccdd","expectedRevision":1,"appVersion":"1.0"}"#
+            try await client.execute(
+                uri: "/devices/\(Self.installationID)/push",
+                method: .put,
+                headers: headers,
+                body: ByteBuffer(string: rotate)
+            ) { response in
+                #expect(response.status == .ok)
+                let registration = try APIJSONCoding.decode(
+                    RedactedDevicePushRegistration.self,
+                    from: Data(buffer: response.body)
+                )
+                #expect(registration.revision == 2)
+            }
+
+            for body in [
+                #"{"schemaVersion":1,"platform":"ios","timeZone":""}"#,
+                #"{"schemaVersion":1,"platform":"ios","timeZone":"Not/A/Zone"}"#,
+                #"{"schemaVersion":2,"platform":"ios","timeZone":"Europe/London"}"#,
+                #"{"schemaVersion":1,"platform":"ios","timeZone":"Europe/London","extra":1}"#
+            ] {
+                try await client.execute(
+                    uri: "/devices/\(Self.installationID)/timezone",
+                    method: .put,
+                    headers: headers,
+                    body: ByteBuffer(string: body)
+                ) { response in
+                    #expect(response.status == .badRequest)
+                }
+            }
+
+            // A different account's device is reported .notFound, never
+            // written: the route must not reach across users.
+            try await client.execute(
+                uri: "/devices/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/timezone",
+                method: .put,
+                headers: headers,
+                body: ByteBuffer(string: #"{"schemaVersion":1,"platform":"ios","timeZone":"Europe/London"}"#)
+            ) { response in
+                #expect(response.status == .notFound)
+            }
+        }
+    }
+
+    @Test("The time zone route accepts only the notification-write key")
+    func timeZoneRouteAuthenticationMatrix() async throws {
+        let store = InMemoryDevicePushRegistrationStore()
+        try await makeApplication(registrations: store).test(.router) { client in
+            let body = ByteBuffer(string: #"{"schemaVersion":1,"platform":"ios","timeZone":"Europe/London"}"#)
+            for key in [nil, Self.readKey, Self.appWriteKey, Self.webhookSecret] {
+                var headers: HTTPFields = [.contentType: "application/json"]
+                if let key { headers[.authorization] = key }
+                try await client.execute(
+                    uri: "/devices/\(Self.installationID)/timezone",
+                    method: .put,
+                    headers: headers,
+                    body: body
+                ) { response in
+                    #expect(response.status == .unauthorized)
+                }
+            }
+        }
+        try await makeApplication(registrations: nil).test(.router) { client in
+            try await client.execute(
+                uri: "/devices/\(Self.installationID)/timezone",
+                method: .put,
+                headers: [
+                    .authorization: Self.notificationKey,
+                    .contentType: "application/json"
+                ],
+                body: ByteBuffer(string: #"{"schemaVersion":1,"platform":"ios","timeZone":"Europe/London"}"#)
+            ) { response in
+                #expect(response.status == .serviceUnavailable)
+            }
+        }
+    }
+
     private func makeApplication(
         registrations: (any DevicePushRegistrationStore)?
     ) -> some ApplicationProtocol {

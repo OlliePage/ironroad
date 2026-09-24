@@ -468,6 +468,47 @@ struct WorkoutOutcomeClient: Sendable {
         }
     }
 
+    /// D4 (quiet hours): reports the phone's current IANA time zone. Never
+    /// folded into `registerPush`: that route's `expectedRevision` bumps on
+    /// every call, and a superseded revision cancels every notification
+    /// still queued for the device server-side. A zone can change (travel, a
+    /// region setting) far more often than a token rotates, so this is a
+    /// dedicated route that never touches revision. Returns `false` rather
+    /// than throwing when there is no registration yet to attach it to
+    /// (`registerPush` has not completed) — callers are expected to fire
+    /// this best-effort right after a successful registration.
+    func updateTimeZone(
+        installationID: String,
+        platform: NotificationPushPlatform,
+        timeZone: String
+    ) async throws -> Bool {
+        guard DevicePushRegistrationPayload.isCanonicalInstallationID(installationID),
+              Self.isValidTimeZoneIdentifier(timeZone) else {
+            throw WorkoutOutcomeClientError.invalidRequest
+        }
+        let request = try mutationRequest(
+            method: "PUT",
+            path: "devices/\(installationID)/timezone",
+            key: try requiredNotificationWriteKey(),
+            body: TimeZoneRequest(schemaVersion: 1, platform: platform, timeZone: timeZone)
+        )
+        let (data, response) = try await self.response(for: request)
+        switch response.statusCode {
+        case 204:
+            guard data.isEmpty else { throw WorkoutOutcomeClientError.malformedResponse }
+            return true
+        case 404:
+            return false
+        default:
+            throw map(response.statusCode)
+        }
+    }
+
+    static func isValidTimeZoneIdentifier(_ value: String) -> Bool {
+        (1...64).contains(value.utf8.count)
+            && value.unicodeScalars.allSatisfy { (0x20...0x7e).contains($0.value) }
+    }
+
     func redactedDescription(for request: URLRequest) -> String {
         let method = request.httpMethod ?? "GET"
         let path = request.url?.path.isEmpty == false ? request.url!.path : "/"
@@ -850,6 +891,12 @@ private struct DisableRequest: Encodable {
     let platform: NotificationPushPlatform
     let expectedRevision: Int
     let token: String
+}
+
+private struct TimeZoneRequest: Encodable {
+    let schemaVersion: Int
+    let platform: NotificationPushPlatform
+    let timeZone: String
 }
 
 private struct OutcomeClientCodingKey: CodingKey {

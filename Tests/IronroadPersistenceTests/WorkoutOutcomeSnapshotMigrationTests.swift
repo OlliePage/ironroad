@@ -33,10 +33,24 @@ struct WorkoutOutcomeSnapshotMigrationTests {
         let names = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'grdb_migrations' ORDER BY name")
         }
+        // `v50-device-time-zone` (D4, quiet hours) adds
+        // `device_push_registration.time_zone` after this fixture's row is
+        // written below, at v35. Excluded here, from both the "before" and
+        // "after" snapshot, so this stays a like-for-like comparison over
+        // every column that existed when the row was written; its default
+        // is asserted explicitly and separately underneath the loop.
+        func selectColumns(for table: String, from db: Database) throws -> String {
+            guard table == "device_push_registration" else { return "*" }
+            return try String.fetchAll(
+                db, sql: "SELECT name FROM pragma_table_info('device_push_registration')"
+            ).filter { $0 != "time_zone" }.joined(separator: ", ")
+        }
         func allOldRows() throws -> [String: [SQLiteTestRowSnapshot]] {
             try queue.read { db in
-                try Dictionary(uniqueKeysWithValues: names.map {
-                    ($0, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT rowid, * FROM \($0) ORDER BY rowid"))
+                Dictionary(uniqueKeysWithValues: try names.map {
+                    ($0, try SQLiteTestRowSnapshot.fetchAll(
+                        db, sql: "SELECT rowid, \(try selectColumns(for: $0, from: db)) FROM \($0) ORDER BY rowid"
+                    ))
                 })
             }
         }
@@ -45,6 +59,11 @@ struct WorkoutOutcomeSnapshotMigrationTests {
             try IronroadDatabase.migrator.migrate(queue)
             #expect(try allOldRows() == before)
             try queue.read { db in
+                let timeZone: String? = try String.fetchOne(
+                    db, sql: "SELECT time_zone FROM device_push_registration WHERE installation_id = ?",
+                    arguments: ["33333333-3333-3333-3333-333333333333"]
+                )
+                #expect(timeZone == "Europe/London")
                 #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_level_up_notice") == 0)
                 #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM level_up_push_delivery") == 0)
                 #expect(try Int.fetchOne(db, sql: "PRAGMA foreign_keys") == 1)

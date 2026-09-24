@@ -1891,6 +1891,24 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v49-visitor-arrival-push") { db in
             try migrateVisitorArrivalPush(in: db)
         }
+        // `nt-quiet-hours` (D4): holding a push until 06:00 local needs the
+        // device's own IANA time zone. Additive column, no CHECK — an added
+        // column cannot carry one portably (MigrationPortabilityTests); the
+        // identifier is validated in Swift instead
+        // (`validateTimeZoneIdentifier`). 'Europe/London' is the fallback for
+        // a device that has never reported one, not a computed value: the
+        // dedicated `PUT /devices/:id/timezone` route (not the token
+        // registration route) is how a phone reports a real one, because the
+        // registration route bumps `revision` on every call, which would
+        // cancel every in-flight notification for that device
+        // (`registration_superseded`) each time the phone merely reported
+        // its zone.
+        migrator.registerMigration("v50-device-time-zone") { db in
+            try db.execute(sql: """
+                ALTER TABLE device_push_registration
+                ADD COLUMN time_zone TEXT NOT NULL DEFAULT 'Europe/London'
+                """)
+        }
         return migrator
     }
 }

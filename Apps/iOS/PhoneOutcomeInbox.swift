@@ -26,6 +26,11 @@ protocol PhoneWorkoutOutcomeAPI: Sendable {
         token: Data,
         expectedRevision: Int
     ) async throws -> DevicePushDisableResult
+    func updateTimeZone(
+        installationID: String,
+        platform: NotificationPushPlatform,
+        timeZone: String
+    ) async throws -> Bool
 }
 
 extension PhoneWorkoutOutcomeAPI {

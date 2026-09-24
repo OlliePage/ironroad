@@ -1161,6 +1161,12 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         let expectedRevision: Int
     }
 
+    struct TimeZoneCall: Sendable, Equatable {
+        let installationID: String
+        let platform: NotificationPushPlatform
+        let timeZone: String
+    }
+
     private var unseen: WorkoutOutcomeListPayload
     private var outcomes: [String: WorkoutOutcomePayload]
     private var outcomeErrors: [String: WorkoutOutcomeClientError]
@@ -1185,6 +1191,7 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var seenWaiter: CheckedContinuation<Void, Never>?
     private var registrationRequests: [RegistrationCall] = []
     private var disableRequests: [DisableCall] = []
+    private var timeZoneRequests: [TimeZoneCall] = []
     private var registerFailuresRemaining = 0
     private var preferencePayload = NotificationPreferencesPayload(
         revision: 1,
@@ -1363,6 +1370,19 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         return .disabled
     }
 
+    func updateTimeZone(
+        installationID: String,
+        platform: NotificationPushPlatform,
+        timeZone: String
+    ) -> Bool {
+        timeZoneRequests.append(.init(
+            installationID: installationID,
+            platform: platform,
+            timeZone: timeZone
+        ))
+        return true
+    }
+
     func setRegisterFailures(_ count: Int) {
         registerFailuresRemaining = count
     }
@@ -1375,6 +1395,7 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     func markedEventIDs() -> [String] { marked }
     func registrationCalls() -> [RegistrationCall] { registrationRequests }
     func disableCalls() -> [DisableCall] { disableRequests }
+    func timeZoneCalls() -> [TimeZoneCall] { timeZoneRequests }
 }
 
 func phoneEventID(_ index: Int) -> String {

@@ -505,6 +505,16 @@ final class PhoneNotificationCoordinator: ObservableObject {
                     )
                     registrationState = .registered
                     registrationMessage = nil
+                    // D4 (quiet hours): best-effort. A failure here leaves
+                    // the server's fallback zone in place; it never affects
+                    // registration itself, and never touches `revision` (see
+                    // `WorkoutOutcomeClient.updateTimeZone`), so it cannot
+                    // race or conflict with the registration this just did.
+                    _ = try? await client.updateTimeZone(
+                        installationID: snapshot.installationID,
+                        platform: .ios,
+                        timeZone: TimeZone.current.identifier
+                    )
                 case .conflict(let current):
                     _ = try await installation.adoptServerRevision(
                         current.revision,

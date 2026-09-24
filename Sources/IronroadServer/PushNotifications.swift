@@ -24,6 +24,7 @@ public enum PushContractError: Error, Sendable, Equatable {
     case invalidRevision
     case invalidAppVersion
     case invalidDate
+    case invalidTimeZone
     case notFound
     case unavailable
     case permanentProviderFailure
@@ -111,6 +112,9 @@ public struct DevicePushRegistration: Sendable, Equatable, CustomStringConvertib
     public let enabled: Bool
     public let appVersion: String
     public let updatedAt: Date
+    /// An IANA identifier, e.g. "Europe/London". Never bumps `revision`: see
+    /// `DevicePushRegistrationStore.updateTimeZone`.
+    public let timeZoneIdentifier: String
 
     public init(
         installationID: String,
@@ -121,7 +125,8 @@ public struct DevicePushRegistration: Sendable, Equatable, CustomStringConvertib
         revision: Int,
         enabled: Bool,
         appVersion: String,
-        updatedAt: Date
+        updatedAt: Date,
+        timeZoneIdentifier: String = "Europe/London"
     ) {
         self.installationID = installationID
         self.platform = platform
@@ -132,6 +137,7 @@ public struct DevicePushRegistration: Sendable, Equatable, CustomStringConvertib
         self.enabled = enabled
         self.appVersion = appVersion
         self.updatedAt = updatedAt
+        self.timeZoneIdentifier = timeZoneIdentifier
     }
 
     public var redacted: RedactedDevicePushRegistration {
@@ -162,6 +168,11 @@ public enum DevicePushDisableResult: Sendable, Equatable {
     case conflict(current: DevicePushRegistration)
 }
 
+public enum DevicePushTimeZoneUpdateResult: Sendable, Equatable {
+    case updated
+    case notFound
+}
+
 public protocol DevicePushRegistrationStore: Sendable {
     func register(
         installationID: String,
@@ -182,6 +193,24 @@ public protocol DevicePushRegistrationStore: Sendable {
         at: Date,
         for user: UserID
     ) async throws -> DevicePushDisableResult
+
+    /// Reports the device's current IANA time zone (D4, quiet hours). This
+    /// deliberately does not go through `register`/its `expectedRevision`
+    /// CAS: `register` bumps `revision` on every call, and
+    /// `SQLiteNotificationOutbox.cancelExpiredAndStaleDeliveries` cancels
+    /// (`registration_superseded`) any queued delivery bound to a
+    /// superseded revision. A phone reporting a time-zone change — which can
+    /// happen far more often than a token rotation — must never cancel its
+    /// own in-flight notifications as a side effect. Requires an existing
+    /// enabled registration for `installationID`/`platform`; `.notFound`
+    /// otherwise, so the caller registers first.
+    func updateTimeZone(
+        installationID: String,
+        platform: PushPlatform,
+        timeZoneIdentifier: String,
+        at: Date,
+        for user: UserID
+    ) async throws -> DevicePushTimeZoneUpdateResult
 }
 
 public enum PushDeliveryState: String, Sendable, Equatable, Codable {
@@ -337,11 +366,16 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
                 revision: other.revision + 1,
                 enabled: false,
                 appVersion: other.appVersion,
-                updatedAt: at
+                updatedAt: at,
+                timeZoneIdentifier: other.timeZoneIdentifier
             )
         }
 
-        let revision = (registrations[user]?[key]?.revision ?? 0) + 1
+        // Registering (even a token rotation) never touches the time zone,
+        // matching the SQLite store's `ON CONFLICT DO UPDATE`, which omits
+        // `time_zone` from its SET list: only `updateTimeZone` changes it.
+        let existing = registrations[user]?[key]
+        let revision = (existing?.revision ?? 0) + 1
         let registration = DevicePushRegistration(
             installationID: installationID,
             platform: platform,
@@ -351,7 +385,8 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
             revision: revision,
             enabled: true,
             appVersion: appVersion,
-            updatedAt: at
+            updatedAt: at,
+            timeZoneIdentifier: existing?.timeZoneIdentifier ?? "Europe/London"
         )
         registrations[user, default: [:]][key] = registration
         return .updated(registration)
@@ -385,9 +420,36 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
             revision: current.revision + 1,
             enabled: false,
             appVersion: current.appVersion,
-            updatedAt: at
+            updatedAt: at,
+            timeZoneIdentifier: current.timeZoneIdentifier
         )
         return .disabled
+    }
+
+    public func updateTimeZone(
+        installationID: String,
+        platform: PushPlatform,
+        timeZoneIdentifier: String,
+        at: Date,
+        for user: UserID
+    ) throws -> DevicePushTimeZoneUpdateResult {
+        try validateTimeZoneIdentifier(timeZoneIdentifier)
+        guard at.timeIntervalSince1970.isFinite else { throw PushContractError.invalidDate }
+        let key = Key(installationID: installationID, platform: platform)
+        guard let current = registrations[user]?[key], current.enabled else { return .notFound }
+        registrations[user, default: [:]][key] = DevicePushRegistration(
+            installationID: current.installationID,
+            platform: current.platform,
+            environment: current.environment,
+            topic: current.topic,
+            token: current.token,
+            revision: current.revision,
+            enabled: current.enabled,
+            appVersion: current.appVersion,
+            updatedAt: at,
+            timeZoneIdentifier: timeZoneIdentifier
+        )
+        return .updated
     }
 }
 
@@ -409,4 +471,46 @@ public func validatePushRegistrationInput(
         throw PushContractError.invalidAppVersion
     }
     guard at.timeIntervalSince1970.isFinite else { throw PushContractError.invalidDate }
+}
+
+/// An added column cannot carry a CHECK portably, so the IANA identifier a
+/// phone reports is validated here instead: bounded, printable-ASCII (an
+/// identifier is always ASCII; this also keeps it out of log lines safely),
+/// and one `TimeZone` actually resolves — never a fixed offset computed once,
+/// since D4 must track DST and travel automatically.
+public func validateTimeZoneIdentifier(_ timeZoneIdentifier: String) throws {
+    guard (1...64).contains(timeZoneIdentifier.utf8.count),
+          timeZoneIdentifier.unicodeScalars.allSatisfy({ (0x20...0x7E).contains($0.value) }),
+          TimeZone(identifier: timeZoneIdentifier) != nil else {
+        throw PushContractError.invalidTimeZone
+    }
+}
+
+/// D4: no Ironroad push notification is delivered between 22:00 and 06:00 in
+/// the receiving device's own local time. This lives in one place —
+/// `SQLiteNotificationOutbox.claimDue`, the single claim point every
+/// notification kind (workout results, level-ups, corrections, decay
+/// digests, visitor arrivals) shares — rather than per kind, so the rule
+/// cannot drift between them.
+public enum QuietHours {
+    /// 22:00, inclusive: the first held hour.
+    public static let startHour = 22
+    /// 06:00, exclusive: the first claimable hour, and where held items land.
+    public static let endHour = 6
+
+    /// Uses `TimeZone(identifier:)`, never a fixed UTC offset, so a DST
+    /// transition or the phone crossing zones is picked up automatically the
+    /// next time this is evaluated — it is never computed once and cached
+    /// against the delivery. An identifier `TimeZone` cannot resolve (it
+    /// should already have been rejected by `validateTimeZoneIdentifier` at
+    /// the point the phone reported it) fails open rather than held: a hold
+    /// defect must only ever deliver a push a phone didn't want yet, never
+    /// swallow one it did.
+    public static func isHeld(at instant: Date, timeZoneIdentifier: String) -> Bool {
+        guard let zone = TimeZone(identifier: timeZoneIdentifier) else { return false }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let hour = calendar.component(.hour, from: instant)
+        return hour >= startHour || hour < endHour
+    }
 }
