@@ -315,8 +315,9 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     INSERT INTO game_event_skill_award (
                         user_id, event_id, ordinal, skill, xp_awarded,
                         total_xp_before, total_xp_after,
-                        level_before, level_after, schema_version
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        level_before, level_after, schema_version,
+                        muscle_memory_bonus_xp
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue,
@@ -328,7 +329,8 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     award.totalXPAfter,
                     award.levelBefore,
                     award.levelAfter,
-                    schemaVersion
+                    schemaVersion,
+                    award.muscleMemoryBonusXP
                 ]
             )
         }
@@ -615,25 +617,26 @@ func readStoredWorkoutOutcome(
         )
     }
 
-    // Re-derived from the append-only muscle-memory log rather than a stored
-    // column: `game_event_skill_award` never carried this figure, and the
-    // log outlives it, so a workout finalized before this field existed
-    // still shows the tag correctly once read back.
     let energy = WorkoutOutcomeEnergyXP(
         status: status,
         tier: tier,
         multiplierNumerator: row["multiplier_numerator"],
         multiplierDenominator: row["multiplier_denominator"]
     )
-    let storedWorkoutID: String? = row["workout_id"]
-    let muscleMemoryBonusBySkill = try readStoredMuscleMemoryXP(
-        workoutID: storedWorkoutID, for: user, from: db
-    )
+    // Read from the award row itself, frozen there (already priced by
+    // Energy's multiplier) when the workout was finalized. `muscle_memory_
+    // event` is NOT append-only — `SQLiteProjectionStore` deletes and
+    // rewrites a non-frozen workout's rows on every replay (a Hevy edit, a
+    // backdated weigh-in) — so re-deriving this figure from it on every read
+    // would let a later edit change, or invalidate, a receipt that must stay
+    // frozen. A row written before this column existed reads as 0 (its
+    // `DEFAULT`), i.e. no tag, which is correct: no bonus was ever priced
+    // for it under this scheme.
     let awardRows = try Row.fetchAll(
         db,
         sql: """
             SELECT skill, xp_awarded, total_xp_before, total_xp_after,
-                   level_before, level_after
+                   level_before, level_after, muscle_memory_bonus_xp
             FROM game_event_skill_award
             WHERE event_id = ? AND user_id = ? ORDER BY ordinal ASC
             """,
@@ -645,7 +648,6 @@ func readStoredWorkoutOutcome(
                 workoutID: row["source_workout_id"]
             )
         }
-        let rawBonus = muscleMemoryBonusBySkill[skill] ?? 0
         return WorkoutOutcomeSkillAward(
             skill: skill,
             xpAwarded: awardRow["xp_awarded"],
@@ -653,7 +655,7 @@ func readStoredWorkoutOutcome(
             totalXPAfter: awardRow["total_xp_after"],
             levelBefore: awardRow["level_before"],
             levelAfter: awardRow["level_after"],
-            muscleMemoryBonusXP: energy.multiplier?.applying(to: rawBonus) ?? 0
+            muscleMemoryBonusXP: awardRow["muscle_memory_bonus_xp"]
         )
     }
     let finalizedAt: Double = row["finalized_at"]

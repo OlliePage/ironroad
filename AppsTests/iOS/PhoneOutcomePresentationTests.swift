@@ -77,9 +77,22 @@ final class PhoneOutcomePresentationTests: XCTestCase {
             performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
         defer { host.close() }
         try await settle()
-        let text = try host.renderedText(test: self, name: "muscle-memory-tag")
-        XCTAssertTrue(text.contains("muscle memory"), text)
-        XCTAssertTrue(text.contains("chest") && text.contains("triceps"), text)
+        // Read each row's own accessibility label directly, rather than OCR
+        // the whole screen: this fixture's "SKILLS GROWN" tiles already say
+        // both "chest" and "triceps" regardless of any tag, and the tag
+        // itself must land on chest's row and nowhere else — a build that
+        // tagged every row, or none, could otherwise still pass a
+        // whole-page "muscle memory" substring check.
+        let chestLabel = try XCTUnwrap(
+            findAccessibilityLabel(identifier: "phone.outcome.skill-award.chest", in: host.window),
+            "No accessibility element for the chest skill-award row"
+        )
+        let tricepsLabel = try XCTUnwrap(
+            findAccessibilityLabel(identifier: "phone.outcome.skill-award.triceps", in: host.window),
+            "No accessibility element for the triceps skill-award row"
+        )
+        XCTAssertTrue(chestLabel.lowercased().contains("muscle memory"), chestLabel)
+        XCTAssertFalse(tricepsLabel.lowercased().contains("muscle memory"), tricepsLabel)
 
         let unboosted = try phoneOutcomeFixture()
         let plainHost = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(
@@ -539,6 +552,29 @@ private final class PhoneOutcomeTestHost {
         test.add(attachment)
         return text.lowercased().replacingOccurrences(of: "w'orkout", with: "workout")
     }
+}
+
+/// Walks a rendered hierarchy's accessibility tree (both real `UIView`
+/// subviews and any container's own `accessibilityElements`, which is where
+/// SwiftUI actually exposes an `.accessibilityElement(children: .combine)`
+/// row) looking for the element with `identifier`, and returns its label.
+/// `nil` when no such element renders at all.
+@MainActor
+private func findAccessibilityLabel(identifier: String, in root: NSObject) -> String? {
+    if (root as? UIAccessibilityIdentification)?.accessibilityIdentifier == identifier {
+        return root.accessibilityLabel
+    }
+    if let elements = root.accessibilityElements as? [NSObject] {
+        for element in elements {
+            if let found = findAccessibilityLabel(identifier: identifier, in: element) { return found }
+        }
+    }
+    if let view = root as? UIView {
+        for subview in view.subviews {
+            if let found = findAccessibilityLabel(identifier: identifier, in: subview) { return found }
+        }
+    }
+    return nil
 }
 
 /// Chest carries a muscle-memory bonus this session; triceps, scored in the

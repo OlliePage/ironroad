@@ -892,7 +892,7 @@ struct DatabaseTests {
             "game_event_skill_award": ["schema_version", "user_id",
                 "event_id", "ordinal", "skill", "xp_awarded",
                 "total_xp_before", "total_xp_after", "level_before",
-                "level_after"
+                "level_after", "muscle_memory_bonus_xp"
             ],
             "game_event_presentation": ["user_id", 
                 "event_id", "content_version", "category",
@@ -925,7 +925,7 @@ struct DatabaseTests {
             ],
             "game_event_skill_award": ["INTEGER", "TEXT",
                 "TEXT", "INTEGER", "TEXT", "DOUBLE", "DOUBLE", "DOUBLE",
-                "INTEGER", "INTEGER"
+                "INTEGER", "INTEGER", "DOUBLE"
             ],
             "game_event_presentation": ["TEXT", 
                 "TEXT", "INTEGER", "TEXT", "TEXT", "TEXT", "TEXT", "TEXT",
@@ -994,6 +994,8 @@ struct DatabaseTests {
                         expectedDefault = "0"
                     } else if table == "game_event_skill_award" && name == "schema_version" {
                         expectedDefault = "1"
+                    } else if table == "game_event_skill_award" && name == "muscle_memory_bonus_xp" {
+                        expectedDefault = "0"
                     } else {
                         expectedDefault = nil
                     }

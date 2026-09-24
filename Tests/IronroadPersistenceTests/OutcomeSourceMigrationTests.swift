@@ -26,6 +26,12 @@ struct OutcomeSourceMigrationTests {
         #expect(after.schema == before.schema)
         #expect(after.table == before.table.replacingOccurrences(of: oldCheck, with: newCheck))
         #expect(after.table != before.table)
+        // The structural comparison above is scoped to v42 alone. What
+        // follows exercises the shared, current `readStoredWorkoutOutcome`,
+        // which (since `v50-muscle-memory-bonus-award`) expects a fully
+        // migrated database — exactly what production always runs against —
+        // so the database is carried the rest of the way to head first.
+        try IronroadDatabase.migrator.migrate(queue)
         let checks = try queue.read { db -> (Int?, String?, [String], [[String]]) in
             try db.checkForeignKeys()
             let receipt = try readStoredWorkoutOutcome(eventID: terminalID, for: .owner, from: db)

@@ -406,8 +406,8 @@ struct PhoneWorkoutOutcomeScreen: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(
                         award.muscleMemoryBonusXP > 0
-                            ? "\(award.skill.displayName), plus \(xp(award.xpAwarded)) X P, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
-                            : "\(award.skill.displayName), plus \(xp(award.xpAwarded)) X P"
+                            ? "\(award.skill.displayName), plus \(xp(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
+                            : "\(award.skill.displayName), plus \(xp(award.xpAwarded)) XP"
                     )
                     .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
                 }

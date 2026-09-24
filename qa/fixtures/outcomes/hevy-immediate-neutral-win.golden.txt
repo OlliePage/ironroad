@@ -62,8 +62,8 @@ kinetics_forge #1
 game_event #1
   user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | source="hevy" | source_workout_id="golden-bench" | workout_id="golden-bench" | workout_title="Workout" | occurred_at=1788259500.0 | created_at=1788270100.0 | state="terminal" | finalized_at=1788270100.0 | energy_status="neutralUnavailable" | energy_tier=NULL | multiplier_numerator=1 | multiplier_denominator=1 | total_xp=2733.705301890239 | total_level_before=15 | total_level_after=33
 game_event_skill_award #2
-  schema_version=2 | user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | ordinal=0 | skill="chest" | xp_awarded=2055.4175202182246 | total_xp_before=0.0 | total_xp_after=2055.4175202182246 | level_before=1 | level_after=13
-  schema_version=2 | user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | ordinal=4 | skill="triceps" | xp_awarded=678.2877816720141 | total_xp_before=0.0 | total_xp_after=678.2877816720141 | level_before=1 | level_after=7
+  schema_version=2 | user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | ordinal=0 | skill="chest" | xp_awarded=2055.4175202182246 | total_xp_before=0.0 | total_xp_after=2055.4175202182246 | level_before=1 | level_after=13 | muscle_memory_bonus_xp=0.0
+  schema_version=2 | user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | ordinal=4 | skill="triceps" | xp_awarded=678.2877816720141 | total_xp_before=0.0 | total_xp_after=678.2877816720141 | level_before=1 | level_after=7 | muscle_memory_bonus_xp=0.0
 game_event_progression #15
   user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=0 | skill="chest" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=2055.4175202182246 | level_before=1 | level_after=13
   user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=1 | skill="back" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1

@@ -33,10 +33,19 @@ struct WorkoutOutcomeSnapshotMigrationTests {
         let names = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'grdb_migrations' ORDER BY name")
         }
+        // `v50-muscle-memory-bonus-award` (`sh-muscle-memory-tag`) adds
+        // `muscle_memory_bonus_xp` to `game_event_skill_award` after this
+        // fixture's `before` snapshot is taken. Its value on this
+        // pre-existing row is asserted directly, below, rather than folded
+        // into the byte-for-byte comparison every other column still gets.
+        let columnsAddedAfterV35: [String: Set<String>] = ["game_event_skill_award": ["muscle_memory_bonus_xp"]]
         func allOldRows() throws -> [String: [SQLiteTestRowSnapshot]] {
             try queue.read { db in
-                try Dictionary(uniqueKeysWithValues: names.map {
-                    ($0, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT rowid, * FROM \($0) ORDER BY rowid"))
+                try Dictionary(uniqueKeysWithValues: try names.map { table in
+                    let excluded = columnsAddedAfterV35[table] ?? []
+                    let kept = try db.columns(in: table).map(\.name).filter { !excluded.contains($0) }
+                    let projected = (["rowid"] + kept).joined(separator: ", ")
+                    return (table, try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT \(projected) FROM \(table) ORDER BY rowid"))
                 })
             }
         }
@@ -44,6 +53,9 @@ struct WorkoutOutcomeSnapshotMigrationTests {
         for _ in 0..<2 {
             try IronroadDatabase.migrator.migrate(queue)
             #expect(try allOldRows() == before)
+            #expect(try queue.read { db in
+                try Double.fetchOne(db, sql: "SELECT muscle_memory_bonus_xp FROM game_event_skill_award WHERE event_id = ?", arguments: [terminalID])
+            } == 0)
             try queue.read { db in
                 #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_level_up_notice") == 0)
                 #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM level_up_push_delivery") == 0)
