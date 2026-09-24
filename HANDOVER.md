@@ -81,11 +81,17 @@ the player's real level and pays lamps or cosmetics. The design is
 ladders, copy and six catalogue cosmetics are built and tested in
 `IronroadCore` under `it-random-events` (PR #93, merged).
 Nothing is on the server or a device beyond what Roadwarden native adds above.
-Every number is an assumption for Ollie to move, and five decisions are listed
-for him at the end of the amendment (departure after fourteen days or never,
-cadence, the ladders, the stretch pitch, the visitor names). Three follow-up
-nodes are filed as designed: `it-random-events-server`, `it-random-events-health`
-and `it-random-events-ui`.
+**Ollie accepted the design on 2026-09-24, with two changes** (`it-visitor-rework`,
+PR #168): a visitor that departs unfinished now says a short farewell instead
+of vanishing silently, and the Quarryman's total-weight goal — "dumb and hard
+to deliberately do" — is replaced by `strength_goal`, one working set of a
+target weight for a target rep count. Every other number stands as published;
+one design question stays open in the amendment (whether the strength-goal
+ratio should vary per skill against `StrengthStandardsRegistry` rather than
+use one generic curve), and the five placeholder visitor names are renamed,
+with new art, in a later batch on `it-random-events-ui`. Three follow-up
+nodes are filed as designed: `it-random-events-server` (merged, see below),
+`it-random-events-health` and `it-random-events-ui`.
 Ollie's presentation steer is recorded in the amendment: an arrival plays like
 a short *Dave the Diver* cutscene, then the visit sits as a static notice board
 on a backdrop themed to the skill. He also decided that **clue scrolls live in

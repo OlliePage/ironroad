@@ -161,7 +161,7 @@ public enum RandomEventVisitors {
             templates: [.distanceOuting, .pacedDistance], path: .deviceHealth,
             cosmeticItemID: "roadwarden_boots",
             arrivalLine: "A roadwarden falls into step with you and eyes the horizon.",
-            farewellLine: "The Roadwarden moves on. Till next time."
+            farewellLine: "The roadwarden moves on. Till next time."
         ),
         RandomEventVisitor(
             id: .stoker, name: "The Stoker", skills: [.conditioning],
@@ -284,22 +284,34 @@ public struct RandomEventRules: Sendable, Equatable {
         public var conditioningOutingMinutes: RandomEventLadder
         /// The Willow: minutes of Flexibility in one outing.
         public var flexibilityOutingMinutes: RandomEventLadder
-        /// The Quarryman's `strength_goal`: an e1RM-equivalent multiple of
-        /// body mass for a large skill, at the level the challenge is set.
-        /// Converted to the actual working-set weight with the Epley
-        /// formula `LiftingXP.estimatedOneRepMax` already inverts, for
-        /// `strengthGoalRepsLarge` reps; a small skill reads
+        /// The Quarryman's `strength_goal`: an e1RM ratio (a multiple of body
+        /// mass) for a large skill, at the level the challenge is set. This
+        /// value IS the e1RM ratio — `EventStrengthGoalTemplate.parameters`
+        /// converts it to the actual working-set weight exactly once, with
+        /// the Epley formula `LiftingXP.estimatedOneRepMax` already inverts,
+        /// for `strengthGoalRepsLarge` reps; a small skill reads
         /// `strengthGoalSmallSkillShare` of the ratio and
-        /// `strengthGoalRepsSmall` reps instead. Anchored at level 50 to
-        /// roughly reproduce `StrengthStandardsRegistry`'s "Bodyweight
-        /// bench" (1.0× body mass e1RM) as a 5-rep top set, and at level 99
-        /// to the design's own "top few per cent after five years" —
-        /// commonly cited "advanced" strength-standard tables put that near
-        /// 1.5× body mass e1RM on a main compound lift; 1.3 here is a
-        /// deliberately modest reading of it, since this challenge is honest
-        /// about applying to *any* exercise for the muscle group, not just
-        /// the best-leveraged one. `docs/product/2026-09-14-random-events.md`
-        /// shows the worked table.
+        /// `strengthGoalRepsSmall` reps instead. Do not pre-convert these
+        /// entries to a rep weight before storing them here — that produced
+        /// a real bug (PR #168 review, 2026-09-24: the ladder held a
+        /// 5-rep-weight fraction, `EventStrengthGoalTemplate` converted it
+        /// again, and level 50 asked roughly 0.84× body mass instead of the
+        /// 1.0× it claimed). Anchored at level 50 to exactly reproduce
+        /// `StrengthStandardsRegistry`'s "Bodyweight bench" and "Bodyweight
+        /// overhead press" (each 1.0× body mass e1RM) as a 5-rep top set,
+        /// and at level 99 to a commonly cited "advanced" strength-standard
+        /// reading (~1.5× body mass e1RM on a main compound lift) — the
+        /// design's "top few per cent after five years" is not sourced to
+        /// an exact percentile table, so treat 99 as ambitious rather than
+        /// precise. **Open question for Ollie**, not yet his call: one
+        /// generic ratio is used for every large skill, so it under-asks
+        /// against the registry's own per-lift standards for Quads (1.5×,
+        /// squat) and Back (2.0×, deadlift) — the player picks the exercise,
+        /// so they can pick the easiest-leveraged one for the muscle rather
+        /// than the lift the standard actually measures. Per-skill ratios
+        /// are the more honest fix if that accident rate matters to him.
+        /// `docs/product/2026-09-14-random-events.md` shows the worked table
+        /// and this open question.
         public var strengthGoalBodyMassRatio: RandomEventLadder
         /// Scored efforts for one large skill in one sitting.
         public var effortsOnLargeSkill: RandomEventLadder
@@ -316,7 +328,7 @@ public struct RandomEventRules: Sendable, Equatable {
             pacedDistanceMinutes: RandomEventLadder = RandomEventLadder([(1, 40), (25, 33), (50, 28), (75, 24), (99, 20)]),
             conditioningOutingMinutes: RandomEventLadder = RandomEventLadder([(1, 6), (25, 12), (50, 20), (75, 30), (99, 40)]),
             flexibilityOutingMinutes: RandomEventLadder = RandomEventLadder([(1, 10), (25, 20), (50, 30), (75, 45), (99, 60)]),
-            strengthGoalBodyMassRatio: RandomEventLadder = RandomEventLadder([(1, 0.35), (25, 0.55), (50, 0.85), (75, 1.05), (99, 1.30)]),
+            strengthGoalBodyMassRatio: RandomEventLadder = RandomEventLadder([(1, 0.40), (25, 0.65), (50, 1.00), (75, 1.25), (99, 1.50)]),
             effortsOnLargeSkill: RandomEventLadder = RandomEventLadder([(1, 6), (25, 10), (50, 14), (75, 18), (99, 22)]),
             effortsOnSmallSkill: RandomEventLadder = RandomEventLadder([(1, 4), (25, 7), (50, 10), (75, 13), (99, 16)]),
             effortsAcrossGroup: RandomEventLadder = RandomEventLadder([(1, 10), (25, 16), (50, 22), (75, 28), (99, 34)]),
@@ -570,6 +582,9 @@ public struct RandomEventParameters: Sendable, Equatable, Codable {
     public let skills: [Skill]
     public let target: Int
     public let limitMinutes: Int
+    /// The target rep count for `strength_goal` (Ollie, 2026-09-24). Absent
+    /// from every payload written before that template existed, so decoding
+    /// defaults it to 0 rather than throwing — see `init(from:)`.
     public let reps: Int
 
     public init(skill: Skill? = nil, skills: [Skill] = [], target: Int, limitMinutes: Int = 0, reps: Int = 0) {
@@ -578,6 +593,19 @@ public struct RandomEventParameters: Sendable, Equatable, Codable {
         self.target = target
         self.limitMinutes = limitMinutes
         self.reps = reps
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case skill, skills, target, limitMinutes, reps
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        skill = try c.decodeIfPresent(Skill.self, forKey: .skill)
+        skills = try c.decodeIfPresent([Skill].self, forKey: .skills) ?? []
+        target = try c.decode(Int.self, forKey: .target)
+        limitMinutes = try c.decodeIfPresent(Int.self, forKey: .limitMinutes) ?? 0
+        reps = try c.decodeIfPresent(Int.self, forKey: .reps) ?? 0
     }
 
     /// Every skill the challenge concerns, single or group.
@@ -597,6 +625,17 @@ public struct RandomEventParameters: Sendable, Equatable, Codable {
 public struct RandomEventSession: Sendable, Equatable {
     public struct Effort: Sendable, Equatable {
         public let skills: Set<Skill>
+        /// Whichever attributed skill carried the largest XP share on this
+        /// set — the compound lift's main muscle, not one it merely also
+        /// touches. `nil` when that is not known (a hand-built `Effort` that
+        /// never says, or a set whose attributions tied). Defaults to the
+        /// one skill in `skills` when there is exactly one, so existing
+        /// single-skill call sites need not pass it. `strength_goal` reads
+        /// this rather than `skills.contains`: without it, a heavy bench set
+        /// that merely also credits triceps would satisfy a Triceps goal by
+        /// accident, which is the opposite of Ollie's "something the user
+        /// can find intuitive and set out to do" (2026-09-24).
+        public let primarySkill: Skill?
         /// The set's own weight and reps, for `strength_goal`'s "one working
         /// set at a target weight for a target rep count" judge — the total
         /// `volumeKilograms` alone cannot tell a heavy single from a light
@@ -607,10 +646,11 @@ public struct RandomEventSession: Sendable, Equatable {
         public let holdSeconds: Double
 
         public init(
-            skills: Set<Skill>, weightKilograms: Double = 0, repetitions: Double = 0,
+            skills: Set<Skill>, primarySkill: Skill? = nil, weightKilograms: Double = 0, repetitions: Double = 0,
             volumeKilograms: Double, holdSeconds: Double
         ) {
             self.skills = skills
+            self.primarySkill = primarySkill ?? (skills.count == 1 ? skills.first : nil)
             self.weightKilograms = weightKilograms
             self.repetitions = repetitions
             self.volumeKilograms = volumeKilograms
@@ -630,12 +670,22 @@ public struct RandomEventSession: Sendable, Equatable {
             for set in exercise.sets where set.isScored {
                 let skills = Set(set.attributions.compactMap { Skill(rawValue: $0.skill) })
                 guard !skills.isEmpty else { continue }
+                // The attribution with the largest XP share is this set's
+                // main muscle; a tie keeps whichever came first. Untracked
+                // (unrecognised) attributions never win.
+                var primarySkill: Skill?
+                var primaryXP = -Double.infinity
+                for attribution in set.attributions {
+                    guard let skill = Skill(rawValue: attribution.skill), attribution.xp > primaryXP else { continue }
+                    primaryXP = attribution.xp
+                    primarySkill = skill
+                }
                 let weight = max(0, set.weightKilograms ?? 0)
                 let reps = max(0, set.repetitions ?? 0)
                 let volume = max(0, (set.weightKilograms ?? 0) * (set.repetitions ?? 0))
                 let hold = max(0, set.durationSeconds ?? 0)
                 efforts.append(Effort(
-                    skills: skills, weightKilograms: weight.isFinite ? weight : 0,
+                    skills: skills, primarySkill: primarySkill, weightKilograms: weight.isFinite ? weight : 0,
                     repetitions: reps.isFinite ? reps : 0, volumeKilograms: volume.isFinite ? volume : 0,
                     holdSeconds: hold.isFinite ? hold : 0
                 ))
@@ -656,12 +706,16 @@ public struct RandomEventSession: Sendable, Equatable {
         efforts.filter { $0.skills.contains(skill) }.reduce(0) { $0 + $1.volumeKilograms }
     }
 
-    /// The heaviest set touching `skill` that also reached `reps` — a set
-    /// that heavy but short on reps, or long on reps but light, never
-    /// qualifies; `strength_goal` needs both in the one set. Zero when no
-    /// set qualifies.
+    /// The heaviest set whose *main* muscle is `skill` and that also reached
+    /// `reps` — a set that heavy but short on reps, or long on reps but
+    /// light, never qualifies, and nor does a set that merely also credits
+    /// `skill` as a secondary muscle; `strength_goal` needs both weight and
+    /// reps on a set this skill actually leads (Ollie, 2026-09-24: a goal
+    /// "the user can find intuitive and set out to do", not one met by
+    /// accident on an exercise for a different muscle). Zero when no set
+    /// qualifies.
     public func bestWeightKilograms(for skill: Skill, atLeastReps reps: Int) -> Double {
-        efforts.filter { $0.skills.contains(skill) && $0.repetitions >= Double(reps) }
+        efforts.filter { $0.primarySkill == skill && $0.repetitions >= Double(reps) }
             .map(\.weightKilograms).max() ?? 0
     }
 
@@ -920,17 +974,21 @@ private func chooseQuarrymanSkills(
     return [pool[stream.draw(0, pool.count - 1)]]
 }
 
-/// "Move {weight} kg for {reps} reps on {skill} in one sitting." One working
-/// set, not a whole sitting's tonnage (Ollie, 2026-09-24: the total-weight
-/// goal "is dumb and hard to deliberately do" — this one is a target a
-/// lifter can plan for and set out to hit, on whatever exercise they choose
-/// for the muscle group). The weight is an e1RM-equivalent multiple of body
-/// mass — the same body-mass-ratio idea `StrengthStandards` already uses —
-/// converted to the target rep count with the Epley formula
+/// "Lift {weight} kg for {reps} reps in one set on a {skill} exercise." One
+/// working set, not a whole sitting's tonnage (Ollie, 2026-09-24: the
+/// total-weight goal "is dumb and hard to deliberately do" — this one is a
+/// target a lifter can plan for and set out to hit, on whatever exercise
+/// they choose for the muscle group). The weight is an e1RM ratio (a
+/// multiple of body mass) — the same body-mass-ratio idea `StrengthStandards`
+/// already uses — converted to the target rep count with the Epley formula
 /// `LiftingXP.estimatedOneRepMax` already inverts, then rounded to a
 /// loadable plate step. A small skill reads a lighter multiple and more
-/// reps, so the ask stays sane for an isolation movement. Ineligible without
-/// a body mass, exactly as the total-weight challenge it replaces was.
+/// reps, so the ask stays sane for an isolation movement. Judged only
+/// against a set whose *main* attributed muscle is the target skill
+/// (`RandomEventSession.bestWeightKilograms`), not one that merely also
+/// credits it, so the goal cannot be met by accident on a different lift.
+/// Ineligible without a body mass, exactly as the total-weight challenge it
+/// replaces was.
 struct EventStrengthGoalTemplate: RandomEventTemplate {
     let id: RandomEventTemplateID = .strengthGoal
     let path: RandomEventJudgingPath = .serverTrace
@@ -960,8 +1018,8 @@ struct EventStrengthGoalTemplate: RandomEventTemplate {
     }
 
     func conditionText(params: RandomEventParameters) -> String {
-        "Move \(RandomEventCopy.kilograms(deciKilograms: params.target)) kg for \(params.reps) reps on " +
-            "\(params.skill?.displayName ?? "") in one sitting"
+        "Lift \(RandomEventCopy.kilograms(deciKilograms: params.target)) kg for \(params.reps) reps in one set " +
+            "on a \(params.skill?.displayName ?? "") exercise"
     }
 
     func judge(params: RandomEventParameters, session: RandomEventSession) -> RandomEventJudgement {

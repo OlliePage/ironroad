@@ -69,19 +69,25 @@ struct SQLiteLiftingVisitorTests {
 
     private static func store(_ database: IronroadDatabase, at now: Date, enabled: Bool = true,
                               rules: RandomEventRules = certain, pushes: Bool = false,
-                              eventID: String? = nil) -> SQLiteWorkoutScoreStore {
+                              eventID: String? = nil, bodyMassKilograms: Double? = nil) -> SQLiteWorkoutScoreStore {
         SQLiteWorkoutScoreStore(
-            database: database, now: { now }, user: .owner,
+            database: database, bodyMassResolver: { _, _, _ in bodyMassKilograms }, now: { now }, user: .owner,
             eventIDGenerator: { eventID ?? "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased() },
             deliveryCreationEnabled: pushes, liftingVisitorsEnabled: enabled, randomEventRules: rules
         )
     }
 
     /// Commits `workout` as the server would when it is delivered at `now`
-    /// (by default the moment it ended).
+    /// (by default the moment it ended). `bodyMassKilograms` is `nil` by
+    /// default, the same as production reads it before a body mass is on
+    /// file — `strength_goal` cannot be drawn without one (Ollie,
+    /// 2026-09-24), so these fixtures only ever draw the Quarryman's other
+    /// two templates unless a caller opts in.
     private static func commit(_ database: IronroadDatabase, _ workout: WorkoutDetailPayload, deliveredAt now: Date? = nil,
-                               enabled: Bool = true, rules: RandomEventRules = certain, pushes: Bool = false) async throws {
-        try await commit(store(database, at: now ?? workout.endedAt, enabled: enabled, rules: rules, pushes: pushes), workout)
+                               enabled: Bool = true, rules: RandomEventRules = certain, pushes: Bool = false,
+                               bodyMassKilograms: Double? = nil) async throws {
+        try await commit(store(database, at: now ?? workout.endedAt, enabled: enabled, rules: rules, pushes: pushes,
+                               bodyMassKilograms: bodyMassKilograms), workout)
     }
 
     private static func commit(_ store: SQLiteWorkoutScoreStore, _ workout: WorkoutDetailPayload) async throws {
@@ -281,6 +287,52 @@ struct SQLiteLiftingVisitorTests {
         try await Self.commit(database, Self.workout("w3", Self.lifts(.chest, count: 30), endingAt: Self.day(3)))
         #expect(try await Self.bag(database) == [visit.lampGrade.itemID.rawValue: 1, "quarryman_ring": 1])
         #expect(try await Self.count(database, "random_event_reward") == 2)
+    }
+
+    @Test("A strength_goal challenge is judged from the set trace and completes on a real qualifying set")
+    func quarrymanStrengthGoalCompletesFromASet() async throws {
+        // Which of the Quarryman's three templates is drawn is the
+        // generator's own business, not this test's, so this searches
+        // rather than hard-codes a source ref — the first one (with a body
+        // mass on file, unlike every other fixture here) that summons a
+        // `strength_goal` challenge. PR #168 review, 2026-09-24: nothing
+        // previously drove a strength_goal to completion end to end,
+        // through the server's own store rather than the judge in
+        // isolation, so reverting the trace-extraction wiring in
+        // `RandomEventSession.from(workout:)` could pass every other test
+        // here while no strength_goal could ever actually complete.
+        var found: (id: String, visit: RandomEventPayload)?
+        for index in 0..<200 {
+            let id = "search\(index)"
+            let database = try IronroadDatabase.inMemory()
+            try await Self.commit(database, Self.workout(id, Self.lifts(.chest, count: 30), endingAt: Self.day(0)),
+                                  bodyMassKilograms: 80)
+            guard let row = try await Self.events(database).first, let visit = try? Self.frozen(row),
+                  visit.templateID == .strengthGoal else { continue }
+            found = (id, visit)
+            break
+        }
+        let (searchID, visit) = try #require(found, "no source ref drew a strength_goal challenge in 200 tries")
+        #expect(visit.params.skill == .chest)
+        #expect(visit.params.reps > 0)
+
+        let database = try IronroadDatabase.inMemory()
+        try await Self.commit(database, Self.workout(searchID, Self.lifts(.chest, count: 30), endingAt: Self.day(0)),
+                              bodyMassKilograms: 80)
+        // Exactly the target weight for exactly the target reps, on the
+        // named skill: the minimum a real set must be to qualify.
+        let qualifying = TracedSet(skill: .chest, weight: Double(visit.params.target) / 10, repetitions: Double(visit.params.reps), holdSeconds: nil)
+        // A heavier set with too few reps must not complete it on its own.
+        let heavyButShort = TracedSet(skill: .chest, weight: Double(visit.params.target) / 10 * 2, repetitions: 1, holdSeconds: nil)
+        try await Self.commit(database, Self.workout("w-short", [heavyButShort], endingAt: Self.day(1)),
+                              bodyMassKilograms: 80)
+        #expect(try await Self.events(database).first?.optional("completed_at") as Double? == nil)
+
+        let completion = Self.day(2)
+        try await Self.commit(database, Self.workout("w-complete", [qualifying], endingAt: completion), bodyMassKilograms: 80)
+        let completed = try #require(try await Self.events(database).first)
+        #expect(completed["completed_ref"] as String == "w-complete")
+        #expect(try await Self.bag(database) == [visit.lampGrade.itemID.rawValue: 1, "quarryman_ring": 1])
     }
 
     @Test("The Ironbelly is judged from held Core seconds or Core efforts")

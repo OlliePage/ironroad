@@ -111,6 +111,28 @@ struct SQLiteRandomEventStoreTests {
         let count = try await database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop") }
         #expect(count == 0)
     }
+    @Test("A departed visit stays hidden while its path's capability is off, the same as an active one (PR #168 review, 2026-09-24)")
+    func departedRespectsTheSameGateAsActive() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRandomEventStore(database: database, enabled: true)
+        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 })
+        try await store.setCapability(.init(roadwardenHealth: true), at: now, for: .owner)
+        _ = try await derived.record(award(1, at: now), source: source, receivedAt: now, for: .owner)
+        let event = try #require(try await store.events(at: now, for: .owner).active)
+        let departsAt = now.addingTimeInterval(15 * 86_400)
+        #expect(try await store.events(at: departsAt, for: .owner).departed.map(\.id) == [event.id])
+
+        // The server-level gate goes off: an active visit already reads
+        // `enabled == false`/`active == nil` in that state, and a departed
+        // one must read just as invisible, not leak through unfiltered.
+        let gateOff = SQLiteRandomEventStore(database: database, enabled: false)
+        #expect(try await gateOff.events(at: departsAt, for: .owner).departed.isEmpty)
+
+        // The player's own device capability goes off instead: same result.
+        try await store.setCapability(.init(roadwardenHealth: false), at: departsAt, for: .owner)
+        #expect(try await store.events(at: departsAt, for: .owner).departed.isEmpty)
+    }
+
     @Test("Expired, false and unsupported proofs cannot grant, while a valid offline proof can")
     func evidenceWindowAndVersion() async throws {
         let database = try IronroadDatabase.inMemory()

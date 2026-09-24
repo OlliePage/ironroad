@@ -216,13 +216,13 @@ struct RandomEventRulesTests {
         let table: [(Int, Int, Int, Int, Int, Int, Int, Int, Int)] = [
             // level, prayer min, endurance m, paced min, conditioning, flexibility, efforts small, hold s,
             // strength goal at 80 kg (deci-kilograms, large skill, 5 reps)
-            (1, 5, 3_000, 40, 6, 10, 4, 60, 250),
-            (20, 11, 4_500, 34, 11, 18, 6, 135, 350),
-            (35, 15, 6_000, 31, 15, 24, 8, 180, 450),
-            (50, 20, 8_000, 28, 20, 30, 10, 240, 575),
-            (65, 26, 10_500, 26, 26, 39, 12, 315, 675),
-            (80, 33, 13_500, 23, 32, 48, 14, 390, 750),
-            (99, 45, 18_000, 20, 40, 60, 16, 480, 900)
+            (1, 5, 3_000, 40, 6, 10, 4, 60, 275),
+            (20, 11, 4_500, 34, 11, 18, 6, 135, 400),
+            (35, 15, 6_000, 31, 15, 24, 8, 180, 550),
+            (50, 20, 8_000, 28, 20, 30, 10, 240, 675),
+            (65, 26, 10_500, 26, 26, 39, 12, 315, 800),
+            (80, 33, 13_500, 23, 32, 48, 14, 390, 900),
+            (99, 45, 18_000, 20, 40, 60, 16, 480, 1_025)
         ]
         for row in table {
             let level = row.0
@@ -247,7 +247,7 @@ struct RandomEventRulesTests {
         #expect(params(.effortsOnSkill, skills: [.chest], level: 50)?.target == 14)
         #expect(params(.effortsAcrossGroup, skills: RandomEventLiftingGroup.lower.skills, level: 50)?.target == 22)
         let smallGoal = params(.strengthGoal, skills: [.biceps], level: 50)
-        #expect(smallGoal?.target == 325)
+        #expect(smallGoal?.target == 375)
         #expect(smallGoal?.reps == RandomEventRules.default.strengthGoalRepsSmall)
     }
 
@@ -480,6 +480,67 @@ struct RandomEventGenerationTests {
     }
 }
 
+// MARK: - Legacy decoding
+
+@Suite("Random event payload decoding")
+struct RandomEventPayloadDecodingTests {
+    /// A `/events` body and a `payload_json` shaped exactly as this build
+    /// wrote them before `departed` and `strength_goal` (with its `reps`
+    /// field) existed. PR #168 review, 2026-09-24: the phone persists
+    /// `RandomEventsPayload` to disk on every refresh, so a document (or a
+    /// server row) in this older shape is already sitting on Ollie's phone;
+    /// a missing key must default, never throw, or `PhoneRandomEventPersistence.load`
+    /// fails closed on every launch.
+    private static let legacyEventsBody = #"""
+        {
+            "enabled": true,
+            "active": {
+                "id": 1,
+                "visitorID": "quarryman",
+                "templateID": "efforts_on_skill",
+                "params": {"skill": "chest", "target": 5, "skills": [], "limitMinutes": 0},
+                "conditionText": "Log 5 scored efforts for Chest in one sitting",
+                "pitch": "at_level",
+                "targetLevel": 40,
+                "lampGrade": 1,
+                "cosmeticAlreadyOwned": false,
+                "arrivedAt": "2026-09-01T00:00:00Z",
+                "departsAt": null,
+                "completedAt": null,
+                "reward": [],
+                "rewardWorkoutID": null
+            },
+            "completed": [],
+            "serverNow": "2026-09-02T00:00:00Z"
+        }
+        """#
+
+    @Test("A pre-`departed` /events body decodes: the bucket defaults empty and the active visit's pre-`reps` params default to 0")
+    func legacyEventsBodyDecodes() throws {
+        let result = try APIJSONCoding.decode(RandomEventsPayload.self, from: Data(Self.legacyEventsBody.utf8))
+        #expect(result.departed == [])
+        #expect(result.active?.params.reps == 0)
+        #expect(result.active?.visitorID == .quarryman)
+    }
+
+    @Test("A pre-`strength_goal` params object with no `reps` key decodes to 0, not a thrown error")
+    func legacyParametersDecode() throws {
+        let params = try JSONDecoder().decode(RandomEventParameters.self, from: Data(#"{"skill":"endurance","target":5000}"#.utf8))
+        #expect(params.reps == 0)
+        #expect(params.skills == [])
+        #expect(params.limitMinutes == 0)
+        #expect(params.skill == .endurance)
+    }
+
+    @Test("A cached document with no `departed` key at all — not just an empty array — still decodes")
+    func missingDepartedKeyEntirely() throws {
+        let noDeparted = #"{"enabled":false,"active":null,"completed":[]}"#
+        let result = try APIJSONCoding.decode(RandomEventsPayload.self, from: Data(noDeparted.utf8))
+        #expect(result.departed == [])
+        #expect(result.active == nil)
+    }
+}
+
 // MARK: - Judging
 
 @Suite("Random event judging")
@@ -504,6 +565,17 @@ struct RandomEventJudgingTests {
         #expect(session.volumeKilograms(for: .core) == 240)
         #expect(session.holdSeconds(for: .core) == 105)
         #expect(session.holdSeconds(for: .chest) == 0)
+
+        // `bestWeightKilograms` is read off a real trace, not a hand-built
+        // `Effort` literal: set 0's tied chest/triceps attribution (the test
+        // helper gives every attribution equal xp) resolves to chest, the
+        // first-listed skill, as its primary muscle — so a Chest goal can be
+        // met by it and a Triceps goal cannot (PR #168 review, 2026-09-24:
+        // nothing previously asserted the server actually extracts weight
+        // and reps from a workout at all).
+        #expect(session.bestWeightKilograms(for: .chest, atLeastReps: 5) == 100)
+        #expect(session.bestWeightKilograms(for: .chest, atLeastReps: 11) == 0)
+        #expect(session.bestWeightKilograms(for: .triceps, atLeastReps: 5) == 0)
     }
 
     @Test("Lifting templates judge a session and ignore an outing")
@@ -526,6 +598,26 @@ struct RandomEventJudgingTests {
         #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: goal, session: session) == .init(progress: 1_000, satisfied: true))
         #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: RandomEventParameters(skill: .quads, target: 1_000, reps: 6), session: session) == .init(progress: 0, satisfied: false))
         #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: RandomEventParameters(skill: .back, target: 500, reps: 5), session: session) == .init(progress: 0, satisfied: false))
+
+        // Weight and reps must land in the SAME set (PR #168 review,
+        // 2026-09-24): a heavy-but-short set and a long-but-light set of the
+        // same skill never combine into a pass, even though each alone
+        // supplies half of what an 800 deci-kilogram, 5-rep goal needs.
+        let splitEfforts = RandomEventSession(efforts: [
+            .init(skills: [.hamstrings], weightKilograms: 100, repetitions: 3, volumeKilograms: 300, holdSeconds: 0),
+            .init(skills: [.hamstrings], weightKilograms: 60, repetitions: 8, volumeKilograms: 480, holdSeconds: 0)
+        ])
+        let splitGoal = RandomEventParameters(skill: .hamstrings, target: 800, reps: 5)
+        // The 100×3 set fails the rep floor outright; the 60×8 set clears
+        // the rep floor but not the weight, so its weight alone is the best
+        // (still short) progress — never the heavier set's weight combined
+        // with the higher-rep set's reps.
+        #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: splitGoal, session: splitEfforts) == .init(progress: 600, satisfied: false))
+        // A third set that actually carries both qualifies.
+        let bothInOne = RandomEventSession(efforts: splitEfforts.efforts + [
+            .init(skills: [.hamstrings], weightKilograms: 90, repetitions: 5, volumeKilograms: 450, holdSeconds: 0)
+        ])
+        #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: splitGoal, session: bothInOne) == .init(progress: 900, satisfied: true))
 
         let group = RandomEventParameters(skills: RandomEventLiftingGroup.lower.skills, target: 1)
         #expect(RandomEventJudge.evaluate(templateID: .effortsAcrossGroup, params: group, session: session) == .init(progress: 1, satisfied: true))
@@ -610,6 +702,13 @@ struct RandomEventCopyTests {
                 }
             }
             #expect(event.conditionText.contains(String(event.target)) || [.distanceOuting, .pacedDistance, .strengthGoal].contains(event.templateID))
+            // strength_goal's target is deci-kilograms, so it never appears
+            // as a literal integer in the text; check the rendered decimal
+            // and rep count that replace it instead.
+            if event.templateID == .strengthGoal {
+                #expect(event.conditionText.contains(RandomEventCopy.kilograms(deciKilograms: event.target)), "\(event.conditionText)")
+                #expect(event.conditionText.contains("\(event.params.reps) reps"), "\(event.conditionText)")
+            }
         }
     }
 

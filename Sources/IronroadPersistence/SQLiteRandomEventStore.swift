@@ -59,15 +59,20 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                 ORDER BY arrived_at DESC, id DESC
                 """, arguments: [user.rawValue])
             let payloads = try rows.map { try readRandomEvent($0, in: db, for: user) }
+            // A visit the player was never allowed to see (its path's
+            // capability or flag was off, or still is) must not surface
+            // later either as active or as a farewell — the same gate
+            // `active` already applies.
+            func visible(_ event: RandomEventPayload) -> Bool {
+                RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace
+                    ? liftingVisitorsEnabled : enabled && capable
+            }
             let active = payloads.first { event in
                 guard event.completedAt == nil, event.arrivedAt <= date,
                       event.departsAt.map({ date < $0 }) ?? true else { return false }
-                return RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace
-                    ? liftingVisitorsEnabled : enabled && capable
+                return visible(event)
             }
-            let departed = payloads.filter { event in
-                event.completedAt == nil && (event.departsAt.map { date >= $0 } ?? false)
-            }
+            let departed = payloads.filter { event in event.hasDeparted(at: date) && visible(event) }
             return RandomEventsPayload(enabled: enabled && capable, active: active,
                 completed: payloads.filter { $0.completedAt != nil }, departed: departed, serverNow: date)
         }
