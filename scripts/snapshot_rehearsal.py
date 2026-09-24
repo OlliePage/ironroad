@@ -46,7 +46,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILD_SSD = Path("/Volumes/2TB SSD_Storage")
+BUILD_SSD = Path("/Volumes/2TB_SSD_Storage")
 BUILD_SSD_UUID = "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"
 DEFAULT_BUILD_ROOT = BUILD_SSD / "MacOffload/Development/Scratch/ironroad/snapshot-rehearsal"
 APP = "ironroad"

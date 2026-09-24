@@ -88,7 +88,7 @@ import plistlib
 import subprocess
 import sys
 
-mount = Path("/Volumes/2TB SSD_Storage")
+mount = Path("/Volumes/2TB_SSD_Storage")
 path = Path(sys.argv[1])
 try:
     resolved = path.resolve()
