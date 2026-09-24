@@ -192,6 +192,40 @@ and a row in a drop table.
 8. **How cruel legendary should be.** About an 18% chance of any legendary over a thousand
    full-size workouts.
 
+### Ollie's answers, 24 September 2026
+
+Full context and quotes: [`docs/product/2026-09-24-owner-answers.md`](2026-09-24-owner-answers.md).
+Actually adding any of this to the game is separate, later work (`it-item-concepts`,
+`it-equipment-ladder`); this only records the calls.
+
+1. **Which items go in first — answered.** The 38 no-new-rules items plus the Blued-Steel,
+   Star-Iron and Lodestone Barbells.
+2. **Chalk and heavy weapons — answered.** Chalk makes heavy weapons hit harder once equipped, as
+   proposed; no level-requirement bypass.
+3. **Mixing as a system — answered.** Built before the equipment ladder.
+4. **Aura sight — answered.** Yes: a high enough Prayer level reveals a monster's info before the
+   first fight against it, designed and built alongside the items and fight work.
+5. **Boost gear naming the skill it boosts — answered.** Yes, the Prayer exception is allowed for
+   the Abbey/Still-Hour outfits and the holy books.
+6. **Gear that rolls only on its own kind of day — answered.** Yes, Health-recorded-skill gear
+   drops only from that skill's own kind of workout.
+7. **The first wearable — answered.** Accept the wait; no generous early Barbell odds for
+   newcomers.
+8. **How cruel legendary should be — answered.** Keep the roughly 18% chance over 1,000 full-size
+   workouts.
+9. **The Armoury stats draft — still open.** Ollie's reply was "pass": not approved, not
+   rejected, still undecided. Ask again before treating the balance draft's numbers as anything
+   more than a starting point for testing.
+10. **Level-99 mastery capes — answered.** Awarded automatically on reaching level 99 in that
+    skill, not a random drop.
+11. **Monsters, bosses and XP gear — answered, and it reverses a standing rule.** Monsters and
+    bosses may now drop XP-boosting gear as well as workouts. This reverses both this document's
+    own "Fights never pay XP gear" rule (above, under "The three rules the catalogue keeps") and
+    the 4 September fight design's rule that every real-life XP boost comes from workouts alone.
+    Whoever builds this needs an amendment pass against
+    `docs/product/2026-09-03-fights-monsters-and-loot.md` before any fight or boss table adds an
+    XP-boosting drop.
+
 ## How this was checked
 
 `vocab_check.py` reads the banned lists from `DisplayCopyPolicy.swift`, `FightSurfaceStyle.swift`

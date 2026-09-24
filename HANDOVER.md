@@ -7,6 +7,16 @@
 > below, not mesh/generator schemas or combat balance. Read them before visual
 > work; run `python3 tools/art/validate_art.py` before handing it off.
 
+**OLLIE'S 24 SEPTEMBER ANSWERS RECORDED — 2026-09-24.** Ollie answered a consolidated question
+list across decay warnings, achievement diaries, random events, personal records, items and
+pending art reviews, and skipped the rest for later. The durable record, with his own words
+quoted, what each answer changes and which branch is building it, is
+[`docs/product/2026-09-24-owner-answers.md`](docs/product/2026-09-24-owner-answers.md); the
+still-open Armoury-stats-draft call and the reversal letting monsters and bosses drop XP gear are
+also folded into `docs/product/2026-09-23-item-concepts-and-drop-table.md`'s "Decisions for
+Ollie" section. Nothing in this entry is built here — read the record for where each answer's
+work actually lands, and read it before re-asking any of its "Postponed" questions.
+
 **WORLD GENERATOR IN SWIFT — 2026-09-22.** `Sources/IronroadCore/World/` is a
 port of the Python reference world generator (`tools/world`), so the app can
 build a region from its seed and levels on device. It reproduces the three
