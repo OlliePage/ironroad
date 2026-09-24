@@ -598,6 +598,57 @@ struct SQLiteNotificationOutboxTests {
         ))
     }
 
+    /// `dstDoesNotShiftTheWallClockWindow` above only checks `QuietHours.isHeld`
+    /// at the function level, in January against July — it never runs a
+    /// held item's `claimDue` across an actual transition night, where the
+    /// clocks change partway through the hold. UK clocks go back at 02:00
+    /// BST → 01:00 GMT on 25 October 2026, so a delivery due at 22:30 the
+    /// evening before is held across the transition itself, not just before
+    /// or after it.
+    @Test("Quiet hours hold and release correctly across an actual autumn DST transition night")
+    func claimDueAcrossActualDSTTransitionNight() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await register(database: database)
+        let zone = try #require(TimeZone(identifier: "Europe/London"))
+        let dueAt = Self.localDate(
+            year: 2026, month: 10, day: 24, hour: 22, minute: 30,
+            timeZoneIdentifier: "Europe/London"
+        )
+        let almostSix = Self.localDate(
+            year: 2026, month: 10, day: 25, hour: 5, minute: 59,
+            timeZoneIdentifier: "Europe/London"
+        )
+        let six = Self.localDate(
+            year: 2026, month: 10, day: 25, hour: 6, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        // The fixture must actually straddle the clocks-going-back
+        // transition, or this is just `quietHoursHoldsAndReleasesAtSixLocal`
+        // again with different numbers.
+        #expect(zone.secondsFromGMT(for: dueAt) != zone.secondsFromGMT(for: six))
+
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-dst-transition",
+            eventID: "evt_99999999999999999999999999999999",
+            deliveryID: "delivery-dst-transition",
+            finalizedAt: dueAt
+        )
+        let store = SQLiteNotificationOutbox(database: database)
+
+        // Due, but 22:30 local the night before: held.
+        #expect(try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30).isEmpty)
+        // Still held one minute before 06:00 local, on the other side of
+        // the transition from `dueAt`.
+        #expect(try await store.claimDue(at: almostSix, limit: 20, leaseTTL: 30).isEmpty)
+
+        let released = try #require(try await store.claimDue(
+            at: six, limit: 20, leaseTTL: 30
+        ).first)
+        #expect(released.deliveryID == "delivery-dst-transition")
+        #expect(released.attempt == 1)
+    }
+
     private func register(
         database: IronroadDatabase
     ) async throws -> SQLiteDevicePushRegistrationStore {

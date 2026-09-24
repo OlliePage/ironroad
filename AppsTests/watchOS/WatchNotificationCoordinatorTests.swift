@@ -219,6 +219,56 @@ struct WatchNotificationCoordinatorTests {
         #expect(calls.allSatisfy { $0.timeZone == TimeZone.current.identifier })
     }
 
+    @Test("A Watch token that finishes registering while the time-zone report is in flight is not dropped")
+    func watchTokenRotationDuringTimeZoneReportIsNotDropped() async throws {
+        // Start already registered, as in `alreadyRegisteredWatchReportsTimeZone`,
+        // so the refresh's first pass is a fast `.none` and moves straight
+        // into `reportTimeZoneIfNeeded` — the call this test suspends.
+        let storage = WatchMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let firstToken = Data([0x02, 0x02])
+        _ = try await setup.recordAPNSToken(firstToken)
+        _ = try await setup.markRegistered(token: firstToken, revision: 1)
+
+        let api = WatchOutcomeAPIFake()
+        await api.holdNextTimeZone()
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(),
+            installation: NotificationInstallation(
+                platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        let refresh = Task { await coordinator.refreshAuthorizationAndRegistration() }
+        await api.waitUntilTimeZoneHeld()
+
+        // A rotated token finishes registering with Apple while the report
+        // above is still suspended waiting on its HTTP response — the exact
+        // race the regression fixed. `didRegisterForRemoteNotifications`
+        // returns immediately here: `isSynchronizing` is still true, so its
+        // own `synchronizeInstallation()` call only records the request.
+        let rotatedToken = Data([0x03, 0x03])
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: rotatedToken)
+
+        await api.releaseTimeZone()
+        await refresh.value
+
+        // Fixed: the requested pass runs before `isSynchronizing` resets,
+        // so `registerPush` is called with the rotated token in this same
+        // refresh — not dropped until the next foreground.
+        let calls = await api.registrationCalls()
+        #expect(calls.map(\.token) == [rotatedToken])
+        #expect(coordinator.registrationState == .registered)
+    }
+
     @Test("A token waits safely when Watch configuration has not arrived")
     func missingConfiguration() async {
         let coordinator = WatchNotificationCoordinator(
@@ -729,6 +779,9 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
     private var registrations: [RegistrationCall] = []
     private var timeZoneRequests: [TimeZoneCall] = []
     private var timeZoneFailuresRemaining = 0
+    private var holdTimeZone = false
+    private var heldTimeZone: CheckedContinuation<Void, Never>?
+    private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
     private var holdOutcome: Bool
     private var heldOutcome: CheckedContinuation<Void, Never>?
     private var outcomeWaiters: [CheckedContinuation<Void, Never>] = []
@@ -835,12 +888,20 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
         installationID: String,
         platform: NotificationPushPlatform,
         timeZone: String
-    ) throws -> Bool {
+    ) async throws -> Bool {
         timeZoneRequests.append(.init(
             installationID: installationID,
             platform: platform,
             timeZone: timeZone
         ))
+        if holdTimeZone {
+            holdTimeZone = false
+            await withCheckedContinuation { continuation in
+                heldTimeZone = continuation
+                timeZoneWaiters.forEach { $0.resume() }
+                timeZoneWaiters.removeAll()
+            }
+        }
         if timeZoneFailuresRemaining > 0 {
             timeZoneFailuresRemaining -= 1
             throw WorkoutOutcomeClientError.transport
@@ -850,6 +911,20 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
 
     func setTimeZoneFailures(_ count: Int) {
         timeZoneFailuresRemaining = count
+    }
+
+    // Mirrors `holdOutcome`/`waitUntilOutcomeHeld`/`releaseOutcome` above:
+    // suspends the in-flight `updateTimeZone` call so a test can drive a
+    // concurrent event (such as a token finishing registration) while the
+    // report is still awaiting its response, then let it complete.
+    func holdNextTimeZone() { holdTimeZone = true }
+    func waitUntilTimeZoneHeld() async {
+        if heldTimeZone != nil { return }
+        await withCheckedContinuation { timeZoneWaiters.append($0) }
+    }
+    func releaseTimeZone() {
+        heldTimeZone?.resume()
+        heldTimeZone = nil
     }
 
     func outcomeRequestCount() -> Int { outcomeRequests }

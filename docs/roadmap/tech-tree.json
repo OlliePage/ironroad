@@ -5256,7 +5256,7 @@
       "title": "Quiet hours: no notifications 10pm to 6am",
       "status": "branch",
       "size": "S",
-      "summary": "Ollie, 22 Sep: no notifications of any kind between 10pm and 6am; anything due then waits until 6am. Covers decay warnings, workout results, level-ups and corrections. Assumed until confirmed: the phone's local time, and held items merged into one push. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md.",
+      "summary": "Ollie, 24 Sep answers (a)-(c): quiet hours hold outbox pop-up (APNs) notifications only, 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one), and several items held overnight are delivered separately and in due order at 06:00, never merged into one push. In-app surfaces are unaffected. Open: whether the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) should also be held.",
       "depends": [
         "nt-outbox"
       ],
@@ -5264,6 +5264,7 @@
         "Apps/Shared/NotificationInstallation.swift",
         "Apps/iOS/PhoneNotificationCoordinator.swift",
         "Apps/watchOS/WatchNotificationCoordinator.swift",
+        "PR #165 review fix round 2: registration race fixed, PR body and roadmap text corrected, DST transition test added, fail-open logging added; 2667/2667 tests pass",
         "Sources/IronroadPersistence/Database.swift",
         "Sources/IronroadPersistence/SQLiteDevicePushRegistrationStore.swift",
         "Sources/IronroadPersistence/SQLiteNotificationOutbox.swift",
@@ -5271,7 +5272,7 @@
         "Sources/IronroadServer/WebhookRouter.swift",
         "Tests/IronroadPersistenceTests/SQLiteNotificationOutboxTests.swift",
         "Tests/IronroadServerTests/DevicePushRouteTests.swift",
-        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md",
+        "https://github.com/OlliePage/ironroad/pull/127",
         "https://github.com/OlliePage/ironroad/pull/165"
       ],
       "updated": "2026-09-24",

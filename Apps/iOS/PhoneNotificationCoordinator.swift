@@ -464,8 +464,8 @@ final class PhoneNotificationCoordinator: ObservableObject {
         repeat {
             synchronizationRequested = false
             await synchronizeInstallationPass(conflictRetries: conflictRetries)
+            await reportTimeZoneIfNeeded()
         } while synchronizationRequested
-        await reportTimeZoneIfNeeded()
         isSynchronizing = false
     }
 
@@ -473,18 +473,25 @@ final class PhoneNotificationCoordinator: ObservableObject {
     /// what the installation last successfully reported — independent of
     /// registration, so an already-registered device (the common case: most
     /// launches and foregrounds touch no `.register`/`.disable` pending
-    /// action at all) still reports travel or a manual region change. Called
-    /// every time `synchronizeInstallation` runs, which already happens on
-    /// launch and on foreground (see `refreshAuthorizationAndRegistration`
-    /// call sites) as well as after registration and on manual retry.
+    /// action at all) still reports travel or a manual region change.
+    ///
+    /// Runs at the end of every pass inside `synchronizeInstallation`'s
+    /// `repeat`/`while` loop, not once after it finishes: a
+    /// `synchronizeInstallation()` call that arrives while this report is
+    /// still awaiting its actor hop or its HTTP PUT sets
+    /// `synchronizationRequested`, which the loop's `while` condition
+    /// observes once this report returns, so `synchronizeInstallationPass`
+    /// — and this report — run again before `isSynchronizing` resets. That
+    /// is what stops a token that finishes registering mid-report from
+    /// being dropped until the next foreground; see the coordinator tests
+    /// for the reproduction this closes.
     ///
     /// Never `try?`: on any failure — network, a 404 because the server
     /// registration is not there yet, or anything else — the installation's
     /// `lastReportedTimeZoneIdentifier` is simply left unchanged, so the
-    /// very next call (the next foreground, if nothing else) compares
-    /// against the same stale value and retries. Nothing here can race or
-    /// conflict with token registration: `updateTimeZone` never touches
-    /// `revision` (see `WorkoutOutcomeClient.updateTimeZone`).
+    /// very next call (the next loop pass just described, or the next
+    /// foreground if nothing else) compares against the same stale value
+    /// and retries.
     private func reportTimeZoneIfNeeded() async {
         guard let client = clientProvider() else { return }
         let identifier = TimeZone.current.identifier
@@ -545,11 +552,11 @@ final class PhoneNotificationCoordinator: ObservableObject {
                     registrationState = .registered
                     registrationMessage = nil
                     // D4 (quiet hours): the zone itself is reported by
-                    // `reportTimeZoneIfNeeded`, called once this pass
-                    // finishes (see `synchronizeInstallation`) — not here,
-                    // and not with `try?`. An already-registered device
-                    // never revisits this `.register` branch again, so
-                    // folding the report into it would mean travel or a
+                    // `reportTimeZoneIfNeeded`, run after every pass inside
+                    // `synchronizeInstallation`'s loop (see there) — not
+                    // here, and not with `try?`. An already-registered
+                    // device never revisits this `.register` branch again,
+                    // so folding the report into it would mean travel or a
                     // region change is never reported for the rest of the
                     // device's life; a dedicated, retried call is what
                     // makes it keep being reported.

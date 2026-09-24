@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import Logging
 
 public enum PushPlatform: String, Codable, Sendable, Equatable, Hashable, CaseIterable {
     case ios
@@ -505,9 +506,19 @@ public enum QuietHours {
     /// should already have been rejected by `validateTimeZoneIdentifier` at
     /// the point the phone reported it) fails open rather than held: a hold
     /// defect must only ever deliver a push a phone didn't want yet, never
-    /// swallow one it did.
-    public static func isHeld(at instant: Date, timeZoneIdentifier: String) -> Bool {
-        guard let zone = TimeZone(identifier: timeZoneIdentifier) else { return false }
+    /// swallow one it did. That case is unexpected, not routine, so it is
+    /// logged — the fail-open silently doing the wrong thing would
+    /// otherwise go unnoticed indefinitely.
+    public static func isHeld(
+        at instant: Date,
+        timeZoneIdentifier: String,
+        logger: Logger = Logger(label: "ironroad.quiet-hours")
+    ) -> Bool {
+        guard let zone = TimeZone(identifier: timeZoneIdentifier) else {
+            logger.warning("Quiet hours: stored time zone identifier does not resolve; failing open (not held).",
+                metadata: ["timeZoneIdentifier": "\(timeZoneIdentifier)"])
+            return false
+        }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let hour = calendar.component(.hour, from: instant)

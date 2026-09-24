@@ -811,15 +811,18 @@ final class WatchNotificationCoordinator: ObservableObject {
         repeat {
             synchronizationRequested = false
             await synchronizeInstallationPass(conflictRetries: 1)
+            await reportTimeZoneIfNeeded()
         } while synchronizationRequested
-        await reportTimeZoneIfNeeded()
         isSynchronizing = false
     }
 
     /// D4 (quiet hours): see `PhoneNotificationCoordinator.reportTimeZoneIfNeeded`,
     /// which this mirrors — reported independent of registration, retried by
     /// leaving `lastReportedTimeZoneIdentifier` unchanged on any failure
-    /// rather than `try?`-ing the call away permanently.
+    /// rather than `try?`-ing the call away permanently, and run after every
+    /// pass inside `synchronizeInstallation`'s loop (not once after it) so a
+    /// `synchronizeInstallation()` call that arrives while this report is in
+    /// flight loops back instead of being dropped until the next foreground.
     private func reportTimeZoneIfNeeded() async {
         guard let client = clientProvider() else { return }
         let identifier = TimeZone.current.identifier
@@ -878,8 +881,8 @@ final class WatchNotificationCoordinator: ObservableObject {
                     registrationState = .registered
                     statusMessage = nil
                     // D4 (quiet hours): the zone itself is reported by
-                    // `reportTimeZoneIfNeeded`, called once this pass
-                    // finishes (see `synchronizeInstallation`) — an
+                    // `reportTimeZoneIfNeeded`, run after every pass inside
+                    // `synchronizeInstallation`'s loop (see there) — an
                     // already-registered Watch never revisits this
                     // `.register` branch again, so folding the report in
                     // here would mean travel is never reported afterwards.

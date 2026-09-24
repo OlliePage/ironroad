@@ -107,10 +107,12 @@ struct NotificationInstallationSnapshot: Sendable, Equatable,
     /// The IANA identifier last successfully reported to the server via
     /// `recordReportedTimeZone`, independent of `pendingAction`: a device
     /// can be fully registered (no pending action) and still need its zone
-    /// reported, e.g. after travel. `nil` means never reported this launch
-    /// (or ever, for a fresh install) — the caller should report on the
-    /// next opportunity regardless of what `TimeZone.current` turns out
-    /// to be, so it never races a concurrent read of the same value.
+    /// reported, e.g. after travel. Persisted with the rest of the
+    /// installation (see `NotificationInstallationStorage`), so it survives
+    /// across launches, not just within one. `nil` means never successfully
+    /// reported — a fresh install, or every attempt so far has failed — and
+    /// the caller should report on the next opportunity regardless of what
+    /// `TimeZone.current` turns out to be.
     let lastReportedTimeZoneIdentifier: String?
 
     var description: String {

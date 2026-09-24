@@ -475,8 +475,12 @@ struct WorkoutOutcomeClient: Sendable {
     /// region setting) far more often than a token rotates, so this is a
     /// dedicated route that never touches revision. Returns `false` rather
     /// than throwing when there is no registration yet to attach it to
-    /// (`registerPush` has not completed) — callers are expected to fire
-    /// this best-effort right after a successful registration.
+    /// (`registerPush` has not completed) — callers are expected to call
+    /// this best-effort on every synchronization pass (launch, foreground,
+    /// and after registration or a manual retry), not only right after a
+    /// successful registration, so an already-registered device keeps
+    /// reporting travel or a region change for the rest of its life; see
+    /// `PhoneNotificationCoordinator.reportTimeZoneIfNeeded`.
     func updateTimeZone(
         installationID: String,
         platform: NotificationPushPlatform,

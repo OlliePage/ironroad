@@ -1193,6 +1193,9 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var disableRequests: [DisableCall] = []
     private var timeZoneRequests: [TimeZoneCall] = []
     private var timeZoneFailuresRemaining = 0
+    private var holdTimeZone = false
+    private var heldTimeZone: CheckedContinuation<Void, Never>?
+    private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
     private var registerFailuresRemaining = 0
     private var preferencePayload = NotificationPreferencesPayload(
         revision: 1,
@@ -1375,12 +1378,20 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         installationID: String,
         platform: NotificationPushPlatform,
         timeZone: String
-    ) throws -> Bool {
+    ) async throws -> Bool {
         timeZoneRequests.append(.init(
             installationID: installationID,
             platform: platform,
             timeZone: timeZone
         ))
+        if holdTimeZone {
+            holdTimeZone = false
+            await withCheckedContinuation { continuation in
+                heldTimeZone = continuation
+                timeZoneWaiters.forEach { $0.resume() }
+                timeZoneWaiters.removeAll()
+            }
+        }
         if timeZoneFailuresRemaining > 0 {
             timeZoneFailuresRemaining -= 1
             throw WorkoutOutcomeClientError.transport
@@ -1394,6 +1405,20 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
 
     func setTimeZoneFailures(_ count: Int) {
         timeZoneFailuresRemaining = count
+    }
+
+    // Mirrors `holdOutcome`/`waitUntilOutcomeHeld`/`releaseOutcome` above:
+    // suspends the in-flight `updateTimeZone` call so a test can drive a
+    // concurrent event (such as a token finishing registration) while the
+    // report is still awaiting its response, then let it complete.
+    func holdNextTimeZone() { holdTimeZone = true }
+    func waitUntilTimeZoneHeld() async {
+        if heldTimeZone != nil { return }
+        await withCheckedContinuation { timeZoneWaiters.append($0) }
+    }
+    func releaseTimeZone() {
+        heldTimeZone?.resume()
+        heldTimeZone = nil
     }
 
     func setPreferenceConflict(_ payload: NotificationPreferencesPayload) {
