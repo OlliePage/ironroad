@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-23",
+    "asOf": "2026-09-24",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -6779,9 +6779,9 @@
       "id": "ch-asset-inspiration",
       "area": "character",
       "title": "Missing-asset inspiration renders",
-      "status": "branch",
+      "status": "active",
       "size": "M",
-      "summary": "Proposed directions for missing rewards, Lowlands and Moor Bandit; concept evidence only, no runtime integration.",
+      "summary": "Proposed reward and Lowlands inspiration with two object placement mockups; rejected fight preview removed in favour of the approved fight anchor. No runtime integration.",
       "depends": [
         "ch-asset-inventory-plan"
       ],
@@ -6789,9 +6789,10 @@
         "design/concepts/inspiration/2026-09-23-missing-assets/objects-in-app.md",
         "design/concepts/inspiration/2026-09-23-missing-assets/review-notes.md"
       ],
-      "updated": "2026-09-23",
+      "updated": "2026-09-24",
       "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
-      "branch": "codex/asset-inspiration"
+      "branch": "codex/asset-inspiration",
+      "session": "codex/asset-inspiration — Remove rejected Moor Bandit composition and direct future work to the approved fight scene; retain four proposed reward/world images."
     }
   ],
   "branches": [
