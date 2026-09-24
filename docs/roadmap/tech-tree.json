@@ -7140,17 +7140,19 @@
       "id": "it-armoury-pilot-style",
       "area": "items",
       "title": "Thirty outfit pieces in the pilot art style",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Preserve the approved Armoury originals; create separately tracked style revisions for six five-piece outfits using the merged simplified pilot as visual authority, then publish large and small-size comparisons in the existing private gallery. Art-only work; no gameplay or wearable-model readiness claim.",
-      "session": "codex/equipment-armoury-style — Compare and align 30 existing outfit pieces with the merged simplified pilot, then publish the mobile gallery",
       "depends": [
         "it-armoury-raster-pass",
         "it-equipment-pilot-assets"
       ],
-      "evidence": [],
+      "evidence": [
+        "design/items/candidates/armoury-pilot-style-v1/README.md"
+      ],
       "updated": "2026-09-24",
-      "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images."
+      "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images.",
+      "branch": "codex/equipment-armoury-style"
     }
   ],
   "branches": [
