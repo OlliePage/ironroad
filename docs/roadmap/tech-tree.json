@@ -7043,6 +7043,22 @@
       ],
       "evidence": [],
       "updated": "2026-09-24"
+    },
+    {
+      "id": "it-coins-removed",
+      "area": "items",
+      "title": "Coins removed; Kinetics is the one currency",
+      "status": "designed",
+      "size": "M",
+      "summary": "Ollie, 24 Sep: just remove coins from the game now; we use Kinetics.",
+      "depends": [
+        "wd-move-point-economy"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
+      ],
+      "updated": "2026-09-24",
+      "releaseExemption": "Scope map and plan only; no coin-removal code shipped. Runtime delivery (stopping new coin drops, the balance migration, and repricing the shop in Kinetics) is carried by wd-move-point-economy, which registers the path to go-prod-ready."
     }
   ],
   "branches": [
