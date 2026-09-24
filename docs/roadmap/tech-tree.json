@@ -5462,6 +5462,7 @@
         "fi-fight-art-direction"
       ],
       "evidence": [
+        "design/style/approved-visuals.json",
         "docs/art/2026-09-24-fight-reference-cleanup.md",
         "docs/art/visual-standard.md",
         "https://github.com/OlliePage/ironroad/pull/174"
