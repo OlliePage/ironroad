@@ -625,17 +625,37 @@ public struct RandomEventParameters: Sendable, Equatable, Codable {
 public struct RandomEventSession: Sendable, Equatable {
     public struct Effort: Sendable, Equatable {
         public let skills: Set<Skill>
-        /// Whichever attributed skill carried the largest XP share on this
-        /// set — the compound lift's main muscle, not one it merely also
-        /// touches. `nil` when that is not known (a hand-built `Effort` that
-        /// never says, or a set whose attributions tied). Defaults to the
-        /// one skill in `skills` when there is exactly one, so existing
-        /// single-skill call sites need not pass it. `strength_goal` reads
-        /// this rather than `skills.contains`: without it, a heavy bench set
-        /// that merely also credits triceps would satisfy a Triceps goal by
-        /// accident, which is the opposite of Ollie's "something the user
-        /// can find intuitive and set out to do" (2026-09-24).
+        /// Whichever skill this set's home exercise is primarily for — the
+        /// exercise template's own tagged main muscle (read from
+        /// `WorkoutExercisePayload.primarySkill`, Hevy's own designation of
+        /// the compound lift's main muscle), not one it merely also touches,
+        /// and never the largest *scored* XP share: that scales by the
+        /// player's own level and equipment, so the "biggest" share can name
+        /// a different muscle depending who is lifting it (PR #168 review,
+        /// 2026-09-24 — a Romanian deadlift's XP share can read Back ahead
+        /// of Hamstrings for a back-heavy player, even though Hevy tags the
+        /// exercise Hamstrings-primary). `nil` when that is not known: a
+        /// hand-built `Effort` naming more than one skill and never saying,
+        /// or a set whose exercise's tagged primary is not even one of this
+        /// set's own attributed skills. Defaults to the one skill in
+        /// `skills` when there is exactly one, so existing single-skill call
+        /// sites need not pass it. `strength_goal` reads this rather than
+        /// `skills.contains`: without it, a heavy bench set that merely also
+        /// credits triceps would satisfy a Triceps goal by accident, which
+        /// is the opposite of Ollie's "something the user can find intuitive
+        /// and set out to do" (2026-09-24).
         public let primarySkill: Skill?
+        /// True unless the exercise's own template says the set's logged
+        /// weight is not the load actually lifted — an assisted, bodyweight
+        /// or weighted-bodyweight exercise, where `weightKilograms` means
+        /// something else entirely (an assisted pull-up's number is the
+        /// *counterweight*, so more of it is an easier set, not a heavier
+        /// one). Defaults to `true` so existing call sites that already know
+        /// their number is a real weight lifted need not pass it.
+        /// `strength_goal` reads this so an assisted set never completes a
+        /// goal that assistance made easier, not harder (PR #168 review,
+        /// 2026-09-24).
+        public let isWeightAndReps: Bool
         /// The set's own weight and reps, for `strength_goal`'s "one working
         /// set at a target weight for a target rep count" judge — the total
         /// `volumeKilograms` alone cannot tell a heavy single from a light
@@ -646,11 +666,13 @@ public struct RandomEventSession: Sendable, Equatable {
         public let holdSeconds: Double
 
         public init(
-            skills: Set<Skill>, primarySkill: Skill? = nil, weightKilograms: Double = 0, repetitions: Double = 0,
+            skills: Set<Skill>, primarySkill: Skill? = nil, isWeightAndReps: Bool = true,
+            weightKilograms: Double = 0, repetitions: Double = 0,
             volumeKilograms: Double, holdSeconds: Double
         ) {
             self.skills = skills
             self.primarySkill = primarySkill ?? (skills.count == 1 ? skills.first : nil)
+            self.isWeightAndReps = isWeightAndReps
             self.weightKilograms = weightKilograms
             self.repetitions = repetitions
             self.volumeKilograms = volumeKilograms
@@ -670,22 +692,27 @@ public struct RandomEventSession: Sendable, Equatable {
             for set in exercise.sets where set.isScored {
                 let skills = Set(set.attributions.compactMap { Skill(rawValue: $0.skill) })
                 guard !skills.isEmpty else { continue }
-                // The attribution with the largest XP share is this set's
-                // main muscle; a tie keeps whichever came first. Untracked
-                // (unrecognised) attributions never win.
-                var primarySkill: Skill?
-                var primaryXP = -Double.infinity
-                for attribution in set.attributions {
-                    guard let skill = Skill(rawValue: attribution.skill), attribution.xp > primaryXP else { continue }
-                    primaryXP = attribution.xp
-                    primarySkill = skill
+                // The exercise's own tagged primary muscle wins when it is
+                // actually one of this set's attributed skills; a set naming
+                // exactly one skill is unambiguous regardless of any tag.
+                // Never the largest *scored* XP share, which scales by the
+                // player's own level and equipment and so is not a property
+                // of the exercise at all (PR #168 review, 2026-09-24).
+                let primarySkill: Skill?
+                if let tagged = exercise.primarySkill, skills.contains(tagged) {
+                    primarySkill = tagged
+                } else if skills.count == 1 {
+                    primarySkill = skills.first
+                } else {
+                    primarySkill = nil
                 }
                 let weight = max(0, set.weightKilograms ?? 0)
                 let reps = max(0, set.repetitions ?? 0)
                 let volume = max(0, (set.weightKilograms ?? 0) * (set.repetitions ?? 0))
                 let hold = max(0, set.durationSeconds ?? 0)
                 efforts.append(Effort(
-                    skills: skills, primarySkill: primarySkill, weightKilograms: weight.isFinite ? weight : 0,
+                    skills: skills, primarySkill: primarySkill, isWeightAndReps: exercise.isWeightAndReps,
+                    weightKilograms: weight.isFinite ? weight : 0,
                     repetitions: reps.isFinite ? reps : 0, volumeKilograms: volume.isFinite ? volume : 0,
                     holdSeconds: hold.isFinite ? hold : 0
                 ))
@@ -712,10 +739,13 @@ public struct RandomEventSession: Sendable, Equatable {
     /// `skill` as a secondary muscle; `strength_goal` needs both weight and
     /// reps on a set this skill actually leads (Ollie, 2026-09-24: a goal
     /// "the user can find intuitive and set out to do", not one met by
-    /// accident on an exercise for a different muscle). Zero when no set
-    /// qualifies.
+    /// accident on an exercise for a different muscle). Nor does a set whose
+    /// exercise is not `weight_reps` — an assisted set's logged weight is
+    /// the counterweight, not the load lifted, so more of it is an easier
+    /// set, and it must never look like a heavier one (PR #168 review,
+    /// 2026-09-24). Zero when no set qualifies.
     public func bestWeightKilograms(for skill: Skill, atLeastReps reps: Int) -> Double {
-        efforts.filter { $0.primarySkill == skill && $0.repetitions >= Double(reps) }
+        efforts.filter { $0.primarySkill == skill && $0.isWeightAndReps && $0.repetitions >= Double(reps) }
             .map(\.weightKilograms).max() ?? 0
     }
 

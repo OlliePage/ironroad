@@ -79,8 +79,10 @@ random events: a visitor themed on a skill sets a fitness challenge scaled to
 the player's real level and pays lamps or cosmetics. The design is
 [the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
 ladders, copy and six catalogue cosmetics are built and tested in
-`IronroadCore` under `it-random-events` (PR #93, merged).
-Nothing is on the server or a device beyond what Roadwarden native adds above.
+`IronroadCore` under `it-random-events` (PR #93, merged). The Quarryman and
+the Ironbelly are drawn, judged and paid on the server behind
+`LIFTING_VISITORS_ENABLED` (see "Server side, 2026-09-23" below); the flag
+stays off, so nothing shows on a device beyond what Roadwarden native adds.
 **Ollie accepted the design on 2026-09-24, with two changes** (`it-visitor-rework`,
 PR #168): a visitor that departs unfinished now says a short farewell instead
 of vanishing silently, and the Quarryman's total-weight goal — "dumb and hard

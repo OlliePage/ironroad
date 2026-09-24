@@ -59,7 +59,16 @@ struct SQLiteLiftingVisitorTests {
             attributions: Skill.allCases.compactMap { skill in
                 totals[skill].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
             },
-            exercises: [WorkoutExercisePayload(index: 0, title: "Exercise", templateID: "template", sets: payloads)],
+            // `isWeightAndReps: true` — every fixture here logs a real
+            // weight_reps-style lift or an unweighted hold, matching the
+            // exercise a real `weight_reps` Hevy template would give
+            // (PR #168 review, 2026-09-24: `WorkoutExercisePayload` defaults
+            // this to `false`, so a hand-built trace must say so explicitly
+            // or `bestWeightKilograms` would never see a qualifying set).
+            exercises: [WorkoutExercisePayload(
+                index: 0, title: "Exercise", templateID: "template", sets: payloads,
+                isWeightAndReps: true
+            )],
             detailsAvailable: true, detailMessage: nil,
             recoveryEnergyDebit: RecoveryEnergyWorkoutDebit(
                 workoutID: id, startedAt: startedAt, occurredAt: endedAt, title: "Session", cost: 20, formulaVersion: 1

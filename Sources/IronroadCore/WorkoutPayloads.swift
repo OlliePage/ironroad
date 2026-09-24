@@ -77,6 +77,27 @@ public struct WorkoutExercisePayload: Codable, Sendable, Equatable, Identifiable
     public let totalXP: Double
     public let attributions: [WorkoutXPAttributionPayload]
     public let sets: [WorkoutSetPayload]
+    /// The exercise template's own tagged primary muscle group, mapped to a
+    /// skill — Hevy's designation of the compound lift's main muscle, read
+    /// once at scoring time from `templatesByID`, never from a set's scored
+    /// XP shares (those scale by the player's own level and equipment, so
+    /// the "biggest" share can name a different muscle depending who is
+    /// lifting; `RandomEventSession.Effort.primarySkill` reads this field
+    /// rather than recomputing anything — PR #168 review, 2026-09-24). `nil`
+    /// when there is no matching template, the template is custom, or its
+    /// primary muscle group maps to no skill.
+    public let primarySkill: Skill?
+    /// True only for a `weight_reps` (or `short_distance_weight`) exercise
+    /// template — the set's logged weight is the load actually moved. False
+    /// for a bodyweight, weighted-bodyweight, assisted or timed exercise,
+    /// where the same field means something else entirely: an assisted
+    /// pull-up's `weight_kg` is the *counterweight* subtracted from body
+    /// mass, so logging more of it is an easier set, not a heavier one.
+    /// `strength_goal` reads this so an assisted set can never complete a
+    /// goal that assistance made easier (PR #168 review, 2026-09-24).
+    /// Defaults to `false` — an exercise with no known template is never
+    /// mistaken for one whose logged weight can be trusted as load lifted.
+    public let isWeightAndReps: Bool
 
     public var id: Int { index }
 
@@ -84,7 +105,9 @@ public struct WorkoutExercisePayload: Codable, Sendable, Equatable, Identifiable
         index: Int,
         title: String,
         templateID: String?,
-        sets: [WorkoutSetPayload]
+        sets: [WorkoutSetPayload],
+        primarySkill: Skill? = nil,
+        isWeightAndReps: Bool = false
     ) {
         self.index = index
         self.title = title
@@ -94,6 +117,28 @@ public struct WorkoutExercisePayload: Codable, Sendable, Equatable, Identifiable
             sets.flatMap(\.attributions)
         )
         self.totalXP = self.attributions.reduce(0) { $0 + $1.xp }
+        self.primarySkill = primarySkill
+        self.isWeightAndReps = isWeightAndReps
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case index, title, templateID, totalXP, attributions, sets, primarySkill, isWeightAndReps
+    }
+
+    /// A workout cached on a phone (or a row stored) before this task shipped
+    /// has neither new key. Both default rather than throwing `keyNotFound`,
+    /// the same legacy-decoding shape `RandomEventsPayload` and
+    /// `RandomEventParameters` already use (PR #168 review, 2026-09-24).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        index = try c.decode(Int.self, forKey: .index)
+        title = try c.decode(String.self, forKey: .title)
+        templateID = try c.decodeIfPresent(String.self, forKey: .templateID)
+        totalXP = try c.decode(Double.self, forKey: .totalXP)
+        attributions = try c.decode([WorkoutXPAttributionPayload].self, forKey: .attributions)
+        sets = try c.decode([WorkoutSetPayload].self, forKey: .sets)
+        primarySkill = try c.decodeIfPresent(Skill.self, forKey: .primarySkill)
+        isWeightAndReps = try c.decodeIfPresent(Bool.self, forKey: .isWeightAndReps) ?? false
     }
 
     private static func summedAttributions(

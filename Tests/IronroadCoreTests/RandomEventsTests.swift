@@ -62,12 +62,30 @@ private func set(
     )
 }
 
-private func workout(_ sets: [WorkoutSetPayload]) -> WorkoutDetailPayload {
+private func exercise(
+    _ index: Int, primarySkill: Skill? = nil, isWeightAndReps: Bool = true, sets: [WorkoutSetPayload]
+) -> WorkoutExercisePayload {
+    WorkoutExercisePayload(
+        index: index, title: "Exercise \(index)", templateID: "t\(index)", sets: sets,
+        primarySkill: primarySkill, isWeightAndReps: isWeightAndReps
+    )
+}
+
+private func workout(_ exercises: [WorkoutExercisePayload]) -> WorkoutDetailPayload {
     WorkoutDetailPayload(
         id: "w1", title: "Workout", startedAt: nil, endedAt: epoch, attributions: [],
-        exercises: [WorkoutExercisePayload(index: 0, title: "Exercise", templateID: "t", sets: sets)],
+        exercises: exercises,
         detailsAvailable: true, detailMessage: nil
     )
+}
+
+/// One exercise's worth of sets, for the tests that do not care about
+/// per-exercise tagging — `primarySkill`/`isWeightAndReps` pass straight
+/// through to that one exercise.
+private func workout(
+    _ sets: [WorkoutSetPayload], primarySkill: Skill? = nil, isWeightAndReps: Bool = true
+) -> WorkoutDetailPayload {
+    workout([exercise(0, primarySkill: primarySkill, isWeightAndReps: isWeightAndReps, sets: sets)])
 }
 
 // MARK: - Registries
@@ -547,6 +565,14 @@ struct RandomEventPayloadDecodingTests {
 struct RandomEventJudgingTests {
     @Test("A session is read from the trace: scored sets only, one effort per set, volume and holds per skill")
     func sessionFromTrace() {
+        // The one exercise here is tagged chest-primary, as Bench Press's own
+        // Hevy template is (chest primary, triceps and shoulders secondary):
+        // set 0's chest/triceps attribution resolves to chest because the
+        // exercise says so, never because the test helper happens to give
+        // every attribution equal xp (PR #168 review, 2026-09-24 — see
+        // `primarySkillIgnoresLevelScaledXP` below for a case where a real
+        // player's XP shares would have picked the wrong muscle under the
+        // old, xp-share-driven rule).
         let session = RandomEventSession.from(workout: workout([
             set(0, skills: [.chest, .triceps], weight: 100, reps: 5),
             set(1, skills: [.chest], weight: 80, reps: 10),
@@ -554,7 +580,7 @@ struct RandomEventJudgingTests {
             set(3, skills: [.core], weight: 20, reps: 12, duration: 45),
             set(4, skills: [.chest], weight: 999, reps: 999, scored: false),
             set(5, skills: [], weight: 50, reps: 5)
-        ]))
+        ], primarySkill: .chest))
         #expect(session.efforts.count == 4)
         #expect(session.effortCount(for: .chest) == 2)
         #expect(session.effortCount(for: .triceps) == 1)
@@ -567,15 +593,55 @@ struct RandomEventJudgingTests {
         #expect(session.holdSeconds(for: .chest) == 0)
 
         // `bestWeightKilograms` is read off a real trace, not a hand-built
-        // `Effort` literal: set 0's tied chest/triceps attribution (the test
-        // helper gives every attribution equal xp) resolves to chest, the
-        // first-listed skill, as its primary muscle — so a Chest goal can be
-        // met by it and a Triceps goal cannot (PR #168 review, 2026-09-24:
-        // nothing previously asserted the server actually extracts weight
-        // and reps from a workout at all).
+        // `Effort` literal: set 0's chest/triceps set counts toward a Chest
+        // goal and never a Triceps one, because the exercise is tagged
+        // chest-primary (PR #168 review, 2026-09-24: nothing previously
+        // asserted the server actually extracts weight and reps from a
+        // workout at all).
         #expect(session.bestWeightKilograms(for: .chest, atLeastReps: 5) == 100)
         #expect(session.bestWeightKilograms(for: .chest, atLeastReps: 11) == 0)
         #expect(session.bestWeightKilograms(for: .triceps, atLeastReps: 5) == 0)
+    }
+
+    @Test("A set's primary muscle comes from the exercise's own tag, never from a player's own scored XP shares")
+    func primarySkillIgnoresLevelScaledXP() {
+        // A Romanian Deadlift: Hevy tags it hamstrings-primary, back- and
+        // glutes-secondary. `ScoringWorkoutProcessor` scores XP by
+        // multiplying each skill's share by that skill's own level
+        // multiplier (1x at level 1 to 10x at level 99), so a back-heavy,
+        // hamstrings-light player's *scored* xp on this exact set can come
+        // out higher for Back than for Hamstrings — this trace reproduces
+        // that shape directly with unequal xp, without needing a real
+        // level-scaling pass. Under the old xp-share rule this set would
+        // have counted for Back; under the exercise's own tag it counts for
+        // Hamstrings regardless (PR #168 review, 2026-09-24).
+        let rdl = exercise(0, primarySkill: .hamstrings, sets: [
+            WorkoutSetPayload(
+                index: 0, type: "normal", weightKilograms: 120, repetitions: 5,
+                distanceMetres: nil, durationSeconds: nil, rpe: nil,
+                attributions: [
+                    WorkoutXPAttributionPayload(skill: .back, xp: 283),
+                    WorkoutXPAttributionPayload(skill: .hamstrings, xp: 247)
+                ],
+                isScored: true, message: nil
+            )
+        ])
+        let session = RandomEventSession.from(workout: workout([rdl]))
+        #expect(session.bestWeightKilograms(for: .hamstrings, atLeastReps: 5) == 120)
+        #expect(session.bestWeightKilograms(for: .back, atLeastReps: 5) == 0)
+    }
+
+    @Test("An assisted set's logged weight is the counterweight, not the load lifted, so it never satisfies a strength goal")
+    func assistedSetNeverCountsAsWeightLifted() {
+        // Pull Up (Assisted): lats-primary (-> Back), `bodyweight_assisted`.
+        // Hevy's `weight_kg` on this template is the assistance subtracted
+        // from body mass, so a heavier-looking number is actually an easier
+        // set (PR #168 review, 2026-09-24).
+        let assistedPullUp = exercise(0, primarySkill: .back, isWeightAndReps: false, sets: [
+            set(0, skills: [.back], weight: 30, reps: 5)
+        ])
+        let session = RandomEventSession.from(workout: workout([assistedPullUp]))
+        #expect(session.bestWeightKilograms(for: .back, atLeastReps: 5) == 0)
     }
 
     @Test("Lifting templates judge a session and ignore an outing")

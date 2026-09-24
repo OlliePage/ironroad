@@ -125,6 +125,21 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
    than announced. The field still accepts `nil` for never, and a visit that
    never departs never has a farewell to give.
 
+   **Two cases `it-random-events-ui` must handle, flagged by the PR #168
+   review, 2026-09-24, not previously written down.** First, a visit can
+   still complete *after* `departsAt`: a delayed Roadwarden proof or a
+   late-synced Hevy workout that happened inside the original window is
+   accepted whenever the server hears of it (see "A sitting counts for a
+   visit" above), so a visit the client already showed a farewell for can go
+   on to pay out — the board must not treat "departed" as a dead end it can
+   stop polling. Second, because there is no server-side "seen" state, a
+   reinstall or a cleared local cache has no record of which farewells were
+   already shown, so it would replay every past departed-and-unfinished
+   visit's farewell on next read; bounding the client's own "seen" set (for
+   example to departures since the visit last arrived, or within a grace
+   window after `departsAt`) rather than trusting it to survive forever is
+   `it-random-events-ui`'s to design.
+
 ## The six visitors
 
 | Visitor | Skill(s) | Challenge shapes | Judged from | Signature cosmetic |
@@ -182,6 +197,15 @@ never names the movement (quest-tier copy stays skill-only). A large skill
 asks **5 reps**; a small skill asks **8** at a lighter multiple, so an
 isolation movement's ask stays sane.
 
+The template id itself was renamed too: `volume_on_skill` became
+`strength_goal`, with no decode alias for the old id. That rename is safe
+only because `LIFTING_VISITORS_ENABLED` has never been switched on in any
+deployment or QA configuration — no stored `random_event` row anywhere
+carries the old id — and the PR #168 review flagged that this safety
+condition was written down nowhere until now (2026-09-24). If the flag is
+ever turned on before this document is revisited, check for stored
+`volume_on_skill` rows before relying on this again.
+
 The weight reuses the body-mass-ratio idea `StrengthStandards` already
 verifies strength standards against: the ladder above is an **e1RM-equivalent
 multiple of body mass**, converted to the target rep count with the Epley
@@ -223,10 +247,18 @@ for the muscle group"), a Quads or Back strength goal is easier, relative to
 what that muscle can really produce, than a Chest or Shoulders one — a
 level-99 Back goal (102.5 kg × 5 at 80 kg body mass) is well inside a novice
 deadlifter's reach, where the registry's own 2.0× standard would ask 160 kg
-e1RM. The fix, if this matters to Ollie, is a ratio per skill (or per skill
-family) keyed to the registry's own numbers rather than one generic curve;
-this document flags the trade-off rather than presenting the single ratio as
-an honest match to the registry, which the PR #168 review found it was not.
+e1RM. The single ratio asks too little in that direction, and too much in the
+other: a level-99 Shoulders goal (also 102.5 kg × 5 at 80 kg body mass, since
+the ladder does not distinguish Shoulders from Chest) is roughly a 120 kg
+overhead-press e1RM once converted back, beyond what the registry's own 1.0×
+standard calls "advanced" for that lift — and since PR #168 review's
+primary-muscle fix (below) means a bench press no longer counts toward a
+Shoulders goal at all, only a real overhead press does, so this goal cannot
+quietly be met on an easier lift instead. The fix, if this matters to Ollie,
+is a ratio per skill (or per skill family) keyed to the registry's own
+numbers rather than one generic curve; this document flags the trade-off in
+both directions rather than presenting the single ratio as an honest match to
+the registry, which the PR #168 review found it was not.
 
 Worked at a body mass of 80 kg (the design's own convention), in kilograms
 for the target rep count, rounded to 2.5 kg:
@@ -239,26 +271,54 @@ for the target rep count, rounded to 2.5 kg:
 So a level-50 Quarryman asks "67.5 kg for 5 reps" on a large Push, Pull or
 Lower skill, or "37.5 kg for 8 reps" on Biceps, Triceps or Calves — a single
 set a lifter can look at the day before and plan to hit, which is exactly
-what (e) asked for. The judge reads the heaviest scored set whose *main*
-attributed muscle is the target skill and that also met the rep count; a
-heavy single that falls short on reps, a long light set, or a set that
-merely also credits the skill as a secondary muscle (a heavy bench press
-crediting Triceps, say), never qualifies — the weight and the rep count must
-land together, on a set the skill actually leads, in the one set
+what (e) asked for. The judge reads the heaviest qualifying set whose
+*exercise* is tagged for the target skill and that also met the rep count; a
+heavy single that falls short on reps, a long light set, or a set whose
+exercise is tagged for a different muscle but merely also credits the target
+skill as a secondary (a heavy bench press crediting Triceps, say), never
+qualifies — the weight and the rep count must land together, on a set the
+skill's own exercise actually leads, in the one set
 (`RandomEventSession.bestWeightKilograms(for:atLeastReps:)`, reading
-`Effort.primarySkill`, PR #168 review, 2026-09-24 — without that a goal on a
-secondary muscle could be met by accident, the opposite of "intuitive" (e)
-asked for). The other Quarryman kind, an efforts count, is unchanged.
+`WorkoutExercisePayload.primarySkill` and `.isWeightAndReps`). The other
+Quarryman kind, an efforts count, is unchanged.
+
+**Second PR #168 review, 2026-09-24, found and fixed a real bug in "the
+skill's own exercise actually leads".** The first round read the *scored* XP
+share instead of the exercise's own tag: `ScoringWorkoutProcessor` multiplies
+each skill's share by that skill's own level multiplier (1× at level 1 to
+10× at level 99, `ScoringVersion.levelMultiplierCoefficient`), so the
+"biggest" share on a set is a property of the *lifter's own levels*, not of
+the exercise. A Romanian deadlift (Hevy tags it Hamstrings-primary, Back and
+Glutes secondary) could score more Back xp than Hamstrings xp for a
+back-heavy player, so it would count toward Back, never Hamstrings; a
+Deadlift (Glutes-primary) could flip between Glutes and Back set to set
+depending who was lifting; a heavy bench press could count toward Triceps
+instead of Chest. All three are the opposite of "intuitive" (e) asked for,
+and no test used unequal xp shares to catch it. The fix reads
+`WorkoutExercisePayload.primarySkill`, computed once at scoring time from the
+exercise template's own tagged primary muscle group (never recomputed from a
+set's XP), so which skill a set counts for is a property of the exercise
+alone. The same round found that an *assisted* set was counted as its logged
+weight lifted: Hevy's `weight_kg` on a `bodyweight_assisted` template (an
+assisted pull-up or dip) is the *counterweight* subtracted from body mass, so
+logging more of it is an easier set, not a heavier one — a beginner's
+30 kg-assisted pull-up could otherwise complete a Back goal by looking
+"heavy". `WorkoutExercisePayload.isWeightAndReps` is now `true` only for a
+`weight_reps` (or `short_distance_weight`) template, so an assisted,
+bodyweight or weighted-bodyweight set is excluded outright, never merely
+under-counted (see the next paragraph).
 
 A dumbbell exercise is entered the way Ollie logs it in Hevy: as the pair, not
 one side — "68 kg dumbbell press" means two 34 kg dumbbells, so the trace's
 `weightKilograms` is already the number this challenge compares against, with
-no halving or doubling needed. A loaded calisthenics set (a weighted pull-up
-or dip) logs only the added weight, and an unloaded bodyweight set logs none
-at all, so a challenge on a skill trained exclusively bodyweight can go
-unmet at levels this ladder expects a plate on — the same limitation
-`StrengthStandardsRegistry`'s ratio standards already have, and not addressed
-here.
+no halving or doubling needed. Only a `weight_reps` exercise counts at all
+(PR #168 review, 2026-09-24, above): a plain bodyweight set, a
+weighted-bodyweight set (a weighted pull-up or dip, which logs only the added
+weight, not total load) and an assisted set are all excluded outright, so a
+challenge on a skill trained exclusively through calisthenics can go
+permanently unmet at levels this ladder expects a plate on — the same
+limitation `StrengthStandardsRegistry`'s ratio standards already have, now
+made explicit rather than silently under-counted.
 
 This is a deliberate simplification, flagged here rather than buried in code:
 the same ratio applies whichever exercise the player logs for the muscle
@@ -434,6 +494,20 @@ Settled 2026-09-24 — see "Ollie's answers" above for the full text:
   and `RandomEventParameters` now default their new fields when a legacy
   document or row lacks them, rather than throwing) and a double-conversion
   bug in the strength-goal ladder (see "Deriving the ladder" above).
+  **A second PR #168 review, 2026-09-24, found the primary-muscle judge
+  itself was reading scored (level-scaled) XP shares rather than the
+  exercise's own tag, and that an assisted set's logged weight (the
+  counterweight) was being read as load lifted — both fixed by giving
+  `WorkoutExercisePayload` its own `primarySkill` and `isWeightAndReps`,
+  computed once in `ScoringWorkoutProcessor.makeWorkoutHistory` from the
+  already-fetched exercise template, and read by `RandomEventSession.from
+  (workout:)` and `Effort.primarySkill`/`.isWeightAndReps`
+  (`Sources/IronroadCore/WorkoutPayloads.swift`,
+  `Sources/IronroadCore/RandomEvents.swift`,
+  `Sources/IronroadServer/ScoringWorkoutProcessor.swift`), plus the
+  departure and `volume_on_skill`-rename notes above. See the "Second PR #168
+  review, 2026-09-24" paragraph under "The Quarryman's strength goal" for the
+  worked examples.**
   `LIFTING_VISITORS_ENABLED` stays off; nothing here changes what a device
   shows, only what the rules and the API are ready to show once
   `it-random-events-ui` reads them.
