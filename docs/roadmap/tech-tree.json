@@ -5246,7 +5246,7 @@
       "id": "nt-quiet-hours",
       "area": "outcomes",
       "title": "Quiet hours: no notifications 10pm to 6am",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Ollie, 22 Sep: no notifications of any kind between 10pm and 6am; anything due then waits until 6am. Covers decay warnings, workout results, level-ups and corrections. Assumed until confirmed: the phone's local time, and held items merged into one push. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md.",
       "depends": [
@@ -5255,7 +5255,8 @@
       "evidence": [
         "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
       ],
-      "updated": "2026-09-23"
+      "updated": "2026-09-24",
+      "session": "claude/nt-quiet-hours — Build quiet hours: pop-ups held 10pm-6am in the phone's time zone, sent separately at 6am"
     },
     {
       "id": "nt-source-plugins",
