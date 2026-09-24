@@ -5260,10 +5260,10 @@
     {
       "id": "nt-quiet-hours",
       "area": "outcomes",
-      "title": "Quiet hours: no notifications 10pm to 6am",
-      "status": "branch",
+      "title": "Quiet hours: no pop-up notifications 10pm to 6am",
+      "status": "active",
       "size": "S",
-      "summary": "Ollie, 24 Sep answers (a)-(c): quiet hours hold outbox pop-up (APNs) notifications only, 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one), and several items held overnight are delivered separately and in due order at 06:00, never merged into one push. In-app surfaces are unaffected. Open: whether the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) should also be held.",
+      "summary": "Ollie, 24 Sep answers (a)-(c): quiet hours hold outbox pop-up (APNs) notifications only, 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one). Several items held overnight are delivered separately at 06:00, never merged into one push, in due order within each kind (workout, correction, level-up, decay digest, visitor arrival, equipment find) -- the six kinds are claimed one at a time, so order is not guaranteed across kinds. Most in-app surfaces (inbox, tile markers) are unaffected, but some in-app behaviour runs off the push itself and is held with it: the Watch's automatic result sheet and haptic when the app is already open, and the automatic equipment-find reveal on both devices. Open for Ollie: (1) should an item he already saw in the app overnight still pop at 06:00 -- nothing yet cancels a held delivery whose event has a seen receipt; (2) should the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) also be held?",
       "depends": [
         "nt-outbox"
       ],
@@ -5271,7 +5271,6 @@
         "Apps/Shared/NotificationInstallation.swift",
         "Apps/iOS/PhoneNotificationCoordinator.swift",
         "Apps/watchOS/WatchNotificationCoordinator.swift",
-        "PR #165 review fix round 2: registration race fixed, PR body and roadmap text corrected, DST transition test added, fail-open logging added; 2667/2667 tests pass",
         "Sources/IronroadPersistence/Database.swift",
         "Sources/IronroadPersistence/SQLiteDevicePushRegistrationStore.swift",
         "Sources/IronroadPersistence/SQLiteNotificationOutbox.swift",
@@ -5282,8 +5281,9 @@
         "https://github.com/OlliePage/ironroad/pull/127",
         "https://github.com/OlliePage/ironroad/pull/165"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/nt-quiet-hours"
+      "updated": "2026-09-25",
+      "branch": "claude/nt-quiet-hours",
+      "session": "claude/nt-quiet-hours — PR #165 round-3 review: correct in-app-surfaces claim, fix roadmap/PR copy, fix time-zone re-report gap, document registration-supersede limitation"
     },
     {
       "id": "nt-source-plugins",
