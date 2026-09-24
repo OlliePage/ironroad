@@ -2,7 +2,7 @@ import IronroadCore
 import SwiftUI
 import UIKit
 
-/// Approved appearance assets. This list confers no ownership or gameplay rules.
+/// Approved appearance assets and DEBUG review candidates; no ownership or gameplay rules.
 enum EquipmentArtAsset: String, CaseIterable, Identifiable {
     case woodAxe = "wood_axe"
     case leatherHood = "leather_hood"
@@ -10,6 +10,9 @@ enum EquipmentArtAsset: String, CaseIterable, Identifiable {
     case wayfarerBoots = "wayfarer_boots"
     case wayfarerShield = "wayfarer_shield"
     case roadAmulet = "road_amulet"
+    #if DEBUG
+    case roadAmuletCompact = "road_amulet_compact"
+    #endif
 
     var id: String { rawValue }
     var assetName: String { "Item_\(rawValue)" }
@@ -22,6 +25,9 @@ enum EquipmentArtAsset: String, CaseIterable, Identifiable {
         case .wayfarerBoots: "Wayfarer's Boots"
         case .wayfarerShield: "Wayfarer's Shield"
         case .roadAmulet: "Road Amulet"
+        #if DEBUG
+        case .roadAmuletCompact: "Amulet candidate"
+        #endif
         }
     }
 }

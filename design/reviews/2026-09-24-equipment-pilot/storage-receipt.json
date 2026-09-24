@@ -75,5 +75,17 @@
     "xcode_internal_derived_data_bytes": 0,
     "os_managed_vm_measured_bytes": 11811160064,
     "note": "Available internal capacity decreased more than the 0.40 GiB measured CoreSimulator growth. OS-managed VM is 11 GiB at inspection; no pre-review VM baseline exists, so the remaining change is not attributed solely to this task. No VM files were moved or deleted; internal free capacity remains above 30 GiB."
+  },
+  "image_tool_exception": {
+    "authorized": true,
+    "approval_quote": "Allow the temporary image-output exception",
+    "approved_at": "2026-09-24T08:01:41.180025+00:00",
+    "temporary_path": "/Users/olliepage/.codex/generated_images",
+    "budget_bytes": 10000000,
+    "next_action": "Generate one compact amulet candidate and immediately move its output to the SSD, retaining exact prompt and source provenance.",
+    "generated_bytes": 912078,
+    "source_path_removed_by_authorized_move": true,
+    "final_path": "design/items/candidates/equipment-pilot-v2/road-amulet-compact/images/road_amulet_compact.png",
+    "source_sha256": "495fa4b86ae96eba36cf773783506709e44e8d809c061b4e0d6340ab60670dd7"
   }
 }

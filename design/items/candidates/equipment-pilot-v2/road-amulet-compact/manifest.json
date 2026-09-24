@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "approval_status": "proposed",
+  "purpose": "Compact amulet candidate; never a gameplay item or selected appearance before user choice",
+  "runtime_export": {
+    "base_points": 256,
+    "scales": [
+      1,
+      2,
+      3
+    ],
+    "visible_content_fraction": 0.76,
+    "bounds_alpha_threshold": 8,
+    "render_source_bounds_alpha_threshold": 1,
+    "colour_space": "sRGB",
+    "resampling": "high_quality",
+    "script": "design/items/candidates/equipment-pilot-v2/road-amulet-compact/export.swift"
+  },
+  "assets": [
+    {
+      "asset_id": "road_amulet_compact",
+      "asset_name": "Item_road_amulet_compact",
+      "source": "images/road_amulet_compact.png",
+      "source_sha256": "495fa4b86ae96eba36cf773783506709e44e8d809c061b4e0d6340ab60670dd7",
+      "source_bytes": 912078,
+      "source_reference": "design/items/approved/equipment-pilot-v2/images/road_amulet.png",
+      "source_reference_sha256": "aab5f5b8d3014349399a55f5c50516b2ab258738a1fd07edb188e22c754c585a",
+      "generator": "built-in imagegen",
+      "generated_at": "2026-09-24T08:03:38.131423+00:00",
+      "original_generated_path": "/Users/olliepage/.codex/generated_images/01a0a9a4-a8c7-7cb2-acfa-86191732a98e/exec-7d71edba-4600-424f-9cf9-a1daa199ff81.png",
+      "prompt": "images/road_amulet_compact.prompt.txt"
+    }
+  ],
+  "approval_id": "AD-034"
+}
