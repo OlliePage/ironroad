@@ -6776,7 +6776,7 @@
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Run disposable-database migration rehearsal with explicit build/cache paths and standard or Xcode generated module maps; retain production-target guards and verify synthetic data.",
       "depends": [
@@ -6791,8 +6791,7 @@
         "scripts/tests/test_rehearse_sqlite_migrations.py",
         "scripts/tests/test_snapshot_rehearsal_workdir.py"
       ],
-      "updated": "2026-09-24",
-      "branch": "Codex/migration-rehearsal-portability"
+      "updated": "2026-09-24"
     },
     {
       "id": "qa-python-pin",
