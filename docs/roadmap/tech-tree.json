@@ -1407,7 +1407,8 @@
         "ch-garments",
         "it-self-serve-catalogue",
         "it-item-concepts",
-        "it-mixing"
+        "it-mixing",
+        "it-equipment-pilot-assets"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
@@ -7062,6 +7063,20 @@
       "updated": "2026-09-24",
       "releaseExemption": "The removal itself deletes a mechanic rather than gating one, so nothing on the path to go-prod-ready needs to depend on it. Only the Kinetics-priced shop (fractional pricing by rarity, the debit ledger) remains, carried by wd-move-point-economy.",
       "session": "claude/remove-coins — Building the actual removal per review findings: stop coin drops, close the shop routes, migrate coin balances away, hide coins from the phone bag"
+    },
+    {
+      "id": "it-equipment-pilot-assets",
+      "area": "items",
+      "title": "Approved equipment pilot native assets",
+      "status": "active",
+      "size": "M",
+      "summary": "Import the six user-approved simplified equipment icons with preserved provenance, deterministic padded native exports, shared rendering and native phone/Watch review. Item stats, drop odds and reward presentation follow separately.",
+      "session": "Codex/equipment-pilot-assets — Prepare the six approved simplified equipment icons for native phone and Watch rendering",
+      "depends": [
+        "it-item-concepts"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
     }
   ],
   "branches": [
