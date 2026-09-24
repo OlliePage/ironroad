@@ -491,8 +491,11 @@ public func validateTimeZoneIdentifier(_ timeZoneIdentifier: String) throws {
 /// the receiving device's own local time. This lives in one place —
 /// `SQLiteNotificationOutbox.claimDue`, the single claim point every
 /// notification kind (workout results, level-ups, corrections, decay
-/// digests, visitor arrivals) shares — rather than per kind, so the rule
-/// cannot drift between them.
+/// digests, visitor arrivals, equipment finds) shares — rather than per
+/// kind, so the rule cannot drift between them. Items held overnight are
+/// claimed kind by kind (see `SQLiteProgressionNotificationOutbox`), so
+/// several released together at 06:00 arrive in due order only within the
+/// same kind, not across kinds.
 public enum QuietHours {
     /// 22:00, inclusive: the first held hour.
     public static let startHour = 22

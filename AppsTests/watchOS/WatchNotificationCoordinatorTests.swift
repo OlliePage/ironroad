@@ -219,6 +219,57 @@ struct WatchNotificationCoordinatorTests {
         #expect(calls.allSatisfy { $0.timeZone == TimeZone.current.identifier })
     }
 
+    @Test("Declined Watch notifications never send a time-zone report, which would only 404")
+    func declinedWatchNotificationsNeverReportTimeZone() async throws {
+        let api = WatchOutcomeAPIFake()
+        let coordinator = makeCoordinator(
+            center: WatchNotificationCenterFake(state: .denied),
+            application: WatchRemoteApplicationFake(),
+            api: api
+        )
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().isEmpty)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().isEmpty)
+    }
+
+    @Test("A Watch row re-registered under a new revision always reports its zone once more, even if unchanged")
+    func watchReRegistrationAlwaysReReportsTimeZone() async throws {
+        // Mirrors `alreadyRegisteredWatchReportsTimeZone`; see
+        // `PhoneNotificationCoordinatorTests.reRegistrationAlwaysReReportsTimeZone`
+        // and `NotificationInstallationTests.registrationChangesResetLastReportedTimeZone`
+        // for the same should-fix pinned on the phone and at the actor level.
+        let storage = WatchMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x02, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+        _ = try await setup.recordReportedTimeZone(TimeZone.current.identifier)
+        _ = try await setup.markRegistered(token: token, revision: 9)
+        let before = try await setup.snapshot()
+        #expect(before.lastReportedTimeZoneIdentifier == nil)
+
+        let api = WatchOutcomeAPIFake()
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(),
+            installation: NotificationInstallation(
+                platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().count == 1)
+    }
+
     @Test("A Watch token that finishes registering while the time-zone report is in flight is not dropped")
     func watchTokenRotationDuringTimeZoneReportIsNotDropped() async throws {
         // Start already registered, as in `alreadyRegisteredWatchReportsTimeZone`,

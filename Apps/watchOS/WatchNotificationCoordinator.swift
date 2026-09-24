@@ -817,17 +817,22 @@ final class WatchNotificationCoordinator: ObservableObject {
     }
 
     /// D4 (quiet hours): see `PhoneNotificationCoordinator.reportTimeZoneIfNeeded`,
-    /// which this mirrors — reported independent of registration, retried by
-    /// leaving `lastReportedTimeZoneIdentifier` unchanged on any failure
-    /// rather than `try?`-ing the call away permanently, and run after every
-    /// pass inside `synchronizeInstallation`'s loop (not once after it) so a
+    /// which this mirrors — retried by leaving
+    /// `lastReportedTimeZoneIdentifier` unchanged on any failure rather than
+    /// `try?`-ing the call away permanently, run after every pass inside
+    /// `synchronizeInstallation`'s loop (not once after it) so a
     /// `synchronizeInstallation()` call that arrives while this report is in
-    /// flight loops back instead of being dropped until the next foreground.
+    /// flight loops back instead of being dropped until the next foreground,
+    /// and only sent once the post-pass snapshot is settled, registered and
+    /// enabled (see the phone's doc comment for why).
     private func reportTimeZoneIfNeeded() async {
         guard let client = clientProvider() else { return }
         let identifier = TimeZone.current.identifier
         do {
             let snapshot = try await installation.snapshot()
+            guard snapshot.registeredRevision != nil,
+                  snapshot.notificationsDesired,
+                  snapshot.pendingAction == .none else { return }
             guard snapshot.lastReportedTimeZoneIdentifier != identifier else { return }
             guard try await client.updateTimeZone(
                 installationID: snapshot.installationID,

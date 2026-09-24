@@ -492,11 +492,21 @@ final class PhoneNotificationCoordinator: ObservableObject {
     /// very next call (the next loop pass just described, or the next
     /// foreground if nothing else) compares against the same stale value
     /// and retries.
+    ///
+    /// Only sends when the snapshot taken *after* this pass shows a settled,
+    /// registered, enabled installation (`registeredRevision != nil`,
+    /// `notificationsDesired`, `pendingAction == .none`): notifications
+    /// declined or disabled, or a registration still in flight, have no
+    /// server row (or an about-to-change one) for the PUT to land against,
+    /// so sending then would just be a 404 on every foreground.
     private func reportTimeZoneIfNeeded() async {
         guard let client = clientProvider() else { return }
         let identifier = TimeZone.current.identifier
         do {
             let snapshot = try await installation.snapshot()
+            guard snapshot.registeredRevision != nil,
+                  snapshot.notificationsDesired,
+                  snapshot.pendingAction == .none else { return }
             guard snapshot.lastReportedTimeZoneIdentifier != identifier else { return }
             guard try await client.updateTimeZone(
                 installationID: snapshot.installationID,

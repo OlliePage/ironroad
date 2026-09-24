@@ -192,7 +192,7 @@ struct DevicePushRouteTests {
         }
     }
 
-    @Test("Time zone updates set the zone without a token, revision, or another user's device")
+    @Test("Time zone updates set the zone without a token, revision, or an unregistered device")
     func timeZoneRoute() async throws {
         let store = InMemoryDevicePushRegistrationStore()
         try await makeApplication(registrations: store).test(.router) { client in
@@ -264,8 +264,11 @@ struct DevicePushRouteTests {
                 }
             }
 
-            // A different account's device is reported .notFound, never
-            // written: the route must not reach across users.
+            // An installation ID that was never registered (same
+            // notification key throughout this test — this is not a
+            // cross-user check, which lives in
+            // SQLiteDevicePushRegistrationStoreTests) is reported .notFound,
+            // never silently created.
             try await client.execute(
                 uri: "/devices/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/timezone",
                 method: .put,

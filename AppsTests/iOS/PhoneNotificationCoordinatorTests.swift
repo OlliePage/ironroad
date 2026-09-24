@@ -353,6 +353,63 @@ struct PhoneNotificationCoordinatorTests {
         #expect(calls.allSatisfy { $0.timeZone == TimeZone.current.identifier })
     }
 
+    @Test("Declined notifications never send a time-zone report, which would only 404")
+    func declinedNotificationsNeverReportTimeZone() async throws {
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let coordinator = makeCoordinator(center: PhoneNotificationCenterFake(state: .denied),
+                                          application: PhoneRemoteApplicationFake())
+        coordinator.configure(clientProvider: { api })
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(coordinator.registrationState == .disabled)
+        #expect(await api.timeZoneCalls().isEmpty)
+
+        // A second refresh, still declined, still sends nothing.
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().isEmpty)
+    }
+
+    @Test("A row re-registered under a new revision always reports its zone once more, even if unchanged")
+    func reRegistrationAlwaysReReportsTimeZone() async throws {
+        // Mirrors `alreadyRegisteredDeviceReportsTimeZone`, but the
+        // installation is re-registered under a new revision (a 409 adopted,
+        // an idempotent re-register) before the coordinator ever asks — the
+        // should-fix this covers: `markRegistered` used to carry the old
+        // `lastReportedTimeZoneIdentifier` forward, so a fresh server-side
+        // row (which always starts on the Europe/London fallback) was never
+        // told the real zone until it happened to change. See
+        // `NotificationInstallationTests.registrationChangesResetLastReportedTimeZone`
+        // for the same reset pinned at the actor level, without a
+        // coordinator or a network fake.
+        let storage = CoordinatorMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x01, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+        _ = try await setup.recordReportedTimeZone(TimeZone.current.identifier)
+        _ = try await setup.markRegistered(token: token, revision: 7)
+        let before = try await setup.snapshot()
+        #expect(before.lastReportedTimeZoneIdentifier == nil)
+
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let coordinator = PhoneNotificationCoordinator(
+            center: PhoneNotificationCenterFake(state: .authorized),
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(
+                platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().count == 1)
+    }
+
     @Test("A token that finishes registering while the time-zone report is in flight is not dropped")
     func tokenRotationDuringTimeZoneReportIsNotDropped() async throws {
         // Start already registered, as in `alreadyRegisteredDeviceReportsTimeZone`,

@@ -249,6 +249,15 @@ actor NotificationInstallation {
         return snapshot(for: next)
     }
 
+    /// Resets `lastReportedTimeZoneIdentifier` to `nil` instead of carrying
+    /// the previous value forward: a `register` call can create a brand-new
+    /// server row (pointing at a different environment, a restore, a 409
+    /// that adopted a fresh revision) that starts on the server's
+    /// `Europe/London` default regardless of what this client last reported
+    /// against a previous row. Resetting unconditionally — rather than
+    /// trying to detect whether the row is actually new — guarantees the
+    /// very next `reportTimeZoneIfNeeded` always sends one report against
+    /// whatever row now exists, even when `TimeZone.current` hasn't changed.
     @discardableResult
     func markRegistered(token: Data, revision: Int) async throws
         -> NotificationInstallationSnapshot {
@@ -266,7 +275,7 @@ actor NotificationInstallation {
             registeredEnabled: true,
             requiresRegistration: false,
             notificationsDesired: current.notificationsDesired,
-            lastReportedTimeZoneIdentifier: current.lastReportedTimeZoneIdentifier
+            lastReportedTimeZoneIdentifier: nil
         )
         try await commit(next)
         return snapshot(for: next)
@@ -301,6 +310,11 @@ actor NotificationInstallation {
         return snapshot(for: next)
     }
 
+    /// Also resets `lastReportedTimeZoneIdentifier` to `nil`, for the same
+    /// reason as `markRegistered`: this device's registration row is gone
+    /// server-side, so whatever this client last reported no longer
+    /// describes anything, and a future re-registration should always send
+    /// one fresh report rather than trusting a stale comparison.
     @discardableResult
     func markDisabled(token: Data, expectedRevision: Int) async throws
         -> NotificationInstallationSnapshot {
@@ -320,7 +334,7 @@ actor NotificationInstallation {
             registeredEnabled: false,
             requiresRegistration: false,
             notificationsDesired: current.notificationsDesired,
-            lastReportedTimeZoneIdentifier: current.lastReportedTimeZoneIdentifier
+            lastReportedTimeZoneIdentifier: nil
         )
         try await commit(next)
         return snapshot(for: next)
