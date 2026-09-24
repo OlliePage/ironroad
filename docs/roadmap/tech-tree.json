@@ -6962,22 +6962,22 @@
     {
       "id": "ch-asset-inspiration",
       "area": "character",
-      "title": "Missing-asset inspiration renders",
-      "status": "active",
+      "title": "Reward object concepts in approved equipment style",
+      "status": "branch",
       "size": "M",
-      "summary": "Proposed reward and Lowlands inspiration with two object placement mockups; rejected fight preview removed in favour of the approved fight anchor. No runtime integration.",
+      "summary": "Six proposed transparent potion candidates follow the merged AD-033 equipment style, with exact prompts and a comparison gallery/PDF. Earlier reward, scenery and app mockups are rejected and retired. Owner selection and three fragment concepts remain next; no runtime integration.",
       "depends": [
         "ch-asset-inventory-plan"
       ],
       "evidence": [
-        "design/concepts/inspiration/2026-09-23-missing-assets/objects-in-app.md",
-        "design/concepts/inspiration/2026-09-23-missing-assets/retirement-receipt.json",
-        "design/concepts/inspiration/2026-09-23-missing-assets/review-notes.md"
+        "design/concepts/inspiration/2026-09-23-missing-assets/style-retirement-receipt.json",
+        "design/concepts/items/2026-09-24-reward-potions-v2/README.md",
+        "design/concepts/items/2026-09-24-reward-potions-v2/review-notes.md",
+        "design/concepts/items/2026-09-24-reward-potions-v2/validation-receipt.json"
       ],
       "updated": "2026-09-24",
-      "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
-      "branch": "codex/asset-inspiration",
-      "session": "codex/asset-inspiration — Replace rejected granular reward concepts with clean illustrated potion candidates matching AD-033 equipment"
+      "releaseExemption": "Concept comparison only. Branch status records reviewable sources and verification, not owner art selection, production exports, gameplay or device acceptance.",
+      "branch": "codex/asset-inspiration"
     },
     {
       "id": "ch-exercise-pictures-routines",
