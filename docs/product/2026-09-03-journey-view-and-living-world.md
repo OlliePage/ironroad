@@ -677,11 +677,15 @@ requirement to reveal at least three legs and every branch inside them, now carr
 the route map. The rule that the map is a projection over the ledger and never a source
 of truth. Apple Watch never renders the map.
 
+## Fight presentation — settled by the current visual standard
+
+Boss fights follow `design/style/fight.png` and `docs/art/visual-standard.md`: a
+separate orthographic battle treatment, traveller bottom-left and enemy further
+away towards the upper-right. The earlier frontal encounter camera question is
+retired. Combat information follows `docs/product/2026-09-08-intent-only-combat.md`.
+
 ## Open questions
 
-- Whether the boss encounter is a third surface or the journey view at a different
-  camera. The previous design wants it "front-facing and full-bleed", which the journey
-  camera cannot do.
 - Where pets sit between the fifteen-pet collection the spec defines and the single
   companion walking beside the character.
 - Whether regions persist and reopen, or archive and regenerate — reopened here because

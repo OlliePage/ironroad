@@ -150,7 +150,7 @@ public enum DisplayCopyRegistry {
             randomEventStrings()
         }
         registerLocked(context: "randomEventVisitors") {
-            RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine] }
+            RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine] }
                 + [RandomEventVisitors.stretchLine, RandomEventArrivalContentV1.actionTitle]
         }
         registerLocked(context: "gatherTables") {
@@ -246,7 +246,7 @@ public enum DisplayCopyRegistry {
             (.pacedDistance, RandomEventParameters(skill: .endurance, target: 5_000, limitMinutes: 28)),
             (.conditioningOuting, RandomEventParameters(skill: .conditioning, target: 20)),
             (.flexibilityOuting, RandomEventParameters(skill: .flexibility, target: 30)),
-            (.volumeOnSkill, RandomEventParameters(skill: .chest, target: 4_800)),
+            (.strengthGoal, RandomEventParameters(skill: .chest, target: 700, reps: 5)),
             (.effortsOnSkill, RandomEventParameters(skill: .core, target: 10)),
             (.effortsAcrossGroup, RandomEventParameters(skills: RandomEventLiftingGroup.lower.skills, target: 22)),
             (.coreHold, RandomEventParameters(skill: .core, target: 240))

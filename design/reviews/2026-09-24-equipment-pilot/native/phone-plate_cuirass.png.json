@@ -1,0 +1,11 @@
+{
+  "file": "phone-plate_cuirass.png",
+  "platform": "phone",
+  "item_id": "plate_cuirass",
+  "device_id": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+  "bundle_id": "uk.co.ollie.ironroad",
+  "source_commit": "1f73d082d6eaae3b8928306b96841b4b2c84552f",
+  "captured_at": "2026-09-24T07:46:26.173459+00:00",
+  "sha256": "d8f68e83ffcfc486c24d54e336be7b2084c9e601e86d59f3738e2bfa60050bfb",
+  "capture": "Unmodified simctl screenshot; temporary file moved immediately from approved CoreSimulator staging directory to SSD."
+}

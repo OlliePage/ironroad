@@ -357,7 +357,7 @@ struct SQLiteDecayDigestStoreTests {
             try await SQLiteSkillXPStore(database: database).append(workoutID: "live-fresh", xpBySkill: [.endurance: 500], kind: .earned, occurredAt: now, for: .owner)
         } else {
             let request = DerivedAwardRequest(awardID: "derived-00000000-0000-4000-8000-000000000002", source: "healthkit.workout.endurance", skill: .endurance, xp: 500, occurredAt: now, formulaVersion: 1)
-            _ = try await SQLiteDerivedAwardStore(database: database).record(request, source: DerivedAwards.validate(request, now: now), receivedAt: now, scoringVersion: 1, for: .owner)
+            _ = try await SQLiteDerivedAwardStore(database: database, pilotDropRoll: { 0.999 }).record(request, source: DerivedAwards.validate(request, now: now), receivedAt: now, scoringVersion: 1, for: .owner)
         }
         let trainedRows = try await liveSnapshotRows(database)
         let trained = try #require(try await store.skillsSnapshot(at: now, for: .owner))
@@ -395,7 +395,7 @@ struct SQLiteDecayDigestStoreTests {
         // (47→46), so weekly-gate tests have a real warning on both dates.
         let at = instant ?? origin
         let request = DerivedAwardRequest(awardID: "derived-00000000-0000-4000-8000-000000000001", source: "healthkit.workout.endurance", skill: .endurance, xp: 98_500, occurredAt: at, formulaVersion: 1)
-        _ = try await SQLiteDerivedAwardStore(database: database).record(request, source: DerivedAwards.validate(request, now: at), receivedAt: at, scoringVersion: scoringVersion, for: .owner)
+        _ = try await SQLiteDerivedAwardStore(database: database, pilotDropRoll: { 0.999 }).record(request, source: DerivedAwards.validate(request, now: at), receivedAt: at, scoringVersion: scoringVersion, for: .owner)
     }
 
     private func count(_ database: IronroadDatabase, _ table: String) async throws -> Int {

@@ -323,7 +323,7 @@ struct SQLiteProjectionStoreTests {
     @Test("A no-change replay preserves the exact interior noon decay rows on both passes")
     func interiorDecayCheckpointIsPreserved() async throws {
         let database = try IronroadDatabase.inMemory()
-        let score = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let score = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let start = Date(timeIntervalSince1970: 20_000 * 86_400 + 43_200)
         let noon = start.addingTimeInterval(40 * 86_400)
         let first = try Self.buildFixture(
@@ -360,7 +360,7 @@ struct SQLiteProjectionStoreTests {
     @Test("Replaying a v1-scored history from nil reproduces every projection row ingest wrote")
     func replayReproducesIngestExactly() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let constants = ScoringVersion.v1.lifting
 
         // Workout A: first use of "bench". Workout B: the same template
@@ -481,7 +481,7 @@ struct SQLiteProjectionStoreTests {
     @Test("A replay from an anchor leaves every row before it byte-identical, id included")
     func replayFromAnchorLeavesEarlierRowsUntouched() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let constants = ScoringVersion.v1.lifting
 
         let dayA = Date(timeIntervalSince1970: 1_700_000_000)
@@ -532,7 +532,7 @@ struct SQLiteProjectionStoreTests {
     @Test("World state never replays: journey, fights, the bag, the shop, pets and drops are untouched")
     func worldStateNeverReplays() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let constants = ScoringVersion.v1.lifting
 
         let fixture = try Self.buildFixture(
@@ -750,7 +750,7 @@ struct SQLiteProjectionStoreTests {
     @Test("xp_award markers are never touched by a replay")
     func xpAwardMarkersSurvive() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let fixture = try Self.buildFixture(
             workoutID: "marker-workout", occurredAt: Date(timeIntervalSince1970: 1_700_000_000),
             exerciseTemplateID: "ohp-template", exerciseTitle: "Overhead Press",
@@ -823,7 +823,7 @@ struct SQLiteProjectionStoreTests {
         )
         try await Self.commit(
             ownerFixture, scoringVersion: ScoringVersion.v1.id,
-            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner)
+            scoreStore: SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         )
 
         let otherFixture = try Self.buildFixture(
@@ -834,7 +834,7 @@ struct SQLiteProjectionStoreTests {
         )
         try await Self.commit(
             otherFixture, scoringVersion: ScoringVersion.v1.id,
-            scoreStore: SQLiteWorkoutScoreStore(database: database, user: other)
+            scoreStore: SQLiteWorkoutScoreStore(database: database, user: other, pilotDropRoll: { 0.999 })
         )
 
         let before = try await database.writer.read { db in
@@ -870,7 +870,7 @@ struct SQLiteProjectionStoreTests {
     @Test("The receipt reports the level before and after a replay that actually changes one")
     func totalsBeforeAndAfterAreReported() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let fixture = try Self.buildFixture(
             workoutID: "doomed-workout", occurredAt: Date(timeIntervalSince1970: 1_700_000_000),
             exerciseTemplateID: "leg-press-template", exerciseTitle: "Leg Press",
