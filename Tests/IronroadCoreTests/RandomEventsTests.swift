@@ -159,15 +159,23 @@ struct RandomEventRulesTests {
         #expect(throws: RandomEventRules.ValidationError.invalidLampGradeWeights) { try bad.validate() }
 
         bad = .default
-        bad.smallSkillVolumeShare = 1.5
-        #expect(throws: RandomEventRules.ValidationError.invalidSmallSkillVolumeShare) { try bad.validate() }
+        bad.strengthGoalSmallSkillShare = 1.5
+        #expect(throws: RandomEventRules.ValidationError.invalidStrengthGoalSmallSkillShare) { try bad.validate() }
 
         bad = .default
-        bad.volumeSkills.insert(.prayer)
-        #expect(throws: RandomEventRules.ValidationError.invalidVolumeSkills) { try bad.validate() }
+        bad.strengthGoalRepsLarge = 0
+        #expect(throws: RandomEventRules.ValidationError.invalidStrengthGoalReps) { try bad.validate() }
 
         bad = .default
-        bad.volumeRoundingKilograms = 0.5
+        bad.strengthGoalRepsSmall = 0
+        #expect(throws: RandomEventRules.ValidationError.invalidStrengthGoalReps) { try bad.validate() }
+
+        bad = .default
+        bad.strengthGoalSkills.insert(.prayer)
+        #expect(throws: RandomEventRules.ValidationError.invalidStrengthGoalSkills) { try bad.validate() }
+
+        bad = .default
+        bad.strengthGoalRoundingDeciKilograms = 0.5
         #expect(throws: RandomEventRules.ValidationError.invalidRounding) { try bad.validate() }
 
         bad = .default
@@ -206,14 +214,15 @@ struct RandomEventRulesTests {
     @Test("The targets match the design document's table")
     func documentedTargets() {
         let table: [(Int, Int, Int, Int, Int, Int, Int, Int, Int)] = [
-            // level, prayer min, endurance m, paced min, conditioning, flexibility, efforts small, hold s, large volume at 80 kg
-            (1, 5, 3_000, 40, 6, 10, 4, 60, 950),
-            (20, 11, 4_500, 34, 11, 18, 6, 135, 2_400),
-            (35, 15, 6_000, 31, 15, 24, 8, 180, 3_600),
-            (50, 20, 8_000, 28, 20, 30, 10, 240, 4_800),
-            (65, 26, 10_500, 26, 26, 39, 12, 315, 6_250),
-            (80, 33, 13_500, 23, 32, 48, 14, 390, 7_800),
-            (99, 45, 18_000, 20, 40, 60, 16, 480, 10_000)
+            // level, prayer min, endurance m, paced min, conditioning, flexibility, efforts small, hold s,
+            // strength goal at 80 kg (deci-kilograms, large skill, 5 reps)
+            (1, 5, 3_000, 40, 6, 10, 4, 60, 250),
+            (20, 11, 4_500, 34, 11, 18, 6, 135, 350),
+            (35, 15, 6_000, 31, 15, 24, 8, 180, 450),
+            (50, 20, 8_000, 28, 20, 30, 10, 240, 575),
+            (65, 26, 10_500, 26, 26, 39, 12, 315, 675),
+            (80, 33, 13_500, 23, 32, 48, 14, 390, 750),
+            (99, 45, 18_000, 20, 40, 60, 16, 480, 900)
         ]
         for row in table {
             let level = row.0
@@ -230,20 +239,24 @@ struct RandomEventRulesTests {
             #expect(params(.flexibilityOuting, skills: [.flexibility], level: level)?.target == row.5, "flexibility @\(level)")
             #expect(params(.effortsOnSkill, skills: [.core], level: level)?.target == row.6, "core efforts @\(level)")
             #expect(params(.coreHold, skills: [.core], level: level)?.target == row.7, "hold @\(level)")
-            #expect(params(.volumeOnSkill, skills: [.chest], level: level)?.target == row.8, "volume @\(level)")
+            let goal = params(.strengthGoal, skills: [.chest], level: level)
+            #expect(goal?.target == row.8, "strength goal @\(level)")
+            #expect(goal?.reps == RandomEventRules.default.strengthGoalRepsLarge, "strength goal reps @\(level)")
         }
-        // Large against small efforts, and the small volume share.
+        // Large against small efforts, and the small-skill strength-goal share.
         #expect(params(.effortsOnSkill, skills: [.chest], level: 50)?.target == 14)
         #expect(params(.effortsAcrossGroup, skills: RandomEventLiftingGroup.lower.skills, level: 50)?.target == 22)
-        #expect(params(.volumeOnSkill, skills: [.biceps], level: 50)?.target == 1_900)
+        let smallGoal = params(.strengthGoal, skills: [.biceps], level: 50)
+        #expect(smallGoal?.target == 325)
+        #expect(smallGoal?.reps == RandomEventRules.default.strengthGoalRepsSmall)
     }
 
-    @Test("Volume needs a body mass and an eligible skill; a group needs two skills")
+    @Test("The strength goal needs a body mass and an eligible skill; a group needs two skills")
     func parameterGuards() {
-        #expect(params(.volumeOnSkill, skills: [.chest], level: 50, context: context(bodyMass: nil)) == nil)
-        #expect(params(.volumeOnSkill, skills: [.chest], level: 50, context: context(bodyMass: 0)) == nil)
-        #expect(params(.volumeOnSkill, skills: [.core], level: 50) == nil)
-        #expect(params(.volumeOnSkill, skills: [.forearms], level: 50) == nil)
+        #expect(params(.strengthGoal, skills: [.chest], level: 50, context: context(bodyMass: nil)) == nil)
+        #expect(params(.strengthGoal, skills: [.chest], level: 50, context: context(bodyMass: 0)) == nil)
+        #expect(params(.strengthGoal, skills: [.core], level: 50) == nil)
+        #expect(params(.strengthGoal, skills: [.forearms], level: 50) == nil)
         #expect(params(.effortsAcrossGroup, skills: [.chest], level: 50) == nil)
         #expect(params(.effortsOnSkill, skills: [.prayer], level: 50) == nil)
         #expect(params(.coreHold, skills: [.chest], level: 50) == nil)
@@ -328,11 +341,11 @@ struct RandomEventGenerationTests {
         #expect(grouped.filter { $0.templateID == .effortsAcrossGroup }.allSatisfy { $0.params.skills == RandomEventLiftingGroup.lower.skills })
     }
 
-    @Test("Without a body mass the Quarryman never asks for volume, and Core or forearms never receive one")
-    func volumeGates() {
+    @Test("Without a body mass the Quarryman never asks for a strength goal, and Core or forearms never receive one")
+    func strengthGoalGates() {
         let noMass = sample(200, context: context(trained: Set(Skill.lifting), bodyMass: nil, paths: [.serverTrace]))
         #expect(!noMass.isEmpty)
-        #expect(noMass.allSatisfy { $0.templateID != .volumeOnSkill })
+        #expect(noMass.allSatisfy { $0.templateID != .strengthGoal })
         let forearms = sample(100, context: context(trained: [.forearms], paths: [.serverTrace]))
         #expect(!forearms.isEmpty)
         #expect(forearms.allSatisfy { $0.templateID == .effortsOnSkill && $0.params.skill == .forearms })
@@ -434,6 +447,37 @@ struct RandomEventGenerationTests {
         #expect(forever.departsAt == nil)
         #expect(forever.isLive(at: epoch.addingTimeInterval(365 * RandomEventRules.secondsPerDay)))
     }
+
+    @Test("A visit that departs unfinished says goodbye once (Ollie, 2026-09-24): never silent by disappearing")
+    func farewell() {
+        var stream = RandomEventGenerator.stream(seed: seed, sourceRef: "goodbye")
+        let event = try! #require(RandomEventGenerator.generate(stream: &stream, context: context()))
+        let record = RandomEventRecord(id: 3, sourceRef: "goodbye", event: event, arrivedAt: epoch)
+        let leaves = try! #require(record.departsAt)
+
+        // Not departed while live, nor once it is completed.
+        #expect(!record.hasDeparted(at: epoch))
+        #expect(!record.hasDeparted(at: epoch.addingTimeInterval(13 * RandomEventRules.secondsPerDay)))
+        #expect(record.hasDeparted(at: leaves))
+        #expect(record.hasDeparted(at: leaves.addingTimeInterval(1)))
+        let completed = RandomEventRecord(
+            id: 3, sourceRef: "goodbye", visitorID: event.visitorID, templateID: event.templateID,
+            path: event.path, pitch: event.pitch, targetLevel: event.targetLevel, params: event.params,
+            conditionText: event.conditionText, lampGrade: event.lampGrade, cosmeticItemID: event.cosmeticItemID,
+            arrivedAt: epoch, departsAt: leaves, completedAt: leaves, completedRef: "w1"
+        )
+        #expect(!completed.hasDeparted(at: leaves.addingTimeInterval(1)))
+
+        // A visit that never departs (`windowDays: nil`) never says goodbye.
+        let forever = RandomEventRecord(id: 4, sourceRef: "goodbye", event: event, arrivedAt: epoch, rules: RandomEventRules(windowDays: nil))
+        #expect(!forever.hasDeparted(at: epoch.addingTimeInterval(365 * RandomEventRules.secondsPerDay)))
+
+        // Every visitor has a farewell line, distinct from its arrival line.
+        for visitor in RandomEventVisitors.all {
+            #expect(!visitor.farewellLine.isEmpty, "\(visitor.id)")
+            #expect(visitor.farewellLine != visitor.arrivalLine, "\(visitor.id)")
+        }
+    }
 }
 
 // MARK: - Judging
@@ -468,7 +512,7 @@ struct RandomEventJudgingTests {
             .init(skills: [.core], volumeKilograms: 0, holdSeconds: 90),
             .init(skills: [.core], volumeKilograms: 0, holdSeconds: 60),
             .init(skills: [.core, .back], volumeKilograms: 400, holdSeconds: 0),
-            .init(skills: [.quads], volumeKilograms: 2_000, holdSeconds: 0)
+            .init(skills: [.quads], weightKilograms: 100, repetitions: 5, volumeKilograms: 500, holdSeconds: 0)
         ])
         let efforts = RandomEventParameters(skill: .core, target: 3)
         #expect(RandomEventJudge.evaluate(templateID: .effortsOnSkill, params: efforts, session: session) == .init(progress: 3, satisfied: true))
@@ -477,9 +521,11 @@ struct RandomEventJudgingTests {
         let hold = RandomEventParameters(skill: .core, target: 150)
         #expect(RandomEventJudge.evaluate(templateID: .coreHold, params: hold, session: session) == .init(progress: 150, satisfied: true))
 
-        let volume = RandomEventParameters(skill: .quads, target: 2_000)
-        #expect(RandomEventJudge.evaluate(templateID: .volumeOnSkill, params: volume, session: session) == .init(progress: 2_000, satisfied: true))
-        #expect(RandomEventJudge.evaluate(templateID: .volumeOnSkill, params: RandomEventParameters(skill: .back, target: 450), session: session) == .init(progress: 400, satisfied: false))
+        // 100 kg for 5 reps qualifies a 5-rep, 1,000 deci-kilogram goal but not a 6-rep one.
+        let goal = RandomEventParameters(skill: .quads, target: 1_000, reps: 5)
+        #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: goal, session: session) == .init(progress: 1_000, satisfied: true))
+        #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: RandomEventParameters(skill: .quads, target: 1_000, reps: 6), session: session) == .init(progress: 0, satisfied: false))
+        #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: RandomEventParameters(skill: .back, target: 500, reps: 5), session: session) == .init(progress: 0, satisfied: false))
 
         let group = RandomEventParameters(skills: RandomEventLiftingGroup.lower.skills, target: 1)
         #expect(RandomEventJudge.evaluate(templateID: .effortsAcrossGroup, params: group, session: session) == .init(progress: 1, satisfied: true))
@@ -544,6 +590,9 @@ struct RandomEventCopyTests {
         #expect(RandomEventCopy.kilometres(metres: 5_000) == "5")
         #expect(RandomEventCopy.kilometres(metres: 7_500) == "7.5")
         #expect(RandomEventCopy.kilometres(metres: 10_000) == "10")
+        #expect(RandomEventCopy.kilograms(deciKilograms: 250) == "25")
+        #expect(RandomEventCopy.kilograms(deciKilograms: 575) == "57.5")
+        #expect(RandomEventCopy.kilograms(deciKilograms: 900) == "90")
         #expect(RandomEventCopy.list(RandomEventLiftingGroup.lower.skills) == "Quads, Hamstrings, Glutes and Calves")
         #expect(RandomEventCopy.list([.triceps, .chest]) == "Chest and Triceps")
         #expect(RandomEventCopy.list([.core]) == "Core")
@@ -560,13 +609,13 @@ struct RandomEventCopyTests {
                     #expect(event.conditionText.contains(skill.displayName), "\(event.conditionText)")
                 }
             }
-            #expect(event.conditionText.contains(String(event.target)) || event.templateID == .distanceOuting || event.templateID == .pacedDistance)
+            #expect(event.conditionText.contains(String(event.target)) || [.distanceOuting, .pacedDistance, .strengthGoal].contains(event.templateID))
         }
     }
 
-    @Test("Visitor names, arrival lines and the stretch line are clean at the strict tier")
+    @Test("Visitor names, arrival lines, farewell lines and the stretch line are clean at the strict tier")
     func visitorCopyPasses() {
-        let strings = RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine] } + [RandomEventVisitors.stretchLine]
+        let strings = RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine] } + [RandomEventVisitors.stretchLine]
         for text in strings {
             let violations = DisplayCopyPolicy.violations(in: text, tier: .instruction)
             #expect(violations.isEmpty, "\"\(text)\" contains \(violations)")

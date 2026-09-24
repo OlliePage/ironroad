@@ -65,8 +65,11 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                 return RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace
                     ? liftingVisitorsEnabled : enabled && capable
             }
+            let departed = payloads.filter { event in
+                event.completedAt == nil && (event.departsAt.map { date >= $0 } ?? false)
+            }
             return RandomEventsPayload(enabled: enabled && capable, active: active,
-                completed: payloads.filter { $0.completedAt != nil }, serverNow: date)
+                completed: payloads.filter { $0.completedAt != nil }, departed: departed, serverNow: date)
         }
     }
 

@@ -43,12 +43,24 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     public let enabled: Bool
     public let active: RandomEventPayload?
     public let completed: [RandomEventPayload]
+    /// Visits that reached their departure window with no completion (Ollie,
+    /// 2026-09-24). Departure stays otherwise silent — no failure notice, no
+    /// streak — but it is no longer invisible: a departed visit is exposed
+    /// here, once, so the notice board can show the visitor's farewell line
+    /// (`RandomEventVisitors.visitor(for:).farewellLine`, looked up by
+    /// `visitorID`, the same way an arrival's content is). Defaults to `[]`
+    /// so existing callers are unaffected.
+    public let departed: [RandomEventPayload]
     public let serverNow: Date?
-    public init(enabled: Bool, active: RandomEventPayload?, completed: [RandomEventPayload], serverNow: Date? = nil) {
+    public init(
+        enabled: Bool, active: RandomEventPayload?, completed: [RandomEventPayload],
+        departed: [RandomEventPayload] = [], serverNow: Date? = nil
+    ) {
         self.serverNow = serverNow
         self.enabled = enabled
         self.active = active
         self.completed = completed
+        self.departed = departed
     }
 }
 

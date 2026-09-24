@@ -449,13 +449,13 @@ struct SQLiteLiftingVisitorTests {
 
     // MARK: - The production path and replay
 
-    private static func hevy(_ id: String, sets: Int, endingAt endedAt: Date) -> HevyWorkout {
+    private static func hevy(_ id: String, sets: Int, endingAt endedAt: Date, weightKg: Double = 80) -> HevyWorkout {
         let formatter = ISO8601DateFormatter()
         return HevyWorkout(
             id: id, title: "Lifting", startTime: formatter.string(from: endedAt.addingTimeInterval(-1_800)),
             endTime: formatter.string(from: endedAt), exercises: [
                 HevyExercise(title: "Press", exerciseTemplateID: "exercise", sets: (0..<sets).map { _ in
-                    HevySet(type: .normal, weightKg: 80, reps: 8, durationSeconds: nil)
+                    HevySet(type: .normal, weightKg: weightKg, reps: 8, durationSeconds: nil)
                 })
             ]
         )
@@ -514,9 +514,15 @@ struct SQLiteLiftingVisitorTests {
         try await Self.processor(database, Self.hevy("w0", sets: 30, endingAt: Self.day(0)), at: Self.day(0))
             .process(workoutID: "w0")
         #expect(try await Self.count(database, "random_event") == 1)
-        try await Self.processor(database, Self.hevy("w1", sets: 1, endingAt: Self.day(1)), at: Self.day(1))
+        let visit = try Self.frozen(try #require(try await Self.events(database).first))
+        // Light enough that a single set never satisfies whichever template
+        // was drawn (a strength goal reads weight and reps; an efforts count
+        // reads neither, so this is harmless there too).
+        let insufficientWeightKg = max(5, Double(visit.params.target) / 10 / 2)
+        try await Self.processor(database, Self.hevy("w1", sets: 1, endingAt: Self.day(1), weightKg: insufficientWeightKg), at: Self.day(1))
             .process(workoutID: "w1")
-        // An edit that would now satisfy the visitor is not a new sitting.
+        // An edit that would now satisfy the visitor (thirty sets at the
+        // default, qualifying weight) is not a new sitting.
         _ = try await Self.processor(database, Self.hevy("w1", sets: 30, endingAt: Self.day(1)), at: Self.day(1))
             .reingest(workoutID: "w1", causeKey: "w1-more", at: Self.day(1).addingTimeInterval(60))
         #expect(try await Self.events(database).first?.optional("completed_at") as Double? == nil)
