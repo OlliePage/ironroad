@@ -6960,6 +6960,20 @@
         "PR #164"
       ],
       "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-muscle-memory-tag",
+      "area": "shell",
+      "title": "Muscle memory shown on the workout summary",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie, 24 Sep: the workout summary after a completed workout marks each skill whose XP was boosted by muscle memory.",
+      "session": "claude/muscle-memory-tag — Show which skills a workout's muscle-memory bonus doubled, in the workout summary",
+      "depends": [
+        "pr-muscle-memory"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
     }
   ],
   "branches": [
