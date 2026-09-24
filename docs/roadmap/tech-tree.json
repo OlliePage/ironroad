@@ -2261,8 +2261,8 @@
         "wd-shell"
       ],
       "evidence": [
-        "docs/product/2026-09-03-fights-monsters-and-loot.md",
-        "design/fight/fight-screen-reference.png"
+        "design/style/fight.png",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
       "updated": "2026-09-05"
     },
@@ -2677,9 +2677,9 @@
         "ch-vrising-art-direction"
       ],
       "evidence": [
-        "design/concepts/fight/2026-09-08-closer-hero-fight-iphone17pro-v3.png",
         "design/concepts/fight/2026-09-08-fight-comparison.html",
         "design/concepts/fight/2026-09-08-world-fight-same-traveller.png",
+        "design/style/fight.png",
         "docs/art/2026-09-08-fight-art-review.md",
         "https://github.com/OlliePage/ironroad/pull/48"
       ],
@@ -5455,16 +5455,18 @@
       "id": "fi-fight-reference-cleanup",
       "area": "fights",
       "title": "Retire obsolete fight scene references",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Remove superseded fight images and stale gallery/spec pointers; preserve the approved intent-only scene and record rejected inspiration.",
-      "session": "codex/fight-reference-cleanup — Retire obsolete fight previews and make approved diagonal staging the sole current scene reference",
       "depends": [
         "fi-fight-art-direction"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/art/2026-09-24-fight-reference-cleanup.md"
+      ],
       "updated": "2026-09-24",
-      "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes."
+      "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes.",
+      "branch": "codex/fight-reference-cleanup"
     },
     {
       "id": "pl-equipment-progression-release",

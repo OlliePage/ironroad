@@ -6,6 +6,10 @@
 > makes intent-only binding. These supersede conflicting presentation guidance
 > below, not mesh/generator schemas or combat balance. Read them before visual
 > work; run `python3 tools/art/validate_art.py` before handing it off.
+> **Fight reference cleanup (2026-09-24):** use only `design/style/fight.png`
+> and manifest-approved sources: traveller bottom-left, opponent further away
+> towards the upper-right. Superseded and rejected scenes are retired; do not
+> restore them from old branches or use runtime proof captures as design targets.
 
 Read `HANDOVER.md` first: how to work, what is settled, what is open. This file adds
 the one rule that binds all of it together.
