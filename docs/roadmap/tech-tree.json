@@ -3516,7 +3516,8 @@
         "sh-watch-inventory-parity",
         "nt-source-neutral-outcomes",
         "nt-quiet-hours",
-        "sh-watch-skill-grid-align"
+        "sh-watch-skill-grid-align",
+        "sh-watch-clue-scroll-art"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6881,16 +6882,18 @@
       "id": "it-visitor-rework",
       "area": "items",
       "title": "Visitors say farewell; the Quarryman sets a goal you can aim for",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie, 24 Sep: design accepted; a visitor leaves after 14 days but bids farewell till next time; the Quarryman's total-weight goal is replaced by one you can set out to do; placeholder names and art to be redone later.",
-      "session": "claude/visitor-rework — Visitors: farewell on departure and an intuitive Quarryman goal, per Ollie 24 Sep",
       "depends": [
         "it-random-events-server"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/product/2026-09-14-random-events.md"
+      ],
       "updated": "2026-09-24",
-      "releaseExemption": "Refines rules and server judging already tracked by it-random-events-server and surfaced by it-random-events-ui; those nodes carry the release path to go-prod-ready, and LIFTING_VISITORS_ENABLED stays off."
+      "releaseExemption": "Refines rules and server judging already tracked by it-random-events-server and surfaced by it-random-events-ui; those nodes carry the release path to go-prod-ready, and LIFTING_VISITORS_ENABLED stays off.",
+      "branch": "claude/visitor-rework"
     },
     {
       "id": "ch-asset-inventory-plan",
@@ -6977,6 +6980,20 @@
         "Ollie on his Watch 2026-09-24: rows line up, no shimmer while crown-scrolling",
         "PR #164"
       ],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-watch-clue-scroll-art",
+      "area": "shell",
+      "title": "Clue scroll art in the Watch inventory",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie, 24 Sep: on the Watch the clue scroll shows as a plain box; it should show its picture as on the iPhone.",
+      "session": "claude/watch-clue-scroll-art — Draw the clue scroll in the Watch inventory instead of a blank box",
+      "depends": [
+        "it-quests-ui"
+      ],
+      "evidence": [],
       "updated": "2026-09-24"
     }
   ],
