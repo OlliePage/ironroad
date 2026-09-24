@@ -1,0 +1,54 @@
+{
+  "date": "2026-09-24",
+  "owner": "codex/asset-inspiration / inspiration_review",
+  "request": "Ollie explicitly requested deleting the rejected fight preview so future work uses the approved fight scene.",
+  "reason": "Moor Bandit composition rejected; review also recorded edge contact and cropped player silhouettes.",
+  "approved_fight_reference": "design/style/fight.png",
+  "removed_files": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/asset-inspiration/design/concepts/inspiration/2026-09-23-missing-assets/03-moor-bandit.png",
+      "bytes": 3085891,
+      "sha256": "3ea4749409c44331671d47f5551ddd225120b5be3c8f929fe27b4f57311c459b"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/asset-inspiration/design/concepts/inspiration/2026-09-23-missing-assets/03-moor-bandit.prompt.txt",
+      "bytes": 3091,
+      "sha256": "6d36ff71c0ba69fec213e60bd468d974088c14b227a0d3d69331fd87b9e90bf9"
+    }
+  ],
+  "compatibility_symlink": {
+    "path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-5e84bd53-cca1-4bd3-91ea-d3f98d887b87.png",
+    "verified_target": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/asset-inspiration/design/concepts/inspiration/2026-09-23-missing-assets/03-moor-bandit.png",
+    "target_matched_before_removal": true
+  },
+  "preservation": "The four other PNGs, their exact prompts, hashes and proposed status remain unchanged. No media backup or replacement was created. Earlier Git commits retain historical content; this cleanup does not rewrite history.",
+  "storage": {
+    "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "scratch": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/asset-inspiration-retirement-2026-09-24",
+    "estimated_peak_growth": "below 10 MiB; small verification logs and roadmap publisher scratch only",
+    "internal_free_before_gib": 36,
+    "external_free_before_gib": 421,
+    "internal_free_after_bytes": 38778974208,
+    "external_free_after_bytes": 451299676160,
+    "scratch_measured_bytes_at_verification": 430320,
+    "retention": "Roadmap preview retained in task scratch for publication evidence; review for removal after 2026-09-26 once no caller needs it. Keep this small tracked receipt at least 90 days. No media copies were created."
+  },
+  "roadmap": {
+    "claim_commit": "675b3f74",
+    "claim_master_commit": "c1958770f8b41c8d1a764b9bc4be80e5f0a971c4",
+    "pages_claim_publication": "succeeded via supported HTTPS remote override",
+    "artifact_publication": "Unavailable: this session has no Claude Artifact tool; generated preview preserved on external scratch, not claimed as published."
+  },
+  "removed_at_utc": "2026-09-24T09:44:30.803160+00:00",
+  "removal_verified": true,
+  "verification": {
+    "art_validator": "passed",
+    "roadmap_build_check": "passed before branch release; release rebuild follows",
+    "local_gallery_and_document_links_checked": 37,
+    "retained_png_prompt_and_manifest_entries": "all four byte-identical to 75805c6a",
+    "retained_compatibility_symlinks": "all four point to exact retained sources",
+    "approved_fight_png_and_manifest": "unchanged from 75805c6a",
+    "whitespace": "passed",
+    "scope": "document/media retirement only; no app build or native acceptance claimed"
+  }
+}

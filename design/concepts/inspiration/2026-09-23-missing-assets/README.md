@@ -4,7 +4,9 @@
 
 **Latest follow-up — objects only:** [See the rewards in the app](objects-in-app.md), with an [inventory/detail comparison](objects.html). Two generated placement mockups use the current app layout; they are not native captures.
 
-[Open the earlier visual gallery](index.html). Three original 1536 × 1024 boards generated with the built-in imagegen tool, based on the [asset inventory and production plan in PR #152](https://github.com/OlliePage/ironroad/pull/152). These are inspiration renders, not native screenshots, isolated sprites, approved assets or finished meshes. No item statistics, mechanics or existing style anchors were changed.
+[Open the visual gallery](index.html). Two 1536 × 1024 boards generated with the built-in imagegen tool remain, based on the [asset inventory and production plan in PR #152](https://github.com/OlliePage/ironroad/pull/152). These are inspiration renders, not native screenshots, isolated sprites, approved assets or finished meshes. No item statistics, mechanics or existing style anchors were changed.
+
+**24 September: fight preview rejected and removed.** Use the [approved fight scene](../../../style/fight.png) for future fight work. The four remaining images are unchanged proposals.
 
 ## Reward relics — five missing identities, three choices each
 
@@ -28,25 +30,19 @@ These began as three alternative layouts for the Lowlands. I would use **A's cla
 
 The practical asset families are small: dry-stone wall sections, standing stones, low ruins, a cart/shelter, trees and grass clusters, a fire/bedroll nook and a few signs. Reuse those families across scenes rather than making an unrelated background for every stop. The more distant horizons in these images still need comparison with the approved close map camera; the renders do not establish projection or scale constants.
 
-## Moor Bandit — three alternative identities
+## Fight reference — retain the approved scene
 
-![Three proposed Moor Bandit appearances presented against a consistent traveller](03-moor-bandit.png)
+Ollie rejected the Moor Bandit composition and requested removal of its preview on 24 September. The board and exact prompt have been deleted; its former candidate recommendations no longer apply. Review had also identified edge contact and cropped parts of the player's silhouette.
 
-- **A · The Road Cutter:** lean outlaw, moss cloak and short sword. Familiar and readable as the first threat on the road.
-- **B · The Quarry Deserter:** heavier quilted kit, dented open helmet and cleaver. More weight and a strong occupational history.
-- **C · The Fen Stalker:** broken hood silhouette, reed-grey cloth and low knife. My preferred starting direction for the Moor Bandit: it has the most distinct outline and belongs to the damp landscape.
-
-These captions describe alternative looks for **one registered Moor Bandit**, not three approved species, tiers or attacks. B could inspire a later region variant only after a separate content decision. The next deliverable after selecting a look would be matching idle and windup drawings with shared scale/pivots, a rough blockout and actual fight-stage review.
-
-The protagonist is held broadly consistent with the approved fight reference. Full-resolution review still shows tight outer margins on some feet/arms and illustration-level pose variation; production composition needs safe padding. New UI, damage predictions and balance numbers have deliberately not been invented in these scene-only renders.
+Future fight work must use [design/style/fight.png](../../../style/fight.png) and the [visual standard](../../../../docs/art/visual-standard.md): a large near-left traveller, far-right enemy and fully visible, grounded silhouettes. The removal is recorded in [retirement-receipt.json](retirement-receipt.json); it does not approve any replacement artwork.
 
 ## References, provenance and next step
 
 - Reward style: approved `red_mist_draught.png` in Armoury PR #144, source head `5e25f7f6ec96876792bb27a6b99c850819936aca`. The reference itself is not duplicated here.
 - World framing: `design/style/map-framing.png`; fight composition/treatment: `design/style/fight.png`. Existing anchors remain unchanged.
-- [Manifest](manifest.json): real dimensions, byte counts, SHA-256 hashes, prompt hashes and source references. The three same-name `.prompt.txt` files contain the exact prompts and ordered reference paths.
-- Storage: all 11,208,505 bytes of new image data (three boards plus two app-context mockups) live in this SSD worktree. Original tool paths are compatibility symlinks to these preserved files; no generated-image originals remain internally for this batch.
+- [Manifest](manifest.json): real dimensions, byte counts, SHA-256 hashes, prompt hashes and source references for the four retained images. Their same-name `.prompt.txt` files contain the exact prompts and ordered reference paths.
+- Storage: all 8,122,614 bytes of retained image data (two boards plus two app-context mockups) live in this SSD worktree. Original tool paths for those four images remain compatibility symlinks; the rejected board's matching symlink was removed with its source.
 
-**Suggested next selection:** choose the reward silhouettes and either A or C for the Bandit. Start production with the five reward icons; develop a Lowlands camera pilot around the chosen scene direction. The broader 48-image Armoury and accepted character sculpt remain reuse work, not new-art commissions.
+**Suggested next selection:** choose the reward silhouettes. Start production with the five reward icons; develop a Lowlands camera pilot around the chosen scene direction. The broader 48-image Armoury and accepted character sculpt remain reuse work, not new-art commissions.
 
 Technical checks cover valid PNGs, declared dimensions/hashes, all gallery resources, prompt sidecars and the art/roadmap validators. A separate concept-level visual review is recorded in [review-notes.md](review-notes.md); it is not a native-device critique or art approval.

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "date": "2026-09-23",
   "generator": "built-in image_gen",
-  "status": "proposed art-direction inspiration; no selection or runtime acceptance",
+  "status": "four retained images proposed; Moor Bandit composition rejected and removed on 2026-09-24; no runtime acceptance",
   "decision": "AD-033",
   "assets": [
     {
@@ -31,20 +31,6 @@
       "approval_status": "proposed",
       "runtime_ready": false,
       "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-9c5f9086-bfdb-47df-9691-2ac6d3723b7c.png",
-      "storage": "SSD original with original tool path preserved as compatibility symlink"
-    },
-    {
-      "id": "03-moor-bandit",
-      "path": "03-moor-bandit.png",
-      "width": 1536,
-      "height": 1024,
-      "bytes": 3085891,
-      "sha256": "3ea4749409c44331671d47f5551ddd225120b5be3c8f929fe27b4f57311c459b",
-      "prompt_path": "03-moor-bandit.prompt.txt",
-      "prompt_sha256": "6d36ff71c0ba69fec213e60bd468d974088c14b227a0d3d69331fd87b9e90bf9",
-      "approval_status": "proposed",
-      "runtime_ready": false,
-      "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-5e84bd53-cca1-4bd3-91ea-d3f98d887b87.png",
       "storage": "SSD original with original tool path preserved as compatibility symlink"
     },
     {
@@ -93,7 +79,15 @@
   },
   "storage": {
     "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
-    "media_total_bytes": 11208505,
+    "media_total_bytes": 8122614,
     "new_internal_media_bytes_after_move": 0
+  },
+  "retirement": {
+    "date": "2026-09-24",
+    "id": "03-moor-bandit",
+    "status": "rejected and removed at user request",
+    "reason": "Rejected fight composition; no candidate recommendations remain. Future fight work uses the approved fight reference.",
+    "approved_fight_reference": "design/style/fight.png",
+    "receipt": "retirement-receipt.json"
   }
 }

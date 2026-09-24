@@ -2,25 +2,28 @@
 
 23 September 2026 · Separate visual reviewer · **No approval or production acceptance**
 
-The reviewer inspected all three full-resolution boards against the item, map and fight references. This is concept-level feedback; native-camera rubric scores would be inappropriate for generated illustrations.
+The reviewer originally inspected three full-resolution boards against the item, map and fight references. On 24 September Ollie rejected the fight composition and requested its removal. Only the reward and Lowlands boards remain below. This is concept-level feedback; native-camera rubric scores would be inappropriate for generated illustrations.
 
 | Board | What works | What needs the next pass |
 |---|---|---|
 | Reward relics | All fifteen objects and labels are visible; bottle silhouettes are distinct. Worn leather, rope, muted glass and pixel texture fit the existing draught. Preservation B is closest to that exact material treatment. | Small cracks/pigments may merge at icon size. Ash Icon B/C sacrifice emblem clarity; compare those against A before selection. Preservation C's dark red conflicts with the intended green family. |
 | Lowlands | Three distinct destinations; B has the clearest focal route. A/C share a warm, winding-path composition. | Distant horizons and lower camera angles drift from the approved elevated framing. Rebuild a B camera pilot with a closer crossing and larger landmark shapes before treating this as a runtime target. |
-| Moor Bandit | Sword/cloak, cleaver/armour and knife/hood clearly distinguish three alternatives. Painterly outlines are close to the fight anchor. | A's player boot meets the edge; B/C crop parts of the player's left silhouette. Production stage framing needs more lateral room with both actors fully visible. |
 
 The author's preferences in the gallery are intentionally labelled as proposals. The critic's different preference for Preservation B and clearer Ash Icon A are useful selection tradeoffs, not grounds to silently choose for Ollie.
 
+## Rejected fight composition
+
+The retired Moor Bandit board had tight framing: the player's boot touched the edge in one panel, and the others cropped parts of the left silhouette. Ollie's rejection supersedes its earlier candidate discussion and recommendations. The PNG, prompt and verified matching compatibility symlink were removed; use [the approved fight scene](../../../style/fight.png) for all future fight work. [The retirement receipt](retirement-receipt.json) records exact removal evidence.
+
 ## Verification and boundaries
 
-- Three PNGs, each 1536 × 1024; decoded PNG headers, file hashes and prompt hashes match the manifest.
-- Fifteen reward candidates, three Lowlands layouts, three alternate looks for the same Moor Bandit. No extra creature registrations or item mechanics.
+- Two retained boards, each 1536 × 1024, plus the two app-context PNGs below; decoded PNG headers, file hashes and prompt hashes match the manifest.
+- Fifteen reward candidates and three Lowlands layouts remain proposed. No extra creature registrations or item mechanics.
 - All referenced local gallery files are present; gallery has responsive layouts, text alternatives and no external script/font dependency.
 - `python3 tools/art/validate_art.py` and roadmap page validation pass. No app code, asset catalogue or existing approved anchor changed.
 - No human selection, isolated alpha exports, native camera proof, device profiling or production art acceptance has occurred for these boards.
 
-All images were generated with the built-in tool and preserved on the SSD with exact prompt sidecars. The tool's original paths remain compatible through symlinks to the preserved source files. Retain these unique concepts until an explicit selection/retention decision; they are not disposable build output.
+The four retained images were generated with the built-in tool and remain on the SSD with exact prompt sidecars and compatibility symlinks. Their bytes and proposed status are unchanged. Retain those unique concepts until a separate explicit selection/retention decision; the fight-board removal does not authorize deleting other scenes.
 
 ## Objects-only app-context follow-up
 
