@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-23",
+    "asOf": "2026-09-24",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -5206,7 +5206,7 @@
       "id": "nt-decay-warning-ux",
       "area": "outcomes",
       "title": "Decay warnings: named, definite, explained",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Ollie's 22 Sep design review of the built decay warnings: no hedged copy (it will drop unless you practise), pushes name the skills with the skill's pixel art (reverses decision 23), and XP history shows a row for every nightly decay. Open: rich push with a Pause action, a notice when a level actually drops, muscle memory on the result. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
       "depends": [
@@ -5216,7 +5216,8 @@
       "evidence": [
         "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
       ],
-      "updated": "2026-09-23"
+      "updated": "2026-09-24",
+      "session": "claude/decay-warning-ux — Build the decided decay-warning changes: definite copy, named skills with art, atrophy rows, arrow and push together"
     },
     {
       "id": "nt-quiet-hours",
