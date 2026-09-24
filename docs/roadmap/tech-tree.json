@@ -3517,7 +3517,8 @@
         "nt-source-neutral-outcomes",
         "nt-quiet-hours",
         "sh-watch-skill-grid-align",
-        "sh-watch-clue-scroll-art"
+        "sh-watch-clue-scroll-art",
+        "sh-watch-bag-stack-art"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3592,10 +3593,11 @@
         "pr-deadlift-standard-matcher",
         "nt-decay-warning-ux",
         "nt-source-plugins",
-        "pr-pause-repeat-fix"
+        "pr-pause-repeat-fix",
+        "sh-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-24"
     },
     {
       "id": "go-game-loop",
@@ -6993,6 +6995,34 @@
       "session": "claude/watch-clue-scroll-art — Draw the clue scroll in the Watch inventory instead of a blank box",
       "depends": [
         "it-quests-ui"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-watch-bag-stack-art",
+      "area": "shell",
+      "title": "Watch art for phone bag stacks (lamps first)",
+      "status": "designed",
+      "size": "S",
+      "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
+      "depends": [
+        "sh-watch-inventory-parity",
+        "it-quests-ui"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-muscle-memory-tag",
+      "area": "shell",
+      "title": "Muscle memory shown on the workout summary",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie, 24 Sep: the workout summary after a completed workout marks each skill whose XP was boosted by muscle memory.",
+      "session": "claude/muscle-memory-tag — Review fixes round 3: pin the visible tag with an OCR check, correct false pre-v50 comments, clean up nits",
+      "depends": [
+        "pr-muscle-memory"
       ],
       "evidence": [],
       "updated": "2026-09-24"
