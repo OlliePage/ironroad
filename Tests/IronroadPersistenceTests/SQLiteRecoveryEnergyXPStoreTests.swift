@@ -1054,7 +1054,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         try await SQLiteWorkoutScoreStore(
             database: database,
             now: { Date(timeIntervalSince1970: 15_000) },
-            user: .owner
+            user: .owner,
+            pilotDropRoll: { 0.999 }
         ).commit(
             workoutID: detail.id,
             xpBySkill: [
@@ -1143,7 +1144,8 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         try await SQLiteWorkoutScoreStore(
             database: database,
             now: { commitInstant },
-            user: .owner
+            user: .owner,
+            pilotDropRoll: { 0.999 }
         ).commit(
             workoutID: workoutID,
             xpBySkill: [.chest: 120],

@@ -138,6 +138,7 @@ struct WatchCanonicalPresentation: Identifiable, Sendable, Equatable {
 
 enum WatchOutcomeDestination: Hashable {
     case tab(ShellDestination), connection, results, energy, resources, recovery, journey, workout(String)
+    case discovery(workoutID: String?, findID: String?)
     #if DEBUG
     case proof(String)
     #endif
@@ -271,6 +272,7 @@ enum WatchNotificationCategories {
         .init(identifier: .workoutSummary, actionIdentifier: .viewWorkout, actionTitle: "View"),
         .init(identifier: .levelUp, actionIdentifier: nil, actionTitle: ""),
         .init(identifier: .rewardReady, actionIdentifier: .openLoot, actionTitle: "View"),
+        .init(identifier: .equipmentFound, actionIdentifier: .viewEquipment, actionTitle: "View item"),
         .init(identifier: .decayWarning, actionIdentifier: .viewSkill, actionTitle: "Open"),
         .init(identifier: .correction, actionIdentifier: .viewLevels, actionTitle: "View levels")
     ]

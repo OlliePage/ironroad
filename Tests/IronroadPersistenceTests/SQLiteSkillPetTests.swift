@@ -22,7 +22,8 @@ struct SQLiteSkillPetTests {
             now: { Date(timeIntervalSince1970: 1_788_270_100) },
             user: .owner,
             eventIDGenerator: { "evt_dddddddddddddddddddddddddddddddd" },
-            initialScoreFailpoint: .afterEventShell
+            initialScoreFailpoint: .afterEventShell,
+            pilotDropRoll: { 0.999 }
         )
 
         await #expect(throws: SQLiteInitialScoreInjectedFailure.afterEventShell) {
@@ -49,7 +50,8 @@ struct SQLiteSkillPetTests {
             database: reopened,
             now: { Date(timeIntervalSince1970: 1_788_270_100) },
             user: .owner,
-            eventIDGenerator: { "evt_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee" }
+            eventIDGenerator: { "evt_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee" },
+            pilotDropRoll: { 0.999 }
         )
         let won = try await retryStore.commit(
             workoutID: workout.id,
@@ -73,7 +75,7 @@ struct SQLiteSkillPetTests {
     @Test("A losing roll writes no pet")
     func losingRollWritesNoPet() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 100, at: Self.occurredAt)
 
         let won = try await store.commit(
@@ -97,7 +99,7 @@ struct SQLiteSkillPetTests {
     @Test("A pet roll for a skill with no XP in this session wins nothing, even at roll 0")
     func noXPSkillNeverWinsEvenAtZeroRoll() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 100, at: Self.occurredAt)
 
         let won = try await store.commit(
@@ -121,7 +123,7 @@ struct SQLiteSkillPetTests {
     @Test("An owned pet is never rolled again")
     func ownedPetNeverRolledAgain() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let first = Self.workout(id: "w1", skill: .chest, xp: 100, at: Self.occurredAt)
         let won1 = try await store.commit(
             workoutID: first.id,
@@ -160,7 +162,7 @@ struct SQLiteSkillPetTests {
     @Test("A retry of the same workout writes no second pet row")
     func retrySameWorkoutWritesNoSecondRow() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 100, at: Self.occurredAt)
         _ = try await store.commit(
             workoutID: workout.id,
@@ -197,7 +199,7 @@ struct SQLiteSkillPetTests {
     @Test("A won pet is hidden while its workout's Energy outcome is pending, then appears")
     func hiddenUntilTerminal() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
         _ = try await store.commit(
             workoutID: workout.id,
@@ -269,7 +271,7 @@ struct SQLiteSkillPetTests {
     @Test("A second account sees neither the pet nor its probability")
     func secondAccountIsIsolated() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 5_000_000, at: Self.occurredAt)
         _ = try await store.commit(
             workoutID: workout.id,
@@ -309,7 +311,7 @@ struct SQLiteSkillPetTests {
         // than hand-inserting a `skill_pet` row that would violate its own
         // foreign key.
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 100, at: Self.occurredAt)
         _ = try await store.commit(
             workoutID: workout.id,
@@ -340,7 +342,7 @@ struct SQLiteSkillPetTests {
     @Test("A roll outside [0, 1) is refused before the award marker is claimed")
     func invalidRollRejectedBeforeClaim() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 100, at: Self.occurredAt)
 
         await #expect(throws: SQLiteStoreValidationError.invalidPetRoll(skill: .chest)) {

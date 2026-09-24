@@ -939,7 +939,8 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             database: database,
             now: { committedAt ?? self.committedAt },
             user: .owner,
-            eventIDGenerator: { eventID }
+            eventIDGenerator: { eventID },
+            pilotDropRoll: { 0.999 }
         ).commit(
             workoutID: workoutID,
             xpBySkill: xpBySkill,
