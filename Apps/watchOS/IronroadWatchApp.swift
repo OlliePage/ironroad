@@ -16,10 +16,12 @@ struct IronroadWatchApp: App {
 
     init() {
         #if DEBUG
-        if WatchMasterProof.screen != nil {
+        if EquipmentArtProof.isRequested || WatchMasterProof.screen != nil {
             let settings = WatchMasterProof.settings()
             let notifications = WatchNotificationCoordinator.shared
-            notifications.configure(settings: settings, retryImmediately: false)
+            if !EquipmentArtProof.isRequested {
+                notifications.configure(settings: settings, retryImmediately: false)
+            }
             let hub = WatchMasterProof.hub(settings: settings, notifications: notifications)
             _settings = StateObject(wrappedValue: settings)
             _viewModel = StateObject(wrappedValue: hub.skills)
@@ -42,6 +44,21 @@ struct IronroadWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if EquipmentArtProof.isRequested {
+                EquipmentArtProof()
+            } else {
+                rootScreen
+            }
+            #else
+            rootScreen
+            #endif
+        }
+        WKNotificationScene(controller: WatchLevelUpNotificationController.self,
+                            category: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue)
+    }
+
+    private var rootScreen: some View {
             NavigationStack(path: $outcomePath) {
                 WatchWorkoutsRootScreen(
                     settings: settings,
@@ -221,9 +238,6 @@ struct IronroadWatchApp: App {
                 guard scenePhase == .active else { return }
                 Task { await workouts.refresh() }
             }
-        }
-        WKNotificationScene(controller: WatchLevelUpNotificationController.self,
-                            category: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue)
     }
 
     private func openResult(_ eventID: String) {
