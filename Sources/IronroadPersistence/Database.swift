@@ -1900,7 +1900,11 @@ public struct IronroadDatabase: Sendable {
         // receipt that must stay frozen. No CHECK on the ADD COLUMN itself
         // (MigrationPortabilityTests); `<= xp_awarded` is enforced in Swift by
         // `validateWorkoutOutcome`. A row written before this migration reads
-        // as 0, i.e. no tag, which is correct: no bonus was ever priced for it.
+        // as 0, i.e. no tag — even though `xp_awarded` has included the bonus
+        // since `2340a54b` (8 Sep), because that price was never stored
+        // separately. A workout finalized between then and this migration
+        // shows no tag despite having genuinely earned one; this is an
+        // accepted gap (no backfill), not a correct result.
         migrator.registerMigration("v50-muscle-memory-bonus-award") { db in
             try db.execute(sql: """
                 ALTER TABLE game_event_skill_award

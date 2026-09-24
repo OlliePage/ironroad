@@ -94,12 +94,39 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertTrue(chestLabel.lowercased().contains("muscle memory"), chestLabel)
         XCTAssertFalse(tricepsLabel.lowercased().contains("muscle memory"), tricepsLabel)
 
+        // The accessibility checks above pin the *meaning*; this pins the
+        // *pixels*. `PhoneMuscleMemoryTag` is `.accessibilityHidden(true)` and
+        // built from the same `muscleMemoryBonusXP > 0` condition as the
+        // row's own accessibility label, so deleting the visible capsule
+        // entirely would still pass every assertion above. Scroll to the
+        // skill-award rows (the same pattern `testPowerRewardReview` uses)
+        // and OCR the screen: the boosted host must show the "muscle memory"
+        // text exactly once (chest only), and the unboosted host, scrolled
+        // the same way so both checks see the same rows, must not show it at
+        // all — a positive assertion paired with the existing negative one.
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+        func scrollToSkillRows(_ host: PhoneOutcomeTestHost) async throws {
+            if let scroll = scrollView(host.window) {
+                scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+                try await settle()
+            }
+        }
+
+        try await scrollToSkillRows(host)
+        let boostedText = try host.renderedText(test: self, name: "muscle-memory-tag-present")
+        XCTAssertEqual(boostedText.components(separatedBy: "muscle memory").count - 1, 1,
+            "Expected exactly one visible \"muscle memory\" tag, on chest's row only: \(boostedText)")
+
         let unboosted = try phoneOutcomeFixture()
         let plainHost = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(
             detail: .canonical(unboosted), inbox: PhoneOutcomeInbox(clientProvider: { nil }),
             performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
         defer { plainHost.close() }
         try await settle()
+        try await scrollToSkillRows(plainHost)
         let plainText = try plainHost.renderedText(test: self, name: "muscle-memory-tag-absent")
         XCTAssertFalse(plainText.contains("muscle memory"),
             "No skill in this outcome carries a bonus, so no tag should render: \(plainText)")

@@ -110,14 +110,33 @@ def main(argv: list[str]) -> int:
 
     br = branch()
     if "--connect" in opts:
+        if not opts["--connect"]:
+            sys.exit("--connect needs a node id: claim.py --connect <node-id> --into <existing-node-id>")
         nid = opts["--connect"][0]
-        target_id = opts.get("--into", [None])[0]
-        if not target_id:
+        into = opts.get("--into", [])
+        if not into:
             sys.exit("--connect needs --into <existing-node-id>")
+        target_id = into[0]
         node = find(tree, nid)
         target = find(tree, target_id)
         if node["id"] == target["id"]:
             sys.exit(f"{nid} cannot depend on itself")
+        by_id = {n["id"]: n for n in tree["nodes"]}
+        # A cycle would form if `nid` already (transitively) depends on
+        # `target`: connecting it into target's depends would then make
+        # target depend on nid, which depends on target. Walk `nid`'s own
+        # depends closure and refuse before writing anything.
+        seen: set[str] = set()
+        stack = [nid]
+        while stack:
+            cur = stack.pop()
+            for d in by_id.get(cur, {}).get("depends", []):
+                if d == target_id:
+                    sys.exit(f"{nid} already depends on {target_id} (directly or transitively); "
+                             "connecting it in would create a cycle")
+                if d not in seen:
+                    seen.add(d)
+                    stack.append(d)
         depends = target.setdefault("depends", [])
         if nid in depends:
             print(f"{nid} is already in {target_id}.depends")

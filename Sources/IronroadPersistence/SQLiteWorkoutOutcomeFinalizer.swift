@@ -464,11 +464,10 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
 }
 
 private func readStoredMuscleMemoryXP(
-    workoutID: String?,
+    workoutID: String,
     for user: UserID,
     from db: Database
 ) throws -> [Skill: Double] {
-    guard let workoutID else { return [:] }
     let rows = try Row.fetchAll(db, sql: """
         SELECT skill, SUM(xp_bonus) AS total
         FROM muscle_memory_event
@@ -630,8 +629,11 @@ func readStoredWorkoutOutcome(
     // backdated weigh-in) — so re-deriving this figure from it on every read
     // would let a later edit change, or invalidate, a receipt that must stay
     // frozen. A row written before this column existed reads as 0 (its
-    // `DEFAULT`), i.e. no tag, which is correct: no bonus was ever priced
-    // for it under this scheme.
+    // `DEFAULT`), i.e. no tag — even though `xp_awarded` has included the
+    // bonus since `2340a54b` (8 Sep); it was just never stored separately
+    // before this migration. A workout finalized between then and the
+    // migration will show no tag despite having genuinely earned one; that
+    // is an accepted gap (no backfill), not a correct result.
     let awardRows = try Row.fetchAll(
         db,
         sql: """
