@@ -5455,7 +5455,7 @@
       "id": "fi-fight-reference-cleanup",
       "area": "fights",
       "title": "Retire obsolete fight scene references",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Remove superseded fight images and stale gallery/spec pointers; preserve the approved intent-only scene and record rejected inspiration.",
       "depends": [
@@ -5468,8 +5468,7 @@
         "https://github.com/OlliePage/ironroad/pull/174"
       ],
       "updated": "2026-09-24",
-      "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes.",
-      "branch": "codex/fight-reference-cleanup"
+      "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes."
     },
     {
       "id": "pl-equipment-progression-release",
