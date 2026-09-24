@@ -56,7 +56,8 @@ Basalt Tower Shield is common at Endurance 60 because it is only a very heavy sl
 set is uncommon at levels 75 to 85 so end-game progress never waits on luck alone; the Tin Whistle
 is rare with no requirement at all.
 
-**Fights never pay XP gear.** The fight design forbids a monster from dropping anything that
+**Fights never pay XP gear.** *(Reversed by Ollie on 24 Sep 2026; see "Decisions for Ollie",
+item 11, below.)* The fight design forbids a monster from dropping anything that
 changes real-life XP. Every item with a real-life XP boost therefore comes only from workouts,
 and so does every ingredient of a mix that touches XP: a monster can drop the empty shaker flask
 but never the creatine. This session also proposes that gear boosting a Health-recorded skill

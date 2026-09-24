@@ -26,19 +26,23 @@ warnings show.
 - **a. Quiet-hours time zone.** *Question:* should the 10pm–6am window follow the phone's own
   time zone, so it travels with Ollie, rather than one fixed zone? *Answer:* **"your phone's time
   zone."** *Changes:* confirms, rather than changes, the assumption `nt-quiet-hours` was already
-  built to. *Building:* `nt-quiet-hours` on `claude/nt-quiet-hours` — no further change needed for
-  this point.
+  built to. *Building:* `nt-quiet-hours` on `claude/nt-quiet-hours`, PR #165 — already implements
+  this (a device's own local time zone, read fresh at every claim attempt, not snapshotted).
 - **b. Merge or separate at 6am.** *Question:* should several notifications held overnight (a late
   workout result, a level-up, the weekly decay warning) merge into one message at 6am, or arrive
   separately? *Answer:* **"several at once"** — sent separately, not merged. *Changes:* this
-  **reverses** the assumption the built code currently carries (`nt-quiet-hours`'s own summary
-  records "held items merged into one push" as the assumed behaviour). The node needs a follow-up
-  fix to stop merging and instead release each held notification on its own at 6am. *Building:*
-  `nt-quiet-hours` on `claude/nt-quiet-hours`.
+  **reverses the assumption in the D4 spec** (`docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md`)
+  and in `nt-quiet-hours`'s own now-stale node summary, which had recorded "held items merged into
+  one push" as the assumed behaviour. It does **not** reverse anything in the built code: PR #165
+  (`claude/nt-quiet-hours`) already leaves each held notification exactly as it is and claims each
+  one separately after 06:00 local, in due order, nothing merged — carrying its own test, "Several
+  notifications held overnight are delivered as separate pushes at 06:00, due-ordered, never
+  merged." No follow-up fix is owed for this point; only the stale summary text needed correcting,
+  which this answer does. *Building:* `nt-quiet-hours` on `claude/nt-quiet-hours`, PR #165.
 - **c. What quiet hours cover.** *Question:* should quiet hours hold only pop-up (push)
   notifications, leaving the in-app inbox, open-app banners and tile markers unaffected? *Answer:*
   **"pop-ups only."** *Changes:* confirms the spec's stated behaviour. *Building:* `nt-quiet-hours`
-  on `claude/nt-quiet-hours`.
+  on `claude/nt-quiet-hours`, PR #165.
 - **d. Rich press-and-hold view.** *Question:* should press-and-holding the weekly warning open a
   larger view (skill picture, level change, XP bar) with "View [skill]" and "Pause decay" buttons?
   *Answer:* **"the warning just opens the app."** Declined — no rich view, no Pause-decay button.
@@ -77,16 +81,16 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
 - **c. Rewards.** *Question:* keep a lamp per finished tier plus one Elite cosmetic, or move to an
   upgrading item per diary (RuneScape tabard-style)? *Answer:* **"lamps plus the Elite
   cosmetic"** — keep as built.
-- **d. Dumbbell weight convention.** *Question:* for a two-dumbbell Hevy entry (e.g. a 30 kg
+- **d. Where diaries live.** *Question:* keep achievements as a tab inside Quests, or give them
+  their own screen once strength standards and fight tasks join? *Answer:* **"a tab inside
+  Quests."**
+- **e. Dumbbell weight convention.** *Question:* for a two-dumbbell Hevy entry (e.g. a 30 kg
   dumbbell press), does Ollie log one dumbbell's weight or both combined? *Answer, quoted:*
   **"i enter 60. that is the convention i was taught. 68kg dumbbell press is two dumbbells of
   34kg."** *Convention recorded:* **Ollie's logged dumbbell weight is always the pair's combined
   total**, not one dumbbell's weight. Any diary task, record or drop-rate reading of a dumbbell
   exercise's logged weight must halve it to get the weight of one dumbbell, or treat the logged
   figure as already doubled.
-- **e. Where diaries live.** *Question:* keep achievements as a tab inside Quests, or give them
-  their own screen once strength standards and fight tasks join? *Answer:* **"a tab inside
-  Quests."**
 - **f. Treadmill run/walk line.** *Question:* is 8 minutes per kilometre (7.5 km/h) the right line
   between a Treadmill entry counting as a run versus a walk? *Answer:* **"8 minutes per
   kilometre."** Confirmed as proposed.
@@ -96,7 +100,9 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
   Twinbell Bracers, Chalked Cape, Mile-Eater's Leggings, Summit Hood, Tidewater Amulet, Lotus
   Band) or rename any? *Answer, quoted:* **"rename them. no idea what any of that was. make it a
   bit simpler, easier. still interesting."** *Changes:* rejects all seven placeholder names outright;
-  PR #125's session owes new, simpler names before these go live.
+  PR #125's session owes new, simpler names. Ollie set no order between this and switching the
+  diaries on (answer a): "switch them on and adjust later" covers targets and names alike, so the
+  rename is not a precondition for going live.
 - **i. Diary mottoes.** *Question:* keep the seven placeholder mottoes, or change any? *Answer:*
   **"keep them."**
 
@@ -162,7 +168,8 @@ session.**
 
 Source: `docs/product/2026-09-23-item-concepts-and-drop-table.md` and
 `design/items/approved/armoury-v1/balance-draft/README.md` (`origin/master`). These answers are
-also being folded into that document's own "Decisions for Ollie" section (see below); actually
+also folded directly into that document's own "Decisions for Ollie" section (not "below" in this
+file — see `docs/product/2026-09-23-item-concepts-and-drop-table.md` itself); actually
 adding the items to the game is separate, later work (`it-item-concepts`, `it-equipment-ladder`).
 
 - **Which items go in first.** *Question:* the 38 items needing no new rules plus the Barbell's
@@ -173,11 +180,14 @@ adding the items to the game is separate, later work (`it-item-concepts`, `it-eq
   equipped, or lower a weapon's level requirement for one fight? *Answer:* **"hit harder."** — as
   proposed, no level-requirement bypass.
 - **Mixing, before or after the ladder.** *Answer:* **"built before"** — mixing is built before
-  the equipment ladder.
+  the equipment ladder. *Building:* `it-mixing` (designed).
 - **Aura sight.** *Question:* should a high Prayer level reveal a monster's aura (weakness at 40,
-  strengths/resistances at 60, warning-move meanings at 80) before it's earned through fights?
-  *Answer:* **"yes before fighting it if prayer level is high enough."** — yes, designed and built
-  alongside the items/fight work.
+  strengths/resistances at 60, warning-move meanings at 80) before it's earned through fights? The
+  options offered were "yes, designed as part of the fight work", "yes, built alongside the
+  items" or "not now". *Answer, quoted:* **"yes before fighting it if prayer level is high
+  enough."** — yes, in his own words, without picking between the two "yes" channels the options
+  offered; that split is left to whoever schedules the work. *Building:* `fi-aura-sight`
+  (designed).
 - **Prayer armour exception.** *Question:* every armour piece today requires Endurance or
   Flexibility — should the Abbey/Still-Hour outfits and holy books be allowed to require Prayer
   instead? *Answer:* **"allow it."** — yes, the Prayer exception is allowed.
@@ -216,18 +226,24 @@ Source: `docs/superpowers/plans/2026-09-23-game-asset-production.md` and
   from the game now if it isnt already. we use kinetics here."** *Changes:* rather than picking an
   option, Ollie says to execute the already-standing "coins are deleted, everything prices in Move
   Points" decision (2026-09-06 grill session, item 22) now, if it hasn't happened yet, instead of
-  spending art effort on a coin picture. *Building:* `it-coins-removed` — this roadmap node does
-  not exist yet and needs to be claimed by whoever picks up the coin-removal work; it is not
-  claimed or built by this item.
+  spending art effort on a coin picture. *Building:* `it-coins-removed` — this roadmap node
+  already exists, status `designed` (scope map and plan at
+  `docs/superpowers/plans/2026-09-24-it-coins-removed.md`, `claude/remove-coins`); the actual
+  removal at runtime is carried by `wd-move-point-economy`, still `designed`. Neither is claimed
+  or built by this item.
 - **The 21 older pieces.** *Question:* should the 21 older weapons/armour pieces with no pictures
   stay alongside the 48 Armoury pieces and get pictures of their own, be replaced, or be decided
   item by item? *Answer:* **"stay and get pictures."**
 
 ## 4.3 Picture choices (PR #153) — postponed as a whole
 
+Source: `design/concepts/inspiration/2026-09-23-missing-assets/README.md`, on
+`origin/codex/asset-inspiration` (PR #153) only — this README is not on master.
+
 Ollie wrote **"pass on these questions"** for all seven concept-art picks (two reward-potion
 bottles, three reward-item fragments, the Lowlands starting look and the Moor Bandit look). None
-of the seven were answered; see Postponed section below for the exact question text.
+of the seven were answered; see the "Postponed" section below for the exact question text and
+options, word for word.
 
 ## Device checks and the Codex item
 
@@ -237,32 +253,43 @@ Source: `docs/operations/production-runbook.md`, `docs/operations/2026-09-09-*`,
 updated to build 2290 at 00:26 UK time on 24 September.
 
 The raw reply did not carry its own "5. Devices" heading — three answer lines appear appended
-after the 4.3 "pass" note instead, and the "6. Codex" heading that follows is blank. The mapping
-below is the coordinating session's read of those lines against the open device questions;
-**[ASSUMPTION]** flagged because the raw reply's own lettering for this section could not be
-matched with certainty:
+after the 4.3 "pass" note instead ("c. yes", "d. yes, although clue scroll doesnt render on watch,
+its just a box", "i. yes"), in the raw reply's own lettering, not this file's or `decisions.json`'s.
+The "6. Codex" heading that follows those three lines is blank — Ollie wrote nothing there.
+**[ASSUMPTION]** flagged where the three lettered lines are matched to the open device questions by
+content, since the raw reply's own lettering for this section could not otherwise be placed with
+certainty:
 
-- **Maximum heart rate.** *Question:* in Settings → Workouts from Health, is the shown maximum
-  heart rate about right, or should Ollie type his own figure? *Answer:* **about right, keep
-  it.**
-- **Inventory dragging, both devices.** *Question:* does dragging/swapping an item in Inventory
-  work properly on the iPhone, and separately on the Watch (without the screen scrolling instead)?
-  *Answer, quoted in full:* **"yes, although clue scroll doesnt render on watch, its just a
-  box."** *Changes:* dragging itself works on both devices; the clue scroll item specifically has
-  no Watch art yet and shows as a plain box there. *Building:* `sh-watch-clue-scroll-art` on
-  `claude/watch-clue-scroll-art`.
-- **Real-Watch accessibility check.** *Question:* drop the real-Watch check of VoiceOver, extra-large
-  text and Reduce Motion, relying on the Simulator tests instead? *Answer:* **drop it — rely on
-  the Simulator tests.**
+- **Maximum heart rate** (raw reply's "c"). *Question:* in Settings → Workouts from Health, is the
+  shown maximum heart rate about right, or should Ollie type his own figure? *Answer, quoted:*
+  **"yes"** — accepts the option "It's about right, keep it," i.e. the figure Ironroad already
+  computes (from a year of recorded workouts, or 220 minus age with none) stands; no figure of his
+  own to type in.
+- **Inventory dragging, both devices** (raw reply's "d"). *Question:* does dragging/swapping an
+  item in Inventory work properly on the iPhone, and separately on the Watch (without the screen
+  scrolling instead)? *Answer, quoted in full:* **"yes, although clue scroll doesnt render on watch,
+  its just a box."** *Changes:* dragging itself works on both devices; the clue scroll item
+  specifically has no Watch art yet and shows as a plain box there. *Building:*
+  `sh-watch-clue-scroll-art` on `claude/watch-clue-scroll-art`, PR #166.
+- **Real-Watch accessibility check** (raw reply's "i"). *Question:* drop the real-Watch check of
+  VoiceOver, extra-large text and Reduce Motion, relying on the Simulator tests instead? *Answer,
+  quoted:* **"yes"** — accepts the option "Yes, drop it"; the real-Watch accessibility check is
+  dropped, the Simulator tests stand in for it.
 - **Codex reopen.** *Question:* since Ollie created a new Codex project at `~/Developer/ironroad`
-  on 19 September and has worked in it since, close the leftover roadmap item that asks him to
-  reopen the project in Codex? *Answer (per the coordinator's read; the raw reply left this
-  heading blank):* **close it as done.** **[ASSUMPTION]** — if this reading is wrong, re-ask; the
-  raw reply gives no explicit word here beyond the blank heading.
+  on 19 September and has worked in it since, shall the leftover roadmap item asking him to reopen
+  the project in Codex be closed? **Not answered** — Ollie left the "6. Codex" heading blank; do
+  not treat that silence as an answer. It needs no answer either way, though: the roadmap node
+  `qa-ironroad-editor-reopen` was already released to `live` before his answers arrived, at
+  00:39 UK time on 24 September (commit `8a811f15`, "Codex reopen done," from `claude/device-rollout-live`),
+  on the same evidence the question describes — Codex's saved-project list shows a project named
+  "IronRoad2" at `/Users/ollie/Developer/ironroad`, created 19 September and used since. So there is
+  no question outstanding here to postpone; if Ollie disagrees with that closure when he sees this
+  record, the node can be reopened.
 
-All other device checks (webhook proof, watch-face complication looks, closed-app notification
-proof, Watch-without-phone proof, Watch button/Crown/readability checks, the background-delivery
-test) were not answered and are postponed below.
+All other device checks (the instant-webhook prove/drop and its address, watch-face complication
+looks, the Skills-complication look and its two look-alike cases, closed-app notification proof,
+Watch-without-phone proof, Watch taps/Crown/readability, and the background-delivery test) were
+not answered and are postponed below, word for word.
 
 ## Postponed: ask again another day
 
@@ -272,44 +299,70 @@ Every question below was skipped in this pass. Ask again; do not treat silence a
   draft as it stands, as the starting numbers for testing and calibration?" Ollie's reply was
   "pass" — explicitly undecided, not a rejection. Source:
   `design/items/approved/armoury-v1/balance-draft/README.md`.
-- **All seven picture choices (4.3 a–g).** Source:
-  `design/concepts/inspiration/2026-09-23-missing-assets/README.md`.
-  - Which Preservation Potion bottle: A (squat green bottle, wire cradle), B (flat moss-green
-    pilgrim's flask, leather band), or C (low faceted smoked-glass bottle, wax seal)?
-  - Which Bonus XP Potion: A (tall angular amber bottle, parchment tie), B (small double-bell
-    amber vial, brass cage), or C (teardrop honey flask, bone stopper)?
-  - Which Iron Frame Fragment: A (broken L-shaped corner, two rivets), B (curved frame piece,
-    snapped tab), or C (broad angled joint, split groove)?
-  - Which Ash Icon Fragment: A (square tablet, carved sun mark), B (tapered shard, worn circular
-    mark), or C (six-sided slate tile, carved notch)?
-  - Which Moor Palette Fragment: A (broken tile, three colour patches), B (chipped shallow paint
-    dish), or C (long palette shard, three paint wells)?
-  - Which look for the Lowlands (the journey map's first area): A (Roadside Refuge), B (The Old
-    Crossing), C (The Broken Way), or A as the main look with B's crossing and C's sanctuary added
-    later as landmarks?
-  - Which look for the Moor Bandit: A (The Road Cutter), B (The Quarry Deserter), or C (The Fen
-    Stalker)?
-- **Device checks:**
-  - **5a — complications look.** Do the Power, Energy and Kinetics complications look right and
-    read on Ollie's tinted watch face? Does the new Skills complication (skill/Total level/Lowest
-    skill) look right? Is it acceptable that a Lowest-skill complication looks identical to one
-    pinned to that same skill, and that Total level and Lowest skill look the same before either
-    has a reading?
-  - **5b — closed-app workout notifications.** After a real Hevy workout with Ironroad closed on
-    both devices, did the level-up notification look right and open the right workout on both
-    the iPhone and the Watch?
-  - **5e — Watch taps and Crown scrolling.** On the real Watch, do the four top figures, every
-    honeycomb cell, Digital Crown scrolling in Inventory and the Settings "Sync with iPhone"
-    button all respond properly, with easily readable text?
-  - **5f — Watch with the phone off.** With the iPhone switched off, did Ironroad on the Watch
-    still show skills, workout history and a result, and recover after a minute in Airplane Mode?
-  - **5g — background Health delivery test.** Will Ollie record one short workout on the Watch and
-    then leave Ironroad unopened on the iPhone for about half an hour, so the server side of
-    delivery can be checked?
-  - **5h — prove or drop the instant Hevy webhook.** Workouts already reach Ironroad within about
-    five minutes through the regular Hevy check — should the instant webhook still be proved (and
-    if so, does the webhook address in Hevy's developer settings still read exactly
-    `https://ironroad.fly.dev/webhooks/hevy`), or should that item be dropped as unnecessary?
+- **All seven picture choices (4.3 a–g), word for word.** Source:
+  `design/concepts/inspiration/2026-09-23-missing-assets/README.md`, on
+  `origin/codex/asset-inspiration` (PR #153) only.
+  - **a.** "Which Preservation Potion bottle do you want: A, the squat green glass bottle in a bent
+    wire cradle; B, the flat moss-green pilgrim's flask with a broad cork and a worn leather band;
+    or C, the low, faceted smoked-glass bottle with an iron collar and a wax seal?"
+  - **b.** "Which Bonus XP Potion do you want: A, the tall, angular amber bottle with a parchment
+    tie at the neck; B, the small double-bell amber vial in an old brass cage; or C, the teardrop
+    pale-honey flask with a dark neck and a bone stopper?"
+  - **c.** "Which Iron Frame Fragment do you want: A, a broken L-shaped iron corner with two
+    rivets; B, a curved piece of iron frame with a snapped-off tab; or C, a broad angled frame
+    joint with one split decorative groove?"
+  - **d.** "Which Ash Icon Fragment do you want: A, a chipped square ash-grey tablet with one
+    broad carved sun mark; B, a tapered dark stone shard with a worn circular mark; or C, a
+    cracked six-sided grey slate tile with a broad carved notch?"
+  - **e.** "Which Moor Palette Fragment do you want: A, a broken paint tile with three broad
+    patches of earth, lichen and slate colours; B, a chipped shallow paint dish with dried earthy
+    deposits; or C, a long broken palette shard with three rough paint wells?"
+  - **f.** "Which look should the Lowlands, the first area of the journey map, start from: A, the
+    Roadside Refuge (a winding open road with a pedlar's cart, a small fire and standing stones);
+    B, the Old Crossing (wet stone, willows and a ruined arch you can see ahead); C, the Broken Way
+    (a ruined roadside ironworking sanctuary with a bell and an old anvil, leading towards the Anvil
+    fight); or A with B's crossing and C's sanctuary added later as landmarks?"
+  - **g.** "Which look do you want for the Moor Bandit, one of the two Lowlands enemies alongside
+    the Anvil: A, the Road Cutter (a lean outlaw with a moss cloak and a short sword); B, the
+    Quarry Deserter (heavier padded kit, a dented open helmet and a cleaver); or C, the Fen Stalker
+    (a ragged hood, reed-grey cloth and a knife held low)?"
+- **Device checks, word for word** (letters are `decisions.json`'s own array order for this topic,
+  not the raw reply's lettering used above):
+  - **5b — prove or drop the instant Hevy webhook.** "Your workouts already reach Ironroad within
+    about five minutes through its regular check of Hevy, so do you still want the instant Hevy
+    webhook proved, or shall I drop that item?" Options: "Prove it: check the server's webhook
+    records first, and ask me to re-save the Hevy field only if nothing has ever arrived by
+    webhook" / "Drop it; five minutes is fine."
+  - **5c — webhook address check.** "If you chose to prove the webhook, does the webhook address in
+    Hevy's developer settings on the Hevy website still read exactly
+    `https://ironroad.fly.dev/webhooks/hevy`?" Options: "Yes, exactly that" / "No, it shows
+    something else (tell me what)" / "I kept the webhook dropped, so I haven't looked."
+  - **5e — watch-face complications look (Power, Energy, Kinetics).** "On your own tinted watch
+    face, are Ironroad's Power, Energy and Kinetics complications readable, and do they look
+    right?" Options: "Yes, they look right" / "No (say which one and what's wrong; a photo
+    helps)."
+  - **5f — Skills complication look.** "Does the new Skills complication (a skill you choose,
+    Total level, or Lowest skill) look right and readable on your watch face?" Options: "Yes, it
+    looks right" / "No (say what's wrong; a photo helps)."
+  - **5g — Skills complication look-alikes.** "Is it fine that a Lowest skill complication looks
+    exactly like one set to whichever skill is currently lowest, and that Total level and Lowest
+    skill look the same when neither has a reading yet?" Options: "Yes, leave it as it is" / "No,
+    make Lowest skill look different on the face."
+  - **5h — closed-app workout notifications.** "After your next real Hevy workout with Ironroad
+    closed on both devices, did the level-up notifications look right and open the right workout on
+    both the iPhone and the Watch?" Options: "Yes, everything looked right and opened the right
+    workout" / "No, something was wrong (say what, and on which device)."
+  - **5i — Watch with the phone off.** "With your iPhone switched off, did Ironroad on the Watch
+    still show your skills, workout history and a result, and recover after a minute in Airplane
+    Mode?" Options: "Yes, all of it worked" / "No (say which step failed)."
+  - **5j — Watch taps, Crown scrolling and readability.** "On your actual Watch, do the four
+    figures at the top, every honeycomb cell, Digital Crown scrolling in Inventory and the Sync
+    with iPhone button in Settings all respond properly, and is the text easy to read?" Options:
+    "Yes, all fine" / "No (say what didn't respond or was hard to read)."
+  - **5m — background Health delivery test.** "Will you record one short workout on the Watch and
+    then leave Ironroad unopened on the iPhone for about half an hour, so I can check whether the
+    phone sends it to Ironroad on its own?" Options: "Yes (tell me when you finished the workout
+    and when you next opened the phone app)" / "No, drop this check."
 - **Permission to merge PRs #159 and #145** (`claude/qa-test-row-sendable` and
   `Codex/migration-rehearsal-portability`) was not given or withheld either way.
 
