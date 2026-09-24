@@ -59,7 +59,16 @@ struct SQLiteLiftingVisitorTests {
             attributions: Skill.allCases.compactMap { skill in
                 totals[skill].map { WorkoutXPAttributionPayload(skill: skill, xp: $0) }
             },
-            exercises: [WorkoutExercisePayload(index: 0, title: "Exercise", templateID: "template", sets: payloads)],
+            // `isWeightAndReps: true` — every fixture here logs a real
+            // weight_reps-style lift or an unweighted hold, matching the
+            // exercise a real `weight_reps` Hevy template would give
+            // (PR #168 review, 2026-09-24: `WorkoutExercisePayload` defaults
+            // this to `false`, so a hand-built trace must say so explicitly
+            // or `bestWeightKilograms` would never see a qualifying set).
+            exercises: [WorkoutExercisePayload(
+                index: 0, title: "Exercise", templateID: "template", sets: payloads,
+                isWeightAndReps: true
+            )],
             detailsAvailable: true, detailMessage: nil,
             recoveryEnergyDebit: RecoveryEnergyWorkoutDebit(
                 workoutID: id, startedAt: startedAt, occurredAt: endedAt, title: "Session", cost: 20, formulaVersion: 1
@@ -69,9 +78,9 @@ struct SQLiteLiftingVisitorTests {
 
     private static func store(_ database: IronroadDatabase, at now: Date, enabled: Bool = true,
                               rules: RandomEventRules = certain, pushes: Bool = false,
-                              eventID: String? = nil) -> SQLiteWorkoutScoreStore {
+                              eventID: String? = nil, bodyMassKilograms: Double? = nil) -> SQLiteWorkoutScoreStore {
         SQLiteWorkoutScoreStore(
-            database: database, now: { now }, user: .owner,
+            database: database, bodyMassResolver: { _, _, _ in bodyMassKilograms }, now: { now }, user: .owner,
             eventIDGenerator: { eventID ?? "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased() },
             deliveryCreationEnabled: pushes, liftingVisitorsEnabled: enabled, randomEventRules: rules,
             pilotDropRoll: { 0.999 }
@@ -79,10 +88,16 @@ struct SQLiteLiftingVisitorTests {
     }
 
     /// Commits `workout` as the server would when it is delivered at `now`
-    /// (by default the moment it ended).
+    /// (by default the moment it ended). `bodyMassKilograms` is `nil` by
+    /// default, the same as production reads it before a body mass is on
+    /// file — `strength_goal` cannot be drawn without one (Ollie,
+    /// 2026-09-24), so these fixtures only ever draw the Quarryman's other
+    /// two templates unless a caller opts in.
     private static func commit(_ database: IronroadDatabase, _ workout: WorkoutDetailPayload, deliveredAt now: Date? = nil,
-                               enabled: Bool = true, rules: RandomEventRules = certain, pushes: Bool = false) async throws {
-        try await commit(store(database, at: now ?? workout.endedAt, enabled: enabled, rules: rules, pushes: pushes), workout)
+                               enabled: Bool = true, rules: RandomEventRules = certain, pushes: Bool = false,
+                               bodyMassKilograms: Double? = nil) async throws {
+        try await commit(store(database, at: now ?? workout.endedAt, enabled: enabled, rules: rules, pushes: pushes,
+                               bodyMassKilograms: bodyMassKilograms), workout)
     }
 
     private static func commit(_ store: SQLiteWorkoutScoreStore, _ workout: WorkoutDetailPayload) async throws {
@@ -287,6 +302,104 @@ struct SQLiteLiftingVisitorTests {
         #expect(try await Self.count(database, "random_event_reward") == 2)
     }
 
+    @Test("A strength_goal challenge is judged from the set trace and completes on a real qualifying set")
+    func quarrymanStrengthGoalCompletesFromASet() async throws {
+        // Which of the Quarryman's three templates is drawn is the
+        // generator's own business, not this test's, so this searches
+        // rather than hard-codes a source ref — the first one (with a body
+        // mass on file, unlike every other fixture here) that summons a
+        // `strength_goal` challenge. PR #168 review, 2026-09-24: nothing
+        // previously drove a strength_goal to completion end to end,
+        // through the server's own store rather than the judge in
+        // isolation, so reverting the trace-extraction wiring in
+        // `RandomEventSession.from(workout:)` could pass every other test
+        // here while no strength_goal could ever actually complete.
+        var found: (id: String, visit: RandomEventPayload)?
+        for index in 0..<200 {
+            let id = "search\(index)"
+            let database = try IronroadDatabase.inMemory()
+            try await Self.commit(database, Self.workout(id, Self.lifts(.chest, count: 30), endingAt: Self.day(0)),
+                                  bodyMassKilograms: 80)
+            guard let row = try await Self.events(database).first, let visit = try? Self.frozen(row),
+                  visit.templateID == .strengthGoal else { continue }
+            found = (id, visit)
+            break
+        }
+        let (searchID, visit) = try #require(found, "no source ref drew a strength_goal challenge in 200 tries")
+        #expect(visit.params.skill == .chest)
+        #expect(visit.params.reps > 0)
+
+        let database = try IronroadDatabase.inMemory()
+        try await Self.commit(database, Self.workout(searchID, Self.lifts(.chest, count: 30), endingAt: Self.day(0)),
+                              bodyMassKilograms: 80)
+        // Exactly the target weight for exactly the target reps, on the
+        // named skill: the minimum a real set must be to qualify.
+        let qualifying = TracedSet(skill: .chest, weight: Double(visit.params.target) / 10, repetitions: Double(visit.params.reps), holdSeconds: nil)
+        // A heavier set with too few reps must not complete it on its own.
+        let heavyButShort = TracedSet(skill: .chest, weight: Double(visit.params.target) / 10 * 2, repetitions: 1, holdSeconds: nil)
+        try await Self.commit(database, Self.workout("w-short", [heavyButShort], endingAt: Self.day(1)),
+                              bodyMassKilograms: 80)
+        #expect(try await Self.events(database).first?.optional("completed_at") as Double? == nil)
+
+        let completion = Self.day(2)
+        try await Self.commit(database, Self.workout("w-complete", [qualifying], endingAt: completion), bodyMassKilograms: 80)
+        let completed = try #require(try await Self.events(database).first)
+        #expect(completed["completed_ref"] as String == "w-complete")
+        #expect(try await Self.bag(database) == [visit.lampGrade.itemID.rawValue: 1, "quarryman_ring": 1])
+    }
+
+    @Test("Through the real processor, strength_goal is judged by the exercise's tagged primary skill, not any secondary skill the same set also scores XP for")
+    func strengthGoalThroughRealProcessorUsesTaggedPrimaryOnly() async throws {
+        // `HamstringsTemplate` scores every set for Hamstrings (primary),
+        // Back and Glutes (secondary) at once. If `primarySkill` ever
+        // stopped being threaded from `ScoringWorkoutProcessor` through to
+        // `WorkoutExercisePayload`, the judge's own sole-skill fallback
+        // could not recover it — three skills score, not one — so no
+        // strength_goal challenge could ever complete here (PR #168 second
+        // review, 2026-09-24). Two source refs are searched for: one whose
+        // drawn challenge targets Hamstrings (the tagged primary) and one
+        // whose drawn challenge targets Back or Glutes (a mere secondary).
+        var onPrimary: (id: String, visit: RandomEventPayload)?
+        var onSecondary: (id: String, visit: RandomEventPayload)?
+        for index in 0..<400 {
+            if onPrimary != nil, onSecondary != nil { break }
+            let id = "search\(index)"
+            let database = try IronroadDatabase.inMemory()
+            try await Self.processor(database, Self.hevy(id, sets: 30, endingAt: Self.day(0)), at: Self.day(0),
+                                     templates: HamstringsTemplate()).process(workoutID: id)
+            guard let row = try await Self.events(database).first, let visit = try? Self.frozen(row),
+                  visit.templateID == .strengthGoal, let skill = visit.params.skill else { continue }
+            if skill == .hamstrings, onPrimary == nil {
+                onPrimary = (id, visit)
+            } else if [.back, .glutes].contains(skill), onSecondary == nil {
+                onSecondary = (id, visit)
+            }
+        }
+        let (primaryID, primaryVisit) = try #require(onPrimary, "no source ref drew a strength_goal on Hamstrings in 400 tries")
+        let (secondaryID, secondaryVisit) = try #require(onSecondary, "no source ref drew a strength_goal on Back/Glutes in 400 tries")
+
+        // A qualifying set completes a challenge drawn on the tagged primary.
+        let primaryDB = try IronroadDatabase.inMemory()
+        try await Self.processor(primaryDB, Self.hevy(primaryID, sets: 30, endingAt: Self.day(0)), at: Self.day(0),
+                                 templates: HamstringsTemplate()).process(workoutID: primaryID)
+        let qualifyingWeight = Double(primaryVisit.params.target) / 10
+        try await Self.processor(primaryDB, Self.hevy("complete", sets: 1, endingAt: Self.day(1), weightKg: qualifyingWeight),
+                                 at: Self.day(1), templates: HamstringsTemplate()).process(workoutID: "complete")
+        #expect(try await Self.events(primaryDB).first?.optional("completed_ref") == "complete")
+        #expect(try await Self.bag(primaryDB).isEmpty == false)
+
+        // A heavy, clearly-qualifying set on the very same exercise never
+        // completes a challenge drawn on a skill that is merely secondary:
+        // the exercise's tagged primary is Hamstrings, never Back or Glutes.
+        let secondaryDB = try IronroadDatabase.inMemory()
+        try await Self.processor(secondaryDB, Self.hevy(secondaryID, sets: 30, endingAt: Self.day(0)), at: Self.day(0),
+                                 templates: HamstringsTemplate()).process(workoutID: secondaryID)
+        let heavyWeight = Double(secondaryVisit.params.target) / 10 * 4
+        try await Self.processor(secondaryDB, Self.hevy("heavy", sets: 1, endingAt: Self.day(1), weightKg: heavyWeight),
+                                 at: Self.day(1), templates: HamstringsTemplate()).process(workoutID: "heavy")
+        #expect(try await Self.events(secondaryDB).first?.optional("completed_at") as Double? == nil)
+    }
+
     @Test("The Ironbelly is judged from held Core seconds or Core efforts")
     func ironbellyCompletesFromHolds() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -454,23 +567,24 @@ struct SQLiteLiftingVisitorTests {
 
     // MARK: - The production path and replay
 
-    private static func hevy(_ id: String, sets: Int, endingAt endedAt: Date) -> HevyWorkout {
+    private static func hevy(_ id: String, sets: Int, endingAt endedAt: Date, weightKg: Double = 80) -> HevyWorkout {
         let formatter = ISO8601DateFormatter()
         return HevyWorkout(
             id: id, title: "Lifting", startTime: formatter.string(from: endedAt.addingTimeInterval(-1_800)),
             endTime: formatter.string(from: endedAt), exercises: [
                 HevyExercise(title: "Press", exerciseTemplateID: "exercise", sets: (0..<sets).map { _ in
-                    HevySet(type: .normal, weightKg: 80, reps: 8, durationSeconds: nil)
+                    HevySet(type: .normal, weightKg: weightKg, reps: 8, durationSeconds: nil)
                 })
             ]
         )
     }
 
     private static func processor(_ database: IronroadDatabase, _ workout: HevyWorkout, at now: Date,
-                                  enabled: Bool = true, eventID: String? = nil) -> ScoringWorkoutProcessor {
+                                  enabled: Bool = true, eventID: String? = nil,
+                                  templates: ExerciseTemplateProviding = ChestTemplate()) -> ScoringWorkoutProcessor {
         ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
-            templates: ChestTemplate(),
+            templates: templates,
             scoreStore: SQLiteWorkoutScoreStore(
                 database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: .immediateNeutral,
                 now: { now }, user: .owner,
@@ -521,9 +635,15 @@ struct SQLiteLiftingVisitorTests {
         try await Self.processor(database, Self.hevy("w0", sets: 30, endingAt: Self.day(0)), at: Self.day(0))
             .process(workoutID: "w0")
         #expect(try await Self.count(database, "random_event") == 1)
-        try await Self.processor(database, Self.hevy("w1", sets: 1, endingAt: Self.day(1)), at: Self.day(1))
+        let visit = try Self.frozen(try #require(try await Self.events(database).first))
+        // Light enough that a single set never satisfies whichever template
+        // was drawn (a strength goal reads weight and reps; an efforts count
+        // reads neither, so this is harmless there too).
+        let insufficientWeightKg = max(5, Double(visit.params.target) / 10 / 2)
+        try await Self.processor(database, Self.hevy("w1", sets: 1, endingAt: Self.day(1), weightKg: insufficientWeightKg), at: Self.day(1))
             .process(workoutID: "w1")
-        // An edit that would now satisfy the visitor is not a new sitting.
+        // An edit that would now satisfy the visitor (thirty sets at the
+        // default, qualifying weight) is not a new sitting.
         _ = try await Self.processor(database, Self.hevy("w1", sets: 30, endingAt: Self.day(1)), at: Self.day(1))
             .reingest(workoutID: "w1", causeKey: "w1-more", at: Self.day(1).addingTimeInterval(60))
         #expect(try await Self.events(database).first?.optional("completed_at") as Double? == nil)
@@ -546,6 +666,20 @@ private struct ChestTemplate: ExerciseTemplateProviding {
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
         ["exercise": HevyExerciseTemplate(id: "exercise", title: "Press", type: "weight_reps",
                                           primaryMuscleGroup: .chest, secondaryMuscleGroups: [], isCustom: false)]
+            .filter { ids.contains($0.key) }
+    }
+}
+
+/// Romanian-deadlift-shaped: hamstrings-primary with lower-back and glutes
+/// secondary, so every set's XP is split across three skills. `ChestTemplate`
+/// above has no secondary muscle, so it cannot tell a correctly-tagged
+/// `primarySkill` apart from the judge's own sole-skill fallback — PR #168
+/// second review, 2026-09-24, found no processor-backed test that could.
+private struct HamstringsTemplate: ExerciseTemplateProviding {
+    func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+        ["exercise": HevyExerciseTemplate(id: "exercise", title: "Romanian Deadlift", type: "weight_reps",
+                                          primaryMuscleGroup: .hamstrings,
+                                          secondaryMuscleGroups: [.lowerBack, .glutes], isCustom: false)]
             .filter { ids.contains($0.key) }
     }
 }

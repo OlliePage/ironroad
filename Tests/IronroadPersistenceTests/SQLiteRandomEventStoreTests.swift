@@ -102,10 +102,37 @@ struct SQLiteRandomEventStoreTests {
         await #expect(throws: RandomEventStoreError.notFound) {
             try await store.complete(eventID: event.id, request: own, at: now, for: other)
         }
-        #expect(try await store.events(at: now.addingTimeInterval(15 * 86_400), for: .owner).active == nil)
+        let departed = try await store.events(at: now.addingTimeInterval(15 * 86_400), for: .owner)
+        #expect(departed.active == nil)
+        // Departure stops being invisible (Ollie, 2026-09-24): the unfinished
+        // visit is exposed once, in its own bucket, so a farewell can show.
+        #expect(departed.departed.map(\.id) == [event.id])
+        #expect(departed.completed.isEmpty)
         let count = try await database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop") }
         #expect(count == 0)
     }
+    @Test("A departed visit stays hidden while its path's capability is off, the same as an active one (PR #168 review, 2026-09-24)")
+    func departedRespectsTheSameGateAsActive() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRandomEventStore(database: database, enabled: true)
+        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 })
+        try await store.setCapability(.init(roadwardenHealth: true), at: now, for: .owner)
+        _ = try await derived.record(award(1, at: now), source: source, receivedAt: now, for: .owner)
+        let event = try #require(try await store.events(at: now, for: .owner).active)
+        let departsAt = now.addingTimeInterval(15 * 86_400)
+        #expect(try await store.events(at: departsAt, for: .owner).departed.map(\.id) == [event.id])
+
+        // The server-level gate goes off: an active visit already reads
+        // `enabled == false`/`active == nil` in that state, and a departed
+        // one must read just as invisible, not leak through unfiltered.
+        let gateOff = SQLiteRandomEventStore(database: database, enabled: false)
+        #expect(try await gateOff.events(at: departsAt, for: .owner).departed.isEmpty)
+
+        // The player's own device capability goes off instead: same result.
+        try await store.setCapability(.init(roadwardenHealth: false), at: departsAt, for: .owner)
+        #expect(try await store.events(at: departsAt, for: .owner).departed.isEmpty)
+    }
+
     @Test("Expired, false and unsupported proofs cannot grant, while a valid offline proof can")
     func evidenceWindowAndVersion() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -134,6 +161,11 @@ struct SQLiteRandomEventStoreTests {
             startedAt: now.addingTimeInterval(1), endedAt: finish)
         let delayed = event.departsAt!.addingTimeInterval(86_400)
         #expect(try await store.complete(eventID: event.id, request: valid, at: delayed, for: .owner).duplicate == false)
+        // Completed after its own departure window: no farewell, it is a
+        // completion, not a departure.
+        let afterCompletion = try await store.events(at: delayed, for: .owner)
+        #expect(afterCompletion.departed.isEmpty)
+        #expect(afterCompletion.completed.map(\.id) == [event.id])
         let replacement = SQLiteRandomEventStore(database: database, enabled: true)
         #expect(try await replacement.complete(eventID: event.id, request: valid, at: delayed, for: .owner).duplicate)
         // Completing a visit must not introduce a fake workout into future replay.
