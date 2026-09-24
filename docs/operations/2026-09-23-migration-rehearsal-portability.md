@@ -197,11 +197,27 @@ contains `caller-wal-red.log`, `caller-green.log`, `python-tests.log`,
 before/after row snapshots and `receipt.json`. The prior task’s explicit SSD
 build/cache directory was reused with no active compiler at pickup; no new
 internal environment or cache was selected. Internal free space stayed about
-47 GiB, external free space about 461 GiB. Temporary unit fixtures were removed;
+47 GiB. Temporary unit fixtures were removed;
 small synthetic fixtures and evidence are retained for review.
 
-Next action: review/merge PR #145, then perform the separately authorized
-snapshot-backed release qualification. The task remains branch evidence.
+After merging current master at `f8bc9af0`, the full Swift suite passed:
+2,618 tests in 308 suites. The real helper passed again through v49 with
+22 database tests. Both generic simulator compile gates passed at that same
+revision: Ironroad for iOS and IronroadWatch for watchOS, using installed
+26.5 SDKs, two jobs and no code signing. These are compile checks; native
+runtime behavior and physical-device acceptance remain unverified.
+
+The scratch directory contains `post-merge-full-swift.log`,
+`post-merge-rehearsal.log` and `native/qualification-receipt.md`, with exact
+native commands, exit codes, logs and result bundles. Native outputs measured
+3.6 GiB, all externally; final free space was 457 GiB external and 47 GiB
+internal. Only rebuildable build/cache directories are Time Machine excluded.
+
+Next action: review/merge PR #145, then obtain separate authorization for
+snapshot-backed release qualification. Local implementation and verification
+are complete; an unchanged future nightly session should select the next ready
+unclaimed roadmap item instead of repeating these gates. The task remains
+branch evidence.
 
 ## Storage and continuation
 

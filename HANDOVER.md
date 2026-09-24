@@ -79,8 +79,11 @@ The 24 September SSD follow-up removes the snapshot caller’s obsolete space-in
 restriction and repairs its closed-WAL reads. It passes 35 Python checks and
 real v40-to-v49 migration/repeat checks with all five seeded tables unchanged;
 the real caller also reads the closed-WAL ledger. Cleanup guidance now protects
-other release attempts. No production qualification has been performed.
-Review/merge the PR, then perform the separately authorized production snapshot
+other release attempts. After merging master at `f8bc9af0`, all 2,618 Swift tests
+and both generic iPhone/Watch simulator compile gates pass; the real rehearsal
+also passes again through v49. Local implementation and verification are complete.
+An unchanged nightly session should select the next ready unclaimed roadmap item.
+Review/merge the PR, then obtain separate authorization for production snapshot
 qualification; no deployment or physical-device acceptance is implied. Read the
 [record and storage receipt](docs/operations/2026-09-23-migration-rehearsal-portability.md).
 
