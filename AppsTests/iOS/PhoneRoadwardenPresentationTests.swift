@@ -7,6 +7,30 @@ import XCTest
 /// construct Health evidence or issue a reward on a configured account.
 @MainActor
 final class PhoneRoadwardenPresentationTests: XCTestCase {
+    func testEquipmentArtProofStaysIsolatedWithConflictingLiveDemoFlag() {
+        XCTAssertTrue(DeveloperLaunchMode.isIsolated(["--ironroad-equipment-art-proof"]))
+        XCTAssertTrue(DeveloperLaunchMode.isIsolated(["--ironroad-equipment-art-proof", "--ironroad-live-demo"]))
+        XCTAssertFalse(DeveloperLaunchMode.isIsolated(["--ironroad-live-demo"]))
+    }
+
+    func testBagArtworkKeepsAliasesAndMissingImageFallback() {
+        let available: Set<String> = ["EquipmentIronboundBarbell", "RoadwardenBoots", "RoadwardenLamp",
+                                      "Item_wood_axe", "Item_wayfarer_boots", "Item_road_amulet_compact"]
+        func name(_ id: ItemID) -> String? {
+            ItemArtworkAsset.name(for: id, imageExists: available.contains)
+        }
+        XCTAssertEqual(name("ironbound_barbell"), "EquipmentIronboundBarbell")
+        XCTAssertEqual(name("roadwarden_boots"), "RoadwardenBoots")
+        XCTAssertEqual(name("lamp_greater"), "RoadwardenLamp")
+        XCTAssertEqual(name("wood_axe"), "Item_wood_axe")
+        XCTAssertEqual(name("wayfarer_boots"), "Item_wayfarer_boots")
+        XCTAssertEqual(name("road_amulet"), "Item_road_amulet_compact")
+        XCTAssertNil(ItemCatalog.item("wayfarer_boots"))
+        XCTAssertNil(name("iron_maul"))
+        XCTAssertNil(name("unknown_item"))
+        XCTAssertNil(ItemArtworkAsset.name(for: "roadwarden_boots", imageExists: { _ in false }))
+    }
+
     func testPendingBoardNeverClaimsVerifiedOrBagGrant() async throws {
         let host = try WorkoutViewHost(PhoneRandomEventBoard(notice: notice(checking: true)) {})
         defer { host.close() }

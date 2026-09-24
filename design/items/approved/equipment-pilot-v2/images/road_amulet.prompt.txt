@@ -1,0 +1,8 @@
+Use case: style-transfer
+Asset type: transparent RPG equipment icon for Ironroad on iPhone and Apple Watch.
+Input images: Image 1 is the approved road amulet edit target. Image 2 is the newly simplified axe style reference, not an object to include.
+Primary request: edit ONLY the amulet's rendering style to be a little more cartoonish and much less granular, with crisp readable structure at 32–64 pixels. Preserve Image 1's complete leather cord loop, top iron clasp, loop proportions and front view, round iron pendant, four main rim rivets, warm bronze winding-road emblem and small distant mountain motif.
+Style: match Image 2's clean, mildly stylized painted fantasy game icon. Use calm smooth material fields, only 3–4 broad light/shade groups per material, and broad highlights. Remove dense scratches, crackle, grain, leather pores and tiny speckles. Keep the winding road as a clear bold recognizable bronze shape within the iron medallion. Simplify texture without removing the distinctive approved design.
+Palette: preserve warm dark-brown leather, charcoal iron, bronze road motif and soft warm edge highlights. Keep original lighting direction.
+Composition: single complete isolated necklace, centered on square canvas with about 10% transparent margin around the entire cord and pendant. Real transparent alpha both outside and inside the loop.
+Avoid: extra objects, cropped cord, background, floor, cast shadow outside the object, text, logos, glow, comic outlines, flat emoji, toy/plastic appearance. Preserve the mature Ironroad material character with greatly reduced surface noise.

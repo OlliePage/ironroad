@@ -17,7 +17,7 @@ and helper files inside its repository; do not create sibling checkouts or
 updater shortcuts directly under `~/Developer`.
 
 **Storage decision, 2026-09-15:** all new relocatable storage belongs on
-`/Volumes/2TB SSD_Storage/MacOffload`. This includes the primary Ironroad
+`/Volumes/2TB_SSD_Storage/MacOffload`. This includes the primary Ironroad
 checkout (target `Development/Projects/ironroad`) and every existing worktree,
 not only new work. Active callers require a coordinated migration with content
 verification, Git repair and rollback; temporary holds must name the owner and

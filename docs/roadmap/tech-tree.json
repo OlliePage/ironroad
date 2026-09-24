@@ -6759,7 +6759,7 @@
       "id": "pl-ssd-mount-rename",
       "area": "platform",
       "title": "Renamed SSD path compliance",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Use the verified renamed 2TB_SSD_Storage mount in active tools, instructions and schedules; repair Git worktree metadata without moving or deleting source.",
       "depends": [],
@@ -6770,8 +6770,7 @@
         "tools/roadmap/storage.py"
       ],
       "updated": "2026-09-24",
-      "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change.",
-      "branch": "codex/ssd-mount-path-update"
+      "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change."
     },
     {
       "id": "qa-migration-rehearsal-portability",

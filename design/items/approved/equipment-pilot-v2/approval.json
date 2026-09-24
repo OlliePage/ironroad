@@ -1,0 +1,43 @@
+{
+  "recorded_at": "2026-09-24T00:43:29.545206+00:00",
+  "approved_by": "Ollie Page",
+  "user_message": "thats better. lets go with that",
+  "status": "approved_concept_art",
+  "version": "simplified-v02",
+  "scope": "These six equipment designs and their reduced surface-detail treatment are the chosen visual baseline for the equipment catalogue.",
+  "visual_direction": "Iron and leather; retained silhouettes and material colours, calmer textures, broader shading and fewer small scratches and seams.",
+  "assets": [
+    {
+      "file": "leather_hood__simplified__v02.png",
+      "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc",
+      "bytes": 1149536
+    },
+    {
+      "file": "plate_cuirass__simplified__v02.png",
+      "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b",
+      "bytes": 1512256
+    },
+    {
+      "file": "road_amulet__simplified__v02.png",
+      "sha256": "aab5f5b8d3014349399a55f5c50516b2ab258738a1fd07edb188e22c754c585a",
+      "bytes": 652274
+    },
+    {
+      "file": "wayfarer_boots__simplified__v02.png",
+      "sha256": "a03cb0a403beb19b85aee43c9d2dc03e0a35772ca62bad202fed45e9709956f9",
+      "bytes": 1560637
+    },
+    {
+      "file": "wayfarer_shield__simplified__v02.png",
+      "sha256": "73e984865f28599c6f0ec3ea264e1b25cfb15d23ce2e095fa61b82bd667a25dc",
+      "bytes": 1155784
+    },
+    {
+      "file": "wood_axe__simplified__v02.png",
+      "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8",
+      "bytes": 617766
+    }
+  ],
+  "supersedes": "Detailed v01 finish for these six equipment concepts; v01 files remain preserved.",
+  "remaining": "Final export preparation and native phone/Watch presentation checks. Stats, drop rates and animation implementation remain separate work."
+}
