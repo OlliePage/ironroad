@@ -1408,7 +1408,8 @@
         "it-self-serve-catalogue",
         "it-item-concepts",
         "it-mixing",
-        "it-equipment-pilot-assets"
+        "it-equipment-pilot-assets",
+        "it-equipment-pilot-gameplay"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
@@ -7097,6 +7098,20 @@
         "design/reviews/2026-09-24-equipment-pilot/README.md",
         "https://github.com/OlliePage/ironroad/pull/171"
       ],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "it-equipment-pilot-gameplay",
+      "area": "items",
+      "title": "Six equipment items and workout discovery",
+      "status": "active",
+      "size": "L",
+      "summary": "Connect six approved assets to canonical item definitions, versioned once-only workout rolls, durable discoveries, native phone/Watch reveal and equip/keep actions with notification entry.",
+      "session": "codex/equipment-pilot-gameplay — Implement full six-item workout discovery under delegated proceed instruction",
+      "depends": [
+        "it-equipment-pilot-assets"
+      ],
+      "evidence": [],
       "updated": "2026-09-24"
     }
   ],
