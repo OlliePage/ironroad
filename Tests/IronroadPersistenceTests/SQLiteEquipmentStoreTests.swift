@@ -19,7 +19,8 @@ struct SQLiteEquipmentStoreTests {
         let scoreStore = SQLiteWorkoutScoreStore(
             database: database,
             now: { Date(timeIntervalSince1970: 1_788_270_100) },
-            user: .owner
+            user: .owner,
+            pilotDropRoll: { 0.999 }
         )
         let equipmentStore = SQLiteEquipmentStore(database: database)
         let workout = Self.workout()
@@ -156,7 +157,7 @@ struct SQLiteEquipmentStoreTests {
     func discardWornRemovesXPBoost() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteEquipmentStore(database: database)
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let copyID = try await ownTerminalBarbell(workoutID: "equipment-workout-boost", in: database)
 
         guard case .updated = try await store.update(
@@ -181,7 +182,7 @@ struct SQLiteEquipmentStoreTests {
         in database: IronroadDatabase
     ) async throws -> String {
         let dropAt = acquiredAt ?? Self.occurredAt
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: workoutID, occurredAt: dropAt)
         let drop = WorkoutEquipmentDrop(
             itemID: .ironboundBarbell,
@@ -227,7 +228,7 @@ struct SQLiteEquipmentStoreTests {
     /// Energy XP outcome pending, so the copy exists but stays invisible
     /// (`readEquipmentState` hides pending-workout copies).
     private func ownPendingBarbell(in database: IronroadDatabase) async throws {
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: Self.pendingWorkoutID, occurredAt: Self.occurredAt)
         let drop = WorkoutEquipmentDrop(
             itemID: .ironboundBarbell,
@@ -368,7 +369,8 @@ struct SQLiteEquipmentStoreTests {
                 database: database,
                 bodyMassResolver: { _, _, _ in 80 },
                 now: { occurredAt },
-                user: .owner
+                user: .owner,
+                pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             dropRoll: { 0.0001 }
@@ -387,7 +389,7 @@ struct SQLiteEquipmentStoreTests {
                 END
                 """)
         }
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout()
         let drop = WorkoutEquipmentDrop(
             itemID: .ironboundBarbell,
@@ -434,7 +436,7 @@ struct SQLiteEquipmentStoreTests {
     @Test("A forged drop chance is rejected before any score is written")
     func forgedChanceIsRejected() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout()
         let forged = WorkoutEquipmentDrop(
             itemID: .ironboundBarbell,

@@ -28,7 +28,6 @@ brainstorm output and are **not** binding; `ironroad-app-spec.md` and
 | `act-map-tall-alt-shopkeeper.png` | Same composition with a vendor NPC beside the merchant cart. Kept for the shop treatment. |
 | `avatar-gear-tiers-source.png` | Primary avatar sheet. Four gear tiers back-facing at map angle, pet at tier 4. |
 | `avatar-gear-tiers-alt-grim.png` | Darker, grittier variant of the same four tiers. |
-| `boss-anvil-encounter-source.png` | Boss encounter framing — front-facing, full-bleed, health bar in a chamfered gold panel. |
 
 The unselected matte pixel-art icon candidate from that session was retired
 from the current tree on 13 September 2026 because it retained the old
@@ -43,9 +42,10 @@ over continuous terrain, with the route drawn over the landscape. Slay the
 Spire's abstract node graph was deliberately rejected — a diagram cannot be a
 world.
 
-**Two framings, hard contrast.** Travel is wide, calm and cartographic. An
-encounter drops to ground level, front-facing and full-bleed. The map is
-something you read; the boss is something looking back at you.
+**Current fight framing.** Use [the approved fight](../style/fight.png):
+traveller bottom-left, opponent further away towards the upper-right, both
+fully visible above the controls. The former full-bleed Anvil encounter plate
+was retired on 24 September 2026; it is not a composition reference.
 
 **Spent and unspent waypoints differ.** Gold and lit below the player, grey and
 unlit above. The road behind you is the visible record of ground covered.

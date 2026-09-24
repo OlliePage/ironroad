@@ -1,0 +1,3 @@
+origin: capture
+source: design/concepts/records/exercises/sample-set.md
+context: contact sheet composed from the thirteen -64 exercise pictures on stone tiles for review; not generated artwork.

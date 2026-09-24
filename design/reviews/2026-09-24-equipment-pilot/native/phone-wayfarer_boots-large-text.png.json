@@ -1,0 +1,11 @@
+{
+  "file": "phone-wayfarer_boots-large-text.png",
+  "platform": "phone",
+  "item_id": "wayfarer_boots",
+  "device_id": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+  "bundle_id": "uk.co.ollie.ironroad",
+  "source_commit": "1f73d082d6eaae3b8928306b96841b4b2c84552f",
+  "captured_at": "2026-09-24T07:53:59.200847+00:00",
+  "sha256": "8a84896f7f382241034d59faf7145be3d383bafbf84e7d8d39ad4dc055dc954c",
+  "capture": "Unmodified simctl screenshot; temporary file moved immediately from approved CoreSimulator staging directory to SSD."
+}
