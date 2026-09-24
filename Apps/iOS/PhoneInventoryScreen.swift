@@ -17,6 +17,7 @@ struct PhoneInventoryScreen: View {
     @State private var selectedBagItem: EventBagSelection?
     @State private var rubbingLamp: EventBagSelection?
     @State private var showsOverflow = false
+    @State private var showsFinds = false
     @State private var arrangement = InventoryArrangement()
     @State private var arrangementScope: String?
     @State private var slotFrames: [Int: CGRect] = [:]
@@ -76,6 +77,13 @@ struct PhoneInventoryScreen: View {
                     .frame(maxWidth: .infinity, minHeight: 32)
                     .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
                     .accessibilityIdentifier("phone.inventory.summary")
+                    .overlay(alignment: .trailing) {
+                        Button("Finds") { showsFinds = true }
+                            .font(.caption.bold())
+                            .foregroundStyle(IronroadStyle.figure)
+                            .padding(.trailing, 5)
+                            .accessibilityIdentifier("phone.inventory.finds")
+                    }
                 if let error = viewModel.errorMessage {
                     Text(error).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
                 }
@@ -142,6 +150,9 @@ struct PhoneInventoryScreen: View {
             }
         }
         .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack) }
+        .sheet(isPresented: $showsFinds) {
+            PhoneEquipmentDiscoveryDestination(settings: settings)
+        }
         .sheet(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
                 PhoneLampSpendSheet(grade: grade,

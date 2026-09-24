@@ -82,6 +82,11 @@ enum PhoneNotificationCategories {
             actionTitle: "Open"
         ),
         .init(
+            identifier: .equipmentFound,
+            actionIdentifier: .viewEquipment,
+            actionTitle: "View item"
+        ),
+        .init(
             identifier: .decayWarning,
             actionIdentifier: .viewSkill,
             actionTitle: "Open"

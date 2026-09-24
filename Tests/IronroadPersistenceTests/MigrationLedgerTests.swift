@@ -67,7 +67,8 @@ struct MigrationLedgerTests {
         "v45-open-encounters",
         "v48-lamp-spend",
         "v49-visitor-arrival-push",
-        "v50-device-time-zone"
+        "v50-equipment-pilot-discovery",
+        "v51-device-time-zone"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")

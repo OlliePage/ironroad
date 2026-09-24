@@ -97,10 +97,10 @@ struct PhoneNotificationCoordinatorTests {
     @Test("Stored category routing identities remain compatible")
     func phaseOneCategories() {
         #expect(PhoneNotificationCategories.phaseOne.map(\.identifier) == [
-            .workoutSummary, .levelUp, .rewardReady, .decayWarning, .correction
+            .workoutSummary, .levelUp, .rewardReady, .equipmentFound, .decayWarning, .correction
         ])
         #expect(PhoneNotificationCategories.phaseOne.map(\.actionIdentifier) == [
-            .viewWorkout, .viewLevels, .openLoot, .viewSkill, .viewLevels
+            .viewWorkout, .viewLevels, .openLoot, .viewEquipment, .viewSkill, .viewLevels
         ])
         #expect(PhoneNotificationCategories.phaseOne.allSatisfy {
             !$0.actionTitle.isEmpty

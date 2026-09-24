@@ -46,7 +46,7 @@ struct WatchNotificationCoordinatorTests {
             #expect(coordinator.authorizationState == state)
         }
         #expect(WatchNotificationCategories.phaseOne.map(\.identifier) == [
-            .workoutSummary, .levelUp, .rewardReady, .decayWarning, .correction
+            .workoutSummary, .levelUp, .rewardReady, .equipmentFound, .decayWarning, .correction
         ])
     }
 

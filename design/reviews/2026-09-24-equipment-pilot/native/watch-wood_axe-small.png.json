@@ -1,0 +1,11 @@
+{
+  "file": "watch-wood_axe-small.png",
+  "platform": "watch",
+  "item_id": "wood_axe",
+  "device_id": "EB89588C-2721-41B2-AF5B-3C86E89F9B84",
+  "bundle_id": "uk.co.ollie.ironroad.watch",
+  "source_commit": "1f73d082d6eaae3b8928306b96841b4b2c84552f",
+  "captured_at": "2026-09-24T07:46:20.721053+00:00",
+  "sha256": "8c058c303a1911a08204795451086334c2f8e2845b8d015de37057af9f3b1cc5",
+  "capture": "Unmodified simctl screenshot; temporary file moved immediately from approved CoreSimulator staging directory to SSD."
+}

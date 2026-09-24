@@ -432,6 +432,12 @@ struct PhoneWorkoutDetailScreen: View {
                         PhoneWorkoutResultButton(workoutID: summary.id,
                             settings: settings, inbox: outcomeInbox)
                     }
+                    NavigationLink {
+                        PhoneEquipmentDiscoveryDestination(settings: settings, workoutID: summary.id)
+                    } label: {
+                        Text("Equipment found in this workout")
+                    }
+                    .accessibilityIdentifier("phone.workout.equipment-finds")
                     detailContent
                 }
                 .frame(maxWidth: 700)

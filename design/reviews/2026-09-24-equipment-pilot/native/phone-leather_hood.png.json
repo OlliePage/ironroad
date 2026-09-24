@@ -1,0 +1,11 @@
+{
+  "file": "phone-leather_hood.png",
+  "platform": "phone",
+  "item_id": "leather_hood",
+  "device_id": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+  "bundle_id": "uk.co.ollie.ironroad",
+  "source_commit": "1f73d082d6eaae3b8928306b96841b4b2c84552f",
+  "captured_at": "2026-09-24T07:46:24.537597+00:00",
+  "sha256": "a0a0e9b905635ccd5f59e9cc44454b85ff0815a00c325b7782e4d0c41d58636f",
+  "capture": "Unmodified simctl screenshot; temporary file moved immediately from approved CoreSimulator staging directory to SSD."
+}

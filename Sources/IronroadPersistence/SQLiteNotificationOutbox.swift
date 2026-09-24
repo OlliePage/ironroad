@@ -4,7 +4,7 @@ import IronroadCore
 import IronroadServer
 
 enum SQLiteNotificationEventKind: Sendable {
-    case workout, correction, levelUp, decayDigest, visitorArrival
+    case workout, correction, levelUp, decayDigest, visitorArrival, equipmentFound
     var deliveryTable: String {
         switch self {
         case .workout: "push_delivery"
@@ -12,6 +12,7 @@ enum SQLiteNotificationEventKind: Sendable {
         case .levelUp: "level_up_push_delivery"
         case .decayDigest: "decay_digest_push_delivery"
         case .visitorArrival: "random_event_push_delivery"
+        case .equipmentFound: "equipment_discovery_push_delivery"
         }
     }
     var eventTable: String {
@@ -19,6 +20,7 @@ enum SQLiteNotificationEventKind: Sendable {
         case .correction: "correction_event"
         case .decayDigest: "decay_digest_event"
         case .visitorArrival: "random_event_arrival_notice"
+        case .equipmentFound: "equipment_discovery_notice"
         case .workout, .levelUp: "game_event"
         }
     }
@@ -28,6 +30,7 @@ enum SQLiteNotificationEventKind: Sendable {
         switch self {
         case .decayDigest: "decay_warnings"
         case .visitorArrival: "bonus_events"
+        case .equipmentFound: "loot_ready"
         case .workout, .correction, .levelUp: nil
         }
     }
@@ -504,5 +507,6 @@ private func readNotificationPresentation(kind: SQLiteNotificationEventKind, eve
     case .levelUp: throw PushContractError.unavailable
     case .decayDigest: return try readStoredDecayDigest(eventID: eventID, for: user, from: db)?.presentation
     case .visitorArrival: return try readStoredVisitorArrival(eventID: eventID, for: user, from: db)
+    case .equipmentFound: return try readStoredEquipmentDiscoveryPresentation(eventID: eventID, for: user, from: db)
     }
 }

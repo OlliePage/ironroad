@@ -33,7 +33,7 @@ struct WorkoutOutcomeSnapshotMigrationTests {
         let names = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'grdb_migrations' ORDER BY name")
         }
-        // `v50-device-time-zone` (D4, quiet hours) adds
+        // `v51-device-time-zone` (D4, quiet hours) adds
         // `device_push_registration.time_zone` after this fixture's row is
         // written below, at v35. Excluded here, from both the "before" and
         // "after" snapshot, so this stays a like-for-like comparison over

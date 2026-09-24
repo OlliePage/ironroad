@@ -997,7 +997,7 @@ struct DatabaseTests {
                         expectedDefault = "1"
                     } else if table == "device_push_registration" && name == "time_zone" {
                         // The fallback until a phone reports a real zone
-                        // (D4, quiet hours); see v50-device-time-zone.
+                        // (D4, quiet hours); see v51-device-time-zone.
                         expectedDefault = "'Europe/London'"
                     } else {
                         expectedDefault = nil

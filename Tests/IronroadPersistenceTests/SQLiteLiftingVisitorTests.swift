@@ -73,7 +73,8 @@ struct SQLiteLiftingVisitorTests {
         SQLiteWorkoutScoreStore(
             database: database, now: { now }, user: .owner,
             eventIDGenerator: { eventID ?? "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased() },
-            deliveryCreationEnabled: pushes, liftingVisitorsEnabled: enabled, randomEventRules: rules
+            deliveryCreationEnabled: pushes, liftingVisitorsEnabled: enabled, randomEventRules: rules,
+            pilotDropRoll: { 0.999 }
         )
     }
 
@@ -168,7 +169,8 @@ struct SQLiteLiftingVisitorTests {
             let session = Self.workout("w\(index)", Self.lifts(.chest, count: 30), endingAt: when)
             let eventID = "evt_" + String(repeating: String(index), count: 32)
             try await Self.commit(SQLiteWorkoutScoreStore(database: untouched, now: { when }, user: .owner,
-                eventIDGenerator: { eventID }), session)
+                eventIDGenerator: { eventID },
+                pilotDropRoll: { 0.999 }), session)
             try await Self.commit(Self.store(gated, at: when, enabled: false, eventID: eventID), session)
         }
         let expected = try await Self.everyRow(untouched)
@@ -223,7 +225,8 @@ struct SQLiteLiftingVisitorTests {
         try await SQLiteRandomEventStore(database: roadFirst, enabled: true)
             .setCapability(.init(roadwardenHealth: true), at: Self.day(0), for: .owner)
         _ = try await SQLiteDerivedAwardStore(database: roadFirst, bodyMassResolver: { _, _, _ in 80 }, randomEventsEnabled: true,
-            randomEventRules: Self.certain, dropRoll: { 0.999 })
+            randomEventRules: Self.certain, dropRoll: { 0.999 },
+            pilotDropRoll: { 0.999 })
             .record(award(at: Self.day(0)), source: source, receivedAt: Self.day(0), for: .owner)
         try await Self.processor(roadFirst, Self.hevy("w0", sets: 30, endingAt: Self.day(6)), at: Self.day(6))
             .process(workoutID: "w0")
@@ -235,7 +238,8 @@ struct SQLiteLiftingVisitorTests {
         try await Self.processor(liftFirst, Self.hevy("w0", sets: 30, endingAt: Self.day(0)), at: Self.day(0))
             .process(workoutID: "w0")
         _ = try await SQLiteDerivedAwardStore(database: liftFirst, bodyMassResolver: { _, _, _ in 80 }, randomEventsEnabled: true,
-            randomEventRules: Self.certain, dropRoll: { 0.999 })
+            randomEventRules: Self.certain, dropRoll: { 0.999 },
+            pilotDropRoll: { 0.999 })
             .record(award(at: Self.day(6)), source: source, receivedAt: Self.day(6), for: .owner)
         #expect(try await visitors(liftFirst) == [.quarryman])
     }
@@ -353,7 +357,8 @@ struct SQLiteLiftingVisitorTests {
             database: database, now: { Self.day(1) }, user: .owner,
             eventIDGenerator: { "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased() },
             liftingVisitorsEnabled: true, randomEventRules: Self.certain,
-            visitorLogger: Logger(label: "test.visitors") { _ in CapturingLogHandler(recorder: recorder) }
+            visitorLogger: Logger(label: "test.visitors") { _ in CapturingLogHandler(recorder: recorder) },
+            pilotDropRoll: { 0.999 }
         )
         // Enough to complete the live Quarryman, whose visit is judged first.
         try await Self.commit(store, Self.workout("w1", Self.lifts(.chest, count: live.params.target), endingAt: Self.day(1)))
@@ -470,7 +475,8 @@ struct SQLiteLiftingVisitorTests {
                 database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: .immediateNeutral,
                 now: { now }, user: .owner,
                 eventIDGenerator: { eventID ?? "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased() },
-                liftingVisitorsEnabled: enabled, randomEventRules: certain
+                liftingVisitorsEnabled: enabled, randomEventRules: certain,
+                pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }
         )
@@ -495,7 +501,8 @@ struct SQLiteLiftingVisitorTests {
             try await ScoringWorkoutProcessor(
                 fetchWorkout: { _ in Self.hevy(id, sets: 30, endingAt: when) }, templates: ChestTemplate(),
                 scoreStore: SQLiteWorkoutScoreStore(database: untouched, bodyMassResolver: { _, _, _ in 80 },
-                    workoutXPFinalizationPolicy: .immediateNeutral, now: { when }, user: .owner, eventIDGenerator: { eventID }),
+                    workoutXPFinalizationPolicy: .immediateNeutral, now: { when }, user: .owner, eventIDGenerator: { eventID },
+                    pilotDropRoll: { 0.999 }),
                 configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }
             ).process(workoutID: id)
             try await Self.processor(gated, Self.hevy(id, sets: 30, endingAt: when), at: when, enabled: false, eventID: eventID)

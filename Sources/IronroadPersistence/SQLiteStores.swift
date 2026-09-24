@@ -161,6 +161,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     private let randomEventRules: RandomEventRules
     /// Where a skipped visitor step is reported; the workout still scores.
     private let visitorLogger: Logger
+    private let pilotDropRoll: @Sendable () -> Double
 
     public init(
         database: IronroadDatabase,
@@ -175,7 +176,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         deliveryCreationEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
-        visitorLogger: Logger = Logger(label: "ironroad.random-events")
+        visitorLogger: Logger = Logger(label: "ironroad.random-events"),
+        pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
         self.database = database
         self.bodyMassResolver = bodyMassResolver
@@ -190,6 +192,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.visitorLogger = visitorLogger
+        self.pilotDropRoll = pilotDropRoll
         self.eventIDGenerator = {
             "evt_" + UUID().uuidString
                 .replacingOccurrences(of: "-", with: "")
@@ -219,13 +222,15 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none,
         liftingVisitorsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
-        visitorLogger: Logger = Logger(label: "ironroad.random-events")
+        visitorLogger: Logger = Logger(label: "ironroad.random-events"),
+        pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.visitorLogger = visitorLogger
+        self.pilotDropRoll = pilotDropRoll
         self.database = database
         self.bodyMassResolver = bodyMassResolver
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
@@ -682,6 +687,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             try writeWorkoutHistory(
                 workout, scoringVersion: scoringVersion, to: db, for: user
             )
+            let pilotBaseXP = scoringResult?.unmodified.xpBySkill.values.reduce(0, +)
+                ?? xpBySkill.values.reduce(0, +)
+            try writeEquipmentPilotRolls(workoutID: workoutID, baseWorkoutXP: pilotBaseXP,
+                acquiredAt: occurredAt, pilotDropRoll: pilotDropRoll, in: db, for: user)
             try writeWorkoutExerciseAttribution(
                 attribution,
                 workoutID: workoutID,
