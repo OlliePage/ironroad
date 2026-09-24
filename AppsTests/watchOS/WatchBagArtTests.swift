@@ -1,4 +1,6 @@
+import Foundation
 import IronroadCore
+import SwiftUI
 import Testing
 import UIKit
 @testable import Ironroad
@@ -46,5 +48,19 @@ struct WatchBagArtTests {
             #expect(!ClueScrollBag.isClueID(definition.assetName))
             #expect(!ClueScrollBag.isClueID(definition.id.rawValue))
         }
+    }
+
+    @MainActor
+    @Test("A slot showing unowned bag art renders differently from the plain reserved placeholder, so reverting the view wiring (not just the mapping) fails this test")
+    func unownedArtChangesTheRenderedCell() throws {
+        let entry = try #require(WatchBagArt.entry(forUnownedBagID: ClueScrollBag.idPrefix + "abc123"))
+        func pixels(unownedArt: WatchBagArt.Entry?) throws -> Data {
+            let renderer = ImageRenderer(content: WatchInventoryCell(item: nil, balance: nil, index: 0,
+                large: false, reserved: true, unownedArt: unownedArt).frame(width: 60))
+            let image = try #require(renderer.cgImage)
+            let data = try #require(image.dataProvider?.data)
+            return Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
+        }
+        #expect(try pixels(unownedArt: entry) != pixels(unownedArt: nil))
     }
 }

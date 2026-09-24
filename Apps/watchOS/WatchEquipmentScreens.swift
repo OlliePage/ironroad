@@ -126,28 +126,34 @@ struct WatchInventoryScreen: View {
                         value: [index: proxy.frame(in: .named("watch.inventory.grid"))])
                 }
             }
-        if isClue {
-            // Not draggable yet (it never joins `availableIDs` below), but
-            // tappable like every other slot: a move in progress places the
-            // moved item here, the same swap every other slot allows
-            // (`InventoryArrangement.move` doesn't care what was there
-            // before); otherwise it opens Quests, which already has the
+        if isClue && movingID == nil {
+            // Not draggable yet (it never joins `availableIDs` below). With
+            // no move pending, the slot opens Quests, which already has the
             // scroll's full detail, instead of the dead tap a plain
-            // "reserved" slot would give it. The `highPriorityGesture` mask
-            // mirrors the drag-vs-tap one below: while a move is pending, our
-            // tap wins over the `NavigationLink`'s own; otherwise the link is
-            // left free to navigate.
+            // "reserved" slot would give it. Gating the `NavigationLink` on
+            // `movingID == nil` (rather than a gesture mask on top of it)
+            // means no Button sits in the view tree at all while a move is
+            // pending, so there is nothing for a pending tap to race against.
             NavigationLink(value: WatchOutcomeDestination.tab(.quests)) { framed }
                 .buttonStyle(.plain)
-                .highPriorityGesture(
-                    TapGesture().onEnded {
-                        if let movingID { move(movingID, to: index); self.movingID = nil }
-                    },
-                    including: movingID == nil ? .subviews : .all
-                )
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Slot \(index + 1), \(label)")
-                .accessibilityHint(movingID == nil ? "Open Quests" : "Tap to place selected item")
+                .accessibilityHint("Open Quests")
+                .accessibilityIdentifier("watch.inventory.slot.\(index)")
+        } else if isClue {
+            // A move is pending: place the moved item here, the same swap
+            // every other slot allows (`InventoryArrangement.move` doesn't
+            // care what was there before). This is the same tap-to-place
+            // path the non-clue branch below uses, so the placement is
+            // certain rather than resting on gesture-vs-button precedence.
+            framed
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if let movingID { move(movingID, to: index); self.movingID = nil }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Slot \(index + 1), \(label)")
+                .accessibilityHint("Tap to place selected item")
                 .accessibilityIdentifier("watch.inventory.slot.\(index)")
                 .accessibilityAction(named: "Place selected item here") {
                     if let movingID { move(movingID, to: index); self.movingID = nil }
@@ -245,13 +251,13 @@ private struct WatchInventorySlotFrames: PreferenceKey {
 /// up to 20% of the time, `SessionDrops.swift`) have no owned-item record
 /// either, and are a *permanent* phone-only bag entry the Watch does not
 /// model yet (`docs/operations/2026-09-16-watch-inventory-parity.md`), the
-/// same as the scroll was before this file — not a slot the phone merely
-/// hasn't synced. They still fall through to the "reserved" box below and so
-/// still draw as an empty box on the Watch; giving them their own entry here
-/// (or reusing the phone's art from a Watch-visible catalogue) is a tracked
-/// follow-up, not done in this file. Add the next mapped kind here, not in
-/// the "reserved" branch, or it draws as an empty box again the way the clue
-/// scroll did.
+/// same as the clue scroll did before this change — not a slot the phone
+/// merely hasn't synced. They still fall through to the "reserved" box
+/// below and so still draw as an empty box on the Watch; giving them their
+/// own entry here (or reusing the phone's art from a Watch-visible
+/// catalogue) is roadmap node `sh-watch-bag-stack-art`, not done in this
+/// file. Add the next mapped kind here, not in the "reserved" branch, or
+/// it draws as an empty box again the way the clue scroll did.
 enum WatchBagArt {
     struct Entry: Equatable {
         let assetName: String
