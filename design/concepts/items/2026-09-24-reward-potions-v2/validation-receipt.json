@@ -1,0 +1,38 @@
+{
+  "date": "2026-09-24",
+  "owner": "01a0cef9-f571-7510-a01d-dcf679efc417",
+  "asset_hashes_prompts_alpha_and_tool_copies_verified": 6,
+  "approved_reference_hashes_and_master_bytes_verified": 2,
+  "relative_links_verified": 95,
+  "retired_files_verified_against_recovery_commit": 8,
+  "retired_symlinks_absent": 4,
+  "pdf": {
+    "path": "potion-comparison.pdf",
+    "bytes": 13289547,
+    "sha256": "529de13adc3d149363c806e2be5d62edde19b0c39185d653a9b43962b02d5056",
+    "pages": 2,
+    "status": "proposed comparison; both Poppler-rendered pages visually inspected",
+    "source_pixels_edited": false
+  },
+  "native_qualification": "pending owner selection and deterministic exports",
+  "browser_qualification": "not claimed",
+  "scratch": {
+    "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/reward-potions-v2-20260924/pdf",
+    "purpose": "two rendered PDF pages for visual verification",
+    "bytes": 852901,
+    "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/asset-inspiration/design/concepts/items/2026-09-24-reward-potions-v2/potion-comparison.pdf",
+    "status": "review passed; final PDF and originals retained in repository",
+    "review_deadline": "2026-09-26",
+    "next_action": "owning task may remove these rebuildable page renders after checking active users"
+  },
+  "storage": {
+    "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "post_generation_free_gib": {
+      "ssd": 392,
+      "internal": 26
+    },
+    "new_png_bytes_in_repo": 6202996,
+    "new_png_original_bytes_on_ssd": 6202996,
+    "new_internal_media_bytes": 0
+  }
+}

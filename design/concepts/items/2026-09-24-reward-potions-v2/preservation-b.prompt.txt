@@ -1,0 +1,11 @@
+Tool: built-in image_gen
+Status: proposed; awaiting user selection
+Reference 1: design/items/approved/equipment-pilot-v2/images/wood_axe.png
+Reference 2: design/items/approved/equipment-pilot-v2/images/plate_cuirass.png
+prompt: Use case: stylized-concept.
+Asset type: one standalone Ironroad inventory item concept on genuine transparent alpha, square.
+Input images: images 1 (approved wood axe) and 2 (approved plate cuirass) are STYLE REFERENCES ONLY. Create a new potion bottle, never reproduce the axe, torso armour, their outlines, a character, or a scene.
+Style: closely match this approved equipment family: clean softly stylized hand-painted fantasy game icon, believable weight, substantial crisp silhouette, broad smooth light and shadow shapes with restrained material transitions. Mildly cartoonish mature RPG illustration. Clean steel edges and warm leather like the reference images. Three or four main value groups. Minimal texture, at most two broad wear marks. Silhouette and material contrast must survive 32px display. NO pixel art, pixel clusters, grain, noise, crackle, dense scratches, dirt, stippling, chipped crust, hyperreal photo finish, heavy comic outline, plastic toy appearance, tiny ornaments or text.
+Lighting: soft upper-left illumination, single broad controlled glass highlight, no magical light or glow. Transparent glass has a clearly readable softly coloured liquid mass, not black muddy glass.
+Composition: exactly one entire bottle, front three-quarter view slightly from above, centered, about 12 percent clear margin; every stopper and base fully visible. Neutral untinted actual transparent background with NO floor, cast shadow outside the bottle, board, frame, border, label, lettering, UI, hands or other objects. 1024x1024 target.
+Subject: PRESERVATION POTION candidate B. A sturdy square medicine flask with softly bevelled corners, broad upright shoulders and a short thick neck. Large flat cork stopper with a thin forged-iron cap; a simple dark iron foot ring protects its flat base. Pale moss-green liquid visible through large unadorned glass faces. NO leather wrapping and no wire. Box-shaped silhouette should be unmistakably different from a spherical potion. Extremely simple smooth broad glass planes and clean flat steel fittings.

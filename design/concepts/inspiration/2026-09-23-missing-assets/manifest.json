@@ -2,68 +2,9 @@
   "schema_version": 1,
   "date": "2026-09-23",
   "generator": "built-in image_gen",
-  "status": "four retained images proposed; Moor Bandit composition rejected and removed on 2026-09-24; no runtime acceptance",
+  "status": "rejected and retired; use replacement potion concepts",
   "decision": "AD-035",
-  "assets": [
-    {
-      "id": "01-reward-relics",
-      "path": "01-reward-relics.png",
-      "width": 1536,
-      "height": 1024,
-      "bytes": 1848703,
-      "sha256": "96082a094940eed815a06f25ec2ff130eff42e0922eaac4682d5f395c7c8ecc1",
-      "prompt_path": "01-reward-relics.prompt.txt",
-      "prompt_sha256": "b3d4a32a76d9000e020932ef7079e4a3945905fcae07da4f0ec6e7ce6bd8d0f0",
-      "approval_status": "proposed",
-      "runtime_ready": false,
-      "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-fbcf1a49-04b9-4a25-9b8f-e6441a1f9d49.png",
-      "storage": "SSD original with original tool path preserved as compatibility symlink"
-    },
-    {
-      "id": "02-lowlands-journey",
-      "path": "02-lowlands-journey.png",
-      "width": 1536,
-      "height": 1024,
-      "bytes": 3726283,
-      "sha256": "f5e8130cc216c31a8614a98a90da9dc20a2f5b4b6517675d8bb5bf3366c520ca",
-      "prompt_path": "02-lowlands-journey.prompt.txt",
-      "prompt_sha256": "0b20209cf52cff1ebabf171e4760df7b26186207d3751ab29e3a650c5d69e24e",
-      "approval_status": "proposed",
-      "runtime_ready": false,
-      "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-9c5f9086-bfdb-47df-9691-2ac6d3723b7c.png",
-      "storage": "SSD original with original tool path preserved as compatibility symlink"
-    },
-    {
-      "id": "04-rewards-in-inventory",
-      "path": "04-rewards-in-inventory.png",
-      "width": 851,
-      "height": 1849,
-      "bytes": 1499394,
-      "sha256": "128e9a95e91e3c62a0c86e80cb9eadd9e88fda01dfb566646f609187a9157869",
-      "prompt_path": "04-rewards-in-inventory.prompt.txt",
-      "prompt_sha256": "a65db38660f29e27118e0fa5f9b1b8ec389e0a6cd95ddb6fcffca9841b0bb291",
-      "approval_status": "proposed",
-      "runtime_ready": false,
-      "role": "generated app-context mockup; not a native capture",
-      "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e710091a-281c-41e8-9444-7c74507f6b79.png",
-      "storage": "SSD original with original tool path preserved as compatibility symlink"
-    },
-    {
-      "id": "05-preservation-item-detail",
-      "path": "05-preservation-item-detail.png",
-      "width": 851,
-      "height": 1848,
-      "bytes": 1048234,
-      "sha256": "a6dbd2ddda6e57ddc20b8eecfd5d2a0338a2c30b47e383d9438f2190eae7aeb7",
-      "prompt_path": "05-preservation-item-detail.prompt.txt",
-      "prompt_sha256": "7d8cc48f08f02f59406f2002c56dad3b96e2a15c34fecab727b92ca90adc81c0",
-      "approval_status": "proposed",
-      "runtime_ready": false,
-      "role": "generated app-context mockup; not a native capture",
-      "original_tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-97fcdac4-f9a8-4605-babe-1b41d7a5db4c.png",
-      "storage": "SSD original with original tool path preserved as compatibility symlink"
-    }
-  ],
+  "assets": [],
   "source_refs": {
     "reward_style": {
       "pr": 144,
@@ -79,7 +20,7 @@
   },
   "storage": {
     "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
-    "media_total_bytes": 8122614,
+    "media_total_bytes": 0,
     "new_internal_media_bytes_after_move": 0
   },
   "retirement": {
@@ -89,5 +30,7 @@
     "reason": "Rejected fight composition; no candidate recommendations remain. Future fight work uses the approved fight reference.",
     "approved_fight_reference": "design/style/fight.png",
     "receipt": "retirement-receipt.json"
-  }
+  },
+  "replacement": "design/concepts/items/2026-09-24-reward-potions-v2",
+  "style_retirement_receipt": "style-retirement-receipt.json"
 }

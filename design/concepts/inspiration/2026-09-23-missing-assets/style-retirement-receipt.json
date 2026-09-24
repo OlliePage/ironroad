@@ -1,0 +1,69 @@
+{
+  "date": "2026-09-24",
+  "owner": "01a0cef9-f571-7510-a01d-dcf679efc417",
+  "reason": "User rejected the remaining designs and approved a new pass matching merged equipment-pilot-v2",
+  "removed_files": [
+    {
+      "path": "design/concepts/inspiration/2026-09-23-missing-assets/01-reward-relics.png",
+      "sha256": "96082a094940eed815a06f25ec2ff130eff42e0922eaac4682d5f395c7c8ecc1",
+      "bytes": 1848703
+    },
+    {
+      "path": "design/concepts/inspiration/2026-09-23-missing-assets/01-reward-relics.prompt.txt",
+      "sha256": "b3d4a32a76d9000e020932ef7079e4a3945905fcae07da4f0ec6e7ce6bd8d0f0",
+      "bytes": 2729
+    },
+    {
+      "path": "design/concepts/inspiration/2026-09-23-missing-assets/02-lowlands-journey.png",
+      "sha256": "f5e8130cc216c31a8614a98a90da9dc20a2f5b4b6517675d8bb5bf3366c520ca",
+      "bytes": 3726283
+    },
+    {
+      "path": "design/concepts/inspiration/2026-09-23-missing-assets/02-lowlands-journey.prompt.txt",
+      "sha256": "0b20209cf52cff1ebabf171e4760df7b26186207d3751ab29e3a650c5d69e24e",
+      "bytes": 3152
+    },
+    {
+      "path": "design/concepts/inspiration/2026-09-23-missing-assets/04-rewards-in-inventory.png",
+      "sha256": "128e9a95e91e3c62a0c86e80cb9eadd9e88fda01dfb566646f609187a9157869",
+      "bytes": 1499394
+    },
+    {
+      "path": "design/concepts/inspiration/2026-09-23-missing-assets/04-rewards-in-inventory.prompt.txt",
+      "sha256": "a65db38660f29e27118e0fa5f9b1b8ec389e0a6cd95ddb6fcffca9841b0bb291",
+      "bytes": 3667
+    },
+    {
+      "path": "design/concepts/inspiration/2026-09-23-missing-assets/05-preservation-item-detail.png",
+      "sha256": "a6dbd2ddda6e57ddc20b8eecfd5d2a0338a2c30b47e383d9438f2190eae7aeb7",
+      "bytes": 1048234
+    },
+    {
+      "path": "design/concepts/inspiration/2026-09-23-missing-assets/05-preservation-item-detail.prompt.txt",
+      "sha256": "7d8cc48f08f02f59406f2002c56dad3b96e2a15c34fecab727b92ca90adc81c0",
+      "bytes": 2810
+    }
+  ],
+  "removed_compatibility_symlinks": [
+    {
+      "path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-fbcf1a49-04b9-4a25-9b8f-e6441a1f9d49.png",
+      "target": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/asset-inspiration/design/concepts/inspiration/2026-09-23-missing-assets/01-reward-relics.png"
+    },
+    {
+      "path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-9c5f9086-bfdb-47df-9691-2ac6d3723b7c.png",
+      "target": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/asset-inspiration/design/concepts/inspiration/2026-09-23-missing-assets/02-lowlands-journey.png"
+    },
+    {
+      "path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e710091a-281c-41e8-9444-7c74507f6b79.png",
+      "target": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/asset-inspiration/design/concepts/inspiration/2026-09-23-missing-assets/04-rewards-in-inventory.png"
+    },
+    {
+      "path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-97fcdac4-f9a8-4605-babe-1b41d7a5db4c.png",
+      "target": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/asset-inspiration/design/concepts/inspiration/2026-09-23-missing-assets/05-preservation-item-detail.png"
+    }
+  ],
+  "recoverable_from_commit": "57b879619de10f0255308578ee10adf0987e7d1e",
+  "replacement": "design/concepts/items/2026-09-24-reward-potions-v2",
+  "status": "Old previews rejected; replacements are unselected concepts",
+  "backup_media_bytes": 0
+}
