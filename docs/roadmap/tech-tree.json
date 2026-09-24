@@ -6970,6 +6970,22 @@
       "updated": "2026-09-24"
     },
     {
+      "id": "qa-owner-answers-0924",
+      "area": "quality",
+      "title": "Ollie's answers of 24 September recorded",
+      "status": "branch",
+      "size": "S",
+      "summary": "The owner's answers to the 24 Sep question list, recorded in one decision record with pointers from each affected design.",
+      "depends": [
+        "go-master-truth"
+      ],
+      "evidence": [
+        "docs/product/2026-09-24-owner-answers.md"
+      ],
+      "updated": "2026-09-24",
+      "branch": "claude/owner-answers-0924"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -7027,6 +7043,22 @@
       ],
       "evidence": [],
       "updated": "2026-09-24"
+    },
+    {
+      "id": "it-coins-removed",
+      "area": "items",
+      "title": "Coins removed; Kinetics is the one currency",
+      "status": "designed",
+      "size": "M",
+      "summary": "Ollie, 24 Sep: just remove coins from the game now; we use Kinetics.",
+      "depends": [
+        "wd-move-point-economy"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
+      ],
+      "updated": "2026-09-24",
+      "releaseExemption": "Scope map and plan only; no coin-removal code shipped. Runtime delivery (stopping new coin drops, the balance migration, and repricing the shop in Kinetics) is carried by wd-move-point-economy, which registers the path to go-prod-ready."
     }
   ],
   "branches": [
