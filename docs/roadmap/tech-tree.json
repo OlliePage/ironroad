@@ -6886,7 +6886,7 @@
       "id": "qa-ui-suite-green",
       "area": "quality",
       "title": "iPhone UI suite green on master",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The five iPhone UI tests that fail identically on clean master and on the weekly-decay-digest branch (docs/operations/2026-09-16-weekly-decay-digest.md) get root-caused and fixed: stale Quests screen accessibility identifiers after the visitor's-board change, and a Bag-store readiness gate that blocks the --ironroad-inventory-review demo harness.",
       "depends": [
@@ -6898,8 +6898,7 @@
         "Tests/iOSUITests/IronroadNativeReviewTests.swift",
         "Tests/iOSUITests/IronroadUISmokeTests.swift"
       ],
-      "updated": "2026-09-24",
-      "branch": "worktree-agent-a113194f12bbde1d6"
+      "updated": "2026-09-24"
     },
     {
       "id": "sh-watch-skill-grid-align",
