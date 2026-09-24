@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "owner": "Codex/equipment-pilot-assets",
+  "session": "01a0a9a4-a8c7-7cb2-acfa-86191732a98e",
+  "recorded_at": "2026-09-24T07:21:34.826361+00:00",
+  "source_base_commit": "affcab0f",
+  "approved_volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+  "actual_mount": "/Volumes/2TB_SSD_Storage",
+  "source_archive": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/Ironroad/2026-09-24-equipment-cartoon-v02",
+  "free_bytes": {
+    "internal": 45826064384,
+    "external": 470246252544
+  },
+  "pre_build_free_gib_rounded": {
+    "internal": 42.8,
+    "external": 443.6
+  },
+  "expected_additional_peak_bytes": 3221225472,
+  "artifacts": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-pilot-assets",
+      "bytes": 698888192,
+      "purpose": "Isolated source worktree, approved masters and app integration",
+      "state": "retain pending PR and native qualification",
+      "time_machine": "not excluded"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-assets",
+      "bytes": 4382633984,
+      "purpose": "Native derived data, logs, failed external Simulator device set, test scratch and roadmap preview",
+      "state": "retain while native qualification is unresolved",
+      "review_deadline": "2026-10-08",
+      "next_action": "After native qualification, preserve small reports for at least 90 days, check active users and remove owned rebuildable scratch; no deletion authorized by this receipt"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/ironroad-equipment-pilot",
+      "bytes": 469291008,
+      "purpose": "Rebuildable Swift, Clang, package and pytest caches",
+      "state": "retain for continuation",
+      "time_machine": "excluded via tmutil; verified",
+      "review_deadline": "2026-10-08"
+    }
+  ],
+  "temporary_diagnostic_copies": [],
+  "internal_simulator_hold": {
+    "authorized": false,
+    "requested_budget_bytes": 4294967296,
+    "path": "~/Library/Developer/CoreSimulator",
+    "reason": "CoreSimulatorService external device creation failed with Cocoa 513 / POSIX 1",
+    "next_action": "Await explicit storage exception or supported external Simulator permission repair"
+  },
+  "hook_repair_receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-assets/hook-path-repair.json",
+  "preservation": "Six masters are pinned by hashes in manifest and approval.json; source archive retained. No unrelated worktrees, registrations or state were removed.",
+  "cleanup": "No run artifacts deleted. Native runtime and visual gates remain open."
+}

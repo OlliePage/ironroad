@@ -7,6 +7,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     @preconcurrency UNUserNotificationCenterDelegate
 {
     func applicationDidFinishLaunching() {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested else { return }
+        #endif
         UNUserNotificationCenter.current().delegate = self
         WatchNotificationCoordinator.shared.prepareForLaunch()
         Task { @MainActor in
@@ -16,6 +19,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     }
 
     func applicationDidBecomeActive() {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested else { return }
+        #endif
         Task { @MainActor in
             await WatchNotificationCoordinator.shared
                 .refreshAuthorizationAndRegistration()
@@ -23,6 +29,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested else { return }
+        #endif
         Task { @MainActor in
             await WatchNotificationCoordinator.shared
                 .didRegisterForRemoteNotifications(deviceToken: deviceToken)
@@ -30,6 +39,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     }
 
     func didFailToRegisterForRemoteNotificationsWithError(_ error: any Error) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested else { return }
+        #endif
         WatchNotificationCoordinator.shared
             .didFailToRegisterForRemoteNotifications()
     }
@@ -41,6 +53,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             UNNotificationPresentationOptions
         ) -> Void
     ) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested else { completionHandler([]); return }
+        #endif
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
             completionHandler([.banner, .list])
             return
@@ -60,6 +75,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested else { completionHandler(); return }
+        #endif
         guard response.actionIdentifier != UNNotificationDismissActionIdentifier else {
             completionHandler()
             return
