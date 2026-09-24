@@ -23,6 +23,9 @@ fresh external build directories; no binary caches were edited in place.
 - Updated the global Codex and Claude storage instructions.
 - Updated the Ironroad nightly and paused Factory overnight automation prompts
   through the app, preserving schedules, target tasks and active/paused state.
+- Retargeted the Git-native pre-push hook to this retained repair worktree after
+  verifying identical hook/guard code and a path-only storage change. The repair
+  worktree must remain until the hook is pointed at adopted source.
 - Updated and validated the disabled Factory heartbeat LaunchAgent definition;
   it was not loaded or restarted.
 - Repaired 36 Ironroad and 100 other non-Fleet Git worktree registrations using
@@ -30,8 +33,16 @@ fresh external build directories; no binary caches were edited in place.
 - Retargeted 16 compatibility symlinks only after confirming the renamed
   destinations existed and the original link targets had not changed.
 
-Fleet-managed registrations require their runtime policy and allocation
-records to agree; they are excluded from the generic worktree repair. Missing
+44 existing Fleet-managed registrations remain held: the watcher is running,
+the durable policy and 257 unreleased allocation permits still name the old
+root, and the installed runtime exposes no supported rename/rebind command.
+The Fleet operator must coordinate a guarded runtime migration before those
+registrations are repaired; changing only the Git pointers would leave the
+allocation authority inconsistent. This task does not start or stop Fleet.
+The heartbeat source default is corrected separately in
+[Fleet PR #688](https://github.com/hearth-care/fleet-foundry/pull/688); the
+disabled LaunchAgent requires adoption of that correction before any restart.
+Missing
 retired registrations were retained, not recreated or pruned. The owning run's
 receipts record the remaining paths and the supported-repair investigation.
 The primary Ironroad checkout remains at its existing internal location while

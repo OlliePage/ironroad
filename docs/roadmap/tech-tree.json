@@ -6764,6 +6764,7 @@
       "depends": [],
       "evidence": [
         "docs/operations/2026-09-24-ssd-mount-rename.md",
+        "tools/calibration/run.py",
         "tools/roadmap/storage.py"
       ],
       "updated": "2026-09-24",
