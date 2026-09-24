@@ -34,7 +34,7 @@ The practical asset families are small: dry-stone wall sections, standing stones
 
 Ollie rejected the Moor Bandit composition and requested removal of its preview on 24 September. The board and exact prompt have been deleted; its former candidate recommendations no longer apply. Review had also identified edge contact and cropped parts of the player's silhouette.
 
-Future fight work must use [design/style/fight.png](../../../style/fight.png) and the [visual standard](../../../../docs/art/visual-standard.md): a large near-left traveller, far-right enemy and fully visible, grounded silhouettes. The removal is recorded in [retirement-receipt.json](retirement-receipt.json); it does not approve any replacement artwork.
+Future fight work must use [design/style/fight.png](../../../style/fight.png) and the [visual standard](../../../../docs/art/visual-standard.md): the player in the bottom-left viewed from behind, the enemy farther away toward the upper-right, and fully visible, grounded silhouettes. The removal is recorded in [retirement-receipt.json](retirement-receipt.json); it does not approve any replacement artwork.
 
 ## References, provenance and next step
 

@@ -37,18 +37,21 @@
     "claim_commit": "675b3f74",
     "claim_master_commit": "c1958770f8b41c8d1a764b9bc4be80e5f0a971c4",
     "pages_claim_publication": "succeeded via supported HTTPS remote override",
-    "artifact_publication": "Unavailable: this session has no Claude Artifact tool; generated preview preserved on external scratch, not claimed as published."
+    "artifact_publication": "Unavailable: this session has no Claude Artifact tool; generated preview preserved on external scratch, not claimed as published.",
+    "initial_release_master_commit": "deab53f803fdc25425c06ab7f1517c59c759ad0e",
+    "initial_release_pages_publication": "succeeded via supported HTTPS remote override"
   },
   "removed_at_utc": "2026-09-24T09:44:30.803160+00:00",
   "removal_verified": true,
   "verification": {
     "art_validator": "passed",
-    "roadmap_build_check": "passed before branch release; release rebuild follows",
+    "roadmap_build_check": "passed after branch release",
     "local_gallery_and_document_links_checked": 37,
     "retained_png_prompt_and_manifest_entries": "all four byte-identical to 75805c6a",
     "retained_compatibility_symlinks": "all four point to exact retained sources",
     "approved_fight_png_and_manifest": "unchanged from 75805c6a",
     "whitespace": "passed",
-    "scope": "document/media retirement only; no app build or native acceptance claimed"
+    "scope": "document/media retirement only; no app build or native acceptance claimed",
+    "independent_review": "Parent reviewer checked the bounded diff; requested explicit bottom-left rear-view player / upper-right distant enemy wording, now recorded in README and gallery."
   }
 }
