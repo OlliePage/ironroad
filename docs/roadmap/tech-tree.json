@@ -6755,6 +6755,18 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "pl-ssd-mount-rename",
+      "area": "platform",
+      "title": "Renamed SSD path compliance",
+      "status": "active",
+      "size": "S",
+      "summary": "Use the verified renamed 2TB_SSD_Storage mount in active tools, instructions and schedules; repair Git worktree metadata without moving or deleting source.",
+      "session": "codex/ssd-mount-path-update — Repair renamed SSD paths across active tooling and worktrees",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-09-24"
+    },
+    {
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
