@@ -3593,10 +3593,11 @@
         "pr-deadlift-standard-matcher",
         "nt-decay-warning-ux",
         "nt-source-plugins",
-        "pr-pause-repeat-fix"
+        "pr-pause-repeat-fix",
+        "sh-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-24"
     },
     {
       "id": "go-game-loop",
@@ -7007,6 +7008,20 @@
       "depends": [
         "sh-watch-inventory-parity",
         "it-quests-ui"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-muscle-memory-tag",
+      "area": "shell",
+      "title": "Muscle memory shown on the workout summary",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie, 24 Sep: the workout summary after a completed workout marks each skill whose XP was boosted by muscle memory.",
+      "session": "claude/muscle-memory-tag — Show which skills a workout's muscle-memory bonus doubled, in the workout summary",
+      "depends": [
+        "pr-muscle-memory"
       ],
       "evidence": [],
       "updated": "2026-09-24"
