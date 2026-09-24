@@ -249,6 +249,12 @@ wiring, not design.
   rewards go through the Roadwarden's `random_event_reward` ledger straight
   into the bag rather than `session_drop`, and lifting visitors arrive only
   after a Hevy workout while the derived-award draw stays the Roadwarden's.*
+  **Decision, Ollie, 2026-09-23:** "keep random events off if it cant be
+  shown". `LIFTING_VISITORS_ENABLED` stays off until `it-random-events-ui`
+  ships and the phone can show lifting visitors; nobody enables it before
+  then. The visitor step also runs in its own savepoint
+  (`it-random-events-guard`), so a visit the server cannot read is logged and
+  skipped rather than costing the workout its XP.
 - `it-random-events-health`: on-device judging of the four Health visitors and
   an attested completion route, after `pr-cardio` and `pr-flex-prayer`.
 - `it-random-events-ui`: the arrival cutscene, the themed notice board and the

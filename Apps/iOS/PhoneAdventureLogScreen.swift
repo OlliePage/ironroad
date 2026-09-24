@@ -754,7 +754,7 @@ private struct PhoneExerciseRow: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            PixelIcon(rows: PhoneLogPixelArt.weight)
+            PhoneLogIcon.exercise(templateID: exercise.templateID)
                 .frame(width: 42, height: 42)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -810,7 +810,7 @@ private struct PhoneExerciseDetailScreen: View {
                         title: exercise.title,
                         metadata: "\(exercise.sets.count) \(exercise.sets.count == 1 ? "SET" : "SETS")",
                         xp: exercise.totalXP,
-                        icon: .pixels(PhoneLogPixelArt.weight),
+                        icon: .exercise(templateID: exercise.templateID),
                         seed: UInt64(3_600 + max(0, exercise.index))
                     )
 
@@ -1055,6 +1055,12 @@ private struct PhoneLogMetric: Identifiable {
 private enum PhoneLogIcon: View {
     case journal
     case pixels([String])
+    case asset(String)
+
+    static func exercise(templateID: String?) -> PhoneLogIcon {
+        ExercisePicture.assetName(templateID: templateID).map(PhoneLogIcon.asset)
+            ?? .pixels(PhoneLogPixelArt.weight)
+    }
 
     @ViewBuilder
     var body: some View {
@@ -1067,6 +1073,12 @@ private enum PhoneLogIcon: View {
                 .accessibilityHidden(true)
         case .pixels(let rows):
             PixelIcon(rows: rows)
+        case .asset(let name):
+            Image(name)
+                .resizable()
+                .interpolation(.none)
+                .scaledToFit()
+                .accessibilityHidden(true)
         }
     }
 }
@@ -1620,9 +1632,9 @@ private struct PhoneWorkoutDropButton: View {
 }
 
 /// The Roadwarden reward casket, reused as the generic session-drop casket
-/// rather than drawing new art. The lid sits where the casket reveal puts it
-/// (39 of 300 points above the base).
-private struct PhoneDropCasketIcon: View {
+/// (and the clue scroll's casket in the bag) rather than drawing new art. The
+/// lid sits where the casket reveal puts it (39 of 300 points above the base).
+struct PhoneDropCasketIcon: View {
     let isOpen: Bool
 
     var body: some View {
@@ -1650,6 +1662,8 @@ private struct PhoneDropCasketIcon: View {
 struct PhoneWorkoutDropResultSheet: View {
     let opened: OpenedWorkoutDrop
     let workoutTitle: String
+    /// The bag's clue casket opens the same bundle under its own heading.
+    var eyebrow = "SESSION DROP"
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -1712,7 +1726,7 @@ struct PhoneWorkoutDropResultSheet: View {
                 .frame(width: 54, height: 54)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("SESSION DROP")
+                Text(eyebrow)
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(0.65)
                     .foregroundStyle(IronroadStyle.header)
