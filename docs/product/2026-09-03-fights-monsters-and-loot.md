@@ -157,10 +157,11 @@ the start of every fight rather than carried over from the last.
 
 ### The screen
 
-The journey camera, held. The character's back at the character mark, from the
-same bake the journey view uses. The enemy front-facing at its stage mark, one
-painting, since this camera is the only one that ever sees it. The screen reads
-top to bottom, in the shape of the concept drawing of 2026-09-04:
+The fight uses the approved orthographic battle treatment: the same equipped
+traveller viewed from behind at bottom-left, with the enemy further away
+towards the upper-right. Use `design/style/fight.png` and the current visual
+standard for composition, with controls below the arena. The screen reads
+top to bottom:
 
 | Band | What it holds |
 |---|---|

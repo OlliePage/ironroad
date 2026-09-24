@@ -61,3 +61,8 @@ small roadmap scratch. No dependency install, build or generated media.
 Roadmap scratch uses the repository's external storage helper. The Claude
 Artifact publisher is unavailable in this session; GitHub roadmap/mirror
 publication is verified separately and must not be described as Artifact publication.
+
+Independent review verified approved-image hashes, exact prompt bodies, agent
+instruction parity and local links. Its two remaining old-camera prose findings
+were corrected in the fight and journey specs. The checkout measured 661 MiB
+after removal; SSD free space was 420 GiB and internal free space 36 GiB.

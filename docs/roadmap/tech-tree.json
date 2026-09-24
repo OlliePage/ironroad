@@ -5462,7 +5462,8 @@
         "fi-fight-art-direction"
       ],
       "evidence": [
-        "docs/art/2026-09-24-fight-reference-cleanup.md"
+        "docs/art/2026-09-24-fight-reference-cleanup.md",
+        "docs/art/visual-standard.md"
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes.",
