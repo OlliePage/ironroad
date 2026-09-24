@@ -6264,12 +6264,13 @@
         "it-roadwarden-native"
       ],
       "evidence": [
+        "design/reviews/2026-09-24-roadwarden-native/README.md",
         "docs/operations/2026-09-15-roadwarden-native.md",
         "docs/operations/2026-09-24-roadwarden-completion-handover.md"
       ],
       "updated": "2026-09-24",
       "branch": "Codex/roadwarden-completion",
-      "pauseReason": "User requested handover and token-saving stop. Art/configuration and 17 native checks pass; next run three UI tests, motion/device and release acceptance. Keep production disabled."
+      "pauseReason": "User requested handover. Final native 17 checks and 26 captures verified; next execute three UI tests, motion/device and release acceptance. Keep production disabled."
     },
     {
       "id": "qa-presentation-test-waits",
