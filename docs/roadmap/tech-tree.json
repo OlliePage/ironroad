@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-24",
+    "asOf": "2026-09-25",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -5236,19 +5236,26 @@
       "id": "nt-decay-warning-ux",
       "area": "outcomes",
       "title": "Decay warnings: named, definite, explained",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Ollie's 22 Sep design review of the built decay warnings: no hedged copy (it will drop unless you practise), pushes name the skills with the skill's pixel art (reverses decision 23), and XP history shows a row for every nightly decay. Open: rich push with a Pause action, a notice when a level actually drops, muscle memory on the result. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
+      "summary": "Ollie's 22 Sep design review of the built decay warnings, closed out by his 24 Sep answers (qa-owner-answers-0924): no hedged copy (it will drop unless you practise), pushes name the skill(s) with the skill's own pixel art via the shared notification-thumbnail path (reverses decision 23), XP history shows a row for every nightly decay, gated behind a capability header, and the tile arrow and push appear together (answer g). Declined: a rich press-and-hold view with a Pause action (answer d); a notice when a level actually drops (answer e) — a drop stays silent, its only trace is the atrophy XP-history row. Muscle memory on the workout result is tracked separately (sh-muscle-memory-tag). Known, documented gap: the ledger's row sum excludes muscle-memory bonus XP. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
       "depends": [
         "nt-decay-warnings",
         "nt-level-up-art-payload"
       ],
       "evidence": [
+        "Sources/APNsKit/APNsPushProvider.swift",
+        "Sources/IronroadCore/LevelUpNotificationPreview.swift",
+        "Sources/IronroadPersistence/SQLiteSkillLedgerStore.swift",
+        "Tests/APNsKitTests/APNsPushProviderTests.swift",
+        "Tests/IronroadCoreTests/DecayDigestTests.swift",
+        "Tests/IronroadCoreTests/LevelUpNotificationPreviewTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteSkillLedgerStoreTests.swift",
+        "Tests/IronroadServerTests/SkillLedgerRouteTests.swift",
         "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/decay-warning-ux",
-      "session": "claude/decay-warning-ux — Fixer round: capability-gate atrophy ledger rows, fix phone decay display, digest versioning, practice hints, ledger reconciliation, push art, local deadline, stale copy, roadmap sync"
+      "updated": "2026-09-25",
+      "branch": "claude/decay-warning-ux"
     },
     {
       "id": "nt-quiet-hours",
