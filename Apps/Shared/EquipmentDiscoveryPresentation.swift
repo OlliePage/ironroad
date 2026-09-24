@@ -28,15 +28,16 @@ enum EquipmentDiscoveryPresentation {
     }
 
     static func replacementWarning(_ find: EquipmentDiscoveryPayload) -> String? {
+        if find.isEquipped { return nil }
         if let current = find.currentSlotItemID, current != find.item.id {
             let name = ItemCatalog.item(current)?.name ?? current.rawValue
-            return "Equipping replaces \(name) in this slot."
+            return "Replaces \(name)."
         }
         if find.item.slot == .shield {
-            return "Equipping a shield removes a two-handed weapon if one is worn."
+            return "Replaces a two-handed weapon."
         }
         if find.item.slot == .weapon {
-            return "Equipping this weapon replaces a worn weapon, including the Ironbound Barbell."
+            return "Replaces any worn weapon."
         }
         return nil
     }

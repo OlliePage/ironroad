@@ -35,7 +35,12 @@ struct WatchEquipmentDiscoveryTests {
         #expect(axe.item.name == "Woodcutter's Axe")
         #expect(EquipmentDiscoveryPresentation.benefits(axe.item).contains("Chop: 9 power"))
         #expect(EquipmentDiscoveryPresentation.benefits(axe.item).contains("Cleave: 11 power"))
-        #expect(EquipmentDiscoveryPresentation.replacementWarning(axe)?.contains("Ironbound Barbell") == true)
+        #expect(EquipmentDiscoveryPresentation.replacementWarning(axe) == "Replaces any worn weapon.")
+        let equipped = EquipmentDiscoveryPayload(id: axe.id, workoutID: axe.workoutID,
+            item: axe.item, rarity: axe.rarity, acquiredAt: axe.acquiredAt,
+            finalizedAt: axe.finalizedAt, seenAt: axe.seenAt, quantityOwned: 1,
+            currentSlotItemID: axe.item.id, equipmentStateToken: axe.equipmentStateToken)
+        #expect(EquipmentDiscoveryPresentation.replacementWarning(equipped) == nil)
         let amulet = try #require(EquipmentDiscoveryProof.finds.last)
         #expect(EquipmentDiscoveryPresentation.benefits(amulet.item).contains("+2 defence"))
     }
