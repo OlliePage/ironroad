@@ -6884,7 +6884,7 @@
       "id": "it-visitor-rework",
       "area": "items",
       "title": "Visitors say farewell; the Quarryman sets a goal you can aim for",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 24 Sep: design accepted; a visitor leaves after 14 days but bids farewell till next time; the Quarryman's total-weight goal is replaced by one you can set out to do; placeholder names and art to be redone later.",
       "depends": [
@@ -6892,27 +6892,13 @@
       ],
       "evidence": [
         "PR #168 review fixes: ./scripts/test.sh full suite 2624 tests, 0 failures; python3 scripts/check_brand.py clean; scripts/regenerate-project.sh --check clean",
+        "PR #168 second review fixes: ./scripts/test.sh full suite 2626 tests, 0 failures; python3 scripts/check_brand.py clean (3094 files); scripts/regenerate-project.sh --check clean",
         "docs/product/2026-09-14-random-events.md"
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Refines rules and server judging already tracked by it-random-events-server and surfaced by it-random-events-ui; those nodes carry the release path to go-prod-ready, and LIFTING_VISITORS_ENABLED stays off.",
-      "branch": "claude/visitor-rework"
-    },
-    {
-      "id": "it-coins-removed",
-      "area": "items",
-      "title": "Coins removed; Kinetics is the one currency",
-      "status": "designed",
-      "size": "M",
-      "summary": "Ollie, 24 Sep: just remove coins from the game now; we use Kinetics.",
-      "depends": [
-        "wd-move-point-economy"
-      ],
-      "evidence": [
-        "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
-      ],
-      "updated": "2026-09-24",
-      "releaseExemption": "Scope map and plan only; no coin-removal code shipped. Runtime delivery (stopping new coin drops, the balance migration, and repricing the shop in Kinetics) is carried by wd-move-point-economy, which registers the path to go-prod-ready."
+      "branch": "claude/visitor-rework",
+      "session": "claude/visitor-rework — Keep active per task instruction: PR #168 round-2 review fixes pushed; node stays claimed (active) pending further review"
     },
     {
       "id": "ch-asset-inventory-plan",
@@ -6985,6 +6971,22 @@
       "updated": "2026-09-24"
     },
     {
+      "id": "qa-owner-answers-0924",
+      "area": "quality",
+      "title": "Ollie's answers of 24 September recorded",
+      "status": "branch",
+      "size": "S",
+      "summary": "The owner's answers to the 24 Sep question list, recorded in one decision record with pointers from each affected design.",
+      "depends": [
+        "go-master-truth"
+      ],
+      "evidence": [
+        "docs/product/2026-09-24-owner-answers.md"
+      ],
+      "updated": "2026-09-24",
+      "branch": "claude/owner-answers-0924"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -7042,6 +7044,22 @@
       ],
       "evidence": [],
       "updated": "2026-09-24"
+    },
+    {
+      "id": "it-coins-removed",
+      "area": "items",
+      "title": "Coins removed; Kinetics is the one currency",
+      "status": "designed",
+      "size": "M",
+      "summary": "Ollie, 24 Sep: just remove coins from the game now; we use Kinetics.",
+      "depends": [
+        "wd-move-point-economy"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
+      ],
+      "updated": "2026-09-24",
+      "releaseExemption": "Scope map and plan only; no coin-removal code shipped. Runtime delivery (stopping new coin drops, the balance migration, and repricing the shop in Kinetics) is carried by wd-move-point-economy, which registers the path to go-prod-ready."
     }
   ],
   "branches": [
