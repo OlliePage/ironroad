@@ -6257,16 +6257,17 @@
       "id": "it-roadwarden-native-acceptance",
       "area": "items",
       "title": "Roadwarden native acceptance gates",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "Native iOS build proof (an eligible iOS destination is not yet installed), presentation recording against the sixteen supplied references, animation rig assembly (cloak/arm/parallax, farewell staff transfer, casket hinge registration), sRGB asset export at 48/96/144px, accessibility verification (narrow phones, maximum Dynamic Type, VoiceOver, Reduce Motion, safe areas, background interruption), and the pinned Linux/Docker qualification gate. All deferred by the 2026-09-15 checkpoint; live activation stays off until these close.",
+      "summary": "Finish the native Roadwarden reference slice with the 24 September art: staff stays in the anatomical right hand; farewell waves left. Prove registered motion/casket, all four lamp grades, sRGB exports, thirteen encounter beats and pending/quiet/recovery states, narrow phones, large text, VoiceOver, Reduce Motion and background recovery. Native Xcode is now available; retain physical-device and Linux/Docker gates until measured. Live activation remains off pending acceptance.",
       "depends": [
         "it-roadwarden-native"
       ],
       "evidence": [
         "docs/operations/2026-09-15-roadwarden-native.md"
       ],
-      "updated": "2026-09-15"
+      "updated": "2026-09-24",
+      "session": "Codex/roadwarden-completion — Integrate the corrected Roadwarden art, finish native motion and verify encounter acceptance before controlled activation"
     },
     {
       "id": "qa-presentation-test-waits",
@@ -6971,6 +6972,7 @@
       "evidence": [
         "design/concepts/inspiration/2026-09-23-missing-assets/style-retirement-receipt.json",
         "design/concepts/items/2026-09-24-reward-potions-v2/README.md",
+        "design/concepts/items/2026-09-24-reward-potions-v2/potion-comparison.pdf",
         "design/concepts/items/2026-09-24-reward-potions-v2/review-notes.md",
         "design/concepts/items/2026-09-24-reward-potions-v2/validation-receipt.json"
       ],
@@ -7133,6 +7135,22 @@
         "docs/operations/2026-09-24-equipment-pilot-gameplay.md"
       ],
       "updated": "2026-09-24"
+    },
+    {
+      "id": "it-armoury-pilot-style",
+      "area": "items",
+      "title": "Thirty outfit pieces in the pilot art style",
+      "status": "active",
+      "size": "M",
+      "summary": "Preserve the approved Armoury originals; create separately tracked style revisions for six five-piece outfits using the merged simplified pilot as visual authority, then publish large and small-size comparisons in the existing private gallery. Art-only work; no gameplay or wearable-model readiness claim.",
+      "session": "codex/equipment-armoury-style — Compare and align 30 existing outfit pieces with the merged simplified pilot, then publish the mobile gallery",
+      "depends": [
+        "it-armoury-raster-pass",
+        "it-equipment-pilot-assets"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24",
+      "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images."
     }
   ],
   "branches": [
