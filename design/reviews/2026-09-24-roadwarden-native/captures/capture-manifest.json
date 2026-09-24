@@ -1,0 +1,271 @@
+[
+  {
+    "beat": "ordinary",
+    "file": "narrow-ordinary.png",
+    "sha256": "989c288e54955daa828fb744018e07a9b372f14b740c2b4ff08ebafb24651393",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=ordinary"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "interruption",
+    "file": "narrow-interruption.png",
+    "sha256": "a8eb50552767e2692b1cc9c817039eda4fdae7bac1a995c61e8b522a0a4c4f64",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=interruption"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "arrival",
+    "file": "narrow-arrival.png",
+    "sha256": "1e5a08a85671917b47c99523b84dbecde43505ede53c084b9558e9623b0ce328",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=arrival"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "challenge",
+    "file": "narrow-challenge.png",
+    "sha256": "25a92c09b177a0ec592a5d82e59c43b9ff7ee46dc48745fab4f959b82bbb8809",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=challenge"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "board",
+    "file": "narrow-board.png",
+    "sha256": "7eb2045e084bd338e691f8ee7633ed8ae16907e571ff44c43779933cfc49c30e",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=board"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "progress",
+    "file": "narrow-progress.png",
+    "sha256": "034127d819e6f3ed4736454d070d95522c4831c691f6ec7c52417253283b3589",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=progress"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "verified",
+    "file": "narrow-verified.png",
+    "sha256": "69ac18dccb152f65ee33ad3db5e85b008b6f28363d05d230f6e1260955b253c7",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=verified"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "casket",
+    "file": "narrow-casket.png",
+    "sha256": "a46fed38bce6734ba9694f0600e674f9cb1ec6d4445fe0b7b57d895613ab07b7",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=casket"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "opening",
+    "file": "narrow-opening.png",
+    "sha256": "5d81053ed608cbe9798c45a06643cb5d1287ee0eb46bda3d08c651f005073e9e",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=opening"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "lamp",
+    "file": "narrow-lamp.png",
+    "sha256": "f01327e7abdaa15e93f30922de0011063f765db7e8a766687d5115029fd436c1",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=lamp"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "cosmetic",
+    "file": "narrow-cosmetic.png",
+    "sha256": "efc41330ddc8c4082e5163424b167631f6bd0b717baa190d842fae6243f3ed0e",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=cosmetic"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "farewell",
+    "file": "narrow-farewell.png",
+    "sha256": "63246aaaa8ffa0b08d95122e4d520858310c6f6c5b669ec278f4c6fcd6309806",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=farewell"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "return",
+    "file": "narrow-return.png",
+    "sha256": "8b5e0315f94497cb5a9812ea452bc577869b4987261b761ec46b168ac713b13d",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=return"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "pending",
+    "file": "narrow-pending.png",
+    "sha256": "853d82b5676eeab2ef16ff1225700af414e4810148346d442a1fff9991b71141",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=pending"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "quiet",
+    "file": "narrow-quiet.png",
+    "sha256": "7cd3539340810b3b28e578067dffba7df6cd66cc55858ee50d891f464fb2905e",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=quiet"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "recovery",
+    "file": "narrow-recovery.png",
+    "sha256": "92c8a17ebf6e1abaf910d7bb4b989f7e5535c0b1e4c0e5c79c8c2075d523bd93",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=recovery"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "lamp",
+    "file": "narrow-lamp-lesser.png",
+    "sha256": "a051a4864214b3547baf334e3a6a3af0feea734836d8c7f3b0cded633d84cb02",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=lamp",
+      "--roadwarden-grade=lesser"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "lamp",
+    "file": "narrow-lamp-standard.png",
+    "sha256": "ed5f65c80519fa98960982e1205deb9ffc4244644f0d9ead52331f539c956a07",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=lamp",
+      "--roadwarden-grade=standard"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "lamp",
+    "file": "narrow-lamp-greater.png",
+    "sha256": "f01327e7abdaa15e93f30922de0011063f765db7e8a766687d5115029fd436c1",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=lamp",
+      "--roadwarden-grade=greater"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "lamp",
+    "file": "narrow-lamp-radiant.png",
+    "sha256": "22f52ce0a13ac2f0b63ad92cd36b6036ea407a0f32a19b684dfdd51661b7eb6d",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=lamp",
+      "--roadwarden-grade=radiant"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "pending",
+    "file": "narrow-pending-large.png",
+    "sha256": "96f3a95af97f69a9733e9401262a378568aa5a8e27952e2ff26888035e0cc327",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=pending",
+      "--roadwarden-largest-text"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "challenge",
+    "file": "narrow-challenge-large.png",
+    "sha256": "cb0b7155821f6763958fb77f823b6d09732294033d4bf47b6a79c12359691ba7",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=challenge",
+      "--roadwarden-largest-text"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "arrival",
+    "file": "narrow-arrival-reduced.png",
+    "sha256": "05e0f2e8d54fae20226d23c416a884a8149bdc867c706fd4bc3b1c5b09b44e19",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=arrival",
+      "--roadwarden-reduce-motion"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "opening",
+    "file": "narrow-opening-reduced.png",
+    "sha256": "0c9c1f43993083a674b504c31f6f355df9ee40bc6e2970cacbf260fc716cae9f",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=opening",
+      "--roadwarden-reduce-motion"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "farewell",
+    "file": "narrow-farewell-reduced.png",
+    "sha256": "a3d699a07292272d72b6f35cf3acd6b96714092f2b15883230e9cf6dd0c5a441",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=farewell",
+      "--roadwarden-reduce-motion"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  },
+  {
+    "beat": "stamp",
+    "file": "narrow-stamp.png",
+    "sha256": "a6c0d681a067fdcc0f35720582089b6398d429e8fe552e9f949f5ac1f16b6614",
+    "arguments": [
+      "--ironroad-roadwarden-proof",
+      "--roadwarden-beat=stamp"
+    ],
+    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+  }
+]

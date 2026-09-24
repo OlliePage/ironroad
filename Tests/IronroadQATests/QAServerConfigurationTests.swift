@@ -51,6 +51,28 @@ private func expectSameErrorAsProduction(_ overrides: [String: String]) {
 
 @Suite("QA server configuration")
 struct QAServerConfigurationTests {
+    @Test("QA Roadwarden follows the production flag independently of lifting visitors")
+    func roadwardenGate() throws {
+        let defaults = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)
+        #expect(!defaults.roadwardenEnabled)
+        #expect(!defaults.liftingVisitorsEnabled)
+        for (raw, expected) in [("true", true), ("TRUE", true), ("1", true), ("false", false), ("FALSE", false), ("0", false)] {
+            let configuration = try QAServerConfiguration.fromEnvironment(
+                environment(extra: ["ROADWARDEN_ENABLED": raw]), fileExists: alwaysExists)
+            #expect(configuration.roadwardenEnabled == expected)
+            #expect(!configuration.liftingVisitorsEnabled)
+        }
+        let liftingOnly = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["LIFTING_VISITORS_ENABLED": "true"]), fileExists: alwaysExists)
+        #expect(liftingOnly.liftingVisitorsEnabled)
+        #expect(!liftingOnly.roadwardenEnabled)
+    }
+
+    @Test("QA rejects ambiguous Roadwarden opt-in through production validation", arguments: ["", "yes", "2", " true "])
+    func invalidRoadwardenGate(_ raw: String) {
+        expectSameErrorAsProduction(["ROADWARDEN_ENABLED": raw])
+    }
+
     @Test("QA decay digests remain disabled unless explicitly enabled")
     func decayDigestGate() throws {
         #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).decayDigestEnabled == false)

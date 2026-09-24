@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "handedness": "Staff RIGHT; farewell wave LEFT, anatomical sides",
+  "entries": [
+    {
+      "asset": "RoadwardenRoad",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/road.png",
+      "source_sha256": "c14534d498209209df06aecef29f9e608b695c8107604ab7bda439c199866dc4",
+      "pixels": [
+        1024,
+        1536
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "83bfb313273f8845c91482ef4976a4df678b46496375d8bba1e93a3b52d8172d"
+    },
+    {
+      "asset": "RoadwardenRoadForeground",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/road-foreground.png",
+      "source_sha256": "3ee2720481c174ad6dbd2feafbb2e619e179aa3fa94d6c7930ba61e3ae2936b0",
+      "pixels": [
+        1024,
+        1536
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "441f0bfbf48bd0276a5151e23305ada2d48f3dc4755aec7852bca42947157c2a"
+    },
+    {
+      "asset": "RoadwardenCharacter",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/character.png",
+      "source_sha256": "b1b4dae2554625342b9f4aa1dbc7029d50b39b7526c27c3f138ca641e7f78cf3",
+      "pixels": [
+        1024,
+        1536
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "b24b66624202ce8ae79a20412dbb0349bf99f894bc38dc437152f07d52290f2d"
+    },
+    {
+      "asset": "RoadwardenFarewell",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/farewell.png",
+      "source_sha256": "8db67e7ec074dbdded7b873720ad3a9d0cbe8306b488bf576ffddb0c61853a7e",
+      "pixels": [
+        1024,
+        1536
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "f1b11e59ddcef7a859c51ece0f4271e61f82c0440acd1ead841164bc96a0a908"
+    },
+    {
+      "asset": "RoadwardenFarewellCharacter",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/farewell-character.png",
+      "source_sha256": "37879712dc7942402b34e55f1fe3be8e0d85f16c2155b2170f679be3232aa052",
+      "pixels": [
+        1024,
+        1536
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "2a86a75d10c5940f1736aa1b2e72e04a421ebf41e4ddabcc481e4696d4419c1c"
+    },
+    {
+      "asset": "RoadwardenParchment",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/parchment.png",
+      "source_sha256": "2b16a8dae53a345d7c45f2e5a8cd396ecace349c9b6f4696b50b512032a02558",
+      "pixels": [
+        1254,
+        1254
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "5c3413bf89d4d338861632f597e4eee665a2262037fa49797bff6d45c0d9d8c3"
+    },
+    {
+      "asset": "RoadwardenBoots",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/boots.png",
+      "source_sha256": "57a90d0e5827345445bfc586c03a684dda2a44fdb5886ad277fc14206bcb7bbc",
+      "pixels": [
+        1254,
+        1254
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "75679f2d6fca10b8843e08049794214be5928287df3e4a228d9dd47e0c8cd70b",
+      "icon": {
+        "asset": "RoadwardenBootsIcon",
+        "sizes": [
+          48,
+          96,
+          144
+        ],
+        "alpha_bounds": [
+          71,
+          42,
+          1235,
+          1238
+        ],
+        "content_fraction": 0.84
+      }
+    },
+    {
+      "asset": "RoadwardenCasketClosed",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/casket-closed.png",
+      "source_sha256": "f10cdf11474b77276c0c66ade81d992a64e8e759c496d991d4b382ca2254f26b",
+      "pixels": [
+        1254,
+        1254
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "cdf518e25721712e52048decf5b96406ef479fbba1ee788db0bad74168da72ef"
+    },
+    {
+      "asset": "RoadwardenCasketOpen",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/casket-open.png",
+      "source_sha256": "0e7e38a659c0a29902a383c377890fca10e080c950ff01103b3ae2ec92a28a42",
+      "pixels": [
+        1254,
+        1254
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "dbfc55bcbedca7c6f9000e21e49a2b7be949e2265f17f17e7872165c157563d1"
+    },
+    {
+      "asset": "RoadwardenLampLesser",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/lamp-lesser.png",
+      "source_sha256": "18d712d1543c63e9eea9e8d7c08c34ae0a797283891b0c2697606e419c25a03e",
+      "pixels": [
+        1254,
+        1254
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "1c924287262ed125172ee330c383c8e3c7ffc91687cae0057859b8c78146db79",
+      "icon": {
+        "asset": "RoadwardenLampLesserIcon",
+        "sizes": [
+          48,
+          96,
+          144
+        ],
+        "alpha_bounds": [
+          40,
+          21,
+          1237,
+          1228
+        ],
+        "content_fraction": 0.84
+      }
+    },
+    {
+      "asset": "RoadwardenLampStandard",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/lamp-standard.png",
+      "source_sha256": "cb9982ef15a313dee512469eb3894e8aba0b63b88106aeb084ac03d6b6130497",
+      "pixels": [
+        1254,
+        1254
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "89922012debbddc0e1440395677bd5efc7b47f16449d34dbe94fafe2928dcef4",
+      "icon": {
+        "asset": "RoadwardenLampStandardIcon",
+        "sizes": [
+          48,
+          96,
+          144
+        ],
+        "alpha_bounds": [
+          27,
+          21,
+          1237,
+          1228
+        ],
+        "content_fraction": 0.84
+      }
+    },
+    {
+      "asset": "RoadwardenLampGreater",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/lamp-greater.png",
+      "source_sha256": "b6100b2b217247a2742f96683527c6d7e7fc136dc110909dcfb76bc4aed707e7",
+      "pixels": [
+        1254,
+        1254
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "61c6c1cb84fa6fd73bb704f546aa06f62d245a7c6fe3499d43694588e8350347",
+      "icon": {
+        "asset": "RoadwardenLampGreaterIcon",
+        "sizes": [
+          48,
+          96,
+          144
+        ],
+        "alpha_bounds": [
+          40,
+          21,
+          1238,
+          1198
+        ],
+        "content_fraction": 0.84
+      }
+    },
+    {
+      "asset": "RoadwardenLampRadiant",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/lamp-radiant.png",
+      "source_sha256": "0c0735045d236996fa6262a31ed649d09a7b5fe15eda424d6904dfc3d272413a",
+      "pixels": [
+        1254,
+        1254
+      ],
+      "color_space": "sRGB",
+      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
+      "export_sha256": "08c003a02de3e0f605aa84a0d3014961390d2cb18da99c660bae21458135aa54",
+      "icon": {
+        "asset": "RoadwardenLampRadiantIcon",
+        "sizes": [
+          48,
+          96,
+          144
+        ],
+        "alpha_bounds": [
+          33,
+          21,
+          1242,
+          1228
+        ],
+        "content_fraction": 0.84
+      }
+    }
+  ]
+}
