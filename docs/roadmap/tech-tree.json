@@ -5463,7 +5463,8 @@
       ],
       "evidence": [
         "docs/art/2026-09-24-fight-reference-cleanup.md",
-        "docs/art/visual-standard.md"
+        "docs/art/visual-standard.md",
+        "https://github.com/OlliePage/ironroad/pull/174"
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes.",
