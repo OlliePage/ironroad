@@ -6884,7 +6884,7 @@
       "id": "it-visitor-rework",
       "area": "items",
       "title": "Visitors say farewell; the Quarryman sets a goal you can aim for",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Ollie, 24 Sep: design accepted; a visitor leaves after 14 days but bids farewell till next time; the Quarryman's total-weight goal is replaced by one you can set out to do; placeholder names and art to be redone later.",
       "depends": [
@@ -6896,7 +6896,8 @@
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Refines rules and server judging already tracked by it-random-events-server and surfaced by it-random-events-ui; those nodes carry the release path to go-prod-ready, and LIFTING_VISITORS_ENABLED stays off.",
-      "branch": "claude/visitor-rework"
+      "branch": "claude/visitor-rework",
+      "session": "claude/visitor-rework — Second review round on PR #168: fix primary-muscle level-scaled XP bug and assisted-set weight bug, plus doc/HANDOVER nits"
     },
     {
       "id": "ch-asset-inventory-plan",
