@@ -219,6 +219,36 @@ are complete; an unchanged future nightly session should select the next ready
 unclaimed roadmap item instead of repeating these gates. The task remains
 branch evidence.
 
+## Renamed SSD follow-up — 24 September, morning
+
+Ollie authorized the new mount `/Volumes/2TB_SSD_Storage`; its UUID is unchanged.
+The caller, shell helper, SSD test fixtures and roadmap guard now use that path.
+The caller again recognizes external paths and applies identity, mount,
+writability, capacity and containment checks rather than treating them as local.
+A real caller preflight passed without creating a directory or contacting Fly.
+
+After resolving the generated-roadmap conflicts against master, source revision
+`1f9edb4f` passed all 29 helper/caller Python tests, all 2,618 Swift tests in
+308 suites, and fresh generic iOS and Watch simulator builds. Independent review
+found no remaining issue in the mount correction. Earlier real synthetic v49
+migration evidence above remains historical; this follow-up did not fetch a
+production snapshot or repeat device/runtime qualification.
+
+Fresh builds, dependencies and caches used
+`/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/ssd-path-rename-20260924/qualification`.
+Status files record exit zero for Swift, iOS and Watch; logs and exact command
+records are adjacent. Xcode temporarily allocated a 25 GiB compilation cache,
+then released that allocation on close; retained outputs measured 6.9 GiB.
+Final free space was about 430 GiB external and 38 GiB internal. The prior
+build caches were retained, not rewritten after the volume rename.
+
+PR #172 carries the general repository path update; PR #145 carries its own
+migration-specific guards. The repair receipt also records the native Git hook,
+automations, worktree repairs and Fleet's separate allocation-identity hold.
+Local work is complete and pushed for review; production qualification still
+requires separate authorization. Next unchanged nightly run may select a ready
+unclaimed roadmap item instead of repeating these checks.
+
 ## Storage and continuation
 
 Worktree: `/Volumes/2TB SSD_Storage/MacOffload/Development/Worktrees/ironroad/migration-rehearsal-portability`.
