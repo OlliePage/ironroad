@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "owner": "Codex/equipment-pilot-assets",
+  "session": "01a0a9a4-a8c7-7cb2-acfa-86191732a98e",
+  "recorded_at": "2026-09-24T07:21:34.826361+00:00",
+  "source_base_commit": "affcab0f",
+  "approved_volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+  "actual_mount": "/Volumes/2TB_SSD_Storage",
+  "source_archive": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/Ironroad/2026-09-24-equipment-cartoon-v02",
+  "free_bytes": {
+    "internal": 45826064384,
+    "external": 470246252544
+  },
+  "pre_build_free_gib_rounded": {
+    "internal": 42.8,
+    "external": 443.6
+  },
+  "expected_additional_peak_bytes": 3221225472,
+  "artifacts": [
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-pilot-assets",
+      "bytes": 705028096,
+      "purpose": "Isolated source worktree, approved masters and app integration",
+      "state": "retain pending PR and native qualification",
+      "time_machine": "not excluded"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-assets",
+      "bytes": 4311617536,
+      "purpose": "Native derived data, logs, failed external Simulator device set, test scratch and roadmap preview",
+      "state": "retain while native qualification is unresolved",
+      "review_deadline": "2026-10-08",
+      "next_action": "After native qualification, preserve small reports for at least 90 days, check active users and remove owned rebuildable scratch; no deletion authorized by this receipt"
+    },
+    {
+      "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/ironroad-equipment-pilot",
+      "bytes": 469291008,
+      "purpose": "Rebuildable Swift, Clang, package and pytest caches",
+      "state": "retain for continuation",
+      "time_machine": "excluded via tmutil; verified",
+      "review_deadline": "2026-10-08"
+    }
+  ],
+  "temporary_diagnostic_copies": [],
+  "internal_simulator_hold": {
+    "authorized": true,
+    "requested_budget_bytes": 4294967296,
+    "path": "~/Library/Developer/CoreSimulator",
+    "reason": "CoreSimulatorService external device creation failed with Cocoa 513 / POSIX 1",
+    "next_action": "Native capture and focused tests finished; all images moved to SSD. Retain existing device/app data; do not erase shared simulators.",
+    "approval_quote": "approved, proceed",
+    "approved_at": "2026-09-24T07:41:36.911848+00:00",
+    "baseline_directory_bytes": 7117381632,
+    "final_directory_bytes": 7121117184,
+    "net_growth_bytes": 3735552,
+    "devices_shutdown": true,
+    "measured_peak_net_growth_bytes": 428163072
+  },
+  "hook_repair_receipt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-assets/hook-path-repair.json",
+  "preservation": "Six masters are pinned by hashes in manifest and approval.json; source archive retained. No unrelated worktrees, registrations or state were removed.",
+  "cleanup": "Owned simulator sessions shut down; original iPhone text size restored; capture staging emptied and removed; accidental small PNG from simctl dash filename moved to external scratch. Existing simulators and app data preserved. Rebuildable external scratch retained for amulet correction; review deadline unchanged.",
+  "updated_at": "2026-09-24T08:12:57.026145+00:00",
+  "capture_staging": {
+    "path": "/Users/olliepage/Library/Developer/CoreSimulator/equipment-pilot-review",
+    "purpose": "Native screenshot service could not write directly to SSD or stdout. Each screenshot was moved immediately to SSD.",
+    "retained_bytes": 0,
+    "largest_capture_bytes": 649881,
+    "empty_directory_removed": true
+  },
+  "free_bytes_after_native_review": {
+    "internal": 37428371456,
+    "external": 469251407872
+  },
+  "internal_growth_investigation": {
+    "core_simulator_net_growth_bytes": 428163072,
+    "xcode_internal_derived_data_bytes": 0,
+    "os_managed_vm_measured_bytes": 13958643712,
+    "note": "Additional OS-managed VM measured after native builds; no initial VM baseline exists, so remaining free-space change is not attributed solely to this task. No VM files moved or deleted. CoreSimulator remains below its approved4GiB growth budget; internal free capacity remains above30GiB."
+  },
+  "image_tool_exception": {
+    "authorized": true,
+    "approval_quote": "Allow the temporary image-output exception",
+    "approved_at": "2026-09-24T08:01:41.180025+00:00",
+    "temporary_path": "/Users/olliepage/.codex/generated_images",
+    "budget_bytes": 10000000,
+    "next_action": "Completed: 912078-byte image moved to SSD; compact appearance selected under delegated proceed instruction.",
+    "generated_bytes": 912078,
+    "source_path_removed_by_authorized_move": true,
+    "final_path": "design/items/candidates/equipment-pilot-v2/road-amulet-compact/images/road_amulet_compact.png",
+    "source_sha256": "495fa4b86ae96eba36cf773783506709e44e8d809c061b4e0d6340ab60670dd7"
+  },
+  "selection_followup": {
+    "date": "2026-09-24",
+    "tests": "2 native XCTest tests passed after stable road_amulet lookup selected compact art",
+    "builds": "Debug build-for-testing and universal Release iPhone/Watch Simulator builds passed",
+    "scratch_measured": "29 GiB (includes universal Debug/Release build products and native results)",
+    "cache_measured": "480 MiB",
+    "internal_available": "38 GiB",
+    "external_available": "381 GiB",
+    "external_growth_note": "Universal Release rebuild contributes to owned scratch growth; volume-wide change also includes concurrent work and is not attributed wholly to this task.",
+    "retention": "Keep build outputs for active gameplay/native integration; source, screenshots and receipts are durable in Git."
+  }
+}

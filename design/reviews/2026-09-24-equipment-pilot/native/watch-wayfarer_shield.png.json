@@ -1,0 +1,11 @@
+{
+  "file": "watch-wayfarer_shield.png",
+  "platform": "watch",
+  "item_id": "wayfarer_shield",
+  "device_id": "EB89588C-2721-41B2-AF5B-3C86E89F9B84",
+  "bundle_id": "uk.co.ollie.ironroad.watch",
+  "source_commit": "1f73d082d6eaae3b8928306b96841b4b2c84552f",
+  "captured_at": "2026-09-24T07:52:41.686275+00:00",
+  "sha256": "e39d265b4f8a6509600010a3419f4266c682727ada4ef0b54b26c88ddbd0f4a2",
+  "capture": "Unmodified simctl screenshot; temporary file moved immediately from approved CoreSimulator staging directory to SSD."
+}

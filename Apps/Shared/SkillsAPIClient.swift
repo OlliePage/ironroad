@@ -236,6 +236,33 @@ struct SkillsAPIClient: Sendable {
         try await sendAPI(readRequest(path: ["journey"]), as: JourneyStatePayload.self)
     }
 
+    /// Where the avatar stands, what the player can spend, and the last spend
+    /// ordinal the next spend must follow.
+    func journey() async throws -> JourneyStatePayload {
+        try await sendAPI(readRequest(path: ["journey"]), as: JourneyStatePayload.self)
+    }
+
+    /// Walks the road. Both refusals are 409, so the error code decides which;
+    /// every refusal wrote nothing.
+    func spendJourney(_ spend: JourneySpendRequest) async throws -> JourneySpendReply {
+        let request = try writeRequest(path: ["journey", "spend"], method: "POST", body: spend)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await transport(request)
+        } catch {
+            throw SkillsAPIError.transport
+        }
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        switch JourneySpendReply.read(status: http.statusCode, body: data) {
+        case .success(let reply): return reply
+        case .failure(.unauthorised): throw SkillsAPIError.unauthorised
+        case .failure(.otherConflict): throw SkillsAPIError.conflict
+        case .failure(.server(let status)): throw SkillsAPIError.server(status: status)
+        case .failure(.malformed): throw SkillsAPIError.malformedResponse
+        }
+    }
+
     func watchQuests() async throws -> QuestsPayload {
         try await sendAPI(readRequest(path: ["quests"]), as: QuestsPayload.self)
     }

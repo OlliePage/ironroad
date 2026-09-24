@@ -1,0 +1,15 @@
+origin: generated
+tool: built-in image_gen.imagegen
+date: 2026-09-23
+item-id: whey_lump
+status: proposed art, runtime integration pending
+reference 1: design/equipment-glyph-contact-sheet.png
+reference 2: design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png
+prompt: Use case: stylized-concept.
+Create ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.
+Reference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.
+Style: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.
+Composition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.
+
+Subject: ONE irregular pale ivory lump of dried whey curd resting on a small folded brown parchment wrapper, crumbly slightly chalky texture with a few large readable broken facets, one tiny broken crumb beside it. The curd is a lumpy soft-edged mass, not a tidy rectangular chalk block or a cheese wedge. No milk splash, bowl, spoon, writing or branding.
+

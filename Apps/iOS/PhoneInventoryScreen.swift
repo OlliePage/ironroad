@@ -6,15 +6,18 @@ struct PhoneInventoryScreen: View {
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var lampSpends: PhoneLampSpendBook
+    @ObservedObject var clueScrolls: PhoneClueScrollStore
     var isActive = true
     var bagItems: [ItemStack] = []
     var bagReady = true
     var bagIsLoading = false
-    /// Re-reads the bag and the skills after lamps are rubbed.
+    /// Re-reads the bag (and the skills) after lamps are rubbed or a clue
+    /// casket is opened.
     var onBagChanged: @MainActor () async -> Void = {}
     @State private var selectedBagItem: EventBagSelection?
     @State private var rubbingLamp: EventBagSelection?
     @State private var showsOverflow = false
+    @State private var showsFinds = false
     @State private var arrangement = InventoryArrangement()
     @State private var arrangementScope: String?
     @State private var slotFrames: [Int: CGRect] = [:]
@@ -25,11 +28,13 @@ struct PhoneInventoryScreen: View {
     @State private var accessibleMoveID: String?
     @State private var menuIndex: Int?
     @State private var pendingDrop: OwnedEquipmentItemPayload?
+    @State private var readingClueID: String?
 
     private var balance: Int64 { skills.kinetics?.balance ?? 0 }
     private var items: [OwnedEquipmentItemPayload] { viewModel.inventoryReady ? viewModel.state.items.filter { !$0.isEquipped } : [] }
     private var availableIDs: [String] {
         (balance > 0 ? [InventoryArrangement.currencyID] : []) + items.map { $0.id } + bagItems.map { "bag:\($0.itemID.rawValue)" }
+            + clueScrolls.bag.entries.map(\.id)
     }
     private var scope: String { "\(ReadRequestIdentity.current(settings).scope):\(settings.configurationVersion)" }
 
@@ -72,6 +77,13 @@ struct PhoneInventoryScreen: View {
                     .frame(maxWidth: .infinity, minHeight: 32)
                     .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
                     .accessibilityIdentifier("phone.inventory.summary")
+                    .overlay(alignment: .trailing) {
+                        Button("Finds") { showsFinds = true }
+                            .font(.caption.bold())
+                            .foregroundStyle(IronroadStyle.figure)
+                            .padding(.trailing, 5)
+                            .accessibilityIdentifier("phone.inventory.finds")
+                    }
                 if let error = viewModel.errorMessage {
                     Text(error).font(.system(size: 12)).foregroundStyle(IronroadStyle.cream)
                 }
@@ -115,6 +127,20 @@ struct PhoneInventoryScreen: View {
                     }
                 }
             }
+            .overlay {
+                if let readingClueID, let entry = clueScrolls.bag.entry(for: readingClueID), entry.kind == .scroll {
+                    PhoneClueScrollParchment(scroll: entry.scroll) { self.readingClueID = nil }
+                }
+            }
+            // Kept off the outer view, which already carries two sheets.
+            .sheet(item: $clueScrolls.openedCasket) { opened in
+                PhoneWorkoutDropResultSheet(opened: opened, workoutTitle: "Clue scroll", eyebrow: "CLUE CASKET")
+            }
+            .alert("Casket not opened", isPresented: Binding(
+                get: { clueScrolls.casketErrorMessage != nil },
+                set: { if !$0 { clueScrolls.casketErrorMessage = nil } })) {
+                    Button("OK", role: .cancel) { clueScrolls.casketErrorMessage = nil }
+                } message: { Text(clueScrolls.casketErrorMessage ?? "") }
         }
         .safeAreaInset(edge: .bottom) {
             if availableIDs.count > InventoryArrangement.capacity {
@@ -124,6 +150,9 @@ struct PhoneInventoryScreen: View {
             }
         }
         .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack) }
+        .sheet(isPresented: $showsFinds) {
+            PhoneEquipmentDiscoveryDestination(settings: settings)
+        }
         .sheet(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
                 PhoneLampSpendSheet(grade: grade,
@@ -154,6 +183,13 @@ struct PhoneInventoryScreen: View {
                             }.frame(minHeight: 44)
                         }
                     }
+                    // Listed so it is never invisible; it is read or opened from its slot.
+                    ForEach(clueScrolls.bag.entries) { entry in
+                        HStack {
+                            PhoneClueScrollArt(entry: entry).frame(width: 48, height: 48)
+                            Text(PhoneClueScrollArt.label(for: entry))
+                        }.frame(minHeight: 44)
+                    }
                 }.navigationTitle("Bag")
                     .toolbar { Button("Done") { showsOverflow = false }.frame(minWidth: 44, minHeight: 44) }
             }
@@ -167,6 +203,10 @@ struct PhoneInventoryScreen: View {
             arrangementScope = scope
         }
         .onChange(of: bagReady) { _, _ in reconcile() }
+        .onChange(of: clueScrolls.bag) { _, bag in
+            if let readingClueID, bag.entry(for: readingClueID)?.kind != .scroll { self.readingClueID = nil }
+            reconcile()
+        }
         .onChange(of: bagIsLoading) { _, loading in if !loading { reconcile() } }
         .onChange(of: availableIDs, initial: true) { _, _ in reconcile() }
         .onChange(of: skills.isLoading) { _, loading in if !loading { reconcile() } }
@@ -174,12 +214,15 @@ struct PhoneInventoryScreen: View {
         .onChange(of: viewModel.isLoading) { _, loading in if !loading { reconcile() } }
         .onChange(of: viewModel.isUpdating) { _, updating in if !updating { reconcile() } }
         .onChange(of: fingerIsDown) { _, down in if !down { cancelDrag() } }
-        .onChange(of: isActive) { _, active in if !active { cancelDrag(); accessibleMoveID = nil; menuIndex = nil; pendingDrop = nil } }
+        .onChange(of: isActive) { _, active in
+            if !active { cancelDrag(); accessibleMoveID = nil; menuIndex = nil; pendingDrop = nil; readingClueID = nil }
+        }
         .onChange(of: settings.configurationVersion) { _, _ in
             examinedCopyID = nil
             pendingDrop = nil
             selectedBagItem = nil
             rubbingLamp = nil
+            readingClueID = nil
             showsOverflow = false
             accessibleMoveID = nil
             menuIndex = nil
@@ -217,6 +260,9 @@ struct PhoneInventoryScreen: View {
             KineticsInventoryIcon(balance: balance, artScale: 1.3)
         } else if let stack = bagItems.first(where: { "bag:\($0.itemID.rawValue)" == id }) {
             PhoneBagItemArt(stack: stack).padding(7)
+        } else if let id, let entry = clueScrolls.bag.entry(for: id) {
+            PhoneClueScrollArt(entry: entry).padding(7)
+                .opacity(clueScrolls.openingIDs.contains(id) ? 0.45 : 1)
         } else if let item = items.first(where: { $0.id == id }) {
             Image(item.item.assetName).resizable().interpolation(.none).scaledToFit().padding(7)
         }
@@ -227,8 +273,10 @@ struct PhoneInventoryScreen: View {
         let id = arrangement.slots[index]
         let item = equipmentItem(at: index)
         let bagItem = bagItems.first { "bag:\($0.itemID.rawValue)" == id }
+        let clue = id.flatMap { clueScrolls.bag.entry(for: $0) }
         let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
-            : item?.item.name ?? bagItem.map { "\(ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue), \($0.quantity)" } ?? "Empty"
+            : item?.item.name ?? bagItem.map { "\(ItemCatalog.item($0.itemID)?.name ?? $0.itemID.rawValue), \($0.quantity)" }
+            ?? clue.map(PhoneClueScrollArt.label(for:)) ?? "Empty"
         let hasMenuOpen = menuIndex == index
         let cell = ZStack {
             RoundedRectangle(cornerRadius: 6).fill(IronroadStyle.figure.opacity(hasMenuOpen ? 0.16 : 0))
@@ -248,6 +296,7 @@ struct PhoneInventoryScreen: View {
         .contentShape(Rectangle())
         .onTapGesture {
             if let moving = accessibleMoveID { move(moving, to: index); accessibleMoveID = nil }
+            else if let clue { use(clue) }
             else if let bagItem {
                 if LampGrade(itemID: bagItem.itemID) != nil { menuIndex = index }
                 else { selectedBagItem = .init(stack: bagItem) }
@@ -290,6 +339,9 @@ struct PhoneInventoryScreen: View {
                     .accessibilityAction(named: "Equip") { equipFromMenu(index: index) }
                     .accessibilityAction(named: "Drop") { dropFromMenu(index: index) }
                     .accessibilityAction(named: "Examine") { examineFromMenu(index: index) }
+            } else if let clue {
+                draggable
+                    .accessibilityAction(named: clue.kind == .scroll ? "Read" : "Open") { use(clue) }
             } else if bagItem.flatMap({ LampGrade(itemID: $0.itemID) }) != nil {
                 draggable
                     .accessibilityAction(named: "Rub") { rubFromMenu(index: index) }
@@ -310,6 +362,15 @@ struct PhoneInventoryScreen: View {
         guard let item = equipmentItem(at: index), !viewModel.isUpdating else { return }
         menuIndex = nil
         pendingDrop = item
+    }
+
+    /// A scroll is laid open to read; a casket is opened straight away, as
+    /// OSRS's Open does.
+    private func use(_ clue: ClueScrollBag.Entry) {
+        switch clue.kind {
+        case .scroll: readingClueID = clue.id
+        case .casket: Task { if await clueScrolls.openCasket(clue.id) { await onBagChanged() } }
+        }
     }
 
     private func examineFromMenu(index: Int) {
@@ -352,7 +413,7 @@ struct PhoneInventoryScreen: View {
                equipmentReadStartedAt: viewModel.lastSuccessfulReadStartedAt,
                skillsReadStartedAt: skills.lastSuccessfulReadStartedAt) {
             canonical = canonical.mappingLegacyEquipmentKeys(to: items)
-            canonical.reconcile(availableIDs: availableIDs)
+            canonical.reconcile(availableIDs: clueScrolls.bag.reconcilableIDs(availableIDs, placed: canonical.slots))
             settings.saveInventoryArrangement(canonical)
         }
         arrangement = canonical

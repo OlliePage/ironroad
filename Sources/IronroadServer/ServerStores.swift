@@ -60,6 +60,7 @@ public struct ServerStores: Sendable {
     /// `GET /drops` and `POST /drops/{workoutID}/open`. Same reason again:
     /// optional so a router built without it serves both routes as 503.
     public let sessionDrops: (any SessionDropStore)?
+    public let equipmentDiscoveries: (any EquipmentDiscoveryStore)?
     /// `GET /shop`, `POST /shop/sell` and `POST /shop/buy`. Same reason
     /// again: optional so a router built without it serves all three as 503.
     public let shop: (any ShopStore)?
@@ -117,6 +118,7 @@ public struct ServerStores: Sendable {
         derivedAwards: (any DerivedAwardStore)? = nil,
         skillPets: (any SkillPetStore)? = nil,
         sessionDrops: (any SessionDropStore)? = nil,
+        equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
         shop: (any ShopStore)? = nil,
         reconciliation: (any ReconciliationStore)? = nil,
         clueScrolls: (any ClueScrollStore)? = nil,
@@ -139,6 +141,7 @@ public struct ServerStores: Sendable {
         self.derivedAwards = derivedAwards
         self.skillPets = skillPets
         self.sessionDrops = sessionDrops
+        self.equipmentDiscoveries = equipmentDiscoveries
         self.shop = shop
         self.reconciliation = reconciliation
         self.randomEvents = randomEvents

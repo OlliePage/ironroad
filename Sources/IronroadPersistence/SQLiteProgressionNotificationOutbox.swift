@@ -25,9 +25,13 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
     private let corrections: SQLiteCorrectionNotificationOutbox
     private let levelUps: SQLiteNotificationOutbox
     private let decayDigests: SQLiteNotificationOutbox
+    private let visitorArrivals: SQLiteNotificationOutbox
+    private let equipmentFinds: SQLiteNotificationOutbox
 
     public init(database: IronroadDatabase) {
+        equipmentFinds = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .equipmentFound)
         decayDigests = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .decayDigest)
+        visitorArrivals = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .visitorArrival)
         workouts = SQLiteNotificationOutbox(database: database)
         corrections = SQLiteCorrectionNotificationOutbox(database: database)
         levelUps = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .levelUp)
@@ -41,7 +45,11 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
         guard claimed.count < limit else { return claimed }
         claimed += try await corrections.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
         guard claimed.count < limit else { return claimed }
-        return try await claimed + decayDigests.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
+        claimed += try await decayDigests.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
+        guard claimed.count < limit else { return claimed }
+        claimed += try await visitorArrivals.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
+        guard claimed.count < limit else { return claimed }
+        return try await claimed + equipmentFinds.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
     }
 
     public func complete(_ claim: ClaimedPushDelivery, result: PushDeliveryResult, at: Date, retryAt: Date?) async throws -> PushDeliveryCompletionResult {
@@ -52,6 +60,10 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
         guard completed == .staleLease else { return completed }
         let correction = try await corrections.complete(claim, result: result, at: at, retryAt: retryAt)
         guard correction == .staleLease else { return correction }
-        return try await decayDigests.complete(claim, result: result, at: at, retryAt: retryAt)
+        let digest = try await decayDigests.complete(claim, result: result, at: at, retryAt: retryAt)
+        guard digest == .staleLease else { return digest }
+        let visitor = try await visitorArrivals.complete(claim, result: result, at: at, retryAt: retryAt)
+        guard visitor == .staleLease else { return visitor }
+        return try await equipmentFinds.complete(claim, result: result, at: at, retryAt: retryAt)
     }
 }

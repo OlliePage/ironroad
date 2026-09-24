@@ -301,6 +301,11 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 workoutID: workoutID
             )
         }
+        let newlyFinalizedDiscoveries = try finalizeEquipmentDiscoveries(
+            workoutID: workoutID, finalizedAt: finalizedAt, in: db, for: user
+        )
+        try queueEquipmentDiscoveryPush(newlyFinalizedDiscoveries,
+            deliveryCreationEnabled: deliveryCreationEnabled, in: db, for: user)
         try trigger(.afterEventHeader)
 
         for award in awards {

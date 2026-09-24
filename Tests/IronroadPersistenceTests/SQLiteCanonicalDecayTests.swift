@@ -104,7 +104,7 @@ struct SQLiteCanonicalDecayTests {
             awardID: "derived-00000000-0000-4000-8000-" + String(format: "%012d", index),
             source: "healthkit.workout.endurance", skill: .endurance, xp: xp, occurredAt: instant, formulaVersion: 1)
         let source = try DerivedAwards.validate(request, now: instant)
-        _ = try await SQLiteDerivedAwardStore(database: database).record(request, source: source,
+        _ = try await SQLiteDerivedAwardStore(database: database, pilotDropRoll: { 0.999 }).record(request, source: source,
             receivedAt: instant, scoringVersion: 1, for: .owner)
     }
 

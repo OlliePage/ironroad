@@ -1,5 +1,12 @@
 # Avatar handover
 
+> **Live technical proof (2026-09-08):**
+> [signed iPhone evidence](2026-09-08-runtime-proof.md) and
+> [USDZ/runtime instructions](../../tools/character/runtime/README.md) cover
+> `ch-runtime-proof`: simultaneous skinning, growth and kit in a DEBUG RealityKit
+> lab. The production body, natural motion and full map/fight integration remain
+> separate work; this does not approve the technical mannequin as final art.
+
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
 > look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
@@ -81,10 +88,12 @@ xcodebuild ... test -only-testing:IronroadTests                    # 78 passed i
 
 To see the demo: build the app for the iPhone 17 Pro simulator (the command
 is in `docs/superpowers/plans/2026-09-04-app-avatar-plan.md`), install it,
-then `SIMCTL_CHILD_IRONROAD_BAKED_AVATAR=1 SIMCTL_CHILD_IRONROAD_DEMO_LEG=4
+then `SIMCTL_CHILD_IRONROAD_BAKED_AVATAR=1
 SIMCTL_CHILD_IRONROAD_DEMO_IDLE_DAYS=21 xcrun simctl launch booted
-uk.co.ollie.ironroad`: the baked character plays the camp chain at the cart
-node. `--ironroad-demo-skills` shows the equipment-profile stage.
+uk.co.ollie.ironroad --ironroad-demo-world --ironroad-demo-journey-leg=4`: the
+baked character plays the camp chain at the cart node. (`IRONROAD_DEMO_LEG`
+was retired on 2026-09-23 by `wd-journey-phone`; the avatar's leg now comes
+from the server, and the demo journey stands it anywhere without one.) `--ironroad-demo-skills` shows the equipment-profile stage.
 
 The full conformance suite (`tests/test_conformance.py`) takes about 30
 minutes because it re-runs the garment T-ANM-07 matrix, and

@@ -83,6 +83,13 @@ public struct SQLiteEquipmentStore: EquipmentStore {
             )
             guard let targetWorkoutID else { return .itemNotOwned }
 
+            if slot == .weapon {
+                try db.execute(sql: """
+                    UPDATE bag_item SET worn_slot = NULL, updated_at = ?
+                    WHERE user_id = ? AND worn_slot IN ('weapon', 'shield')
+                    """, arguments: [date.timeIntervalSince1970, user.rawValue])
+            }
+
             try db.execute(
                 sql: """
                     UPDATE equipment_drop SET equipped_at = NULL

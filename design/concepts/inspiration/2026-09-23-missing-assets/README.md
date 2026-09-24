@@ -1,6 +1,6 @@
 # Ironroad — missing-asset inspiration
 
-23 September 2026 · AD-033 · **Proposed looks, awaiting Ollie's selection**
+23 September 2026 · AD-035 · **Proposed looks, awaiting Ollie's selection**
 
 **Latest follow-up — objects only:** [See the rewards in the app](objects-in-app.md), with an [inventory/detail comparison](objects.html). Two generated placement mockups use the current app layout; they are not native captures.
 

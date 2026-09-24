@@ -577,6 +577,32 @@ struct RandomEventCopyTests {
         }
     }
 
+    @Test("An arrival push is the visitor's name over its arrival line, in its own category")
+    func arrivalContent() throws {
+        for visitor in RandomEventVisitors.all {
+            let presentation = try RandomEventArrivalContentV1.make(visitorID: visitor.id)
+            #expect(presentation.category == .visitorArrival)
+            #expect(presentation.categoryIdentifier.rawValue == "IRONROAD_VISITOR_ARRIVAL_V1")
+            #expect(presentation.actionIdentifier.rawValue == "VIEW_VISITOR")
+            #expect(presentation.title == visitor.name)
+            #expect(presentation.body == visitor.arrivalLine)
+            let decoded = try JSONDecoder().decode(WorkoutOutcomePresentationPayload.self,
+                                                   from: JSONEncoder().encode(presentation))
+            #expect(decoded == presentation)
+        }
+        #expect(DisplayCopyPolicy.violations(in: RandomEventArrivalContentV1.actionTitle, tier: .instruction).isEmpty)
+        #expect(DisplayCopyRegistry.allDisplayStrings().contains {
+            $0.context == "randomEventVisitors" && $0.text == RandomEventArrivalContentV1.actionTitle
+        })
+        // The category and its action travel together, like every other pair.
+        for action in [WorkoutOutcomeActionIdentifier.viewLevels, .openLoot] {
+            let mismatched = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .visitorArrival,
+                categoryIdentifier: .visitorArrival, title: "The Quarryman", body: "A line.",
+                iconToken: .adventureLog, actionIdentifier: action, actionTitle: "View", route: .workoutOutcome)
+            #expect(throws: WorkoutOutcomeContentError.inconsistentPresentation) { try mismatched.validated() }
+        }
+    }
+
     @Test("Both random-event contexts are registered at the intended tiers")
     func registered() {
         let contexts = DisplayCopyRegistry.registeredContexts()

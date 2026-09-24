@@ -243,7 +243,18 @@ wiring, not design.
 - `it-random-events-server`: a `random_event` table and store; the arrival draw
   in the score commit and the derived-award commit; judging of the two lifting
   visitors beside the clue-scroll judge; grants through `session_drop`; an
-  arrival push through the outbox; `GET /events`.
+  arrival push through the outbox; `GET /events`. *Built 2026-09-23 behind
+  `LIFTING_VISITORS_ENABLED`, off until the UI node ships, with two deviations
+  recorded in [its plan](../superpowers/plans/2026-09-23-it-random-events-server.md):
+  rewards go through the Roadwarden's `random_event_reward` ledger straight
+  into the bag rather than `session_drop`, and lifting visitors arrive only
+  after a Hevy workout while the derived-award draw stays the Roadwarden's.*
+  **Decision, Ollie, 2026-09-23:** "keep random events off if it cant be
+  shown". `LIFTING_VISITORS_ENABLED` stays off until `it-random-events-ui`
+  ships and the phone can show lifting visitors; nobody enables it before
+  then. The visitor step also runs in its own savepoint
+  (`it-random-events-guard`), so a visit the server cannot read is logged and
+  skipped rather than costing the workout its XP.
 - `it-random-events-health`: on-device judging of the four Health visitors and
   an attested completion route, after `pr-cardio` and `pr-flex-prayer`.
 - `it-random-events-ui`: the arrival cutscene, the themed notice board and the
