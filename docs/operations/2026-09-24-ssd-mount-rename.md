@@ -41,7 +41,9 @@ registrations are repaired; changing only the Git pointers would leave the
 allocation authority inconsistent. This task does not start or stop Fleet.
 The heartbeat source default is corrected separately in
 [Fleet PR #688](https://github.com/hearth-care/fleet-foundry/pull/688); the
-disabled LaunchAgent requires adoption of that correction before any restart.
+disabled LaunchAgent now points at that verified helper after a byte comparison
+proved its only change is the mount constant. It remains unloaded. Retain that
+helper worktree until the LaunchAgent is pointed at adopted source.
 Missing
 retired registrations were retained, not recreated or pruned. The owning run's
 receipts record the remaining paths and the supported-repair investigation.
