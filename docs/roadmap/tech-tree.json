@@ -7102,15 +7102,17 @@
       "id": "it-equipment-pilot-gameplay",
       "area": "items",
       "title": "Six equipment items and workout discovery",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Connect six approved assets to canonical item definitions, versioned once-only workout rolls, durable discoveries, native phone/Watch reveal and equip/keep actions with notification entry.",
-      "session": "codex/equipment-pilot-gameplay — Implement full six-item workout discovery under delegated proceed instruction",
       "depends": [
         "it-equipment-pilot-assets"
       ],
-      "evidence": [],
-      "updated": "2026-09-24"
+      "evidence": [
+        "docs/operations/2026-09-24-equipment-pilot-gameplay.md"
+      ],
+      "updated": "2026-09-24",
+      "branch": "codex/equipment-pilot-gameplay"
     }
   ],
   "branches": [
