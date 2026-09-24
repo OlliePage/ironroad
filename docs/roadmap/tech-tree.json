@@ -7087,15 +7087,17 @@
       "id": "it-equipment-pilot-assets",
       "area": "items",
       "title": "Approved equipment pilot native assets",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Import the six user-approved simplified equipment icons with preserved provenance, deterministic padded native exports, shared rendering and native phone/Watch review. Item stats, drop odds and reward presentation follow separately.",
-      "session": "Codex/equipment-pilot-assets — Complete native asset package using compact amulet under delegated proceed instruction; gameplay integration follows",
       "depends": [
         "it-item-concepts"
       ],
-      "evidence": [],
-      "updated": "2026-09-24"
+      "evidence": [
+        "design/reviews/2026-09-24-equipment-pilot/README.md"
+      ],
+      "updated": "2026-09-24",
+      "branch": "Codex/equipment-pilot-assets"
     }
   ],
   "branches": [

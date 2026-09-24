@@ -88,5 +88,16 @@
     "source_path_removed_by_authorized_move": true,
     "final_path": "design/items/candidates/equipment-pilot-v2/road-amulet-compact/images/road_amulet_compact.png",
     "source_sha256": "495fa4b86ae96eba36cf773783506709e44e8d809c061b4e0d6340ab60670dd7"
+  },
+  "selection_followup": {
+    "date": "2026-09-24",
+    "tests": "2 native XCTest tests passed after stable road_amulet lookup selected compact art",
+    "builds": "Debug build-for-testing and universal Release iPhone/Watch Simulator builds passed",
+    "scratch_measured": "29 GiB (includes universal Debug/Release build products and native results)",
+    "cache_measured": "480 MiB",
+    "internal_available": "38 GiB",
+    "external_available": "381 GiB",
+    "external_growth_note": "Universal Release rebuild contributes to owned scratch growth; volume-wide change also includes concurrent work and is not attributed wholly to this task.",
+    "retention": "Keep build outputs for active gameplay/native integration; source, screenshots and receipts are durable in Git."
   }
 }

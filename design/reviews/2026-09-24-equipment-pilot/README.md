@@ -104,7 +104,8 @@ the appearance hold; it does not claim a separate visual endorsement.
 Selection verification: the artwork resolver test now asserts that stable
 `road_amulet` resolves to the compact rendition. Both focused native XCTest
 tests executed again with zero failures after selection; the Debug test build
-passed. The previously reviewed compact pixels are unchanged.
+passed, as did the Release build for both apps. The previously reviewed
+compact pixels are unchanged.
 
 The preview launches with `--ironroad-equipment-art-proof` and optionally
 `--ironroad-equipment-art-item <asset_id>`. Phone samples are 240/32/48/64 pt;
