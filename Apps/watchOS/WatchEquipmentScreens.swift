@@ -107,8 +107,11 @@ struct WatchInventoryScreen: View {
         let unownedArt = id.flatMap(WatchBagArt.entry(forUnownedBagID:))
         // The clue scroll (and its casket) live in the bag without an owned
         // equipment record (PR #149, `it-quests-ui`), so `item` above is
-        // always nil for them; `isClue` is what tells that apart from a
-        // slot the phone simply hasn't synced to the Watch yet.
+        // always nil for them; `isClue` is what tells that apart from any
+        // other phone-only bag entry the Watch doesn't model yet. Those other
+        // entries (the phone's `bag:`-prefixed stacks, e.g. lamps) are a
+        // permanent kind of slot the Watch cannot read yet, not one the phone
+        // simply hasn't synced — see `WatchBagArt` below.
         let isClue = id.map(ClueScrollBag.isClueID) ?? false
         let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
             : item?.item.name ?? unownedArt?.label ?? (id == nil ? "Empty" : "Item available on iPhone")
@@ -125,15 +128,30 @@ struct WatchInventoryScreen: View {
             }
         if isClue {
             // Not draggable yet (it never joins `availableIDs` below), but
-            // tappable: the Quests tab already has the scroll's full detail,
-            // so "inspect" opens that instead of the dead tap a plain
-            // "reserved" slot would give it.
+            // tappable like every other slot: a move in progress places the
+            // moved item here, the same swap every other slot allows
+            // (`InventoryArrangement.move` doesn't care what was there
+            // before); otherwise it opens Quests, which already has the
+            // scroll's full detail, instead of the dead tap a plain
+            // "reserved" slot would give it. The `highPriorityGesture` mask
+            // mirrors the drag-vs-tap one below: while a move is pending, our
+            // tap wins over the `NavigationLink`'s own; otherwise the link is
+            // left free to navigate.
             NavigationLink(value: WatchOutcomeDestination.tab(.quests)) { framed }
                 .buttonStyle(.plain)
+                .highPriorityGesture(
+                    TapGesture().onEnded {
+                        if let movingID { move(movingID, to: index); self.movingID = nil }
+                    },
+                    including: movingID == nil ? .subviews : .all
+                )
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Slot \(index + 1), \(label)")
-                .accessibilityHint("Open Quests")
+                .accessibilityHint(movingID == nil ? "Open Quests" : "Tap to place selected item")
                 .accessibilityIdentifier("watch.inventory.slot.\(index)")
+                .accessibilityAction(named: "Place selected item here") {
+                    if let movingID { move(movingID, to: index); self.movingID = nil }
+                }
         } else {
             let content = framed
                 .contentShape(Rectangle())
@@ -217,12 +235,23 @@ private struct WatchInventorySlotFrames: PreferenceKey {
 }
 
 /// The Watch inventory's art for a bag slot with no `OwnedEquipmentItemPayload`
-/// behind it. Today that is only the clue scroll and its casket (PR #149,
+/// behind it. The clue scroll and its casket are one such kind (PR #149,
 /// `it-quests-ui`, put them in the bag by id — `ClueScrollBag.idPrefix` — with
-/// no server-side bag row and so no owned-item record for the Watch to read).
-/// A slot the phone legitimately hasn't synced yet still falls through to the
-/// "reserved" box below; add the next such kind here, not there, or it draws
-/// as an empty box again the way the clue scroll did.
+/// no server-side bag row and so no owned-item record for the Watch to read)
+/// and are mapped below.
+///
+/// They are not the only kind. The phone's own `bag:`-prefixed stacks
+/// (`PhoneInventoryScreen.availableIDs`, e.g. lamps — session drops award one
+/// up to 20% of the time, `SessionDrops.swift`) have no owned-item record
+/// either, and are a *permanent* phone-only bag entry the Watch does not
+/// model yet (`docs/operations/2026-09-16-watch-inventory-parity.md`), the
+/// same as the scroll was before this file — not a slot the phone merely
+/// hasn't synced. They still fall through to the "reserved" box below and so
+/// still draw as an empty box on the Watch; giving them their own entry here
+/// (or reusing the phone's art from a Watch-visible catalogue) is a tracked
+/// follow-up, not done in this file. Add the next mapped kind here, not in
+/// the "reserved" branch, or it draws as an empty box again the way the clue
+/// scroll did.
 enum WatchBagArt {
     struct Entry: Equatable {
         let assetName: String
@@ -235,8 +264,11 @@ enum WatchBagArt {
         // glyph on the Watch's small grid, exactly as the phone's own bag
         // reuses it for the scroll (`PhoneClueScrollArt`); the phone's
         // richer casket art (`RoadwardenCasketBase`/`Lid`) is iOS-only and
-        // has no Watch catalogue entry yet.
-        return Entry(assetName: "NavQuests", label: "Clue scroll")
+        // has no Watch catalogue entry yet. The label says "Clue" rather
+        // than naming either state, since this id alone can't tell a still-
+        // open scroll from a completed casket (the phone's kind comes from a
+        // second read, `GET /drops`, that the Watch's bag doesn't have).
+        return Entry(assetName: "NavQuests", label: "Clue")
     }
 }
 
