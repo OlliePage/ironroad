@@ -1752,10 +1752,10 @@
     {
       "id": "wd-move-point-economy",
       "area": "world",
-      "title": "Move Points are the one currency",
+      "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
       "status": "designed",
       "size": "L",
-      "summary": "Coins are deleted. Junk sells for fractional Move Points by rarity (Assumption A8: common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier), buying costs four times selling, the death pile is priced in Move Points, and every figure is a fixed-point Int in thousandths, never a Double. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32.",
+      "summary": "Coins are deleted (done in it-coins-removed: drops stopped, the shop closed, balances migrated away). What remains: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
       "depends": [
         "wd-coins-shop",
         "wd-move-points-projection",
@@ -1763,9 +1763,10 @@
         "it-catalogue"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#22-coins-are-deleted-everything-is-priced-in-move-points"
+        "docs/product/2026-09-06-grill-session-decisions.md#22-coins-are-deleted-everything-is-priced-in-move-points",
+        "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-24"
     },
     {
       "id": "wd-generator-window",
@@ -6884,21 +6885,22 @@
       "id": "it-visitor-rework",
       "area": "items",
       "title": "Visitors say farewell; the Quarryman sets a goal you can aim for",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie, 24 Sep: design accepted; a visitor leaves after 14 days but bids farewell till next time; the Quarryman's total-weight goal is replaced by one you can set out to do; placeholder names and art to be redone later.",
       "depends": [
         "it-random-events-server"
       ],
       "evidence": [
+        "PR #168 (https://github.com/OlliePage/ironroad/pull/168) third review fixes: Tests/IronroadPersistenceTests/SQLiteLiftingVisitorTests.swift (strengthGoalThroughRealProcessorUsesTaggedPrimaryOnly) and Tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift; ./scripts/test.sh full suite 2630 tests, 0 failures",
         "PR #168 review fixes: ./scripts/test.sh full suite 2624 tests, 0 failures; python3 scripts/check_brand.py clean; scripts/regenerate-project.sh --check clean",
         "PR #168 second review fixes: ./scripts/test.sh full suite 2626 tests, 0 failures; python3 scripts/check_brand.py clean (3094 files); scripts/regenerate-project.sh --check clean",
+        "PR #168 third review fixes: processor-backed primary-skill coverage, corrected per-skill-ratio doc",
         "docs/product/2026-09-14-random-events.md"
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Refines rules and server judging already tracked by it-random-events-server and surfaced by it-random-events-ui; those nodes carry the release path to go-prod-ready, and LIFTING_VISITORS_ENABLED stays off.",
-      "branch": "claude/visitor-rework",
-      "session": "claude/visitor-rework — Keep active per task instruction: PR #168 round-2 review fixes pushed; node stays claimed (active) pending further review"
+      "branch": "claude/visitor-rework"
     },
     {
       "id": "ch-asset-inventory-plan",
@@ -7049,17 +7051,16 @@
       "id": "it-coins-removed",
       "area": "items",
       "title": "Coins removed; Kinetics is the one currency",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "Ollie, 24 Sep: just remove coins from the game now; we use Kinetics.",
-      "depends": [
-        "wd-move-point-economy"
-      ],
+      "summary": "Ollie, 24 Sep: \"just remove coins from the game now if it isnt already. we use kinetics here.\" Delivered: DropRoll discards every coin roll (the draw stays, so a fight already open across the deploy still replays); the shop refuses every sell/buy with .coinsRetired (no client ever called it); a v50 migration deletes coin balances from bag_item and pile_item without conversion; the phone bag never shows a leftover coins stack. ItemCatalog.coins itself stays, so old fight_drop/shop_transaction rows still resolve a name.",
+      "depends": [],
       "evidence": [
         "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
       ],
       "updated": "2026-09-24",
-      "releaseExemption": "Scope map and plan only; no coin-removal code shipped. Runtime delivery (stopping new coin drops, the balance migration, and repricing the shop in Kinetics) is carried by wd-move-point-economy, which registers the path to go-prod-ready."
+      "releaseExemption": "The removal itself deletes a mechanic rather than gating one, so nothing on the path to go-prod-ready needs to depend on it. Only the Kinetics-priced shop (fractional pricing by rarity, the debit ledger) remains, carried by wd-move-point-economy.",
+      "session": "claude/remove-coins — Building the actual removal per review findings: stop coin drops, close the shop routes, migrate coin balances away, hide coins from the phone bag"
     }
   ],
   "branches": [
