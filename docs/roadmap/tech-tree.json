@@ -1407,7 +1407,8 @@
         "ch-garments",
         "it-self-serve-catalogue",
         "it-item-concepts",
-        "it-mixing"
+        "it-mixing",
+        "it-equipment-pilot-assets"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
@@ -1752,10 +1753,10 @@
     {
       "id": "wd-move-point-economy",
       "area": "world",
-      "title": "Move Points are the one currency",
+      "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
       "status": "designed",
       "size": "L",
-      "summary": "Coins are deleted. Junk sells for fractional Move Points by rarity (Assumption A8: common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier), buying costs four times selling, the death pile is priced in Move Points, and every figure is a fixed-point Int in thousandths, never a Double. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32.",
+      "summary": "Coins are deleted (done in it-coins-removed: drops stopped, the shop closed, balances migrated away). What remains: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
       "depends": [
         "wd-coins-shop",
         "wd-move-points-projection",
@@ -1763,9 +1764,10 @@
         "it-catalogue"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#22-coins-are-deleted-everything-is-priced-in-move-points"
+        "docs/product/2026-09-06-grill-session-decisions.md#22-coins-are-deleted-everything-is-priced-in-move-points",
+        "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-24"
     },
     {
       "id": "wd-generator-window",
@@ -3516,7 +3518,9 @@
         "sh-watch-inventory-parity",
         "nt-source-neutral-outcomes",
         "nt-quiet-hours",
-        "sh-watch-skill-grid-align"
+        "sh-watch-skill-grid-align",
+        "sh-watch-clue-scroll-art",
+        "sh-watch-bag-stack-art"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3591,10 +3595,11 @@
         "pr-deadlift-standard-matcher",
         "nt-decay-warning-ux",
         "nt-source-plugins",
-        "pr-pause-repeat-fix"
+        "pr-pause-repeat-fix",
+        "sh-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-24"
     },
     {
       "id": "go-game-loop",
@@ -5254,6 +5259,9 @@
         "nt-outbox"
       ],
       "evidence": [
+        "Apps/Shared/NotificationInstallation.swift",
+        "Apps/iOS/PhoneNotificationCoordinator.swift",
+        "Apps/watchOS/WatchNotificationCoordinator.swift",
         "Sources/IronroadPersistence/Database.swift",
         "Sources/IronroadPersistence/SQLiteDevicePushRegistrationStore.swift",
         "Sources/IronroadPersistence/SQLiteNotificationOutbox.swift",
@@ -5261,7 +5269,8 @@
         "Sources/IronroadServer/WebhookRouter.swift",
         "Tests/IronroadPersistenceTests/SQLiteNotificationOutboxTests.swift",
         "Tests/IronroadServerTests/DevicePushRouteTests.swift",
-        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
+        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md",
+        "https://github.com/OlliePage/ironroad/pull/165"
       ],
       "updated": "2026-09-24",
       "branch": "claude/nt-quiet-hours"
@@ -6746,6 +6755,22 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "pl-ssd-mount-rename",
+      "area": "platform",
+      "title": "Renamed SSD path compliance",
+      "status": "branch",
+      "size": "S",
+      "summary": "Use the verified renamed 2TB_SSD_Storage mount in active tools, instructions and schedules; repair Git worktree metadata without moving or deleting source.",
+      "depends": [],
+      "evidence": [
+        "docs/operations/2026-09-24-ssd-mount-rename.md",
+        "tools/roadmap/storage.py"
+      ],
+      "updated": "2026-09-24",
+      "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change.",
+      "branch": "codex/ssd-mount-path-update"
+    },
+    {
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
@@ -6874,6 +6899,27 @@
       "updated": "2026-09-24"
     },
     {
+      "id": "it-visitor-rework",
+      "area": "items",
+      "title": "Visitors say farewell; the Quarryman sets a goal you can aim for",
+      "status": "branch",
+      "size": "M",
+      "summary": "Ollie, 24 Sep: design accepted; a visitor leaves after 14 days but bids farewell till next time; the Quarryman's total-weight goal is replaced by one you can set out to do; placeholder names and art to be redone later.",
+      "depends": [
+        "it-random-events-server"
+      ],
+      "evidence": [
+        "PR #168 (https://github.com/OlliePage/ironroad/pull/168) third review fixes: Tests/IronroadPersistenceTests/SQLiteLiftingVisitorTests.swift (strengthGoalThroughRealProcessorUsesTaggedPrimaryOnly) and Tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift; ./scripts/test.sh full suite 2630 tests, 0 failures",
+        "PR #168 review fixes: ./scripts/test.sh full suite 2624 tests, 0 failures; python3 scripts/check_brand.py clean; scripts/regenerate-project.sh --check clean",
+        "PR #168 second review fixes: ./scripts/test.sh full suite 2626 tests, 0 failures; python3 scripts/check_brand.py clean (3094 files); scripts/regenerate-project.sh --check clean",
+        "PR #168 third review fixes: processor-backed primary-skill coverage, corrected per-skill-ratio doc",
+        "docs/product/2026-09-14-random-events.md"
+      ],
+      "updated": "2026-09-24",
+      "releaseExemption": "Refines rules and server judging already tracked by it-random-events-server and surfaced by it-random-events-ui; those nodes carry the release path to go-prod-ready, and LIFTING_VISITORS_ENABLED stays off.",
+      "branch": "claude/visitor-rework"
+    },
+    {
       "id": "ch-asset-inventory-plan",
       "area": "character",
       "title": "Whole-game asset inventory and production plan",
@@ -6944,6 +6990,23 @@
       "updated": "2026-09-24"
     },
     {
+      "id": "qa-owner-answers-0924",
+      "area": "quality",
+      "title": "Ollie's answers of 24 September recorded",
+      "status": "active",
+      "size": "S",
+      "summary": "The owner's answers to the 24 Sep question list, recorded in one decision record with pointers from each affected design.",
+      "depends": [
+        "go-master-truth"
+      ],
+      "evidence": [
+        "docs/product/2026-09-24-owner-answers.md"
+      ],
+      "updated": "2026-09-24",
+      "branch": "claude/owner-answers-0924",
+      "session": "claude/owner-answers-0924 — Third independent review found 3 more should-fix issues (dumbbell-halving over-scope, 3.1g throttle-exception claim, stale nt-quiet-hours/D4 merge text); reclaiming to fix before release"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -6958,6 +7021,77 @@
         "Ollie on his Watch 2026-09-24: rows line up, no shimmer while crown-scrolling",
         "PR #164"
       ],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-watch-clue-scroll-art",
+      "area": "shell",
+      "title": "Clue scroll art in the Watch inventory",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie, 24 Sep: on the Watch the clue scroll shows as a plain box; it should show its picture as on the iPhone.",
+      "session": "claude/watch-clue-scroll-art — Draw the clue scroll in the Watch inventory instead of a blank box",
+      "depends": [
+        "it-quests-ui"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-watch-bag-stack-art",
+      "area": "shell",
+      "title": "Watch art for phone bag stacks (lamps first)",
+      "status": "designed",
+      "size": "S",
+      "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
+      "depends": [
+        "sh-watch-inventory-parity",
+        "it-quests-ui"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-muscle-memory-tag",
+      "area": "shell",
+      "title": "Muscle memory shown on the workout summary",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie, 24 Sep: the workout summary after a completed workout marks each skill whose XP was boosted by muscle memory.",
+      "session": "claude/muscle-memory-tag — Review fixes round 3: pin the visible tag with an OCR check, correct false pre-v50 comments, clean up nits",
+      "depends": [
+        "pr-muscle-memory"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "it-coins-removed",
+      "area": "items",
+      "title": "Coins removed; Kinetics is the one currency",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie, 24 Sep: \"just remove coins from the game now if it isnt already. we use kinetics here.\" Delivered: DropRoll discards every coin roll (the draw stays, so a fight already open across the deploy still replays); the shop refuses every sell/buy with .coinsRetired (no client ever called it); a v50 migration deletes coin balances from bag_item and pile_item without conversion; the phone bag never shows a leftover coins stack. ItemCatalog.coins itself stays, so old fight_drop/shop_transaction rows still resolve a name.",
+      "depends": [],
+      "evidence": [
+        "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
+      ],
+      "updated": "2026-09-24",
+      "releaseExemption": "The removal itself deletes a mechanic rather than gating one, so nothing on the path to go-prod-ready needs to depend on it. Only the Kinetics-priced shop (fractional pricing by rarity, the debit ledger) remains, carried by wd-move-point-economy.",
+      "session": "claude/remove-coins — Building the actual removal per review findings: stop coin drops, close the shop routes, migrate coin balances away, hide coins from the phone bag"
+    },
+    {
+      "id": "it-equipment-pilot-assets",
+      "area": "items",
+      "title": "Approved equipment pilot native assets",
+      "status": "active",
+      "size": "M",
+      "summary": "Import the six user-approved simplified equipment icons with preserved provenance, deterministic padded native exports, shared rendering and native phone/Watch review. Item stats, drop odds and reward presentation follow separately.",
+      "session": "Codex/equipment-pilot-assets — Native checks pass: five original items plus compact amulet candidate at8.17;22captures and2native tests. Awaiting Ollie appearance choice for compact amulet; original preserved.",
+      "depends": [
+        "it-item-concepts"
+      ],
+      "evidence": [],
       "updated": "2026-09-24"
     }
   ],
