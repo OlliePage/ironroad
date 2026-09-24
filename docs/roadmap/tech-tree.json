@@ -5463,7 +5463,8 @@
         "fi-fight-art-direction"
       ],
       "evidence": [],
-      "updated": "2026-09-24"
+      "updated": "2026-09-24",
+      "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes."
     },
     {
       "id": "pl-equipment-progression-release",
