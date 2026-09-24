@@ -38,14 +38,14 @@ struct SQLiteDerivedAwardRewardTests {
         )
         guard case .recorded = result else { Issue.record("Expected .recorded, got \(result)"); return }
 
-        let equipmentRows = try await database.writer.read { db -> [Row] in
-            try Row.fetchAll(db, sql: "SELECT source_workout_id, chance FROM equipment_drop")
+        let equipmentRows = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT source_workout_id, chance FROM equipment_drop")
         }
         let petSkills = try await database.writer.read { db in
             try String.fetchAll(db, sql: "SELECT skill FROM skill_pet ORDER BY skill")
         }
-        let sessionDropRows = try await database.writer.read { db -> [Row] in
-            try Row.fetchAll(
+        let sessionDropRows = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(
                 db, sql: "SELECT item_id, quantity FROM session_drop WHERE workout_id = ? ORDER BY item_id",
                 arguments: [req.awardID]
             )
@@ -56,8 +56,8 @@ struct SQLiteDerivedAwardRewardTests {
                 arguments: [req.awardID]
             )
         }
-        let scrollRows = try await database.writer.read { db -> [Row] in
-            try Row.fetchAll(db, sql: "SELECT source, source_ref, chance FROM clue_scroll")
+        let scrollRows = try await database.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT source, source_ref, chance FROM clue_scroll")
         }
         let equipmentState = try await SQLiteEquipmentStore(database: database).state(for: .owner)
 
