@@ -93,7 +93,11 @@ struct IronroadApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-                if ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof") {
+                if EquipmentArtProof.isRequested {
+                    EquipmentArtProof()
+                } else if EquipmentDiscoveryProof.isRequested {
+                    PhoneEquipmentDiscoveryProof()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof") {
                     AvatarRuntimeProofScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {
                     PhoneForgeProof()

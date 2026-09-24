@@ -21,6 +21,18 @@ toolchain, and the way several agents work in it at the same time.
 - Date entries. A lesson about a tool version expires; a lesson about how
   people work does not.
 
+## Superseded fight references remained easy to mistake for current art
+
+*2026-09-24*
+
+Old fight frames and numeric-intent candidates stayed linked from galleries,
+specs and plans after AD-027/028 replaced them. A new Moor Bandit board also
+used the approved image but flattened its diagonal staging. Ollie rejected
+that composition and requested removal of the obsolete scenes. Keep retired
+images in Git history, point current documents at `design/style/fight.png`,
+and compare the finished composition with the anchor before presenting it.
+Supplying the right reference to imagegen is not proof that its output follows it.
+
 ## If you read only five things
 
 1. `git checkout --ours` / `--theirs` on a **document** is almost always wrong.

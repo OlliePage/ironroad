@@ -598,7 +598,8 @@ struct MultiUserScopingTests {
             detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit
         )
         try await SQLiteWorkoutScoreStore(
-            database: database, now: { occurredAt }, user: other, eventIDGenerator: { "evt_a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1" }
+            database: database, now: { occurredAt }, user: other, eventIDGenerator: { "evt_a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1" },
+            pilotDropRoll: { 0.999 }
         ).commit(
             workoutID: "other-w1", xpBySkill: [.chest: 1_500], kind: .earned,
             occurredAt: occurredAt, rollingBests: [:], workout: workout, recoveryEnergyDebit: debit

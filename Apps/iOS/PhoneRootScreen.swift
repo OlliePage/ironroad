@@ -103,7 +103,6 @@ struct PhoneRootScreen: View {
         _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
-        _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
@@ -111,11 +110,14 @@ struct PhoneRootScreen: View {
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
             _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel.preview(
                 equipped: CommandLine.arguments.contains("--ironroad-review-equipped")))
+            _bagStore = StateObject(wrappedValue: PhoneBagStore.preview())
         } else {
             _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+            _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         }
         #else
         _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+        _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         #endif
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
@@ -370,6 +372,16 @@ struct PhoneRootScreen: View {
                 performStoredAction: routeStoredAction,
                 openAdventureLog: { openDestination(.adventureLog) }
             )
+        }
+        .modifier(PhoneDiscoveryNoticeModifier(settings: settings))
+        .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
+            guard action.matches(settings) else { return }
+            Task {
+                guard action.matches(settings) else { return }
+                async let equipment: Void = equipmentModel.refresh()
+                async let bag: Void = bagStore.refresh()
+                _ = await (equipment, bag)
+            }
         }
         .fullScreenCover(isPresented: $presentsRandomEvent, onDismiss: {
             focusedTab = shell.openDestination
@@ -626,6 +638,8 @@ struct PhoneRootScreen: View {
             destination = .inventory
         case .viewVisitor:
             destination = .quests
+        case .viewEquipment:
+            destination = .inventory
         }
         // A stored destination action opens its panel; tab-button taps keep
         // their existing toggle behavior when that panel is already selected.

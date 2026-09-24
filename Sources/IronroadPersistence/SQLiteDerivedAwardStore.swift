@@ -32,6 +32,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     /// is the same shape `ScoringWorkoutProcessor` promises every roll.
     private let clueScrollRules: ClueScrollRules
     private let dropRoll: @Sendable () -> Double
+    private let pilotDropRoll: @Sendable () -> Double
 
     public init(
         database: IronroadDatabase,
@@ -42,13 +43,14 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
-        dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
+        dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
+        pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
         self.init(
             database: database, bodyMassResolver: bodyMassResolver, muscleMemoryRules: muscleMemoryRules,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: content, deliveryCreationEnabled: deliveryCreationEnabled,
-            clueScrollRules: clueScrollRules, dropRoll: dropRoll,
+            clueScrollRules: clueScrollRules, dropRoll: dropRoll, pilotDropRoll: pilotDropRoll,
             eventIDGenerator: makeWorkoutOutcomeEventID
         )
     }
@@ -63,6 +65,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
         dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
+        pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         eventIDGenerator: @escaping @Sendable () -> String,
         deliveryIDGenerator: @escaping @Sendable () -> String = {
             "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
@@ -77,6 +80,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
         self.dropRoll = dropRoll
+        self.pilotDropRoll = pilotDropRoll
         self.eventIDGenerator = eventIDGenerator
         self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
             content: content, deliveryCreationEnabled: deliveryCreationEnabled,
@@ -178,6 +182,9 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 to: db,
                 for: user
             )
+            try writeEquipmentPilotRolls(workoutID: request.awardID,
+                baseWorkoutXP: request.xp, acquiredAt: request.occurredAt,
+                pilotDropRoll: pilotDropRoll, in: db, for: user)
             try writeAward(
                 xpBySkill: graded.progressionBeforeEnergy,
                 workoutID: request.awardID,

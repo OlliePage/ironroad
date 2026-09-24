@@ -6,6 +6,10 @@
 > makes intent-only binding. These supersede conflicting presentation guidance
 > below, not mesh/generator schemas or combat balance. Read them before visual
 > work; run `python3 tools/art/validate_art.py` before handing it off.
+> **Fight reference cleanup (2026-09-24):** use only `design/style/fight.png`
+> and manifest-approved sources: traveller bottom-left, opponent further away
+> towards the upper-right. Superseded and rejected scenes are retired; do not
+> restore them from old branches or use runtime proof captures as design targets.
 
 **WORLD GENERATOR IN SWIFT — 2026-09-22.** `Sources/IronroadCore/World/` is a
 port of the Python reference world generator (`tools/world`), so the app can
@@ -55,6 +59,41 @@ something bites you.
 You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
+
+**MIGRATION REHEARSAL PORTABILITY — 2026-09-23.** [PR #145](https://github.com/OlliePage/ironroad/pull/145), branch
+`Codex/migration-rehearsal-portability`, node `qa-migration-rehearsal-portability`,
+repairs explicit external build/cache paths, compiler module-map discovery,
+closed-WAL validation and fail-closed migration execution. The snapshot caller
+forwards the new required work directory; `scripts/rehearse_sqlite.py` prompts
+for paths safely. Local evidence: 13 command tests, 7 caller tests, 6 ledger
+tests, 22 database tests, and a synthetic v40-to-v43 upgrade plus repeat with
+all seeded records unchanged. Independent review has no remaining findings.
+Proved on the laptop the same evening (Swift 6.4, local disk): SwiftPM is pinned
+to its native build system, since Swift Build writes no build plan; four
+non-`Sendable` `Row` reads in master's tests, which stopped every laptop
+rehearsal, now read `SQLiteTestRowSnapshot` values; and a synthetic v40
+upgrade to the latest migration, plus a closed-WAL repeat, passed. The `Row`
+fix is [PR #159](https://github.com/OlliePage/ironroad/pull/159)'s (node
+`qa-test-row-sendable`): this branch carries byte-identical copies of its two
+test files, so either PR can merge first and the other still merges cleanly. The laptop command is
+`python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"`,
+run from `~/Developer/ironroad`. Its local checks refuse a missing SSD before
+anything is created on Fly.
+The 24 September SSD follow-up removes the snapshot caller’s obsolete space-in-path
+restriction and repairs its closed-WAL reads. It passes 35 Python checks and
+real v40-to-v49 migration/repeat checks with all five seeded tables unchanged;
+the real caller also reads the closed-WAL ledger. Cleanup guidance now protects
+other release attempts. After merging master at `f8bc9af0`, all 2,618 Swift tests
+and both generic iPhone/Watch simulator compile gates pass; the real rehearsal
+also passes again through v49. Local implementation and verification are complete.
+The morning SSD rename follow-up at `1f9edb4f` updates its guards to
+`/Volumes/2TB_SSD_Storage` and repeats all 2,618 Swift tests plus both native
+compile gates successfully; 29 helper/caller checks and the real storage
+preflight pass. PR #172 carries the general path defaults.
+An unchanged nightly session should select the next ready unclaimed roadmap item.
+Review/merge the PR, then obtain separate authorization for production snapshot
+qualification; no deployment or physical-device acceptance is implied. Read the
+[record and storage receipt](docs/operations/2026-09-23-migration-rehearsal-portability.md).
 
 **WEEKLY DECAY DIGEST — 2026-09-22.** [PR #114](https://github.com/OlliePage/ironroad/pull/114)
 (`Codex/weekly-decay-digest`, node `nt-decay-warnings`) adds counted 48-hour
