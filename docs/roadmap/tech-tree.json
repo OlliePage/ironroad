@@ -3591,10 +3591,11 @@
         "pr-deadlift-standard-matcher",
         "nt-decay-warning-ux",
         "nt-source-plugins",
-        "pr-pause-repeat-fix"
+        "pr-pause-repeat-fix",
+        "sh-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-24"
     },
     {
       "id": "go-game-loop",
