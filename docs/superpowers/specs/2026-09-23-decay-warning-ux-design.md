@@ -60,13 +60,21 @@ Use "by <deadline>", never "in N days". The forecast proves the level is lower
 at `forecastAt`, so the drop happens at or before that moment, not exactly at
 it. Show the deadline in the phone's local time.
 
-**Built as a weekday name only ("Friday"), in UTC, not the exact local time
-this table illustrates ("Friday, 4am"). [ASSUMPTION]** The device's time zone
-is `nt-quiet-hours`'s plumbing to land (device registration carrying it, per
-that spec) and is not on this branch. A weekday name is correct in every
-time zone without it; guessing an hour would not be. `DecayDigestContentV1
-.deadlineText(_:)` is the one place this grows the exact local time once that
-plumbing exists.
+**Built as a weekday name only ("Friday"), anchored to Europe/London, not the
+exact local time this table illustrates ("Friday, 4am"). [ASSUMPTION]**
+(Corrected third review — the earlier note here, "in UTC" and "a weekday
+name is correct in every time zone", was wrong: the branch's own test,
+`deadlineTextIsAnchoredToLondonNotUTC`, shows a plain UTC reading names the
+wrong day for a London reader under British Summer Time, which is exactly
+why this now uses Europe/London instead.) The device's own time zone is
+`nt-quiet-hours`'s plumbing to land (device registration carrying it, per
+that spec) and is not on this branch; Europe/London is the fixed fallback
+zone that spec already settled on, and every surface that states this
+deadline — the push, the receipt, and both the phone and Watch on-device
+headings — reads it from this one function, so they always agree with each
+other even though none of them yet reads the device's true local zone.
+`DecayDigestContentV1.deadlineText(_:)` is the one place this grows the
+exact local time once that plumbing exists.
 
 ### D2. Name the skills, with their art
 
@@ -330,8 +338,13 @@ this spec carries every answer in one place.
   muscle-memory bonus (the gap when it has one is itself tested and
   documented, not silently left unproven). Old clients' ledger reads are
   unchanged — gated behind `X-Ironroad-Decay-Ledger: 1`, not merely an
-  unrendered `kind`. A truncated award or decay list never leaves the other
-  kind's row floating from a period it cannot vouch for.
+  unrendered `kind`. A truncated award page never shows a decay row from a
+  period it cannot vouch for (corrected third review: only this one
+  direction trims — decay pages far outnumber award pages, so trimming
+  awards whenever decay is the truncated list would silently drop complete
+  award history that has nothing to do with the gap; a decay-only
+  truncation leaves every award row exactly as fetched). A paused night
+  that removed 0 XP is excluded outright, never shown as an Atrophy row.
 - **Native:** receipt and Watch receipt copy, the tile VoiceOver string, and
   the push thumbnail. Update `IronroadDecayWarningAcceptanceTests`, which looks
   for today's warning text, and re-run it with the recipe in the operations

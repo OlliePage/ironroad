@@ -67,10 +67,13 @@ public enum DecayDigest {
 
 /// Immutable forecast receipt. Full skill detail belongs in the inbox; its
 /// push presentation names the skill(s) at risk (`nt-decay-warning-ux`, D1
-/// and D2 — reverses decision 23's "counting rather than naming" rule), and
-/// several held skills present in one push naming all of them, several at
-/// once, never merged into a single generic count (Ollie, 24 September 2026,
-/// answer (b)).
+/// and D2 — reverses decision 23's "counting rather than naming" rule): one
+/// push per digest names up to two skills by name and a count of the rest
+/// ("Prayer, Chest and 2 more are fading"), never a bare number. Third
+/// review, should-fix: this used to cite Ollie's answer (b), which is a
+/// different decision — several *quiet-hours* notifications held overnight
+/// being sent as themselves at 6am rather than merged, `nt-quiet-hours`'s
+/// concern (PR #165), not this digest's.
 public struct DecayDigestOutcomePayload: Codable, Equatable, Sendable, Identifiable {
     public let schemaVersion: Int
     public let kind: ProgressionInboxKind
@@ -162,26 +165,32 @@ public enum DecayDigestContentV1 {
         "Unless you practise, by \(deadlineText(forecastAt)):"
     }
 
-    /// `forecastAt`'s weekday name in UTC ("Friday") — the push and receipt
-    /// copy this function produces. D1 asks for the deadline "in the
-    /// phone's local time"; the device's time zone is `nt-quiet-hours`'s
-    /// plumbing to land (device registration carrying it, per that spec),
-    /// not built on this branch. [ASSUMPTION] A day name is *not* true in
-    /// every time zone (second review, should-fix, corrected): near local
-    /// midnight, a zone behind or ahead of UTC can read the wrong day — in a
-    /// US time zone "by Saturday" can describe a drop on Thursday night
-    /// local time. This is the best available fallback until device time
-    /// zone lands, not a claim that it always reads correctly. The one
-    /// on-device reading of a forecast deadline this branch draws —
-    /// `PhoneWorkoutOutcomeScreen`'s receipt heading — does not call this
-    /// function; it reads `Date.formatted(.dateTime.weekday(.wide))`
-    /// directly, the device's own calendar and time zone, so it never
-    /// disagrees with the "Forecast for …" local timestamp beside it. Once
-    /// device time zone reaches the server, this can grow the exact local
-    /// time D1's table illustrates ("Friday, 4am").
+    /// `forecastAt`'s weekday name in Europe/London ("Friday") — the push,
+    /// the receipt and both the phone and Watch on-device headings all name
+    /// their deadline by calling this one function, so every line on a
+    /// receipt always names the same day (third review, should-fix: the
+    /// Watch heading and `PhoneWorkoutOutcomeScreen`'s "NOW → …" heading
+    /// previously disagreed with this text, one reading UTC and the other
+    /// the device's own zone).
+    ///
+    /// D1 asks for the deadline "in the phone's local time"; per-device
+    /// time zone is `nt-quiet-hours`'s plumbing to land (device
+    /// registration carrying it, per that spec), not built on this branch.
+    /// Europe/London is the fallback zone that spec already settled on, and
+    /// using it here — rather than UTC — keeps this function both pure
+    /// (`validated()` still recomputes identical copy on server and every
+    /// client) and correct for the person actually using this app: British
+    /// Summer Time is accounted for, so a digest made at 23:30 UTC on a
+    /// September Saturday, which is already past midnight in London, reads
+    /// "Sunday", not "Saturday". [ASSUMPTION] This is still not the true
+    /// local day for a device physically in another time zone — that needs
+    /// `nt-quiet-hours`'s device-timezone plumbing — but it is the fixed,
+    /// single zone every surface agrees on until then, which is the D1
+    /// property that actually matters: no two lines on the same receipt may
+    /// name different days.
     public static func deadlineText(_ date: Date) -> String {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? TimeZone(secondsFromGMT: 0)!
+        calendar.timeZone = TimeZone(identifier: "Europe/London") ?? TimeZone(secondsFromGMT: 0)!
         calendar.locale = Locale(identifier: "en_US_POSIX")
         let formatter = DateFormatter()
         formatter.calendar = calendar

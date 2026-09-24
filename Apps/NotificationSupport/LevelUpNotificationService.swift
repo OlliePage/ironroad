@@ -56,6 +56,26 @@ final class LevelUpNotificationDelivery {
         // Call outside the lock: the system handler may reenter or expire us.
         if let previous { previous.completion(previous.original) }
         guard lock.withLock({ pending?.id == request.id }) else { return }
+
+        // `NotificationArtworkPreview.parse` alone is the shared, lighter
+        // schema both categories carry — it does not check a level-up
+        // notice's own identity/content fields (`event_id`, the
+        // `notification_id` it must match, `final_level`'s range, or the
+        // title/body plain-text bounds). Third review, nit: re-require the
+        // stricter `LevelUpNotificationPreview.parse` for that category
+        // specifically, so a malformed level-up notice is rejected before
+        // ever reaching art, the same as before this extension started
+        // reusing the lighter type. A decay-warning push has no such fields
+        // to check and keeps using the lighter parse alone.
+        if content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.levelUp.rawValue {
+            guard LevelUpNotificationPreview.parse(
+                userInfo: content.userInfo, title: content.title, body: content.body,
+                categoryIdentifier: content.categoryIdentifier
+            ) != nil else {
+                finish(request.id, content: content)
+                return
+            }
+        }
         guard let preview = NotificationArtworkPreview.parse(
             userInfo: content.userInfo, categoryIdentifier: content.categoryIdentifier
         ) else {

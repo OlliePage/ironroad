@@ -473,17 +473,16 @@ struct PhoneWorkoutOutcomeScreen: View {
                                   forecastAt: Date? = nil) -> some View {
         let rows = skills.filter { $0.xpChange != 0 || $0.levelChange != 0 || awardedSkills.contains($0.skill) }
         // D1: a definite deadline, not a hedged "projected" — "NOW → FRIDAY"
-        // reads as a fact due by that day, not a maybe. In the phone's own
-        // local time (should-fix, second review): `DecayDigestContentV1
-        // .deadlineText` names the weekday in UTC, which this same receipt
-        // heading disagreed with — "Forecast for <date>" below is already
-        // drawn in the device's own time zone (`Date.formatted(date:time:)`
-        // defaults to it), so a digest created late at night in a zone ahead
-        // of UTC could show "NOW → SATURDAY" beside a Sunday local date.
-        // `.formatted(.dateTime.weekday(.wide))` reads the device's own
-        // calendar and time zone, the same as every other on-device date
-        // here, so both lines always name the same day.
-        let forecastHeading = forecastAt.map { "NOW → \($0.formatted(.dateTime.weekday(.wide)).uppercased())" }
+        // reads as a fact due by that day, not a maybe. Third review,
+        // should-fix: reading the device's own calendar here (as an earlier
+        // fix did) disagreed with `forecastAssumption` just above it on this
+        // same screen ("Unless you practise, by Saturday:"), which calls
+        // `DecayDigestContentV1.deadlineText`. Calling that same function
+        // here instead means every line on the receipt — this heading, the
+        // assumption line and the Watch's matching heading — always names
+        // the same day, because they all share one Europe/London-anchored
+        // computation instead of three independent readings.
+        let forecastHeading = forecastAt.map { "NOW → \(DecayDigestContentV1.deadlineText($0).uppercased())" }
             ?? "NOW → SOON"
         return VStack(alignment: .leading, spacing: 10) {
             Text(isForecast ? forecastHeading : "RECORDED SKILL CHANGES")

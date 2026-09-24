@@ -159,7 +159,10 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                 SkillLedgerEntryPayload(
                     id: "decay-\(event.id)",
                     workoutID: "decay-\(event.evaluatedDay)",
-                    workoutTitle: "Atrophy",
+                    // Third review, nit: distinct from `entryTitle`'s
+                    // "Atrophy" and `kindLabel`'s "ATROPHY" — a row otherwise
+                    // read the same word three times.
+                    workoutTitle: "Nightly decay",
                     occurredAt: Date(timeIntervalSince1970: event.occurredAt),
                     exerciseIndex: nil,
                     exerciseTitle: nil,
@@ -251,12 +254,20 @@ private func readDecayEvents(
     limit: Int,
     from db: Database
 ) throws -> [StoredDecayEvent] {
+    // A night that is past grace but paused (`nt-decay-pause`) still gets a
+    // `skill_decay_event` row so `lastEvaluatedDay` advances past it, but
+    // `xp_removed` is 0 — nothing actually left the skill that night. Such a
+    // row must never surface as an Atrophy history entry (it would read
+    // "−0 XP · Removed by a night without practice" for a night that was, in
+    // fact, an approved pause). Excluding it here costs nothing toward
+    // reconciliation, because a zero-XP row never contributed to the sum
+    // `decayedBySkill` already computes over the same table.
     try Row.fetchAll(
         db,
         sql: """
             SELECT id, evaluated_day, occurred_at, xp_removed
             FROM skill_decay_event
-            WHERE user_id = ? AND skill = ?
+            WHERE user_id = ? AND skill = ? AND xp_removed > 0
             ORDER BY occurred_at DESC, id DESC
             LIMIT ?
             """,

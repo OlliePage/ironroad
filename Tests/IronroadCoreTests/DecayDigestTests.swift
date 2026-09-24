@@ -128,22 +128,25 @@ struct DecayDigestTests {
         #expect(CopyTokeniser.violations(in: assumption, bannedWords: ["may", "might", "could"]).isEmpty)
     }
 
-    @Test("The deadline weekday is UTC-anchored, which reads the wrong local day in a non-UTC zone (nt-decay-warning-ux, should-fix, second review)")
-    func deadlineTextIsAnchoredToUTCNotLocal() {
-        // 2026-09-25T23:00:00Z is a Friday in UTC but already Saturday in a
-        // zone ahead of it (Asia/Tokyo, +09:00: 2026-09-26 08:00 local).
-        let aheadOfUTC = Date(timeIntervalSince1970: 1_790_377_200)
-        #expect(DecayDigestContentV1.deadlineText(aheadOfUTC) == "Friday")
+    @Test("The deadline weekday is Europe/London-anchored, so a late-night digest under British Summer Time already names the next local day (nt-decay-warning-ux, should-fix, third review)")
+    func deadlineTextIsAnchoredToLondonNotUTC() {
+        // 2026-09-26T23:30:00Z is a Saturday in UTC, but London is on
+        // British Summer Time (UTC+1) in September, so it is already
+        // 2026-09-27 00:30 local — Sunday. This is the exact scenario the
+        // second review's finding described: a digest made late at night
+        // during BST must not tell a London reader "by Saturday" about a
+        // drop that, for them, lands on Sunday.
+        let duringBST = Date(timeIntervalSince1970: 1_790_465_400)
+        #expect(DecayDigestContentV1.deadlineText(duringBST) == "Sunday")
 
-        // 2026-09-26T04:00:00Z is a Saturday in UTC but still Friday in a
-        // zone behind it (America/Los_Angeles, -07:00: 2026-09-25 21:00
-        // local) — exactly the finding this documents: "by Saturday" can
-        // name a day that, for that reader, is still Thursday or Friday
-        // night. `deadlineText` is UTC-only until device time zone reaches
-        // the server (`nt-quiet-hours`); this test exists so a future fix
-        // has to touch it deliberately rather than silently keep passing.
-        let behindUTC = Date(timeIntervalSince1970: 1_790_395_200)
-        #expect(DecayDigestContentV1.deadlineText(behindUTC) == "Saturday")
+        // 2026-01-03T23:30:00Z is also a Saturday in UTC, and London is on
+        // plain GMT (UTC+0) in January, so local time stays 23:30 the same
+        // Saturday. Pairing this with the BST case above proves the
+        // function reads the real Europe/London IANA rules — DST-aware,
+        // not a year-round "+1 hour" that would wrongly roll this one over
+        // to Sunday too.
+        let duringGMT = Date(timeIntervalSince1970: 1_767_483_000)
+        #expect(DecayDigestContentV1.deadlineText(duringGMT) == "Saturday")
     }
 
     @Test("Every skill's single-skill body is definite, named, exact and policy-clean (nt-decay-warning-ux, D1/D2, should-fix)")

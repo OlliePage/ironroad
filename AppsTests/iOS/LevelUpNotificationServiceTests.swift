@@ -124,6 +124,52 @@ final class LevelUpNotificationServiceTests: XCTestCase {
         XCTAssertEqual(completions, 1)
     }
 
+    func testLevelUpPushMissingFinalLevelIsRejectedBeforeArt() {
+        // The lighter `NotificationArtworkPreview` schema does not check
+        // `final_level` at all, so before the third-review fix this content
+        // would still get bundled art despite failing the stricter level-up
+        // identity check `LevelUpNotificationPreview.parse` has always
+        // enforced. Removing the key must now be rejected the same way an
+        // unknown icon token already is.
+        let content = notificationPreviewContent()
+        content.userInfo.removeValue(forKey: "final_level")
+        var imageCalls = 0, completions = 0
+        let delivery = LevelUpNotificationDelivery { _ in imageCalls += 1; return nil }
+        delivery.receive(content) { result in
+            completions += 1
+            XCTAssertEqual(result, content)
+        }
+        delivery.expire()
+        XCTAssertEqual(imageCalls, 0)
+        XCTAssertEqual(completions, 1)
+    }
+
+    func testDecayWarningPushAttachesArtWithoutAnyLevelUpFields() throws {
+        // A decay-warning push never carries `event_id`, `notification_id`,
+        // `level_up_version` or `final_level` — only the schema/route/icon
+        // fields `NotificationArtworkPreview` checks. It must still get its
+        // bundled art, proving the level-up-only stricter gate above does
+        // not also block this category.
+        let content = UNMutableNotificationContent()
+        content.title = "Chest is fading"
+        content.body = "Level 5 drops to 4 by Friday. Any effort that earns Chest XP holds it."
+        content.categoryIdentifier = WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue
+        content.userInfo = ["schema_version": 1, "route": "workout_outcome", "icon_token": "skill.chest"]
+        let attachment = try notificationFixtureAttachment()
+        var imageCalls = 0, completions = 0
+        let delivery = LevelUpNotificationDelivery { preview in
+            imageCalls += 1
+            XCTAssertEqual(preview.subject, .skill(.chest))
+            return attachment
+        }
+        var delivered: UNNotificationContent?
+        delivery.receive(content) { result in completions += 1; delivered = result }
+        delivery.expire()
+        XCTAssertEqual(imageCalls, 1)
+        XCTAssertEqual(completions, 1)
+        XCTAssertEqual(delivered?.attachments.count, 1)
+    }
+
     func testEveryKnownSubjectHasBundledThumbnailWithinBounds() throws {
         // Every skill, and the Fitness headline's own art.
         for subject in LevelUpSubject.allCases {

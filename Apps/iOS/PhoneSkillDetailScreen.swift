@@ -687,7 +687,11 @@ private struct PhoneSkillLedgerEntryRow: View {
     }
 
     private var entryDetail: String {
-        if isDecayEntry { return "Removed by a night without practice" }
+        // Not "a night without practice": decay only starts once a skill's
+        // own grace (7 to 21 days, per group) has fully elapsed, so a single
+        // missed night is never the cause (third review, nit). Distinct from
+        // the "Nightly decay" subtitle just above it, rather than repeating it.
+        if isDecayEntry { return "After the grace period ended" }
         if awardKind == "granted" {
             return "Explicit award, not tied to an exercise"
         }
@@ -772,7 +776,7 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     private var entryGlyph: String {
         if isDecayEntry { return "arrow.down" }
-        switch healthAwardKind {
+        return switch healthAwardKind {
         case .mindfulSession: "figure.mind.and.body"
         case .mobilitySession: "figure.flexibility"
         case .recordedWorkout: "heart.fill"

@@ -436,7 +436,7 @@ struct SQLiteSkillLedgerStoreTests {
         // older 09-22 decay row.
         #expect(page.entries.map(\.kind) == ["decay", "earned", "earned", "decay"])
         #expect(page.entries.map(\.xp) == [-13, 100, 50, -4])
-        #expect(page.entries[0].workoutTitle == "Atrophy")
+        #expect(page.entries[0].workoutTitle == "Nightly decay")
         #expect(page.entries[0].detailsAvailable == false)
         #expect(page.entries[0].exerciseIndex == nil)
         #expect(page.entries[0].occurredAt == newerNight)
@@ -469,6 +469,55 @@ struct SQLiteSkillLedgerStoreTests {
         let complete = try await ledger.entries(for: .prayer, awardLimit: 50, user: .owner)
         #expect(complete.hasMore == false)
         #expect(complete.entries.count == 3)
+    }
+
+    @Test("A paused night mid-decay writes a skill_decay_event row, but it never shows as a zero-XP Atrophy row (nt-decay-warning-ux, should-fix, third review)")
+    func pausedNightsNeverShowAsZeroXPAtrophy() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let xpStore = SQLiteSkillXPStore(database: database)
+        try await xpStore.append(
+            workoutID: "peak", xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 50))],
+            kind: .earned, occurredAt: skillLedgerDate, for: .owner
+        )
+
+        // A five-day pause starting ten days past chest's 21-day grace —
+        // the same shape `SQLiteSkillDecayStoreTests.pauseInTheMiddleDelaysTheTotal`
+        // uses. Every night inside it is still past grace, so the evaluator
+        // still appends one `skill_decay_event` row per night to advance
+        // `lastEvaluatedDay`; each of those rows removes 0 XP, because the
+        // pause holds the projection's target still.
+        let pauseStart = skillLedgerDate.addingTimeInterval(31 * 86_400)
+        let pauseEnd = pauseStart.addingTimeInterval(5 * 86_400)
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO decay_pause (user_id, pause_id, started_at, ended_at, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """, arguments: [
+                    UserID.owner.rawValue, "p1", pauseStart.timeIntervalSince1970,
+                    pauseEnd.timeIntervalSince1970, pauseStart.timeIntervalSince1970
+                ])
+        }
+
+        let decayStore = SQLiteSkillDecayStore(database: database)
+        let checkpoint = skillLedgerDate.addingTimeInterval(60 * 86_400)
+        _ = try await decayStore.evaluate(at: checkpoint, for: .owner)
+
+        // Confirms the scenario actually produces zero-XP rows in the
+        // canonical table — otherwise this test would pass for the wrong
+        // reason (nothing to filter).
+        let zeroRows = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM skill_decay_event
+                WHERE user_id = ? AND skill = 'chest' AND xp_removed = 0
+                """, arguments: [UserID.owner.rawValue])
+        }
+        #expect((zeroRows ?? 0) > 0, "the scenario must actually produce paused zero-XP rows for this test to mean anything")
+
+        let ledger = SQLiteSkillLedgerStore(database: database)
+        let page = try await ledger.entries(for: .chest, awardLimit: 1_000, user: .owner)
+        let decayRows = page.entries.filter { $0.kind == SkillLedgerEntryKind.decay }
+        #expect(!decayRows.isEmpty, "the non-paused nights must still show as Atrophy rows")
+        #expect(decayRows.allSatisfy { $0.xp < 0 }, "a night that removed no XP must never appear as an Atrophy row")
     }
 
     @Test("A request without the capability flag gets no Atrophy rows at all (nt-decay-warning-ux, blocker fix)")
@@ -583,8 +632,8 @@ struct SQLiteSkillLedgerStoreTests {
         }
     }
 
-    @Test("A truncated list never shows the other kind's row from a period it cannot vouch for (nt-decay-warning-ux, should-fix, second review)")
-    func truncatedListsTrimAwayCrossKindGaps() async throws {
+    @Test("A truncated award page never shows a decay row from a period it cannot vouch for — the reverse direction is not trimmed, by design (nt-decay-warning-ux, should-fix, second review; corrected third review — only one direction trims)")
+    func awardTruncationTrimsTheDecayGapItLeftBehind() async throws {
         let database = try IronroadDatabase.inMemory()
         let xpStore = SQLiteSkillXPStore(database: database)
         let newest = skillLedgerDate
@@ -641,8 +690,8 @@ struct SQLiteSkillLedgerStoreTests {
 
         // A raised store limit so this scenario's many nightly decay rows
         // (120 days past grace) are never truncated — that truncation, and
-        // the resulting trim, is `truncatedListsTrimAwayCrossKindGaps`'s own
-        // concern, not this test's; mixing the two here would make the row
+        // the resulting trim, is `awardTruncationTrimsTheDecayGapItLeftBehind`'s
+        // own concern, not this test's; mixing the two here would make the row
         // sum depend on where decay's own page happens to cut off rather
         // than on the muscle-memory gap this test exists to document.
         let ledger = SQLiteSkillLedgerStore(
