@@ -70,6 +70,28 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertFalse(bottom.contains(".11") || bottom.contains(".24") || bottom.contains(".53"), bottom)
     }
 
+    func testMuscleMemoryBonusTagsOnlyTheBoostedSkill() async throws {
+        let outcome = try phoneMuscleMemoryOutcomeFixture()
+        let inbox = PhoneOutcomeInbox(clientProvider: { nil })
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+        defer { host.close() }
+        try await settle()
+        let text = try host.renderedText(test: self, name: "muscle-memory-tag")
+        XCTAssertTrue(text.contains("muscle memory"), text)
+        XCTAssertTrue(text.contains("chest") && text.contains("triceps"), text)
+
+        let unboosted = try phoneOutcomeFixture()
+        let plainHost = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(
+            detail: .canonical(unboosted), inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+        defer { plainHost.close() }
+        try await settle()
+        let plainText = try plainHost.renderedText(test: self, name: "muscle-memory-tag-absent")
+        XCTAssertFalse(plainText.contains("muscle memory"),
+            "No skill in this outcome carries a bonus, so no tag should render: \(plainText)")
+    }
+
     func testForgeLargeTextUsesStaticReward() async throws {
         let outcome = try powerRewardReviewFixture()
         let host = try PhoneOutcomeTestHost(PhoneKineticsForgeView(awards: outcome.skillAwards,
@@ -517,6 +539,37 @@ private final class PhoneOutcomeTestHost {
         test.add(attachment)
         return text.lowercased().replacingOccurrences(of: "w'orkout", with: "workout")
     }
+}
+
+/// Chest carries a muscle-memory bonus this session; triceps, scored in the
+/// same workout, carries none — so only chest's row should show the tag.
+private func phoneMuscleMemoryOutcomeFixture() throws -> WorkoutOutcomePayload {
+    let chestAward = 374.10689745911264
+    let tricepsAward = 123.45527616150717
+    let chestLevelBefore = LevelCurve.level(forXP: 0)
+    let chestLevelAfter = LevelCurve.level(forXP: Int(chestAward))
+    let tricepsLevelBefore = LevelCurve.level(forXP: 0)
+    let tricepsLevelAfter = LevelCurve.level(forXP: Int(tricepsAward))
+    return try WorkoutOutcomePayload(
+        id: phoneEventID(900), source: .hevy, sourceWorkoutID: "muscle-memory-fixture",
+        workoutID: "muscle-memory-fixture", workoutTitle: "Bench Day",
+        occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: Date(timeIntervalSince1970: 109),
+        energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: chestAward + tricepsAward,
+        totalLevelBefore: 13 + chestLevelBefore + tricepsLevelBefore,
+        totalLevelAfter: 13 + chestLevelAfter + tricepsLevelAfter,
+        skillAwards: [
+            .init(skill: .chest, xpAwarded: chestAward, totalXPBefore: 0, totalXPAfter: chestAward,
+                  levelBefore: chestLevelBefore, levelAfter: chestLevelAfter, muscleMemoryBonusXP: 100),
+            .init(skill: .triceps, xpAwarded: tricepsAward, totalXPBefore: 0, totalXPAfter: tricepsAward,
+                  levelBefore: tricepsLevelBefore, levelAfter: tricepsLevelAfter)
+        ],
+        reward: nil,
+        presentation: .init(contentVersion: 1, category: .workoutSummary, categoryIdentifier: .workoutSummary,
+            title: "Workout complete!", body: "Chest and triceps earned XP.", iconToken: .skill(.chest),
+            actionIdentifier: .viewWorkout, actionTitle: "View workout", route: .workoutOutcome),
+        seenAt: nil
+    ).validated()
 }
 
 private func phoneSingleSkillRenderFixture(

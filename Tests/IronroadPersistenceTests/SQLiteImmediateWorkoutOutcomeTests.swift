@@ -152,6 +152,42 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         }
     }
 
+    @Test("A skill's outcome award carries its own muscle-memory bonus, others carry none")
+    func outcomeAwardCarriesMuscleMemoryBonus() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedDecayedChest(database: database)
+        try await score(database: database, id: "bench", xpBySkill: [
+            .chest: 340.09717950828417, .triceps: 112.23206923773378
+        ])
+        let result = try #require(try await outcome(database: database, id: "bench"))
+        let chest = try #require(result.skillAwards.first { $0.skill == .chest })
+        let triceps = try #require(result.skillAwards.first { $0.skill == .triceps })
+
+        // Only chest carries decayed history to regain; triceps has none, so
+        // it earns no bonus. The neutral (immediate) Energy multiplier is
+        // 1/1, so the priced bonus equals the raw bonus written to
+        // `muscle_memory_event`.
+        #expect(triceps.muscleMemoryBonusXP == 0)
+        #expect(chest.muscleMemoryBonusXP > 0)
+        #expect(abs(chest.muscleMemoryBonusXP - (chest.xpAwarded - 340.09717950828417)) < 1e-8)
+        #expect(abs(triceps.muscleMemoryBonusXP - (triceps.xpAwarded - 112.23206923773378)) < 1e-8)
+
+        let bonusRows = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT skill, xp_bonus FROM muscle_memory_event WHERE user_id = 'owner' AND workout_id = 'bench'
+                """).map { ($0["skill"] as String, $0["xp_bonus"] as Double) }
+        }
+        #expect(bonusRows.count == 1)
+        #expect(bonusRows.first?.0 == Skill.chest.rawValue)
+        #expect(abs((bonusRows.first?.1 ?? 0) - chest.muscleMemoryBonusXP) < 1e-8)
+
+        // The bonus survives an independent re-read (e.g. reopening the
+        // outcome later), not only the finalizer's own return value.
+        let reread = try #require(try await outcome(database: database, id: "bench"))
+        #expect(reread == result)
+        #expect(reread.skillAwards.first { $0.skill == .chest }?.muscleMemoryBonusXP == chest.muscleMemoryBonusXP)
+    }
+
     @Test("Policy switches preserve old evidence and terminal rows despite backdated arrival")
     func policySwitchNeverRewritesTerminalRows() async throws {
         let database = try IronroadDatabase.inMemory()

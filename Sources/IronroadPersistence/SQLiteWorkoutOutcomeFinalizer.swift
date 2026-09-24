@@ -216,7 +216,8 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 awards.append(WorkoutOutcomeSkillAward(
                     skill: skill, xpAwarded: awardedXP,
                     totalXPBefore: before.total, totalXPAfter: after.total,
-                    levelBefore: before.level, levelAfter: after.level
+                    levelBefore: before.level, levelAfter: after.level,
+                    muscleMemoryBonusXP: terminalEnergy.multiplier.applying(to: bonusXP)
                 ))
             }
         }
@@ -461,10 +462,11 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
 }
 
 private func readStoredMuscleMemoryXP(
-    workoutID: String,
+    workoutID: String?,
     for user: UserID,
     from db: Database
 ) throws -> [Skill: Double] {
+    guard let workoutID else { return [:] }
     let rows = try Row.fetchAll(db, sql: """
         SELECT skill, SUM(xp_bonus) AS total
         FROM muscle_memory_event
@@ -613,6 +615,20 @@ func readStoredWorkoutOutcome(
         )
     }
 
+    // Re-derived from the append-only muscle-memory log rather than a stored
+    // column: `game_event_skill_award` never carried this figure, and the
+    // log outlives it, so a workout finalized before this field existed
+    // still shows the tag correctly once read back.
+    let energy = WorkoutOutcomeEnergyXP(
+        status: status,
+        tier: tier,
+        multiplierNumerator: row["multiplier_numerator"],
+        multiplierDenominator: row["multiplier_denominator"]
+    )
+    let storedWorkoutID: String? = row["workout_id"]
+    let muscleMemoryBonusBySkill = try readStoredMuscleMemoryXP(
+        workoutID: storedWorkoutID, for: user, from: db
+    )
     let awardRows = try Row.fetchAll(
         db,
         sql: """
@@ -629,13 +645,15 @@ func readStoredWorkoutOutcome(
                 workoutID: row["source_workout_id"]
             )
         }
+        let rawBonus = muscleMemoryBonusBySkill[skill] ?? 0
         return WorkoutOutcomeSkillAward(
             skill: skill,
             xpAwarded: awardRow["xp_awarded"],
             totalXPBefore: awardRow["total_xp_before"],
             totalXPAfter: awardRow["total_xp_after"],
             levelBefore: awardRow["level_before"],
-            levelAfter: awardRow["level_after"]
+            levelAfter: awardRow["level_after"],
+            muscleMemoryBonusXP: energy.multiplier?.applying(to: rawBonus) ?? 0
         )
     }
     let finalizedAt: Double = row["finalized_at"]
@@ -667,12 +685,7 @@ func readStoredWorkoutOutcome(
         workoutTitle: row["workout_title"],
         occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
         finalizedAt: Date(timeIntervalSince1970: finalizedAt),
-        energyXP: WorkoutOutcomeEnergyXP(
-            status: status,
-            tier: tier,
-            multiplierNumerator: row["multiplier_numerator"],
-            multiplierDenominator: row["multiplier_denominator"]
-        ),
+        energyXP: energy,
         totalXP: row["total_xp"],
         totalLevelBefore: row["total_level_before"],
         totalLevelAfter: row["total_level_after"],
