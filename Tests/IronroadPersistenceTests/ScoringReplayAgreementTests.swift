@@ -699,7 +699,7 @@ struct ScoringReplayAgreementTests {
         try await SQLiteSkillXPStore(database: database).append(workoutID: "prior-lamp", xpBySkill: [skill: Double(LevelCurve.xp(forLevel: 50))], kind: .granted, occurredAt: date.addingTimeInterval(-1), for: .owner)
         let source = try #require(DerivedAwardSources.all.first { $0.skills.contains(skill) })
         let request = DerivedAwardRequest(awardID: "derived-test", source: source.id, skill: skill, xp: 100, occurredAt: date, formulaVersion: 1)
-        let store = SQLiteDerivedAwardStore(database: database)
+        let store = SQLiteDerivedAwardStore(database: database, pilotDropRoll: { 0.999 })
         _ = try await store.record(request, source: source, receivedAt: date, scoringVersion: 2, for: .owner)
         let before = try await snapshot(database)
         let expected: Double = 100 * ([Skill.prayer, .flexibility].contains(skill) ? (1 + 9 * pow(50.0 / 99, 2)) : 1)
@@ -905,7 +905,8 @@ struct ScoringReplayAgreementTests {
             )]),
             scoreStore: SQLiteWorkoutScoreStore(
                 database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: policy,
-                now: { committedAt }, user: .owner
+                now: { committedAt }, user: .owner,
+                pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: version,
             dropRoll: { dropRoll }

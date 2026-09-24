@@ -371,6 +371,16 @@ struct PhoneRootScreen: View {
                 openAdventureLog: { openDestination(.adventureLog) }
             )
         }
+        .modifier(PhoneDiscoveryNoticeModifier(settings: settings))
+        .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
+            guard action.matches(settings) else { return }
+            Task {
+                guard action.matches(settings) else { return }
+                async let equipment: Void = equipmentModel.refresh()
+                async let bag: Void = bagStore.refresh()
+                _ = await (equipment, bag)
+            }
+        }
         .fullScreenCover(isPresented: $presentsRandomEvent, onDismiss: {
             focusedTab = shell.openDestination
         }) {
@@ -622,6 +632,8 @@ struct PhoneRootScreen: View {
             destination = .inventory
         case .viewVisitor:
             destination = .quests
+        case .viewEquipment:
+            destination = .inventory
         }
         // A stored destination action opens its panel; tab-button taps keep
         // their existing toggle behavior when that panel is already selected.
