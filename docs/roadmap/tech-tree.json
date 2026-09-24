@@ -7020,7 +7020,7 @@
       "status": "active",
       "size": "S",
       "summary": "Ollie, 24 Sep: the workout summary after a completed workout marks each skill whose XP was boosted by muscle memory.",
-      "session": "claude/muscle-memory-tag — Show which skills a workout's muscle-memory bonus doubled, in the workout summary",
+      "session": "claude/muscle-memory-tag — Review fixes round 3: pin the visible tag with an OCR check, correct false pre-v50 comments, clean up nits",
       "depends": [
         "pr-muscle-memory"
       ],
