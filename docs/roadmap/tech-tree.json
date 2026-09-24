@@ -6963,7 +6963,7 @@
       "id": "ch-asset-inspiration",
       "area": "character",
       "title": "Reward object concepts in approved equipment style",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Six proposed transparent potion candidates follow the merged AD-033 equipment style, with exact prompts and a comparison gallery/PDF. Earlier reward, scenery and app mockups are rejected and retired. Owner selection and three fragment concepts remain next; no runtime integration.",
       "depends": [
@@ -6978,7 +6978,8 @@
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Concept comparison only. Branch status records reviewable sources and verification, not owner art selection, production exports, gameplay or device acceptance.",
-      "branch": "codex/asset-inspiration"
+      "branch": "codex/asset-inspiration",
+      "session": "codex/asset-inspiration — Record chosen potion masters and create three candidates for each existing cosmetic fragment"
     },
     {
       "id": "ch-exercise-pictures-routines",
