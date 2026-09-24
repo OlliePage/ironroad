@@ -14,7 +14,7 @@
     "status": "proposed comparison; both Poppler-rendered pages visually inspected",
     "source_pixels_edited": false
   },
-  "native_qualification": "pending owner selection and deterministic exports",
+  "native_qualification": "AD-037 owner selection complete for Preservation A and Bonus XP C; deterministic exports and native qualification pending",
   "browser_qualification": "not claimed",
   "scratch": {
     "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/reward-potions-v2-20260924/pdf",
@@ -34,5 +34,14 @@
     "new_png_bytes_in_repo": 6202996,
     "new_png_original_bytes_on_ssd": 6202996,
     "new_internal_media_bytes": 0
+  },
+  "selection_update": {
+    "date": "2026-09-24",
+    "approval_id": "AD-037",
+    "selected": [
+      "preservation-a",
+      "bonus-xp-c"
+    ],
+    "source_media_unchanged": true
   }
 }

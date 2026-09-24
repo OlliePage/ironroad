@@ -2,7 +2,7 @@
   "schema_version": 1,
   "date": "2026-09-24",
   "generator": "built-in image_gen",
-  "status": "proposed replacement potion concepts; awaiting selection",
+  "status": "Preservation A and Bonus XP C selected by user under AD-037; other candidates not selected",
   "assets": [
     {
       "id": "preservation-a",
@@ -31,8 +31,10 @@
       ],
       "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e87d2999-3b6a-4dc4-8cce-aea667c868b9.png",
       "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e87d2999-3b6a-4dc4-8cce-aea667c868b9.png",
-      "status": "proposed",
-      "runtime_ready": false
+      "status": "selected_by_user",
+      "runtime_ready": false,
+      "approval_id": "AD-037",
+      "approved_master": "design/items/approved/reward-potions-v1/images/preservation_potion.png"
     },
     {
       "id": "preservation-b",
@@ -61,7 +63,7 @@
       ],
       "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-d2e9a675-2ca6-4b0f-82c9-e58bdb963ff5.png",
       "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-d2e9a675-2ca6-4b0f-82c9-e58bdb963ff5.png",
-      "status": "proposed",
+      "status": "not_selected",
       "runtime_ready": false
     },
     {
@@ -91,7 +93,7 @@
       ],
       "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-95c50243-fafa-40f2-a2ce-b6484d2e95a1.png",
       "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-95c50243-fafa-40f2-a2ce-b6484d2e95a1.png",
-      "status": "proposed",
+      "status": "not_selected",
       "runtime_ready": false
     },
     {
@@ -121,7 +123,7 @@
       ],
       "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-232c0070-9c62-469a-860c-7c87bf9fe494.png",
       "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-232c0070-9c62-469a-860c-7c87bf9fe494.png",
-      "status": "proposed",
+      "status": "not_selected",
       "runtime_ready": false
     },
     {
@@ -151,7 +153,7 @@
       ],
       "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-4ce00d3f-d32e-4655-a05d-cc25481a0279.png",
       "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-4ce00d3f-d32e-4655-a05d-cc25481a0279.png",
-      "status": "proposed",
+      "status": "not_selected",
       "runtime_ready": false
     },
     {
@@ -181,8 +183,10 @@
       ],
       "tool_path": "/Users/olliepage/.codex/generated_images/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e699433b-9dac-4c46-8745-21abf4ab9871.png",
       "physical_tool_path": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/imagegen/01a0cef9-f571-7510-a01d-dcf679efc417/exec-e699433b-9dac-4c46-8745-21abf4ab9871.png",
-      "status": "proposed",
-      "runtime_ready": false
+      "status": "selected_by_user",
+      "runtime_ready": false,
+      "approval_id": "AD-037",
+      "approved_master": "design/items/approved/reward-potions-v1/images/bonus_xp_potion.png"
     }
   ],
   "reference_images": [
@@ -203,14 +207,23 @@
     "originals_on_ssd": true,
     "new_internal_media_bytes": 0
   },
-  "scope": "Six concepts for two existing item IDs; no new gameplay, approval or runtime exports",
+  "scope": "Six concepts for two existing item IDs. Preservation A and Bonus XP C approved as artwork under AD-037. No new gameplay or runtime exports; native qualification remains pending.",
   "decision": "AD-036",
   "comparison": {
     "path": "potion-comparison.pdf",
     "bytes": 13289547,
     "sha256": "529de13adc3d149363c806e2be5d62edde19b0c39185d653a9b43962b02d5056",
     "pages": 2,
-    "status": "proposed comparison; both Poppler-rendered pages visually inspected",
+    "status": "historical pre-selection comparison; both pages visually inspected",
     "source_pixels_edited": false
+  },
+  "selection": {
+    "approval_id": "AD-037",
+    "selected_ids": [
+      "preservation-a",
+      "bonus-xp-c"
+    ],
+    "approved_directory": "design/items/approved/reward-potions-v1",
+    "approval_quote": "Preservation Potion: A)\nBonus XP: C)"
   }
 }

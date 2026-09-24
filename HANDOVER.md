@@ -1,5 +1,9 @@
 # Ironroad — handover
 
+**REWARD ART CHECKPOINT — 2026-09-24.** Ollie selected Preservation A and Bonus XP C.
+Nine fragment candidates are saved but unselected. Work stopped at his request
+to reduce token use; PR #153 remains draft. Read the [reward-assets handover](docs/art/2026-09-24-reward-assets-handover.md) before continuing.
+
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
 > look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`

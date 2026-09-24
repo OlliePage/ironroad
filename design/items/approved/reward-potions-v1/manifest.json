@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "store_id": "reward-potions-v1",
+  "approval_id": "AD-037",
+  "approval_status": "approved_artwork",
+  "approval_quote": "Preservation Potion: A)\nBonus XP: C)",
+  "style_reference": "AD-033 equipment-pilot-v2",
+  "assets": [
+    {
+      "asset_id": "preservation_potion",
+      "game_item_id": "preservation_potion",
+      "source": "images/preservation_potion.png",
+      "prompt": "images/preservation_potion.prompt.txt",
+      "source_sha256": "4595cb0eb0027515b2eacf810319032f620baedf7578b5af8baf1e17c90ed2a3",
+      "prompt_sha256": "2f9d6f1df01d346c1866b3f8f8c180a6ed1986fdff7bf52f36678f6ddd5f5496",
+      "source_bytes": 1228105,
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "selected_candidate": "preservation-a",
+      "original_concept": "design/concepts/items/2026-09-24-reward-potions-v2/preservation-a.png",
+      "status": "approved_artwork",
+      "runtime_ready": false,
+      "suggested_asset_name": "Item_preservation_potion"
+    },
+    {
+      "asset_id": "bonus_xp_potion",
+      "game_item_id": "bonus_xp_potion",
+      "source": "images/bonus_xp_potion.png",
+      "prompt": "images/bonus_xp_potion.prompt.txt",
+      "source_sha256": "626f89fab306f1446467314a02dfc918ce246a88e8e87fbfaa65567ea8060e38",
+      "prompt_sha256": "d7fb15bc0f2cad6c70bfb5247fa0722c7a8d8754dff34168c1179d79c59c86f2",
+      "source_bytes": 1176714,
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "selected_candidate": "bonus-xp-c",
+      "original_concept": "design/concepts/items/2026-09-24-reward-potions-v2/bonus-xp-c.png",
+      "status": "approved_artwork",
+      "runtime_ready": false,
+      "suggested_asset_name": "Item_bonus_xp_potion"
+    }
+  ]
+}

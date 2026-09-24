@@ -9,8 +9,9 @@ is an approved style reference or a remaining selection candidate.
 
 [Review the new potion candidates](../../items/2026-09-24-reward-potions-v2/README.md), generated directly from
 the simplified equipment masters approved in AD-033 and merged in PR #171.
-They remain proposed until Ollie selects them. Fragment replacements follow
-after the potion review; no old fragment design is carried forward as approved.
+Preservation A and Bonus XP C were selected under AD-037. Their approved
+masters live in `design/items/approved/reward-potions-v1/`. Fragment replacements
+follow; no old fragment design is carried forward as approved.
 
 [Style retirement receipt](style-retirement-receipt.json) records the removed
 files and exact Git recovery point. [Fight retirement](retirement-receipt.json)

@@ -1,15 +1,15 @@
 # Potion concept review
 
-24 September 2026 · Concept stage, no owner selection or native acceptance
+24 September 2026 · Concept review; later owner selection AD-037; native acceptance pending
 
 The six PNGs use the approved axe and cuirass directly as generation references.
 All are 1254 × 1254 RGBA, with real transparent pixels, intact borders and
 separate hashes. Original pixels are unedited; requested 1024 dimensions were
-not the actual returned dimensions. Each remains a proposed interpretation.
+not the actual returned dimensions. Preservation A and Bonus XP C were subsequently selected by Ollie.
 
 An independent reviewer compared all six source images with the approved
 AD-033 axe and cuirass. The closest style matches are **Preservation A** and
-**Bonus XP C**. This recommendation is not an owner selection or approval.
+**Bonus XP C**. Ollie subsequently selected that pair; see [the approval record](../../../items/approved/reward-potions-v1/approval.json).
 
 | Candidate | Observed strengths | Detail to resolve if selected |
 |---|---|---|
@@ -35,8 +35,8 @@ relative file links and CSS-size examples; it has not been qualified in a
 browser or on a native device.
 
 Native size, device, colour-profile and deterministic export qualification
-remain future work after selection. No numerical rubric score or production
-acceptance is claimed. The three fragment concepts follow the potion choice.
+remain future work for the selected pair. No numerical rubric score or production
+acceptance is claimed. The three fragment families are the next concept batch.
 
 ## Packaging checks
 
