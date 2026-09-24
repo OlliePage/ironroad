@@ -6764,6 +6764,8 @@
       "depends": [],
       "evidence": [
         "docs/operations/2026-09-24-ssd-mount-rename.md",
+        "https://github.com/OlliePage/ironroad/pull/172",
+        "tools/calibration/run.py",
         "tools/roadmap/storage.py"
       ],
       "updated": "2026-09-24",
@@ -7085,14 +7087,16 @@
       "id": "it-equipment-pilot-assets",
       "area": "items",
       "title": "Approved equipment pilot native assets",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Import the six user-approved simplified equipment icons with preserved provenance, deterministic padded native exports, shared rendering and native phone/Watch review. Item stats, drop odds and reward presentation follow separately.",
-      "session": "Codex/equipment-pilot-assets — Native checks pass: five original items plus compact amulet candidate at8.17;22captures and2native tests. Awaiting Ollie appearance choice for compact amulet; original preserved.",
       "depends": [
         "it-item-concepts"
       ],
-      "evidence": [],
+      "evidence": [
+        "design/reviews/2026-09-24-equipment-pilot/README.md",
+        "https://github.com/OlliePage/ironroad/pull/171"
+      ],
       "updated": "2026-09-24"
     }
   ],
