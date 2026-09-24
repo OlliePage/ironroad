@@ -436,6 +436,16 @@ struct SQLiteNotificationOutboxTests {
             finalizedAt: secondDueAt
         )
         let store = SQLiteNotificationOutbox(database: database)
+        // Both are due and both are held: 02:30 local must not release
+        // either. Without the quiet-hours filter this claims them, so this
+        // pins that the hold is what is producing the empty result, not
+        // something else (e.g. `due_at` not yet reached).
+        let twoThirty = Self.localDate(
+            year: 2026, month: 1, day: 16, hour: 2, minute: 30,
+            timeZoneIdentifier: "Europe/London"
+        )
+        #expect(try await store.claimDue(at: twoThirty, limit: 20, leaseTTL: 30).isEmpty)
+
         let sixAM = Self.localDate(
             year: 2026, month: 1, day: 16, hour: 6, minute: 0,
             timeZoneIdentifier: "Europe/London"
@@ -444,6 +454,84 @@ struct SQLiteNotificationOutboxTests {
         // Two ClaimedPushDelivery values, i.e. two pushes: D4 holds each
         // notification, it does not fold an overnight's worth into one.
         #expect(released.map(\.deliveryID) == ["delivery-overnight-1", "delivery-overnight-2"])
+    }
+
+    @Test("A held device's backlog cannot use up the batch and starve a due, non-held device sorted after it")
+    func heldDeviceBacklogDoesNotStarveADueNonHeldDevice() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await register(database: database)
+        let dayInstallationID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+        let dayStore = SQLiteDevicePushRegistrationStore(database: database)
+        guard case .updated = try await dayStore.register(
+            installationID: dayInstallationID,
+            platform: .ios,
+            environment: .sandbox,
+            token: try PushToken(hexadecimal: "05060708"),
+            expectedRevision: nil,
+            appVersion: "1",
+            at: Date(timeIntervalSince1970: 100),
+            for: .owner
+        ) else { throw PushContractError.unavailable }
+        // At the instant used below (23:00 in Europe/London, January), Tokyo
+        // reads 08:00 the next day: outside quiet hours.
+        #expect(try await dayStore.updateTimeZone(
+            installationID: dayInstallationID,
+            platform: .ios,
+            timeZoneIdentifier: "Asia/Tokyo",
+            at: Date(timeIntervalSince1970: 100),
+            for: .owner
+        ) == .updated)
+
+        let instant = Self.localDate(
+            year: 2026, month: 1, day: 15, hour: 23, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        // Three held (London) deliveries, all due strictly before the one
+        // day-device delivery, so a `LIMIT 3` query sorted by due date picks
+        // only these three.
+        for index in 0..<3 {
+            try await seedDelivery(
+                database: database,
+                workoutID: "outbox-held-\(index)",
+                eventID: "evt_5555555555555555555555555555555\(index)",
+                deliveryID: "delivery-held-\(index)",
+                installationID: installationID,
+                finalizedAt: instant.addingTimeInterval(TimeInterval(-600 + index * 60))
+            )
+        }
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-day-device",
+            eventID: "evt_66666666666666666666666666666666",
+            deliveryID: "delivery-day-device",
+            installationID: dayInstallationID,
+            finalizedAt: instant.addingTimeInterval(-60)
+        )
+
+        let store = SQLiteNotificationOutbox(database: database)
+        // Limit smaller than the held backlog: the old, single-query
+        // implementation would fill this batch entirely with the three held
+        // rows (they are due earliest) and filter every one of them out,
+        // returning nothing — even though the day-device row is due right
+        // now and not held. Paging past the held rows must still find it.
+        let released = try await store.claimDue(at: instant, limit: 3, leaseTTL: 30)
+        let dayClaim = try #require(released.first)
+        #expect(released.map(\.deliveryID) == ["delivery-day-device"])
+        // Finish it, exactly as the real push pipeline would moments later,
+        // so the assertion below is about the untouched held rows only —
+        // not about this one's 30-second lease having since expired.
+        #expect(try await store.complete(
+            dayClaim, result: .accepted, at: instant.addingTimeInterval(1), retryAt: nil
+        ) == .applied)
+
+        // The held rows are untouched (still pending, not leased) so the
+        // normal 06:00 release still picks them up.
+        let sixAM = Self.localDate(
+            year: 2026, month: 1, day: 16, hour: 6, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        let releasedAtSix = try await store.claimDue(at: sixAM, limit: 20, leaseTTL: 30)
+        #expect(Set(releasedAtSix.map(\.deliveryID)) == Set(["delivery-held-0", "delivery-held-1", "delivery-held-2"]))
     }
 
     @Test("A device's zone reported mid-hold is read fresh, taking effect on the very next poll")
@@ -532,6 +620,7 @@ struct SQLiteNotificationOutboxTests {
         workoutID: String,
         eventID: String,
         deliveryID: String,
+        installationID: String? = nil,
         finalizedAt: Date
     ) async throws {
         try await NotificationPersistenceTestSupport.score(
@@ -545,6 +634,7 @@ struct SQLiteNotificationOutboxTests {
             finalizedAt: finalizedAt,
             deliveryCreationEnabled: false
         )
+        let resolvedInstallationID = installationID ?? self.installationID
         // Grandfathered aggregate rows remain sendable after v36. New finals
         // use the per-skill queue; this suite deliberately exercises the old
         // table and its unchanged canonical presentation join.
@@ -557,7 +647,7 @@ struct SQLiteNotificationOutboxTests {
                 FROM device_push_registration WHERE user_id = 'owner' AND installation_id = ? AND platform = 'ios'
                 """, arguments: [deliveryID, eventID, UUID().uuidString.lowercased(), eventID,
                     finalizedAt.timeIntervalSince1970, finalizedAt.timeIntervalSince1970,
-                    finalizedAt.addingTimeInterval(86_400).timeIntervalSince1970, installationID])
+                    finalizedAt.addingTimeInterval(86_400).timeIntervalSince1970, resolvedInstallationID])
             #expect(db.changesCount == 1)
         }
     }

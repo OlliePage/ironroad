@@ -810,7 +810,29 @@ final class WatchNotificationCoordinator: ObservableObject {
             synchronizationRequested = false
             await synchronizeInstallationPass(conflictRetries: 1)
         } while synchronizationRequested
+        await reportTimeZoneIfNeeded()
         isSynchronizing = false
+    }
+
+    /// D4 (quiet hours): see `PhoneNotificationCoordinator.reportTimeZoneIfNeeded`,
+    /// which this mirrors — reported independent of registration, retried by
+    /// leaving `lastReportedTimeZoneIdentifier` unchanged on any failure
+    /// rather than `try?`-ing the call away permanently.
+    private func reportTimeZoneIfNeeded() async {
+        guard let client = clientProvider() else { return }
+        let identifier = TimeZone.current.identifier
+        do {
+            let snapshot = try await installation.snapshot()
+            guard snapshot.lastReportedTimeZoneIdentifier != identifier else { return }
+            guard try await client.updateTimeZone(
+                installationID: snapshot.installationID,
+                platform: .watchos,
+                timeZone: identifier
+            ) else { return }
+            try await installation.recordReportedTimeZone(identifier)
+        } catch {
+            // Best-effort and silent by design; see the doc comment above.
+        }
     }
 
     private func synchronizeInstallationPass(conflictRetries: Int) async {
@@ -853,15 +875,12 @@ final class WatchNotificationCoordinator: ObservableObject {
                     )
                     registrationState = .registered
                     statusMessage = nil
-                    // D4 (quiet hours): best-effort, and never touches
-                    // `revision` (see `WorkoutOutcomeClient.updateTimeZone`),
-                    // so it cannot race or conflict with the registration
-                    // this just did.
-                    _ = try? await client.updateTimeZone(
-                        installationID: snapshot.installationID,
-                        platform: .watchos,
-                        timeZone: TimeZone.current.identifier
-                    )
+                    // D4 (quiet hours): the zone itself is reported by
+                    // `reportTimeZoneIfNeeded`, called once this pass
+                    // finishes (see `synchronizeInstallation`) — an
+                    // already-registered Watch never revisits this
+                    // `.register` branch again, so folding the report in
+                    // here would mean travel is never reported afterwards.
                 case .conflict(let current):
                     _ = try await installation.adoptServerRevision(
                         current.revision,

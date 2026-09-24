@@ -263,6 +263,96 @@ struct PhoneNotificationCoordinatorTests {
         #expect(await api.registrationCalls().isEmpty)
     }
 
+    @Test("An already-registered device reports its time zone on refresh, with no fresh `.register` involved")
+    func alreadyRegisteredDeviceReportsTimeZone() async throws {
+        let storage = CoordinatorMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x01, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+        let before = try await setup.snapshot()
+        #expect(before.pendingAction == .none)
+        #expect(before.lastReportedTimeZoneIdentifier == nil)
+
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let coordinator = PhoneNotificationCoordinator(
+            center: PhoneNotificationCenterFake(state: .authorized),
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(
+                platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        // A launch or foreground with nothing pending — no token rotation,
+        // no permission change — is the common case a device sits in for
+        // the rest of its life once registered.
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        #expect(coordinator.registrationState == .registered)
+        let calls = await api.timeZoneCalls()
+        #expect(calls.map(\.installationID) == [before.installationID])
+        #expect(calls.map(\.platform) == [.ios])
+        #expect(calls.map(\.timeZone) == [TimeZone.current.identifier])
+
+        // Already reported: a second refresh with nothing changed does not
+        // repeat the network call every time the app opens.
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().count == 1)
+    }
+
+    @Test("A failed time zone report is retried on the next refresh, never silently dropped")
+    func timeZoneReportRetriesAfterFailure() async throws {
+        // Already registered, exactly like `alreadyRegisteredDeviceReportsTimeZone`:
+        // this isolates the report's own retry behaviour from a `.register`
+        // pass, which would add a report attempt of its own and make the
+        // call count ambiguous.
+        let storage = CoordinatorMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x01, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        await api.setTimeZoneFailures(1)
+        let coordinator = PhoneNotificationCoordinator(
+            center: PhoneNotificationCenterFake(state: .authorized),
+            application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(
+                platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        // First refresh: the report attempt fails and must not be recorded
+        // as reported.
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(coordinator.registrationState == .registered)
+        #expect(await api.timeZoneCalls().count == 1)
+        let reread = NotificationInstallation(
+            platform: .ios, storage: storage, makeUUID: fixedPhoneInstallationUUID
+        )
+        #expect(try await reread.snapshot().lastReportedTimeZoneIdentifier == nil)
+
+        // Nothing else changed, but the failure was never recorded as
+        // reported, so the next refresh (the next foreground, in the real
+        // app) retries it instead of assuming it already went through.
+        await coordinator.refreshAuthorizationAndRegistration()
+        let calls = await api.timeZoneCalls()
+        #expect(calls.count == 2)
+        #expect(calls.allSatisfy { $0.timeZone == TimeZone.current.identifier })
+    }
+
     @Test("Preference conflicts reload authoritative values for review")
     func preferenceConflict() async throws {
         let api = PhoneOutcomeAPIFake(

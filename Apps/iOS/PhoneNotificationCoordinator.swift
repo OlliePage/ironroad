@@ -460,7 +460,41 @@ final class PhoneNotificationCoordinator: ObservableObject {
             synchronizationRequested = false
             await synchronizeInstallationPass(conflictRetries: conflictRetries)
         } while synchronizationRequested
+        await reportTimeZoneIfNeeded()
         isSynchronizing = false
+    }
+
+    /// D4 (quiet hours): reports `TimeZone.current` whenever it differs from
+    /// what the installation last successfully reported — independent of
+    /// registration, so an already-registered device (the common case: most
+    /// launches and foregrounds touch no `.register`/`.disable` pending
+    /// action at all) still reports travel or a manual region change. Called
+    /// every time `synchronizeInstallation` runs, which already happens on
+    /// launch and on foreground (see `refreshAuthorizationAndRegistration`
+    /// call sites) as well as after registration and on manual retry.
+    ///
+    /// Never `try?`: on any failure — network, a 404 because the server
+    /// registration is not there yet, or anything else — the installation's
+    /// `lastReportedTimeZoneIdentifier` is simply left unchanged, so the
+    /// very next call (the next foreground, if nothing else) compares
+    /// against the same stale value and retries. Nothing here can race or
+    /// conflict with token registration: `updateTimeZone` never touches
+    /// `revision` (see `WorkoutOutcomeClient.updateTimeZone`).
+    private func reportTimeZoneIfNeeded() async {
+        guard let client = clientProvider() else { return }
+        let identifier = TimeZone.current.identifier
+        do {
+            let snapshot = try await installation.snapshot()
+            guard snapshot.lastReportedTimeZoneIdentifier != identifier else { return }
+            guard try await client.updateTimeZone(
+                installationID: snapshot.installationID,
+                platform: .ios,
+                timeZone: identifier
+            ) else { return }
+            try await installation.recordReportedTimeZone(identifier)
+        } catch {
+            // Best-effort and silent by design; see the doc comment above.
+        }
     }
 
     private func synchronizeInstallationPass(conflictRetries: Int) async {
@@ -505,16 +539,15 @@ final class PhoneNotificationCoordinator: ObservableObject {
                     )
                     registrationState = .registered
                     registrationMessage = nil
-                    // D4 (quiet hours): best-effort. A failure here leaves
-                    // the server's fallback zone in place; it never affects
-                    // registration itself, and never touches `revision` (see
-                    // `WorkoutOutcomeClient.updateTimeZone`), so it cannot
-                    // race or conflict with the registration this just did.
-                    _ = try? await client.updateTimeZone(
-                        installationID: snapshot.installationID,
-                        platform: .ios,
-                        timeZone: TimeZone.current.identifier
-                    )
+                    // D4 (quiet hours): the zone itself is reported by
+                    // `reportTimeZoneIfNeeded`, called once this pass
+                    // finishes (see `synchronizeInstallation`) — not here,
+                    // and not with `try?`. An already-registered device
+                    // never revisits this `.register` branch again, so
+                    // folding the report into it would mean travel or a
+                    // region change is never reported for the rest of the
+                    // device's life; a dedicated, retried call is what
+                    // makes it keep being reported.
                 case .conflict(let current):
                     _ = try await installation.adoptServerRevision(
                         current.revision,

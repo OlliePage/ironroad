@@ -137,6 +137,88 @@ struct WatchNotificationCoordinatorTests {
         ])
     }
 
+    @Test("An already-registered Watch reports its time zone on refresh, with no fresh `.register` involved")
+    func alreadyRegisteredWatchReportsTimeZone() async throws {
+        let storage = WatchMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x02, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+        let before = try await setup.snapshot()
+        #expect(before.pendingAction == .none)
+        #expect(before.lastReportedTimeZoneIdentifier == nil)
+
+        let api = WatchOutcomeAPIFake()
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(),
+            installation: NotificationInstallation(
+                platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        #expect(coordinator.registrationState == .registered)
+        let calls = await api.timeZoneCalls()
+        #expect(calls.map(\.installationID) == [before.installationID])
+        #expect(calls.map(\.platform) == [.watchos])
+        #expect(calls.map(\.timeZone) == [TimeZone.current.identifier])
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().count == 1)
+    }
+
+    @Test("A failed Watch time zone report is retried on the next refresh, never silently dropped")
+    func watchTimeZoneReportRetriesAfterFailure() async throws {
+        // Already registered, exactly like `alreadyRegisteredWatchReportsTimeZone`:
+        // this isolates the report's own retry behaviour from a `.register`
+        // pass, which would add a report attempt of its own and make the
+        // call count ambiguous.
+        let storage = WatchMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x02, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+
+        let api = WatchOutcomeAPIFake()
+        await api.setTimeZoneFailures(1)
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(),
+            installation: NotificationInstallation(
+                platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(coordinator.registrationState == .registered)
+        #expect(await api.timeZoneCalls().count == 1)
+        let reread = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        #expect(try await reread.snapshot().lastReportedTimeZoneIdentifier == nil)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        let calls = await api.timeZoneCalls()
+        #expect(calls.count == 2)
+        #expect(calls.allSatisfy { $0.timeZone == TimeZone.current.identifier })
+    }
+
     @Test("A token waits safely when Watch configuration has not arrived")
     func missingConfiguration() async {
         let coordinator = WatchNotificationCoordinator(
@@ -646,6 +728,7 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
     private var marked: [String] = []
     private var registrations: [RegistrationCall] = []
     private var timeZoneRequests: [TimeZoneCall] = []
+    private var timeZoneFailuresRemaining = 0
     private var holdOutcome: Bool
     private var heldOutcome: CheckedContinuation<Void, Never>?
     private var outcomeWaiters: [CheckedContinuation<Void, Never>] = []
@@ -752,13 +835,21 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
         installationID: String,
         platform: NotificationPushPlatform,
         timeZone: String
-    ) -> Bool {
+    ) throws -> Bool {
         timeZoneRequests.append(.init(
             installationID: installationID,
             platform: platform,
             timeZone: timeZone
         ))
+        if timeZoneFailuresRemaining > 0 {
+            timeZoneFailuresRemaining -= 1
+            throw WorkoutOutcomeClientError.transport
+        }
         return true
+    }
+
+    func setTimeZoneFailures(_ count: Int) {
+        timeZoneFailuresRemaining = count
     }
 
     func outcomeRequestCount() -> Int { outcomeRequests }

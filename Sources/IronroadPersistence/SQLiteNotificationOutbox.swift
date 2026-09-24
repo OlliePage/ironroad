@@ -81,88 +81,115 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                 delivery.event_id ASC, CASE notice.skill \(skillCases) END ASC,
                 delivery.installation_id ASC, delivery.platform ASC,
                 """ : ""
-            let candidates = try Row.fetchAll(
-                db,
-                sql: """
-                    SELECT delivery.delivery_id, registration.time_zone
-                    FROM \(kind.deliveryTable) delivery
-                    \(noticeJoin)
-                    JOIN device_push_registration registration
-                      ON registration.installation_id = delivery.installation_id
-                     AND registration.platform = delivery.platform
-                     AND registration.revision = delivery.registration_revision
-                     AND registration.user_id = delivery.user_id
-                     AND registration.enabled = 1
-                    WHERE delivery.expires_at > ?
-                      AND (
-                        (delivery.state IN ('pending', 'retry_wait')
-                            AND delivery.due_at <= ?)
-                        OR (delivery.state = 'leased'
-                            AND delivery.lease_expires_at <= ?)
-                      )
-                    ORDER BY delivery.due_at ASC,
-                             delivery.created_at ASC,
-                             \(noticeOrder)
-                             delivery.delivery_id ASC
-                    LIMIT ?
-                    """,
-                arguments: [
-                    at.timeIntervalSince1970,
-                    at.timeIntervalSince1970,
-                    at.timeIntervalSince1970,
-                    limit
-                ]
-            )
-
             var claims: [ClaimedPushDelivery] = []
-            for candidate in candidates {
-                let deliveryID: String = candidate["delivery_id"]
-                let timeZoneIdentifier: String = candidate["time_zone"]
-                // D4: quiet hours. The row is left exactly as it is — still
-                // due, never leased — so it is picked up again, in the same
-                // due-order, the next time this poll runs after 06:00 local;
-                // reading the registration's current time zone on every
-                // pass (rather than one captured when the delivery was
-                // created) is what makes a time-zone change mid-hold take
-                // effect immediately instead of on the next notification.
-                guard !QuietHours.isHeld(at: at, timeZoneIdentifier: timeZoneIdentifier) else {
-                    continue
-                }
-                let leaseID = leaseIDGenerator()
-                try db.execute(
+            // A held device's rows must never use up the batch: quiet hours
+            // is applied in Swift (SQLite has no IANA time-zone database to
+            // filter on), so a single query with `LIMIT ?` would let one
+            // zone's held backlog crowd out another zone's due, claimable
+            // rows sorted after it — up to a full quiet-hours window late.
+            // Instead, page past held candidates, excluding delivery ids
+            // already seen as held, until `limit` claims are made or the
+            // candidates run out. `maxPasses` only bounds a pathological
+            // backlog; each pass makes strictly more progress (either a
+            // claim or a newly-excluded held id), so it is never the normal
+            // exit.
+            let maxPasses = 20
+            var heldDeliveryIDs: [String] = []
+            for _ in 0..<maxPasses where claims.count < limit {
+                let remaining = limit - claims.count
+                let exclusion = heldDeliveryIDs.isEmpty ? "" : """
+                    AND delivery.delivery_id NOT IN (\(
+                        heldDeliveryIDs.map { _ in "?" }.joined(separator: ", ")
+                    ))
+                    """
+                var arguments: [(any DatabaseValueConvertible)?] = [
+                    at.timeIntervalSince1970,
+                    at.timeIntervalSince1970,
+                    at.timeIntervalSince1970
+                ]
+                arguments.append(contentsOf: heldDeliveryIDs.map { $0 as (any DatabaseValueConvertible)? })
+                arguments.append(remaining)
+                let candidates = try Row.fetchAll(
+                    db,
                     sql: """
-                        UPDATE \(kind.deliveryTable)
-                        SET state = 'leased', lease_id = ?,
-                            lease_expires_at = ?, attempts = attempts + 1
-                        WHERE delivery_id = ? AND expires_at > ?
+                        SELECT delivery.delivery_id, registration.time_zone
+                        FROM \(kind.deliveryTable) delivery
+                        \(noticeJoin)
+                        JOIN device_push_registration registration
+                          ON registration.installation_id = delivery.installation_id
+                         AND registration.platform = delivery.platform
+                         AND registration.revision = delivery.registration_revision
+                         AND registration.user_id = delivery.user_id
+                         AND registration.enabled = 1
+                        WHERE delivery.expires_at > ?
                           AND (
-                            (state IN ('pending', 'retry_wait') AND due_at <= ?)
-                            OR (state = 'leased' AND lease_expires_at <= ?)
+                            (delivery.state IN ('pending', 'retry_wait')
+                                AND delivery.due_at <= ?)
+                            OR (delivery.state = 'leased'
+                                AND delivery.lease_expires_at <= ?)
                           )
-                          AND EXISTS (
-                            SELECT 1 FROM device_push_registration registration
-                            WHERE registration.installation_id = \(kind.deliveryTable).installation_id
-                              AND registration.platform = \(kind.deliveryTable).platform
-                              AND registration.revision = \(kind.deliveryTable).registration_revision
-                              AND registration.user_id = \(kind.deliveryTable).user_id
-                              AND registration.enabled = 1
-                          )
+                          \(exclusion)
+                        ORDER BY delivery.due_at ASC,
+                                 delivery.created_at ASC,
+                                 \(noticeOrder)
+                                 delivery.delivery_id ASC
+                        LIMIT ?
                         """,
-                    arguments: [
-                        leaseID.uuidString.lowercased(),
-                        leaseExpiresAt.timeIntervalSince1970,
-                        deliveryID,
-                        at.timeIntervalSince1970,
-                        at.timeIntervalSince1970,
-                        at.timeIntervalSince1970
-                    ]
+                    arguments: StatementArguments(arguments)
                 )
-                guard db.changesCount == 1 else { continue }
-                claims.append(try loadClaim(
-                    deliveryID: deliveryID,
-                    leaseID: leaseID,
-                    kind: kind, from: db
-                ))
+                if candidates.isEmpty { break }
+
+                for candidate in candidates {
+                    let deliveryID: String = candidate["delivery_id"]
+                    let timeZoneIdentifier: String = candidate["time_zone"]
+                    // D4: quiet hours. The row is left exactly as it is —
+                    // still due, never leased — so it is picked up again, in
+                    // the same due-order, the next time this poll runs after
+                    // 06:00 local; reading the registration's current time
+                    // zone on every pass (rather than one captured when the
+                    // delivery was created) is what makes a time-zone change
+                    // mid-hold take effect immediately instead of on the
+                    // next notification.
+                    guard !QuietHours.isHeld(at: at, timeZoneIdentifier: timeZoneIdentifier) else {
+                        heldDeliveryIDs.append(deliveryID)
+                        continue
+                    }
+                    let leaseID = leaseIDGenerator()
+                    try db.execute(
+                        sql: """
+                            UPDATE \(kind.deliveryTable)
+                            SET state = 'leased', lease_id = ?,
+                                lease_expires_at = ?, attempts = attempts + 1
+                            WHERE delivery_id = ? AND expires_at > ?
+                              AND (
+                                (state IN ('pending', 'retry_wait') AND due_at <= ?)
+                                OR (state = 'leased' AND lease_expires_at <= ?)
+                              )
+                              AND EXISTS (
+                                SELECT 1 FROM device_push_registration registration
+                                WHERE registration.installation_id = \(kind.deliveryTable).installation_id
+                                  AND registration.platform = \(kind.deliveryTable).platform
+                                  AND registration.revision = \(kind.deliveryTable).registration_revision
+                                  AND registration.user_id = \(kind.deliveryTable).user_id
+                                  AND registration.enabled = 1
+                              )
+                            """,
+                        arguments: [
+                            leaseID.uuidString.lowercased(),
+                            leaseExpiresAt.timeIntervalSince1970,
+                            deliveryID,
+                            at.timeIntervalSince1970,
+                            at.timeIntervalSince1970,
+                            at.timeIntervalSince1970
+                        ]
+                    )
+                    guard db.changesCount == 1 else { continue }
+                    claims.append(try loadClaim(
+                        deliveryID: deliveryID,
+                        leaseID: leaseID,
+                        kind: kind, from: db
+                    ))
+                }
             }
             return claims
         }

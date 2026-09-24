@@ -1192,6 +1192,7 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var registrationRequests: [RegistrationCall] = []
     private var disableRequests: [DisableCall] = []
     private var timeZoneRequests: [TimeZoneCall] = []
+    private var timeZoneFailuresRemaining = 0
     private var registerFailuresRemaining = 0
     private var preferencePayload = NotificationPreferencesPayload(
         revision: 1,
@@ -1374,17 +1375,25 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         installationID: String,
         platform: NotificationPushPlatform,
         timeZone: String
-    ) -> Bool {
+    ) throws -> Bool {
         timeZoneRequests.append(.init(
             installationID: installationID,
             platform: platform,
             timeZone: timeZone
         ))
+        if timeZoneFailuresRemaining > 0 {
+            timeZoneFailuresRemaining -= 1
+            throw WorkoutOutcomeClientError.transport
+        }
         return true
     }
 
     func setRegisterFailures(_ count: Int) {
         registerFailuresRemaining = count
+    }
+
+    func setTimeZoneFailures(_ count: Int) {
+        timeZoneFailuresRemaining = count
     }
 
     func setPreferenceConflict(_ payload: NotificationPreferencesPayload) {
