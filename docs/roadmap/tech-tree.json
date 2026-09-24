@@ -6779,7 +6779,7 @@
       "id": "ch-asset-inspiration",
       "area": "character",
       "title": "Missing-asset inspiration renders",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Proposed reward and Lowlands inspiration with two object placement mockups; rejected fight preview removed in favour of the approved fight anchor. No runtime integration.",
       "depends": [
@@ -6792,7 +6792,8 @@
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
-      "branch": "codex/asset-inspiration"
+      "branch": "codex/asset-inspiration",
+      "session": "codex/asset-inspiration — Clarify the approved fight diagonal after review: rear-view player bottom-left, enemy farther away upper-right."
     }
   ],
   "branches": [
