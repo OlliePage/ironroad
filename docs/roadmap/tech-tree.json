@@ -5452,6 +5452,21 @@
       "updated": "2026-09-24"
     },
     {
+      "id": "fi-fight-reference-cleanup",
+      "area": "fights",
+      "title": "Retire obsolete fight scene references",
+      "status": "active",
+      "size": "S",
+      "summary": "Remove superseded fight images and stale gallery/spec pointers; preserve the approved intent-only scene and record rejected inspiration.",
+      "session": "codex/fight-reference-cleanup — Retire obsolete fight previews and make approved diagonal staging the sole current scene reference",
+      "depends": [
+        "fi-fight-art-direction"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24",
+      "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes."
+    },
+    {
       "id": "pl-equipment-progression-release",
       "area": "platform",
       "title": "Equipment progression release proof",
