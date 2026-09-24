@@ -3517,7 +3517,8 @@
         "nt-source-neutral-outcomes",
         "nt-quiet-hours",
         "sh-watch-skill-grid-align",
-        "sh-watch-clue-scroll-art"
+        "sh-watch-clue-scroll-art",
+        "sh-watch-bag-stack-art"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6991,6 +6992,20 @@
       "summary": "Ollie, 24 Sep: on the Watch the clue scroll shows as a plain box; it should show its picture as on the iPhone.",
       "session": "claude/watch-clue-scroll-art — Draw the clue scroll in the Watch inventory instead of a blank box",
       "depends": [
+        "it-quests-ui"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-watch-bag-stack-art",
+      "area": "shell",
+      "title": "Watch art for phone bag stacks (lamps first)",
+      "status": "designed",
+      "size": "S",
+      "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
+      "depends": [
+        "sh-watch-inventory-parity",
         "it-quests-ui"
       ],
       "evidence": [],
