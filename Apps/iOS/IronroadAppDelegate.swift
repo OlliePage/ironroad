@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import UIKit
 @preconcurrency import UserNotifications
 
@@ -67,6 +68,13 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             return
         }
         let userInfo = notification.request.content.userInfo
+        if notification.request.content.categoryIdentifier
+            == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            completionHandler([])
+            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo,
+                categoryIdentifier: notification.request.content.categoryIdentifier)
+            return
+        }
         // Decide suppression immediately; event fetching must not hold Apple's
         // delegate completion deadline open for a network round trip.
         completionHandler([])
@@ -97,6 +105,13 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             return
         }
         let userInfo = response.notification.request.content.userInfo
+        if response.notification.request.content.categoryIdentifier
+            == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            completionHandler()
+            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo,
+                categoryIdentifier: response.notification.request.content.categoryIdentifier)
+            return
+        }
         completionHandler()
         Task { @MainActor in
             await PhoneNotificationCoordinator.shared.receive(

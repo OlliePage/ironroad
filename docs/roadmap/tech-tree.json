@@ -1407,7 +1407,9 @@
         "ch-garments",
         "it-self-serve-catalogue",
         "it-item-concepts",
-        "it-mixing"
+        "it-mixing",
+        "it-equipment-pilot-assets",
+        "it-equipment-pilot-gameplay"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
@@ -1752,10 +1754,10 @@
     {
       "id": "wd-move-point-economy",
       "area": "world",
-      "title": "Move Points are the one currency",
+      "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
       "status": "designed",
       "size": "L",
-      "summary": "Coins are deleted. Junk sells for fractional Move Points by rarity (Assumption A8: common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier), buying costs four times selling, the death pile is priced in Move Points, and every figure is a fixed-point Int in thousandths, never a Double. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32.",
+      "summary": "Coins are deleted (done in it-coins-removed: drops stopped, the shop closed, balances migrated away). What remains: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
       "depends": [
         "wd-coins-shop",
         "wd-move-points-projection",
@@ -1763,9 +1765,10 @@
         "it-catalogue"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#22-coins-are-deleted-everything-is-priced-in-move-points"
+        "docs/product/2026-09-06-grill-session-decisions.md#22-coins-are-deleted-everything-is-priced-in-move-points",
+        "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-24"
     },
     {
       "id": "wd-generator-window",
@@ -2258,8 +2261,8 @@
         "wd-shell"
       ],
       "evidence": [
-        "docs/product/2026-09-03-fights-monsters-and-loot.md",
-        "design/fight/fight-screen-reference.png"
+        "design/style/fight.png",
+        "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
       "updated": "2026-09-05"
     },
@@ -2674,9 +2677,9 @@
         "ch-vrising-art-direction"
       ],
       "evidence": [
-        "design/concepts/fight/2026-09-08-closer-hero-fight-iphone17pro-v3.png",
         "design/concepts/fight/2026-09-08-fight-comparison.html",
         "design/concepts/fight/2026-09-08-world-fight-same-traveller.png",
+        "design/style/fight.png",
         "docs/art/2026-09-08-fight-art-review.md",
         "https://github.com/OlliePage/ironroad/pull/48"
       ],
@@ -5449,6 +5452,25 @@
       "updated": "2026-09-24"
     },
     {
+      "id": "fi-fight-reference-cleanup",
+      "area": "fights",
+      "title": "Retire obsolete fight scene references",
+      "status": "merged",
+      "size": "S",
+      "summary": "Remove superseded fight images and stale gallery/spec pointers; preserve the approved intent-only scene and record rejected inspiration.",
+      "depends": [
+        "fi-fight-art-direction"
+      ],
+      "evidence": [
+        "design/style/approved-visuals.json",
+        "docs/art/2026-09-24-fight-reference-cleanup.md",
+        "docs/art/visual-standard.md",
+        "https://github.com/OlliePage/ironroad/pull/174"
+      ],
+      "updated": "2026-09-24",
+      "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes."
+    },
+    {
       "id": "pl-equipment-progression-release",
       "area": "platform",
       "title": "Equipment progression release proof",
@@ -6235,16 +6257,20 @@
       "id": "it-roadwarden-native-acceptance",
       "area": "items",
       "title": "Roadwarden native acceptance gates",
-      "status": "designed",
+      "status": "paused",
       "size": "M",
-      "summary": "Native iOS build proof (an eligible iOS destination is not yet installed), presentation recording against the sixteen supplied references, animation rig assembly (cloak/arm/parallax, farewell staff transfer, casket hinge registration), sRGB asset export at 48/96/144px, accessibility verification (narrow phones, maximum Dynamic Type, VoiceOver, Reduce Motion, safe areas, background interruption), and the pinned Linux/Docker qualification gate. All deferred by the 2026-09-15 checkpoint; live activation stays off until these close.",
+      "summary": "Finish the native Roadwarden reference slice with the 24 September art: staff stays in the anatomical right hand; farewell waves left. Prove registered motion/casket, all four lamp grades, sRGB exports, thirteen encounter beats and pending/quiet/recovery states, narrow phones, large text, VoiceOver, Reduce Motion and background recovery. Native Xcode is now available; retain physical-device and Linux/Docker gates until measured. Live activation remains off pending acceptance.",
       "depends": [
         "it-roadwarden-native"
       ],
       "evidence": [
-        "docs/operations/2026-09-15-roadwarden-native.md"
+        "design/reviews/2026-09-24-roadwarden-native/README.md",
+        "docs/operations/2026-09-15-roadwarden-native.md",
+        "docs/operations/2026-09-24-roadwarden-completion-handover.md"
       ],
-      "updated": "2026-09-15"
+      "updated": "2026-09-24",
+      "branch": "Codex/roadwarden-completion",
+      "pauseReason": "User requested handover. Final native 17 checks and 26 captures verified; next execute three UI tests, motion/device and release acceptance. Keep production disabled."
     },
     {
       "id": "qa-presentation-test-waits",
@@ -6753,10 +6779,27 @@
       "updated": "2026-09-23"
     },
     {
+      "id": "pl-ssd-mount-rename",
+      "area": "platform",
+      "title": "Renamed SSD path compliance",
+      "status": "merged",
+      "size": "S",
+      "summary": "Use the verified renamed 2TB_SSD_Storage mount in active tools, instructions and schedules; repair Git worktree metadata without moving or deleting source.",
+      "depends": [],
+      "evidence": [
+        "docs/operations/2026-09-24-ssd-mount-rename.md",
+        "https://github.com/OlliePage/ironroad/pull/172",
+        "tools/calibration/run.py",
+        "tools/roadmap/storage.py"
+      ],
+      "updated": "2026-09-24",
+      "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change."
+    },
+    {
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Run disposable-database migration rehearsal with explicit build/cache paths and standard or Xcode generated module maps; retain production-target guards and verify synthetic data.",
       "depends": [
@@ -6766,12 +6809,12 @@
       "evidence": [
         "docs/operations/2026-09-23-migration-rehearsal-portability.md",
         "https://github.com/OlliePage/ironroad/pull/145",
+        "scripts/rehearse-sqlite-migrations.sh",
         "scripts/snapshot_rehearsal.py",
         "scripts/tests/test_rehearse_sqlite_migrations.py",
         "scripts/tests/test_snapshot_rehearsal_workdir.py"
       ],
-      "updated": "2026-09-24",
-      "branch": "Codex/migration-rehearsal-portability"
+      "updated": "2026-09-24"
     },
     {
       "id": "qa-python-pin",
@@ -6922,20 +6965,27 @@
     {
       "id": "ch-asset-inspiration",
       "area": "character",
-      "title": "Missing-asset inspiration renders",
-      "status": "branch",
+      "title": "Reward object concepts in approved equipment style",
+      "status": "paused",
       "size": "M",
-      "summary": "Proposed directions for missing rewards, Lowlands and Moor Bandit; concept evidence only, no runtime integration.",
+      "summary": "Preservation A and Bonus XP C selected under AD-037; approved masters preserved. Nine fragment candidates saved under AD-038, unselected. Paused at user-requested checkpoint with handover; no native integration.",
       "depends": [
         "ch-asset-inventory-plan"
       ],
       "evidence": [
-        "design/concepts/inspiration/2026-09-23-missing-assets/objects-in-app.md",
-        "design/concepts/inspiration/2026-09-23-missing-assets/review-notes.md"
+        "design/concepts/inspiration/2026-09-23-missing-assets/style-retirement-receipt.json",
+        "design/concepts/items/2026-09-24-reward-fragments-v1/manifest.json",
+        "design/concepts/items/2026-09-24-reward-potions-v2/README.md",
+        "design/concepts/items/2026-09-24-reward-potions-v2/potion-comparison.pdf",
+        "design/concepts/items/2026-09-24-reward-potions-v2/review-notes.md",
+        "design/concepts/items/2026-09-24-reward-potions-v2/validation-receipt.json",
+        "design/items/approved/reward-potions-v1/approval.json",
+        "docs/art/2026-09-24-reward-assets-handover.md"
       ],
-      "updated": "2026-09-23",
-      "releaseExemption": "Art-direction inspiration only. Proposed concept boards do not deliver production assets, renderer work, gameplay or device acceptance.",
-      "branch": "codex/asset-inspiration"
+      "updated": "2026-09-24",
+      "releaseExemption": "Concept comparison only. Branch status records reviewable sources and verification, not owner art selection, production exports, gameplay or device acceptance.",
+      "branch": "codex/asset-inspiration",
+      "pauseReason": "Ollie requested a token-saving wrap-up and handover; review saved fragments and obtain selections before more production."
     },
     {
       "id": "ch-exercise-pictures-routines",
@@ -6975,7 +7025,7 @@
       "id": "qa-owner-answers-0924",
       "area": "quality",
       "title": "Ollie's answers of 24 September recorded",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "The owner's answers to the 24 Sep question list, recorded in one decision record with pointers from each affected design.",
       "depends": [
@@ -6985,7 +7035,8 @@
         "docs/product/2026-09-24-owner-answers.md"
       ],
       "updated": "2026-09-24",
-      "branch": "claude/owner-answers-0924"
+      "branch": "claude/owner-answers-0924",
+      "session": "claude/owner-answers-0924 — Third independent review found 3 more should-fix issues (dumbbell-halving over-scope, 3.1g throttle-exception claim, stale nt-quiet-hours/D4 merge text); reclaiming to fix before release"
     },
     {
       "id": "sh-watch-skill-grid-align",
@@ -7050,17 +7101,66 @@
       "id": "it-coins-removed",
       "area": "items",
       "title": "Coins removed; Kinetics is the one currency",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "Ollie, 24 Sep: just remove coins from the game now; we use Kinetics.",
-      "depends": [
-        "wd-move-point-economy"
-      ],
+      "summary": "Ollie, 24 Sep: \"just remove coins from the game now if it isnt already. we use kinetics here.\" Delivered: DropRoll discards every coin roll (the draw stays, so a fight already open across the deploy still replays); the shop refuses every sell/buy with .coinsRetired (no client ever called it); a v50 migration deletes coin balances from bag_item and pile_item without conversion; the phone bag never shows a leftover coins stack. ItemCatalog.coins itself stays, so old fight_drop/shop_transaction rows still resolve a name.",
+      "depends": [],
       "evidence": [
         "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
       ],
       "updated": "2026-09-24",
-      "releaseExemption": "Scope map and plan only; no coin-removal code shipped. Runtime delivery (stopping new coin drops, the balance migration, and repricing the shop in Kinetics) is carried by wd-move-point-economy, which registers the path to go-prod-ready."
+      "releaseExemption": "The removal itself deletes a mechanic rather than gating one, so nothing on the path to go-prod-ready needs to depend on it. Only the Kinetics-priced shop (fractional pricing by rarity, the debit ledger) remains, carried by wd-move-point-economy.",
+      "session": "claude/remove-coins — Building the actual removal per review findings: stop coin drops, close the shop routes, migrate coin balances away, hide coins from the phone bag"
+    },
+    {
+      "id": "it-equipment-pilot-assets",
+      "area": "items",
+      "title": "Approved equipment pilot native assets",
+      "status": "merged",
+      "size": "M",
+      "summary": "Import the six user-approved simplified equipment icons with preserved provenance, deterministic padded native exports, shared rendering and native phone/Watch review. Item stats, drop odds and reward presentation follow separately.",
+      "depends": [
+        "it-item-concepts"
+      ],
+      "evidence": [
+        "design/reviews/2026-09-24-equipment-pilot/README.md",
+        "https://github.com/OlliePage/ironroad/pull/171"
+      ],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "it-equipment-pilot-gameplay",
+      "area": "items",
+      "title": "Six equipment items and workout discovery",
+      "status": "merged",
+      "size": "L",
+      "summary": "Connect six approved assets to canonical item definitions, versioned once-only workout rolls, durable discoveries, native phone/Watch reveal and equip/keep actions with notification entry.",
+      "depends": [
+        "it-equipment-pilot-assets"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-24-equipment-pilot-gameplay.md"
+      ],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "it-armoury-pilot-style",
+      "area": "items",
+      "title": "Thirty outfit pieces in the pilot art style",
+      "status": "branch",
+      "size": "M",
+      "summary": "Preserve the approved Armoury originals; create separately tracked style revisions for six five-piece outfits using the merged simplified pilot as visual authority, then publish large and small-size comparisons in the existing private gallery. Art-only work; no gameplay or wearable-model readiness claim.",
+      "depends": [
+        "it-armoury-raster-pass",
+        "it-equipment-pilot-assets"
+      ],
+      "evidence": [
+        "design/items/candidates/armoury-pilot-style-v1/README.md",
+        "docs/art/2026-09-24-armoury-pilot-style-handover.md"
+      ],
+      "updated": "2026-09-24",
+      "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images.",
+      "branch": "codex/equipment-armoury-style"
     }
   ],
   "branches": [

@@ -868,6 +868,12 @@ struct WatchWorkoutDetailScreen: View {
                         }
                         .accessibilityIdentifier("watch.workout.view-result")
                     }
+                    if let workoutID = summary?.id ?? viewModel.detail?.id {
+                        NavigationLink("Equipment found", value: WatchOutcomeDestination.discovery(
+                            workoutID: workoutID, findID: nil))
+                            .buttonStyle(WatchWorkoutButtonStyle())
+                            .accessibilityIdentifier("watch.workout.equipment-finds")
+                    }
                     if let date = viewModel.lastSuccessfulUpdate {
                         Text("Saved \(date.formatted(date: .abbreviated, time: .shortened))").font(.footnote)
                     }

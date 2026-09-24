@@ -1,6 +1,5 @@
 import IronroadCore
 import SwiftUI
-import UIKit
 
 struct EventBagSelection: Identifiable {
     let stack: ItemStack
@@ -9,20 +8,9 @@ struct EventBagSelection: Identifiable {
 
 struct PhoneBagItemArt: View {
     let stack: ItemStack
-    private var artwork: String? {
-        if stack.itemID.rawValue == "roadwarden_boots" { return "RoadwardenBoots" }
-        if stack.itemID.rawValue.hasPrefix("lamp_") { return "RoadwardenLamp" }
-        guard let name = ItemCatalog.item(stack.itemID)?.assetName, UIImage(named: name) != nil else { return nil }
-        return name
-    }
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            if let artwork {
-                Image(artwork).resizable().scaledToFit()
-            } else {
-                Image(systemName: "shippingbox.fill").resizable().scaledToFit()
-                    .foregroundStyle(IronroadStyle.phoneBronze).padding(8)
-            }
+            ItemArtwork(itemID: stack.itemID)
             if stack.quantity > 1 {
                 Text(stack.quantity.formatted()).font(.caption.bold().monospacedDigit())
                     .padding(3).foregroundStyle(IronroadStyle.cream).background(IronroadStyle.background)

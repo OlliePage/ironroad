@@ -6,6 +6,10 @@
 > makes intent-only binding. These supersede conflicting presentation guidance
 > below, not mesh/generator schemas or combat balance. Read them before visual
 > work; run `python3 tools/art/validate_art.py` before handing it off.
+> **Fight reference cleanup (2026-09-24):** use only `design/style/fight.png`
+> and manifest-approved sources: traveller bottom-left, opponent further away
+> towards the upper-right. Superseded and rejected scenes are retired; do not
+> restore them from old branches or use runtime proof captures as design targets.
 
 Read `HANDOVER.md` first: how to work, what is settled, what is open. This file adds
 the one rule that binds all of it together.
@@ -17,7 +21,7 @@ and helper files inside its repository; do not create sibling checkouts or
 updater shortcuts directly under `~/Developer`.
 
 **Storage decision, 2026-09-15:** all new relocatable storage belongs on
-`/Volumes/2TB SSD_Storage/MacOffload`. This includes the primary Ironroad
+`/Volumes/2TB_SSD_Storage/MacOffload`. This includes the primary Ironroad
 checkout (target `Development/Projects/ironroad`) and every existing worktree,
 not only new work. Active callers require a coordinated migration with content
 verification, Git repair and rollback; temporary holds must name the owner and

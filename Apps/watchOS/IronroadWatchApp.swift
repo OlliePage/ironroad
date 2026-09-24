@@ -9,6 +9,7 @@ struct IronroadWatchApp: App {
     @StateObject private var viewModel: SkillGridViewModel
     @StateObject private var notifications: WatchNotificationCoordinator
     @StateObject private var workouts: WatchWorkoutHub
+    @StateObject private var discoverySelection = EquipmentDiscoveryNotificationSelection.shared
     @State private var outcomePath: [WatchOutcomeDestination] = []
     @State private var connectionRecovery: WatchOutcomePresentation?
     @State private var connectionRecoveryScope: String?
@@ -16,10 +17,12 @@ struct IronroadWatchApp: App {
 
     init() {
         #if DEBUG
-        if WatchMasterProof.screen != nil {
+        if EquipmentArtProof.isRequested || EquipmentDiscoveryProof.isRequested || WatchMasterProof.screen != nil {
             let settings = WatchMasterProof.settings()
             let notifications = WatchNotificationCoordinator.shared
-            notifications.configure(settings: settings, retryImmediately: false)
+            if !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested {
+                notifications.configure(settings: settings, retryImmediately: false)
+            }
             let hub = WatchMasterProof.hub(settings: settings, notifications: notifications)
             _settings = StateObject(wrappedValue: settings)
             _viewModel = StateObject(wrappedValue: hub.skills)
@@ -42,6 +45,23 @@ struct IronroadWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if EquipmentArtProof.isRequested {
+                EquipmentArtProof()
+            } else if EquipmentDiscoveryProof.isRequested {
+                NavigationStack { WatchEquipmentDiscoveryScreen(settings: settings) }
+            } else {
+                rootScreen
+            }
+            #else
+            rootScreen
+            #endif
+        }
+        WKNotificationScene(controller: WatchLevelUpNotificationController.self,
+                            category: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue)
+    }
+
+    private var rootScreen: some View {
             NavigationStack(path: $outcomePath) {
                 WatchWorkoutsRootScreen(
                     settings: settings,
@@ -127,6 +147,9 @@ struct IronroadWatchApp: App {
                         WatchWorkoutDetailScreen(workoutID: id, settings: settings,
                             resultID: workouts.results.result(for: id)?.id, onResult: openResult)
                             .id(ReadRequestIdentity.current(settings).scope + ":" + id)
+                    case .discovery(let workoutID, let findID):
+                        WatchEquipmentDiscoveryScreen(settings: settings, workoutID: workoutID, initialID: findID)
+                            .id(ReadRequestIdentity.current(settings).scope + ":" + (findID ?? workoutID ?? "all"))
                     }
                     }
                     .toolbar(.visible, for: .navigationBar)
@@ -151,6 +174,8 @@ struct IronroadWatchApp: App {
                             case .viewVisitor:
                                 // No visitor board on the Watch yet (it-random-events-ui).
                                 outcomePath = [.results]
+                            case .viewEquipment:
+                                outcomePath = [.discovery(workoutID: nil, findID: captured.item.id)]
                             }
                         },
                         onConnection: { captured in
@@ -188,6 +213,18 @@ struct IronroadWatchApp: App {
                 connectionRecovery = nil
                 outcomePath = [destination]
             }
+            .onChange(of: discoverySelection.findID) { _, id in
+                guard let id else { return }
+                notifications.presentedOutcome = nil
+                outcomePath = [.discovery(workoutID: nil, findID: id)]
+                discoverySelection.clear()
+            }
+            .task {
+                if let id = discoverySelection.findID {
+                    outcomePath = [.discovery(workoutID: nil, findID: id)]
+                    discoverySelection.clear()
+                }
+            }
             .task {
                 #if DEBUG
                 if WatchMasterProof.screen != nil {
@@ -221,9 +258,6 @@ struct IronroadWatchApp: App {
                 guard scenePhase == .active else { return }
                 Task { await workouts.refresh() }
             }
-        }
-        WKNotificationScene(controller: WatchLevelUpNotificationController.self,
-                            category: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue)
     }
 
     private func openResult(_ eventID: String) {
