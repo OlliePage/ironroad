@@ -6759,7 +6759,7 @@
       "id": "pl-ssd-mount-rename",
       "area": "platform",
       "title": "Renamed SSD path compliance",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Use the verified renamed 2TB_SSD_Storage mount in active tools, instructions and schedules; repair Git worktree metadata without moving or deleting source.",
       "depends": [],
@@ -6770,14 +6770,13 @@
         "tools/roadmap/storage.py"
       ],
       "updated": "2026-09-24",
-      "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change.",
-      "branch": "codex/ssd-mount-path-update"
+      "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change."
     },
     {
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Run disposable-database migration rehearsal with explicit build/cache paths and standard or Xcode generated module maps; retain production-target guards and verify synthetic data.",
       "depends": [
@@ -6792,8 +6791,7 @@
         "scripts/tests/test_rehearse_sqlite_migrations.py",
         "scripts/tests/test_snapshot_rehearsal_workdir.py"
       ],
-      "updated": "2026-09-24",
-      "branch": "Codex/migration-rehearsal-portability"
+      "updated": "2026-09-24"
     },
     {
       "id": "qa-python-pin",
