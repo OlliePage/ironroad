@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "approval_status": "proposed",
-  "purpose": "Compact amulet candidate; never a gameplay item or selected appearance before user choice",
+  "approval_status": "selected_under_delegation",
+  "purpose": "Selected compact runtime appearance for road_amulet; original AD-033 source preserved; no second gameplay item",
   "runtime_export": {
     "base_points": 256,
     "scales": [
@@ -31,5 +31,6 @@
       "prompt": "images/road_amulet_compact.prompt.txt"
     }
   ],
-  "approval_id": "AD-034"
+  "approval_id": "AD-034",
+  "selection_basis": "Ollie instructed proceed without waiting for approval through native assets, six-item catalogue, workout drops and discovery. Codex selected the passing compact variant under that delegation; this is not a claim of a separate visual endorsement."
 }

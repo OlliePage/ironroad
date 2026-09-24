@@ -3,8 +3,8 @@
 Date: 24 September 2026. Roadmap: `it-equipment-pilot-assets`.
 Decision: AD-033. Branch: `Codex/equipment-pilot-assets`.
 Base: `affcab0f`. Captured app: `1f73d082`.
-Status: five original items pass native icon review; compact amulet candidate
-also passes and awaits Ollie's appearance choice.
+Status: five original items and the selected compact amulet pass native icon review.
+The compact variant is selected under Ollie’s instruction to proceed without further approval pauses.
 
 ## Delivered
 
@@ -76,8 +76,7 @@ The [independent critique](native/critique.md) scores all six fixed icon
 attributes for every item. The axe scores 8.00; hood, cuirass and boots 8.17;
 shield 8.50. These five meet the mean ≥ 8 / lowest ≥ 6 artwork gate. The road
 amulet scores 7.50 with detail floor 5: its large cord loop leaves too little
-space for the pendant and winding-road mark at 25 and 31 pt. The next change
-is a compact variant with a larger pendant, shorter cord and a broad, simple
+space for the pendant and winding-road mark at 25 and 31 pt. The refinement below uses a larger pendant, shorter cord and a broad, simple
 road mark. The approved source is preserved; the failed compact presentation
 is not marked qualified.
 
@@ -85,10 +84,10 @@ The [compact sibling](../../items/candidates/equipment-pilot-v2/road-amulet-comp
 was generated with the built-in ImageGen tool after Ollie approved up to
 10 MB of temporary image output. Its 912,078-byte source was moved immediately
 to the SSD, with the exact prompt and source/reference hashes preserved. It
-uses the same deterministic padding and sRGB export recipe. A DEBUG-only
-appearance identifier lets the existing shared renderer show it in the
-native proof; it remains absent from the Release appearance enum and is not
-a gameplay item. Its captured app source is `c31815c7`.
+uses the same deterministic padding and sRGB export recipe. A DEBUG-only appearance identifier was used for the native comparison.
+Its captured app source is `c31815c7`. Following delegated selection,
+the stable `road_amulet` identifier resolves to this artwork in both build
+configurations; no second gameplay item is introduced.
 
 A fresh reviewer, given only the candidate screenshots, five family reference
 screenshots and the fixed rubric, scored it **8.17**, with no attribute below
@@ -97,9 +96,15 @@ pendant and winding symbol readable at 25 pt. Its cleaner finish is a minor
 family-consistency limitation. Debug/test and Release builds pass again, and
 both focused native tests execute successfully after the candidate addition.
 
-The original remains approved and unchanged. The new appearance is proposed
-under AD-034 until Ollie chooses it, as required by art-pipeline-contract
-§1.1–1.4. The roadmap stays active and PR stays draft pending that choice.
+The original remains approved and unchanged. AD-034 now records Codex’s
+selection under Ollie’s explicit instruction to proceed without waiting for
+approval through the complete equipment feature. This delegated choice closes
+the appearance hold; it does not claim a separate visual endorsement.
+
+Selection verification: the artwork resolver test now asserts that stable
+`road_amulet` resolves to the compact rendition. Both focused native XCTest
+tests executed again with zero failures after selection; the Debug test build
+passed. The previously reviewed compact pixels are unchanged.
 
 The preview launches with `--ironroad-equipment-art-proof` and optionally
 `--ironroad-equipment-art-item <asset_id>`. Phone samples are 240/32/48/64 pt;

@@ -153,7 +153,7 @@ func run() throws {
     }
     try write(json(["schema_version": 1, "exports": receipt]),
               to: sourceRoot.appendingPathComponent("runtime-exports.json"))
-    print("Amulet candidate: one proposed master verified; three transparent sRGB exports \(checkOnly ? "match" : "written"), with 12% visible safe area.")
+    print("Compact amulet: one preserved master verified; three transparent sRGB exports \(checkOnly ? "match" : "written"), with 12% visible safe area.")
 }
 
 do { try run() } catch { fputs("\(error)\n", stderr); exit(1) }

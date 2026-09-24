@@ -1,7 +1,7 @@
-# Compact road amulet candidate
+# Compact road amulet
 
-A sibling compact icon responding to the native 25/31-point critique. The approved road amulet remains unchanged. This candidate needs the art director's appearance choice before it replaces any runtime item artwork.
+Selected on 24 September 2026 under Ollie's instruction to proceed without further approval pauses through the full equipment feature. This sibling enlarges the pendant and simplifies the winding-road mark for 25/31-point Watch icons. The original AD-033 source remains unchanged.
 
-`images/` contains the exact built-in ImageGen output and prompt. `manifest.json` pins the image and reference hashes. `export.swift` is a one-candidate copy of the approved export recipe, preserving its 76% visible footprint and transparent sRGB 256/512/768-pixel renditions; `runtime-exports.json` pins those files. Run from the repository root with the same external Swift cache and TMPDIR as the approved exporter. `--check` compares exact outputs.
+The source remains in its provenance directory; the runtime renderer resolves the stable `road_amulet` identifier to `Item_road_amulet_compact` in both Debug and Release. `road_amulet_compact` is only a DEBUG review identifier, never a separate gameplay item. AD-034 records the delegated selection, not an invented separate user appearance endorsement.
 
-The DEBUG-only `road_amulet_compact` appearance identifier is available in the isolated native proof route. It is not a gameplay item and is absent from the Release appearance enum. Resource bytes may exist in the shared catalog while this PR remains a draft. AD-034 records its proposed status.
+The exact image prompt, input/output hashes and reproducible export receipt accompany the source. Run `swift design/items/candidates/equipment-pilot-v2/road-amulet-compact/export.swift --check` with external module caches to verify all three renditions. Native review: mean 8.17, lowest attribute 7.

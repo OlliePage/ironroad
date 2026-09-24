@@ -15,7 +15,7 @@ enum EquipmentArtAsset: String, CaseIterable, Identifiable {
     #endif
 
     var id: String { rawValue }
-    var assetName: String { "Item_\(rawValue)" }
+    var assetName: String { self == .roadAmulet ? "Item_road_amulet_compact" : "Item_\(rawValue)" }
     var itemID: ItemID { ItemID(rawValue: rawValue) }
     var name: String {
         switch self {
@@ -26,7 +26,7 @@ enum EquipmentArtAsset: String, CaseIterable, Identifiable {
         case .wayfarerShield: "Wayfarer's Shield"
         case .roadAmulet: "Road Amulet"
         #if DEBUG
-        case .roadAmuletCompact: "Amulet candidate"
+        case .roadAmuletCompact: "Compact amulet reference"
         #endif
         }
     }
@@ -38,6 +38,7 @@ enum ItemArtworkAsset {
         switch itemID.rawValue {
         case "ironbound_barbell": name = "EquipmentIronboundBarbell"
         case "roadwarden_boots": name = "RoadwardenBoots"
+        case "road_amulet": name = EquipmentArtAsset.roadAmulet.assetName
         case let id where id.hasPrefix("lamp_"): name = "RoadwardenLamp"
         default:
             name = ItemCatalog.item(itemID)?.assetName

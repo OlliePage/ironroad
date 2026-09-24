@@ -83,7 +83,7 @@
     "approved_at": "2026-09-24T08:01:41.180025+00:00",
     "temporary_path": "/Users/olliepage/.codex/generated_images",
     "budget_bytes": 10000000,
-    "next_action": "Completed: 912078-byte image moved to SSD; appearance choice pending.",
+    "next_action": "Completed: 912078-byte image moved to SSD; compact appearance selected under delegated proceed instruction.",
     "generated_bytes": 912078,
     "source_path_removed_by_authorized_move": true,
     "final_path": "design/items/candidates/equipment-pilot-v2/road-amulet-compact/images/road_amulet_compact.png",

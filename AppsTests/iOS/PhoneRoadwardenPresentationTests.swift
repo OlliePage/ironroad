@@ -15,7 +15,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
 
     func testBagArtworkKeepsAliasesAndMissingImageFallback() {
         let available: Set<String> = ["EquipmentIronboundBarbell", "RoadwardenBoots", "RoadwardenLamp",
-                                      "Item_wood_axe", "Item_wayfarer_boots"]
+                                      "Item_wood_axe", "Item_wayfarer_boots", "Item_road_amulet_compact"]
         func name(_ id: ItemID) -> String? {
             ItemArtworkAsset.name(for: id, imageExists: available.contains)
         }
@@ -24,6 +24,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         XCTAssertEqual(name("lamp_greater"), "RoadwardenLamp")
         XCTAssertEqual(name("wood_axe"), "Item_wood_axe")
         XCTAssertEqual(name("wayfarer_boots"), "Item_wayfarer_boots")
+        XCTAssertEqual(name("road_amulet"), "Item_road_amulet_compact")
         XCTAssertNil(ItemCatalog.item("wayfarer_boots"))
         XCTAssertNil(name("iron_maul"))
         XCTAssertNil(name("unknown_item"))
