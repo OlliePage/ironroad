@@ -1891,6 +1891,20 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v49-visitor-arrival-push") { db in
             try migrateVisitorArrivalPush(in: db)
         }
+        // `it-coins-removed` (Ollie, 24 Sep 2026): Coins are retired. Forward
+        // only, without conversion — no rate from coins to Kinetics is
+        // documented anywhere (decision 22 prices loot, not a legacy coin
+        // stockpile), and inventing one here would be an uncosted design
+        // decision of its own. Historical `shop_transaction` and `fight_drop`
+        // rows are untouched, so old fights and sales still read and replay
+        // correctly; only the live, spendable balance goes. `pile_item` is
+        // included, not only `bag_item`: a coin stack still sitting in an
+        // unrecovered death pile would otherwise come back the next time
+        // `SQLiteFightStore.recoverPile` folds it into the bag.
+        migrator.registerMigration("v50-coins-retired") { db in
+            try db.execute(sql: "DELETE FROM bag_item WHERE item_id = 'coins'")
+            try db.execute(sql: "DELETE FROM pile_item WHERE item_id = 'coins'")
+        }
         return migrator
     }
 }

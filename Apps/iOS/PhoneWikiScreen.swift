@@ -18,7 +18,7 @@ enum PhoneWikiTopic: String, CaseIterable, Identifiable {
         switch self {
         case .fitness: "Why the two numbers are different"
         case .skills: "Training, levels and progress"
-        case .kinetics: "Forging coins and filling your pouch"
+        case .kinetics: "Forging Kinetics and filling your pouch"
         case .energy: "Recovery and your reserves"
         case .movement: "Movement and your journey"
         case .equipment: "Your bag, worn items and bonuses"
@@ -123,8 +123,8 @@ struct PhoneWikiScreen: View {
                 paragraph("Each new level needs more XP than the last. Total level is the sum of all fifteen skill levels, up to 1,485. Corrections to a workout can also correct its XP.")
             case .kinetics:
                 paragraph("Every 4,000 eligible workout XP forges one Kinetic. Your skill XP stays with your skills, and unfinished forge progress carries into the next workout.")
-                heading("Coins and pouches")
-                paragraph("Your coins share one inventory slot. Small balances show coins; above 15 they become a light pouch. At 60 the pouch is full, and at 250 it overflows. Drag that slot to arrange your bag.")
+                heading("Kinetics and pouches")
+                paragraph("Your Kinetics share one inventory slot. Small balances show a few coins; above 15 they become a light pouch. At 60 the pouch is full, and at 250 it overflows. Drag that slot to arrange your bag.")
             case .energy:
                 paragraph("Energy is a game resource from 0 to 100. It represents your recovery reserves, separately from health, Kinetics and Move Points.")
                 heading("Recovery")

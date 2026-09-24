@@ -36,6 +36,39 @@ struct SQLiteFightStoreTests {
         return (state.plays, log)
     }
 
+    /// Wins real fights against a lesser species, seed 1 upward, until the
+    /// bag holds more than `minimumUnits` — so a later knock-out is
+    /// guaranteed to drop something past what it keeps. Coins used to make
+    /// a large purse trivial from a single win (moor_bandit alone rolled
+    /// 2–8 of them); now that `DropRoll` never emits them, a single
+    /// moor_bandit win averages under one unit of loot, so this farms as
+    /// many wins as it takes instead of a fixed count. Deterministic: the
+    /// same species and the same increasing seed sequence always produce
+    /// the same drops in the same order, so two calls with the same
+    /// `minimumUnits` against an otherwise-empty bag accumulate identical
+    /// purses (mirrors `wearRejectionLeavesBagUnchanged`'s own "farm
+    /// bandits until ..., through real fights" loop below).
+    @discardableResult
+    static func farmPurse(
+        _ store: SQLiteFightStore, above minimumUnits: Int,
+        openedAt: Date, submittedAt: Date, for user: UserID
+    ) async throws -> BagPayload {
+        var bag = try await store.bag(for: user)
+        var seed: UInt64 = 1
+        while bag.stacks.reduce(0, { $0 + $1.quantity }) <= minimumUnits {
+            try #require(seed < 1_000, "could not farm past \(minimumUnits) units in 1,000 fights")
+            let ticket = try #require(try await store.openFresh(
+                speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed, at: openedAt, for: user
+            ))
+            let played = try Self.play(ticket)
+            _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
+                                       fingerprint: try played.log.fingerprint(), at: submittedAt, for: user)
+            bag = try await store.bag(for: user)
+            seed += 1
+        }
+        return bag
+    }
+
     /// Attack when affordable, otherwise end the turn, until the fight is over.
     static func fightOn(_ state: inout FightState) throws {
         while !state.isOver {
@@ -128,16 +161,11 @@ struct SQLiteFightStoreTests {
     @Test("A knock-out keeps three items and drops the rest into the pile")
     func knockOut() async throws {
         let store = try Self.makeStore()
-        // Earn a purse first, through a real win.
-        let first = try #require(try await store.openFresh(
-            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
-            at: Self.openedAt, for: .owner
-        ))
-        let firstPlay = try Self.play(first)
-        _ = try await store.submit(fightID: first.fightID, plays: firstPlay.plays,
-                                   fingerprint: try firstPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
-        let before = try await store.bag(for: .owner)
-        #expect(before.coins >= 2)
+        // Earn a purse first, through real wins.
+        let before = try await Self.farmPurse(
+            store, above: CombatRules.default.keptItemsOnDeath,
+            openedAt: Self.openedAt, submittedAt: Self.submittedAt, for: .owner
+        )
 
         let second = try #require(try await store.openFresh(
             speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
@@ -304,13 +332,10 @@ struct SQLiteFightStoreTests {
     @Test("Recovering the pile returns what rot has left")
     func recover() async throws {
         let store = try Self.makeStore()
-        let first = try #require(try await store.openFresh(
-            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
-            at: Self.openedAt, for: .owner
-        ))
-        let firstPlay = try Self.play(first)
-        _ = try await store.submit(fightID: first.fightID, plays: firstPlay.plays,
-                                   fingerprint: try firstPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
+        try await Self.farmPurse(
+            store, above: CombatRules.default.keptItemsOnDeath,
+            openedAt: Self.openedAt, submittedAt: Self.submittedAt, for: .owner
+        )
         let second = try #require(try await store.openFresh(
             speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
             at: Self.submittedAt, for: .owner
@@ -380,13 +405,10 @@ struct SQLiteFightStoreTests {
         let store = try Self.makeStore()
         // Two knock-outs without recovering between, through real fights:
         // two open piles that can share an item.
-        let firstWin = try #require(try await store.openFresh(
-            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
-            at: Self.openedAt, for: .owner
-        ))
-        let firstWinPlay = try Self.play(firstWin)
-        _ = try await store.submit(fightID: firstWin.fightID, plays: firstWinPlay.plays,
-                                   fingerprint: try firstWinPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
+        try await Self.farmPurse(
+            store, above: CombatRules.default.keptItemsOnDeath,
+            openedAt: Self.openedAt, submittedAt: Self.submittedAt, for: .owner
+        )
 
         let firstKO = try #require(try await store.openFresh(
             speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
@@ -399,13 +421,10 @@ struct SQLiteFightStoreTests {
         ) else { Issue.record("expected acceptance"); return }
         try #require(!firstResult.dropped.isEmpty)
 
-        let secondWin = try #require(try await store.openFresh(
-            speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: 8,
-            at: Self.submittedAt, for: .owner
-        ))
-        let secondWinPlay = try Self.play(secondWin)
-        _ = try await store.submit(fightID: secondWin.fightID, plays: secondWinPlay.plays,
-                                   fingerprint: try secondWinPlay.log.fingerprint(), at: Self.submittedAt, for: .owner)
+        try await Self.farmPurse(
+            store, above: CombatRules.default.keptItemsOnDeath,
+            openedAt: Self.submittedAt, submittedAt: Self.submittedAt, for: .owner
+        )
 
         let secondKO = try #require(try await store.openFresh(
             speciesID: "reeve", levelsBySkill: Self.uniform(1), seed: 8,
@@ -438,17 +457,10 @@ struct SQLiteFightStoreTests {
         let store = try Self.makeStore()
         let rules = CombatRules.default
         // Earn a purse through real wins at a high level, then lose at the perk level.
-        for seed: UInt64 in 1...3 {
-            let ticket = try #require(try await store.openFresh(
-                speciesID: "moor_bandit", levelsBySkill: Self.uniform(99), seed: seed,
-                at: Self.openedAt, for: .owner
-            ))
-            let played = try Self.play(ticket)
-            _ = try await store.submit(fightID: ticket.fightID, plays: played.plays,
-                                       fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner)
-        }
-        let before = try await store.bag(for: .owner)
-        try #require(before.stacks.reduce(0) { $0 + $1.quantity } >= 5, "the bag needs more than four units to prove a fourth is kept")
+        let before = try await Self.farmPurse(
+            store, above: rules.keptItemsOnDeath + rules.protectItemBonus,
+            openedAt: Self.openedAt, submittedAt: Self.submittedAt, for: .owner
+        )
 
         var levels = Self.uniform(1)
         levels[.prayer] = rules.protectItemPrayerLevel

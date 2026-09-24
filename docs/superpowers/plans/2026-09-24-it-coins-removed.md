@@ -1,9 +1,80 @@
 # Removing Coins; Kinetics is the one currency — scope map and plan
 
-**Date:** 2026-09-24. **Status:** map complete, plan written; no runtime code
-changed. **Roadmap:** `it-coins-removed` (released `designed`, depends on
-`wd-move-point-economy`). **Owner's instruction (24 Sep, verbatim):** "just
-remove coins from the game now if it isnt already. we use kinetics here."
+**Date:** 2026-09-24. **Status:** the map below (written first) is what led
+to the review-fix pass that actually shipped the removal; see the update
+immediately below before reading the rest as history. **Roadmap:**
+`it-coins-removed` (`active`, depends on nothing — see the update).
+**Owner's instruction (24 Sep, verbatim):** "just remove coins from the game
+now if it isnt already. we use kinetics here."
+
+## Update, review-fix pass (same day)
+
+An independent review of the first pass (map + plan only, no code) rejected
+it: the "stop at a plan" exit only covers the parts of this item that
+genuinely need the whole Move Point/Kinetics economy — the shop's *pricing*.
+The removal itself does not, and the "What can move now, safely" section
+below was already most of the way to saying so. This pass built it:
+
+- **`DropRoll.roll`** (`Sources/IronroadCore/DropRoll.swift`) no longer
+  appends a coins stack to a fight's drops. The coin range is still drawn
+  from the seeded stream and discarded, rather than skipped, because
+  `species.drops` is read live from `SpeciesRegistry` at open, preview *and*
+  submit time — never frozen into the stored `FightInput` the way
+  `CombatRules` is — so deleting the draw would have shifted every later
+  entry's stream position and broken replay for any fight already open
+  across the deploy. See `FightEngineTests.dropRollDiscardsCoinsButKeepsStreamPosition`.
+- **The shop is closed**, not repriced: `SQLiteShopStore.sell`/`.buy` both
+  refuse every request with a new `ShopTransactionRefusal.coinsRetired`
+  (`409 shop_closed`), before touching the ledger. No client has ever called
+  `GET /shop`, `/shop/sell` or `/shop/buy` (confirmed again in this pass —
+  still no `ShopPayload`/`shop/sell`/`shop/buy` reference anywhere under
+  `Apps/`), so closing outright needed no client-side change and no pricing
+  decision. `GET /shop` itself is untouched (it only reads, never mints).
+- **Migration `v50-coins-retired`** (`Sources/IronroadPersistence/Database.swift`)
+  deletes `item_id = 'coins'` rows from both `bag_item` *and* `pile_item`,
+  forward-only, without conversion. `pile_item` matters as much as
+  `bag_item`: a coin stack left in an unrecovered death pile would otherwise
+  come back the next time `SQLiteFightStore.recoverPile` folds it into the
+  bag. `shop_transaction` and `fight_drop` (history) are untouched.
+- **The phone bag** (`Apps/Shared/Orchestration/BagInventoryProjection.swift`)
+  filters `ItemCatalog.coins` out of `rows(_:)`, so a leftover coins stack —
+  possible until every environment has run the migration — never shows up
+  as a second, dead currency slot beside the Kinetics pouch.
+- **Player-facing copy** that still said "coins" for the Kinetics pouch
+  (`Apps/iOS/PhoneWikiScreen.swift`'s "Coins and pouches" article,
+  `Apps/WatchComplicationSupport/WatchComplicationData.swift`'s complication
+  description) was reworded to say Kinetics.
+- `ItemCatalog.coins` itself is kept (not deleted), exactly as this plan's
+  "safe now" list said, so historical `bag_item`/`shop_transaction`/
+  `fight_drop` rows still resolve a name and asset.
+- Golden fixtures were re-recorded on purpose (`FightEngineTests.golden`,
+  `FightFixtureGoldenTests`): removing an item from a fight's drops changes
+  the logged outcome, which the fingerprint hashes.
+- **[ASSUMPTION]** carried over unchanged from the "safe now" list below: no
+  coins→Kinetics conversion rate exists anywhere, so the migration deletes
+  rather than exchanges.
+- **Still deferred**, and now the *entire* remaining scope of
+  `wd-move-point-economy` (renamed to name Kinetics rather than Move
+  Points — Ollie's 24 Sep answer supersedes decision 22's currency choice,
+  not its fractional-pricing shape): pricing shop stock in fractional
+  Kinetics by rarity, and the Kinetics debit ledger
+  (`SQLiteKineticsStore`'s own comment: "No Kinetics spending is enabled in
+  this release; future spending must use a debit ledger") that a repriced
+  shop would need. `it-coins-removed` no longer depends on that node —
+  removal did not need it after all — but whoever reopens the shop should
+  start there.
+- Two corrections to this document's own numbers, caught in review: 18
+  registered species carry a coin range (not "~15"), and the range across
+  them is 1–400 (`SpeciesRegistry.swift` line 154 has `coinsMinimum: 1`),
+  not "2–400".
+- Four `SQLiteFightStoreTests` (`knockOut`, `recover`,
+  `pileMergesAcrossOpenPiles`, `protectItemPerk`) relied on a single
+  moor_bandit win's coins to push the bag past `keptItemsOnDeath` units, so
+  a knock-out actually dropped something into the pile. A single win
+  without coins averages under one unit of loot, so all four now farm real
+  wins (seed 1 upward against moor_bandit) until the bag clears the
+  threshold, instead of a fixed count — see
+  `SQLiteFightStoreTests.farmPurse`.
 
 ## Why this stopped at a plan
 
@@ -22,7 +93,9 @@ this repository:
    *"Coins are deleted... Junk loot sells for fractional Move Points scaled by
    rarity... Fractions must be fixed-point integers, never floating point."*
    That is exactly the roadmap node `wd-move-point-economy` (status
-   `designed`, size L, not started), which this item's own claim depends on.
+   `designed`, size L, not started; this item's own claim depended on it at
+   this point in the day — see the update at the top for why it no longer
+   does).
 
 2. **Pricing "in Kinetics" needs a rate decision that has not been made.**
    `docs/product/2026-09-10-kinetics-forging.md` fixes forging at 4,000
@@ -33,8 +106,9 @@ this repository:
    requests lower starting XP... these implementation contracts remain
    open."* Existing `sellPrice`/`buyPrice` integers in `ItemCatalog.swift`
    and monster `coinsMinimum`/`coinsMaximum` ranges in `SpeciesRegistry.swift`
-   (2–400 per kill) are denominated in the old coin economy. Kinetics is a
-   whole, precious unit (a full workout's XP), not a 2–400-per-kill drop.
+   (1–400 per kill, across 18 registered species) are denominated in the old
+   coin economy. Kinetics is a whole, precious unit (a full workout's XP),
+   not a 1–400-per-kill drop.
    Reusing those numbers as Kinetics amounts would silently produce an absurd
    economy (loot outpricing a week of training); pricing them correctly needs
    the fractional, fixed-point scheme decision 22 calls for and which is not
@@ -82,8 +156,8 @@ brief's own named example of "far larger than a focused PR."
   quantity for convenience).
 - `DropRoll.swift` — rolls `table.coinsMinimum...coinsMaximum` and appends a
   coins `ItemStack` to fight drops.
-- `Species.swift` / `SpeciesRegistry.swift` — every one of the ~15 registered
-  monster species hardcodes a `coinsMinimum`/`coinsMaximum` range (2–400).
+- `Species.swift` / `SpeciesRegistry.swift` — every one of the 18 registered
+  monster species hardcodes a `coinsMinimum`/`coinsMaximum` range (1–400).
 - `GatherTables.swift` — reuses `DropTable` with `coinsMaximum: 0` (gathers
   never drop coins today).
 - `DeathResolution.swift` — a doc comment example ("five hundred coins").
@@ -188,32 +262,36 @@ good candidates for a small, focused follow-up PR once claimed:
    records still resolve a name and asset for old data — only stop it being
    newly granted and hide it from the live UI once balances are zero.
 
-## Recommended next step
+## Recommended next step (superseded — see the update at the top)
 
-Pick up `wd-move-point-economy` once its dependency
-`wd-move-points-projection` is merged (it's `active` under
-`codex/scoring-replay-repairs` as of this writing). That work should:
-- Land the fixed-point fractional pricing scheme from decision 22 (rarity
-  tiers, byte-for-byte Python/Swift agreement).
+The three "safe now" steps above were folded into the review-fix pass
+instead of waiting for `wd-move-point-economy`; see "Update, review-fix
+pass" for exactly what shipped and how the stream-position and `pile_item`
+hazards below were handled. What is left for `wd-move-point-economy`
+(`wd-move-points-projection` merges under `codex/scoring-replay-repairs`
+first) is only:
+- Land the fixed-point fractional pricing scheme from decision 22, priced in
+  Kinetics rather than Move Points (rarity tiers, byte-for-byte
+  Python/Swift agreement).
 - Add the Kinetics debit ledger as its own append-only table, excluded from
-  `reconcileKinetics`'s replay loop, with the same idempotency guarantees as
-  `shop_transaction`.
-- Re-point `Shop.swift`/`SQLiteShopStore.swift`/`ShopPayloads.swift` at that
-  ledger instead of the `bag_item` coins row, and rename the wire fields
-  (`coins` → `kinetics`) since no client depends on the old names yet.
-- Fold in the three "safe now" steps above as its first commits, so the
-  coins item is already gone by the time pricing changes land.
+  `reconcileKinetics`'s replay loop, with the same idempotency guarantees
+  `shop_transaction` used to have.
+- Re-point `SQLiteShopStore.sell`/`.buy` at that ledger instead of refusing
+  outright, and rename the wire fields (`coins` → `kinetics`) — no client
+  depends on the old names.
 
 ## What this item did do
 
+**First pass (map + plan):**
 - Mapped every Coins reference across core logic, persistence, server,
   both apps, tests, calibration and docs (above).
 - Confirmed the apps' bag-slot UI already treats Kinetics as the one
   currency slot, and found the one place (`BagInventoryProjection.rows`)
   where a leftover coins stack would still show up as a second slot today.
-- Left the roadmap node `it-coins-removed` at `designed`, depending on
-  `wd-move-point-economy`, with this plan as evidence, so this doesn't need
-  re-mapping when someone picks it up.
 
-No Swift source under `Sources/`, `Apps/` or `Tests/` was changed by this
-item. The only branch changes are this plan and the roadmap graph update.
+**Review-fix pass (same day, after an independent review rejected stopping
+at the plan):** delivered the removal itself — see "Update, review-fix
+pass" at the top for the full list (`DropRoll`, the closed shop, migration
+`v50-coins-retired`, the phone bag filter, the reworded copy, the
+re-recorded goldens) — and left `it-coins-removed` `active` on
+`claude/remove-coins`, no longer depending on `wd-move-point-economy`.
