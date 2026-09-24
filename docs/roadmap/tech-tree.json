@@ -3516,7 +3516,9 @@
         "sh-watch-inventory-parity",
         "nt-source-neutral-outcomes",
         "nt-quiet-hours",
-        "sh-watch-skill-grid-align"
+        "sh-watch-skill-grid-align",
+        "sh-watch-clue-scroll-art",
+        "sh-watch-bag-stack-art"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5248,13 +5250,16 @@
       "id": "nt-quiet-hours",
       "area": "outcomes",
       "title": "Quiet hours: no notifications 10pm to 6am",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Ollie, 22 Sep: no notifications of any kind between 10pm and 6am; anything due then waits until 6am. Covers decay warnings, workout results, level-ups and corrections. Assumed until confirmed: the phone's local time, and held items merged into one push. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md.",
       "depends": [
         "nt-outbox"
       ],
       "evidence": [
+        "Apps/Shared/NotificationInstallation.swift",
+        "Apps/iOS/PhoneNotificationCoordinator.swift",
+        "Apps/watchOS/WatchNotificationCoordinator.swift",
         "Sources/IronroadPersistence/Database.swift",
         "Sources/IronroadPersistence/SQLiteDevicePushRegistrationStore.swift",
         "Sources/IronroadPersistence/SQLiteNotificationOutbox.swift",
@@ -5262,11 +5267,11 @@
         "Sources/IronroadServer/WebhookRouter.swift",
         "Tests/IronroadPersistenceTests/SQLiteNotificationOutboxTests.swift",
         "Tests/IronroadServerTests/DevicePushRouteTests.swift",
-        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
+        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md",
+        "https://github.com/OlliePage/ironroad/pull/165"
       ],
       "updated": "2026-09-24",
-      "branch": "claude/nt-quiet-hours",
-      "session": "claude/nt-quiet-hours — Fix PR #165 review findings: time zone reported independent of registration, quiet-hours paging past held rows, app-side tests"
+      "branch": "claude/nt-quiet-hours"
     },
     {
       "id": "nt-source-plugins",
@@ -6876,6 +6881,23 @@
       "updated": "2026-09-24"
     },
     {
+      "id": "it-visitor-rework",
+      "area": "items",
+      "title": "Visitors say farewell; the Quarryman sets a goal you can aim for",
+      "status": "branch",
+      "size": "M",
+      "summary": "Ollie, 24 Sep: design accepted; a visitor leaves after 14 days but bids farewell till next time; the Quarryman's total-weight goal is replaced by one you can set out to do; placeholder names and art to be redone later.",
+      "depends": [
+        "it-random-events-server"
+      ],
+      "evidence": [
+        "docs/product/2026-09-14-random-events.md"
+      ],
+      "updated": "2026-09-24",
+      "releaseExemption": "Refines rules and server judging already tracked by it-random-events-server and surfaced by it-random-events-ui; those nodes carry the release path to go-prod-ready, and LIFTING_VISITORS_ENABLED stays off.",
+      "branch": "claude/visitor-rework"
+    },
+    {
       "id": "ch-asset-inventory-plan",
       "area": "character",
       "title": "Whole-game asset inventory and production plan",
@@ -6960,6 +6982,34 @@
         "Ollie on his Watch 2026-09-24: rows line up, no shimmer while crown-scrolling",
         "PR #164"
       ],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-watch-clue-scroll-art",
+      "area": "shell",
+      "title": "Clue scroll art in the Watch inventory",
+      "status": "active",
+      "size": "S",
+      "summary": "Ollie, 24 Sep: on the Watch the clue scroll shows as a plain box; it should show its picture as on the iPhone.",
+      "session": "claude/watch-clue-scroll-art — Draw the clue scroll in the Watch inventory instead of a blank box",
+      "depends": [
+        "it-quests-ui"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
+    },
+    {
+      "id": "sh-watch-bag-stack-art",
+      "area": "shell",
+      "title": "Watch art for phone bag stacks (lamps first)",
+      "status": "designed",
+      "size": "S",
+      "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
+      "depends": [
+        "sh-watch-inventory-parity",
+        "it-quests-ui"
+      ],
+      "evidence": [],
       "updated": "2026-09-24"
     },
     {
