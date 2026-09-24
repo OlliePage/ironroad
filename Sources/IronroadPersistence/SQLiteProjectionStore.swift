@@ -227,7 +227,15 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
             """, arguments: [user.rawValue, row.workoutID, row.baseXPBeforeP, row.unmodifiedBaseXP])
     }
     let bases = Dictionary(uniqueKeysWithValues: state.baseAwards.map { ($0.workoutID, $0) })
-    for id in ids where !context.derivedAwardIDs.contains(id) {
+    // A Health session recorded since stage 1 stores its nine unit rolls like
+    // a Hevy session and reconciles from them. One recorded earlier has none
+    // and stays skipped, so replay never mints retroactive luck for it.
+    let rolledDerivedIDs = Set(try String.fetchAll(db, sql: """
+        SELECT DISTINCT roll.workout_id FROM session_drop_roll roll
+        JOIN derived_award award ON award.user_id = roll.user_id AND award.award_id = roll.workout_id
+        WHERE roll.user_id = ?
+        """, arguments: [user.rawValue]))
+    for id in ids where !context.derivedAwardIDs.contains(id) || rolledDerivedIDs.contains(id) {
         try reconcileUnopenedSessionDrops(workoutID: id,
             baseWorkoutXP: context.deletedWorkoutIDs.contains(id) ? 0 : bases[id]?.unmodifiedBaseXP,
             occurredAt: context.occurredAtByWorkoutID[id]!, in: db, for: user)

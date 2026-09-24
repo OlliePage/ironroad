@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="116" rx="36" ry="4" fill="#000" opacity=".28"/>
+  <path d="M20 90 L100 78 L112 100 L96 114 L30 110 Z" fill="url(#ir-linen)" stroke="#2b1a0f" stroke-width="2" stroke-opacity=".7"/>
+  <g transform="rotate(-30 64 64)" stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M14 64 L2 53 L10 64 L2 75 Z" fill="url(#ir-bronze)"/>
+    <path d="M14 64 Q34 44 64 46 Q94 44 112 61 Q116 64 112 64 Q94 84 64 82 Q34 84 14 64 Z" fill="url(#ir-honey)"/>
+    <path d="M18 64 H108" fill="none" stroke="#7a4315" stroke-width="1.6" stroke-opacity=".7"/>
+    <g stroke="#7a4315" stroke-width="1.3" stroke-opacity=".55">
+      <path d="M40 64 L32 50"/><path d="M40 64 L32 78"/>
+      <path d="M56 64 L48 47"/><path d="M56 64 L48 81"/>
+      <path d="M72 64 L64 48"/><path d="M72 64 L64 80"/>
+      <path d="M88 64 L82 52"/><path d="M88 64 L82 76"/>
+    </g>
+    <circle cx="106" cy="61" r="2" fill="#2b1a0f" stroke="none"/>
+    <path d="M22 54 Q56 47 92 51" fill="none" stroke="#ffe6a8" stroke-width="1.8" stroke-opacity=".5"/>
+  </g>
+</g>
+</svg>

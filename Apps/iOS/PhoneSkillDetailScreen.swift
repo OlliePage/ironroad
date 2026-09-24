@@ -578,8 +578,7 @@ private struct PhoneSkillLedgerEntryRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 10) {
-                Text(entryMarker)
-                    .font(IronroadStyle.gameFont(size: 15))
+                entryMarkerView
                     .foregroundStyle(IronroadStyle.figure)
                     .frame(width: 42, height: 42)
                     .skillTileSurface(
@@ -677,13 +676,20 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     private var entryTitle: String {
         if let exerciseTitle = entry.exerciseTitle { return exerciseTitle }
-        return awardKind == "granted" ? "Granted XP" : "Workout XP"
+        if awardKind == "granted" { return "Granted XP" }
+        switch healthAwardKind {
+        case .mindfulSession: return "Mindful session"
+        case .mobilitySession: return "Mobility session"
+        case .recordedWorkout: return "Health workout"
+        case nil: return "Workout XP"
+        }
     }
 
     private var entryDetail: String {
         if awardKind == "granted" {
             return "Explicit award, not tied to an exercise"
         }
+        if healthAwardKind != nil { return "Recorded in Apple Health" }
         guard entry.detailsAvailable else {
             return awardKind == "earned"
                 ? "Exercise detail wasn’t recorded"
@@ -722,14 +728,39 @@ private struct PhoneSkillLedgerEntryRow: View {
         }
     }
 
-    private var entryMarker: String {
-        if let index = entry.exerciseIndex { return "#\(index + 1)" }
-        return awardKind == "granted" ? "XP" : "?"
+    /// Only an earned award without an exercise can be a Health award; the
+    /// row's own skill is the one the award paid.
+    private var healthAwardKind: HealthAwardKind? {
+        guard entry.exerciseIndex == nil, awardKind == "earned" else { return nil }
+        return DerivedAwards.healthAwardKind(awardID: entry.workoutID, skills: [skill])
+    }
+
+    @ViewBuilder
+    private var entryMarkerView: some View {
+        if let index = entry.exerciseIndex {
+            Text("#\(index + 1)").font(IronroadStyle.gameFont(size: 15))
+        } else if awardKind == "granted" {
+            Text("XP").font(IronroadStyle.gameFont(size: 15))
+        } else {
+            Image(systemName: entryGlyph).font(.system(size: 18, weight: .bold))
+        }
+    }
+
+    private var entryGlyph: String {
+        switch healthAwardKind {
+        case .mindfulSession: "figure.mind.and.body"
+        case .mobilitySession: "figure.flexibility"
+        case .recordedWorkout: "heart.fill"
+        case nil: "dumbbell.fill"
+        }
     }
 
     private var statusLabel: String? {
         if showsSetDisclosure { return "VIEW SETS" }
         if awardKind == "granted" { return "EXPLICIT AWARD" }
+        // A Health award never had exercises to record, so "summary only"
+        // would suggest something is missing.
+        if healthAwardKind != nil { return nil }
         if !entry.detailsAvailable { return "SUMMARY ONLY" }
         return nil
     }

@@ -1,3 +1,4 @@
+import Foundation
 import IronroadCore
 import Testing
 
@@ -40,13 +41,84 @@ struct FightCopyTests {
         ]
         #expect(FightCopy.tellLine(for: events, species: Self.bandit) == "The bandit circles.")
         #expect(FightCopy.tellLine(for: [.turnStarted(turn: 1)], species: Self.bandit) == "")
-        let heavy = Self.anvil.moves.max { $0.power < $1.power }!
-        let light = Self.anvil.moves.min { $0.power < $1.power }!
-        #expect(FightCopy.gloss(for: heavy, of: Self.anvil) == "Big damage, unless blocked.")
-        #expect(FightCopy.gloss(for: light, of: Self.anvil) == "A blow.")
+        #expect(FightCopy.gloss(for: .heavy) == "Big damage, unless blocked.")
+        #expect(FightCopy.gloss(for: .strike) == "A blow.")
         #expect(FightCopy.lean(.maxHit) == "Hits hard")
         #expect(FightCopy.lean(.accuracy) == "Hits often")
         #expect(FightCopy.lean(.defence) == "Hard to hurt")
+    }
+
+    @Test("The intent panel names the kind at every state, and the move only once it is learned")
+    func intentText() {
+        let unknown = FightCopy.intentText(for: .unknown(kind: .heavy, tell: "The Anvil rears up."))
+        #expect(unknown.header == "INTENT")
+        #expect(unknown.kind == "Heavy attack")
+        #expect(unknown.name == "?")
+        #expect(unknown.gloss == nil)
+        #expect(unknown.tell == "The Anvil rears up.")
+        #expect(unknown.accessibilityLabel == "Intent: heavy attack. Move unknown. The Anvil rears up.")
+
+        let quiet = FightCopy.intentText(for: .unknown(kind: .strike, tell: nil))
+        #expect(quiet.kind == "Strike")
+        #expect(quiet.accessibilityLabel == "Intent: strike. Move unknown.")
+        #expect(quiet.symbol != unknown.symbol)
+
+        let revealed = FightCopy.intentText(for: .revealed(
+            kind: .heavy, move: "Hammerfall", gloss: "Big damage, unless blocked.", tell: "The Anvil rears up."
+        ))
+        #expect(revealed.kind == "Heavy attack")
+        #expect(revealed.name == "Hammerfall")
+        #expect(revealed.gloss == "Big damage, unless blocked.")
+        #expect(revealed.symbol == unknown.symbol)
+        #expect(revealed.accessibilityLabel
+            == "Intent: heavy attack. Hammerfall. Big damage, unless blocked. The Anvil rears up.")
+
+        let staggered = FightCopy.intentText(for: .staggered)
+        #expect(staggered.kind == nil)
+        #expect(staggered.name == "Staggered")
+        #expect(staggered.accessibilityLabel == "Intent: staggered, it makes no move.")
+    }
+
+    @Test("No intent the panel can show states a number, on screen or to VoiceOver")
+    func intentHasNoNumbers() throws {
+        var panels: [FightSession.IntentPanel] = [.staggered]
+        try FightSessionTests.everyPendingMove { _, _, _, session in panels.append(session.intentPanel) }
+        #expect(panels.count > SpeciesRegistry.all.count * RevealState.allCases.count)
+        for panel in panels {
+            let text = FightCopy.intentText(for: panel)
+            for string in text.visibleText + [text.accessibilityLabel] {
+                #expect(string.rangeOfCharacter(from: .decimalDigits) == nil, "\(panel): \(string)")
+                #expect(FightSurfaceStyle.violations(in: string).isEmpty, "\(panel): \(string)")
+            }
+        }
+    }
+
+    @Test("Max Hit leads with the critical ceiling and states its baseline")
+    func maxHitLine() {
+        #expect(FightCopy.maxHitLine(MaxHitCeiling(rulesVersion: 2, maximum: 42, withoutCritical: 28))
+            == "Max Hit 42 with a critical, 28 without. Before your defence and Block.")
+        #expect(FightCopy.maxHitLine(MaxHitCeiling(rulesVersion: 2, maximum: 28, withoutCritical: 28))
+            == "Max Hit 28. Before your defence and Block.")
+    }
+
+    @Test("A multi-hit total and a conditional peak are labelled as such, never as a plain hit")
+    func maxHitLabels() {
+        #expect(FightCopy.maxHitLine(MaxHitCeiling(rulesVersion: 2, maximum: 60, withoutCritical: 40, hits: 3))
+            == "Max Hit 60 in total over 3 hits with criticals, 40 without. Before your defence and Block.")
+        #expect(FightCopy.maxHitLine(
+            MaxHitCeiling(rulesVersion: 2, maximum: 63, withoutCritical: 42, condition: "while it rages")
+        ) == "Max Hit 63 while it rages with a critical, 42 without. Before your defence and Block.")
+    }
+
+    @Test("Every creature's and every move's Max Hit line passes the fight's vocabulary rule")
+    func maxHitVocabulary() {
+        for species in SpeciesRegistry.all {
+            let ceilings = [MaxHit.ceiling(of: species)] + species.moves.map { MaxHit.ceiling(of: $0, species: species) }
+            for ceiling in ceilings {
+                let line = FightCopy.maxHitLine(ceiling)
+                #expect(FightSurfaceStyle.violations(in: line).isEmpty, "\(line)")
+            }
+        }
     }
 
     @Test("Every line the copy can produce passes the banned-vocabulary scan")
@@ -64,7 +136,7 @@ struct FightCopyTests {
                 .buffExpired(effect: .accuracy), .ended(.won(drops: [])), .ended(.knockedOut), .ended(.fled)
             ]
             samples += events.compactMap { FightCopy.line(for: $0, species: species) }
-            samples += species.moves.map { FightCopy.gloss(for: $0, of: species) }
+            samples += FightSession.AttackKind.allCases.map { FightCopy.gloss(for: $0) }
             samples.append(FightCopy.lean(species.lean))
         }
         for sample in samples {
@@ -96,5 +168,6 @@ struct FightCopyTests {
         #expect(entries.map(\.text).contains("You get away."))
         #expect(entries.map(\.text).contains("Your Chi runs dry. Every seal goes out."))
         #expect(entries.map(\.text).contains("Hits hard"))
+        #expect(entries.map(\.text).contains(FightCopy.maxHitLine(MaxHit.ceiling(of: Self.anvil))))
     }
 }

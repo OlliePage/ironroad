@@ -42,6 +42,22 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("Lifting visitors stay off until explicitly enabled")
+    func liftingVisitorGate() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).liftingVisitorsEnabled == false)
+        for value in ["true", "TRUE", "1"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["LIFTING_VISITORS_ENABLED": value])).liftingVisitorsEnabled)
+        }
+        for value in ["false", "0"] {
+            #expect(try !ServerConfiguration.fromEnvironment(environment(extra: ["LIFTING_VISITORS_ENABLED": value])).liftingVisitorsEnabled)
+        }
+        for value in ["yes", ""] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["LIFTING_VISITORS_ENABLED": value]))
+            }
+        }
+    }
+
 
     @Test("Source discovery defaults to five minutes and accepts its disable and bound values")
     func workoutImportCadence() throws {

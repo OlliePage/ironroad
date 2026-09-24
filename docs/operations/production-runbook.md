@@ -489,13 +489,29 @@ The backup helper uses SQLite's online backup API, incorporates committed WAL
 content, creates mode-`0600` output, and runs `integrity_check` and
 `foreign_key_check`. It refuses an existing destination. The migration helper
 refuses `/data`, symlinks, open files, the `DATABASE_PATH` value, and names
-without `.rehearsal.sqlite`. It preserves append-only row counts and the XP sum
-and never deletes its copy.
+without `.rehearsal.sqlite`. It preserves append-only row counts and the XP sum,
+`game_event`'s row count and content hash, and the row count of every table with a
+foreign key to `game_event`, and never deletes its copy.
 
 ### Rehearsal using the Fly snapshot
 
 A quarterly restore drill, and every high-risk migration, should use the real
 snapshot rather than only a fixture:
+
+`scripts/snapshot_rehearsal.py all` runs sections 2 and 3 end to end from the operator's Mac.
+It prints every command, asks for a typed `yes` before each production mutation, resumes
+where it stopped, and never deletes anything. Before each create it records the intent,
+and on resume it adopts an existing matching snapshot, volume or Machine instead of making
+another. It confirms the isolated Machine's mounts, services and deploy metadata from
+`fly machine list --json` before every use. Every rehearsal attempt uses a fresh copy of
+the download, with its own log. Its `bootcheck` step boots the exact amd64 release image
+twice against a second copy, offline, as 19 September did. Its `predeploy` step is run
+before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
+old (`freshsnapshot` takes a new one each time), and after, it fails unless production
+runs the boot-checked image. The release note
+[2026-09-23-health-results-release.md](2026-09-23-health-results-release.md) describes
+each step and what the first real run has and has not been tested against. The steps
+below are what it does.
 
 1. **PRODUCTION MUTATION:** restore the snapshot into a *new*, explicitly named
    volume. Never overwrite or detach the canonical volume for a rehearsal.

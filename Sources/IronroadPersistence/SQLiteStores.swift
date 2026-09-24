@@ -154,6 +154,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// `it-quests`'s odds and generation numbers, read by the clue-scroll
     /// judge/issue step the `clueScrollRoll:` commit overload runs.
     private let clueScrollRules: ClueScrollRules
+    /// `it-random-events-server`: whether the Quarryman and the Ironbelly are
+    /// drawn and judged beside the clue scrolls, and the rules they read.
+    private let liftingVisitorsEnabled: Bool
+    private let randomEventRules: RandomEventRules
 
     public init(
         database: IronroadDatabase,
@@ -165,7 +169,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         muscleMemoryRules: MuscleMemory.Rules = .default,
         clueScrollRules: ClueScrollRules = .default,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
-        deliveryCreationEnabled: Bool = false
+        deliveryCreationEnabled: Bool = false,
+        liftingVisitorsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default
     ) {
         self.database = database
         self.bodyMassResolver = bodyMassResolver
@@ -177,6 +183,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.now = now
         self.user = user
         self.clueScrollRules = clueScrollRules
+        self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.randomEventRules = randomEventRules
         self.eventIDGenerator = {
             "evt_" + UUID().uuidString
                 .replacingOccurrences(of: "-", with: "")
@@ -203,10 +211,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         },
         apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
-        terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none
+        terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none,
+        liftingVisitorsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default
     ) {
         self.muscleMemoryRules = muscleMemoryRules
         self.clueScrollRules = clueScrollRules
+        self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.randomEventRules = randomEventRules
         self.database = database
         self.bodyMassResolver = bodyMassResolver
         self.energyXPDeadlinePolicy = energyXPDeadlinePolicy
@@ -239,8 +251,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
 
     public func equipmentState() async throws -> EquipmentStatePayload {
         try await database.writer.read { db in
-            // Pending drops count as already owned for uniqueness, but cannot be
-            // equipped or returned by the public equipment store yet.
+            // `includePending: true` changes nothing here: the only reader of
+            // this result is `equippedItemIDs` (for XP boosts), and `update()`
+            // never equips a copy while its outcome is pending, so a pending
+            // row's `equipped_at` is always NULL regardless of this flag.
             try readEquipmentState(from: db, includePending: true, for: user)
         }
     }
@@ -356,7 +370,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: nil
+            equipmentDrops: []
         )
     }
 
@@ -368,7 +382,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?
+        equipmentDrops: [WorkoutEquipmentDrop]
     ) async throws {
         _ = try await commit(
             workoutID: workoutID,
@@ -378,7 +392,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: [:]
         )
     }
@@ -394,7 +408,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double]
     ) async throws -> [Skill] {
         try await commit(
@@ -405,7 +419,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: []
         )
@@ -431,7 +445,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll]
     ) async throws -> [Skill] {
@@ -443,7 +457,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: nil
@@ -465,7 +479,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?
@@ -478,7 +492,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll,
@@ -512,7 +526,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?,
@@ -526,7 +540,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll,
@@ -550,13 +564,13 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     public func commit(
         workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
         rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrop: WorkoutEquipmentDrop?,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
         scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double]
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
         try await commitScore(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
             rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop, petRolls: petRolls, sessionDrops: sessionDrops,
+            equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
             scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls, scoringInput: nil, scoringResult: nil)
     }
@@ -564,14 +578,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     public func commit(
         workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
         rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrop: WorkoutEquipmentDrop?,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
         scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
         scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
         try await commitScore(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
             rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop, petRolls: petRolls, sessionDrops: sessionDrops,
+            equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
             scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls, scoringInput: scoringInput, scoringResult: scoringResult)
     }
@@ -584,7 +598,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?,
@@ -610,9 +624,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             occurredAt: occurredAt,
             workout: workout
         )
-        if let equipmentDrop {
-            let expectedChance = WorkoutDropTable.ironboundBarbellChance(
-                baseWorkoutXP: equipmentDrop.baseWorkoutXP
+        for equipmentDrop in equipmentDrops {
+            let expectedChance = EquipmentDropTable.default.chance(
+                for: equipmentDrop.itemID, baseWorkoutXP: equipmentDrop.baseWorkoutXP
             )
             guard WorkoutHistoryConstants.default.reconciles(
                 equipmentDrop.chance,
@@ -717,7 +731,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     return (skill, row["xp"] as Double)
                 })
             }
-            if let equipmentDrop {
+            for equipmentDrop in equipmentDrops {
                 try writeEquipmentDrop(
                     equipmentDrop,
                     workoutID: workoutID,
@@ -767,6 +781,11 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 ).outcome
             } else {
                 clueScrollOutcome = .lost
+            }
+            if liftingVisitorsEnabled {
+                try runLiftingVisitors(workout: workout, occurredAt: occurredAt, now: committedAt,
+                    rules: randomEventRules, bodyMassResolver: bodyMassResolver,
+                    deliveryCreationEnabled: deliveryCreationEnabled, in: db, for: user)
             }
             if scoringInput == nil { try write(bests: rollingBests, to: db, for: user) }
             try writePendingWorkoutEventShell(

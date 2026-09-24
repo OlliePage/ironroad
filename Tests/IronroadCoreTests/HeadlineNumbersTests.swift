@@ -117,4 +117,40 @@ struct HeadlineNumbersTests {
         }
     }
 
+    @Test("The lowest skill is the one with the lowest current level, wherever it sits in the grid")
+    func lowestSkill() {
+        #expect(HeadlineNumbers.lowestSkill(levelsBySkill: levels(40)) == .chest)
+        for skill in Skill.allCases {
+            var profile = levels(40)
+            profile[skill] = 12
+            #expect(HeadlineNumbers.lowestSkill(levelsBySkill: profile) == skill)
+        }
+        let profile: [Skill: Int] = [.chest: 33, .back: 45, .shoulders: 28,
+            .biceps: 20, .triceps: 24, .forearms: 20, .quads: 24,
+            .hamstrings: 26, .glutes: 33, .calves: 3, .core: 12,
+            .endurance: 2, .conditioning: 10, .flexibility: 4, .prayer: 5]
+        #expect(HeadlineNumbers.lowestSkill(levelsBySkill: profile) == .endurance)
+    }
+
+    @Test("Lowest-skill ties go to the earlier skill in the fixed grid order")
+    func lowestSkillTies() {
+        var profile = levels(50)
+        profile[.prayer] = 7
+        profile[.calves] = 7
+        profile[.biceps] = 9
+        #expect(HeadlineNumbers.lowestSkill(levelsBySkill: profile) == .calves)
+        profile[.shoulders] = 7
+        #expect(HeadlineNumbers.lowestSkill(levelsBySkill: profile) == .shoulders)
+    }
+
+    @Test("A missing skill counts as level 1 when choosing the lowest skill")
+    func lowestSkillMissing() {
+        var profile = levels(30)
+        profile[.core] = nil
+        #expect(HeadlineNumbers.lowestSkill(levelsBySkill: profile) == .core)
+        profile[.chest] = 1
+        #expect(HeadlineNumbers.lowestSkill(levelsBySkill: profile) == .chest)
+        #expect(HeadlineNumbers.lowestSkill(levelsBySkill: [:]) == .chest)
+    }
+
 }

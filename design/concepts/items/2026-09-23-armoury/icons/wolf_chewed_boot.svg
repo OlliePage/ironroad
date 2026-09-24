@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="114" rx="40" ry="5" fill="#000" opacity=".28"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round">
+    <!-- boot shaft and foot -->
+    <path d="M44 20 L 76 20 L 78 62 L 100 78 C 108 82, 108 92, 98 96 L 40 96 C 32 96, 28 90, 30 84 L 44 76 Z"
+      fill="url(#ir-darkleather)"/>
+    <!-- ankle cuff -->
+    <path d="M44 20 C 44 26, 76 26, 76 20" fill="none" stroke="#3b2313" stroke-width="2" stroke-opacity=".7"/>
+    <!-- lace holes and torn lacing -->
+    <g fill="#23150c"><circle cx="52" cy="30" r="1.8"/><circle cx="52" cy="42" r="1.8"/><circle cx="52" cy="54" r="1.8"/>
+      <circle cx="66" cy="30" r="1.8"/><circle cx="66" cy="54" r="1.8"/></g>
+    <path d="M52 30 L 66 30 M 52 42 L 60 46 M 66 54 L 54 58" fill="none" stroke="#c98f58" stroke-width="1.6" stroke-opacity=".7"/>
+    <!-- torn ragged sole -->
+    <path d="M32 84 L 40 82 L 45 88 L 54 84 L 60 90 L 70 85 L 78 91 L 90 87 L 98 94 L 40 96 C 34 96, 30 90, 32 84 Z"
+      fill="url(#ir-rubber)" stroke-width="2.4"/>
+    <!-- flap of sole peeling away -->
+    <path d="M92 87 C 100 85, 106 90, 100 96 L 90 94 Z" fill="url(#ir-rubber)" stroke-width="2"/>
+  </g>
+  <!-- ragged tooth-mark tears, jagged puncture pairs, no fill outline needed for holes -->
+  <g fill="#1c1208" opacity=".85">
+    <path d="M50 40 L 56 36 L 55 44 Z"/>
+    <path d="M60 44 L 66 42 L 63 50 Z"/>
+    <path d="M46 60 L 52 58 L 50 66 Z"/>
+  </g>
+  <g fill="none" stroke="#1c1208" stroke-width="1.6" stroke-opacity=".7" stroke-linecap="round">
+    <path d="M40 34 L 46 30"/><path d="M42 38 L 48 35"/>
+    <path d="M68 56 L 74 52"/><path d="M70 60 L 76 57"/>
+  </g>
+  <!-- highlight, upper left of shaft -->
+  <path d="M48 24 L 48 66" fill="none" stroke="#c98f58" stroke-width="1.6" stroke-opacity=".5" stroke-linecap="round"/>
+</g>
+</svg>

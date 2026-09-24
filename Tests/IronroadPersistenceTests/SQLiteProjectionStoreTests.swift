@@ -121,7 +121,7 @@ struct SQLiteProjectionStoreTests {
             rollingBests: fixture.rollingBests,
             workout: fixture.workout,
             recoveryEnergyDebit: try #require(fixture.workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: [],
             clueScrollRoll: nil,

@@ -35,7 +35,7 @@ struct PhoneEquipmentScreen: View {
                                     : nil,
                                 isUpdating: viewModel.isUpdating,
                                 onUnequip: slot == .weapon
-                                    ? { Task { await viewModel.setWeaponEquipped(false) } }
+                                    ? { Task { await viewModel.unequip(slot: .weapon) } }
                                     : nil
                             )
                                 .frame(width: slotSide, height: slotSide)
@@ -97,17 +97,18 @@ struct PhoneEquipmentScreen: View {
 /// menu's "Examine" row and from the "More items" overflow list.
 struct PhoneInventoryItemDetail: View {
     @ObservedObject var viewModel: PhoneEquipmentViewModel
+    let copyID: String
     var body: some View {
         ScrollView {
-            if let weapon = viewModel.weapon {
-                PhoneEquipmentItemPanel(item: weapon)
+            if let item = viewModel.item(copyID: copyID) {
+                PhoneEquipmentItemPanel(item: item)
                     .padding(8)
             }
             if let error = viewModel.errorMessage {
                 Text(error).foregroundStyle(IronroadStyle.decayText).padding(8)
             }
         }
-        .navigationTitle(viewModel.weapon?.item.name ?? "Item")
+        .navigationTitle(viewModel.item(copyID: copyID)?.item.name ?? "Item")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
@@ -879,7 +880,9 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
 
     #Preview("Inventory weapon") {
         NavigationStack {
-            PhoneInventoryScreen(viewModel: .preview(equipped: false), skills: .preview(), settings: .preview())
+            let settings = ConnectionSettings.preview()
+            PhoneInventoryScreen(viewModel: .preview(equipped: false), skills: .preview(), settings: settings,
+                                 lampSpends: PhoneLampSpendBook(), clueScrolls: PhoneClueScrollStore(settings: settings))
         }
     }
 #endif

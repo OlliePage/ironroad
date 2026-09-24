@@ -158,7 +158,7 @@ public enum StrengthStandardsRegistry {
             requirement: .bodyMassRatio(1.0),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 allOf: ["bench press", "barbell"],
-                noneOf: ["incline", "decline", "close grip"],
+                noneOf: ["incline", "decline", "close grip", "wide grip", "feet up"],
                 types: ["weight_reps"],
                 primaryMuscleGroups: ["chest"]
             ),
@@ -184,7 +184,7 @@ public enum StrengthStandardsRegistry {
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 allOf: ["squat", "barbell"],
                 noneOf: [
-                    "front", "box", "pause", "hack", "split", "bulgarian", "goblet", "zercher"
+                    "front", "box", "pause", "hack", "split", "bulgarian", "goblet", "zercher", "sumo"
                 ],
                 types: ["weight_reps"],
                 primaryMuscleGroups: ["quadriceps"]
@@ -201,7 +201,10 @@ public enum StrengthStandardsRegistry {
                     "romanian", "stiff", "sumo", "deficit", "trap bar", "hex", "single leg", "rdl"
                 ],
                 types: ["weight_reps"],
-                primaryMuscleGroups: ["lower_back", "hamstrings"]
+                // Hevy's own library files `Deadlift (Barbell)` under glutes
+                // (`qa/fixtures/exercise-templates.json`); without it this
+                // standard could never be awarded.
+                primaryMuscleGroups: ["glutes", "lower_back", "hamstrings"]
             ),
             skill: .back
         ),
@@ -211,7 +214,12 @@ public enum StrengthStandardsRegistry {
             requirement: .repetitions(10),
             matcher: StrengthStandardDefinition.TemplateMatcher(
                 anyOf: ["pull up", "pull-up", "pullup"],
-                noneOf: ["assisted", "weighted", "band", "machine", "negative", "chin"],
+                // Kipping and scapular pulls are not strict pull-ups; wide,
+                // ring and sternum are variants, left out like the chin-up.
+                noneOf: [
+                    "assisted", "weighted", "band", "machine", "negative", "chin",
+                    "kipping", "scapular", "wide", "ring", "sternum"
+                ],
                 types: ["bodyweight_reps", "reps_only"],
                 primaryMuscleGroups: ["lats", "upper_back"]
             ),

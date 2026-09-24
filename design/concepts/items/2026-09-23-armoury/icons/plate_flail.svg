@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="114" rx="38" ry="5" fill="#000" opacity=".28"/>
+  <g transform="rotate(-38 64 64)" stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- wooden handle, grip end lower-left -->
+    <rect x="14" y="58" width="32" height="13" rx="6" fill="url(#ir-wood)"/>
+    <g stroke="#6c4722" stroke-width="1.4" stroke-opacity=".7"><path d="M20 59 L18 70"/><path d="M26 59 L24 70"/><path d="M32 59 L30 70"/><path d="M38 59 L36 70"/></g>
+    <path d="M17 61 H40" fill="none" stroke="#f0dcb4" stroke-width="1.6" stroke-opacity=".5"/>
+    <!-- iron cap -->
+    <rect x="44" y="56.5" width="10" height="16" rx="3" fill="url(#ir-iron)"/>
+    <!-- chain -->
+    <g fill="none" stroke="#2b1a0f" stroke-width="3.5">
+      <circle cx="58" cy="64.5" r="5"/><circle cx="68" cy="64.5" r="5"/>
+    </g>
+    <g fill="none" stroke="#858c92" stroke-width="2">
+      <circle cx="58" cy="64.5" r="5"/><circle cx="68" cy="64.5" r="5"/>
+    </g>
+    <!-- two overlapping weight plates threaded on chain end -->
+    <ellipse cx="88" cy="65" rx="20" ry="24" fill="url(#ir-blackiron)"/>
+    <ellipse cx="88" cy="65" rx="20" ry="24" fill="none" stroke="#16181c" stroke-width="1.5" stroke-opacity=".6"/>
+    <ellipse cx="88" cy="65" rx="6.5" ry="7.5" fill="#16181c"/>
+    <ellipse cx="100" cy="65" rx="17" ry="22" fill="url(#ir-iron)"/>
+    <ellipse cx="100" cy="65" rx="5.5" ry="6.5" fill="#3e4348"/>
+    <!-- highlights -->
+    <path d="M80 48 Q 78 60 79 72" fill="none" stroke="#dfe6ea" stroke-width="1.6" stroke-opacity=".5"/>
+    <path d="M93 46 Q 91 58 92 70" fill="none" stroke="#dfe6ea" stroke-width="1.4" stroke-opacity=".5"/>
+  </g>
+</g>
+</svg>
