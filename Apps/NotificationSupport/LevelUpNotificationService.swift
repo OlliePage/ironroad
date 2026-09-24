@@ -25,7 +25,12 @@ final class LevelUpNotificationService: UNNotificationServiceExtension {
 }
 
 final class LevelUpNotificationDelivery {
-    typealias AttachmentMaker = (LevelUpNotificationPreview) throws -> UNNotificationAttachment?
+    // `NotificationArtworkPreview`, not the stricter `LevelUpNotificationPreview`:
+    // a level-up notice and an Atrophy warning (`nt-decay-warning-ux`, D2)
+    // both carry bundled pixel art in their banner, but only a level-up
+    // notice has the final-level fields the rich content extension needs —
+    // that extension keeps using the stricter type separately.
+    typealias AttachmentMaker = (NotificationArtworkPreview) throws -> UNNotificationAttachment?
 
     private struct Pending {
         let id: UUID
@@ -51,9 +56,9 @@ final class LevelUpNotificationDelivery {
         // Call outside the lock: the system handler may reenter or expire us.
         if let previous { previous.completion(previous.original) }
         guard lock.withLock({ pending?.id == request.id }) else { return }
-        guard let preview = LevelUpNotificationPreview.parse(userInfo: content.userInfo,
-            title: content.title, body: content.body, categoryIdentifier: content.categoryIdentifier)
-        else {
+        guard let preview = NotificationArtworkPreview.parse(
+            userInfo: content.userInfo, categoryIdentifier: content.categoryIdentifier
+        ) else {
             finish(request.id, content: content)
             return
         }

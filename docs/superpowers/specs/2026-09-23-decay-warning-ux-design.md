@@ -83,6 +83,20 @@ The push stays one per week at most, and still one per digest.
   by Friday, 4am unless you train them."
 - **Three or more:** title "Prayer, Chest and 2 more are fading". Order skills
   by the soonest drop, then by the order of `Skill`.
+
+  **Built as "Both are due to drop by Friday unless you practise them." /
+  "All 3 are due to drop by Friday unless you practise them.", in
+  `Skill.allCases` declaration order — not by soonest drop.
+  [ASSUMPTION]** "A level" was dropped from both bodies (second review,
+  should-fix): a skill's drop can cross more than one level in a single
+  digest, and the original wording claimed exactly one for every held skill
+  regardless. "Set to drop" was tried first and rejected — "set"/"sets" are
+  in `DisplayCopyPolicy.Banned.counts`. Ordering by "the soonest drop" was
+  never built; `DecayDigest.forecast` returns rows in `Skill.allCases` order
+  and `DecayDigestContentV1.make` never re-sorts them, so the title and body
+  order skills exactly as `Skill` declares them, not by proximity to their
+  deadline. Marking this [ASSUMPTION] here rather than silently shipping an
+  unbuilt claim (second review, nit).
 - **Practice hints** are one line per skill group, and each must be true: any
   session that feeds the skill resets its grace.
   - Prayer: "A few mindful minutes holds it."
@@ -90,29 +104,43 @@ The push stays one per week at most, and still one per digest.
   - Lifting: "One session that trains it holds it."
   - Flexibility: wait for its XP rate before writing a hint.
 
-  **Built as "Any cardio effort holds it." / "Any lifting effort holds it."
-  [ASSUMPTION]** `DisplayCopyPolicy.Banned.schedules` bans "session" and
+  **Built as "Any effort that earns `<Skill>` XP holds it." (Prayer keeps its
+  own line, "A few mindful minutes holds it."). [ASSUMPTION, corrected on
+  second review]** First built per-category ("Any cardio effort holds it." /
+  "Any lifting effort holds it."), which is false for some of its own
+  members: "Any lifting effort holds it." is wrong for Chest, since a
+  leg-only workout earns Chest no XP; "Any cardio effort holds it." is wrong
+  for Conditioning, since `CardioXP` gives a below-band effort to Endurance
+  only. Naming the skill instead of the category is true for every skill
+  without exception — the grace-reset rule
+  (`SQLiteSkillDecayStore.evaluate`, `MAX(occurred_at)` from `xp_event` for
+  that one skill) never depended on the category in the first place — and it
+  closes Flexibility's gap too: the original canvas text asked to wait for
+  its XP rate before writing a hint, which left the single-skill body's
+  fallback broken ("...Friday. unless you practise.", a lower-case clause
+  after a full stop, since only the prefix was ever tested). No skill needs
+  a wait any more. `DisplayCopyPolicy.Banned.schedules` bans "session" and
   "train"/"training" app-wide — this copy is judged by the same rule as
-  everywhere else, and that rule is not this branch's to loosen. "Effort"
-  says the same thing without the banned word. Prayer's own hint above
-  needed no change.
+  everywhere else, and that rule is not this branch's to loosen.
 - **Art:** attach the first skill's pixel icon as the notification thumbnail.
   Reuse the frozen-artwork path from `nt-level-up-art-payload`; don't build a
   second one. The receipt header uses the same skill icon, not the generic book.
 
-  **Built partially. [ASSUMPTION]** The receipt/banner half is built: the
-  digest's `iconToken` is now `.skill(<first at-risk skill>)`, which
-  `PhoneOutcomeIcon`/`WatchOutcomeIcon` already render generically, so the
-  receipt header and banner carry the right skill icon today. The
-  notification-thumbnail half is not: `nt-level-up-art-payload`'s code
-  (`LevelUpNotificationThumbnail`/`LevelUpNotificationPreview.parse`) is on
-  master, but it is level-up-specific — it hard-requires the level-up
-  category and a `final_level` field decay has no equivalent of — and the
-  server's own outbox never builds that path's `icon_token`/`notification_id`
-  payload for a decay delivery in the first place (`SQLiteNotificationOutbox`,
-  `kind == .levelUp` only). Wiring decay through it needs its own
-  persistence/APNs/notification-extension change, not the smallest change
-  for this item; recorded as a follow-up.
+  **Built: both halves (second review, blocker-adjacent fix).** The
+  receipt/banner half was already built: the digest's `iconToken` is
+  `.skill(<first at-risk skill>)`, which `PhoneOutcomeIcon`/`WatchOutcomeIcon`
+  already render generically. The notification-thumbnail half is now built
+  too, without reusing `nt-level-up-art-payload`'s own type end to end (that
+  path hard-requires the level-up category and a `final_level` field decay
+  has no equivalent of): a new, lighter `NotificationArtworkPreview.parse`
+  (`Sources/IronroadCore/LevelUpNotificationPreview.swift`) recognises both
+  the level-up and decay-warning categories from `schema_version`/`route`/
+  `icon_token` alone, and `LevelUpNotificationDelivery` (the notification
+  service extension) now attaches `LevelUpNotificationThumbnail`'s bundled
+  art for either. `APNsPushProvider` sends `icon_token` (and
+  `mutable-content`) for a decay-warning push the same as a level-up one.
+  The rich, expandable press-and-hold layout stays level-up-only and
+  untouched — that is answer (d), still declined, not this thumbnail.
 - The receipt and Watch receipt titles match the push ("Prayer is fading").
 
 ### D3. XP history shows atrophy
@@ -134,23 +162,41 @@ The push stays one per week at most, and still one per digest.
 - Replays and corrections regenerate decay rows, the same way XP is a
   projection (decision 4).
 
-**Built: the reconciling row and the wire kind, not the richer per-row
-copy. [ASSUMPTION]** `SQLiteSkillLedgerStore.entries` now merges
-`skill_decay_event` in by date alongside earned/granted awards — one row per
-nightly decay event, `kind: "decay"` (`SkillLedgerEntryKind.decay`), `xp`
-negative, so a plain sum of every entry's `xp` reconciles to
-`SkillTotals.total` exactly (proven in `SQLiteSkillLedgerStoreTests` and
-`SkillLedgerPayloadTests`); `kind` stays the free string the type already
-was, so an old client that has never heard of "decay" keeps decoding the
-page rather than rejecting it — no capability header needed for that.
-`workoutTitle` is "Atrophy". The row does not yet carry a per-row "· level 5
-→ 4" annotation or a "grace ended <date>" note: `skill_decay_event` stores
-only `xp_removed` per night, not the level before/after, so that annotation
-needs its own derived computation (replaying the ledger up to that row), and
-the native ledger screen (`PhoneSkillDetailScreen`) still assumes every row's
-`xp` is non-negative (its "+" prefix and its `kindLabel`'s default case both
-predate a negative-XP row). Both are cosmetic follow-ups on top of data that
-is already correct and tested, not blockers to it.
+**Built: the reconciling-where-possible row, the wire kind, the capability
+gate and the native display — not the richer per-row copy.
+[ASSUMPTION]** `SQLiteSkillLedgerStore.entries` merges `skill_decay_event` in
+by date alongside earned/granted awards — one row per nightly decay event,
+`kind: "decay"` (`SkillLedgerEntryKind.decay`), `xp` negative. A plain sum of
+every entry's `xp` reconciles to `SkillTotals.total` **for any skill that has
+never carried a muscle-memory bonus** — `SkillTotals.total` is
+`earned + granted + muscleMemory − decayed`, and this ledger has no row for
+`muscle_memory_event` (`v14-muscle-memory`'s own migration comment: "nothing
+but the totals projection reads it"), so once a skill's `muscleMemory` is
+nonzero the row sum undercounts the total by exactly that amount — a known,
+documented and tested gap (`SkillLedgerPayload`'s own doc comment,
+`SQLiteSkillLedgerStoreTests.rowSumDoesNotReconcileWhenMuscleMemoryContributed`),
+not the "exactly" this line originally claimed. `kind` stays the free string
+the type already was, so an old client that has never heard of "decay" keeps
+decoding the page — but the row itself is capability-gated behind
+`X-Ironroad-Decay-Ledger: 1` (second review, blocker fix), the same shape as
+`X-Ironroad-Decay-Forecast` on `/skills`, so an old client that has not opted
+in gets none of these rows at all, not merely an unrendered kind it happens
+to tolerate. `workoutTitle` is "Atrophy". `PhoneSkillDetailScreen` renders a
+decay row correctly: "−13 XP" in the decay colour, labelled "Atrophy" (second
+review, blocker fix — it previously floored the negative `xp` at zero and
+read "+0 DECAY"). The row does not yet carry a per-row "· level 5 → 4"
+annotation or a "grace ended <date>" note: `skill_decay_event` stores only
+`xp_removed` per night, not the level before/after, so that annotation needs
+its own derived computation (replaying the ledger up to that row) — a
+cosmetic follow-up on top of data that is already correct and tested, not a
+blocker to it. Paging is trimmed one-directionally: when the award list is
+truncated, decay rows older than the oldest shown award are trimmed too, so
+none floats from a period whose award is missing (second review, should-fix
+— the reverse direction was tried first and reverted: decay is nightly, so
+it is almost always the truncated list, and trimming awards to match it
+deleted real, complete award history unrelated to the bug). See
+`SQLiteSkillLedgerStoreTests
+.truncatedListsTrimAwayCrossKindGaps`).
 
 ### D4. Quiet hours: no notifications from 10pm to 6am
 
@@ -162,10 +208,15 @@ results, level-ups, corrections and decay digests.
 
 - Anything due between 22:00 and 06:00 waits until 06:00, and the weekly decay
   warning therefore lands at 6am.
-- **Assumed, not yet confirmed by Ollie:**
-  - The window follows the phone's local time zone.
-  - Everything held in one night is merged into a single push at 06:00, not a
-    burst.
+- **Confirmed by Ollie, 24 September 2026 (answers a and b, `qa-owner-answers-0924`):**
+  - The window follows the phone's own local time zone, read fresh at every
+    claim attempt, not snapshotted.
+  - Held notifications are **not** merged. Ollie: **"several at once"** —
+    each one (a late workout result, a level-up, the weekly decay warning)
+    is delivered separately at 06:00, in due order. This reverses the
+    assumption this section originally recorded.
+- Building: `nt-quiet-hours` on `claude/nt-quiet-hours`, PR #165 — already
+  built to both confirmed answers; no follow-up fix is owed for either.
 - The server must know the device's time zone to hold deliveries. Check whether
   device registration carries it before choosing where the rule lives. The
   choice is between the durable outbox's claim time and the digest's creation
@@ -193,8 +244,21 @@ a day. `evaluate` already owns full idempotency — `.tooSoon` below the weekly
 floor, `.silent` on an empty forecast — so asking more often can only catch a
 genuinely due digest sooner; it can never issue an extra one. With the default
 hourly `scanInterval`, the two surfaces now agree within the hour instead of
-within the day. Deploy cron frequency itself (out of this branch's reach) is
-unchanged; this is app code, not infrastructure.
+within the day — once the day's own decay evaluation has run. Deploy cron
+frequency itself (out of this branch's reach) is unchanged; this is app code,
+not infrastructure.
+
+**Correction (second review, nit):** "within the hour" is not true for the
+whole day. `evaluateDigest` is only checked once `lastEvaluatedEpochDay`
+already equals today, which itself only happens once the day's decay
+evaluation has run — at or after `evaluationHourUTC` (03:00 UTC by default),
+on the next scan tick. An arrow that turns true between 00:00 and ~03:00 UTC
+therefore still waits for that tick before its digest is even checked, up to
+about `evaluationHourUTC` plus one `scanInterval` — roughly four hours by
+default — not within the hour. This is unchanged from before this fix: the
+fix closes the up-to-a-day gap between the once-nightly digest and the live
+tile, not this narrower, pre-existing window right after the UTC day turns
+over.
 
 This does not, and cannot, fully close the gap the weekly throttle itself
 creates: if a digest already fired for a different skill within the last
@@ -257,10 +321,17 @@ this spec carries every answer in one place.
 - **Server:** quiet-hours tests with an injected clock and time zone.
   - A digest created at 03:00 UTC is delivered at 06:00 local.
   - A workout result at 22:30 waits until 06:00.
-  - Items held overnight merge into one push.
+  - Several notifications held overnight are delivered as separate pushes at
+    06:00, due-ordered, never merged (answer b, 24 September — reverses this
+    bullet's original assumption; already the built and tested behaviour on
+    `nt-quiet-hours`, PR #165).
   - Nothing sends inside the window.
-- **Ledger:** decay rows reconcile to the total. Old clients' ledger reads are
-  unchanged.
+- **Ledger:** decay rows reconcile to the total for a skill with no
+  muscle-memory bonus (the gap when it has one is itself tested and
+  documented, not silently left unproven). Old clients' ledger reads are
+  unchanged — gated behind `X-Ironroad-Decay-Ledger: 1`, not merely an
+  unrendered `kind`. A truncated award or decay list never leaves the other
+  kind's row floating from a period it cannot vouch for.
 - **Native:** receipt and Watch receipt copy, the tile VoiceOver string, and
   the push thumbnail. Update `IronroadDecayWarningAcceptanceTests`, which looks
   for today's warning text, and re-run it with the recipe in the operations

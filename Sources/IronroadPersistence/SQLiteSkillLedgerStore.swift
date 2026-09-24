@@ -36,6 +36,7 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
     public func entries(
         for skill: Skill,
         awardLimit: Int,
+        includeDecayEvents: Bool = true,
         user: UserID
     ) async throws -> SkillLedgerPage {
         guard awardLimit > 0 else {
@@ -137,14 +138,23 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
             // contract `awards` already uses — `boundedLimit` bounds distinct
             // events, not the exercise-split rows an earned award may expand
             // into, and decay events never split.
-            var decayEvents = try readDecayEvents(
-                user: user,
-                for: skill,
-                limit: boundedLimit + 1,
-                from: db
-            )
-            let decayHasMore = decayEvents.count > boundedLimit
-            if decayHasMore { decayEvents.removeLast(decayEvents.count - boundedLimit) }
+            //
+            // Gated on `includeDecayEvents` (blocker fix): a client that has
+            // not opted in gets none of this — not read, not merged, not
+            // counted toward `hasMore` — so it sees exactly the ledger it
+            // always did.
+            var decayEvents: [StoredDecayEvent] = []
+            var decayHasMore = false
+            if includeDecayEvents {
+                decayEvents = try readDecayEvents(
+                    user: user,
+                    for: skill,
+                    limit: boundedLimit + 1,
+                    from: db
+                )
+                decayHasMore = decayEvents.count > boundedLimit
+                if decayHasMore { decayEvents.removeLast(decayEvents.count - boundedLimit) }
+            }
             let decayEntries = decayEvents.map { event in
                 SkillLedgerEntryPayload(
                     id: "decay-\(event.id)",
@@ -185,6 +195,23 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
             }
             merged.append(contentsOf: entries[awardIndex...])
             merged.append(contentsOf: decayEntries[decayIndex...])
+
+            // Only the awards side needs trimming, not both (should-fix,
+            // second review — corrected after the first attempt trimmed
+            // *awards* whenever decay was the truncated list, which decay
+            // almost always is: nightly, it accumulates far faster than
+            // awards do, so treating its truncation as symmetric silently
+            // dropped real, complete award history that had nothing to do
+            // with the bug). When awards are truncated, the page is only
+            // verified complete down to the oldest award shown; a decay row
+            // older than that is not proof nothing was earned in that
+            // period, since an older award exists but was not fetched — the
+            // gap the finding describes. Decay being truncated is not the
+            // same problem: awards stay exactly as complete as they were
+            // fetched, so no award row needs trimming for it.
+            if awardsHasMore, let awardsCutoff = entries.last?.occurredAt {
+                merged.removeAll { $0.kind == SkillLedgerEntryKind.decay && $0.occurredAt < awardsCutoff }
+            }
 
             return SkillLedgerPage(entries: merged, hasMore: awardsHasMore || decayHasMore)
         }

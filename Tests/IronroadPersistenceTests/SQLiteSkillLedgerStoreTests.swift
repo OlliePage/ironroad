@@ -471,6 +471,47 @@ struct SQLiteSkillLedgerStoreTests {
         #expect(complete.entries.count == 3)
     }
 
+    @Test("A request without the capability flag gets no Atrophy rows at all (nt-decay-warning-ux, blocker fix)")
+    func decayEventsExcludedWithoutCapabilityFlag() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        try await scoreStore.commit(
+            workoutID: "arms-1",
+            xpBySkill: [.biceps: 150, .forearms: 30],
+            kind: .earned,
+            occurredAt: skillLedgerDate,
+            rollingBests: [:],
+            workout: detailedSkillLedgerWorkout(id: "arms-1")
+        )
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES (?, 'biceps', '2026-09-24', 13, ?)
+                """, arguments: [
+                    UserID.owner.rawValue,
+                    skillLedgerDate.addingTimeInterval(3_600).timeIntervalSince1970
+                ])
+        }
+
+        let ledger = SQLiteSkillLedgerStore(database: database)
+        let gated = try await ledger.entries(
+            for: .biceps, awardLimit: 50, includeDecayEvents: false, user: .owner
+        )
+        #expect(gated.entries.allSatisfy { $0.kind != SkillLedgerEntryKind.decay })
+        #expect(gated.entries.map(\.xp) == [100, 50])
+        #expect(gated.hasMore == false)
+
+        // The default (an older call site that never names the parameter)
+        // still opts in, the same behaviour every prior test above relies on.
+        let defaulted = try await ledger.entries(for: .biceps, awardLimit: 50, user: .owner)
+        #expect(defaulted.entries.contains { $0.kind == SkillLedgerEntryKind.decay })
+
+        let opted = try await ledger.entries(
+            for: .biceps, awardLimit: 50, includeDecayEvents: true, user: .owner
+        )
+        #expect(opted.entries.contains { $0.kind == SkillLedgerEntryKind.decay })
+    }
+
     @Test("A corrupt exercise split is rejected instead of being reconstructed")
     func mismatchIsRejected() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -540,5 +581,81 @@ struct SQLiteSkillLedgerStoreTests {
                 user: .owner
             )
         }
+    }
+
+    @Test("A truncated list never shows the other kind's row from a period it cannot vouch for (nt-decay-warning-ux, should-fix, second review)")
+    func truncatedListsTrimAwayCrossKindGaps() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let xpStore = SQLiteSkillXPStore(database: database)
+        let newest = skillLedgerDate
+        let middle = skillLedgerDate.addingTimeInterval(-1_800)
+        let oldest = skillLedgerDate.addingTimeInterval(-3_600)
+        try await xpStore.append(workoutID: "legacy-newest", xpBySkill: [.biceps: 25], kind: .earned, occurredAt: newest, for: .owner)
+        try await xpStore.append(workoutID: "legacy-oldest", xpBySkill: [.biceps: 10], kind: .earned, occurredAt: oldest, for: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES (?, 'biceps', '2026-09-24', 3, ?)
+                """, arguments: [UserID.owner.rawValue, middle.timeIntervalSince1970])
+        }
+
+        let ledger = SQLiteSkillLedgerStore(database: database)
+        // Only the newest award fits in a page of 1: the decay row sits
+        // exactly in the gap the truncated "legacy-oldest" award left behind
+        // (`middle` is between `oldest` and `newest`), so pre-fix it would
+        // appear floating with no sign that an older award exists there too.
+        let truncated = try await ledger.entries(for: .biceps, awardLimit: 1, user: .owner)
+        #expect(truncated.entries.map(\.workoutID) == ["legacy-newest"])
+        #expect(truncated.hasMore)
+
+        // Nothing is truncated at the full page: all three rows show, still
+        // date-ordered, and the decay row is not trimmed here.
+        let complete = try await ledger.entries(for: .biceps, awardLimit: 50, user: .owner)
+        #expect(complete.entries.map(\.kind) == ["earned", "decay", "earned"])
+        #expect(complete.entries.map(\.workoutID) == ["legacy-newest", "decay-2026-09-24", "legacy-oldest"])
+        #expect(complete.hasMore == false)
+    }
+
+    @Test("The row sum stops reconciling once a skill has a muscle-memory bonus — a known, documented gap (nt-decay-warning-ux, should-fix, second review)")
+    func rowSumDoesNotReconcileWhenMuscleMemoryContributed() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let xpStore = SQLiteSkillXPStore(database: database)
+        // The spec's situation (mirrors `SQLiteMuscleMemoryTests`): a peak,
+        // then well past lifting's 21-day grace, so the next award pays
+        // the muscle-memory multiplier and gets its own `muscle_memory_event`
+        // row — the row this ledger does not read.
+        try await xpStore.append(
+            workoutID: "peak", xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 50))],
+            kind: .earned, occurredAt: skillLedgerDate, for: .owner
+        )
+        _ = try await SQLiteSkillDecayStore(database: database).evaluate(
+            at: skillLedgerDate.addingTimeInterval(120 * 86_400), for: .owner
+        )
+        try await xpStore.append(
+            workoutID: "climb-back", xpBySkill: [.chest: 1_000],
+            kind: .earned, occurredAt: skillLedgerDate.addingTimeInterval(121 * 86_400), for: .owner
+        )
+
+        let totals = try #require(try await xpStore.totals(for: .owner).first { $0.skill == .chest })
+        #expect(totals.muscleMemory > 0, "the scenario must actually produce a bonus for this test to mean anything")
+
+        // A raised store limit so this scenario's many nightly decay rows
+        // (120 days past grace) are never truncated — that truncation, and
+        // the resulting trim, is `truncatedListsTrimAwayCrossKindGaps`'s own
+        // concern, not this test's; mixing the two here would make the row
+        // sum depend on where decay's own page happens to cut off rather
+        // than on the muscle-memory gap this test exists to document.
+        let ledger = SQLiteSkillLedgerStore(
+            database: database,
+            constants: SkillLedgerConstants(defaultAwardLimit: 50, maximumAwardLimit: 1_000)
+        )
+        let page = try await ledger.entries(for: .chest, awardLimit: 1_000, user: .owner)
+        #expect(page.hasMore == false)
+        let rowSum = page.entries.reduce(0.0) { $0 + $1.xp }
+        // Documents, rather than silently ships, the known gap
+        // (`SkillLedgerEntryPayload`'s own doc comment): the plain sum
+        // undercounts the total by exactly the untracked muscle-memory bonus.
+        #expect(abs((rowSum + totals.muscleMemory) - totals.total) < 1e-6)
+        #expect(abs(rowSum - totals.total) > 1e-6)
     }
 }

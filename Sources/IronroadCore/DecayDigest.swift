@@ -65,8 +65,12 @@ public enum DecayDigest {
     }
 }
 
-/// Immutable forecast receipt. Skill detail belongs in the inbox; its push
-/// presentation carries only the number of distinct skills at risk.
+/// Immutable forecast receipt. Full skill detail belongs in the inbox; its
+/// push presentation names the skill(s) at risk (`nt-decay-warning-ux`, D1
+/// and D2 — reverses decision 23's "counting rather than naming" rule), and
+/// several held skills present in one push naming all of them, several at
+/// once, never merged into a single generic count (Ollie, 24 September 2026,
+/// answer (b)).
 public struct DecayDigestOutcomePayload: Codable, Equatable, Sendable, Identifiable {
     public let schemaVersion: Int
     public let kind: ProgressionInboxKind
@@ -158,14 +162,23 @@ public enum DecayDigestContentV1 {
         "Unless you practise, by \(deadlineText(forecastAt)):"
     }
 
-    /// `forecastAt`'s weekday name in UTC ("Friday"). D1 asks for the
-    /// deadline "in the phone's local time"; the device's time zone is
-    /// `nt-quiet-hours`' plumbing to land (device registration carrying it,
-    /// per that spec), not built on this branch, so this reads a day name
-    /// only — true in every time zone — rather than guess at an hour that
-    /// could read wrong. [ASSUMPTION] Once device time zone is available,
-    /// this can grow the exact local time D1's table illustrates
-    /// ("Friday, 4am").
+    /// `forecastAt`'s weekday name in UTC ("Friday") — the push and receipt
+    /// copy this function produces. D1 asks for the deadline "in the
+    /// phone's local time"; the device's time zone is `nt-quiet-hours`'s
+    /// plumbing to land (device registration carrying it, per that spec),
+    /// not built on this branch. [ASSUMPTION] A day name is *not* true in
+    /// every time zone (second review, should-fix, corrected): near local
+    /// midnight, a zone behind or ahead of UTC can read the wrong day — in a
+    /// US time zone "by Saturday" can describe a drop on Thursday night
+    /// local time. This is the best available fallback until device time
+    /// zone lands, not a claim that it always reads correctly. The one
+    /// on-device reading of a forecast deadline this branch draws —
+    /// `PhoneWorkoutOutcomeScreen`'s receipt heading — does not call this
+    /// function; it reads `Date.formatted(.dateTime.weekday(.wide))`
+    /// directly, the device's own calendar and time zone, so it never
+    /// disagrees with the "Forecast for …" local timestamp beside it. Once
+    /// device time zone reaches the server, this can grow the exact local
+    /// time D1's table illustrates ("Friday, 4am").
     public static func deadlineText(_ date: Date) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC") ?? TimeZone(secondsFromGMT: 0)!
@@ -178,21 +191,23 @@ public enum DecayDigestContentV1 {
         return formatter.string(from: date)
     }
 
-    /// One line holding it, when a session that trains `skill` resets its
-    /// grace and the wording is settled — `nil` for Flexibility, whose XP
-    /// rate D2 says to wait for before writing one. Never says "session" or
-    /// "train": both are in `DisplayCopyPolicy.Banned.schedules`, which
-    /// applies to this copy the same as everywhere else in the app.
-    static func practiceHint(for skill: Skill) -> String? {
+    /// One true line naming exactly what resets `skill`'s grace
+    /// (`SQLiteSkillDecayStore.evaluate` takes `MAX(occurred_at)` from
+    /// `xp_event` for that one skill, and only that skill). Named per skill,
+    /// not per `Category` (should-fix, second review): a category-level claim
+    /// is false for some of its members — "Any lifting effort holds it."
+    /// is wrong for Chest, since a leg-only workout earns Chest no XP, and
+    /// "Any cardio effort holds it." is wrong for Conditioning, since
+    /// `CardioXP` gives a below-band effort to Endurance only. "Any effort
+    /// that earns `skill` XP" is true for every skill without exception, so
+    /// it needs no per-skill table and never goes stale as skills are added.
+    /// Never says "workout", "session" or "train": all three are in
+    /// `DisplayCopyPolicy.Banned.schedules`, which applies to this copy the
+    /// same as everywhere else in the app.
+    static func practiceHint(for skill: Skill) -> String {
         switch skill {
         case .prayer: "A few mindful minutes holds it."
-        case .flexibility: nil
-        default:
-            switch skill.category {
-            case .cardio: "Any cardio effort holds it."
-            case .lifting: "Any lifting effort holds it."
-            case .passive: nil
-            }
+        default: "Any effort that earns \(skill.displayName) XP holds it."
         }
     }
 
@@ -209,24 +224,27 @@ public enum DecayDigestContentV1 {
         case 1:
             title = "\(names[0]) is fading"
             let row = skills[0]
-            let hint = practiceHint(for: row.skill) ?? "unless you practise."
-            body = "Level \(row.levelBefore) drops to \(row.levelAfter) by \(deadline). \(hint)"
+            body = "Level \(row.levelBefore) drops to \(row.levelAfter) by \(deadline). \(practiceHint(for: row.skill))"
         case 2:
             title = "\(names[0]) and \(names[1]) are fading"
-            body = "Both drop a level by \(deadline) unless you practise them."
+            // Never "a level": a skill can drop more than one
+            // (should-fix, second review) — "are due to drop" states the
+            // fact without claiming a magnitude the digest hasn't checked.
+            // Never "set"/"sets" either: both are in
+            // `DisplayCopyPolicy.Banned.counts`.
+            body = "Both are due to drop by \(deadline) unless you practise them."
         default:
             title = "\(names[0]), \(names[1]) and \(names.count - 2) more are fading"
-            body = "All \(names.count) drop a level by \(deadline) unless you practise them."
+            body = "All \(names.count) are due to drop by \(deadline) unless you practise them."
         }
         return try WorkoutOutcomePresentationPayload(contentVersion: 1, category: .decayWarning,
             categoryIdentifier: .decayWarning, title: title, body: body,
             // The first at-risk skill's own artwork, not the generic book
-            // (D2). `nt-level-up-art-payload`'s notification-thumbnail
-            // attachment is level-up-specific (`LevelUpNotificationPreview
-            // .parse` hard-requires the level-up category and a final-level
-            // field decay has no equivalent of) and is not reused here
-            // in this pass; recorded as a follow-up in the PR body.
-            // [ASSUMPTION]
+            // (D2, blocker-adjacent fix, second review): `NotificationArtworkPreview`
+            // now carries a decay warning's `icon_token` through to the same
+            // notification-thumbnail attachment path `nt-level-up-art-payload`
+            // built, without the level-up-only rich content layout, which
+            // stays out of scope (item (d), deferred).
             iconToken: .skill(skills[0].skill), actionIdentifier: .viewSkill, actionTitle: "View skills",
             route: .workoutOutcome).validated()
     }

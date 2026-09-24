@@ -69,8 +69,8 @@ struct SkillLedgerPayloadTests {
         #expect(decoded.detailsAvailable == false)
     }
 
-    @Test("An Atrophy row is a negative, untraced entry that reconciles to SkillTotals.total (D3)")
-    func decayRowReconciles() throws {
+    @Test("An Atrophy row is a negative, untraced entry with the frozen wire shape (D3)")
+    func decayRowShape() throws {
         let entry = SkillLedgerEntryPayload(
             id: "decay-1",
             workoutID: "decay-2026-09-24",
@@ -92,22 +92,12 @@ struct SkillLedgerPayloadTests {
         #expect(decoded.exerciseIndex == nil)
         #expect(decoded.detailsAvailable == false)
 
-        // The reconciliation invariant D3 promises: earned + granted rows
-        // plus every negative decay row sums to exactly SkillTotals.total,
-        // the same total `/skills` reports.
-        let earned = SkillLedgerEntryPayload(id: "xp-1", workoutID: "w1", workoutTitle: "Push Day",
-            occurredAt: .distantPast, exerciseIndex: nil, exerciseTitle: nil, setCount: 0,
-            xp: 408, kind: "earned", detailsAvailable: false)
-        let decayOne = entry
-        let decayTwo = SkillLedgerEntryPayload(id: "decay-2", workoutID: "decay-2026-09-23",
-            workoutTitle: "Atrophy", occurredAt: .distantPast, exerciseIndex: nil, exerciseTitle: nil,
-            setCount: 0, xp: -13, kind: SkillLedgerEntryKind.decay, detailsAvailable: false)
-        let decayThree = SkillLedgerEntryPayload(id: "decay-3", workoutID: "decay-2026-09-22",
-            workoutTitle: "Atrophy", occurredAt: .distantPast, exerciseIndex: nil, exerciseTitle: nil,
-            setCount: 0, xp: -4, kind: SkillLedgerEntryKind.decay, detailsAvailable: false)
-        let rows = [earned, decayOne, decayTwo, decayThree]
-        let total = SkillTotals(skill: .prayer, earned: 408, granted: 0, decayed: 30)
-        #expect(rows.reduce(0) { $0 + $1.xp } == total.total)
-        #expect(total.total == 378)
+        // The reconciliation invariant itself (rows sum to `SkillTotals
+        // .total`, and its known muscle-memory gap) is a claim about the
+        // real store's output against a real `SkillTotals` computation, not
+        // about this payload type in isolation — hand-building both sides
+        // here proved nothing about the store (second review, should-fix).
+        // See `SQLiteSkillLedgerStoreTests.decayRowsMergeAndReconcile` and
+        // `.rowSumDoesNotReconcileWhenMuscleMemoryContributed`.
     }
 }

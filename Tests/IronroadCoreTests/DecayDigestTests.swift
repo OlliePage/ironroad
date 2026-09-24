@@ -79,9 +79,12 @@ struct DecayDigestTests {
         let one = try DecayDigestContentV1.make(skills: Array(changes.prefix(1)), forecastAt: forecastAt)
         let many = try DecayDigestContentV1.make(skills: changes, forecastAt: forecastAt)
         #expect(one.title == "Chest is fading")
-        #expect(one.body == "Level 3 drops to 1 by Saturday. Any lifting effort holds it.")
+        #expect(one.body == "Level 3 drops to 1 by Saturday. Any effort that earns Chest XP holds it.")
         #expect(many.title == "Chest and Back are fading")
-        #expect(many.body == "Both drop a level by Saturday unless you practise them.")
+        // Never "a level": a held skill can be set to drop more than one
+        // (should-fix, second review), so the two/several-skill bodies never
+        // claim a magnitude the digest hasn't checked.
+        #expect(many.body == "Both are due to drop by Saturday unless you practise them.")
         #expect(one.iconToken == .skill(.chest))
         #expect(many.iconToken == .skill(.chest))
 
@@ -90,7 +93,7 @@ struct DecayDigestTests {
         }
         let everyone = try DecayDigestContentV1.make(skills: all, forecastAt: forecastAt)
         #expect(everyone.title == "Chest, Back and \(all.count - 2) more are fading")
-        #expect(everyone.body == "All \(all.count) drop a level by Saturday unless you practise them.")
+        #expect(everyone.body == "All \(all.count) are due to drop by Saturday unless you practise them.")
 
         for content in [one, many, everyone] {
             #expect(content.actionTitle == "View skills")
@@ -125,14 +128,40 @@ struct DecayDigestTests {
         #expect(CopyTokeniser.violations(in: assumption, bannedWords: ["may", "might", "could"]).isEmpty)
     }
 
-    @Test("Every skill's single-skill body is definite, named and policy-clean (nt-decay-warning-ux, D1/D2)")
+    @Test("The deadline weekday is UTC-anchored, which reads the wrong local day in a non-UTC zone (nt-decay-warning-ux, should-fix, second review)")
+    func deadlineTextIsAnchoredToUTCNotLocal() {
+        // 2026-09-25T23:00:00Z is a Friday in UTC but already Saturday in a
+        // zone ahead of it (Asia/Tokyo, +09:00: 2026-09-26 08:00 local).
+        let aheadOfUTC = Date(timeIntervalSince1970: 1_790_377_200)
+        #expect(DecayDigestContentV1.deadlineText(aheadOfUTC) == "Friday")
+
+        // 2026-09-26T04:00:00Z is a Saturday in UTC but still Friday in a
+        // zone behind it (America/Los_Angeles, -07:00: 2026-09-25 21:00
+        // local) — exactly the finding this documents: "by Saturday" can
+        // name a day that, for that reader, is still Thursday or Friday
+        // night. `deadlineText` is UTC-only until device time zone reaches
+        // the server (`nt-quiet-hours`); this test exists so a future fix
+        // has to touch it deliberately rather than silently keep passing.
+        let behindUTC = Date(timeIntervalSince1970: 1_790_395_200)
+        #expect(DecayDigestContentV1.deadlineText(behindUTC) == "Saturday")
+    }
+
+    @Test("Every skill's single-skill body is definite, named, exact and policy-clean (nt-decay-warning-ux, D1/D2, should-fix)")
     func everySingleSkillBodyIsClean() throws {
         let forecastAt = Date(timeIntervalSince1970: 172_900)
         for skill in Skill.allCases {
             let row = WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
             let content = try DecayDigestContentV1.make(skills: [row], forecastAt: forecastAt)
             #expect(content.title == "\(skill.displayName) is fading")
-            #expect(content.body.hasPrefix("Level 2 drops to 1 by Saturday."))
+            // Exact, not `hasPrefix`: the second review found the fallback
+            // clause broken for Flexibility ("...Saturday. unless you
+            // practise.", a lower-case clause after a full stop) precisely
+            // because only the prefix was ever checked. Every skill,
+            // Flexibility included, must produce one well-formed sentence.
+            let expectedHint = skill == .prayer
+                ? "A few mindful minutes holds it."
+                : "Any effort that earns \(skill.displayName) XP holds it."
+            #expect(content.body == "Level 2 drops to 1 by Saturday. \(expectedHint)")
             #expect(content.iconToken == .skill(skill))
             #expect(DisplayCopyPolicy.violations(in: content.body).isEmpty)
             #expect(CopyTokeniser.violations(in: content.body, bannedWords: ["may", "might", "could"]).isEmpty)

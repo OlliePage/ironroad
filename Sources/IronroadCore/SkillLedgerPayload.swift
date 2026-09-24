@@ -52,10 +52,25 @@ public enum SkillLedgerEntryKind {
 ///
 /// A nightly Atrophy event (`kind == SkillLedgerEntryKind.decay`) is the same
 /// shape with `xp` negative — the amount that decay night removed — so a
-/// plain sum of every entry's `xp` reconciles to `SkillTotals.total` exactly
-/// as it always has (decision D3). It carries no exercise trace
-/// (`exerciseIndex`/`exerciseTitle` nil, `setCount` zero, `detailsAvailable`
-/// false), the same shape an untraced legacy or granted row already uses.
+/// plain sum of every entry's `xp` reconciles to `SkillTotals.total` when
+/// that skill has never carried a muscle-memory bonus (decision D3). It
+/// carries no exercise trace (`exerciseIndex`/`exerciseTitle` nil, `setCount`
+/// zero, `detailsAvailable` false), the same shape an untraced legacy or
+/// granted row already uses.
+///
+/// **Known gap (should-fix, second review):** `SkillTotals.total` is
+/// `earned + granted + muscleMemory − decayed`, and this ledger has no row
+/// for `muscle_memory_event` — the bonus XP a session pays over its base
+/// while a skill climbs back to a level it has held (`v14-muscle-memory`'s
+/// own migration comment: "nothing but the totals projection reads it").
+/// Once a skill has any nonzero `muscleMemory`, the plain sum of its rows
+/// undercounts `SkillTotals.total` by exactly that amount; the sum still
+/// reconciles for `decayed` and for every skill that has never benefited
+/// from muscle memory. Surfacing `muscle_memory_event` as its own ledger row
+/// — the same pattern this decay row already established — is the fix, not
+/// implemented on this branch; muscle memory's own visible marker on the
+/// *workout result* screen is `sh-muscle-memory-tag`'s separate brief and
+/// does not close this ledger gap.
 public struct SkillLedgerEntryPayload: Codable, Sendable, Equatable, Identifiable {
     public let id: String
     public let workoutID: String
