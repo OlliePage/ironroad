@@ -1,5 +1,12 @@
 # Ironroad — handover
 
+**ARMOURY GALLERY — 2026-09-24.** Thirty outfit illustrations now match the
+simplified pilot and are published in the phone gallery, with originals and
+small-size comparisons. They remain candidates; no new runtime items were
+activated. Ollie requested a token-saving stop after pushing the work and
+handover. Read [the handover](docs/art/2026-09-24-armoury-pilot-style-handover.md)
+for evidence, the open-PR stopping point and the next integration steps.
+
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
 > look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
