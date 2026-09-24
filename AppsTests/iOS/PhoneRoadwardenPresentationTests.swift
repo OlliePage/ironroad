@@ -7,6 +7,12 @@ import XCTest
 /// construct Health evidence or issue a reward on a configured account.
 @MainActor
 final class PhoneRoadwardenPresentationTests: XCTestCase {
+    func testEquipmentArtProofStaysIsolatedWithConflictingLiveDemoFlag() {
+        XCTAssertTrue(DeveloperLaunchMode.isIsolated(["--ironroad-equipment-art-proof"]))
+        XCTAssertTrue(DeveloperLaunchMode.isIsolated(["--ironroad-equipment-art-proof", "--ironroad-live-demo"]))
+        XCTAssertFalse(DeveloperLaunchMode.isIsolated(["--ironroad-live-demo"]))
+    }
+
     func testBagArtworkKeepsAliasesAndMissingImageFallback() {
         let available: Set<String> = ["EquipmentIronboundBarbell", "RoadwardenBoots", "RoadwardenLamp",
                                       "Item_wood_axe", "Item_wayfarer_boots"]

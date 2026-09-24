@@ -2,7 +2,8 @@
 
 Date: 24 September 2026. Roadmap: `it-equipment-pilot-assets`.
 Decision: AD-033. Branch: `Codex/equipment-pilot-assets`.
-Base: `affcab0f`. Status: implementation built; native visual qualification pending.
+Base: `affcab0f`. Captured app: `1f73d082`.
+Status: five items pass native icon review; compact amulet revision required.
 
 ## Delivered
 
@@ -40,7 +41,10 @@ model remains separate from this six-item art preview.
 | Release build, including embedded Watch app | PASS |
 | Compiled asset catalogs | PASS: all six names present in both apps' Assets.car |
 | Independent code review | No actionable findings; see review scope below |
-| Native tests, screenshots and smallest-size critique | PENDING: simulator storage authorization |
+| Focused native XCTest execution | PASS: artwork resolver and conflicting-flags isolation, 2 tests / 0 failures |
+| Native screenshots | PASS: 19 unmodified captures, including all six items on both platforms |
+| Independent smallest-size critique | Five pass; road amulet fails at 25/31 pt |
+| iPhone largest accessibility text | Captured: wrapping and labels remain readable in the preview |
 | Physical iPhone / Watch and accessibility acceptance | Not performed |
 
 The independent reviewer inspected source preservation, all 18 PNG hashes,
@@ -50,32 +54,48 @@ and the absence of ownership or reward changes. It found no actionable code
 defects. This review is not the independent visual critique required by
 art-pipeline-contract §2.5.
 
-## Native qualification hold
+## Native qualification result
 
 The supported external Simulator device set failed during device creation:
 CoreSimulatorService could not copy its sample content into the SSD device
 directory (NSCocoaErrorDomain 513; NSPOSIXErrorDomain 1, Operation not
-permitted). No internal Simulator fallback was used.
+permitted). Ollie subsequently approved the bounded 4 GiB internal Simulator
+exception with “approved, proceed”. Both existing devices were used and then
+shut down; the exact measurements are in the storage receipt.
 
-Ollie has been asked for a bounded exception allowing the existing internal
-iPhone and Watch simulators to use up to 4 GB of temporary app data. Until
-that choice arrives, native execution and visual qualification remain open.
-The roadmap node stays active and this PR must not be treated as shippable
-art or completed device acceptance.
+The [capture manifest](native/capture-manifest.json) records all 19 PNGs with
+dimensions and hashes. Captures use the real shared renderer on iPhone 17 Pro
+(iOS 26.5, 1206 × 2622) and Watch Series 11 46 mm (watchOS 26.5, 416 × 496).
+The small Watch views are full native screenshots after scrolling, not crops.
+Two early screenshots captured launch screens; both were replaced and
+independently reinspected before the final critique. No artwork pixels were
+edited in these screenshots.
 
-The next authorized native check should launch the Debug build with
-`--ironroad-equipment-art-proof`, optionally selecting each asset with
-`--ironroad-equipment-art-item <asset_id>`. Capture all six on each platform
-using the actual shared renderer: phone 240/32/48/64 pt, Watch 76/25/31 pt.
-Check the smallest Watch display as well as the available larger one, plus
-large text and accessibility. Give only the screenshots and the fixed icon
-rubric to an independent critic. Record the mean and lowest score; the art
-gate requires a mean of at least 8 and no attribute below 6.
+The [independent critique](native/critique.md) scores all six fixed icon
+attributes for every item. The axe scores 8.00; hood, cuirass and boots 8.17;
+shield 8.50. These five meet the mean ≥ 8 / lowest ≥ 6 artwork gate. The road
+amulet scores 7.50 with detail floor 5: its large cord loop leaves too little
+space for the pendant and winding-road mark at 25 and 31 pt. The next change
+is a compact variant with a larger pendant, shorter cord and a broad, simple
+road mark. The approved source is preserved; the failed compact presentation
+is not marked qualified. The roadmap node remains active and PR stays draft.
 
-Native proof screenshots must be captured before advancing to catalogue
-stats and drops. The approved concept gallery remains available at
-[the mobile review site](https://ironroad-equipment-concepts.olliepage.chatgpt.site/);
-it is concept evidence, not native execution evidence.
+The preview launches with `--ironroad-equipment-art-proof` and optionally
+`--ironroad-equipment-art-item <asset_id>`. Phone samples are 240/32/48/64 pt;
+Watch samples are 76/25/31 pt. Largest iPhone accessibility text was captured
+for boots, then the original text size restored. Watch text-size control is
+unsupported by this simctl runtime. Smaller Watch hardware, physical-device
+appearance and VoiceOver interaction remain outside the evidence.
+
+The first attempt to select the Swift Testing isolation method executed no
+such test; it is not counted as a pass. The equipment isolation assertion was
+moved into the existing XCTest presentation suite, rebuilt, and then both
+focused tests executed successfully. Logs and result bundles are retained
+under external scratch (`native-final-tests.log` / `.xcresult`).
+
+The [mobile review site](https://ironroad-equipment-concepts.olliepage.chatgpt.site/)
+keeps approved concepts distinct from native Simulator evidence. The complete
+set must pass the small-icon gate before this asset stage is called complete.
 
 ## Storage and continuation
 
@@ -95,5 +115,5 @@ The active claim was published to master in `c83bb68e`, and the roadmap
 Pages mirror was verified by its publisher. The Claude Artifact tool was
 unavailable, so that separate live artifact preview was not updated.
 
-No runtime screenshot, physical-device result, notification animation or
-drop-table behavior is implied by the build results above.
+No physical-device result, notification animation or drop-table behavior is
+implied by these native stills and focused test results.
