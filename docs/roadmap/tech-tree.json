@@ -6974,7 +6974,7 @@
       "id": "qa-owner-answers-0924",
       "area": "quality",
       "title": "Ollie's answers of 24 September recorded",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "The owner's answers to the 24 Sep question list, recorded in one decision record with pointers from each affected design.",
       "depends": [
@@ -6984,7 +6984,8 @@
         "docs/product/2026-09-24-owner-answers.md"
       ],
       "updated": "2026-09-24",
-      "branch": "claude/owner-answers-0924"
+      "branch": "claude/owner-answers-0924",
+      "session": "claude/owner-answers-0924 — Second review-fix round: relabel postponed device checks to Ollie's own lettering, scope the dumbbell convention to two-dumbbell exercises, and fix the nits"
     },
     {
       "id": "sh-watch-skill-grid-align",
