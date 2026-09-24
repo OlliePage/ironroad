@@ -6969,6 +6969,20 @@
       "updated": "2026-09-24"
     },
     {
+      "id": "qa-owner-answers-0924",
+      "area": "quality",
+      "title": "Ollie's answers of 24 September recorded",
+      "status": "active",
+      "size": "S",
+      "summary": "The owner's answers to the 24 Sep question list, recorded in one decision record with pointers from each affected design.",
+      "session": "claude/owner-answers-0924 — Record Ollie's 24 Sep answers where every session will find them",
+      "depends": [
+        "go-master-truth"
+      ],
+      "evidence": [],
+      "updated": "2026-09-24"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
