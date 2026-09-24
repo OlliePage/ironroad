@@ -3516,7 +3516,8 @@
         "sh-watch-inventory-parity",
         "nt-source-neutral-outcomes",
         "nt-quiet-hours",
-        "sh-watch-skill-grid-align"
+        "sh-watch-skill-grid-align",
+        "sh-watch-clue-scroll-art"
       ],
       "evidence": [],
       "updated": "2026-09-06"
