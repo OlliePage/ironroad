@@ -75,6 +75,11 @@ test files, so either PR can merge first and the other still merges cleanly. The
 `python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"`,
 run from `~/Developer/ironroad`. Its local checks refuse a missing SSD before
 anything is created on Fly.
+The 24 September SSD follow-up removes the snapshot caller’s obsolete space-in-path
+restriction and repairs its closed-WAL reads. It passes 35 Python checks and
+real v40-to-v49 migration/repeat checks with all five seeded tables unchanged;
+the real caller also reads the closed-WAL ledger. Cleanup guidance now protects
+other release attempts. No production qualification has been performed.
 Review/merge the PR, then perform the separately authorized production snapshot
 qualification; no deployment or physical-device acceptance is implied. Read the
 [record and storage receipt](docs/operations/2026-09-23-migration-rehearsal-portability.md).

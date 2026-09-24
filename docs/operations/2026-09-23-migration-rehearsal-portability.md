@@ -162,6 +162,47 @@ work directory:
 
 The build directory measured 3.5 GiB and was deleted afterwards.
 
+## SSD integration follow-up — 24 September
+
+Resumed the laptop follow-up at `b3778a93` on the SSD machine. The snapshot
+caller still rejected spaces in its checkout path, so it could not reach the
+helper from the required external worktree. Its own SQLite reader also retained
+`-readonly`, which failed on a closed WAL copy without sidecars even though the
+shell helper was repaired. New regression tests reproduced both failures.
+
+The obsolete checkout-path restriction is removed. Caller inspection now uses
+an encoded SQLite URI with `mode=rw` and `PRAGMA query_only=ON`: required WAL
+bookkeeping is allowed, SQL writes are refused, and missing databases are never
+created. Paths containing spaces, `?` and `#` are covered. The release guide now
+limits cleanup to an accepted attempt’s recorded `work_dir`, after checking
+active users and preserving evidence; other labels and unresolved attempts stay.
+
+Verification on Xcode 26.6 / Swift 6.3.3:
+
+- 13 helper tests, 16 caller tests and 6 ledger tests pass. The new caller tests
+  use real closed-WAL SQLite files and retain SQL-write and missing-file guards.
+- The real helper migrates an empty synthetic database through v49. A fresh v40
+  fixture upgrades through v49, then passes a closed-WAL repeat. Each helper run
+  passes the 22 focused database tests. All original values in the five seeded
+  tables remain unchanged, including the 123.5-XP event and its receipt.
+- The real caller reads the migration ledger after each verification connection
+  closes and removes the WAL sidecars. Its result matches the actual ledger.
+- Independent review found no remaining actionable issues. Syntax, brand and
+  whitespace checks pass. No Fly/Docker run, production snapshot, deployment or
+  physical-device acceptance is claimed.
+
+Evidence: `/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad/migration-rehearsal-20260924`
+contains `caller-wal-red.log`, `caller-green.log`, `python-tests.log`,
+`empty-rehearsal.log`, `final-v40-upgrade.log`, `final-v49-repeat.log`, the
+before/after row snapshots and `receipt.json`. The prior task’s explicit SSD
+build/cache directory was reused with no active compiler at pickup; no new
+internal environment or cache was selected. Internal free space stayed about
+47 GiB, external free space about 461 GiB. Temporary unit fixtures were removed;
+small synthetic fixtures and evidence are retained for review.
+
+Next action: review/merge PR #145, then perform the separately authorized
+snapshot-backed release qualification. The task remains branch evidence.
+
 ## Storage and continuation
 
 Worktree: `/Volumes/2TB SSD_Storage/MacOffload/Development/Worktrees/ironroad/migration-rehearsal-portability`.

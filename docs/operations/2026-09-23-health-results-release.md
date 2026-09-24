@@ -45,9 +45,10 @@ cd ~/Developer/ironroad
 python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"
 ```
 
-Run it from `~/Developer/ironroad`, not from a checkout on the "2TB
-SSD_Storage" drive. The local step imports the server's database code through
-the Swift REPL, which cannot handle a folder path containing a space.
+That command selects the laptop’s local-storage exception. On the SSD machine,
+use its external checkout and the verified SSD build root. Both the snapshot
+workflow and migration helper accept checkout and build paths containing spaces;
+paths are passed as individual process arguments.
 
 `--build-work-root` says where the rehearse step's Swift builds and caches go.
 Without it the script uses its default on the 2 TB SSD, which the laptop does
@@ -66,14 +67,15 @@ drive unasked. The path above was chosen because it is:
 Each attempt builds into its own folder there: allow about 6 GiB free (the
 script refuses less) and expect about 4 GiB per attempt, as measured on the
 laptop on 23 September. The script saves the path, so resumed and later
-attempts reuse it without the switch. Everything under it can be rebuilt;
-remove it once the release is signed off with
-`rm -rf ~/Developer/ironroad/.git/snapshot-rehearsal-build`.
+attempts reuse it without the switch. After a release is accepted, review only
+that accepted attempt’s recorded `work_dir` for cleanup. First confirm no process
+or other attempt uses its resolved path and preserve any unique evidence.
+Keep unresolved attempts and every other release label. Retain small logs and
+receipts for at least 90 days; do not delete the shared build root.
 
-Before it creates anything on Fly, the script checks five things on the
+Before it creates anything on Fly, the script checks these local requirements on the
 laptop:
 
-- the folder path has no spaces;
 - `swift` and `sqlite3` run;
 - the checkout is clean and on `origin/master`:
   - no uncommitted changes to tracked files;

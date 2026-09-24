@@ -1,9 +1,11 @@
-"""Caller contract only: no network, real Swift, or database copies."""
+"""Caller contracts and synthetic SQLite reads; no network, Swift, or live copies."""
 from contextlib import redirect_stderr
 import io
 from pathlib import Path
 import plistlib
 import subprocess
+import shutil
+import sqlite3
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -42,7 +44,6 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
     def test_rehearse_passes_per_attempt_workdir_and_records_it(self):
         build_root = self.root / "build root with spaces"
         with patch.object(rehearsal, "select_build_work_root", return_value=build_root), \
-             patch.object(rehearsal, "check_path"), \
              patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
              patch.object(rehearsal, "ledger", return_value=["v1"]), \
              patch.object(rehearsal, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
@@ -106,10 +107,46 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
                 rehearsal.parse_arguments(argv)
             self.assertEqual(stop.exception.code, 2)
 
+    @unittest.skipUnless(shutil.which("sqlite3"), "SQLite CLI is required")
+    def test_ledger_reads_closed_wal_without_sidecars_and_refuses_sql_writes(self):
+        database = self.root / "copy ?# with spaces.rehearsal.sqlite"
+        db = sqlite3.connect(database)
+        try:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("CREATE TABLE grdb_migrations (identifier TEXT PRIMARY KEY)")
+            db.execute("INSERT INTO grdb_migrations VALUES ('v40-decay-pause')")
+            db.commit()
+        finally:
+            db.close()
+        self.assertFalse(Path(str(database) + "-wal").exists())
+        self.assertFalse(Path(str(database) + "-shm").exists())
+        self.assertEqual(rehearsal.ledger(database), ["v40-decay-pause"])
+        with self.assertRaises(rehearsal.CommandFailed):
+            rehearsal.sqlite(database, "DELETE FROM grdb_migrations;")
+        self.assertEqual(rehearsal.ledger(database), ["v40-decay-pause"])
+
+    @unittest.skipUnless(shutil.which("sqlite3"), "SQLite CLI is required")
+    def test_sqlite_inspection_never_creates_a_missing_database(self):
+        database = self.root / "missing.sqlite"
+        with self.assertRaises(rehearsal.CommandFailed):
+            rehearsal.sqlite(database, "PRAGMA integrity_check;")
+        self.assertFalse(database.exists())
+
+    def test_preflight_accepts_an_ssd_checkout_path_with_spaces(self):
+        checkout = self.root / "repository with spaces"
+        build_root = self.root / "build root with spaces"
+        with patch.object(rehearsal, "ROOT", checkout), \
+             patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
+             patch.object(rehearsal, "select_build_work_root", return_value=build_root) as select, \
+             patch.object(rehearsal, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
+            rehearsal.preflight(self.state, self.options, docker=False)
+        select.assert_called_once_with(self.state, self.options)
+        self.assertEqual([call.args[0] for call in run.call_args_list],
+                         [["swift", "--version"], ["sqlite3", "--version"]])
+
     def test_preflight_stops_on_a_missing_ssd_before_anything_reaches_fly(self):
         ok = subprocess.CompletedProcess([], 0, "")
-        with patch.object(rehearsal, "check_path"), \
-             patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
+        with patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
              patch.object(rehearsal, "check_docker") as docker, \
              patch.object(rehearsal, "run", side_effect=[ok, ok, rehearsal.RehearsalError("missing disk")]):
             with self.assertRaises(rehearsal.RehearsalError) as stop:
@@ -123,7 +160,6 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
         options = SimpleNamespace(build_work_root=True)
         with patch.object(rehearsal, "answer", return_value=str(local)) as answer, \
              patch.object(rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")), \
-             patch.object(rehearsal, "check_path"), \
              patch.object(rehearsal, "check_docker"), \
              patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
              patch.object(rehearsal, "ledger", return_value=["v1"]), \
@@ -135,8 +171,7 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
 
     def test_preflight_leaves_storage_alone_once_this_commit_has_passed(self):
         self.state.update(rehearsal_passed_attempt=1, rehearsal_source="head")
-        with patch.object(rehearsal, "check_path"), \
-             patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
+        with patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
              patch.object(rehearsal, "run", return_value=subprocess.CompletedProcess([], 0, "")), \
              patch.object(rehearsal, "select_build_work_root") as select:
             rehearsal.preflight(self.state, self.options, docker=False)
@@ -144,7 +179,6 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
 
     def test_missing_ssd_does_not_fall_back_or_create_attempt(self):
         with patch.object(rehearsal, "run", side_effect=rehearsal.RehearsalError("missing disk")), \
-             patch.object(rehearsal, "check_path"), \
              patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])):
             with self.assertRaises(rehearsal.RehearsalError):
                 rehearsal.rehearse(self.state, self.options)

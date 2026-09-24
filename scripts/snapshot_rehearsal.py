@@ -1400,8 +1400,13 @@ def check_git_tree():
 
 
 def sqlite(database, *commands, check=True):
+    # Closed WAL copies may need SQLite to recreate -wal/-shm bookkeeping.
+    # Query-only forbids SQL writes; mode=rw preserves the old no-create rule.
+    # Encode the path so spaces, '?' and '#' remain literal filename characters.
+    database_uri = Path(database).resolve().as_uri() + "?mode=rw"
     return run(
-        ["sqlite3", "-readonly", database, *commands], echo=False, check=check
+        ["sqlite3", "-cmd", "PRAGMA query_only=ON;", database_uri, *commands],
+        echo=False, check=check,
     ).stdout
 
 
@@ -1414,16 +1419,6 @@ def ledger(database):
         return []
     rows = sqlite(database, "SELECT identifier FROM grdb_migrations ORDER BY rowid;")
     return [line for line in rows.splitlines() if line]
-
-
-def check_path():
-    if " " in str(ROOT):
-        # The migration helper imports the persistence module through the Swift
-        # REPL, which splits a checkout path at its spaces ("2TB SSD_Storage").
-        raise RehearsalError(
-            f"Run this from a checkout whose path has no spaces; {ROOT} has one. "
-            "The laptop's ~/Developer/ironroad works."
-        )
 
 
 def docker_disk_location():
@@ -1499,7 +1494,6 @@ def preflight(state, options, docker=True):
     commit's rehearsal has passed, nor Docker once the boot check is behind
     this rehearsal."""
     print("Checking this Mac before anything is created on Fly:")
-    check_path()
     for tool, purpose in (
         ("swift", "the rehearse step builds and runs the migrations with it"),
         ("sqlite3", "every copy is made and checked with it"),
@@ -1575,7 +1569,6 @@ def select_build_work_root(state, options):
 def rehearse(state, options):
     """LOCAL: a fresh copy of the download per attempt, migrated by this checkout."""
     state.require("downloaded", "download_dir")
-    check_path()
     head, origin, registered = check_git_tree()
     if state["rehearsal_passed_attempt"] and state["rehearsal_source"] == head:
         print(
