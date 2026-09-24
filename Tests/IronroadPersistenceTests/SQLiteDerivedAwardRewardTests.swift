@@ -33,7 +33,7 @@ struct SQLiteDerivedAwardRewardTests {
     func winningRollsWinEverything() async throws {
         let database = try IronroadDatabase.inMemory()
         let req = request()
-        let result = try await SQLiteDerivedAwardStore(database: database, dropRoll: { 0 }).record(
+        let result = try await SQLiteDerivedAwardStore(database: database, dropRoll: { 0 }, pilotDropRoll: { 0.999 }).record(
             req, source: source, receivedAt: occurredAt, for: .owner
         )
         guard case .recorded = result else { Issue.record("Expected .recorded, got \(result)"); return }
@@ -96,7 +96,7 @@ struct SQLiteDerivedAwardRewardTests {
     func losingRollsWinNothing() async throws {
         let database = try IronroadDatabase.inMemory()
         let req = request()
-        let result = try await SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }).record(
+        let result = try await SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 }).record(
             req, source: source, receivedAt: occurredAt, for: .owner
         )
         guard case .recorded = result else { Issue.record("Expected .recorded, got \(result)"); return }
@@ -121,7 +121,7 @@ struct SQLiteDerivedAwardRewardTests {
         let script: [Double] = [0.9, 0.0, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.9]
         let rolls = HealthSessionTestSupport.Rolls(script)
         let req = request()
-        let result = try await SQLiteDerivedAwardStore(database: database, dropRoll: rolls.next).record(
+        let result = try await SQLiteDerivedAwardStore(database: database, dropRoll: rolls.next, pilotDropRoll: { 0.999 }).record(
             req, source: source, receivedAt: occurredAt, for: .owner
         )
         guard case .recorded = result else { Issue.record("Expected .recorded, got \(result)"); return }
@@ -154,7 +154,7 @@ struct SQLiteDerivedAwardRewardTests {
             database, id: 2, template: .setsOnSkill, target: 1, skill: .chest, issuedAt: issuedAt
         )
         let req = request()
-        let result = try await SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }).record(
+        let result = try await SQLiteDerivedAwardStore(database: database, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 }).record(
             req, source: source, receivedAt: occurredAt, for: .owner
         )
         guard case .recorded = result else { Issue.record("Expected .recorded, got \(result)"); return }
@@ -178,7 +178,7 @@ struct SQLiteDerivedAwardRewardTests {
     @Test("A second winning roll for an already-owned item stores a second copy")
     func secondWinningRollStoresASecondCopy() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteDerivedAwardStore(database: database, dropRoll: { 0 })
+        let store = SQLiteDerivedAwardStore(database: database, dropRoll: { 0 }, pilotDropRoll: { 0.999 })
         let first = request(awardID: "derived-11111111-1111-4111-8111-111111111111")
         let firstResult = try await store.record(first, source: source, receivedAt: occurredAt, for: .owner)
         guard case .recorded = firstResult else { Issue.record("Expected .recorded, got \(firstResult)"); return }

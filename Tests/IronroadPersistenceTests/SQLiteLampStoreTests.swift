@@ -399,7 +399,8 @@ struct SQLiteLampStoreTests {
             templates: LampReplayTemplates(),
             scoreStore: SQLiteWorkoutScoreStore(
                 database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: .immediateNeutral,
-                now: { endedAt }, user: .owner
+                now: { endedAt }, user: .owner,
+                pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: .current,
             dropRoll: { 0.999 }
