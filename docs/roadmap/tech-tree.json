@@ -6892,12 +6892,13 @@
       ],
       "evidence": [
         "PR #168 review fixes: ./scripts/test.sh full suite 2624 tests, 0 failures; python3 scripts/check_brand.py clean; scripts/regenerate-project.sh --check clean",
+        "PR #168 second review fixes: ./scripts/test.sh full suite 2626 tests, 0 failures; python3 scripts/check_brand.py clean (3094 files); scripts/regenerate-project.sh --check clean",
         "docs/product/2026-09-14-random-events.md"
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Refines rules and server judging already tracked by it-random-events-server and surfaced by it-random-events-ui; those nodes carry the release path to go-prod-ready, and LIFTING_VISITORS_ENABLED stays off.",
       "branch": "claude/visitor-rework",
-      "session": "claude/visitor-rework — Second review round on PR #168: fix primary-muscle level-scaled XP bug and assisted-set weight bug, plus doc/HANDOVER nits"
+      "session": "claude/visitor-rework — Keep active per task instruction: PR #168 round-2 review fixes pushed; node stays claimed (active) pending further review"
     },
     {
       "id": "ch-asset-inventory-plan",
