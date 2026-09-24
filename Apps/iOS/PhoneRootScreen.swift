@@ -102,18 +102,20 @@ struct PhoneRootScreen: View {
         _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
-        _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
             _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel.preview(
                 equipped: CommandLine.arguments.contains("--ironroad-review-equipped")))
+            _bagStore = StateObject(wrappedValue: PhoneBagStore.preview())
         } else {
             _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+            _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         }
         #else
         _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+        _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         #endif
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
