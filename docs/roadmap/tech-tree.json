@@ -6764,7 +6764,8 @@
       "session": "codex/ssd-mount-path-update — Repair renamed SSD paths across active tooling and worktrees",
       "depends": [],
       "evidence": [],
-      "updated": "2026-09-24"
+      "updated": "2026-09-24",
+      "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change."
     },
     {
       "id": "qa-migration-rehearsal-portability",
