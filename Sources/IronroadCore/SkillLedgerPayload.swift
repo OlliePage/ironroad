@@ -32,12 +32,30 @@ public struct SkillActiveEffectPayload: Codable, Sendable, Equatable, Identifiab
     }
 }
 
+/// The `kind` string a nightly Atrophy row carries (`nt-decay-warning-ux`,
+/// decision D3). Kept as a named constant rather than a third `XPKind` case:
+/// `XPKind` is `xp_event`/`Projection`'s own closed domain (earned or
+/// granted, exhaustively switched on elsewhere), while a ledger entry's
+/// `kind` is deliberately a forward-compatible free string so an older
+/// client that has never heard of "decay" still decodes the row instead of
+/// rejecting the page.
+public enum SkillLedgerEntryKind {
+    public static let decay = "decay"
+}
+
 /// One row in a skill's reverse-chronological XP ledger.
 ///
 /// New earned awards are split into their original exercise occurrences. An
 /// award without an immutable trace remains an aggregate row: its exercise
 /// fields are nil, `setCount` is zero and `detailsAvailable` is false. This is
 /// how legacy and granted XP stay visible without fabricating their source.
+///
+/// A nightly Atrophy event (`kind == SkillLedgerEntryKind.decay`) is the same
+/// shape with `xp` negative — the amount that decay night removed — so a
+/// plain sum of every entry's `xp` reconciles to `SkillTotals.total` exactly
+/// as it always has (decision D3). It carries no exercise trace
+/// (`exerciseIndex`/`exerciseTitle` nil, `setCount` zero, `detailsAvailable`
+/// false), the same shape an untraced legacy or granted row already uses.
 public struct SkillLedgerEntryPayload: Codable, Sendable, Equatable, Identifiable {
     public let id: String
     public let workoutID: String

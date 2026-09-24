@@ -50,8 +50,8 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                 limit: boundedLimit + 1,
                 from: db
             )
-            let hasMore = awards.count > boundedLimit
-            if hasMore { awards.removeLast(awards.count - boundedLimit) }
+            let awardsHasMore = awards.count > boundedLimit
+            if awardsHasMore { awards.removeLast(awards.count - boundedLimit) }
 
             let detailedWorkoutIDs = awards.compactMap { award in
                 award.kind == XPKind.earned.rawValue && award.workoutTitle != nil
@@ -129,7 +129,64 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                 }
             }
 
-            return SkillLedgerPage(entries: entries, hasMore: hasMore)
+            // Atrophy's own event log (`nt-decay-warning-ux`, decision D3):
+            // one row per nightly decay event, merged in by the same
+            // reverse-chronological order as earned/granted awards so a
+            // decay night sits exactly where it happened rather than at the
+            // top or bottom of the page. Paginated by event count, the same
+            // contract `awards` already uses — `boundedLimit` bounds distinct
+            // events, not the exercise-split rows an earned award may expand
+            // into, and decay events never split.
+            var decayEvents = try readDecayEvents(
+                user: user,
+                for: skill,
+                limit: boundedLimit + 1,
+                from: db
+            )
+            let decayHasMore = decayEvents.count > boundedLimit
+            if decayHasMore { decayEvents.removeLast(decayEvents.count - boundedLimit) }
+            let decayEntries = decayEvents.map { event in
+                SkillLedgerEntryPayload(
+                    id: "decay-\(event.id)",
+                    workoutID: "decay-\(event.evaluatedDay)",
+                    workoutTitle: "Atrophy",
+                    occurredAt: Date(timeIntervalSince1970: event.occurredAt),
+                    exerciseIndex: nil,
+                    exerciseTitle: nil,
+                    setCount: 0,
+                    xp: -event.xpRemoved,
+                    kind: SkillLedgerEntryKind.decay,
+                    detailsAvailable: false
+                )
+            }
+
+            // A merge, not a full re-sort: `entries` already holds an earned
+            // award's exercise-split rows in ascending exercise-index order
+            // at their shared timestamp (`exactExerciseRows`,
+            // `detailedRowsResolveThroughWorkoutHistory`), and a comparator
+            // keyed only on `occurredAt` would be free to reorder same-
+            // timestamp rows however its tie-break liked. Interleaving two
+            // already-ordered sequences, taking `entries[i]` whenever
+            // `decayEntries[j]` is not strictly newer, keeps that guarantee
+            // intact and only decides where each decay row falls between
+            // award rows.
+            var merged: [SkillLedgerEntryPayload] = []
+            merged.reserveCapacity(entries.count + decayEntries.count)
+            var awardIndex = 0
+            var decayIndex = 0
+            while awardIndex < entries.count, decayIndex < decayEntries.count {
+                if decayEntries[decayIndex].occurredAt > entries[awardIndex].occurredAt {
+                    merged.append(decayEntries[decayIndex])
+                    decayIndex += 1
+                } else {
+                    merged.append(entries[awardIndex])
+                    awardIndex += 1
+                }
+            }
+            merged.append(contentsOf: entries[awardIndex...])
+            merged.append(contentsOf: decayEntries[decayIndex...])
+
+            return SkillLedgerPage(entries: merged, hasMore: awardsHasMore || decayHasMore)
         }
     }
 }
@@ -148,6 +205,43 @@ private struct StoredExerciseContribution {
     let title: String
     let setCount: Int
     let xp: Double
+}
+
+private struct StoredDecayEvent {
+    let id: Int64
+    let evaluatedDay: String
+    let occurredAt: Double
+    let xpRemoved: Double
+}
+
+/// One row per past-grace night `SQLiteSkillDecayStore.evaluate` already
+/// wrote to `skill_decay_event` (`UNIQUE (user_id, skill, evaluated_day)`),
+/// most recent first — the same table `decayedBySkill` sums, so summing
+/// these `xpRemoved` values reconciles with `SkillTotals.decayed` exactly.
+private func readDecayEvents(
+    user: UserID,
+    for skill: Skill,
+    limit: Int,
+    from db: Database
+) throws -> [StoredDecayEvent] {
+    try Row.fetchAll(
+        db,
+        sql: """
+            SELECT id, evaluated_day, occurred_at, xp_removed
+            FROM skill_decay_event
+            WHERE user_id = ? AND skill = ?
+            ORDER BY occurred_at DESC, id DESC
+            LIMIT ?
+            """,
+        arguments: [user.rawValue, skill.rawValue, limit]
+    ).map { row in
+        StoredDecayEvent(
+            id: row["id"],
+            evaluatedDay: row["evaluated_day"],
+            occurredAt: row["occurred_at"],
+            xpRemoved: row["xp_removed"]
+        )
+    }
 }
 
 private func readAwards(

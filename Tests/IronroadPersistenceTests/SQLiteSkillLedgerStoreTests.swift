@@ -396,6 +396,81 @@ struct SQLiteSkillLedgerStoreTests {
         #expect(empty.hasMore == false)
     }
 
+    @Test("Atrophy rows merge into the ledger in date order and reconcile to SkillTotals.total (nt-decay-warning-ux, D3)")
+    func decayRowsMergeAndReconcile() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        try await scoreStore.commit(
+            workoutID: "arms-1",
+            xpBySkill: [.biceps: 150, .forearms: 30],
+            kind: .earned,
+            occurredAt: skillLedgerDate,
+            rollingBests: [:],
+            workout: detailedSkillLedgerWorkout(id: "arms-1")
+        )
+        // Two nightly decay events, inserted directly: `SQLiteSkillDecayStore`'s
+        // own grace/timing rules are exercised elsewhere; only the ledger
+        // read's merge is under test here. The later night sits between the
+        // two "arms-1" exercise rows' shared timestamp and now, proving the
+        // merge is by date, not appended to either end.
+        let olderNight = skillLedgerDate.addingTimeInterval(-3_600)
+        let newerNight = skillLedgerDate.addingTimeInterval(3_600)
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES (?, 'biceps', '2026-09-22', 4, ?)
+                """, arguments: [UserID.owner.rawValue, olderNight.timeIntervalSince1970])
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES (?, 'biceps', '2026-09-24', 13, ?)
+                """, arguments: [UserID.owner.rawValue, newerNight.timeIntervalSince1970])
+        }
+
+        let ledger = SQLiteSkillLedgerStore(database: database)
+        let page = try await ledger.entries(for: .biceps, awardLimit: 50, user: .owner)
+        let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
+        let bicepsTotal = try #require(totals.first { $0.skill == .biceps })
+
+        // Newest first: the 09-24 decay row, then the two "arms-1" exercise
+        // rows (a shared timestamp, so index order breaks the tie), then the
+        // older 09-22 decay row.
+        #expect(page.entries.map(\.kind) == ["decay", "earned", "earned", "decay"])
+        #expect(page.entries.map(\.xp) == [-13, 100, 50, -4])
+        #expect(page.entries[0].workoutTitle == "Atrophy")
+        #expect(page.entries[0].detailsAvailable == false)
+        #expect(page.entries[0].exerciseIndex == nil)
+        #expect(page.entries[0].occurredAt == newerNight)
+        #expect(bicepsTotal.decayed == 17)
+        #expect(page.entries.reduce(0) { $0 + $1.xp } == bicepsTotal.total)
+        #expect(bicepsTotal.total == 150 - 17)
+
+        // The other skill on the same workout never sees biceps' decay.
+        let forearms = try await ledger.entries(for: .forearms, awardLimit: 50, user: .owner)
+        #expect(forearms.entries.allSatisfy { $0.kind != "decay" })
+    }
+
+    @Test("The decay bound counts events, not exercise-split award rows (nt-decay-warning-ux, D3)")
+    func decayBoundedByEventCount() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            for day in ["2026-09-20", "2026-09-21", "2026-09-22"] {
+                try db.execute(sql: """
+                    INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                    VALUES (?, 'prayer', ?, 1, ?)
+                    """, arguments: [UserID.owner.rawValue, day, skillLedgerDate.timeIntervalSince1970])
+            }
+        }
+
+        let ledger = SQLiteSkillLedgerStore(database: database)
+        let bounded = try await ledger.entries(for: .prayer, awardLimit: 2, user: .owner)
+        #expect(bounded.hasMore)
+        #expect(bounded.entries.count == 2)
+
+        let complete = try await ledger.entries(for: .prayer, awardLimit: 50, user: .owner)
+        #expect(complete.hasMore == false)
+        #expect(complete.entries.count == 3)
+    }
+
     @Test("A corrupt exercise split is rejected instead of being reconstructed")
     func mismatchIsRejected() async throws {
         let database = try IronroadDatabase.inMemory()

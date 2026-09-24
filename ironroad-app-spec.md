@@ -325,9 +325,9 @@ Level-ups fire in three places: a push notification while the app is closed, a b
 
 Decay warnings come before the drop, not after. A message saying endurance drops to 58 in two days is actionable; one saying it already dropped is just a telling-off.
 
-- 48 hours before a level-down: warning, with the skill and the level at stake.
-- On level-down: one notification, batched across skills.
-- At most one decay push a week, counting rather than naming: *three skills drop a level in the next few days*; tapping it shows which; tile markers and the inbox carry the detail (decision 23). A correction after a replay is a second kind: one push per correction event naming the cause, never one per skill (decision 24).
+- 48 hours before a level-down: warning, naming the skill(s) at stake and the level, definite ("drops to 4 by Friday"), never hedged ("may drop") — `nt-decay-warning-ux`, decisions D1 and D2, 24 September 2026, reversing decision 23's "counting rather than naming" below. The tile's own marker and the push appear at the same time (answer g).
+- On level-down: not built. Ollie's answer (e), 24 September 2026: a drop stays silent apart from the atrophy row XP history already carries; no separate level-down notification.
+- At most one decay push a week, naming the skill(s) at risk rather than only counting them (decision 23, reversed 24 September 2026 — see above): *Prayer is fading*, *Prayer and Chest are fading*, *Prayer, Chest and 2 more are fading*; tapping it shows which; tile markers and the inbox carry the detail. A correction after a replay is a second kind: one push per correction event naming the cause, never one per skill (decision 24).
 
 ## Collection log and achievements
 
