@@ -57,11 +57,16 @@ warnings show.
   after a workout is completed, there should be some identifer that we benefited from muscle
   memory on those muscles that have it."** *Changes:* a visible tag (e.g. "MUSCLE MEMORY ×2") is
   needed on the workout-result screen, per trained skill that carried muscle memory that session.
-  *Building:* `sh-muscle-memory-tag` on `claude/muscle-memory-tag`.
+  *Building:* `sh-muscle-memory-tag` on `claude/muscle-memory-tag`, PR #167.
 - **g. Tile arrow timing.** *Question:* is it fine for the tile's red down-arrow to appear up to
   ~48 hours (for Prayer, about a day) before the decay-warning notification, or should they line
-  up? *Answer:* **"same time."** *Changes:* the arrow must not appear before the push warning does
-  — this changes the built default (arrow first, notification later). *Building:*
+  up? *Answer:* **"same time."** *Changes:* the arrow and the warning should appear together, both
+  driven by the warning's own due time — this changes the built default (arrow first, notification
+  later). Quiet hours (answer c) still delay only the pop-up itself, not the tile marker: a warning
+  due inside the 10pm–6am window shows its arrow at its due time and its push at 6am, and that is
+  not a violation of "same time." The same reading applies to PR #127's own accepted weekly-throttle
+  limit, where a second skill's arrow may still show before its push goes out. PR #127's and PR
+  #165's sessions should confirm this reading covers the interaction correctly. *Building:*
   `nt-decay-warning-ux` on `claude/decay-warning-ux`, PR #127.
 
 Not reopened: the 22 September decisions already stand — no hedged copy ("either it will degrade,
@@ -87,10 +92,11 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
 - **e. Dumbbell weight convention.** *Question:* for a two-dumbbell Hevy entry (e.g. a 30 kg
   dumbbell press), does Ollie log one dumbbell's weight or both combined? *Answer, quoted:*
   **"i enter 60. that is the convention i was taught. 68kg dumbbell press is two dumbbells of
-  34kg."** *Convention recorded:* **Ollie's logged dumbbell weight is always the pair's combined
-  total**, not one dumbbell's weight. Any diary task, record or drop-rate reading of a dumbbell
-  exercise's logged weight must halve it to get the weight of one dumbbell, or treat the logged
-  figure as already doubled.
+  34kg."** *Convention recorded:* for an exercise that uses a pair of dumbbells, Ollie's logged
+  weight is the pair's combined total, not one dumbbell's weight — a diary task, record or
+  drop-rate reading of that logged figure must halve it to get the weight of one dumbbell. This
+  covers two-dumbbell exercises only; a single-dumbbell exercise (a goblet squat, a one-arm row, a
+  pullover) is logged as that one dumbbell's own weight and needs no halving.
 - **f. Treadmill run/walk line.** *Question:* is 8 minutes per kilometre (7.5 km/h) the right line
   between a Treadmill entry counting as a run versus a walk? *Answer:* **"8 minutes per
   kilometre."** Confirmed as proposed.
@@ -100,9 +106,9 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
   Twinbell Bracers, Chalked Cape, Mile-Eater's Leggings, Summit Hood, Tidewater Amulet, Lotus
   Band) or rename any? *Answer, quoted:* **"rename them. no idea what any of that was. make it a
   bit simpler, easier. still interesting."** *Changes:* rejects all seven placeholder names outright;
-  PR #125's session owes new, simpler names. Ollie set no order between this and switching the
-  diaries on (answer a): "switch them on and adjust later" covers targets and names alike, so the
-  rename is not a precondition for going live.
+  PR #125's session owes new, simpler names. Ollie's answer a ("switch them on and adjust later")
+  was about the diary task targets, not these names; he set no order between switching the diaries
+  on and renaming the cosmetics, and that sequencing is left to PR #125's session.
 - **i. Diary mottoes.** *Question:* keep the seven placeholder mottoes, or change any? *Answer:*
   **"keep them."**
 
@@ -162,7 +168,9 @@ session.**
   for a later region story? *Answer:* **"it stays 'Quests'."**
 - **c. Pre-Ironroad Hevy history.** *Question:* count the full Hevy history automatically, or only
   once switched on in a setting? *Answer:* **"Default: automatically."** — the full history
-  (back to 7 March 2022, 270 workouts) counts with no setting to switch on.
+  (back to 7 March 2022, 270 workouts) counts with no setting to switch on, for lifetime session,
+  set and rep counts and PRs only; it never earns XP, rolls a drop or affects decay, matching the
+  "only since joining" limit answer b sets for the diaries.
 
 ## 3.5 Items and the Armoury
 
@@ -224,13 +232,17 @@ Source: `docs/superpowers/plans/2026-09-23-game-asset-production.md` and
 - **Coins picture.** *Question:* until coins are removed, may the Coins item reuse the Kinetics
   coin picture, or does it need art of its own? *Answer, quoted in full:* **"just remove coins
   from the game now if it isnt already. we use kinetics here."** *Changes:* rather than picking an
-  option, Ollie says to execute the already-standing "coins are deleted, everything prices in Move
-  Points" decision (2026-09-06 grill session, item 22) now, if it hasn't happened yet, instead of
-  spending art effort on a coin picture. *Building:* `it-coins-removed` — this roadmap node
-  already exists, status `designed` (scope map and plan at
-  `docs/superpowers/plans/2026-09-24-it-coins-removed.md`, `claude/remove-coins`); the actual
-  removal at runtime is carried by `wd-move-point-economy`, still `designed`. Neither is claimed
-  or built by this item.
+  option, Ollie says to execute the already-standing "coins are deleted" decision (2026-09-06 grill
+  session, item 22) now, if it hasn't happened yet, instead of spending art effort on a coin
+  picture. In his own words the one currency is **Kinetics**, not Move Points: decision 22 said
+  junk loot would sell for "fractional Move Points," and the 2026-09-10 Kinetics-forging design
+  fixed that as Kinetics instead (4,000 eligible workout XP → 1 Kinetic), so Kinetics is what that
+  Move Points plan became. Pricing items in Kinetics and giving it a spend path are still open —
+  Kinetics today has no spend path at all — and that work is carried by `wd-move-point-economy`.
+  *Building:* `it-coins-removed` — this roadmap node already exists, status `designed` (scope map
+  and plan at `docs/superpowers/plans/2026-09-24-it-coins-removed.md`, `claude/remove-coins`, PR
+  #170, "Remove coins: Kinetics is the one currency"); the actual removal at runtime is carried by
+  `wd-move-point-economy`, still `designed`. Neither is claimed or built by this item.
 - **The 21 older pieces.** *Question:* should the 21 older weapons/armour pieces with no pictures
   stay alongside the 48 Armoury pieces and get pictures of their own, be replaced, or be decided
   item by item? *Answer:* **"stay and get pictures."**
@@ -254,24 +266,24 @@ updated to build 2290 at 00:26 UK time on 24 September.
 
 The raw reply did not carry its own "5. Devices" heading — three answer lines appear appended
 after the 4.3 "pass" note instead ("c. yes", "d. yes, although clue scroll doesnt render on watch,
-its just a box", "i. yes"), in the raw reply's own lettering, not this file's or `decisions.json`'s.
-The "6. Codex" heading that follows those three lines is blank — Ollie wrote nothing there.
-**[ASSUMPTION]** flagged where the three lettered lines are matched to the open device questions by
-content, since the raw reply's own lettering for this section could not otherwise be placed with
-certainty:
+its just a box", "i. yes"). Matched by content against the open device questions, these are
+section 5's own **5c** (maximum heart rate), **5d** (inventory dragging) and **5i** (the
+real-Watch accessibility check) — the same lettering "Postponed: ask again another day" uses below
+for the six device questions Ollie did not answer, so the two sections agree on one scheme. The
+"6. Codex" heading that follows those three lines is blank — Ollie wrote nothing there.
 
-- **Maximum heart rate** (raw reply's "c"). *Question:* in Settings → Workouts from Health, is the
+- **Maximum heart rate (5c).** *Question:* in Settings → Workouts from Health, is the
   shown maximum heart rate about right, or should Ollie type his own figure? *Answer, quoted:*
   **"yes"** — accepts the option "It's about right, keep it," i.e. the figure Ironroad already
   computes (from a year of recorded workouts, or 220 minus age with none) stands; no figure of his
   own to type in.
-- **Inventory dragging, both devices** (raw reply's "d"). *Question:* does dragging/swapping an
+- **Inventory dragging, both devices (5d).** *Question:* does dragging/swapping an
   item in Inventory work properly on the iPhone, and separately on the Watch (without the screen
   scrolling instead)? *Answer, quoted in full:* **"yes, although clue scroll doesnt render on watch,
   its just a box."** *Changes:* dragging itself works on both devices; the clue scroll item
   specifically has no Watch art yet and shows as a plain box there. *Building:*
   `sh-watch-clue-scroll-art` on `claude/watch-clue-scroll-art`, PR #166.
-- **Real-Watch accessibility check** (raw reply's "i"). *Question:* drop the real-Watch check of
+- **Real-Watch accessibility check (5i).** *Question:* drop the real-Watch check of
   VoiceOver, extra-large text and Reduce Motion, relying on the Simulator tests instead? *Answer,
   quoted:* **"yes"** — accepts the option "Yes, drop it"; the real-Watch accessibility check is
   dropped, the Simulator tests stand in for it.
@@ -286,10 +298,10 @@ certainty:
   no question outstanding here to postpone; if Ollie disagrees with that closure when he sees this
   record, the node can be reopened.
 
-All other device checks (the instant-webhook prove/drop and its address, watch-face complication
-looks, the Skills-complication look and its two look-alike cases, closed-app notification proof,
-Watch-without-phone proof, Watch taps/Crown/readability, and the background-delivery test) were
-not answered and are postponed below, word for word.
+All other device checks (5a, 5b, and 5e–5h below: watch-face complication looks, closed-app
+notification proof, Watch taps/Crown/readability, Watch-without-phone proof, the
+background-delivery test, and the instant-webhook prove/drop with its address) were not answered
+and are postponed below, word for word.
 
 ## Postponed: ask again another day
 
@@ -326,52 +338,54 @@ Every question below was skipped in this pass. Ask again; do not treat silence a
     the Anvil: A, the Road Cutter (a lean outlaw with a moss cloak and a short sword); B, the
     Quarry Deserter (heavier padded kit, a dented open helmet and a cleaver); or C, the Fen Stalker
     (a ragged hood, reed-grey cloth and a knife held low)?"
-- **Device checks, word for word** (letters are `decisions.json`'s own array order for this topic,
-  not the raw reply's lettering used above):
-  - **5b — prove or drop the instant Hevy webhook.** "Your workouts already reach Ironroad within
-    about five minutes through its regular check of Hevy, so do you still want the instant Hevy
-    webhook proved, or shall I drop that item?" Options: "Prove it: check the server's webhook
-    records first, and ask me to re-save the Hevy field only if nothing has ever arrived by
-    webhook" / "Drop it; five minutes is fine."
-  - **5c — webhook address check.** "If you chose to prove the webhook, does the webhook address in
-    Hevy's developer settings on the Hevy website still read exactly
-    `https://ironroad.fly.dev/webhooks/hevy`?" Options: "Yes, exactly that" / "No, it shows
-    something else (tell me what)" / "I kept the webhook dropped, so I haven't looked."
-  - **5e — watch-face complications look (Power, Energy, Kinetics).** "On your own tinted watch
-    face, are Ironroad's Power, Energy and Kinetics complications readable, and do they look
-    right?" Options: "Yes, they look right" / "No (say which one and what's wrong; a photo
-    helps)."
-  - **5f — Skills complication look.** "Does the new Skills complication (a skill you choose,
-    Total level, or Lowest skill) look right and readable on your watch face?" Options: "Yes, it
-    looks right" / "No (say what's wrong; a photo helps)."
-  - **5g — Skills complication look-alikes.** "Is it fine that a Lowest skill complication looks
-    exactly like one set to whichever skill is currently lowest, and that Total level and Lowest
-    skill look the same when neither has a reading yet?" Options: "Yes, leave it as it is" / "No,
-    make Lowest skill look different on the face."
-  - **5h — closed-app workout notifications.** "After your next real Hevy workout with Ironroad
+- **Device checks, word for word** (Ollie's own lettering for section 5, the same scheme the
+  "Device checks and the Codex item" section above uses for the three he did answer, 5c, 5d and
+  5i):
+  - **5a — watch-face complications look.** Three sub-questions, none answered:
+    - *Power, Energy and Kinetics complications.* "On your own tinted watch face, are Ironroad's
+      Power, Energy and Kinetics complications readable, and do they look right?" Options: "Yes,
+      they look right" / "No (say which one and what's wrong; a photo helps)."
+    - *Skills complication.* "Does the new Skills complication (a skill you choose, Total level, or
+      Lowest skill) look right and readable on your watch face?" Options: "Yes, it looks right" /
+      "No (say what's wrong; a photo helps)."
+    - *Skills complication look-alikes.* "Is it fine that a Lowest skill complication looks exactly
+      like one set to whichever skill is currently lowest, and that Total level and Lowest skill
+      look the same when neither has a reading yet?" Options: "Yes, leave it as it is" / "No, make
+      Lowest skill look different on the face."
+  - **5b — closed-app workout notifications.** "After your next real Hevy workout with Ironroad
     closed on both devices, did the level-up notifications look right and open the right workout on
     both the iPhone and the Watch?" Options: "Yes, everything looked right and opened the right
     workout" / "No, something was wrong (say what, and on which device)."
-  - **5i — Watch with the phone off.** "With your iPhone switched off, did Ironroad on the Watch
-    still show your skills, workout history and a result, and recover after a minute in Airplane
-    Mode?" Options: "Yes, all of it worked" / "No (say which step failed)."
-  - **5j — Watch taps, Crown scrolling and readability.** "On your actual Watch, do the four
+  - **5e — Watch taps, Crown scrolling and readability.** "On your actual Watch, do the four
     figures at the top, every honeycomb cell, Digital Crown scrolling in Inventory and the Sync
     with iPhone button in Settings all respond properly, and is the text easy to read?" Options:
     "Yes, all fine" / "No (say what didn't respond or was hard to read)."
-  - **5m — background Health delivery test.** "Will you record one short workout on the Watch and
+  - **5f — Watch with the phone off.** "With your iPhone switched off, did Ironroad on the Watch
+    still show your skills, workout history and a result, and recover after a minute in Airplane
+    Mode?" Options: "Yes, all of it worked" / "No (say which step failed)."
+  - **5g — background Health delivery test.** "Will you record one short workout on the Watch and
     then leave Ironroad unopened on the iPhone for about half an hour, so I can check whether the
     phone sends it to Ironroad on its own?" Options: "Yes (tell me when you finished the workout
     and when you next opened the phone app)" / "No, drop this check."
+  - **5h — prove or drop the instant Hevy webhook.** "Your workouts already reach Ironroad within
+    about five minutes through its regular check of Hevy, so do you still want the instant Hevy
+    webhook proved, or shall I drop that item?" Options: "Prove it: check the server's webhook
+    records first, and ask me to re-save the Hevy field only if nothing has ever arrived by
+    webhook" / "Drop it; five minutes is fine." If proving it, a second question follows: "does the
+    webhook address in Hevy's developer settings on the Hevy website still read exactly
+    `https://ironroad.fly.dev/webhooks/hevy`?" Options: "Yes, exactly that" / "No, it shows
+    something else (tell me what)" / "I kept the webhook dropped, so I haven't looked."
 - **Permission to merge PRs #159 and #145** (`claude/qa-test-row-sendable` and
   `Codex/migration-rehearsal-portability`) was not given or withheld either way.
 
 ## Conventions recorded here for reuse
 
-- **Hevy dumbbell weight is the pair's combined weight.** When Ollie logs a two-dumbbell exercise
-  in Hevy, the number he enters is both dumbbells added together (a "68 kg dumbbell press" is two
-  34 kg dumbbells), never one dumbbell alone. Anything reading a logged dumbbell weight — diary
-  tasks, personal records, drop-table gates — must treat the figure this way.
+- **Hevy dumbbell weight is the pair's combined weight, for two-dumbbell exercises only.** When
+  Ollie logs a two-dumbbell exercise in Hevy, the number he enters is both dumbbells added together
+  (a "68 kg dumbbell press" is two 34 kg dumbbells), never one dumbbell alone; a diary task,
+  personal record or drop-table gate reading that figure must halve it. A single-dumbbell exercise
+  (a goblet squat, a one-arm row, a pullover) is logged as that one dumbbell's own weight and is
+  not affected by this convention.
 - **Muscle memory gets a visible tag.** The workout-result screen must show a visible identifier
   (e.g. "MUSCLE MEMORY ×2") on any skill row that benefited from muscle memory that session; this
   was previously an open question in the decay-warning-ux spec and is now settled as yes.

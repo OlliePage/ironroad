@@ -205,7 +205,10 @@ Actually adding any of this to the game is separate, later work (`it-item-concep
    proposed; no level-requirement bypass.
 3. **Mixing as a system — answered.** Built before the equipment ladder.
 4. **Aura sight — answered.** Yes: a high enough Prayer level reveals a monster's info before the
-   first fight against it, designed and built alongside the items and fight work.
+   first fight against it. Ollie answered "yes" in his own words without picking between the two
+   "yes" channels this decision list offered (designed as part of the fight work, or built
+   alongside the items) — that scheduling choice is not chosen. *Building:* `fi-aura-sight`
+   (designed).
 5. **Boost gear naming the skill it boosts — answered.** Yes, the Prayer exception is allowed for
    the Abbey/Still-Hour outfits and the holy books.
 6. **Gear that rolls only on its own kind of day — answered.** Yes, Health-recorded-skill gear
@@ -215,17 +218,20 @@ Actually adding any of this to the game is separate, later work (`it-item-concep
 8. **How cruel legendary should be — answered.** Keep the roughly 18% chance over 1,000 full-size
    workouts.
 9. **The Armoury stats draft — still open.** Ollie's reply was "pass": not approved, not
-   rejected, still undecided. Ask again before treating the balance draft's numbers as anything
-   more than a starting point for testing.
+   rejected, still undecided. Ask again before building on the draft's numbers; "pass" is not an
+   approval of them as starting numbers for testing, only an unanswered question.
 10. **Level-99 mastery capes — answered.** Awarded automatically on reaching level 99 in that
     skill, not a random drop.
 11. **Monsters, bosses and XP gear — answered, and it reverses a standing rule.** Monsters and
-    bosses may now drop XP-boosting gear as well as workouts. This reverses both this document's
-    own "Fights never pay XP gear" rule (above, under "The three rules the catalogue keeps") and
-    the 4 September fight design's rule that every real-life XP boost comes from workouts alone.
-    Whoever builds this needs an amendment pass against
+    bosses may now drop XP-boosting gear as well as from workouts. This reverses both this
+    document's own "Fights never pay XP gear" rule (above, under "The three rules the catalogue
+    keeps") and the 4 September fight design's rule that every real-life XP boost comes from
+    workouts alone. Whoever builds this needs an amendment pass against
     `docs/product/2026-09-03-fights-monsters-and-loot.md` before any fight or boss table adds an
-    XP-boosting drop.
+    XP-boosting drop — including how it interacts with answer 6 above (Health-recorded-skill gear
+    drops only from that skill's own kind of workout). The amendment pass must settle, for example,
+    whether a monster can ever drop monk's robes, or whether Health-skill gear stays workout-only
+    even after this reversal for everything else.
 
 ## How this was checked
 
