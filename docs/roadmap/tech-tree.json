@@ -7087,17 +7087,17 @@
       "id": "it-equipment-pilot-assets",
       "area": "items",
       "title": "Approved equipment pilot native assets",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Import the six user-approved simplified equipment icons with preserved provenance, deterministic padded native exports, shared rendering and native phone/Watch review. Item stats, drop odds and reward presentation follow separately.",
       "depends": [
         "it-item-concepts"
       ],
       "evidence": [
-        "design/reviews/2026-09-24-equipment-pilot/README.md"
+        "design/reviews/2026-09-24-equipment-pilot/README.md",
+        "https://github.com/OlliePage/ironroad/pull/171"
       ],
-      "updated": "2026-09-24",
-      "branch": "Codex/equipment-pilot-assets"
+      "updated": "2026-09-24"
     }
   ],
   "branches": [
