@@ -344,6 +344,58 @@ struct SQLiteLiftingVisitorTests {
         #expect(try await Self.bag(database) == [visit.lampGrade.itemID.rawValue: 1, "quarryman_ring": 1])
     }
 
+    @Test("Through the real processor, strength_goal is judged by the exercise's tagged primary skill, not any secondary skill the same set also scores XP for")
+    func strengthGoalThroughRealProcessorUsesTaggedPrimaryOnly() async throws {
+        // `HamstringsTemplate` scores every set for Hamstrings (primary),
+        // Back and Glutes (secondary) at once. If `primarySkill` ever
+        // stopped being threaded from `ScoringWorkoutProcessor` through to
+        // `WorkoutExercisePayload`, the judge's own sole-skill fallback
+        // could not recover it — three skills score, not one — so no
+        // strength_goal challenge could ever complete here (PR #168 second
+        // review, 2026-09-24). Two source refs are searched for: one whose
+        // drawn challenge targets Hamstrings (the tagged primary) and one
+        // whose drawn challenge targets Back or Glutes (a mere secondary).
+        var onPrimary: (id: String, visit: RandomEventPayload)?
+        var onSecondary: (id: String, visit: RandomEventPayload)?
+        for index in 0..<400 {
+            if onPrimary != nil, onSecondary != nil { break }
+            let id = "search\(index)"
+            let database = try IronroadDatabase.inMemory()
+            try await Self.processor(database, Self.hevy(id, sets: 30, endingAt: Self.day(0)), at: Self.day(0),
+                                     templates: HamstringsTemplate()).process(workoutID: id)
+            guard let row = try await Self.events(database).first, let visit = try? Self.frozen(row),
+                  visit.templateID == .strengthGoal, let skill = visit.params.skill else { continue }
+            if skill == .hamstrings, onPrimary == nil {
+                onPrimary = (id, visit)
+            } else if [.back, .glutes].contains(skill), onSecondary == nil {
+                onSecondary = (id, visit)
+            }
+        }
+        let (primaryID, primaryVisit) = try #require(onPrimary, "no source ref drew a strength_goal on Hamstrings in 400 tries")
+        let (secondaryID, secondaryVisit) = try #require(onSecondary, "no source ref drew a strength_goal on Back/Glutes in 400 tries")
+
+        // A qualifying set completes a challenge drawn on the tagged primary.
+        let primaryDB = try IronroadDatabase.inMemory()
+        try await Self.processor(primaryDB, Self.hevy(primaryID, sets: 30, endingAt: Self.day(0)), at: Self.day(0),
+                                 templates: HamstringsTemplate()).process(workoutID: primaryID)
+        let qualifyingWeight = Double(primaryVisit.params.target) / 10
+        try await Self.processor(primaryDB, Self.hevy("complete", sets: 1, endingAt: Self.day(1), weightKg: qualifyingWeight),
+                                 at: Self.day(1), templates: HamstringsTemplate()).process(workoutID: "complete")
+        #expect(try await Self.events(primaryDB).first?.optional("completed_ref") == "complete")
+        #expect(try await Self.bag(primaryDB).isEmpty == false)
+
+        // A heavy, clearly-qualifying set on the very same exercise never
+        // completes a challenge drawn on a skill that is merely secondary:
+        // the exercise's tagged primary is Hamstrings, never Back or Glutes.
+        let secondaryDB = try IronroadDatabase.inMemory()
+        try await Self.processor(secondaryDB, Self.hevy(secondaryID, sets: 30, endingAt: Self.day(0)), at: Self.day(0),
+                                 templates: HamstringsTemplate()).process(workoutID: secondaryID)
+        let heavyWeight = Double(secondaryVisit.params.target) / 10 * 4
+        try await Self.processor(secondaryDB, Self.hevy("heavy", sets: 1, endingAt: Self.day(1), weightKg: heavyWeight),
+                                 at: Self.day(1), templates: HamstringsTemplate()).process(workoutID: "heavy")
+        #expect(try await Self.events(secondaryDB).first?.optional("completed_at") as Double? == nil)
+    }
+
     @Test("The Ironbelly is judged from held Core seconds or Core efforts")
     func ironbellyCompletesFromHolds() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -523,10 +575,11 @@ struct SQLiteLiftingVisitorTests {
     }
 
     private static func processor(_ database: IronroadDatabase, _ workout: HevyWorkout, at now: Date,
-                                  enabled: Bool = true, eventID: String? = nil) -> ScoringWorkoutProcessor {
+                                  enabled: Bool = true, eventID: String? = nil,
+                                  templates: ExerciseTemplateProviding = ChestTemplate()) -> ScoringWorkoutProcessor {
         ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
-            templates: ChestTemplate(),
+            templates: templates,
             scoreStore: SQLiteWorkoutScoreStore(
                 database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: .immediateNeutral,
                 now: { now }, user: .owner,
@@ -606,6 +659,20 @@ private struct ChestTemplate: ExerciseTemplateProviding {
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
         ["exercise": HevyExerciseTemplate(id: "exercise", title: "Press", type: "weight_reps",
                                           primaryMuscleGroup: .chest, secondaryMuscleGroups: [], isCustom: false)]
+            .filter { ids.contains($0.key) }
+    }
+}
+
+/// Romanian-deadlift-shaped: hamstrings-primary with lower-back and glutes
+/// secondary, so every set's XP is split across three skills. `ChestTemplate`
+/// above has no secondary muscle, so it cannot tell a correctly-tagged
+/// `primarySkill` apart from the judge's own sole-skill fallback — PR #168
+/// second review, 2026-09-24, found no processor-backed test that could.
+private struct HamstringsTemplate: ExerciseTemplateProviding {
+    func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+        ["exercise": HevyExerciseTemplate(id: "exercise", title: "Romanian Deadlift", type: "weight_reps",
+                                          primaryMuscleGroup: .hamstrings,
+                                          secondaryMuscleGroups: [.lowerBack, .glutes], isCustom: false)]
             .filter { ids.contains($0.key) }
     }
 }

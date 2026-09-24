@@ -238,27 +238,44 @@ checked "advanced" against "top few per cent after five years" as percentiles
 — treat 99 as a reasonable, ambitious reading of the brief's phrase, not a
 verified match to it.
 
-**Open question for Ollie, not yet settled by (e) or by anything above.** One
-ratio is used for every large skill, but `StrengthStandardsRegistry` sets a
-*different* ratio per lift: 1.5× body mass for the squat (Quads), 2.0× for
-the deadlift (Back), 1.0× for the bench and the overhead press (Chest,
-Shoulders). Because the player picks the exercise (RE2's own "any exercise
-for the muscle group"), a Quads or Back strength goal is easier, relative to
-what that muscle can really produce, than a Chest or Shoulders one — a
-level-99 Back goal (102.5 kg × 5 at 80 kg body mass) is well inside a novice
-deadlifter's reach, where the registry's own 2.0× standard would ask 160 kg
-e1RM. The single ratio asks too little in that direction, and too much in the
-other: a level-99 Shoulders goal (also 102.5 kg × 5 at 80 kg body mass, since
-the ladder does not distinguish Shoulders from Chest) is roughly a 120 kg
-overhead-press e1RM once converted back, beyond what the registry's own 1.0×
-standard calls "advanced" for that lift — and since PR #168 review's
-primary-muscle fix (below) means a bench press no longer counts toward a
-Shoulders goal at all, only a real overhead press does, so this goal cannot
-quietly be met on an easier lift instead. The fix, if this matters to Ollie,
-is a ratio per skill (or per skill family) keyed to the registry's own
-numbers rather than one generic curve; this document flags the trade-off in
-both directions rather than presenting the single ratio as an honest match to
-the registry, which the PR #168 review found it was not.
+**Open question for Ollie, not yet settled by (e) or by anything above,
+corrected by the PR #168 second review (2026-09-24) — the paragraph this
+replaces used the deadlift as a Back example, which the fix below no longer
+matches.** One ratio is used for every large skill, but
+`StrengthStandardsRegistry` sets a *different* ratio per lift: 1.5× body mass
+for the squat (Quads), 2.0× for the deadlift, 1.0× for the bench and the
+overhead press (Chest, Shoulders). The registry keys that 2.0× standard to
+Back — a deadlift is the conventional Back test in most strength-standard
+tables — but the strength_goal judge keys to the exercise's own Hevy tag, and
+Hevy tags `Deadlift (Barbell)`, `Deadlift (Dumbbell)` and every `Hip Thrust`
+variant glutes-primary (`qa/fixtures/exercise-templates.json`;
+`StrengthStandardsRegistry`'s own "deadlift" entry notes the same and has to
+list `glutes` among its accepted primary muscle groups to be awarded at all).
+So a deadlift or hip thrust now counts toward **Glutes**, never Back — Glutes,
+not Back, is the skill the single generic ratio under-asks against the
+registry's 2.0× figure. Back's own strength_goal can only be met by a row, a
+pulldown, a `Rack Pull` (`upper_back`-primary) or any `Shrug` variant
+(`traps`-primary — `MuscleGroupAttribution.skill(for:)` collapses both onto
+Back): lifts the registry has no deadlift-sized standard for. Copying the
+registry's 2.0× deadlift figure onto Back regardless would ask a 160 kg
+one-rep max (at 80 kg body mass) on a shrug or rack pull — unlike Glutes,
+where that figure is roughly what the underlying lift can already produce.
+Quads is under-asked the same way Glutes is: a `Leg Press` (`quadriceps`-primary)
+clears the generic ratio far short of the 1.5× squat standard it is meant to
+gate. Shoulders is over-asked in the other direction, since only a press or a
+raise is `shoulders`-primary, and PR #168's fix means a bench press no longer
+counts toward a Shoulders goal at all — only a real overhead press does — so
+a level-99 Shoulders goal (102.5 kg × 5 at 80 kg body mass) converts to
+roughly a 120 kg overhead-press e1RM, beyond what the registry's own 1.0×
+standard calls "advanced" for that lift. The fix, if this matters to Ollie,
+is not simply copying the registry's per-lift ratios onto each skill: the
+registry is keyed by *lift* (its matcher requires specific exercise titles,
+excluding variants like "romanian" or "sumo"), while the judge is keyed by
+whichever exercise's own Hevy tag the player happens to log for the muscle
+group. A per-skill ratio would have to be set from which exercises the judge
+actually credits to that skill (Glutes via deadlifts and hip thrusts, Back via
+rows and shrugs, and so on), not read off the registry's per-lift numbers
+unchanged.
 
 Worked at a body mass of 80 kg (the design's own convention), in kilograms
 for the target rep count, rounded to 2.5 kg:

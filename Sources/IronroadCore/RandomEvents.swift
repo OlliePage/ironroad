@@ -304,14 +304,19 @@ public struct RandomEventRules: Sendable, Equatable {
         /// design's "top few per cent after five years" is not sourced to
         /// an exact percentile table, so treat 99 as ambitious rather than
         /// precise. **Open question for Ollie**, not yet his call: one
-        /// generic ratio is used for every large skill, so it under-asks
-        /// against the registry's own per-lift standards for Quads (1.5×,
-        /// squat) and Back (2.0×, deadlift) — the player picks the exercise,
-        /// so they can pick the easiest-leveraged one for the muscle rather
-        /// than the lift the standard actually measures. Per-skill ratios
-        /// are the more honest fix if that accident rate matters to him.
+        /// generic ratio is used for every large skill, so it lands unevenly
+        /// against `StrengthStandardsRegistry`'s own per-lift standards —
+        /// Glutes and Quads are under-asked (Hevy tags Deadlift and Hip
+        /// Thrust glutes-primary and Leg Press quadriceps-primary, so they
+        /// count there, not toward Back or against the registry's 2.0×/1.5×
+        /// figures; PR #168 second review, 2026-09-24 — an earlier version of
+        /// this note wrongly named Back as the under-asked skill) and
+        /// Shoulders is over-asked (only a press or a raise is
+        /// shoulders-primary). Per-skill ratios are the more honest fix, but
+        /// cannot simply copy the registry's numbers across: the registry is
+        /// keyed by lift, the judge by exercise tag.
         /// `docs/product/2026-09-14-random-events.md` shows the worked table
-        /// and this open question.
+        /// and this open question in full.
         public var strengthGoalBodyMassRatio: RandomEventLadder
         /// Scored efforts for one large skill in one sitting.
         public var effortsOnLargeSkill: RandomEventLadder
