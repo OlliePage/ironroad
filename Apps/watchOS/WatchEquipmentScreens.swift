@@ -97,14 +97,22 @@ struct WatchInventoryScreen: View {
         WatchInventoryCell(item: bagItems.first { $0.id == id },
             balance: id == InventoryArrangement.currencyID ? balance : nil,
             index: index, large: dynamicTypeSize > .xLarge,
-            reserved: id.map { !availableIDs.contains($0) } ?? false)
+            reserved: id.map { !availableIDs.contains($0) } ?? false,
+            unownedArt: id.flatMap(WatchBagArt.entry(forUnownedBagID:)))
     }
 
     @ViewBuilder private func slot(_ index: Int) -> some View {
         let id = arrangement.slots[index]
         let item = bagItems.first { $0.id == id }
-        let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics" : item?.item.name ?? (id == nil ? "Empty" : "Item available on iPhone")
-        let content = cell(id: id, index: index)
+        let unownedArt = id.flatMap(WatchBagArt.entry(forUnownedBagID:))
+        // The clue scroll (and its casket) live in the bag without an owned
+        // equipment record (PR #149, `it-quests-ui`), so `item` above is
+        // always nil for them; `isClue` is what tells that apart from a
+        // slot the phone simply hasn't synced to the Watch yet.
+        let isClue = id.map(ClueScrollBag.isClueID) ?? false
+        let label = id == InventoryArrangement.currencyID ? "\(balance) Kinetics"
+            : item?.item.name ?? unownedArt?.label ?? (id == nil ? "Empty" : "Item available on iPhone")
+        let framed = cell(id: id, index: index)
             .opacity(drag?.id == id && id != nil ? 0.25 : 1)
             .overlay { RoundedRectangle(cornerRadius: 5).stroke(WatchMasterStyle.gold,
                 lineWidth: targetedSlot == index || (id != nil && movingID == id) ? 2 : 0)
@@ -115,49 +123,63 @@ struct WatchInventoryScreen: View {
                         value: [index: proxy.frame(in: .named("watch.inventory.grid"))])
                 }
             }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if let movingID { move(movingID, to: index); self.movingID = nil }
-                else { selectedItem = item?.id }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Slot \(index + 1), \(label)")
-            .accessibilityHint(movingID == nil ? "Drag to arrange" : "Tap to place selected item")
-            .accessibilityIdentifier("watch.inventory.slot.\(index)")
-            .accessibilityAction(named: "Place selected item here") {
-                if let movingID { move(movingID, to: index); self.movingID = nil }
-            }
-        if let id, availableIDs.contains(id) {
-            content.highPriorityGesture(
-                DragGesture(minimumDistance: 4, coordinateSpace: .named("watch.inventory.grid"))
-                    .updating($fingerIsDown) { _, down, _ in down = true }
-                    .onChanged { value in
-                        guard movingID == nil, let frame = slotFrames[index] else { return }
-                        if drag == nil {
-                            drag = WatchInventoryDrag(id: id, scope: scope, source: index,
-                                location: value.location, offset: CGSize(width: frame.midX - value.startLocation.x,
-                                    height: frame.midY - value.startLocation.y))
+        if isClue {
+            // Not draggable yet (it never joins `availableIDs` below), but
+            // tappable: the Quests tab already has the scroll's full detail,
+            // so "inspect" opens that instead of the dead tap a plain
+            // "reserved" slot would give it.
+            NavigationLink(value: WatchOutcomeDestination.tab(.quests)) { framed }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Slot \(index + 1), \(label)")
+                .accessibilityHint("Open Quests")
+                .accessibilityIdentifier("watch.inventory.slot.\(index)")
+        } else {
+            let content = framed
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if let movingID { move(movingID, to: index); self.movingID = nil }
+                    else { selectedItem = item?.id }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Slot \(index + 1), \(label)")
+                .accessibilityHint(movingID == nil ? "Drag to arrange" : "Tap to place selected item")
+                .accessibilityIdentifier("watch.inventory.slot.\(index)")
+                .accessibilityAction(named: "Place selected item here") {
+                    if let movingID { move(movingID, to: index); self.movingID = nil }
+                }
+            if let id, availableIDs.contains(id) {
+                content.highPriorityGesture(
+                    DragGesture(minimumDistance: 4, coordinateSpace: .named("watch.inventory.grid"))
+                        .updating($fingerIsDown) { _, down, _ in down = true }
+                        .onChanged { value in
+                            guard movingID == nil, let frame = slotFrames[index] else { return }
+                            if drag == nil {
+                                drag = WatchInventoryDrag(id: id, scope: scope, source: index,
+                                    location: value.location, offset: CGSize(width: frame.midX - value.startLocation.x,
+                                        height: frame.midY - value.startLocation.y))
+                            }
+                            guard drag?.scope == scope, drag?.id == id else { cancelDrag(); return }
+                            drag?.location = value.location
+                            targetedSlot = slotFrames.first { $0.value.contains(value.location) }?.key
                         }
-                        guard drag?.scope == scope, drag?.id == id else { cancelDrag(); return }
-                        drag?.location = value.location
-                        targetedSlot = slotFrames.first { $0.value.contains(value.location) }?.key
-                    }
-                    .onEnded { value in
-                        if drag?.scope == scope, drag?.id == id,
-                           let destination = slotFrames.first(where: { $0.value.contains(value.location) })?.key {
-                            move(id, to: destination)
-                        }
-                        cancelDrag()
-                    },
-                including: movingID == nil ? .all : .subviews
-            )
-            .contextMenu {
-                Button("Move item") { cancelDrag(); movingID = id }
-                if let item { Button("Inspect item") { selectedItem = item.id } }
-            }
-            .accessibilityAction(named: "Pick up to move") { movingID = id }
-            .accessibilityAction(named: "Cancel move") { cancelMove() }
-        } else { content }
+                        .onEnded { value in
+                            if drag?.scope == scope, drag?.id == id,
+                               let destination = slotFrames.first(where: { $0.value.contains(value.location) })?.key {
+                                move(id, to: destination)
+                            }
+                            cancelDrag()
+                        },
+                    including: movingID == nil ? .all : .subviews
+                )
+                .contextMenu {
+                    Button("Move item") { cancelDrag(); movingID = id }
+                    if let item { Button("Inspect item") { selectedItem = item.id } }
+                }
+                .accessibilityAction(named: "Pick up to move") { movingID = id }
+                .accessibilityAction(named: "Cancel move") { cancelMove() }
+            } else { content }
+        }
     }
 
     private func move(_ id: String, to destination: Int) {
@@ -194,13 +216,38 @@ private struct WatchInventorySlotFrames: PreferenceKey {
     }
 }
 
+/// The Watch inventory's art for a bag slot with no `OwnedEquipmentItemPayload`
+/// behind it. Today that is only the clue scroll and its casket (PR #149,
+/// `it-quests-ui`, put them in the bag by id — `ClueScrollBag.idPrefix` — with
+/// no server-side bag row and so no owned-item record for the Watch to read).
+/// A slot the phone legitimately hasn't synced yet still falls through to the
+/// "reserved" box below; add the next such kind here, not there, or it draws
+/// as an empty box again the way the clue scroll did.
+enum WatchBagArt {
+    struct Entry: Equatable {
+        let assetName: String
+        let label: String
+    }
+
+    static func entry(forUnownedBagID id: String) -> Entry? {
+        guard ClueScrollBag.isClueID(id) else { return nil }
+        // Both the open scroll and its unopened casket reuse the Quests
+        // glyph on the Watch's small grid, exactly as the phone's own bag
+        // reuses it for the scroll (`PhoneClueScrollArt`); the phone's
+        // richer casket art (`RoadwardenCasketBase`/`Lid`) is iOS-only and
+        // has no Watch catalogue entry yet.
+        return Entry(assetName: "NavQuests", label: "Clue scroll")
+    }
+}
+
 struct WatchInventoryCell: View {
     let item: OwnedEquipmentItemPayload?
     let balance: Int64?
     let index: Int
     let large: Bool
     var reserved = false
-    private var occupied: Bool { item != nil || balance != nil || reserved }
+    var unownedArt: WatchBagArt.Entry? = nil
+    private var occupied: Bool { item != nil || balance != nil || reserved || unownedArt != nil }
     var body: some View {
         ZStack {
             Color.clear
@@ -210,6 +257,11 @@ struct WatchInventoryCell: View {
                 VStack(spacing: 2) {
                     WatchMasterIcon(name: item.item.assetName, size: large ? 36 : 31)
                     if large { Text(item.item.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
+                }
+            } else if let unownedArt {
+                VStack(spacing: 2) {
+                    WatchMasterIcon(name: unownedArt.assetName, size: large ? 36 : 31)
+                    if large { Text(unownedArt.label).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
                 }
             } else if reserved {
                 Image(systemName: "shippingbox").foregroundStyle(WatchMasterStyle.muted)
