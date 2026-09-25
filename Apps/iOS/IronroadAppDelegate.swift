@@ -68,21 +68,23 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         #if DEBUG
             guard !DeveloperLaunchMode.isIsolated else { return .noData }
         #endif
-        let categoryIdentifier = (userInfo["aps"] as? [String: Any])?["category"] as? String
-        guard categoryIdentifier != AppBuildInfo.updateNotificationCategory else { return .noData }
-        if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+        switch RemoteNotificationRouting.route(userInfo: userInfo) {
+        case .ignoredUpdate:
+            return .noData
+        case .equipmentFound(let categoryIdentifier):
             let handled = EquipmentDiscoveryNotificationSelection.shared.receive(
-                userInfo, categoryIdentifier: categoryIdentifier ?? ""
+                userInfo, categoryIdentifier: categoryIdentifier
             )
             return handled ? .newData : .noData
+        case .outcome:
+            // `.foreground`'s origin never forces navigation to a detail
+            // screen (that is `.response`, reserved for an actual user tap);
+            // it only readies the banner/inbox state, which is exactly right
+            // whether the app is genuinely foreground right now or merely
+            // backgrounded and prefetching for the next time it opens.
+            await PhoneNotificationCoordinator.shared.receive(userInfo: userInfo, origin: .foreground)
+            return .newData
         }
-        // `.foreground`'s origin never forces navigation to a detail screen
-        // (that is `.response`, reserved for an actual user tap); it only
-        // readies the banner/inbox state, which is exactly right whether the
-        // app is genuinely foreground right now or merely backgrounded and
-        // prefetching for the next time it opens.
-        await PhoneNotificationCoordinator.shared.receive(userInfo: userInfo, origin: .foreground)
-        return .newData
     }
 
     func userNotificationCenter(

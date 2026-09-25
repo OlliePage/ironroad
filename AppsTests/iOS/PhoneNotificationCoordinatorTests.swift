@@ -23,6 +23,13 @@ struct PhoneNotificationCoordinatorTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "IronroadAPSEnvironment") as? String
             == apsEnvironment)
         #expect(PhonePushBuildEnvironment.current() == expectedEnvironment)
+        // D4 follow-up (review, 25 Sep should-fix): the silent quiet-hours
+        // wake-up only reaches `application(_:didReceiveRemoteNotification:)`
+        // while backgrounded if the built app actually declares this
+        // background mode — project.yml and Info.plist can drift from each
+        // other, so this reads the built host, not either source file.
+        let backgroundModes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String]
+        #expect(backgroundModes?.contains("remote-notification") == true)
     }
 
     @Test("Saved connection changes synchronously invalidate old outcome presentation")

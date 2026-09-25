@@ -14,10 +14,22 @@ public struct APNsTransportRequest: Sendable, Equatable,
     let deviceToken: String
     let topic: String
     let expiration: Int
-    let priority: Int
+    /// True for a `.silentBackground` delivery (`apns-push-type: background`),
+    /// false for a visible alert. `priority` below and the transport's own
+    /// wire push type both derive from this one field, so they can never
+    /// disagree the way a headers-dictionary lookup and a separately-set
+    /// priority integer once could (blocker, Ollie review, 25 Sep: a silent
+    /// push was going out at priority 10, which Apple treats as an error).
+    let isSilent: Bool
     let apnsID: UUID
     let collapseID: String
     let message: APNsWireMessage
+
+    /// The APNs wire priority for this request: Apple requires `5` for
+    /// `apns-push-type: background` and calls `10` there an error.
+    var priority: Int {
+        isSilent ? APNsPushProvider.backgroundPushPriority : APNsPushProvider.normalAlertPriority
+    }
 
     public var description: String {
         "APNsTransportRequest(method: POST, path: /3/device/<redacted>, body: <redacted>)"
@@ -217,7 +229,7 @@ public struct APNsPushProvider: PushProvider, Sendable {
             deviceToken: token,
             topic: delivery.topic,
             expiration: expiration,
-            priority: normalAlertPriority,
+            isSilent: isSilent,
             apnsID: delivery.apnsID,
             collapseID: delivery.collapseID,
             message: message
@@ -295,17 +307,29 @@ final class APNSwiftTransport: APNsTransport, Sendable {
         )
     }
 
-    func send(_ request: APNsTransportRequest) async throws -> APNsTransportResponse {
-        let wireRequest = APNSRequest(
+    /// Builds the exact request handed to APNSwift, deriving `pushType` and
+    /// `priority` from `request.isSilent` alone — never from the headers
+    /// dictionary, which the previous version read for `pushType` while a
+    /// separate, always-10 `priority` field went to Apple regardless. A pure
+    /// function so a test can assert on the built `APNSRequest` directly
+    /// instead of only on the headers this type happens to also carry.
+    static func makeWireRequest(
+        _ request: APNsTransportRequest
+    ) -> APNSRequest<APNsWireMessage> {
+        APNSRequest(
             message: request.message,
             deviceToken: request.deviceToken,
-            pushType: request.headers["apns-push-type"] == "background" ? .background : .alert,
+            pushType: request.isSilent ? .background : .alert,
             expiration: .timeIntervalSince1970InSeconds(request.expiration),
-            priority: request.priority == 10 ? .immediately : .consideringDevicePower,
+            priority: request.isSilent ? .consideringDevicePower : .immediately,
             apnsID: request.apnsID,
             topic: request.topic,
             collapseID: request.collapseID
         )
+    }
+
+    func send(_ request: APNsTransportRequest) async throws -> APNsTransportResponse {
+        let wireRequest = Self.makeWireRequest(request)
         do {
             _ = try await client.send(wireRequest)
             return APNsTransportResponse(status: 200)

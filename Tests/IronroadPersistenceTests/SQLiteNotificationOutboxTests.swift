@@ -684,8 +684,8 @@ struct SQLiteNotificationOutboxTests {
         #expect(released.attempt == 1)
     }
 
-    @Test("[ASSUMPTION] A held item already seen overnight drops its 06:00 alert instead of repeating it")
-    func heldItemAlreadySeenOvernightDropsItsAlert() async throws {
+    @Test("A held item already seen overnight still gets its 06:00 alert (Ollie, 25 Sep: only the pop-up waits)")
+    func heldItemAlreadySeenOvernightStillGetsItsAlert() async throws {
         let database = try IronroadDatabase.inMemory()
         _ = try await register(database: database)
         let eventID = "evt_77777777777777777777777777777777"
@@ -707,7 +707,13 @@ struct SQLiteNotificationOutboxTests {
         let silentBatch = try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30)
         #expect(silentBatch.map(\.deliveryID) == ["delivery-seen-overnight"])
 
-        // Ollie opens the app overnight and the result is marked seen.
+        // Ollie opens the app overnight and the result is marked seen. An
+        // earlier revision dropped the 06:00 alert here instead of sending
+        // it — an [ASSUMPTION] Ollie never confirmed, and its seen receipt
+        // came from render hooks a background wake can now also trigger.
+        // His actual rule is only that the *visible pop-up* waits until
+        // 06:00, with no carve-out for one already opened overnight, so it
+        // must still arrive.
         _ = try await SQLiteGameEventStore(database: database).markSeen(
             eventID: eventID, at: dueAt.addingTimeInterval(120), for: .owner
         )
@@ -716,18 +722,11 @@ struct SQLiteNotificationOutboxTests {
             year: 2026, month: 1, day: 16, hour: 6, minute: 0,
             timeZoneIdentifier: "Europe/London"
         )
-        // The 06:00 alert is dropped, not repeated: nothing is claimed.
-        #expect(try await store.claimDue(at: sixAM, limit: 20, leaseTTL: 30).isEmpty)
-
-        let (state, failureKind, failureReason) = try await database.writer.read { db -> (String?, String?, String?) in
-            guard let row = try Row.fetchOne(db, sql: """
-                SELECT state, failure_kind, failure_reason FROM push_delivery WHERE delivery_id = ?
-                """, arguments: ["delivery-seen-overnight"]) else { return (nil, nil, nil) }
-            return (row["state"], row["failure_kind"], row["failure_reason"])
-        }
-        #expect(state == "cancelled")
-        #expect(failureKind == "permanent")
-        #expect(failureReason == "seen_before_alert")
+        let released = try #require(try await store.claimDue(
+            at: sixAM, limit: 20, leaseTTL: 30
+        ).first)
+        #expect(released.deliveryID == "delivery-seen-overnight")
+        #expect(released.intent == .alert)
     }
 
     @Test("A same-day delivery that was never held ignores an event's seen receipt")
@@ -760,6 +759,75 @@ struct SQLiteNotificationOutboxTests {
         ).first)
         #expect(released.deliveryID == "delivery-seen-same-day")
         #expect(released.intent == .alert)
+    }
+
+    @Test("A lease-expired alert whose held item already sent its silent wake-up reclaims normally and never blocks a due row behind it")
+    func leaseExpiredAfterSilentWakeUpReclaimsWithoutStarvingOtherRows() async throws {
+        // Regression for the review's should-fix #2 on the now-removed
+        // seen-skip: it cancelled `pending`/`retry_wait` rows only, so a
+        // `silent_sent = 1` row whose 06:00 lease then expired (crash or
+        // restart before `complete`) was never terminaled or excluded and
+        // was re-selected on every one of `claimDue`'s up-to-20 passes,
+        // starving a due row sorted behind it. With the seen-skip gone this
+        // row has no special case at all — it must simply reclaim like any
+        // other expired lease, and the due row behind it must still get out
+        // in the very first pass.
+        let database = try IronroadDatabase.inMemory()
+        _ = try await register(database: database)
+        let heldEventID = "evt_00000000000000000000000000000009"
+        let heldDueAt = Self.localDate(
+            year: 2026, month: 1, day: 15, hour: 23, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-lease-expired-held",
+            eventID: heldEventID,
+            deliveryID: "delivery-lease-expired-held",
+            finalizedAt: heldDueAt
+        )
+        let store = SQLiteNotificationOutbox(database: database)
+
+        // 23:00 local: the silent wake-up fires, flipping `silent_sent`.
+        let silentBatch = try await store.claimDue(at: heldDueAt, limit: 20, leaseTTL: 30)
+        #expect(silentBatch.map(\.deliveryID) == ["delivery-lease-expired-held"])
+
+        // 06:00: the visible alert is leased, but the worker then crashes
+        // before calling `complete` — the lease is left to expire.
+        let sixAM = Self.localDate(
+            year: 2026, month: 1, day: 16, hour: 6, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        let leased = try #require(try await store.claimDue(at: sixAM, limit: 20, leaseTTL: 30).first)
+        #expect(leased.deliveryID == "delivery-lease-expired-held")
+
+        // A second, unrelated delivery becomes due after the lease expires.
+        let dueLaterAt = sixAM.addingTimeInterval(31)
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-due-behind",
+            eventID: "evt_00000000000000000000000000000010",
+            deliveryID: "delivery-due-behind",
+            finalizedAt: dueLaterAt
+        )
+
+        // One pass, `limit: 1`: with the old bug this could spend every one
+        // of its passes re-selecting the phantom lease-expired row without
+        // ever reaching `delivery-due-behind`. It must instead reclaim the
+        // expired lease immediately and, being fixed at `limit: 1`, return
+        // just that one row on this call — never emptily loop or throw.
+        let reclaimed = try #require(try await store.claimDue(
+            at: dueLaterAt.addingTimeInterval(1), limit: 1, leaseTTL: 30
+        ).first)
+        #expect(reclaimed.deliveryID == "delivery-lease-expired-held")
+        #expect(reclaimed.attempt == 2)
+
+        // With that row now freshly leased (not expired), the next call
+        // reaches the due row behind it in its very first pass.
+        let next = try #require(try await store.claimDue(
+            at: dueLaterAt.addingTimeInterval(2), limit: 1, leaseTTL: 30
+        ).first)
+        #expect(next.deliveryID == "delivery-due-behind")
     }
 
     private func register(

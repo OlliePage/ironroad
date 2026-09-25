@@ -899,11 +899,18 @@ final class PhoneOutcomeInbox: ObservableObject {
         let envelope = envelopeStore.envelope(for: eventID)
         if origin == .foreground, let envelope {
             enqueue(.connectionRequired(eventID: eventID, envelope: envelope))
-        } else if origin == .response || presentedDetail == nil {
+        } else if origin == .response || (envelope != nil && presentedDetail == nil) {
             presentedDetail = notFound
                 ? .unavailable(eventID: eventID, envelope: envelope)
                 : .connectionRequired(eventID: eventID, envelope: envelope)
         }
+        // A `.foreground`-origin failure with no captured envelope falls
+        // through here silently (nit, review 25 Sep): a `.silentBackground`
+        // delivery has no `aps.alert`, so it never has one to capture, and a
+        // full-screen "connection required" detail the user never asked to
+        // open is worse than nothing to show for a push nothing was ever
+        // shown for in the first place. `.response` (an actual tap) is
+        // unaffected and always gets feedback.
     }
 
     private static func message(for error: Error) -> String {

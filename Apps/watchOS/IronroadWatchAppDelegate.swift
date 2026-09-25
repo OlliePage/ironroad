@@ -63,17 +63,19 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         #if DEBUG
         guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return .noData }
         #endif
-        let categoryIdentifier = (userInfo["aps"] as? [String: Any])?["category"] as? String
-        guard categoryIdentifier != AppBuildInfo.updateNotificationCategory else { return .noData }
-        if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+        switch RemoteNotificationRouting.route(userInfo: userInfo) {
+        case .ignoredUpdate:
+            return .noData
+        case .equipmentFound(let categoryIdentifier):
             let handled = EquipmentDiscoveryNotificationSelection.shared.receive(
-                userInfo, categoryIdentifier: categoryIdentifier ?? ""
+                userInfo, categoryIdentifier: categoryIdentifier
             )
             return handled ? .newData : .noData
+        case .outcome:
+            let isForeground = WKApplication.shared().applicationState == .active
+            await WatchNotificationCoordinator.shared.receive(userInfo: userInfo, isForeground: isForeground)
+            return .newData
         }
-        let isForeground = WKApplication.shared().applicationState == .active
-        await WatchNotificationCoordinator.shared.receive(userInfo: userInfo, isForeground: isForeground)
-        return .newData
     }
 
     func userNotificationCenter(

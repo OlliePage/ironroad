@@ -123,7 +123,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                     db,
                     sql: """
                         SELECT delivery.delivery_id, registration.time_zone,
-                               delivery.silent_sent, delivery.event_id, delivery.user_id
+                               delivery.silent_sent
                         FROM \(kind.deliveryTable) delivery
                         \(noticeJoin)
                         JOIN device_push_registration registration
@@ -182,19 +182,24 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                         }
                         continue
                     }
-                    // [ASSUMPTION] (Ollie, 25 Sep, natural follow-on): a
-                    // delivery that was held overnight and already sent its
-                    // silent wake-up push is dropped, never alerted, once its
-                    // event has a seen receipt — Ollie already looked at it
-                    // in the app before 06:00. A delivery that was never held
-                    // (`silentSent == false`) is unaffected: this only prunes
-                    // the overnight backlog, never same-day delivery.
-                    if silentSent, try isEventAlreadySeen(
-                        kind: kind, eventID: candidate["event_id"], userID: candidate["user_id"], in: db
-                    ) {
-                        try cancelAsAlreadySeen(deliveryID: deliveryID, at: at, kind: kind, in: db)
-                        continue
-                    }
+                    // Ollie's rule (25 Sep) is only that the visible pop-up
+                    // waits until 06:00 — nothing says an item he already
+                    // opened overnight should then be suppressed rather than
+                    // popped. An earlier revision here dropped the 06:00
+                    // alert once the event had a seen receipt, but that
+                    // receipt is written by ordinary render hooks
+                    // (`PhoneOutcomeInbox.didRenderCanonical`,
+                    // `WatchNotificationCoordinator.didRenderCanonical`) that
+                    // this same change now also runs from a background wake,
+                    // so a delivery could lose its alert without Ollie
+                    // consciously reading anything — and a lease-expired row
+                    // in that state was never terminaled or excluded, so it
+                    // could re-enter every later pass of this same call
+                    // (review, 25 Sep). Removed rather than patched further,
+                    // pending an explicit answer to that separate, still-open
+                    // question; `silentSent` stays a pure "wake-up already
+                    // fired" flag and never changes whether the alert itself
+                    // is sent.
                     let leaseID = leaseIDGenerator()
                     try db.execute(
                         sql: """
@@ -539,55 +544,6 @@ private func markSilentSentAndLoadClaim(
         apnsIDOverride: leaseIDGenerator(),
         intent: .silentBackground
     )
-}
-
-/// [ASSUMPTION] (Ollie, 25 Sep, natural follow-on): whether this kind's
-/// event already carries a seen receipt. Only kinds with a seen concept are
-/// meaningful here; `visitorArrival` has none yet, so it never cancels.
-private func isEventAlreadySeen(
-    kind: SQLiteNotificationEventKind,
-    eventID: String,
-    userID: String,
-    in db: Database
-) throws -> Bool {
-    switch kind {
-    case .workout, .levelUp:
-        return try Bool.fetchOne(db, sql: """
-            SELECT seen_at IS NOT NULL FROM event_receipt WHERE user_id = ? AND event_id = ?
-            """, arguments: [userID, eventID]) ?? false
-    case .correction:
-        return try Bool.fetchOne(db, sql: """
-            SELECT seen_at IS NOT NULL FROM correction_event WHERE user_id = ? AND event_id = ?
-            """, arguments: [userID, eventID]) ?? false
-    case .decayDigest:
-        return try Bool.fetchOne(db, sql: """
-            SELECT seen_at IS NOT NULL FROM decay_digest_event WHERE user_id = ? AND event_id = ?
-            """, arguments: [userID, eventID]) ?? false
-    case .equipmentFound:
-        return try Bool.fetchOne(db, sql: """
-            SELECT seen_at IS NOT NULL FROM equipment_discovery WHERE user_id = ? AND id = ?
-            """, arguments: [userID, eventID]) ?? false
-    case .visitorArrival:
-        return false
-    }
-}
-
-/// [ASSUMPTION] (Ollie, 25 Sep, natural follow-on): drops the 06:00 alert
-/// for a delivery whose event was already seen overnight, rather than
-/// leasing and sending it. Terminal, like the other `cancelled` paths above;
-/// never touches a row that is not still `pending`/`retry_wait`.
-private func cancelAsAlreadySeen(
-    deliveryID: String,
-    at: Date,
-    kind: SQLiteNotificationEventKind,
-    in db: Database
-) throws {
-    try db.execute(sql: """
-        UPDATE \(kind.deliveryTable)
-        SET state = 'cancelled', lease_id = NULL, lease_expires_at = NULL, completed_at = ?,
-            failure_kind = 'permanent', failure_reason = 'seen_before_alert'
-        WHERE delivery_id = ? AND state IN ('pending', 'retry_wait')
-        """, arguments: [at.timeIntervalSince1970, deliveryID])
 }
 
 private func transition(

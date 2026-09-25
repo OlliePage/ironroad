@@ -1,3 +1,5 @@
+import APNS
+import APNSCore
 import Foundation
 import IronroadCore
 import IronroadServer
@@ -37,6 +39,12 @@ struct APNsPushProviderTests {
             "apns-id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
             "apns-collapse-id": Self.eventID
         ])
+        // The struct field the real transport actually reads (blocker,
+        // review 25 Sep): a visible alert must go out at priority 10.
+        #expect(request.priority == 10)
+        let wireRequest = APNSwiftTransport.makeWireRequest(request)
+        #expect(wireRequest.pushType == .alert)
+        #expect(wireRequest.priority == .immediately)
         #expect(request.body.count <= APNsPushProvider.maximumPayloadBytes)
 
         let root = try #require(
@@ -84,6 +92,17 @@ struct APNsPushProviderTests {
             "apns-id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
             "apns-collapse-id": Self.eventID
         ])
+        // Blocker (review, 25 Sep): the struct field the real
+        // `APNSwiftTransport` reads had stayed hard-coded to the alert
+        // priority regardless of this header, so every background push went
+        // out at priority 10 — which Apple's own docs call an error for
+        // `apns-push-type: background`. This checks the field the headers
+        // dictionary above cannot stand in for, and the actual `APNSRequest`
+        // the transport builds from it.
+        #expect(request.priority == 5)
+        let wireRequest = APNSwiftTransport.makeWireRequest(request)
+        #expect(wireRequest.pushType == .background)
+        #expect(wireRequest.priority == .consideringDevicePower)
 
         let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
         // schema_version/event_id/route are exactly what an open or

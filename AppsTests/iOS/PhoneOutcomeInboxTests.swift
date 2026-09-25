@@ -518,6 +518,44 @@ struct PhoneOutcomeInboxTests {
         }
     }
 
+    @Test("A silent quiet-hours wake-up that fails to fetch never opens a full-screen detail, unlike an alert delivery")
+    func silentPushFetchFailureNeverOpensDetail() async throws {
+        // Nit (review, 25 Sep): a `.silentBackground` delivery has no
+        // `aps.alert`, so `PhoneNotificationMetadata.alertEnvelope` never
+        // captures one for it, and its origin is always `.foreground` — a
+        // `UNNotificationResponse` (`.response`) requires an actual tap,
+        // which a silent push can never produce. Before the fix this fell
+        // into the same "no envelope, nothing already presented" branch an
+        // ordinary foreground alert failure reaches only when its own
+        // envelope failed to capture, and surfaced a full "connection
+        // required" screen the user never asked to open.
+        let outcome = try phoneOutcomeFixture()
+        let inbox = PhoneOutcomeInbox(clientProvider: { nil }, receiptPersistence: MemoryPhoneOutcomeReceiptPersistence())
+        let silentPayload: [AnyHashable: Any] = [
+            "schema_version": 1,
+            "event_id": outcome.id,
+            "route": "workout_outcome",
+            "aps": ["category": "IRONROAD_LEVEL_UP_V1", "content-available": 1]
+        ]
+
+        await inbox.handle(userInfo: silentPayload, origin: .foreground)
+
+        #expect(inbox.banner == nil)
+        #expect(inbox.presentedDetail == nil)
+
+        // An ordinary alert failing under the exact same conditions (no
+        // client, nothing already presented) is unaffected and still opens
+        // its detail screen — this nit narrows one specific gap, not the
+        // general no-connection behaviour a real alert relies on.
+        let alertPayload = phonePushPayload(eventID: outcome.id, title: "Delivered title", body: "Delivered body")
+        let alertInbox = PhoneOutcomeInbox(clientProvider: { nil }, receiptPersistence: MemoryPhoneOutcomeReceiptPersistence())
+        await alertInbox.handle(userInfo: alertPayload, origin: .response)
+        guard case .connectionRequired? = alertInbox.presentedDetail else {
+            Issue.record("Expected a tap on an undelivered alert to still open its detail")
+            return
+        }
+    }
+
     @Test("Receipt intent exists durably before its request begins")
     func renderPersistsBeforeSeenRequest() async throws {
         let outcome = try phoneOutcomeFixture()
