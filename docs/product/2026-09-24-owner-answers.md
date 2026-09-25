@@ -126,18 +126,24 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
   34kg."** *Convention recorded:* for an exercise that uses a pair of dumbbells, Ollie's logged
   weight is the pair's combined total, not one dumbbell's own weight. That is a statement of what
   the number means, not an instruction for how any given feature must use it — Ollie was not asked,
-  and did not say, that anything must halve this figure. Today the only place this distinction
-  matters is PR #125's diaries, where a target is judged per hand or against body mass rather than
-  against the combined total: its per-hand diary tasks, and its own Dumbbell-diary tonnage
-  assumption, which currently assumes the opposite of this convention — "Hevy's weight on a
-  dumbbell lift is one dumbbell, so 'in each hand' reads it directly and dumbbell tonnage counts one
-  bell" — so that diary's tonnage targets were written for one bell, not the pair. PR #122's
-  personal records (sessions, sets, reps, best e1RM, lifetime volume, first-logged date) and the
-  item-concepts drop tables (gated by skill level only) judge neither a per-hand nor a
+  and did not say, that anything must halve this figure. Today two places judge a target per hand
+  or against body mass rather than against the combined total. First, PR #125's diaries: its
+  per-hand diary tasks, and its own Dumbbell-diary tonnage assumption, which currently assumes the
+  opposite of this convention — "Hevy's weight on a dumbbell lift is one dumbbell, so 'in each
+  hand' reads it directly and dumbbell tonnage counts one bell" — so that diary's tonnage targets
+  were written for one bell, not the pair. Second, the Quarryman's `strength_goal` random event
+  (`it-visitor-rework`, PR #168, merged 24 September): it judges the best working set on any
+  `weight_reps` exercise for the skill — dumbbell sets included, at their logged pair weight —
+  against a target derived from body mass. That challenge's own design doc already reads the
+  logged figure the way this convention describes: "'68 kg dumbbell press' means two 34 kg
+  dumbbells, so the trace's `weightKilograms` is already the number this challenge compares
+  against, with no halving or doubling needed" (`docs/product/2026-09-14-random-events.md`). PR
+  #122's personal records (sessions, sets, reps, best e1RM, lifetime volume, first-logged date) and
+  the item-concepts drop tables (gated by skill level only) judge neither a per-hand nor a
   body-mass-relative figure today, so this convention does not bear on either as built; each would
   need to account for it only if it later adds such a figure. Reconciling the diary's one-bell
-  assumption against this convention, and choosing whether to compare half the logged figure or
-  double its own target, is left to PR #125.
+  assumption against this convention — the Quarryman's own design already agrees with it — and
+  choosing whether to compare half the logged figure or double its own target, is left to PR #125.
   *Coordinator's reading, not itself put to Ollie:* lifetime volume and any other total-weight
   figure use the logged number exactly as entered, i.e. the combined pair, since Ollie was not asked
   about that figure specifically. This covers two-dumbbell exercises only; *coordinator's reading:* a
@@ -310,15 +316,35 @@ Source: `docs/superpowers/plans/2026-09-23-game-asset-production.md` and
   stay alongside the 48 Armoury pieces and get pictures of their own, be replaced, or be decided
   item by item? *Answer:* **"stay and get pictures."**
 
-## 4.3 Picture choices (PR #153) — postponed as a whole
+## 4.3 Picture choices (PR #153) — passed on 24 September, partly resolved since
 
 Source: `design/concepts/inspiration/2026-09-23-missing-assets/README.md`, on
-`origin/codex/asset-inspiration` (PR #153) only — this README is not on master.
+`origin/codex/asset-inspiration` (PR #153) — not on master. This is the version of that README as
+it stood when Ollie answered.
 
-Ollie wrote **"pass on these questions"** for all seven concept-art picks (two reward-potion
-bottles, three reward-item fragments, the Lowlands starting look and the Moor Bandit look). None
-of the seven were answered; see the "Postponed" section below for the exact question text and
-options, word for word.
+Ollie wrote **"pass on these questions"** for all seven concept-art picks put to him that pass (two
+reward-potion bottles, three reward-item fragments, the Lowlands starting look and the Moor Bandit
+look), each offered as an A/B/C choice. None of the seven were answered at the time.
+
+**What changed since, later the same day, on the same PR #153 branch — not part of Ollie's "pass,"
+recorded here so a later session does not re-ask a settled question or offer retired options:**
+the seven original options above were rejected and retired. AD-035 (`docs/art/decision-log.md`)
+records that the original reward-potion and Lowlands previews were rejected by Ollie and the Moor
+Bandit scene was rejected earlier; all five boards and their prompts are retired, and the
+retirement note (`design/concepts/inspiration/2026-09-23-missing-assets/README.md`, current
+version) states "None of these concepts is an approved style reference or a remaining selection
+candidate." A new potion pass followed (AD-036, three candidates each for Preservation Potion and
+Bonus XP Potion), and Ollie chose from it (AD-037, quoted in full): **"Preservation Potion: A) /
+Bonus XP: C)."** Those two picks are settled and their masters are approved
+(`design/items/approved/reward-potions-v1/`); do not put the original potion options to him again.
+
+**Still open:** a new fragment pass (AD-038) proposed three candidates each for the Iron Frame, Ash
+Icon and Moor Palette fragments, matching the approved equipment style and the chosen potions, but
+none is selected yet. The "Postponed" section below asks about these new AD-038 candidates, not
+the three original fragment options Ollie passed on, which are retired along with the rest. A new
+Lowlands starting look and a new Moor Bandit look have not been re-proposed since their originals
+were rejected and retired — no replacement candidates exist yet, so there is nothing to put to
+Ollie for either one today; a fresh set of options needs generating first.
 
 ## Device checks and the Codex item
 
@@ -401,33 +427,57 @@ branches that build them.
   calibration, and states that approving it also adopts its rules for chalk, four shake recipes and
   prayer armour. Ollie's reply was "pass" — explicitly undecided, not a rejection. Source:
   `design/items/approved/armoury-v1/balance-draft/README.md`.
-- **All seven picture choices (4.3 a–g), word for word.** Source:
-  `design/concepts/inspiration/2026-09-23-missing-assets/README.md`, on
-  `origin/codex/asset-inspiration` (PR #153) only.
-  - **a.** "Which Preservation Potion bottle do you want: A, the squat green glass bottle in a bent
-    wire cradle; B, the flat moss-green pilgrim's flask with a broad cork and a worn leather band;
-    or C, the low, faceted smoked-glass bottle with an iron collar and a wax seal?"
-  - **b.** "Which Bonus XP Potion do you want: A, the tall, angular amber bottle with a parchment
-    tie at the neck; B, the small double-bell amber vial in an old brass cage; or C, the teardrop
-    pale-honey flask with a dark neck and a bone stopper?"
-  - **c.** "Which Iron Frame Fragment do you want: A, a broken L-shaped iron corner with two
-    rivets; B, a curved piece of iron frame with a snapped-off tab; or C, a broad angled frame
-    joint with one split decorative groove?"
-  - **d.** "Which Ash Icon Fragment do you want: A, a chipped square ash-grey tablet with one
-    broad carved sun mark; B, a tapered dark stone shard with a worn circular mark; or C, a
-    cracked six-sided grey slate tile with a broad carved notch?"
-  - **e.** "Which Moor Palette Fragment do you want: A, a broken paint tile with three broad
-    patches of earth, lichen and slate colours; B, a chipped shallow paint dish with dried earthy
-    deposits; or C, a long broken palette shard with three rough paint wells?"
-  - **f.** "Which look should the Lowlands, the first area of the journey map, start from: A, the
-    Roadside Refuge (a winding open road with a pedlar's cart, a small fire and standing stones);
-    B, the Old Crossing (wet stone, willows and a ruined arch you can see ahead); C, the Broken Way
-    (a ruined roadside ironworking sanctuary with a bell and an old anvil, leading towards the Anvil
-    fight); or A with B's crossing and C's sanctuary added later as landmarks?"
-  - **g.** "Which look do you want for the Moor Bandit, one of the two Lowlands enemies alongside
-    the Anvil: A, the Road Cutter (a lean outlaw with a moss cloak and a short sword); B, the
-    Quarry Deserter (heavier padded kit, a dented open helmet and a cleaver); or C, the Fen Stalker
-    (a ragged hood, reed-grey cloth and a knife held low)?"
+- **Picture choices (4.3): fragment picks still open; potions decided; Lowlands and Moor Bandit
+  have no candidates yet.** See "4.3 Picture choices" above for the full history. The original
+  seven options Ollie passed on are quoted below **for the record only — all seven are retired
+  (AD-035) and must not be put to him again.** What is actually open today follows after them.
+  - **RETIRED — a.** "Which Preservation Potion bottle do you want: A, the squat green glass bottle
+    in a bent wire cradle; B, the flat moss-green pilgrim's flask with a broad cork and a worn
+    leather band; or C, the low, faceted smoked-glass bottle with an iron collar and a wax seal?"
+    *Resolved (AD-037):* Ollie later chose from a different candidate set — **"Preservation
+    Potion: A)"** — not from these retired options. Do not ask again.
+  - **RETIRED — b.** "Which Bonus XP Potion do you want: A, the tall, angular amber bottle with a
+    parchment tie at the neck; B, the small double-bell amber vial in an old brass cage; or C, the
+    teardrop pale-honey flask with a dark neck and a bone stopper?" *Resolved (AD-037):* Ollie
+    later chose from a different candidate set — **"Bonus XP: C)"** — not from these retired
+    options. Do not ask again.
+  - **RETIRED — c.** "Which Iron Frame Fragment do you want: A, a broken L-shaped iron corner with
+    two rivets; B, a curved piece of iron frame with a snapped-off tab; or C, a broad angled frame
+    joint with one split decorative groove?" *Superseded by a new AD-038 candidate set — ask the
+    question below instead.*
+  - **RETIRED — d.** "Which Ash Icon Fragment do you want: A, a chipped square ash-grey tablet with
+    one broad carved sun mark; B, a tapered dark stone shard with a worn circular mark; or C, a
+    cracked six-sided grey slate tile with a broad carved notch?" *Superseded by a new AD-038
+    candidate set — ask the question below instead.*
+  - **RETIRED — e.** "Which Moor Palette Fragment do you want: A, a broken paint tile with three
+    broad patches of earth, lichen and slate colours; B, a chipped shallow paint dish with dried
+    earthy deposits; or C, a long broken palette shard with three rough paint wells?" *Superseded
+    by a new AD-038 candidate set — ask the question below instead.*
+  - **RETIRED — f.** "Which look should the Lowlands, the first area of the journey map, start
+    from: A, the Roadside Refuge (a winding open road with a pedlar's cart, a small fire and
+    standing stones); B, the Old Crossing (wet stone, willows and a ruined arch you can see ahead);
+    C, the Broken Way (a ruined roadside ironworking sanctuary with a bell and an old anvil,
+    leading towards the Anvil fight); or A with B's crossing and C's sanctuary added later as
+    landmarks?" *No replacement candidates exist yet — nothing to ask him today; see below.*
+  - **RETIRED — g.** "Which look do you want for the Moor Bandit, one of the two Lowlands enemies
+    alongside the Anvil: A, the Road Cutter (a lean outlaw with a moss cloak and a short sword); B,
+    the Quarry Deserter (heavier padded kit, a dented open helmet and a cleaver); or C, the Fen
+    Stalker (a ragged hood, reed-grey cloth and a knife held low)?" *No replacement candidates
+    exist yet — nothing to ask him today; see below.*
+
+  **Open today (AD-038 fragment candidates), word for word from
+  `design/concepts/items/2026-09-24-reward-fragments-v1/README.md`, on `origin/codex/asset-inspiration`
+  (PR #153):**
+  - **c′. Iron Frame Fragment.** Choose A (Broken corner), B (Curved arch) or C (Stepped corner),
+    or name a specific revision.
+  - **d′. Ash Icon Fragment.** Choose A (Square tablet), B (Split oval) or C (Triangular shard), or
+    name a specific revision.
+  - **e′. Moor Palette Fragment.** Choose A (Pigment tile), B (Layered pigment cake) or C (Broken
+    palette crescent), or name a specific revision.
+
+  **Not yet askable:** a new Lowlands starting look (f) and a new Moor Bandit look (g) both need a
+  fresh set of candidates generated before either can be put to Ollie again — none exist as of this
+  record. That generation step, not an answer from him, is the next action for both.
 - **Device checks, quoted from `decisions.json`** (Ollie's own lettering for section 5, the same
   scheme the "Device checks and the Codex item" section above uses for the three he did answer, 5c,
   5d and 5i), **which differs from the page Ollie was actually shown on 24 September in places** —
@@ -487,14 +537,22 @@ branches that build them.
   Ollie logs a two-dumbbell exercise in Hevy, the number he enters is both dumbbells added together
   (a "68 kg dumbbell press" is two 34 kg dumbbells), never one dumbbell alone. That is a fact about
   what the number means, not an instruction to halve it anywhere: Ollie did not say that a diary
-  task, a personal record or a drop-table gate must halve this figure. Today only PR #125's diaries
-  judge a target per hand or against body mass rather than against the combined total (its per-hand
-  tasks, and its own Dumbbell-diary tonnage assumption); PR #122's personal records and the
-  item-concepts drop tables judge neither such figure today, so this convention does not bear on
-  either as built, and each would need to account for it only if it later adds one. PR #125's own
-  diaries doc already assumes the opposite for its Dumbbell diary — "dumbbell tonnage counts one
-  bell" — so that diary's tonnage targets are a place this needs reconciling, left to PR #125, which
-  also decides whether to compare half the logged figure or double its own target instead.
+  task, a personal record or a drop-table gate must halve this figure. Today two places judge a
+  target per hand or against body mass rather than against the combined total: PR #125's diaries
+  (its per-hand tasks, and its own Dumbbell-diary tonnage assumption) and the Quarryman's
+  `strength_goal` random event (`it-visitor-rework`, PR #168, merged 24 September), which judges
+  the best working set on any `weight_reps` exercise for the skill — dumbbell sets included, at
+  their logged pair weight — against a body-mass-derived target. PR #122's personal records and
+  the item-concepts drop tables judge neither such figure today, so this convention does not bear
+  on either as built, and each would need to account for it only if it later adds one. Of the two
+  places that do judge such a figure, only PR #125's diaries doc assumes the opposite of this
+  convention for its Dumbbell diary — "dumbbell tonnage counts one bell" — so that diary's tonnage
+  targets are a place this needs reconciling, left to PR #125, which also decides whether to
+  compare half the logged figure or double its own target instead. The Quarryman's own design
+  already agrees with this convention: its doc reads "'68 kg dumbbell press' means two 34 kg
+  dumbbells, so the trace's `weightKilograms` is already the number this challenge compares
+  against, with no halving or doubling needed" (`docs/product/2026-09-14-random-events.md`), so it
+  needs no reconciling.
   *Coordinator's reading, not put to Ollie:* lifetime volume and any other total-weight figure use the
   logged number exactly as entered (the combined pair); a single-dumbbell exercise (a goblet squat, a one-arm row, a
   pullover) is logged as that one dumbbell's own weight and is not affected by this convention.
