@@ -233,6 +233,24 @@ struct ShopRouteTests {
         }
     }
 
+    @Test("A coinsRetired sell refusal answers 409 shop_closed")
+    func sellCoinsRetiredAnswers409ShopClosed() async throws {
+        let store = RecordingShopStore()
+        await store.setSellResult(.refused(.coinsRetired))
+        try await makeApplication(shop: store).test(.router) { client in
+            try await client.execute(
+                uri: "/shop/sell", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: Self.body())
+            ) { response in
+                #expect(response.status == .conflict)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "shop_closed")
+                #expect(envelope.error.reason == "coins_retired")
+            }
+        }
+    }
+
     @Test(
         "A buy-only refusal reaching the sell route (unreachable in practice) answers a neutral reason, not unknown_item",
         arguments: [ShopTransactionRefusal.notInStock, .insufficientCoins]
@@ -421,17 +439,20 @@ struct ShopRouteTests {
 
     // MARK: Extreme quantities (the real store, not the fake)
     //
-    // `RecordingShopStore` never runs the arithmetic the overflow bug lived
+    // `RecordingShopStore` never ran the arithmetic the overflow bug lived
     // in, so these two wire the production `SQLiteShopStore` into the router
-    // over an in-memory database: before the fix, `quantity:
+    // over an in-memory database: before that fix, `quantity:
     // 9223372036854775807` reached `buyPrice × quantity` (or `sellPrice ×
     // quantity`) and Swift's `*` trapped, killing the whole test process
-    // rather than merely failing an assertion. After the fix, the quantity
-    // guard in `SQLiteShopStore.perform` refuses it before either
-    // multiplication ever runs.
+    // rather than merely failing an assertion. Coins are retired (Ollie, 24
+    // Sep 2026): `SQLiteShopStore.sell`/`.buy` now refuse before either
+    // multiplication — before any of the old per-request validation —
+    // could ever run, so the extreme quantity can no longer reach it either
+    // way; these two are kept as a standing proof of that, not because the
+    // original overflow could still occur.
 
-    @Test("A buy with quantity Int.max answers 400 rather than trapping the server")
-    func extremeBuyQuantityAnswers400() async throws {
+    @Test("A buy with quantity Int.max still cannot reach the arithmetic: the shop is closed")
+    func extremeBuyQuantityAnswers409ShopClosed() async throws {
         let database = try IronroadDatabase.inMemory()
         let shop = SQLiteShopStore(database: database)
         try await makeApplication(shop: shop).test(.router) { client in
@@ -440,16 +461,16 @@ struct ShopRouteTests {
                 headers: [.authorization: Self.writeKey, .contentType: "application/json"],
                 body: ByteBuffer(string: Self.body(quantity: Int.max))
             ) { response in
-                #expect(response.status == .badRequest)
+                #expect(response.status == .conflict)
                 let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
-                #expect(envelope.error.code == "shop_request_invalid")
-                #expect(envelope.error.reason == "quantity")
+                #expect(envelope.error.code == "shop_closed")
+                #expect(envelope.error.reason == "coins_retired")
             }
         }
     }
 
-    @Test("A sell with quantity Int.max answers 400 rather than trapping the server")
-    func extremeSellQuantityAnswers400() async throws {
+    @Test("A sell with quantity Int.max still cannot reach the arithmetic: the shop is closed")
+    func extremeSellQuantityAnswers409ShopClosed() async throws {
         let database = try IronroadDatabase.inMemory()
         let shop = SQLiteShopStore(database: database)
         try await makeApplication(shop: shop).test(.router) { client in
@@ -458,10 +479,27 @@ struct ShopRouteTests {
                 headers: [.authorization: Self.writeKey, .contentType: "application/json"],
                 body: ByteBuffer(string: Self.body(quantity: Int.max))
             ) { response in
-                #expect(response.status == .badRequest)
+                #expect(response.status == .conflict)
                 let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
-                #expect(envelope.error.code == "shop_request_invalid")
-                #expect(envelope.error.reason == "quantity")
+                #expect(envelope.error.code == "shop_closed")
+                #expect(envelope.error.reason == "coins_retired")
+            }
+        }
+    }
+
+    @Test("A real sell request against the production store answers 409 shop_closed end to end")
+    func realStoreSellAnswersShopClosed() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let shop = SQLiteShopStore(database: database)
+        try await makeApplication(shop: shop).test(.router) { client in
+            try await client.execute(
+                uri: "/shop/sell", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: Self.body())
+            ) { response in
+                #expect(response.status == .conflict)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "shop_closed")
             }
         }
     }

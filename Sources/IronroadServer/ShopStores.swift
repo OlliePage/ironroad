@@ -27,6 +27,19 @@ public enum ShopTransactionRefusal: Sendable, Equatable {
     /// malformed request before it ever reaches the store; kept here too so
     /// the store never has to rely on that.
     case invalidQuantity
+
+    /// Coins are retired (Ollie, 24 Sep). No client has ever shipped against
+    /// `GET /shop`/`POST /shop/sell`/`POST /shop/buy` (see
+    /// `docs/superpowers/plans/2026-09-24-it-coins-removed.md`), so the shop
+    /// closes outright rather than being repriced here — that needs the
+    /// fractional Kinetics pricing decision, which is still open.
+    /// `SQLiteShopStore.sell`/`.buy` now return only this case, before
+    /// touching the ledger. Every case above it is unreachable from the
+    /// production store, kept only so the router's exhaustive refusal
+    /// switches (`WebhookRouter.sellRefusalResponse`/`buyRefusalResponse`)
+    /// and `ShopRouteTests`'s fake-store coverage of them still compile and
+    /// mean something for whoever re-points the shop at a Kinetics ledger.
+    case coinsRetired
 }
 
 /// The outcome of one attempted `POST /shop/sell` or `POST /shop/buy`.

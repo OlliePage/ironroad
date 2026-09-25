@@ -383,9 +383,14 @@ struct PhoneWorkoutOutcomeScreen: View {
                     HStack(spacing: 10) {
                         SkillIcon(skill: award.skill)
                             .frame(width: 38, height: 38)
-                        Text(award.skill.displayName)
-                            .font(IronroadStyle.gameFont(size: 18))
-                            .foregroundStyle(IronroadStyle.cream)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(award.skill.displayName)
+                                .font(IronroadStyle.gameFont(size: 18))
+                                .foregroundStyle(IronroadStyle.cream)
+                            if award.muscleMemoryBonusXP > 0 {
+                                PhoneMuscleMemoryTag()
+                            }
+                        }
                         Spacer()
                         Text("+\(xp(award.xpAwarded)) XP")
                             .font(IronroadStyle.gameFont(size: 19))
@@ -398,6 +403,9 @@ struct PhoneWorkoutOutcomeScreen: View {
                         cornerRadius: 4,
                         seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
                     )
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Self.skillAwardAccessibilityLabel(award))
+                    .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
                 }
             }
         }
@@ -585,6 +593,57 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func xp(_ value: Double) -> String {
+        Self.xpText(value)
+    }
+
+    private static func xpText(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0)))
+    }
+
+    /// The VoiceOver label for one skill-award row: a pure function so a
+    /// plain in-process unit test can check it directly (as
+    /// `PhoneBagItemMenuTests` does for menu rows), independent of whether
+    /// this XCTest process ever gets a real accessibility tree for the
+    /// SwiftUI hierarchy it hosts (it does not — see
+    /// `PhoneOutcomePresentationTests.testMuscleMemoryBonusTagsOnlyTheBoostedSkill`'s
+    /// own comment). This is the single source both the row and its test
+    /// read, so the two can't drift apart.
+    static func skillAwardAccessibilityLabel(_ award: WorkoutOutcomeSkillAward) -> String {
+        award.muscleMemoryBonusXP > 0
+            ? "\(award.skill.displayName), plus \(xpText(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
+            : "\(award.skill.displayName), plus \(xpText(award.xpAwarded)) XP"
+    }
+}
+
+/// A skill's own row in `skillAwards(_:hasProgression:)` carries this when
+/// that skill's XP this session was priced above 1× under `MuscleMemory`
+/// (`WorkoutOutcomeSkillAward.muscleMemoryBonusXP > 0`) — the level once held
+/// and lost is being regained faster than it was first earned. The
+/// multiplier shown reads `MuscleMemory.Rules.default`, which every current
+/// `ScoringVersion` uses as its own `muscleMemory` rate — the payload itself
+/// does not carry the rate, so a future per-version change would need to put
+/// it on the wire for this to keep matching what actually scored.
+private struct PhoneMuscleMemoryTag: View {
+    var body: some View {
+        Text("MUSCLE MEMORY ×\(Self.multiplierText)")
+            .font(.system(size: 8, weight: .heavy))
+            .tracking(0.6)
+            .foregroundStyle(IronroadStyle.progress)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(IronroadStyle.inset)
+            .clipShape(Capsule())
+            .overlay {
+                Capsule().stroke(IronroadStyle.progress.opacity(0.55), lineWidth: 1)
+            }
+            .accessibilityHidden(true) // the row's own accessibilityLabel already says this
+    }
+
+    static var multiplierText: String {
+        let multiplier = MuscleMemory.Rules.default.multiplier
+        guard multiplier.truncatingRemainder(dividingBy: 1) != 0 else {
+            return String(Int(multiplier))
+        }
+        return multiplier.formatted(.number.precision(.fractionLength(1)))
     }
 }

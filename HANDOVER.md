@@ -11,6 +11,16 @@
 > towards the upper-right. Superseded and rejected scenes are retired; do not
 > restore them from old branches or use runtime proof captures as design targets.
 
+**OLLIE'S 24 SEPTEMBER ANSWERS RECORDED — 2026-09-24.** Ollie answered a consolidated question
+list across decay warnings, achievement diaries, random events, personal records, items and
+pending art reviews, and skipped the rest for later. The durable record, with his own words
+quoted, what each answer changes and which branch is building it, is
+[`docs/product/2026-09-24-owner-answers.md`](docs/product/2026-09-24-owner-answers.md); the
+still-open Armoury-stats-draft call and the reversal letting monsters and bosses drop XP gear are
+also folded into `docs/product/2026-09-23-item-concepts-and-drop-table.md`'s "Decisions for
+Ollie" section. Nothing in this entry is built here — read the record for where each answer's
+work actually lands, and read it before re-asking any of its "Postponed" questions.
+
 **WORLD GENERATOR IN SWIFT — 2026-09-22.** `Sources/IronroadCore/World/` is a
 port of the Python reference world generator (`tools/world`), so the app can
 build a region from its seed and levels on device. It reproduces the three
@@ -2115,6 +2125,17 @@ public endpoint; a denylist fails open the moment a header is renamed.
 
 Superseded by decision 22 (`wd-move-point-economy`): coins go, Move Points in
 thousandths are the currency, the pile is priced in them.
+
+**Retired 24 Sep 2026, see `it-coins-removed`**: Ollie, "just remove coins
+from the game now ... we use kinetics here." `POST /shop/sell` and
+`/shop/buy` now refuse every request with `409 shop_closed`;
+`SQLiteFightStore.submit` stops crediting a win's coins to the bag or to
+`fight_drop`; a `v54-coins-retired` migration deletes existing coin
+balances without conversion. What follows describes the shop as it was
+built and behaved before that change; see the roadmap node and
+`docs/superpowers/plans/2026-09-24-it-coins-removed.md` for what replaced
+it, and `wd-move-point-economy` for the still-open work of pricing the shop
+in Kinetics.
 
 **Coins and the shop on the server.** `GET /shop`, `POST /shop/sell` and
 `POST /shop/buy` exist: read/app-write keys, 503 when the server is composed
