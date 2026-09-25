@@ -7053,7 +7053,8 @@
         "Fifth review-fix round complete: coins pointer refreshed, labelling/accuracy nits fixed, full suite green (2656/2656)",
         "Fourth review-fix round complete: dumbbell-halving scope corrected, 3.1g throttle exception moved to postponed questions, 3.1b made accurate, plus nits; full test suite green after fixing an inherited GRDB Row/Sendable compile break from the master merge",
         "Sixth review-fix round complete: coins pointer no longer copies PR #170's changing status/migration details; eight nits fixed; full suite green (2656/2656)",
-        "docs/product/2026-09-24-owner-answers.md"
+        "docs/product/2026-09-24-owner-answers.md",
+        "https://github.com/OlliePage/ironroad/pull/169"
       ],
       "updated": "2026-09-25",
       "branch": "claude/owner-answers-0924"
