@@ -3485,7 +3485,8 @@
         "pl-dev-auth",
         "in-missed-workout-recovery",
         "in-unopened-drop-replay",
-        "en-workout-only-xp"
+        "en-workout-only-xp",
+        "pl-rehearsal-image-tag"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6821,6 +6822,22 @@
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change."
+    },
+    {
+      "id": "pl-rehearsal-image-tag",
+      "area": "platform",
+      "title": "Release commands survive flyctl's digest handling",
+      "status": "branch",
+      "size": "S",
+      "summary": "On 25 Sep 2026 flyctl v0.4.107 turned the rehearsal Machine's digest image reference into ironroad@sha256:X@sha256:X and Fly refused to launch it. The snapshot rehearsal now names the serving image by tag and refuses a Machine whose digest differs; the printed deploy command names the boot-check tag, and predeploy still proves the deployed digest.",
+      "depends": [
+        "pl-backups"
+      ],
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-25",
+      "branch": "claude/rehearsal-image-tag"
     },
     {
       "id": "qa-migration-rehearsal-portability",
