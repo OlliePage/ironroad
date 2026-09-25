@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// The pixel-art picture drawn for an exercise, where one exists.
 ///
@@ -107,5 +107,19 @@ enum ExercisePicture {
 
     static func assetName(templateID: String?) -> String? {
         templateID.flatMap { assetNames[$0] }
+    }
+}
+
+/// An exercise's picture, kept pixel-sharp at any size. Decorative: the
+/// exercise's name is always beside it.
+struct ExercisePictureImage: View {
+    let assetName: String
+
+    var body: some View {
+        Image(assetName)
+            .resizable()
+            .interpolation(.none)
+            .scaledToFit()
+            .accessibilityHidden(true)
     }
 }
