@@ -7043,7 +7043,7 @@
       "id": "qa-owner-answers-0924",
       "area": "quality",
       "title": "Ollie's answers of 24 September recorded",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "The owner's answers to the 24 Sep question list, recorded in one decision record with pointers from each affected design.",
       "depends": [
@@ -7054,7 +7054,8 @@
         "docs/product/2026-09-24-owner-answers.md"
       ],
       "updated": "2026-09-25",
-      "branch": "claude/owner-answers-0924"
+      "branch": "claude/owner-answers-0924",
+      "session": "claude/owner-answers-0924 — Fifth review-fix round: coins pointer, 3.1g/dumbbell labelling, postponed intro, item-concepts aura-sight wording, PR body"
     },
     {
       "id": "sh-watch-skill-grid-align",
