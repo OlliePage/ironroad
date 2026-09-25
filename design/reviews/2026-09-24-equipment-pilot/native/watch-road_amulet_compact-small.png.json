@@ -1,0 +1,11 @@
+{
+  "file": "watch-road_amulet_compact-small.png",
+  "platform": "watch",
+  "item_id": "road_amulet_compact",
+  "device_id": "EB89588C-2721-41B2-AF5B-3C86E89F9B84",
+  "bundle_id": "uk.co.ollie.ironroad.watch",
+  "source_commit": "c31815c7bd88aa7bef51e371ab2f15a3cead8fea",
+  "captured_at": "2026-09-24T08:08:59.828033+00:00",
+  "sha256": "98747e22734526b6d6ecabfff589a1a1b882454f82d735e946da0f7d7009849a",
+  "capture": "Unmodified simctl screenshot; temporary file moved immediately from approved CoreSimulator staging directory to SSD."
+}

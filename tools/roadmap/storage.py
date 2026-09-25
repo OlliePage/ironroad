@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 
-VOLUME = Path("/Volumes/2TB SSD_Storage")
+VOLUME = Path("/Volumes/2TB_SSD_Storage")
 VOLUME_UUID = "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"
 SCRATCH = VOLUME / "MacOffload/Development/Scratch/ironroad/roadmap"
 # Reserve 100 MiB for bounded copies, plus 1 GiB for concurrent work.

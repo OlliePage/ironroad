@@ -1,0 +1,7 @@
+Use case: precise-object-edit
+Asset type: transparent equipment inventory icon for Ironroad, at 25 and 31 points on Apple Watch and 32 points on iPhone.
+Input image: design/items/approved/equipment-pilot-v2/images/road_amulet.png is the edit target and style reference.
+Primary request: Make a compact-size companion to the approved road amulet. Keep its identity, rounded iron medallion, warm leather cord and gold winding-road inlay. Enlarge the pendant so it occupies about two thirds of the complete icon height and most of the width. Shorten the visible cord into a small simple loop above the pendant, with no oversized empty oval dominating the composition.
+Style: Same restrained cartoon illustration, bold clean silhouette, broad smooth shading, muted iron and leather palette. Simplify the road inlay to one broad high-contrast winding shape. Remove tiny rivets, scratches and surface grain that cannot read at 25 points. Keep a sturdy metal rim and clear pendant silhouette.
+Composition: One complete isolated amulet, centred and optically balanced in a square, at least 12% transparent margin on every side. Front-facing, no ground shadow or scene. Genuine transparent RGBA background, no baked checkerboard.
+Constraints: No text, numbers, labels, extra objects, glow or new symbols. Do not alter the approved large/detail illustration; this is a sibling compact-icon candidate for visual review.
