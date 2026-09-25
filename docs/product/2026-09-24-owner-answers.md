@@ -47,7 +47,11 @@ warnings show.
   `claude/nt-quiet-hours`, PR #165.
 - **c. What quiet hours cover.** *Question:* should quiet hours hold only pop-up (push)
   notifications, leaving the in-app inbox, open-app banners and tile markers unaffected? *Answer:*
-  **"pop-ups only."** *Changes:* confirms the spec's stated behaviour. *Building:* `nt-quiet-hours`
+  **"pop-ups only."** *Changes:* confirms the spec's stated behaviour for banners and tile markers.
+  It does not fully hold for every open-app case: `nt-quiet-hours`'s own node summary discloses that
+  some in-app behaviour runs off the push itself and is held with it during quiet hours — the
+  Watch's automatic result sheet and haptic when the app is already open, and the automatic
+  equipment-find reveal on both devices. *Building:* `nt-quiet-hours`
   on `claude/nt-quiet-hours`, PR #165.
 - **d. Rich press-and-hold view.** *Question:* should press-and-holding the weekly warning open a
   larger view (skill picture, level change, XP bar) with "View [skill]" and "Pause decay" buttons?
@@ -63,14 +67,24 @@ warnings show.
   after a workout is completed, there should be some identifer that we benefited from muscle
   memory on those muscles that have it."** *Changes:* a visible tag (e.g. "MUSCLE MEMORY ×2") is
   needed on the workout-result screen, per trained skill that carried muscle memory that session.
-  *Building:* `sh-muscle-memory-tag` on `claude/muscle-memory-tag`, PR #167.
+  *Building:* `sh-muscle-memory-tag` on `claude/muscle-memory-tag`, PR #167 (the phone's workout
+  summary). The Watch's own workout-summary rows still need the same tag and are tracked
+  separately as `sh-watch-muscle-memory-tag` (open, not yet claimed).
 - **g. Tile arrow timing.** *Question:* is it fine for the tile's red down-arrow to appear up to
   ~48 hours (for Prayer, about a day) before the decay-warning notification, or should they line
-  up? *Answer:* **"same time."** *Changes:* the arrow and the warning should appear together, both
-  driven by the warning's own due time — this changes the built default (arrow first, notification
-  later). Quiet hours (answer c) still delay only the pop-up itself, not the tile marker: a warning
-  due inside the 10pm–6am window shows its arrow at its due time and its push at 6am, and that is
-  not a violation of "same time." **Unresolved conflict, not covered by this answer:** PR #127's own
+  up? *Answer:* **"same time."** *Changes:* the arrow and the warning should appear together — this
+  changes the built default (arrow first, notification later). Ollie did not say which of the two
+  should move to match the other; PR #127's own D5 leaves the tile's live arrow exactly as it is and
+  instead checks the nightly digest more often, so the push catches up to the arrow rather than the
+  arrow waiting for the push. *Coordinator's reading of answers c and g together, not itself put to
+  Ollie:* quiet hours (answer c) still delay only the pop-up itself, not the tile marker, so a
+  warning due inside the 10pm–6am window shows its arrow at its due time and its push at 6am, which
+  this record reads as consistent with "same time" rather than a violation of it. That reading
+  covers most warnings, not an edge case: per PR #127's own D5, once both PR #127 and PR #165
+  (`nt-quiet-hours`) are live, a digest created just after the 03:00 UTC decay run typically falls
+  inside the quiet-hours window, so the push routinely trails the arrow by two to three hours for
+  much of the year — a gap D5 says neither PR's description otherwise records.
+  **Unresolved conflict, not covered by this answer:** PR #127's own
   weekly-throttle limit can hold back a second skill's push for up to seven days — longer than the
   48-hour warning window — so that skill's tile arrow can turn red, and the level can drop, with no
   warning ever sent. Ollie was not asked about this case, and "same time" does not decide it either
@@ -111,12 +125,19 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
   and did not say, that anything must halve this figure. The places this distinction matters are
   where a target is judged per hand or against body mass rather than against the combined total: a
   diary task worded per hand, a personal record showing a per-hand or body-mass-relative figure, and
-  a drop-table gate keyed to either. Each is left to decide for itself whether to compare half the
-  logged figure or double its own target instead — PR #125 for diaries, PR #122 for personal
-  records, and the drop-table's own owner for gates. Lifetime volume and any other total-weight
-  figure use the logged number exactly as entered. This covers two-dumbbell exercises only; a
+  a drop-table gate keyed to either. A fourth place already exists: PR #125's own diaries doc
+  assumes the opposite of this convention for its Dumbbell diary — "Hevy's weight on a dumbbell lift
+  is one dumbbell, so 'in each hand' reads it directly and dumbbell tonnage counts one bell" — so
+  that diary's tonnage targets were written for one bell, not the pair. Each of these four is left to
+  decide for itself whether to compare half the logged figure or double its own target instead — PR
+  #125 for diaries (including reconciling its own one-bell tonnage assumption against this
+  convention), PR #122 for personal records, and the drop-table's own owner for gates.
+  *Coordinator's reading, not itself put to Ollie:* lifetime volume and any other total-weight
+  figure use the logged number exactly as entered, i.e. the combined pair, since Ollie was not asked
+  about that figure specifically. This covers two-dumbbell exercises only; *coordinator's reading:* a
   single-dumbbell exercise (a goblet squat, a one-arm row, a pullover) is logged as that one
-  dumbbell's own weight and is unaffected.
+  dumbbell's own weight and is unaffected — again inferred from his answer, not something he was
+  asked about directly.
 - **f. Treadmill run/walk line.** *Question:* is 8 minutes per kilometre (7.5 km/h) the right line
   between a Treadmill entry counting as a run versus a walk? *Answer:* **"8 minutes per
   kilometre."** Confirmed as proposed.
@@ -265,12 +286,17 @@ Source: `docs/superpowers/plans/2026-09-23-game-asset-production.md` and
   replaced that XP-to-currency conversion with Kinetics instead (4,000 eligible workout XP → 1
   Kinetic). That design fixed the conversion rate only; what junk loot itself should be priced at
   in Kinetics is a separate question decision 22 raised and this record does not settle. Pricing
-  items in Kinetics and giving it a spend path are still open — Kinetics today has no spend path at
-  all — and that work is carried by `wd-move-point-economy`.
-  *Building:* `it-coins-removed` — this roadmap node already exists, status `designed` (scope map
-  and plan at `docs/superpowers/plans/2026-09-24-it-coins-removed.md`, `claude/remove-coins`, PR
-  #170, "Remove coins: Kinetics is the one currency"); the actual removal at runtime is carried by
-  `wd-move-point-economy`, still `designed`. Neither is claimed or built by this item.
+  items in Kinetics and giving it a spend path are still open, and that work is carried by
+  `wd-move-point-economy`.
+  *Building:* `it-coins-removed`, status `branch` — PR #170 (`claude/remove-coins`, draft, not yet
+  merged) removes coins at runtime: fight submission stops crediting coin drops to the bag, the shop
+  refuses every sell/buy with `.coinsRetired`, and migration `v51-coins-retired` deletes existing
+  coin balances. Coins stay in the game, for every existing client, until that PR merges.
+  `wd-move-point-economy` (still `designed`) no longer carries the removal itself; what remains
+  there is only pricing junk loot in Kinetics by rarity and giving Kinetics a spend path — Kinetics
+  today has no spend path at all. Neither node is claimed or built by this item. (Node statuses
+  checked against `docs/roadmap/tech-tree.json` on this branch after merging current master; a later
+  session should re-check both before repeating this pointer, since a merge can move either.)
 - **The 21 older pieces.** *Question:* should the 21 older weapons/armour pieces with no pictures
   stay alongside the 48 Armoury pieces and get pictures of their own, be replaced, or be decided
   item by item? *Answer:* **"stay and get pictures."**
@@ -336,7 +362,10 @@ the note where each appears below.
 
 ## Postponed: ask again another day
 
-Every question below was skipped in this pass. Ask again; do not treat silence as an answer.
+Unanswered in this pass, or raised since; ask again. Do not treat silence as an answer. Most items
+below were on the 24 September page and Ollie skipped them; a few (marked where they appear) were
+never put to him at all and surfaced only afterward while checking his other answers against the
+branches that build them.
 
 - **Weekly-throttle arrow-before-warning gap (new, arising from 3.1g).** This was never put to
   Ollie on 24 September — it surfaced afterward while checking answer g against PR #127's own
@@ -421,10 +450,13 @@ Every question below was skipped in this pass. Ask again; do not treat silence a
     developer settings on the Hevy website still read exactly `https://ironroad.fly.dev/webhooks/hevy`?"
     Options: "Yes, exactly that" / "No, it shows something else (tell me what)" / "I kept the
     webhook dropped, so I haven't looked."
-- **Permission to merge PRs #159 and #145**, exact question: "You can merge #159 and then #145 on
-  GitHub, or allow `env -u GH_TOKEN gh pr merge` in your permission settings and I'll do it."
-  (`claude/qa-test-row-sendable` and `Codex/migration-rehearsal-portability`) was not given or
-  withheld either way.
+- **Permission to merge PRs #159 and #145 — resolved without an answer; do not ask again.** The
+  page's exact question: "You can merge #159 and then #145 on GitHub, or allow `env -u GH_TOKEN gh
+  pr merge` in your permission settings and I'll do it." (`Codex/migration-rehearsal-portability`
+  built #145; `claude/qa-test-row-sendable` built the #159 fix.) Ollie never answered it either way,
+  but the question is now moot: PR #145 merged on 2026-09-24 without that permission being granted,
+  and PR #159 was closed — its fix landed on master through node `qa-test-row-sendable` (status
+  `merged`) instead of through #159 itself. Nothing here still needs an answer from him.
 
 ## Conventions recorded here for reuse
 
@@ -436,8 +468,11 @@ Every question below was skipped in this pass. Ask again; do not treat silence a
   judges a target per hand or against body mass, rather than against the combined total, does the
   distinction matter — and each such feature decides for itself whether to compare half the logged
   figure or double its own target instead (PR #125 for diaries, PR #122 for personal records, the
-  drop-table's own owner for gates). Lifetime volume and any other total-weight figure use the
-  logged number exactly as entered. A single-dumbbell exercise (a goblet squat, a one-arm row, a
+  drop-table's own owner for gates). PR #125's own diaries doc already assumes the opposite for its
+  Dumbbell diary — "dumbbell tonnage counts one bell" — so that diary's tonnage targets are another
+  place this needs reconciling, left to PR #125 like the others. *Coordinator's reading, not put to
+  Ollie:* lifetime volume and any other total-weight figure use the
+  logged number exactly as entered (the combined pair); a single-dumbbell exercise (a goblet squat, a one-arm row, a
   pullover) is logged as that one dumbbell's own weight and is not affected by this convention.
 - **Muscle memory gets a visible tag.** The workout-result screen must show a visible identifier
   (e.g. "MUSCLE MEMORY ×2") on any skill row that benefited from muscle memory that session; this

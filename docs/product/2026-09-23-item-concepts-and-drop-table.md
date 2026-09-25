@@ -206,8 +206,10 @@ Actually adding any of this to the game is separate, later work (`it-item-concep
 3. **Mixing as a system — answered.** Built before the equipment ladder.
 4. **Aura sight — answered.** Yes: a high enough Prayer level reveals a monster's info before the
    first fight against it. Ollie answered "yes" in his own words without picking between the two
-   "yes" channels this decision list offered (designed as part of the fight work, or built
-   alongside the items) — that scheduling choice is not chosen. *Building:* `fi-aura-sight`
+   "yes" channels the working session's `decisions.json` offered (designed as part of the fight
+   work, or built alongside the items) — this decision list above only asks whether aura sight
+   belongs with the fight design or with items, not which of those two channels; that scheduling
+   choice is not chosen. *Building:* `fi-aura-sight`
    (designed).
 5. **Boost gear naming the skill it boosts — answered.** Yes, the Prayer exception is allowed for
    the Abbey/Still-Hour outfits and the holy books.
