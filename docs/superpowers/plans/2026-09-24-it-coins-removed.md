@@ -1,11 +1,73 @@
 # Removing Coins; Kinetics is the one currency — scope map and plan
 
 **Date:** 2026-09-24. **Status:** the map below (written first) is what led
-to the review-fix pass that actually shipped the removal; see the update
-immediately below before reading the rest as history. **Roadmap:**
-`it-coins-removed` (`active`, depends on nothing — see the update).
-**Owner's instruction (24 Sep, verbatim):** "just remove coins from the game
-now if it isnt already. we use kinetics here."
+to the review-fix pass that actually shipped the removal; a second,
+independent review then found that pass broke fight replay for the
+installed app, and a second review-fix pass corrected it. Read the second
+update first, then the first as its own (partly superseded) history.
+**Roadmap:** `it-coins-removed` (`active`, depends on nothing — see the
+updates). **Owner's instruction (24 Sep, verbatim):** "just remove coins
+from the game now if it isnt already. we use kinetics here."
+
+## Update, second review-fix pass (same day)
+
+A second independent review of the first review-fix pass (below) found a
+blocker: discarding the coins stack inside `DropRoll.roll` changes what a
+won fight's log contains, and `FightLog.fingerprint()` hashes the whole log,
+drops included. The phone computes its own fingerprint from its own
+compiled `FightEngine`/`DropRoll` before it ever talks to the server
+(`FightSession.swift`), so once a server built from the first pass
+deployed, every win from the already-installed iPhone build would fail
+`POST /fights/:id/plays` with `422 replay_mismatch` — the exact "a fight
+opened under v2 replays under v2 forever" promise `CombatRules.swift` makes
+would have broken it. The first pass's own comment claiming that keeping
+the coin *draw's stream position* was enough to keep old fights replaying
+was wrong: an old client's fingerprint is computed from its own log, which
+already excludes coins in a build made before this shipped; a new client's
+matches the new server either way; keeping the stream position never
+changes that.
+
+This pass fixes it by moving where coins are discarded, one layer down:
+
+- **`DropRoll.roll` is reverted to fully unchanged behaviour.** It rolls
+  and appends a coins stack exactly as before this item started; the log,
+  the fingerprint, and the golden fixtures (`FightEngineTests.golden`,
+  `FightFixtureGoldenTests`, `moor-bandit-win.json`) are all back to their
+  pre-this-item values. Any client, old or new, computes the same
+  fingerprint it always did, and the server's replay always agrees.
+- **`SQLiteFightStore.submit`** is where coins are actually retired now:
+  its `.won(drops)` handling skips any drop whose `itemID` is
+  `ItemCatalog.coins` — never credited to `bag_item`, never recorded in
+  `fight_drop`. The accepted `FightResultPayload`'s `outcome` is filtered
+  the same way, so a client never has a coins line to render even though
+  the raw log (and its fingerprint) still names one.
+- The two `FightEngineTests` added by the first pass to prove the discarded
+  draw kept the stream position (`dropRollDiscardsCoinsButKeepsStreamPosition`,
+  `dropRollSkipsTheDrawWhenThereIsNoCoinRange`) are removed: `DropRoll` no
+  longer discards anything, so there is no stream position to protect.
+  `SQLiteFightStoreTests.win` gains the coverage the first review actually
+  asked for: win a real moor_bandit fight whose log contains coins, and
+  check the accepted result's bag holds none, its `fight_drop` history
+  records none, and its response outcome shows none.
+- A new `DatabaseTests` migration test pins what `v50-coins-retired`
+  actually does — seeds coin and non-coin rows in `bag_item`, `pile_item`,
+  `fight_drop` and `shop_transaction`, migrates, and checks only the two
+  live tables' coin rows are gone, everything else (including history)
+  unchanged. Nothing previously covered this; the migration's body, or the
+  `pile_item` line alone, could have been deleted and the suite stayed
+  green.
+- **README's "Coins and the shop"** section is rewritten to lead with the
+  shop's actual current behaviour (closed outright, `409 shop_closed`,
+  `GET /shop`'s `coins` always `0`) rather than "as built and still on
+  master," which stopped being true the moment this item shipped.
+- The `it-coins-removed` roadmap node's summary is corrected to match: it
+  no longer claims "the draw stays, so a fight already open across the
+  deploy still replays" (true now only because the draw's *result* is
+  unchanged too, not because its position is preserved).
+
+Everything else the first pass shipped — the shop closing outright, the
+`v50` migration's shape, the phone bag's coin filter, the Kinetics wording
+— is unaffected and still stands; only where-coins-are-discarded moved.
 
 ## Update, review-fix pass (same day)
 

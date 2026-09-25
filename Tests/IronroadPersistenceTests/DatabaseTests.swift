@@ -1256,6 +1256,77 @@ struct DatabaseTests {
             }
         }
     }
+
+    @Test("v50 deletes only coin balances from bag_item and pile_item, leaving other stacks and all history untouched")
+    func coinsRetiredMigrationDeletesOnlyCoinBalances() throws {
+        let queue = try DatabaseQueue()
+        let migrator = IronroadDatabase.migrator
+        try migrator.migrate(queue, upTo: "v49-visitor-arrival-push")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at)
+                VALUES ('alice', 'moor_bandit', '000000000000002a', 2, '{}', 1788270000)
+                """)
+            try db.execute(sql: """
+                INSERT INTO bag_item (user_id, item_id, quantity, updated_at) VALUES
+                    ('alice', 'coins', 40, 1788270000),
+                    ('alice', 'bread', 3, 1788270000),
+                    ('bob', 'coins', 12, 1788270000),
+                    ('bob', 'stew', 1, 1788270000)
+                """)
+            try db.execute(sql: """
+                INSERT INTO pile_item (user_id, fight_id, item_id, quantity, dropped_at) VALUES
+                    ('alice', 1, 'coins', 8, 1788270000),
+                    ('alice', 1, 'bread', 1, 1788270000)
+                """)
+            try db.execute(sql: """
+                INSERT INTO fight_drop (fight_id, user_id, item_id, quantity) VALUES
+                    (1, 'alice', 'coins', 6),
+                    (1, 'alice', 'bread', 2)
+                """)
+            try db.execute(sql: """
+                INSERT INTO shop_transaction
+                    (user_id, transaction_id, kind, item_id, quantity, coins, day, occurred_at)
+                VALUES
+                    ('alice', 'txn-1', 'sell', 'bread', 1, 5, 1, 1788270000)
+                """)
+        }
+
+        try migrator.migrate(queue)
+
+        let (bag, pile, drops, shop, migrations) = try queue.read { db -> ([Row], [Row], [Row], [Row], [String]) in
+            let bag = try Row.fetchAll(
+                db, sql: "SELECT user_id, item_id, quantity FROM bag_item ORDER BY user_id, item_id"
+            )
+            let pile = try Row.fetchAll(
+                db, sql: "SELECT user_id, item_id, quantity FROM pile_item ORDER BY user_id, item_id"
+            )
+            let drops = try Row.fetchAll(
+                db, sql: "SELECT item_id, quantity FROM fight_drop ORDER BY item_id"
+            )
+            let shop = try Row.fetchAll(
+                db, sql: "SELECT item_id, coins FROM shop_transaction ORDER BY item_id"
+            )
+            let migrations = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
+            return (bag, pile, drops, shop, migrations)
+        }
+        #expect(migrations.contains("v50-coins-retired"))
+
+        // The coin balance is gone from both live stores ...
+        #expect(!bag.contains { ($0["item_id"] as String) == "coins" })
+        #expect(!pile.contains { ($0["item_id"] as String) == "coins" })
+        // ... but every other row survives unchanged, exactly as it was.
+        #expect(bag.map { "\($0["user_id"] as String):\($0["item_id"] as String):\($0["quantity"] as Int)" }
+            == ["alice:bread:3", "bob:stew:1"])
+        #expect(pile.map { "\($0["user_id"] as String):\($0["item_id"] as String):\($0["quantity"] as Int)" }
+            == ["alice:bread:1"])
+        // History is untouched: neither `fight_drop` nor `shop_transaction`
+        // loses or changes a row, coins included — only the live, spendable
+        // balance goes.
+        #expect(drops.map { "\($0["item_id"] as String):\($0["quantity"] as Int)" }
+            == ["bread:2", "coins:6"])
+        #expect(shop.map { "\($0["item_id"] as String):\($0["coins"] as Int)" } == ["bread:5"])
+    }
 }
 
 private func snapshotV8WorkoutState(

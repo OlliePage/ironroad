@@ -37,13 +37,9 @@ struct FightFixtureGoldenTests {
         let fixture = try Self.loadFixture()
         let log = try FightEngine.run(input: fixture.input, plays: fixture.plays)
         #expect(try log.fingerprint() == fixture.expectedFingerprint)
-        // Coins are retired (Ollie, 24 Sep 2026): this fixture used to win
-        // coins alongside the bread; `DropRoll` still draws for them (so
-        // this replay's later rolls, bread included, land on the same
-        // stream positions as before), it just never emits the result. The
-        // fixture's `expectedFingerprint` was re-recorded the same day for
-        // this reason — see `moor-bandit-win.json`.
-        #expect(log.outcome == .won(drops: [ItemStack(itemID: "bread", quantity: 2)]))
+        #expect(log.outcome == .won(drops: [
+            ItemStack(itemID: "coins", quantity: 6), ItemStack(itemID: "bread", quantity: 2)
+        ]))
     }
 
     @Test("The fixture actually finishes the fight — not merely decodes")

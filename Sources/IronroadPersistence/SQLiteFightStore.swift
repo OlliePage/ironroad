@@ -220,17 +220,31 @@ public struct SQLiteFightStore: FightStore, Sendable {
 
             var kept: [ItemStack] = []
             var dropped: [ItemStack] = []
+            // What the caller sees in the accepted `FightResultPayload`.
+            // Equal to `log.outcome` for every outcome except `.won`, whose
+            // drops are filtered below.
+            var responseOutcome = log.outcome
             let outcomeName: String
             switch log.outcome {
             case .won(let drops):
                 outcomeName = "won"
-                for drop in drops {
+                // Coins are retired (Ollie, 24 Sep): `drops` here still
+                // includes a coins stack when the species' table rolled
+                // one — `DropRoll` is deliberately unchanged so the
+                // fingerprint above, and every already-installed client's
+                // replay, keep matching (see `DropRoll.swift`). Nothing
+                // past this point credits it, records it in `fight_drop`,
+                // or shows it to the player.
+                var creditedDrops: [ItemStack] = []
+                for drop in drops where drop.itemID != ItemCatalog.coins {
                     try adjust(db, item: drop.itemID, by: drop.quantity, at: date, for: user)
                     try db.execute(
                         sql: "INSERT INTO fight_drop (fight_id, user_id, item_id, quantity) VALUES (?, ?, ?, ?)",
                         arguments: [fightID, user.rawValue, drop.itemID.rawValue, drop.quantity]
                     )
+                    creditedDrops.append(drop)
                 }
+                responseOutcome = .won(drops: creditedDrops)
             case .knockedOut:
                 outcomeName = "knocked_out"
                 // Protect Item is a perk of the prayer level, never lit in a fight.
@@ -268,7 +282,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
             )
             let bag = try readBag(db, for: user)
             return .accepted(FightResultPayload(
-                fightID: fightID, outcome: log.outcome, turns: log.turns, fingerprint: computed,
+                fightID: fightID, outcome: responseOutcome, turns: log.turns, fingerprint: computed,
                 kept: kept, dropped: dropped, bag: bag
             ))
         }

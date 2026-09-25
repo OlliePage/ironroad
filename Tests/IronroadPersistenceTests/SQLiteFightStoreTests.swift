@@ -40,14 +40,16 @@ struct SQLiteFightStoreTests {
     /// bag holds more than `minimumUnits` — so a later knock-out is
     /// guaranteed to drop something past what it keeps. Coins used to make
     /// a large purse trivial from a single win (moor_bandit alone rolled
-    /// 2–8 of them); now that `DropRoll` never emits them, a single
-    /// moor_bandit win averages under one unit of loot, so this farms as
-    /// many wins as it takes instead of a fixed count. Deterministic: the
-    /// same species and the same increasing seed sequence always produce
-    /// the same drops in the same order, so two calls with the same
-    /// `minimumUnits` against an otherwise-empty bag accumulate identical
-    /// purses (mirrors `wearRejectionLeavesBagUnchanged`'s own "farm
-    /// bandits until ..., through real fights" loop below).
+    /// 2–8 of them); now that a submission never credits them to the bag
+    /// (coins are retired, but `DropRoll` still rolls the range unchanged —
+    /// see `DropRoll.swift`), a single moor_bandit win averages under one
+    /// unit of *credited* loot, so this farms as many wins as it takes
+    /// instead of a fixed count. Deterministic: the same species and the
+    /// same increasing seed sequence always produce the same drops in the
+    /// same order, so two calls with the same `minimumUnits` against an
+    /// otherwise-empty bag accumulate identical purses (mirrors
+    /// `wearRejectionLeavesBagUnchanged`'s own "farm bandits until ...,
+    /// through real fights" loop below).
     @discardableResult
     static func farmPurse(
         _ store: SQLiteFightStore, above minimumUnits: Int,
@@ -120,7 +122,7 @@ struct SQLiteFightStoreTests {
             == .unknownSpecies)
     }
 
-    @Test("A won fight is accepted once, credits its drops, and counts in the records")
+    @Test("A won fight is accepted once, credits its non-coin drops, and counts them in the records")
     func win() async throws {
         let store = try Self.makeStore()
         let ticket = try #require(try await store.openFresh(
@@ -131,6 +133,13 @@ struct SQLiteFightStoreTests {
         guard case .won(let drops) = played.log.outcome else {
             Issue.record("a maxed character should win"); return
         }
+        // Coins are retired, but `DropRoll` is unchanged (fingerprint
+        // compatibility — see `DropRoll.swift`), so moor_bandit's table
+        // (coinsMinimum 2, coinsMaximum 8) still names them in the raw
+        // log. This fixture only proves anything if that is still true.
+        try #require(drops.contains { $0.itemID == ItemCatalog.coins })
+        let nonCoinDrops = drops.filter { $0.itemID != ItemCatalog.coins }
+
         let submission = try await store.submit(
             fightID: ticket.fightID, plays: played.plays,
             fingerprint: try played.log.fingerprint(), at: Self.submittedAt, for: .owner
@@ -138,13 +147,16 @@ struct SQLiteFightStoreTests {
         guard case .accepted(let result) = submission else {
             Issue.record("expected acceptance, got \(submission)"); return
         }
-        #expect(result.outcome == played.log.outcome)
+        // The response strips coins from the outcome too, so a client
+        // never has anything to render for them.
+        #expect(result.outcome == .won(drops: nonCoinDrops))
         #expect(result.fingerprint == (try played.log.fingerprint()))
         #expect(result.kept.isEmpty && result.dropped.isEmpty)
-        for drop in drops {
+        for drop in nonCoinDrops {
             #expect(result.bag.stacks.contains { $0.itemID == drop.itemID && $0.quantity >= drop.quantity })
         }
-        #expect(result.bag.coins == drops.first { $0.itemID == ItemCatalog.coins }?.quantity ?? 0)
+        #expect(result.bag.coins == 0)
+        #expect(!result.bag.stacks.contains { $0.itemID == ItemCatalog.coins })
 
         let again = try await store.submit(
             fightID: ticket.fightID, plays: played.plays,
@@ -155,7 +167,8 @@ struct SQLiteFightStoreTests {
         let records = try await store.records(for: .owner)
         let bandit = try #require(records.first { $0.speciesID == "moor_bandit" })
         #expect(bandit.fought == 1 && bandit.killed == 1 && bandit.killedYou == 0)
-        #expect(Set(bandit.dropsSeen) == Set(drops.map(\.itemID)))
+        #expect(Set(bandit.dropsSeen) == Set(nonCoinDrops.map(\.itemID)))
+        #expect(!bandit.dropsSeen.contains(ItemCatalog.coins))
     }
 
     @Test("A knock-out keeps three items and drops the rest into the pile")

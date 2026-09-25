@@ -319,29 +319,50 @@ and `design/fight/`.
 
 ### Coins and the shop
 
-**Superseded by decision 22.** Coins are deleted; everything is priced in Move
-Points in fixed-point thousandths; junk sells for fractional points by rarity;
-buying still costs four times selling; the death pile is priced in Move
-Points. The routes and the daily rotation survive. What follows describes the
-coin economy as built and still on master.
+**Coins are retired (Ollie, 24 Sep 2026 — "just remove coins from the game
+now ... we use kinetics here").** A win's drop table still rolls a coin
+range and the fight's replay fingerprint still includes it — deliberately
+unchanged, so an already-installed client's replay never breaks, see
+`Sources/IronroadCore/DropRoll.swift` — but nothing past that roll ever
+credits it to the bag, records it in `fight_drop`, or shows it to the
+player. `POST /shop/sell` and `POST /shop/buy` both answer `409 shop_closed`
+(reason `coins_retired`) to every request; `GET /shop` stays read-only, and
+the `coins` balance it reports is now always `0`. A `v50-coins-retired`
+migration deleted every existing coin balance from `bag_item` and
+`pile_item` outright, forward-only and without conversion — no
+coins-to-Kinetics rate is documented anywhere [ASSUMPTION]. `shop_transaction`
+and `fight_drop` history from before the deploy is untouched, so old sales
+and wins still read back correctly.
+
+**Superseded by decision 22**, still open as `wd-move-point-economy`:
+repricing the shop in Kinetics — fractional, fixed-point pricing by rarity,
+junk selling for fractional points, buying at four times selling, the death
+pile priced the same way. The routes and the daily rotation survive; only
+the currency and the prices change. Until that lands the shop stays closed
+outright rather than half-priced in a currency it cannot yet charge.
+
+What follows is the coin economy's history, kept for whoever picks
+`wd-move-point-economy` up: it describes what was built and shipped before
+coins retired, not `/shop`'s current behaviour.
 
 The merchant's three verbs, over `bag_item` and its own append-only audit
-table: `GET /shop` reads today's stock and the caller's coins; `POST
-/shop/sell` and `POST /shop/buy` move a bag item and a coin stack in one
-SQLite transaction each. Stock is a pure function of the user and the day
+table: `GET /shop` read today's stock and the caller's coins; `POST
+/shop/sell` and `POST /shop/buy` moved a bag item and a coin stack in one
+SQLite transaction each. Stock was a pure function of the user and the day
 (`ShopStock.stock(userSeed:day:rules:)` in `IronroadCore`): every non-ledger-side
-`food` and `potion` is always stocked, plus `ShopRules.rotatingGearCount`
+`food` and `potion` was always stocked, plus `ShopRules.rotatingGearCount`
 (default 3) distinct weapons and armour drawn without replacement for that
-user and day. Selling pays `sellPrice × quantity`; buying costs `sellPrice ×
+user and day. Selling paid `sellPrice × quantity`; buying cost `sellPrice ×
 ShopRules.buyPriceMultiplier × quantity` (default multiplier 4). A catalogue
-item may be sold unless it is coins, worn, or ledger-side (the Ironbound
-Barbell, lamps, fragments and the ledger potions are never sellable). Both
-routes take `{transactionID, itemID, quantity}`; `transactionID` matches
+item could be sold unless it was coins, worn, or ledger-side (the Ironbound
+Barbell, lamps, fragments and the ledger potions were never sellable). Both
+routes took `{transactionID, itemID, quantity}`; `transactionID` matched
 `ShopConstants.transactionIDPattern` (the derived-award id shape with a
-`shop-` prefix), and a replay of the same id with the same body answers `200`
+`shop-` prefix), and a replay of the same id with the same body answered `200`
 with `"duplicate": true` rather than a second transaction. Reforging is
 **deferred** to `wd-reforge`: gear carries no modifiers to reroll yet. See
-`docs/superpowers/plans/2026-09-06-coins-and-shop.md` and
+`docs/superpowers/plans/2026-09-06-coins-and-shop.md`,
+`docs/superpowers/plans/2026-09-24-it-coins-removed.md` and
 `docs/product/2026-09-02-world-map-and-journey-progression.md`, *Coins and
 the shop*.
 
