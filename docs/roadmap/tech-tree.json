@@ -3682,7 +3682,8 @@
         "sh-skill-records",
         "it-achievements",
         "ch-exercise-pictures",
-        "ch-exercise-pictures-routines"
+        "ch-exercise-pictures-routines",
+        "ch-exercise-pictures-everywhere"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -7021,6 +7022,20 @@
         "https://github.com/OlliePage/ironroad/pull/163"
       ],
       "updated": "2026-09-24"
+    },
+    {
+      "id": "ch-exercise-pictures-everywhere",
+      "area": "character",
+      "title": "Exercise pictures on every exercise screen",
+      "status": "active",
+      "size": "S",
+      "summary": "The exercise pictures first appeared only in the iPhone Adventure Log. This carries them to every screen that names an exercise: the skill training history rows (the server ledger now sends each exercise's Hevy template ID), the set page opened from a skill, and the Watch workout log's exercise and set screens.",
+      "session": "claude/exercise-artwork-consistency-46c7e0 — Show exercise pictures in skill training history, set pages and the Watch workout log",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-25"
     },
     {
       "id": "qa-ui-suite-green",
