@@ -5275,18 +5275,20 @@
       "id": "nt-quiet-hours",
       "area": "outcomes",
       "title": "Quiet hours: no pop-up notifications 10pm to 6am",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "Ollie, 24 Sep answers (a)-(c), and 25 Sep on in-app behaviour (\"things inside the app ignore quiet hours\"): quiet hours hold only the visible pop-up (alert/sound outside the app; the outbox's APNs push), 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one). Everything the app shows while it is open -- the Watch's automatic result sheet and haptic, the automatic equipment-find reveal on both devices, the inbox, banners, tile markers -- ignores quiet hours and happens immediately: the server sends one immediate silent (content-available) background push per held item the instant it would otherwise fire, so an open or backgrounded app fetches and reacts through the same code path a foreground alert uses today; only the visible alert itself waits and is delivered separately at 06:00, in due order within each kind (workout, correction, level-up, decay digest, visitor arrival, equipment find) -- the six kinds are claimed one at a time, so order is not guaranteed across kinds. [ASSUMPTION] An item already seen in the app overnight drops its 06:00 alert instead of repeating it, rather than popping again. Open for Ollie: should the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) also be held?",
+      "summary": "Ollie, 24 Sep answers (a)-(c), and 25 Sep on in-app behaviour (\"things inside the app ignore quiet hours\"): quiet hours hold only the visible pop-up (alert/sound outside the app; the outbox's APNs push), 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one). Everything the app shows while it is open -- the Watch's automatic result sheet and haptic, the automatic equipment-find reveal on both devices, the inbox, banners, tile markers -- ignores quiet hours and happens immediately: the server sends one immediate silent (content-available, priority 5) background push per held item the instant it would otherwise fire, so an open or backgrounded app fetches and reacts through the same code path a foreground alert uses today; only the visible alert itself waits and is delivered separately at 06:00, in due order within each kind (workout, correction, level-up, decay digest, visitor arrival, equipment find) -- the six kinds are claimed one at a time, so order is not guaranteed across kinds. Best-effort, not guaranteed: Apple throttles and can drop a background push regardless of priority, and none reaches a force-quit app -- the 06:00 alert is what makes every held item eventually visible either way. A held item already seen overnight still gets its 06:00 alert, not suppressed: an earlier revision dropped it instead on an unconfirmed assumption, found on review (25 Sep) to also starve other due rows, and removed. Open for Ollie: would he rather that one stayed suppressed, and should the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) also be held?",
       "depends": [
         "nt-outbox"
       ],
       "evidence": [
         "Apps/Shared/NotificationInstallation.swift",
+        "Apps/Shared/RemoteNotificationRouting.swift",
         "Apps/iOS/IronroadAppDelegate.swift",
         "Apps/iOS/PhoneNotificationCoordinator.swift",
         "Apps/watchOS/IronroadWatchAppDelegate.swift",
         "Apps/watchOS/WatchNotificationCoordinator.swift",
+        "AppsTests/Shared/RemoteNotificationRoutingTests.swift",
         "Sources/APNsKit/APNsPushProvider.swift",
         "Sources/IronroadPersistence/Database.swift",
         "Sources/IronroadPersistence/SQLiteDevicePushRegistrationStore.swift",
@@ -5300,8 +5302,7 @@
         "https://github.com/OlliePage/ironroad/pull/165"
       ],
       "updated": "2026-09-25",
-      "branch": "claude/nt-quiet-hours",
-      "session": "claude/nt-quiet-hours — In-app reactions ignore quiet hours (Ollie 25 Sep)"
+      "branch": "claude/nt-quiet-hours"
     },
     {
       "id": "nt-source-plugins",
