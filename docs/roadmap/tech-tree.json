@@ -3642,10 +3642,11 @@
         "sh-unified-phone-app",
         "ch-kinetics-pouch-lore",
         "sh-fitness-wiki-native",
-        "fi-aura-sight"
+        "fi-aura-sight",
+        "sh-panel-back-header"
       ],
       "evidence": [],
-      "updated": "2026-09-08"
+      "updated": "2026-09-25"
     },
     {
       "id": "go-collections",
@@ -7214,6 +7215,20 @@
       "summary": "The Watch's skillSplit rows have no muscle-memory tag; the phone got one (sh-muscle-memory-tag). Needs a look at the rendered watch face before fitting a second line/tag onto its tight 13/14pt HStack rows.",
       "depends": [
         "sh-muscle-memory-tag"
+      ],
+      "evidence": [],
+      "updated": "2026-09-25"
+    },
+    {
+      "id": "sh-panel-back-header",
+      "area": "shell",
+      "title": "Back control never covers scrolled panel rows",
+      "status": "active",
+      "size": "S",
+      "summary": "On pushed phone panel pages (Skills > skill, Log > workout, Settings, Bag, Energy) the Back control was a transparent strip pinned over the scroll view, so history rows and skill-split cards scrolled underneath it. Back now sits in its own header row above the page's scroll area, in the panel's own material, so content clips below it.",
+      "session": "claude/epic-yonath-b2d19c — fixing Back overlapping scrolled rows on pushed phone panels",
+      "depends": [
+        "sh-unified-phone-app"
       ],
       "evidence": [],
       "updated": "2026-09-25"
