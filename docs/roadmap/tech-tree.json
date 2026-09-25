@@ -3487,7 +3487,8 @@
         "in-unopened-drop-replay",
         "en-workout-only-xp",
         "pl-rehearsal-image-tag",
-        "pl-rehearsal-migration-count"
+        "pl-rehearsal-migration-count",
+        "pl-release-0925"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6192,9 +6193,9 @@
         "https://github.com/OlliePage/ironroad/pull/128",
         "scripts/snapshot_rehearsal.py"
       ],
-      "updated": "2026-09-23",
+      "updated": "2026-09-25",
       "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there.",
-      "blocker": "Ollie: on the laptop, git pull master in ~/Developer/ironroad, start Docker, run python3 scripts/snapshot_rehearsal.py all and answer yes at each Fly and registry prompt (up to six). Deploy only after it reports PASSED, following docs/operations/2026-09-23-health-results-release.md."
+      "blocker": "Server released as Fly v12 on 25 Sep 2026 and the iPhone updated (pl-release-0925). Remaining: pair the Watch with the M5 Mac mini (connect it through the iPhone with Developer Mode on), then make update --only watch and a Health-session acceptance on the Watch."
     },
     {
       "id": "it-random-events",
@@ -6858,6 +6859,21 @@
       "updated": "2026-09-25"
     },
     {
+      "id": "pl-release-0925",
+      "area": "platform",
+      "title": "25 September release: server v12 and iPhone",
+      "status": "live",
+      "size": "S",
+      "summary": "Released master 73b5ad28 to Fly as v12 on 25 Sep 2026 after a snapshot-backed rehearsal and two exact-image boot checks (migrations v41 to v54). The iPhone was updated to 0.1.0 (2686) and Ollie confirmed exercise pictures in skill training history. The Watch is not yet paired with the M5 Mac mini.",
+      "depends": [
+        "pl-rehearsal-migration-count"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-health-results-release.md"
+      ],
+      "updated": "2026-09-25"
+    },
+    {
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
@@ -7069,13 +7085,14 @@
       "title": "Exercise pictures on every exercise screen",
       "status": "merged",
       "size": "S",
-      "summary": "The exercise pictures first appeared only in the iPhone Adventure Log. This carries them to every screen that names an exercise: the skill training history rows (the server ledger now sends each exercise's Hevy template ID), the set page opened from a skill, and the Watch workout log's exercise and set screens.",
+      "summary": "The exercise pictures first appeared only in the iPhone Adventure Log. This carries them to every screen that names an exercise: the skill training history rows (the server ledger now sends each exercise's Hevy template ID), the set page opened from a skill, and the Watch workout log's exercise and set screens. Server v12 is live and Ollie confirmed the pictures in the iPhone training history on 25 Sep 2026; the Watch screens await the Watch install.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteSkillLedgerStoreTests.swift",
-        "https://github.com/OlliePage/ironroad/pull/177"
+        "https://github.com/OlliePage/ironroad/pull/177",
+        "docs/operations/2026-09-23-health-results-release.md#25-september-release-receipt"
       ],
       "updated": "2026-09-25"
     },
