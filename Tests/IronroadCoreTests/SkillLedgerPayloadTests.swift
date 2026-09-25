@@ -26,6 +26,7 @@ struct SkillLedgerPayloadTests {
                 occurredAt: Date(timeIntervalSince1970: 1_788_270_000),
                 exerciseIndex: 0,
                 exerciseTitle: "Barbell Curl",
+                exerciseTemplateID: "A5AC6449",
                 setCount: 3,
                 xp: 125.5,
                 kind: "future_kind",
@@ -67,5 +68,22 @@ struct SkillLedgerPayloadTests {
         #expect(decoded.exerciseTitle == nil)
         #expect(decoded.setCount == 0)
         #expect(decoded.detailsAvailable == false)
+    }
+
+    @Test("A ledger from a server older than the template ID still decodes")
+    func decodesWithoutTemplateID() throws {
+        let json = """
+        {"id":"xp-1-exercise-0","workoutID":"w1","workoutTitle":"Pull Day",
+         "occurredAt":0,"exerciseIndex":0,"exerciseTitle":"Barbell Curl",
+         "setCount":3,"xp":125.5,"kind":"earned","detailsAvailable":true}
+        """
+
+        let entry = try JSONDecoder().decode(
+            SkillLedgerEntryPayload.self,
+            from: Data(json.utf8)
+        )
+
+        #expect(entry.exerciseTitle == "Barbell Curl")
+        #expect(entry.exerciseTemplateID == nil)
     }
 }

@@ -191,6 +191,8 @@ struct SQLiteSkillLedgerStoreTests {
         #expect(page.hasMore == false)
         #expect(page.entries.map(\.exerciseIndex) == [0, 1])
         #expect(page.entries.map(\.exerciseTitle) == ["Barbell Curl", "Hammer Curl"])
+        // The template ID is what the apps key an exercise's picture on.
+        #expect(page.entries.map(\.exerciseTemplateID) == ["barbell-curl", "hammer-curl"])
         #expect(page.entries.map(\.setCount) == [2, 1])
         #expect(page.entries.map(\.xp) == [100, 50])
         #expect(page.entries.allSatisfy { $0.kind == XPKind.earned.rawValue })
@@ -309,6 +311,7 @@ struct SQLiteSkillLedgerStoreTests {
         #expect(legacy.workoutTitle == "Workout")
         #expect(legacy.exerciseIndex == nil)
         #expect(legacy.exerciseTitle == nil)
+        #expect(legacy.exerciseTemplateID == nil)
         #expect(legacy.setCount == 0)
         #expect(legacy.xp == 25)
         #expect(legacy.detailsAvailable == false)
