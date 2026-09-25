@@ -48,10 +48,12 @@ warnings show.
 - **c. What quiet hours cover.** *Question:* should quiet hours hold only pop-up (push)
   notifications, leaving the in-app inbox, open-app banners and tile markers unaffected? *Answer:*
   **"pop-ups only."** *Changes:* confirms the spec's stated behaviour for banners and tile markers.
-  It does not fully hold for every open-app case: `nt-quiet-hours`'s own node summary discloses that
-  some in-app behaviour runs off the push itself and is held with it during quiet hours — the
+  **Known deviation from this answer, not yet closed:** `nt-quiet-hours`'s own node summary discloses
+  that some in-app behaviour runs off the push itself and is held with it during quiet hours — the
   Watch's automatic result sheet and haptic when the app is already open, and the automatic
-  equipment-find reveal on both devices. *Building:* `nt-quiet-hours`
+  equipment-find reveal on both devices — which is not "pop-ups only." This record does not decide
+  whether PR #165's session should close that gap or Ollie should be asked; it is added to
+  "Postponed: ask again another day" as a new question for him. *Building:* `nt-quiet-hours`
   on `claude/nt-quiet-hours`, PR #165.
 - **d. Rich press-and-hold view.** *Question:* should press-and-holding the weekly warning open a
   larger view (skill picture, level change, XP bar) with "View [skill]" and "Pause decay" buttons?
@@ -84,11 +86,12 @@ warnings show.
   (`nt-quiet-hours`) are live, a digest created just after the 03:00 UTC decay run typically falls
   inside the quiet-hours window, so the push routinely trails the arrow by two to three hours for
   much of the year — a gap D5 says neither PR's description otherwise records.
-  **Unresolved conflict, not covered by this answer:** PR #127's own
-  weekly-throttle limit can hold back a second skill's push for up to seven days — longer than the
-  48-hour warning window — so that skill's tile arrow can turn red, and the level can drop, with no
-  warning ever sent. Ollie was not asked about this case, and "same time" does not decide it either
-  way; it is recorded below under "Postponed: ask again another day" as a new question for him.
+  **Unresolved conflict, not covered by this answer:** the weekly decay digest's at-most-weekly
+  limit (on master since PR #114's `SQLiteDecayDigestStore.evaluate` `.tooSoon`; PR #127 only keeps
+  it) can hold back a second skill's push for up to seven days — longer than the 48-hour warning
+  window — so that skill's tile arrow can turn red, and the level can drop, with no warning ever
+  sent. Ollie was not asked about this case, and "same time" does not decide it either way; it is
+  recorded below under "Postponed: ask again another day" as a new question for him.
   *Building:* `nt-decay-warning-ux` on `claude/decay-warning-ux`, PR #127.
 
 Not reopened: the 22 September decisions already stand — no hedged copy ("either it will degrade,
@@ -102,7 +105,8 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
 **This item does not build any of the below — the answers are handed to PR #125's session.**
 
 - **a. Read the targets first, or switch on now?** *Answer:* **"switch them on and adjust
-  later"** — go live with the current 125 task targets; Ollie will edit them in DataGrip later.
+  later"** — go live with the current 125 task targets; Ollie will edit them later. (He did not say
+  with what tool; PR #125's own plan can name whatever it actually uses.)
 - **b. History window.** *Question:* count Hevy/Health history from before Ollie connected
   Ironroad, or only since? *Answer:* **"only since joining."** *Framing note:* the page told Ollie
   this "is the same question as 3.4c, so one answer can settle both," but he answered them
@@ -122,16 +126,18 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
   34kg."** *Convention recorded:* for an exercise that uses a pair of dumbbells, Ollie's logged
   weight is the pair's combined total, not one dumbbell's own weight. That is a statement of what
   the number means, not an instruction for how any given feature must use it — Ollie was not asked,
-  and did not say, that anything must halve this figure. The places this distinction matters are
-  where a target is judged per hand or against body mass rather than against the combined total: a
-  diary task worded per hand, a personal record showing a per-hand or body-mass-relative figure, and
-  a drop-table gate keyed to either. A fourth place already exists: PR #125's own diaries doc
-  assumes the opposite of this convention for its Dumbbell diary — "Hevy's weight on a dumbbell lift
-  is one dumbbell, so 'in each hand' reads it directly and dumbbell tonnage counts one bell" — so
-  that diary's tonnage targets were written for one bell, not the pair. Each of these four is left to
-  decide for itself whether to compare half the logged figure or double its own target instead — PR
-  #125 for diaries (including reconciling its own one-bell tonnage assumption against this
-  convention), PR #122 for personal records, and the drop-table's own owner for gates.
+  and did not say, that anything must halve this figure. Today the only place this distinction
+  matters is PR #125's diaries, where a target is judged per hand or against body mass rather than
+  against the combined total: its per-hand diary tasks, and its own Dumbbell-diary tonnage
+  assumption, which currently assumes the opposite of this convention — "Hevy's weight on a
+  dumbbell lift is one dumbbell, so 'in each hand' reads it directly and dumbbell tonnage counts one
+  bell" — so that diary's tonnage targets were written for one bell, not the pair. PR #122's
+  personal records (sessions, sets, reps, best e1RM, lifetime volume, first-logged date) and the
+  item-concepts drop tables (gated by skill level only) judge neither a per-hand nor a
+  body-mass-relative figure today, so this convention does not bear on either as built; each would
+  need to account for it only if it later adds such a figure. Reconciling the diary's one-bell
+  assumption against this convention, and choosing whether to compare half the logged figure or
+  double its own target, is left to PR #125.
   *Coordinator's reading, not itself put to Ollie:* lifetime volume and any other total-weight
   figure use the logged number exactly as entered, i.e. the combined pair, since Ollie was not asked
   about that figure specifically. This covers two-dumbbell exercises only; *coordinator's reading:* a
@@ -158,14 +164,18 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
 Source: `docs/product/2026-09-14-random-events.md` (`origin/master`). Rules and the server side for
 two lifting visitors and the Roadwarden's phone screens are built; everything is switched off.
 **This item does not build any of the below — the design and any redesign go through
-`it-visitor-rework` on `claude/visitor-rework` (PR #168), except where noted as already resolved
-elsewhere. This file does not edit `2026-09-14-random-events.md` itself.**
+`it-visitor-rework` (PR #168, `claude/visitor-rework`), except where noted as already resolved
+elsewhere. This file does not edit `2026-09-14-random-events.md` itself. PR #168 has since merged
+(24 September): the farewell behaviour (answer b) and the Quarryman's new goal (answer e) are done;
+the renames and new art (answer i) are still to come.**
 
 - **a. Accept the design?** *Question:* accept the random-events design as written (six visitors,
   one challenge each, one XP lamp plus a 15% clothing chance)? Ollie wrote his answer as a
-  question — **"accept the design as written?"** — but answered every sub-question from b onward
-  with changes, so this is recorded as: **accepted, with the changes given in b–i below**, not the
-  as-written option.
+  question — **"accept the design as written?"** — then answered b through i: b, e and i with
+  changes, and c, d, f, g and h kept the proposal as written. *Coordinator's reading, not itself put
+  to Ollie:* since he answered every sub-question rather than leaving the top-level question open,
+  this record reads his question-mark reply as acceptance, and records the design as **accepted,
+  with the changes given at b, e and i below**, not the as-written option.
 - **b. Departure after 14 days.** *Question:* if unfinished after 14 days, does the visitor leave
   quietly, leave after a different span, or wait forever? *Answer, quoted:* **"leaves after 14
   days and bids farewell till next time."** *Changes:* keeps the 14-day span but changes the exit
@@ -182,7 +192,8 @@ elsewhere. This file does not edit `2026-09-14-random-events.md` itself.**
   out to do."** *Changes:* this rejects the metric itself, not just the numbers — a bigger change
   than any of the offered options. The Quarryman's challenge needs a new goal the player can
   consciously aim for during a lifting session (for example a set or rep target, not a running
-  total-weight tally). Left to `it-visitor-rework` to design.
+  total-weight tally). *Building:* done — `it-visitor-rework` (PR #168, merged) replaced the
+  total-weight goal with one the player can set out to do.
 - **f. One-outing targets** (Prayer meditation minutes, Endurance distance, Conditioning minutes,
   Flexibility minutes). *Answer:* **"keep them."**
 - **g. One-sitting set-count targets** (large/small muscle-group efforts, Push/Pull/Lower efforts,
@@ -288,15 +299,13 @@ Source: `docs/superpowers/plans/2026-09-23-game-asset-production.md` and
   in Kinetics is a separate question decision 22 raised and this record does not settle. Pricing
   items in Kinetics and giving it a spend path are still open, and that work is carried by
   `wd-move-point-economy`.
-  *Building:* `it-coins-removed`, status `branch` — PR #170 (`claude/remove-coins`, draft, not yet
-  merged) removes coins at runtime: fight submission stops crediting coin drops to the bag, the shop
-  refuses every sell/buy with `.coinsRetired`, and migration `v51-coins-retired` deletes existing
-  coin balances. Coins stay in the game, for every existing client, until that PR merges.
-  `wd-move-point-economy` (still `designed`) no longer carries the removal itself; what remains
-  there is only pricing junk loot in Kinetics by rarity and giving Kinetics a spend path — Kinetics
-  today has no spend path at all. Neither node is claimed or built by this item. (Node statuses
-  checked against `docs/roadmap/tech-tree.json` on this branch after merging current master; a later
-  session should re-check both before repeating this pointer, since a merge can move either.)
+  *Building:* PR #170 (`claude/remove-coins`, draft, not yet merged) carries the runtime removal:
+  fight submission stops crediting coin drops to the bag, the shop refuses every sell/buy, and a
+  migration deletes coin stacks. Coins stay in the game, for every existing client, until that PR
+  merges; see `it-coins-removed` for its current status. `wd-move-point-economy` no longer carries
+  the removal itself; what remains there is only pricing junk loot in Kinetics by rarity and giving
+  Kinetics a spend path — Kinetics today has no spend path at all. Neither node is claimed or built
+  by this item.
 - **The 21 older pieces.** *Question:* should the 21 older weapons/armour pieces with no pictures
   stay alongside the 48 Armoury pieces and get pictures of their own, be replaced, or be decided
   item by item? *Answer:* **"stay and get pictures."**
@@ -372,14 +381,25 @@ branches that build them.
   spec — so it is not a question he skipped, but one this record raises for next time. *Question
   to ask:* "If a decay warning already went out this week and a second skill's arrow turns red
   before its own warning can, because of the weekly-throttle limit, should that second skill get
-  its own warning right away, or wait for next week's?" *Why it matters:* PR #127's weekly-throttle
-  limit can hold a second skill's push back for up to seven days — longer than the 48-hour warning
-  window — so that skill's arrow can turn red, and the level can drop, with no warning ever having
-  been sent; PR #127's own spec calls this the throttle's "accepted cost," but only Ollie's "same
+  its own warning right away, or wait for next week's?" *Why it matters:* the weekly decay digest's
+  at-most-weekly limit (kept, not introduced, by PR #127) can hold a second skill's push back for up
+  to seven days — longer than the 48-hour warning window — so that skill's arrow can turn red, and
+  the level can drop, with no warning ever having been sent; PR #127's own spec calls this the
+  throttle's "accepted cost," but only Ollie's "same
   time" answer (3.1g) decides what is accepted, and he was not asked about this specific case.
-- **Armoury stats draft approval (3.5b).** *Exact question:* "Do you approve the Armoury stats
-  draft as it stands, as the starting numbers for testing and calibration?" Ollie's reply was
-  "pass" — explicitly undecided, not a rejection. Source:
+- **In-app surfaces held during quiet hours (new, arising from 3.1c).** This was never put to
+  Ollie on 24 September — it surfaced afterward while checking answer c against `nt-quiet-hours`'s
+  own node summary — so it is not a question he skipped, but one this record raises for next time.
+  *Question to ask:* "Quiet hours are meant to hold pop-ups only, but on the Watch the automatic
+  result sheet and haptic (when the app is already open) and the automatic equipment-find reveal on
+  both devices are held with the push instead of showing right away. Should those be changed to show
+  immediately, in keeping with 'pop-ups only,' or is holding them with the push fine?" *Why it
+  matters:* only Ollie's "pop-ups only" answer (3.1c) decides what quiet hours should cover, and he
+  was not asked about this specific case.
+- **Armoury stats draft approval (3.5b).** *Question, with the page's own caveat:* asks whether
+  Ollie approves the Armoury stats draft as it stands, as the starting numbers for testing and
+  calibration, and states that approving it also adopts its rules for chalk, four shake recipes and
+  prayer armour. Ollie's reply was "pass" — explicitly undecided, not a rejection. Source:
   `design/items/approved/armoury-v1/balance-draft/README.md`.
 - **All seven picture choices (4.3 a–g), word for word.** Source:
   `design/concepts/inspiration/2026-09-23-missing-assets/README.md`, on
@@ -410,8 +430,11 @@ branches that build them.
     (a ragged hood, reed-grey cloth and a knife held low)?"
 - **Device checks, quoted from `decisions.json`** (Ollie's own lettering for section 5, the same
   scheme the "Device checks and the Codex item" section above uses for the three he did answer, 5c,
-  5d and 5i). `decisions.json` is fuller than the page Ollie was actually shown on 24 September;
-  where a sub-question below was not on that page, it is marked:
+  5d and 5i), **which differs from the page Ollie was actually shown on 24 September in places** —
+  fuller in some sub-questions, and worded differently in at least one (5b). Only the clearest cases
+  of material not on that page at all (5a's look-alikes, 5h's webhook-address follow-up) are marked
+  below; the rest of the wording here should be read as `decisions.json`'s own text, not a
+  transcription of the page itself:
   - **5a — watch-face complications look.** The page asked about Power/Energy/Kinetics and the
     Skills complication; neither was answered. The third sub-question below (look-alikes) was not
     on the page at all — it is `decisions.json` only, never put to Ollie:
@@ -464,14 +487,15 @@ branches that build them.
   Ollie logs a two-dumbbell exercise in Hevy, the number he enters is both dumbbells added together
   (a "68 kg dumbbell press" is two 34 kg dumbbells), never one dumbbell alone. That is a fact about
   what the number means, not an instruction to halve it anywhere: Ollie did not say that a diary
-  task, a personal record or a drop-table gate must halve this figure. Only where one of those
-  judges a target per hand or against body mass, rather than against the combined total, does the
-  distinction matter — and each such feature decides for itself whether to compare half the logged
-  figure or double its own target instead (PR #125 for diaries, PR #122 for personal records, the
-  drop-table's own owner for gates). PR #125's own diaries doc already assumes the opposite for its
-  Dumbbell diary — "dumbbell tonnage counts one bell" — so that diary's tonnage targets are another
-  place this needs reconciling, left to PR #125 like the others. *Coordinator's reading, not put to
-  Ollie:* lifetime volume and any other total-weight figure use the
+  task, a personal record or a drop-table gate must halve this figure. Today only PR #125's diaries
+  judge a target per hand or against body mass rather than against the combined total (its per-hand
+  tasks, and its own Dumbbell-diary tonnage assumption); PR #122's personal records and the
+  item-concepts drop tables judge neither such figure today, so this convention does not bear on
+  either as built, and each would need to account for it only if it later adds one. PR #125's own
+  diaries doc already assumes the opposite for its Dumbbell diary — "dumbbell tonnage counts one
+  bell" — so that diary's tonnage targets are a place this needs reconciling, left to PR #125, which
+  also decides whether to compare half the logged figure or double its own target instead.
+  *Coordinator's reading, not put to Ollie:* lifetime volume and any other total-weight figure use the
   logged number exactly as entered (the combined pair); a single-dumbbell exercise (a goblet squat, a one-arm row, a
   pullover) is logged as that one dumbbell's own weight and is not affected by this convention.
 - **Muscle memory gets a visible tag.** The workout-result screen must show a visible identifier
