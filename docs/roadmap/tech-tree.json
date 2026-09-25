@@ -3486,7 +3486,8 @@
         "in-missed-workout-recovery",
         "in-unopened-drop-replay",
         "en-workout-only-xp",
-        "pl-rehearsal-image-tag"
+        "pl-rehearsal-image-tag",
+        "pl-rehearsal-migration-count"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6839,6 +6840,22 @@
         "scripts/tests/test_snapshot_rehearsal_workdir.py"
       ],
       "updated": "2026-09-25"
+    },
+    {
+      "id": "pl-rehearsal-migration-count",
+      "area": "platform",
+      "title": "Release check counts every registered migration",
+      "status": "branch",
+      "size": "S",
+      "summary": "On 25 Sep 2026 the boot check refused a correct release image because the script's migration parser missed v9-user-scoping, whose name is registered on the line after registerMigration(. The parser now allows whitespace there, with tests on a fixture and on the real Database.swift.",
+      "depends": [
+        "pl-rehearsal-image-tag"
+      ],
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-25",
+      "branch": "claude/rehearsal-migration-count"
     },
     {
       "id": "qa-migration-rehearsal-portability",
