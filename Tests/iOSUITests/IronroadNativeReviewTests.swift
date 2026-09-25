@@ -27,6 +27,19 @@ final class IronroadNativeReviewTests: XCTestCase {
         add(shot)
     }
 
+    /// A pushed page's scroll area starts below Back, so its rows clip there
+    /// instead of scrolling under the button (Ollie's captures, 25 Sep 2026).
+    private func assertBackAbovePage(containing id: String) {
+        let back = app.buttons["phone.panel.back"]
+        let page = app.scrollViews.containing(.any, identifier: id).firstMatch
+        XCTAssertTrue(back.isHittable)
+        XCTAssertTrue(page.exists, app.debugDescription)
+        XCTAssertGreaterThanOrEqual(page.frame.minY, back.frame.maxY - 1)
+        page.swipeUp()
+        XCTAssertTrue(back.isHittable)
+        XCTAssertGreaterThanOrEqual(page.frame.minY, back.frame.maxY - 1)
+    }
+
     private func assertHomeRoutes() {
         let number = element("phone.home.fitness")
         let routes = element("phone.home.fitness-routes")
@@ -131,6 +144,8 @@ final class IronroadNativeReviewTests: XCTestCase {
         app.buttons["phone.skills.chest"].tap()
         XCTAssertTrue(element("phone.skill.chest.detail").waitForExistence(timeout: 5))
         capture("18-skill-detail")
+        assertBackAbovePage(containing: "phone.skill.chest.hero")
+        capture("18b-skill-detail-scrolled")
         app.buttons["phone.navigation.inventory"].tap()
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(app.buttons["phone.skills.chest"].waitForExistence(timeout: 5))
