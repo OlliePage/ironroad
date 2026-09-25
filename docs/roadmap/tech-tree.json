@@ -1757,7 +1757,7 @@
       "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
       "status": "designed",
       "size": "L",
-      "summary": "Coins are deleted (done in it-coins-removed: drops stopped, the shop closed, balances migrated away). What remains: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
+      "summary": "Coins are retired on a branch, not yet merged (see it-coins-removed, claude/remove-coins): the server's fight submission stops crediting coin drops to the bag, the shop closes every sell/buy with 409 shop_closed, and a migration deletes existing coin balances. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
       "depends": [
         "wd-coins-shop",
         "wd-move-points-projection",
@@ -3597,10 +3597,11 @@
         "nt-decay-warning-ux",
         "nt-source-plugins",
         "pr-pause-repeat-fix",
-        "sh-muscle-memory-tag"
+        "sh-muscle-memory-tag",
+        "sh-watch-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-24"
+      "updated": "2026-09-25"
     },
     {
       "id": "go-game-loop",
@@ -5244,11 +5245,14 @@
         "nt-level-up-art-payload"
       ],
       "evidence": [
+        "/private/tmp/claude-501/-Users-ollie-Developer-ironroad/ba209632-6121-4852-89b6-1be2f39c3605/scratchpad/nt-decay-warning-ux/nt-decay-warning-ux-full-test.log",
         "Apps/NotificationSupport/LevelUpNotificationService.swift",
         "Apps/iOS/PhoneSkillDetailScreen.swift",
         "Apps/iOS/PhoneWorkoutOutcomeScreen.swift",
         "Apps/watchOS/WatchWorkoutOutcomeScreen.swift",
         "AppsTests/iOS/LevelUpNotificationServiceTests.swift",
+        "Fifth-review fixer: D3/DECAY_DIGEST_ENABLED docs corrected (spec, PR body, ops doc); Xcode build-for-testing run for the first time since 24 Sep -- Ironroad (iOS) and IronroadWatch schemes both TEST BUILD SUCCEEDED; touched classes run and pass (iOS: 29 tests 0 failures; watchOS: 120 tests/12 suites 0 failures, incl. WatchOutcomeReducerTests's 3 suites)",
+        "Fourth-review fixer: blocker (iPhone decay-copy tests) + five nits fixed; 2672 tests / 314 suites pass",
         "Sources/APNsKit/APNsPushProvider.swift",
         "Sources/IronroadCore/LevelUpNotificationPreview.swift",
         "Sources/IronroadPersistence/SQLiteSkillLedgerStore.swift",
@@ -5259,6 +5263,7 @@
         "Tests/IronroadServerTests/SkillLedgerRouteTests.swift",
         "docs/operations/2026-09-16-weekly-decay-digest.md",
         "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md",
+        "https://github.com/OlliePage/ironroad/pull/127",
         "ironroad-app-spec.md"
       ],
       "updated": "2026-09-25",
@@ -7038,18 +7043,21 @@
       "id": "qa-owner-answers-0924",
       "area": "quality",
       "title": "Ollie's answers of 24 September recorded",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The owner's answers to the 24 Sep question list, recorded in one decision record with pointers from each affected design.",
       "depends": [
         "go-master-truth"
       ],
       "evidence": [
-        "docs/product/2026-09-24-owner-answers.md"
+        "Fifth review-fix round complete: coins pointer refreshed, labelling/accuracy nits fixed, full suite green (2656/2656)",
+        "Fourth review-fix round complete: dumbbell-halving scope corrected, 3.1g throttle exception moved to postponed questions, 3.1b made accurate, plus nits; full test suite green after fixing an inherited GRDB Row/Sendable compile break from the master merge",
+        "Sixth review-fix round complete: coins pointer no longer copies PR #170's changing status/migration details; eight nits fixed; full suite green (2656/2656)",
+        "docs/product/2026-09-24-owner-answers.md",
+        "https://github.com/OlliePage/ironroad/pull/169"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/owner-answers-0924",
-      "session": "claude/owner-answers-0924 — Third independent review found 3 more should-fix issues (dumbbell-halving over-scope, 3.1g throttle-exception claim, stale nt-quiet-hours/D4 merge text); reclaiming to fix before release"
+      "updated": "2026-09-25",
+      "branch": "claude/owner-answers-0924"
     },
     {
       "id": "sh-watch-skill-grid-align",
@@ -7072,15 +7080,17 @@
       "id": "sh-watch-clue-scroll-art",
       "area": "shell",
       "title": "Clue scroll art in the Watch inventory",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Ollie, 24 Sep: on the Watch the clue scroll shows as a plain box; it should show its picture as on the iPhone.",
-      "session": "claude/watch-clue-scroll-art — Draw the clue scroll in the Watch inventory instead of a blank box",
       "depends": [
         "it-quests-ui"
       ],
-      "evidence": [],
-      "updated": "2026-09-24"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/166"
+      ],
+      "updated": "2026-09-25",
+      "branch": "claude/watch-clue-scroll-art"
     },
     {
       "id": "sh-watch-bag-stack-art",
@@ -7090,40 +7100,46 @@
       "size": "S",
       "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
       "depends": [
-        "sh-watch-inventory-parity",
-        "it-quests-ui"
+        "sh-watch-inventory-parity"
       ],
       "evidence": [],
-      "updated": "2026-09-24"
+      "updated": "2026-09-25"
     },
     {
       "id": "sh-muscle-memory-tag",
       "area": "shell",
       "title": "Muscle memory shown on the workout summary",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Ollie, 24 Sep: the workout summary after a completed workout marks each skill whose XP was boosted by muscle memory.",
-      "session": "claude/muscle-memory-tag — Review fixes round 3: pin the visible tag with an OCR check, correct false pre-v50 comments, clean up nits",
       "depends": [
         "pr-muscle-memory"
       ],
-      "evidence": [],
-      "updated": "2026-09-24"
+      "evidence": [
+        "Fifth-review fixer: rewrote the stale PR #167 body (was still 'Round 4 NOT READY', named v50/v51, quoted 2,621 tests, claimed PR #159 pending). Extracted the row's VoiceOver label into a pure function (PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel) and added a unit test on it directly (testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly), replacing a test comment that falsely claimed XCUITest/VoiceOver coverage which did not exist. Renumbered the migration v51 -> v52-muscle-memory-bonus-award: v51 collided with open PR #165's v51-device-time-zone (confirmed by fetching that branch); checked #158 (v53) and #170 (v50, colliding with master) too; v52 was free. Added roadmap node sh-watch-muscle-memory-tag (open, depends on this node) so the Watch follow-up survives merge. Ran IronroadTests/PhoneOutcomePresentationTests on the iPhone 17 Pro simulator (not just Pro Max): 17/17 passing. Full ./scripts/test.sh: 2,659/2,659 passing across all 8 targets (452, 420, 614, 836, 61, 186, 77, 13). scripts/regenerate-project.sh --check: clean. python3 scripts/check_brand.py: 3,218 files clean.",
+        "Fix round 4: found the real cause of the failing testMuscleMemoryBonusTagsOnlyTheBoostedSkill (SwiftUI hosted in plain XCTest never builds an accessibility tree in this environment; confirmed via instrumented debug runs, not the suspected traversal-method gap) and replaced it with a position-aware OCR check; verified it fails if the tag is removed from the product. Added missing Energy-scaling assertion to SQLiteWorkoutOutcomeFinalizerTests (mutation-tested). Renumbered v50 migration to v51 (origin/master had taken v50). Fixed a stale doc comment. Merged origin/master (141 commits) and fixed a pre-existing compile break it introduced in Tests/IronroadPersistenceTests/SQLiteEquipmentDiscoveryTests.swift (Row:Sendable + missing await). ./scripts/test.sh: 2659/2659 passing (up from 2621 pre-merge). IronroadTests/PhoneOutcomePresentationTests on iPhone 17 Pro Max simulator: 16/16 passing.",
+        "Sixth-round finish gate-check (independent of round 5's own claim): confirmed origin/master unchanged (no merge needed). Re-ran full ./scripts/test.sh: 2,659/2,659 passing across all 8 targets (452, 420, 614, 836, 61, 186, 77, 13), matching round 5's counts. scripts/regenerate-project.sh --check: clean. python3 scripts/check_brand.py: 3,218 files clean. Built for testing on the iPhone 17 Pro simulator (ED4C14D8-2639-42F1-B0CC-363E57D59C6E) with a fresh -derivedDataPath: TEST BUILD SUCCEEDED. Ran IronroadTests/PhoneOutcomePresentationTests for real on that simulator: 17/17 passing, including testMuscleMemoryBonusTagsOnlyTheBoostedSkill (the one that failed the first simulator run two rounds ago) and testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly. Confirmed no findAccessibilityLabel(identifier:) call remains anywhere in the test file -- round 4/5 replaced that dead end with an OCR position check plus a pure-function unit test on the shared label function. Verified all five of the prior review's nits are addressed in the committed code: Energy-scaling assertions in SQLiteWorkoutOutcomeFinalizerTests, the PhoneMuscleMemoryTag doc comment now names ScoringVersion.muscleMemory instead of claiming a wired link, the migration is v52 (no collision), sh-watch-muscle-memory-tag tracks the Watch follow-up, and the round-3 OCR check has now actually been run. PR: https://github.com/OlliePage/ironroad/pull/167"
+      ],
+      "updated": "2026-09-25",
+      "branch": "claude/muscle-memory-tag"
     },
     {
       "id": "it-coins-removed",
       "area": "items",
       "title": "Coins removed; Kinetics is the one currency",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Ollie, 24 Sep: \"just remove coins from the game now if it isnt already. we use kinetics here.\" Delivered: DropRoll discards every coin roll (the draw stays, so a fight already open across the deploy still replays); the shop refuses every sell/buy with .coinsRetired (no client ever called it); a v50 migration deletes coin balances from bag_item and pile_item without conversion; the phone bag never shows a leftover coins stack. ItemCatalog.coins itself stays, so old fight_drop/shop_transaction rows still resolve a name.",
+      "summary": "Ollie, 24 Sep: \"just remove coins from the game now if it isnt already. we use kinetics here.\" Delivered, on this branch (not yet merged): DropRoll is unchanged (still rolls and logs a coins stack, so the fingerprint and every already-installed client's replay match exactly as before); SQLiteFightStore.submit is what actually retires coins, skipping them when crediting the bag, recording fight_drop, and building the response outcome; the phone's SPOILS screen filters its own local coins stack the same way (FightSpoilsProjection); the shop refuses every sell/buy with .coinsRetired (no client ever called it); a v54 migration deletes coin balances from bag_item and any still-open pile_item row without conversion; the phone bag never shows a leftover coins stack. ItemCatalog.coins itself stays, so old fight_drop/shop_transaction rows still resolve a name.",
       "depends": [],
       "evidence": [
-        "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
+        "Fifth round: merged origin/master again (roadmap-only, no conflicts in code); full ./scripts/test.sh 2,646 passed/0 failed across 8 targets; Xcode build-for-testing + real-simulator runs: IronroadTests 499 tests (93 XCTest + 406 swift-testing) on iPhone 17 Pro, 1 pre-existing unrelated failure (PhoneRoadwardenPresentationTests.testBagArtworkKeepsAliasesAndMissingImageFallback, caused by equipment-pilot-discovery registering wayfarer_boots on master, files untouched by this branch); IronroadWatchTests 120/120 passed on Apple Watch Series 11 (46mm), including the two Kinetics/coins complication tests",
+        "Fourth review-fix round: merged origin/master again; renumbered migration v51->v54 (PR #165/#167/#158 clashes); narrowed pile_item DELETE to recovered_at IS NULL and documented the PileRot effect; fixed plan-doc status/roadmap wording and added the Tests note; removed 'not yet merged'/branch name from HANDOVER.md and the production runbook; fixed wd-move-point-economy's stray parenthesis; fixed PR #170 body (ASSUMPTION tag on shop closure, installed-build SPOILS caveat, GET /shop still open). Full ./scripts/test.sh: 2,646 passed, 0 failed, across 8 targets (454+420+597+835+61+189+77+13). regenerate-project.sh --check and build_tech_tree.py --check both clean; check_brand.py: 3,221 files clean.",
+        "docs/superpowers/plans/2026-09-24-it-coins-removed.md",
+        "https://github.com/OlliePage/ironroad/pull/170"
       ],
-      "updated": "2026-09-24",
+      "updated": "2026-09-25",
       "releaseExemption": "The removal itself deletes a mechanic rather than gating one, so nothing on the path to go-prod-ready needs to depend on it. Only the Kinetics-priced shop (fractional pricing by rarity, the debit ledger) remains, carried by wd-move-point-economy.",
-      "session": "claude/remove-coins — Building the actual removal per review findings: stop coin drops, close the shop routes, migrate coin balances away, hide coins from the phone bag"
+      "branch": "claude/remove-coins"
     },
     {
       "id": "it-equipment-pilot-assets",
@@ -7174,6 +7190,19 @@
       "updated": "2026-09-24",
       "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images.",
       "branch": "codex/equipment-armoury-style"
+    },
+    {
+      "id": "sh-watch-muscle-memory-tag",
+      "area": "shell",
+      "title": "Muscle memory tag on the Watch's workout summary",
+      "status": "open",
+      "size": "S",
+      "summary": "The Watch's skillSplit rows have no muscle-memory tag; the phone got one (sh-muscle-memory-tag). Needs a look at the rendered watch face before fitting a second line/tag onto its tight 13/14pt HStack rows.",
+      "depends": [
+        "sh-muscle-memory-tag"
+      ],
+      "evidence": [],
+      "updated": "2026-09-25"
     }
   ],
   "branches": [
