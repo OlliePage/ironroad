@@ -3521,10 +3521,11 @@
         "nt-quiet-hours",
         "sh-watch-skill-grid-align",
         "sh-watch-clue-scroll-art",
-        "sh-watch-bag-stack-art"
+        "sh-watch-bag-stack-art",
+        "sh-skill-history-refresh"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-25"
     },
     {
       "id": "go-master-truth",
@@ -5276,19 +5277,23 @@
       "title": "Quiet hours: no pop-up notifications 10pm to 6am",
       "status": "active",
       "size": "S",
-      "summary": "Ollie, 24 Sep answers (a)-(c): quiet hours hold outbox pop-up (APNs) notifications only, 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one). Several items held overnight are delivered separately at 06:00, never merged into one push, in due order within each kind (workout, correction, level-up, decay digest, visitor arrival, equipment find) -- the six kinds are claimed one at a time, so order is not guaranteed across kinds. Most in-app surfaces (inbox, tile markers) are unaffected, but some in-app behaviour runs off the push itself and is held with it: the Watch's automatic result sheet and haptic when the app is already open, and the automatic equipment-find reveal on both devices. Open for Ollie: (1) should an item he already saw in the app overnight still pop at 06:00 -- nothing yet cancels a held delivery whose event has a seen receipt; (2) should the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) also be held?",
+      "summary": "Ollie, 24 Sep answers (a)-(c), and 25 Sep on in-app behaviour (\"things inside the app ignore quiet hours\"): quiet hours hold only the visible pop-up (alert/sound outside the app; the outbox's APNs push), 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one). Everything the app shows while it is open -- the Watch's automatic result sheet and haptic, the automatic equipment-find reveal on both devices, the inbox, banners, tile markers -- ignores quiet hours and happens immediately: the server sends one immediate silent (content-available) background push per held item the instant it would otherwise fire, so an open or backgrounded app fetches and reacts through the same code path a foreground alert uses today; only the visible alert itself waits and is delivered separately at 06:00, in due order within each kind (workout, correction, level-up, decay digest, visitor arrival, equipment find) -- the six kinds are claimed one at a time, so order is not guaranteed across kinds. [ASSUMPTION] An item already seen in the app overnight drops its 06:00 alert instead of repeating it, rather than popping again. Open for Ollie: should the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) also be held?",
       "depends": [
         "nt-outbox"
       ],
       "evidence": [
         "Apps/Shared/NotificationInstallation.swift",
+        "Apps/iOS/IronroadAppDelegate.swift",
         "Apps/iOS/PhoneNotificationCoordinator.swift",
+        "Apps/watchOS/IronroadWatchAppDelegate.swift",
         "Apps/watchOS/WatchNotificationCoordinator.swift",
+        "Sources/APNsKit/APNsPushProvider.swift",
         "Sources/IronroadPersistence/Database.swift",
         "Sources/IronroadPersistence/SQLiteDevicePushRegistrationStore.swift",
         "Sources/IronroadPersistence/SQLiteNotificationOutbox.swift",
         "Sources/IronroadServer/PushNotifications.swift",
         "Sources/IronroadServer/WebhookRouter.swift",
+        "Tests/APNsKitTests/APNsPushProviderTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteNotificationOutboxTests.swift",
         "Tests/IronroadServerTests/DevicePushRouteTests.swift",
         "https://github.com/OlliePage/ironroad/pull/127",
@@ -7027,17 +7032,17 @@
       "id": "ch-exercise-pictures-everywhere",
       "area": "character",
       "title": "Exercise pictures on every exercise screen",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The exercise pictures first appeared only in the iPhone Adventure Log. This carries them to every screen that names an exercise: the skill training history rows (the server ledger now sends each exercise's Hevy template ID), the set page opened from a skill, and the Watch workout log's exercise and set screens.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
-        "Tests/IronroadPersistenceTests/SQLiteSkillLedgerStoreTests.swift"
+        "Tests/IronroadPersistenceTests/SQLiteSkillLedgerStoreTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/177"
       ],
-      "updated": "2026-09-25",
-      "branch": "claude/exercise-artwork-consistency-46c7e0"
+      "updated": "2026-09-25"
     },
     {
       "id": "qa-ui-suite-green",
@@ -7234,6 +7239,20 @@
       ],
       "updated": "2026-09-25",
       "branch": "claude/epic-yonath-b2d19c"
+    },
+    {
+      "id": "sh-skill-history-refresh",
+      "area": "shell",
+      "title": "Skill training history keeps refreshing",
+      "status": "active",
+      "size": "S",
+      "summary": "A skill's training history on the iPhone stopped refreshing (Biceps, 25 Sep 2026: 'Training history couldn't be updated'). Find which layer fails - server, wire decode or network - and fix it with a test.",
+      "session": "claude/nervous-galileo-96b646 — Diagnose why the iPhone Biceps training history stopped refreshing on 25 Sep and fix the proven cause",
+      "depends": [
+        "sh-skill-panel"
+      ],
+      "evidence": [],
+      "updated": "2026-09-25"
     }
   ],
   "branches": [

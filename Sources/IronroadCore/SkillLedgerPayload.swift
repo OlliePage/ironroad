@@ -78,6 +78,10 @@ public struct SkillLedgerEntryPayload: Codable, Sendable, Equatable, Identifiabl
     public let occurredAt: Date
     public let exerciseIndex: Int?
     public let exerciseTitle: String?
+    /// Hevy's exercise template ID, so a client can draw the exercise's
+    /// picture. Optional on the wire: a server older than this field, a
+    /// legacy row and a custom exercise with no template all omit it.
+    public let exerciseTemplateID: String?
     public let setCount: Int
     public let xp: Double
     /// Forward-compatible award vocabulary. Currently `earned` or `granted`.
@@ -91,6 +95,7 @@ public struct SkillLedgerEntryPayload: Codable, Sendable, Equatable, Identifiabl
         occurredAt: Date,
         exerciseIndex: Int?,
         exerciseTitle: String?,
+        exerciseTemplateID: String? = nil,
         setCount: Int,
         xp: Double,
         kind: String,
@@ -102,6 +107,7 @@ public struct SkillLedgerEntryPayload: Codable, Sendable, Equatable, Identifiabl
         self.occurredAt = occurredAt
         self.exerciseIndex = exerciseIndex
         self.exerciseTitle = exerciseTitle
+        self.exerciseTemplateID = exerciseTemplateID
         self.setCount = setCount
         self.xp = xp
         self.kind = kind

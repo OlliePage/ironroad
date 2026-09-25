@@ -108,6 +108,7 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                             occurredAt: occurredAt,
                             exerciseIndex: exercise.index,
                             exerciseTitle: exercise.title,
+                            exerciseTemplateID: exercise.templateID,
                             setCount: exercise.setCount,
                             xp: exercise.xp,
                             kind: award.kind,
@@ -233,6 +234,7 @@ private struct StoredSkillAward {
 private struct StoredExerciseContribution {
     let index: Int
     let title: String
+    let templateID: String?
     let setCount: Int
     let xp: Double
 }
@@ -338,7 +340,7 @@ private func readExerciseContributions(
         db,
         sql: """
             SELECT set_xp.workout_id, exercise.exercise_index, exercise.title,
-                   COUNT(*) AS set_count,
+                   exercise.template_id, COUNT(*) AS set_count,
                    SUM(set_xp.xp * (\(recoveryEnergyXPMultiplierSQL))) AS xp
             FROM workout_set_xp set_xp
             JOIN workout_exercise exercise
@@ -350,7 +352,8 @@ private func readExerciseContributions(
              AND outcome.user_id = set_xp.user_id
             WHERE set_xp.user_id = ? AND set_xp.skill = ?
               AND set_xp.workout_id IN (\(placeholders))
-            GROUP BY set_xp.workout_id, exercise.exercise_index, exercise.title
+            GROUP BY set_xp.workout_id, exercise.exercise_index, exercise.title,
+                     exercise.template_id
             HAVING SUM(set_xp.xp) > 0
             ORDER BY exercise.exercise_index ASC
             """,
@@ -363,6 +366,7 @@ private func readExerciseContributions(
         let contribution = StoredExerciseContribution(
             index: row["exercise_index"],
             title: row["title"],
+            templateID: row["template_id"],
             setCount: row["set_count"],
             xp: row["xp"]
         )

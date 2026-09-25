@@ -765,7 +765,10 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     @ViewBuilder
     private var entryMarkerView: some View {
-        if let index = entry.exerciseIndex {
+        if let picture = ExercisePicture.assetName(templateID: entry.exerciseTemplateID) {
+            ExercisePictureImage(assetName: picture)
+                .padding(3)
+        } else if let index = entry.exerciseIndex {
             Text("#\(index + 1)").font(IronroadStyle.gameFont(size: 15))
         } else if awardKind == "granted" {
             Text("XP").font(IronroadStyle.gameFont(size: 15))
@@ -912,7 +915,7 @@ private struct PhoneSkillSetLedgerScreen: View {
     private func exerciseHero(_ exercise: WorkoutExercisePayload) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
-                exerciseIcon
+                exerciseIcon(exercise)
                 exerciseIdentity(exercise)
                 Spacer(minLength: 6)
                 exerciseXPColumn
@@ -921,7 +924,7 @@ private struct PhoneSkillSetLedgerScreen: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    exerciseIcon
+                    exerciseIcon(exercise)
                     exerciseIdentity(exercise)
                     Spacer(minLength: 0)
                 }
@@ -951,16 +954,24 @@ private struct PhoneSkillSetLedgerScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var exerciseIcon: some View {
-        SkillIcon(skill: skill)
-            .frame(width: 66, height: 66)
-            .padding(5)
-            .frame(width: 78, height: 78)
-            .skillTileSurface(
-                colour: IronroadStyle.skillStone,
-                seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 104,
-                cornerCut: 6
-            )
+    private func exerciseIcon(_ exercise: WorkoutExercisePayload) -> some View {
+        Group {
+            if let picture = ExercisePicture.assetName(
+                templateID: exercise.templateID ?? entry.exerciseTemplateID
+            ) {
+                ExercisePictureImage(assetName: picture)
+            } else {
+                SkillIcon(skill: skill)
+            }
+        }
+        .frame(width: 66, height: 66)
+        .padding(5)
+        .frame(width: 78, height: 78)
+        .skillTileSurface(
+            colour: IronroadStyle.skillStone,
+            seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 104,
+            cornerCut: 6
+        )
     }
 
     private func exerciseIdentity(_ exercise: WorkoutExercisePayload) -> some View {
