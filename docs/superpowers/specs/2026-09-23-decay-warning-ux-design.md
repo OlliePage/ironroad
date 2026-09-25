@@ -1,7 +1,13 @@
 # Decay warnings: named, definite, explained — design decisions
 
-**Status:** D1, D2, D3 and D5 (answer g) built on `nt-decay-warning-ux`,
-behind `DECAY_DIGEST_ENABLED=false`; quiet hours (D4, answers a–c) is
+**Status:** D1, D2 and D5 (answer g) built on `nt-decay-warning-ux`, behind
+`DECAY_DIGEST_ENABLED=false` — they depend on `SQLiteDecayDigestStore`/the
+live forecast read, both flag-gated. **D3 (the XP-history atrophy row) is
+not behind that flag.** `/skills/{skill}/ledger` and the `SQLiteStoreSet`
+ledger store check no flag, only the client's own
+`X-Ironroad-Decay-Ledger: 1` opt-in header, so D3 goes live for any capable
+client as soon as this branch's server deploys, whatever
+`DECAY_DIGEST_ENABLED` is set to. Quiet hours (D4, answers a–c) is
 `nt-quiet-hours`'s own branch. Roadmap nodes `nt-decay-warning-ux` and
 `nt-quiet-hours`, branch `claude/decay-warning-ux`.
 **Source:** Ollie's review of the design canvas on 22 September 2026
