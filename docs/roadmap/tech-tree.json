@@ -7043,19 +7043,19 @@
       "id": "qa-owner-answers-0924",
       "area": "quality",
       "title": "Ollie's answers of 24 September recorded",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The owner's answers to the 24 Sep question list, recorded in one decision record with pointers from each affected design.",
       "depends": [
         "go-master-truth"
       ],
       "evidence": [
+        "Fifth review-fix round complete: coins pointer refreshed, labelling/accuracy nits fixed, full suite green (2656/2656)",
         "Fourth review-fix round complete: dumbbell-halving scope corrected, 3.1g throttle exception moved to postponed questions, 3.1b made accurate, plus nits; full test suite green after fixing an inherited GRDB Row/Sendable compile break from the master merge",
         "docs/product/2026-09-24-owner-answers.md"
       ],
       "updated": "2026-09-25",
-      "branch": "claude/owner-answers-0924",
-      "session": "claude/owner-answers-0924 — Fifth review-fix round: coins pointer, 3.1g/dumbbell labelling, postponed intro, item-concepts aura-sight wording, PR body"
+      "branch": "claude/owner-answers-0924"
     },
     {
       "id": "sh-watch-skill-grid-align",
