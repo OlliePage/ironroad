@@ -7080,7 +7080,7 @@
       "id": "sh-watch-clue-scroll-art",
       "area": "shell",
       "title": "Clue scroll art in the Watch inventory",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Ollie, 24 Sep: on the Watch the clue scroll shows as a plain box; it should show its picture as on the iPhone.",
       "depends": [
@@ -7089,8 +7089,7 @@
       "evidence": [
         "https://github.com/OlliePage/ironroad/pull/166"
       ],
-      "updated": "2026-09-25",
-      "branch": "claude/watch-clue-scroll-art"
+      "updated": "2026-09-25"
     },
     {
       "id": "sh-watch-bag-stack-art",
