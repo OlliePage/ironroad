@@ -7228,15 +7228,17 @@
       "id": "sh-panel-back-header",
       "area": "shell",
       "title": "Back control never covers scrolled panel rows",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "On pushed phone panel pages (Skills > skill, Log > workout, Settings, Bag, Energy) the Back control was a transparent strip pinned over the scroll view, so history rows and skill-split cards scrolled underneath it. Back now sits in its own header row above the page's scroll area, in the panel's own material, so content clips below it.",
-      "session": "claude/epic-yonath-b2d19c — fixing Back overlapping scrolled rows on pushed phone panels",
       "depends": [
         "sh-unified-phone-app"
       ],
-      "evidence": [],
-      "updated": "2026-09-25"
+      "evidence": [
+        "Tests/iOSUITests/IronroadNativeReviewTests.swift"
+      ],
+      "updated": "2026-09-25",
+      "branch": "claude/epic-yonath-b2d19c"
     },
     {
       "id": "sh-skill-history-refresh",
