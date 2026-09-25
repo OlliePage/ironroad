@@ -1334,7 +1334,10 @@ def stop(state, options):
 
 
 def registered_migrations(text):
-    return re.findall(r'registerMigration\("([^"]+)"', text)
+    # `\s*`: v9-user-scoping is registered with its name on the next line, and
+    # a same-line-only pattern dropped it, so the 25 Sep 2026 boot check
+    # refused an image that registered every migration.
+    return re.findall(r'registerMigration\(\s*"([^"]+)"', text)
 
 
 def git(*arguments, check=True, echo=False):

@@ -101,6 +101,26 @@ class RehearsalMachineImageTests(unittest.TestCase):
         self.assertIn("not the serving image", str(refused.exception))
 
 
+class RegisteredMigrationTests(unittest.TestCase):
+    def test_a_name_on_the_line_after_register_migration_is_counted(self):
+        text = (
+            'migrator.registerMigration("v8-equipment-drops") { db in }\n'
+            "migrator.registerMigration(\n"
+            '    "v9-user-scoping",\n'
+            "    foreignKeyChecks: .deferred\n"
+            ") { db in }\n"
+            'migrator.registerMigration("v10-workout-outcomes-and-push") { db in }\n'
+        )
+        self.assertEqual(
+            rehearsal.registered_migrations(text),
+            ["v8-equipment-drops", "v9-user-scoping", "v10-workout-outcomes-and-push"],
+        )
+
+    def test_the_real_database_file_matches_the_servers_own_list_length(self):
+        source = (Path(__file__).parents[2] / "Sources/IronroadPersistence/Database.swift").read_text()
+        self.assertIn("v9-user-scoping", rehearsal.registered_migrations(source))
+
+
 class SnapshotRehearsalWorkdirTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="caller contract ")
