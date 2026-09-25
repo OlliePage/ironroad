@@ -55,6 +55,17 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(award.levelBefore == previous.level)
             #expect(award.levelAfter == current.level)
         }
+        // Only chest carries decayed history (the setup above appends and
+        // partially decays chest XP alone), so it alone earns the 234.5
+        // muscle-memory bonus; the stored amount must be scaled by this
+        // balance's Energy multiplier, not the raw bonus, and triceps must
+        // carry none. Without this, storing the raw `bonusXP` instead of
+        // `terminalEnergy.multiplier.applying(to: bonusXP)` would still pass
+        // every other assertion here.
+        let chest = try #require(outcome.skillAwards.first { $0.skill == .chest })
+        let triceps = try #require(outcome.skillAwards.first { $0.skill == .triceps })
+        #expect(abs(chest.muscleMemoryBonusXP - 234.5 * rational) < 1e-8)
+        #expect(triceps.muscleMemoryBonusXP == 0)
         #expect(outcome.totalLevelBefore == before.reduce(0) { $0 + $1.level })
         #expect(outcome.totalLevelAfter == after.reduce(0) { $0 + $1.level })
         if balance == 50 {

@@ -77,33 +77,25 @@ final class PhoneOutcomePresentationTests: XCTestCase {
             performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
         defer { host.close() }
         try await settle()
-        // Read each row's own accessibility label directly, rather than OCR
-        // the whole screen: this fixture's "SKILLS GROWN" tiles already say
-        // both "chest" and "triceps" regardless of any tag, and the tag
-        // itself must land on chest's row and nowhere else — a build that
-        // tagged every row, or none, could otherwise still pass a
-        // whole-page "muscle memory" substring check.
-        let chestLabel = try XCTUnwrap(
-            findAccessibilityLabel(identifier: "phone.outcome.skill-award.chest", in: host.window),
-            "No accessibility element for the chest skill-award row"
-        )
-        let tricepsLabel = try XCTUnwrap(
-            findAccessibilityLabel(identifier: "phone.outcome.skill-award.triceps", in: host.window),
-            "No accessibility element for the triceps skill-award row"
-        )
-        XCTAssertTrue(chestLabel.lowercased().contains("muscle memory"), chestLabel)
-        XCTAssertFalse(tricepsLabel.lowercased().contains("muscle memory"), tricepsLabel)
-
-        // The accessibility checks above pin the *meaning*; this pins the
-        // *pixels*. `PhoneMuscleMemoryTag` is `.accessibilityHidden(true)` and
-        // built from the same `muscleMemoryBonusXP > 0` condition as the
-        // row's own accessibility label, so deleting the visible capsule
-        // entirely would still pass every assertion above. Scroll to the
-        // skill-award rows (the same pattern `testPowerRewardReview` uses)
-        // and OCR the screen: the boosted host must show the "muscle memory"
-        // text exactly once (chest only), and the unboosted host, scrolled
-        // the same way so both checks see the same rows, must not show it at
-        // all — a positive assertion paired with the existing negative one.
+        // A plain (non-UI-test) XCTest process never gets a real accessibility
+        // tree for SwiftUI-hosted content: confirmed by walking the rendered
+        // hierarchy both via `accessibilityElements` and via the
+        // `UIAccessibilityContainer` index methods
+        // (`accessibilityElementCount()` / `accessibilityElement(at:)`) —
+        // every node reports zero children, even after an extra multi-second
+        // settle and a `.screenChanged` notification, and
+        // `UIAccessibility.isVoiceOverRunning` stays false throughout. The
+        // row's own `accessibilityLabel`/`accessibilityIdentifier` are
+        // correctly wired in the product code (real device VoiceOver and the
+        // XCUITest target in `Tests/iOSUITests` can see them); this in-process
+        // unit test instead pins the same fact — the tag lands on the boosted
+        // skill's row and no other — the same way every other test in this
+        // file already does, by OCRing the rendered pixels, but keeping each
+        // recognized line's on-screen position (not just its text) so it can
+        // tell *which* row a floating "muscle memory" string sits under. This
+        // fixture's "SKILLS GROWN" tiles also say "chest" and "triceps"
+        // regardless of any tag, which is exactly why position (not just
+        // presence of the word "chest" on the page) is what is checked.
         func scrollView(_ view: UIView) -> UIScrollView? {
             if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
             return view.subviews.lazy.compactMap { scrollView($0) }.first
@@ -116,9 +108,26 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         }
 
         try await scrollToSkillRows(host)
-        let boostedText = try host.renderedText(test: self, name: "muscle-memory-tag-present")
-        XCTAssertEqual(boostedText.components(separatedBy: "muscle memory").count - 1, 1,
-            "Expected exactly one visible \"muscle memory\" tag, on chest's row only: \(boostedText)")
+        let boostedLines = try host.recognizedLines(test: self, name: "muscle-memory-tag-present")
+        let tagLines = boostedLines.filter { $0.text.contains("muscle memory") }
+        XCTAssertEqual(tagLines.count, 1,
+            "Expected exactly one visible \"muscle memory\" tag, on chest's row only: \(boostedLines.map(\.text))")
+        if let tagLine = tagLines.first {
+            // `PhoneMuscleMemoryTag` renders directly under its own skill's
+            // name, in the same leading-aligned VStack, so the nearest
+            // skill-name line above the tag (larger `midY` — Vision's boxes
+            // are normalized with the origin at the bottom left, so a larger
+            // y sits higher on screen) is the row the tag actually landed on.
+            // A build that moved the tag to triceps' row, or tagged both
+            // rows, fails here instead of merely passing a whole-page count.
+            let skillNamesAboveTag = boostedLines
+                .filter { $0.text == "chest" || $0.text == "triceps" }
+                .filter { $0.box.midY > tagLine.box.midY }
+                .sorted { $0.box.midY < $1.box.midY }
+            let taggedSkill = try XCTUnwrap(skillNamesAboveTag.first?.text,
+                "No skill name line renders above the muscle memory tag: \(boostedLines.map(\.text))")
+            XCTAssertEqual(taggedSkill, "chest", "The tag rendered under \"\(taggedSkill)\" instead of chest")
+        }
 
         let unboosted = try phoneOutcomeFixture()
         let plainHost = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(
@@ -560,6 +569,14 @@ private final class PhoneOutcomeTestHost {
     }
 
     func renderedText(test: XCTestCase, name: String) throws -> String {
+        try recognizedLines(test: test, name: name).map(\.text).joined(separator: " ")
+    }
+
+    /// Like `renderedText`, but keeps each recognized line's on-screen
+    /// bounding box (Vision's normalized, bottom-left-origin coordinates)
+    /// alongside its lowercased text, so a check can tell not just *whether*
+    /// a string is visible but *where* — e.g. which row it renders under.
+    func recognizedLines(test: XCTestCase, name: String) throws -> [(text: String, box: CGRect)] {
         window.layoutIfNeeded()
         let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
         let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
@@ -572,36 +589,19 @@ private final class PhoneOutcomeTestHost {
         request.usesLanguageCorrection = false
         request.recognitionLanguages = ["en-GB"]
         try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-        let text = request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ") ?? ""
-        let attachment = XCTAttachment(string: text)
+        let lines: [(text: String, box: CGRect)] = (request.results ?? []).compactMap { observation in
+            guard let candidate = observation.topCandidates(1).first else { return nil }
+            let text = candidate.string.lowercased()
+                .replacingOccurrences(of: "w'orkout", with: "workout")
+                .trimmingCharacters(in: .whitespaces)
+            return (text, observation.boundingBox)
+        }
+        let attachment = XCTAttachment(string: lines.map(\.text).joined(separator: " "))
         attachment.name = name + "-recognized-text"
         attachment.lifetime = .keepAlways
         test.add(attachment)
-        return text.lowercased().replacingOccurrences(of: "w'orkout", with: "workout")
+        return lines
     }
-}
-
-/// Walks a rendered hierarchy's accessibility tree (both real `UIView`
-/// subviews and any container's own `accessibilityElements`, which is where
-/// SwiftUI actually exposes an `.accessibilityElement(children: .combine)`
-/// row) looking for the element with `identifier`, and returns its label.
-/// `nil` when no such element renders at all.
-@MainActor
-private func findAccessibilityLabel(identifier: String, in root: NSObject) -> String? {
-    if (root as? UIAccessibilityIdentification)?.accessibilityIdentifier == identifier {
-        return root.accessibilityLabel
-    }
-    if let elements = root.accessibilityElements as? [NSObject] {
-        for element in elements {
-            if let found = findAccessibilityLabel(identifier: identifier, in: element) { return found }
-        }
-    }
-    if let view = root as? UIView {
-        for subview in view.subviews {
-            if let found = findAccessibilityLabel(identifier: identifier, in: subview) { return found }
-        }
-    }
-    return nil
 }
 
 /// Chest carries a muscle-memory bonus this session; triceps, scored in the

@@ -28,7 +28,7 @@ struct OutcomeSourceMigrationTests {
         #expect(after.table != before.table)
         // The structural comparison above is scoped to v42 alone. What
         // follows exercises the shared, current `readStoredWorkoutOutcome`,
-        // which (since `v50-muscle-memory-bonus-award`) expects a fully
+        // which (since `v51-muscle-memory-bonus-award`) expects a fully
         // migrated database — exactly what production always runs against —
         // so the database is carried the rest of the way to head first.
         try IronroadDatabase.migrator.migrate(queue)

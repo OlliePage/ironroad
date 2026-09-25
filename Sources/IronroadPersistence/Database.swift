@@ -1905,7 +1905,7 @@ public struct IronroadDatabase: Sendable {
         // separately. A workout finalized between then and this migration
         // shows no tag despite having genuinely earned one; this is an
         // accepted gap (no backfill), not a correct result.
-        migrator.registerMigration("v50-muscle-memory-bonus-award") { db in
+        migrator.registerMigration("v51-muscle-memory-bonus-award") { db in
             try db.execute(sql: """
                 ALTER TABLE game_event_skill_award
                 ADD COLUMN muscle_memory_bonus_xp DOUBLE NOT NULL DEFAULT 0

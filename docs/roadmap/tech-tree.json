@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-24",
+    "asOf": "2026-09-25",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -7020,12 +7020,12 @@
       "status": "active",
       "size": "S",
       "summary": "Ollie, 24 Sep: the workout summary after a completed workout marks each skill whose XP was boosted by muscle memory.",
-      "session": "claude/muscle-memory-tag — Review fixes round 3: pin the visible tag with an OCR check, correct false pre-v50 comments, clean up nits",
+      "session": "claude/muscle-memory-tag — Fix round: found and fixed the real cause of the failing testMuscleMemoryBonusTagsOnlyTheBoostedSkill (SwiftUI hosted in a plain XCTest never builds an accessibility tree, not a traversal bug); replaced the accessibility-based check with a position-aware OCR check; added missing Energy-scaling coverage to the muscle-memory persistence test; renumbered the v50 migration to v51 to avoid colliding with master's v50-equipment-pilot-discovery; fixed a stale doc comment",
       "depends": [
         "pr-muscle-memory"
       ],
       "evidence": [],
-      "updated": "2026-09-24"
+      "updated": "2026-09-25"
     }
   ],
   "branches": [

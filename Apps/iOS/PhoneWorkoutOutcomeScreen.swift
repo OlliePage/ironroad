@@ -592,7 +592,10 @@ struct PhoneWorkoutOutcomeScreen: View {
 /// that skill's XP this session was priced above 1× under `MuscleMemory`
 /// (`WorkoutOutcomeSkillAward.muscleMemoryBonusXP > 0`) — the level once held
 /// and lost is being regained faster than it was first earned. The
-/// multiplier shown is the mechanic's own configured rate, not a guess.
+/// multiplier shown reads `MuscleMemory.Rules.default`, which every current
+/// `ScoringVersion` uses as its own `muscleMemory` rate — the payload itself
+/// does not carry the rate, so a future per-version change would need to put
+/// it on the wire for this to keep matching what actually scored.
 private struct PhoneMuscleMemoryTag: View {
     var body: some View {
         Text("MUSCLE MEMORY ×\(Self.multiplierText)")
