@@ -1937,6 +1937,26 @@ public struct IronroadDatabase: Sendable {
                 """)
             try migrateEquipmentDiscoveryPush(in: db)
         }
+        // `sh-muscle-memory-tag`: each skill's already-priced MuscleMemory
+        // bonus, frozen onto its award row at finalize time instead of being
+        // worked out again from `muscle_memory_event` on every read. That log
+        // is not append-only — `SQLiteProjectionStore` deletes and rewrites a
+        // non-frozen workout's rows on every replay (a Hevy edit, a backdated
+        // weigh-in) — so re-deriving it later could change, or invalidate, a
+        // receipt that must stay frozen. No CHECK on the ADD COLUMN itself
+        // (MigrationPortabilityTests); `<= xp_awarded` is enforced in Swift by
+        // `validateWorkoutOutcome`. A row written before this migration reads
+        // as 0, i.e. no tag — even though `xp_awarded` has included the bonus
+        // since `2340a54b` (8 Sep), because that price was never stored
+        // separately. A workout finalized between then and this migration
+        // shows no tag despite having genuinely earned one; this is an
+        // accepted gap (no backfill), not a correct result.
+        migrator.registerMigration("v52-muscle-memory-bonus-award") { db in
+            try db.execute(sql: """
+                ALTER TABLE game_event_skill_award
+                ADD COLUMN muscle_memory_bonus_xp DOUBLE NOT NULL DEFAULT 0
+                """)
+        }
         return migrator
     }
 }
