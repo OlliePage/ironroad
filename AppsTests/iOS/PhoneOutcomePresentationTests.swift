@@ -84,18 +84,22 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         // (`accessibilityElementCount()` / `accessibilityElement(at:)`) —
         // every node reports zero children, even after an extra multi-second
         // settle and a `.screenChanged` notification, and
-        // `UIAccessibility.isVoiceOverRunning` stays false throughout. The
-        // row's own `accessibilityLabel`/`accessibilityIdentifier` are
-        // correctly wired in the product code (real device VoiceOver and the
-        // XCUITest target in `Tests/iOSUITests` can see them); this in-process
-        // unit test instead pins the same fact — the tag lands on the boosted
-        // skill's row and no other — the same way every other test in this
-        // file already does, by OCRing the rendered pixels, but keeping each
-        // recognized line's on-screen position (not just its text) so it can
-        // tell *which* row a floating "muscle memory" string sits under. This
-        // fixture's "SKILLS GROWN" tiles also say "chest" and "triceps"
-        // regardless of any tag, which is exactly why position (not just
-        // presence of the word "chest" on the page) is what is checked.
+        // `UIAccessibility.isVoiceOverRunning` stays false throughout. So this
+        // test cannot read the row's `accessibilityLabel`/`accessibilityIdentifier`
+        // in-process, and nothing in this repo's XCUITest target
+        // (`Tests/iOSUITests`) reads `phone.outcome.skill-award.*` either —
+        // that label is covered separately, as a pure function, by
+        // `testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly` below.
+        // What *this* test pins is the pixel a person (or VoiceOver's own
+        // screen-reading, independent of the accessibility tree) actually
+        // sees: the tag lands on the boosted skill's row and no other, the
+        // same way every other test in this file already does, by OCRing the
+        // rendered pixels, but keeping each recognized line's on-screen
+        // position (not just its text) so it can tell *which* row a floating
+        // "muscle memory" string sits under. This fixture's "SKILLS GROWN"
+        // tiles also say "chest" and "triceps" regardless of any tag, which
+        // is exactly why position (not just presence of the word "chest" on
+        // the page) is what is checked.
         func scrollView(_ view: UIView) -> UIScrollView? {
             if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
             return view.subviews.lazy.compactMap { scrollView($0) }.first
@@ -139,6 +143,27 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         let plainText = try plainHost.renderedText(test: self, name: "muscle-memory-tag-absent")
         XCTAssertFalse(plainText.contains("muscle memory"),
             "No skill in this outcome carries a bonus, so no tag should render: \(plainText)")
+    }
+
+    /// Covers the row's VoiceOver label directly, in-process, the way
+    /// `PhoneBagItemMenuTests` checks `rows.map(\.accessibilityLabel)` — no
+    /// rendering, no OCR, no dependence on this process ever building a real
+    /// accessibility tree.
+    func testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly() throws {
+        let boostedChest = WorkoutOutcomeSkillAward(
+            skill: .chest, xpAwarded: 374, totalXPBefore: 0, totalXPAfter: 374,
+            levelBefore: 0, levelAfter: 3, muscleMemoryBonusXP: 100)
+        let unboostedTriceps = WorkoutOutcomeSkillAward(
+            skill: .triceps, xpAwarded: 123, totalXPBefore: 0, totalXPAfter: 123,
+            levelBefore: 0, levelAfter: 1, muscleMemoryBonusXP: 0)
+
+        let chestLabel = PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel(boostedChest)
+        let tricepsLabel = PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel(unboostedTriceps)
+
+        XCTAssertTrue(chestLabel.contains("muscle memory"), chestLabel)
+        XCTAssertTrue(chestLabel.contains("Chest") && chestLabel.contains("374"), chestLabel)
+        XCTAssertFalse(tricepsLabel.contains("muscle memory"), tricepsLabel)
+        XCTAssertTrue(tricepsLabel.contains("Triceps") && tricepsLabel.contains("123"), tricepsLabel)
     }
 
     func testForgeLargeTextUsesStaticReward() async throws {

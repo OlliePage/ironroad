@@ -404,11 +404,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                         seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
                     )
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel(
-                        award.muscleMemoryBonusXP > 0
-                            ? "\(award.skill.displayName), plus \(xp(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
-                            : "\(award.skill.displayName), plus \(xp(award.xpAwarded)) XP"
-                    )
+                    .accessibilityLabel(Self.skillAwardAccessibilityLabel(award))
                     .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
                 }
             }
@@ -584,7 +580,25 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func xp(_ value: Double) -> String {
+        Self.xpText(value)
+    }
+
+    private static func xpText(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0)))
+    }
+
+    /// The VoiceOver label for one skill-award row: a pure function so a
+    /// plain in-process unit test can check it directly (as
+    /// `PhoneBagItemMenuTests` does for menu rows), independent of whether
+    /// this XCTest process ever gets a real accessibility tree for the
+    /// SwiftUI hierarchy it hosts (it does not — see
+    /// `PhoneOutcomePresentationTests.testMuscleMemoryBonusTagsOnlyTheBoostedSkill`'s
+    /// own comment). This is the single source both the row and its test
+    /// read, so the two can't drift apart.
+    static func skillAwardAccessibilityLabel(_ award: WorkoutOutcomeSkillAward) -> String {
+        award.muscleMemoryBonusXP > 0
+            ? "\(award.skill.displayName), plus \(xpText(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
+            : "\(award.skill.displayName), plus \(xpText(award.xpAwarded)) XP"
     }
 }
 

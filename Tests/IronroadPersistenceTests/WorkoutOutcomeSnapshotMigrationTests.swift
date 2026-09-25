@@ -33,7 +33,7 @@ struct WorkoutOutcomeSnapshotMigrationTests {
         let names = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'grdb_migrations' ORDER BY name")
         }
-        // `v51-muscle-memory-bonus-award` (`sh-muscle-memory-tag`) adds
+        // `v52-muscle-memory-bonus-award` (`sh-muscle-memory-tag`) adds
         // `muscle_memory_bonus_xp` to `game_event_skill_award` after this
         // fixture's `before` snapshot is taken. Its value on this
         // pre-existing row is asserted directly, below, rather than folded

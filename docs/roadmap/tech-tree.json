@@ -3597,10 +3597,11 @@
         "nt-decay-warning-ux",
         "nt-source-plugins",
         "pr-pause-repeat-fix",
-        "sh-muscle-memory-tag"
+        "sh-muscle-memory-tag",
+        "sh-watch-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-24"
+      "updated": "2026-09-25"
     },
     {
       "id": "go-game-loop",
@@ -7111,10 +7112,24 @@
         "pr-muscle-memory"
       ],
       "evidence": [
+        "Fifth-review fixer: rewrote the stale PR #167 body (was still 'Round 4 NOT READY', named v50/v51, quoted 2,621 tests, claimed PR #159 pending). Extracted the row's VoiceOver label into a pure function (PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel) and added a unit test on it directly (testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly), replacing a test comment that falsely claimed XCUITest/VoiceOver coverage which did not exist. Renumbered the migration v51 -> v52-muscle-memory-bonus-award: v51 collided with open PR #165's v51-device-time-zone (confirmed by fetching that branch); checked #158 (v53) and #170 (v50, colliding with master) too; v52 was free. Added roadmap node sh-watch-muscle-memory-tag (open, depends on this node) so the Watch follow-up survives merge. Ran IronroadTests/PhoneOutcomePresentationTests on the iPhone 17 Pro simulator (not just Pro Max): 17/17 passing. Full ./scripts/test.sh: 2,659/2,659 passing across all 8 targets (452, 420, 614, 836, 61, 186, 77, 13). scripts/regenerate-project.sh --check: clean. python3 scripts/check_brand.py: 3,218 files clean.",
         "Fix round 4: found the real cause of the failing testMuscleMemoryBonusTagsOnlyTheBoostedSkill (SwiftUI hosted in plain XCTest never builds an accessibility tree in this environment; confirmed via instrumented debug runs, not the suspected traversal-method gap) and replaced it with a position-aware OCR check; verified it fails if the tag is removed from the product. Added missing Energy-scaling assertion to SQLiteWorkoutOutcomeFinalizerTests (mutation-tested). Renumbered v50 migration to v51 (origin/master had taken v50). Fixed a stale doc comment. Merged origin/master (141 commits) and fixed a pre-existing compile break it introduced in Tests/IronroadPersistenceTests/SQLiteEquipmentDiscoveryTests.swift (Row:Sendable + missing await). ./scripts/test.sh: 2659/2659 passing (up from 2621 pre-merge). IronroadTests/PhoneOutcomePresentationTests on iPhone 17 Pro Max simulator: 16/16 passing."
       ],
       "updated": "2026-09-25",
       "branch": "claude/muscle-memory-tag"
+    },
+    {
+      "id": "sh-watch-muscle-memory-tag",
+      "area": "shell",
+      "title": "Muscle memory tag on the Watch's workout summary",
+      "status": "open",
+      "size": "S",
+      "summary": "The Watch's skillSplit rows have no muscle-memory tag; the phone got one (sh-muscle-memory-tag). Needs a look at the rendered watch face before fitting a second line/tag onto its tight 13/14pt HStack rows.",
+      "depends": [
+        "sh-muscle-memory-tag"
+      ],
+      "evidence": [],
+      "updated": "2026-09-25"
     },
     {
       "id": "it-coins-removed",
