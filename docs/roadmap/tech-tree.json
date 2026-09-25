@@ -7104,15 +7104,17 @@
       "id": "sh-muscle-memory-tag",
       "area": "shell",
       "title": "Muscle memory shown on the workout summary",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Ollie, 24 Sep: the workout summary after a completed workout marks each skill whose XP was boosted by muscle memory.",
-      "session": "claude/muscle-memory-tag — Fix round: found and fixed the real cause of the failing testMuscleMemoryBonusTagsOnlyTheBoostedSkill (SwiftUI hosted in a plain XCTest never builds an accessibility tree, not a traversal bug); replaced the accessibility-based check with a position-aware OCR check; added missing Energy-scaling coverage to the muscle-memory persistence test; renumbered the v50 migration to v51 to avoid colliding with master's v50-equipment-pilot-discovery; fixed a stale doc comment",
       "depends": [
         "pr-muscle-memory"
       ],
-      "evidence": [],
-      "updated": "2026-09-25"
+      "evidence": [
+        "Fix round 4: found the real cause of the failing testMuscleMemoryBonusTagsOnlyTheBoostedSkill (SwiftUI hosted in plain XCTest never builds an accessibility tree in this environment; confirmed via instrumented debug runs, not the suspected traversal-method gap) and replaced it with a position-aware OCR check; verified it fails if the tag is removed from the product. Added missing Energy-scaling assertion to SQLiteWorkoutOutcomeFinalizerTests (mutation-tested). Renumbered v50 migration to v51 (origin/master had taken v50). Fixed a stale doc comment. Merged origin/master (141 commits) and fixed a pre-existing compile break it introduced in Tests/IronroadPersistenceTests/SQLiteEquipmentDiscoveryTests.swift (Row:Sendable + missing await). ./scripts/test.sh: 2659/2659 passing (up from 2621 pre-merge). IronroadTests/PhoneOutcomePresentationTests on iPhone 17 Pro Max simulator: 16/16 passing."
+      ],
+      "updated": "2026-09-25",
+      "branch": "claude/muscle-memory-tag"
     },
     {
       "id": "it-coins-removed",
