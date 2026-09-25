@@ -7094,11 +7094,10 @@
       "size": "S",
       "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
       "depends": [
-        "sh-watch-inventory-parity",
-        "it-quests-ui"
+        "sh-watch-inventory-parity"
       ],
       "evidence": [],
-      "updated": "2026-09-24"
+      "updated": "2026-09-25"
     },
     {
       "id": "sh-muscle-memory-tag",

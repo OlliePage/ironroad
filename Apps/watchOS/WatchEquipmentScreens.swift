@@ -130,7 +130,7 @@ struct WatchInventoryScreen: View {
                 }
             }
         if isClue && movingID == nil {
-            // Not draggable yet (it never joins `availableIDs` below). With
+            // Not draggable yet (it never joins `availableIDs` above). With
             // no move pending, the slot opens Quests, which already has the
             // scroll's full detail, instead of the dead tap a plain
             // "reserved" slot would give it. Gating the `NavigationLink` on

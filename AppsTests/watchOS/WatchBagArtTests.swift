@@ -51,7 +51,7 @@ struct WatchBagArtTests {
     }
 
     @MainActor
-    @Test("A slot showing unowned bag art renders differently from the plain reserved placeholder, so reverting the view wiring (not just the mapping) fails this test")
+    @Test("A slot showing unowned bag art renders differently from the plain reserved placeholder — this covers only WatchInventoryCell's own rendering branch (built directly here, with unownedArt: supplied by the test itself); it does not exercise WatchInventoryScreen.cell(id:index:), which is what actually has to forward WatchBagArt.entry(forUnownedBagID:) into the cell, and no test covers that call site")
     func unownedArtChangesTheRenderedCell() throws {
         let entry = try #require(WatchBagArt.entry(forUnownedBagID: ClueScrollBag.idPrefix + "abc123"))
         func pixels(unownedArt: WatchBagArt.Entry?) throws -> Data {

@@ -23,8 +23,8 @@ struct SQLiteEquipmentDiscoveryTests {
         let db = try IronroadDatabase.inMemory()
         let store = SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, pilotDropRoll: { 0 })
         _ = try await store.record(request(firstID), source: source, receivedAt: date, for: .owner)
-        let rows = try db.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT item_id, base_workout_xp, roll, chance, won, finalized_at FROM equipment_pilot_roll WHERE user_id = ? AND workout_id = ? ORDER BY rowid",
+        let rows = try await db.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT item_id, base_workout_xp, roll, chance, won, finalized_at FROM equipment_pilot_roll WHERE user_id = ? AND workout_id = ? ORDER BY rowid",
                              arguments: [UserID.owner.rawValue, firstID])
         }
         #expect(rows.count == 6)
@@ -50,8 +50,8 @@ struct SQLiteEquipmentDiscoveryTests {
         let db = try IronroadDatabase.inMemory()
         _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
             .record(request(firstID, xp: 0), source: source, receivedAt: date, for: .owner)
-        let audit = try db.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT chance, won, finalized_at FROM equipment_pilot_roll WHERE user_id = ? AND workout_id = ?",
+        let audit = try await db.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT chance, won, finalized_at FROM equipment_pilot_roll WHERE user_id = ? AND workout_id = ?",
                              arguments: [UserID.owner.rawValue, firstID])
         }
         #expect(audit.count == 6)
