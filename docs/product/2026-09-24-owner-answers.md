@@ -37,8 +37,14 @@ warnings show.
   (`claude/nt-quiet-hours`) already leaves each held notification exactly as it is and claims each
   one separately after 06:00 local, in due order, nothing merged — carrying its own test, "Several
   notifications held overnight are delivered as separate pushes at 06:00, due-ordered, never
-  merged." No follow-up fix is owed for this point; only the stale summary text needed correcting,
-  which this answer does. *Building:* `nt-quiet-hours` on `claude/nt-quiet-hours`, PR #165.
+  merged." The code needed no change for this answer. The two texts that assumed merging are not
+  fixed by this record — this file does not edit either — but both have since been corrected by
+  their own owning sessions: the `nt-quiet-hours` node summary on `origin/master` (updated
+  2026-09-25) now reads that held items are "delivered separately at 06:00, never merged into one
+  push"; the D4 spec's own "Evidence required when built" section, on its branch
+  `claude/decay-warning-ux` (PR #127, not yet merged), now lists the same separate-delivery
+  behaviour rather than the old "merge into one push" line. *Building:* `nt-quiet-hours` on
+  `claude/nt-quiet-hours`, PR #165.
 - **c. What quiet hours cover.** *Question:* should quiet hours hold only pop-up (push)
   notifications, leaving the in-app inbox, open-app banners and tile markers unaffected? *Answer:*
   **"pop-ups only."** *Changes:* confirms the spec's stated behaviour. *Building:* `nt-quiet-hours`
@@ -64,10 +70,12 @@ warnings show.
   driven by the warning's own due time — this changes the built default (arrow first, notification
   later). Quiet hours (answer c) still delay only the pop-up itself, not the tile marker: a warning
   due inside the 10pm–6am window shows its arrow at its due time and its push at 6am, and that is
-  not a violation of "same time." The same reading applies to PR #127's own accepted weekly-throttle
-  limit, where a second skill's arrow may still show before its push goes out. PR #127's and PR
-  #165's sessions should confirm this reading covers the interaction correctly. *Building:*
-  `nt-decay-warning-ux` on `claude/decay-warning-ux`, PR #127.
+  not a violation of "same time." **Unresolved conflict, not covered by this answer:** PR #127's own
+  weekly-throttle limit can hold back a second skill's push for up to seven days — longer than the
+  48-hour warning window — so that skill's tile arrow can turn red, and the level can drop, with no
+  warning ever sent. Ollie was not asked about this case, and "same time" does not decide it either
+  way; it is recorded below under "Postponed: ask again another day" as a new question for him.
+  *Building:* `nt-decay-warning-ux` on `claude/decay-warning-ux`, PR #127.
 
 Not reopened: the 22 September decisions already stand — no hedged copy ("either it will degrade,
 or it won't"), warnings name the skill with its pixel art (reverses decision 23), and XP history
@@ -82,7 +90,12 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
 - **a. Read the targets first, or switch on now?** *Answer:* **"switch them on and adjust
   later"** — go live with the current 125 task targets; Ollie will edit them in DataGrip later.
 - **b. History window.** *Question:* count Hevy/Health history from before Ollie connected
-  Ironroad, or only since? *Answer:* **"only since joining."**
+  Ironroad, or only since? *Answer:* **"only since joining."** *Framing note:* the page told Ollie
+  this "is the same question as 3.4c, so one answer can settle both," but he answered them
+  differently — "only since joining" here, "Default: automatically" at 3.4c. The reading recorded
+  at 3.4c below is that diaries tick only from activity since joining, while lifetime records count
+  the full pre-Ironroad Hevy history automatically; that reading resolves the apparent tension but
+  was not itself put to Ollie, so it is flagged there for him to confirm.
 - **c. Rewards.** *Question:* keep a lamp per finished tier plus one Elite cosmetic, or move to an
   upgrading item per diary (RuneScape tabard-style)? *Answer:* **"lamps plus the Elite
   cosmetic"** — keep as built.
@@ -93,10 +106,17 @@ Server-side ticking is mostly built but off on the live server; phone screens ar
   dumbbell press), does Ollie log one dumbbell's weight or both combined? *Answer, quoted:*
   **"i enter 60. that is the convention i was taught. 68kg dumbbell press is two dumbbells of
   34kg."** *Convention recorded:* for an exercise that uses a pair of dumbbells, Ollie's logged
-  weight is the pair's combined total, not one dumbbell's weight — a diary task, record or
-  drop-rate reading of that logged figure must halve it to get the weight of one dumbbell. This
-  covers two-dumbbell exercises only; a single-dumbbell exercise (a goblet squat, a one-arm row, a
-  pullover) is logged as that one dumbbell's own weight and needs no halving.
+  weight is the pair's combined total, not one dumbbell's own weight. That is a statement of what
+  the number means, not an instruction for how any given feature must use it — Ollie was not asked,
+  and did not say, that anything must halve this figure. The places this distinction matters are
+  where a target is judged per hand or against body mass rather than against the combined total: a
+  diary task worded per hand, a personal record showing a per-hand or body-mass-relative figure, and
+  a drop-table gate keyed to either. Each is left to decide for itself whether to compare half the
+  logged figure or double its own target instead — PR #125 for diaries, PR #122 for personal
+  records, and the drop-table's own owner for gates. Lifetime volume and any other total-weight
+  figure use the logged number exactly as entered. This covers two-dumbbell exercises only; a
+  single-dumbbell exercise (a goblet squat, a one-arm row, a pullover) is logged as that one
+  dumbbell's own weight and is unaffected.
 - **f. Treadmill run/walk line.** *Question:* is 8 minutes per kilometre (7.5 km/h) the right line
   between a Treadmill entry counting as a run versus a walk? *Answer:* **"8 minutes per
   kilometre."** Confirmed as proposed.
@@ -169,8 +189,13 @@ session.**
 - **c. Pre-Ironroad Hevy history.** *Question:* count the full Hevy history automatically, or only
   once switched on in a setting? *Answer:* **"Default: automatically."** — the full history
   (back to 7 March 2022, 270 workouts) counts with no setting to switch on, for lifetime session,
-  set and rep counts and PRs only; it never earns XP, rolls a drop or affects decay, matching the
-  "only since joining" limit answer b sets for the diaries.
+  set and rep counts and PRs only; it never earns XP, rolls a drop or affects decay. *Framing note:*
+  the page told Ollie 3.2b above "is the same question as 3.4c," but his two answers differ in
+  scope — diaries (3.2b) only since joining, records (here) automatically from the full history.
+  The coordinator's reading, offered here for Ollie to confirm rather than decided by him, is that
+  the two answers are compatible because they cover different features: diary progress tracks
+  activity since joining, while lifetime session/set/rep counts and PRs draw on the full Hevy
+  history regardless.
 
 ## 3.5 Items and the Armoury
 
@@ -191,11 +216,12 @@ adding the items to the game is separate, later work (`it-item-concepts`, `it-eq
   the equipment ladder. *Building:* `it-mixing` (designed).
 - **Aura sight.** *Question:* should a high Prayer level reveal a monster's aura (weakness at 40,
   strengths/resistances at 60, warning-move meanings at 80) before it's earned through fights? The
-  options offered were "yes, designed as part of the fight work", "yes, built alongside the
-  items" or "not now". *Answer, quoted:* **"yes before fighting it if prayer level is high
-  enough."** — yes, in his own words, without picking between the two "yes" channels the options
-  offered; that split is left to whoever schedules the work. *Building:* `fi-aura-sight`
-  (designed).
+  page itself showed Ollie only "Default: not now"; the "yes, designed as part of the fight work" /
+  "yes, built alongside the items" / "not now" options come from the working session's
+  `decisions.json`, fuller than what the page put to him. *Answer, quoted:* **"yes before fighting
+  it if prayer level is high enough."** — yes, in his own words, overriding the page's "not now"
+  default and without picking between the two "yes" channels `decisions.json` offered; that split
+  is left to whoever schedules the work. *Building:* `fi-aura-sight` (designed).
 - **Prayer armour exception.** *Question:* every armour piece today requires Endurance or
   Flexibility — should the Abbey/Still-Hour outfits and holy books be allowed to require Prayer
   instead? *Answer:* **"allow it."** — yes, the Prayer exception is allowed.
@@ -236,9 +262,11 @@ Source: `docs/superpowers/plans/2026-09-23-game-asset-production.md` and
   session, item 22) now, if it hasn't happened yet, instead of spending art effort on a coin
   picture. In his own words the one currency is **Kinetics**, not Move Points: decision 22 said
   junk loot would sell for "fractional Move Points," and the 2026-09-10 Kinetics-forging design
-  fixed that as Kinetics instead (4,000 eligible workout XP → 1 Kinetic), so Kinetics is what that
-  Move Points plan became. Pricing items in Kinetics and giving it a spend path are still open —
-  Kinetics today has no spend path at all — and that work is carried by `wd-move-point-economy`.
+  replaced that XP-to-currency conversion with Kinetics instead (4,000 eligible workout XP → 1
+  Kinetic). That design fixed the conversion rate only; what junk loot itself should be priced at
+  in Kinetics is a separate question decision 22 raised and this record does not settle. Pricing
+  items in Kinetics and giving it a spend path are still open — Kinetics today has no spend path at
+  all — and that work is carried by `wd-move-point-economy`.
   *Building:* `it-coins-removed` — this roadmap node already exists, status `designed` (scope map
   and plan at `docs/superpowers/plans/2026-09-24-it-coins-removed.md`, `claude/remove-coins`, PR
   #170, "Remove coins: Kinetics is the one currency"); the actual removal at runtime is carried by
@@ -301,12 +329,25 @@ for the six device questions Ollie did not answer, so the two sections agree on 
 All other device checks (5a, 5b, and 5e–5h below: watch-face complication looks, closed-app
 notification proof, Watch taps/Crown/readability, Watch-without-phone proof, the
 background-delivery test, and the instant-webhook prove/drop with its address) were not answered
-and are postponed below, word for word.
+and are postponed below, quoted from the working session's `decisions.json`. That file is fuller
+than the page Ollie actually answered on 24 September: its 5a sub-question about Skills-complication
+look-alikes, and 5h's follow-up about the webhook address, were never put to him in that pass — see
+the note where each appears below.
 
 ## Postponed: ask again another day
 
 Every question below was skipped in this pass. Ask again; do not treat silence as an answer.
 
+- **Weekly-throttle arrow-before-warning gap (new, arising from 3.1g).** This was never put to
+  Ollie on 24 September — it surfaced afterward while checking answer g against PR #127's own
+  spec — so it is not a question he skipped, but one this record raises for next time. *Question
+  to ask:* "If a decay warning already went out this week and a second skill's arrow turns red
+  before its own warning can, because of the weekly-throttle limit, should that second skill get
+  its own warning right away, or wait for next week's?" *Why it matters:* PR #127's weekly-throttle
+  limit can hold a second skill's push back for up to seven days — longer than the 48-hour warning
+  window — so that skill's arrow can turn red, and the level can drop, with no warning ever having
+  been sent; PR #127's own spec calls this the throttle's "accepted cost," but only Ollie's "same
+  time" answer (3.1g) decides what is accepted, and he was not asked about this specific case.
 - **Armoury stats draft approval (3.5b).** *Exact question:* "Do you approve the Armoury stats
   draft as it stands, as the starting numbers for testing and calibration?" Ollie's reply was
   "pass" — explicitly undecided, not a rejection. Source:
@@ -338,20 +379,23 @@ Every question below was skipped in this pass. Ask again; do not treat silence a
     the Anvil: A, the Road Cutter (a lean outlaw with a moss cloak and a short sword); B, the
     Quarry Deserter (heavier padded kit, a dented open helmet and a cleaver); or C, the Fen Stalker
     (a ragged hood, reed-grey cloth and a knife held low)?"
-- **Device checks, word for word** (Ollie's own lettering for section 5, the same scheme the
-  "Device checks and the Codex item" section above uses for the three he did answer, 5c, 5d and
-  5i):
-  - **5a — watch-face complications look.** Three sub-questions, none answered:
+- **Device checks, quoted from `decisions.json`** (Ollie's own lettering for section 5, the same
+  scheme the "Device checks and the Codex item" section above uses for the three he did answer, 5c,
+  5d and 5i). `decisions.json` is fuller than the page Ollie was actually shown on 24 September;
+  where a sub-question below was not on that page, it is marked:
+  - **5a — watch-face complications look.** The page asked about Power/Energy/Kinetics and the
+    Skills complication; neither was answered. The third sub-question below (look-alikes) was not
+    on the page at all — it is `decisions.json` only, never put to Ollie:
     - *Power, Energy and Kinetics complications.* "On your own tinted watch face, are Ironroad's
       Power, Energy and Kinetics complications readable, and do they look right?" Options: "Yes,
       they look right" / "No (say which one and what's wrong; a photo helps)."
     - *Skills complication.* "Does the new Skills complication (a skill you choose, Total level, or
       Lowest skill) look right and readable on your watch face?" Options: "Yes, it looks right" /
       "No (say what's wrong; a photo helps)."
-    - *Skills complication look-alikes.* "Is it fine that a Lowest skill complication looks exactly
-      like one set to whichever skill is currently lowest, and that Total level and Lowest skill
-      look the same when neither has a reading yet?" Options: "Yes, leave it as it is" / "No, make
-      Lowest skill look different on the face."
+    - *Skills complication look-alikes — not on the page Ollie answered.* "Is it fine that a Lowest
+      skill complication looks exactly like one set to whichever skill is currently lowest, and that
+      Total level and Lowest skill look the same when neither has a reading yet?" Options: "Yes,
+      leave it as it is" / "No, make Lowest skill look different on the face."
   - **5b — closed-app workout notifications.** "After your next real Hevy workout with Ironroad
     closed on both devices, did the level-up notifications look right and open the right workout on
     both the iPhone and the Watch?" Options: "Yes, everything looked right and opened the right
@@ -371,21 +415,30 @@ Every question below was skipped in this pass. Ask again; do not treat silence a
     about five minutes through its regular check of Hevy, so do you still want the instant Hevy
     webhook proved, or shall I drop that item?" Options: "Prove it: check the server's webhook
     records first, and ask me to re-save the Hevy field only if nothing has ever arrived by
-    webhook" / "Drop it; five minutes is fine." If proving it, a second question follows: "does the
-    webhook address in Hevy's developer settings on the Hevy website still read exactly
-    `https://ironroad.fly.dev/webhooks/hevy`?" Options: "Yes, exactly that" / "No, it shows
-    something else (tell me what)" / "I kept the webhook dropped, so I haven't looked."
-- **Permission to merge PRs #159 and #145** (`claude/qa-test-row-sendable` and
-  `Codex/migration-rehearsal-portability`) was not given or withheld either way.
+    webhook" / "Drop it; five minutes is fine." *The follow-up below was not on the page Ollie
+    answered — it is `decisions.json` only, conditional on proving 5h, and was never put to him on
+    24 September:* if proving it, a second question follows: "does the webhook address in Hevy's
+    developer settings on the Hevy website still read exactly `https://ironroad.fly.dev/webhooks/hevy`?"
+    Options: "Yes, exactly that" / "No, it shows something else (tell me what)" / "I kept the
+    webhook dropped, so I haven't looked."
+- **Permission to merge PRs #159 and #145**, exact question: "You can merge #159 and then #145 on
+  GitHub, or allow `env -u GH_TOKEN gh pr merge` in your permission settings and I'll do it."
+  (`claude/qa-test-row-sendable` and `Codex/migration-rehearsal-portability`) was not given or
+  withheld either way.
 
 ## Conventions recorded here for reuse
 
 - **Hevy dumbbell weight is the pair's combined weight, for two-dumbbell exercises only.** When
   Ollie logs a two-dumbbell exercise in Hevy, the number he enters is both dumbbells added together
-  (a "68 kg dumbbell press" is two 34 kg dumbbells), never one dumbbell alone; a diary task,
-  personal record or drop-table gate reading that figure must halve it. A single-dumbbell exercise
-  (a goblet squat, a one-arm row, a pullover) is logged as that one dumbbell's own weight and is
-  not affected by this convention.
+  (a "68 kg dumbbell press" is two 34 kg dumbbells), never one dumbbell alone. That is a fact about
+  what the number means, not an instruction to halve it anywhere: Ollie did not say that a diary
+  task, a personal record or a drop-table gate must halve this figure. Only where one of those
+  judges a target per hand or against body mass, rather than against the combined total, does the
+  distinction matter — and each such feature decides for itself whether to compare half the logged
+  figure or double its own target instead (PR #125 for diaries, PR #122 for personal records, the
+  drop-table's own owner for gates). Lifetime volume and any other total-weight figure use the
+  logged number exactly as entered. A single-dumbbell exercise (a goblet squat, a one-arm row, a
+  pullover) is logged as that one dumbbell's own weight and is not affected by this convention.
 - **Muscle memory gets a visible tag.** The workout-result screen must show a visible identifier
   (e.g. "MUSCLE MEMORY ×2") on any skill row that benefited from muscle memory that session; this
   was previously an open question in the decay-warning-ux spec and is now settled as yes.
