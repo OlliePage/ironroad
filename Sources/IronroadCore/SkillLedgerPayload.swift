@@ -115,7 +115,14 @@ public struct SkillLedgerPayload: Codable, Sendable, Equatable {
     public let displayName: String
     public let activeEffects: [SkillActiveEffectPayload]
     public let entries: [SkillLedgerEntryPayload]
-    /// True when older awards exist outside this bounded response.
+    /// True when older awards exist outside this bounded response, or when
+    /// only decay rows were cut off to keep pace with a truncated award list
+    /// (`nt-decay-warning-ux`, D3): trimming is one-directional, so decay
+    /// rows older than the oldest shown award are dropped without setting
+    /// this flag on their own. If more than 100 such rows are cut, a gap
+    /// with no Atrophy rows can sit mid-list, between two award rows that
+    /// are themselves shown in full — by design, documented in the spec's
+    /// D3 limits, not a bug this flag is meant to surface.
     public let hasMore: Bool
 
     public init(

@@ -145,16 +145,17 @@ final class LevelUpNotificationServiceTests: XCTestCase {
     }
 
     func testDecayWarningPushAttachesArtWithoutAnyLevelUpFields() throws {
-        // A decay-warning push never carries `event_id`, `notification_id`,
+        // A decay-warning push carries `event_id` and `route` like every push
+        // (`APNsPushProvider` always sends both), but never `notification_id`,
         // `level_up_version` or `final_level` — only the schema/route/icon
-        // fields `NotificationArtworkPreview` checks. It must still get its
-        // bundled art, proving the level-up-only stricter gate above does
-        // not also block this category.
+        // fields `NotificationArtworkPreview` checks, plus the `event_id` it
+        // ignores. It must still get its bundled art, proving the level-up-only
+        // stricter gate above does not also block this category.
         let content = UNMutableNotificationContent()
         content.title = "Chest is fading"
         content.body = "Level 5 drops to 4 by Friday. Any effort that earns Chest XP holds it."
         content.categoryIdentifier = WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue
-        content.userInfo = ["schema_version": 1, "route": "workout_outcome", "icon_token": "skill.chest"]
+        content.userInfo = ["schema_version": 1, "event_id": phoneEventID(302), "route": "workout_outcome", "icon_token": "skill.chest"]
         let attachment = try notificationFixtureAttachment()
         var imageCalls = 0, completions = 0
         let delivery = LevelUpNotificationDelivery { preview in

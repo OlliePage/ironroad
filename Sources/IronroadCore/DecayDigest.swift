@@ -189,8 +189,18 @@ public enum DecayDigestContentV1 {
     /// property that actually matters: no two lines on the same receipt may
     /// name different days.
     public static func deadlineText(_ date: Date) -> String {
+        // Fourth review, nit: a silent GMT fallback here would roll a receipt's
+        // named weekday during British Summer Time without anyone noticing —
+        // the very disagreement this function exists to prevent, and one every
+        // client's `validated()` would then reject as `inconsistentPresentation`.
+        // Europe/London is a standard IANA zone bundled with every Swift/Foundation
+        // platform this app ships on, so failing loudly here catches a broken
+        // platform's tz database rather than quietly mis-naming the deadline.
+        guard let londonTimeZone = TimeZone(identifier: "Europe/London") else {
+            preconditionFailure("Europe/London failed to resolve; refusing to fall back to GMT and silently mis-name the decay deadline.")
+        }
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/London") ?? TimeZone(secondsFromGMT: 0)!
+        calendar.timeZone = londonTimeZone
         calendar.locale = Locale(identifier: "en_US_POSIX")
         let formatter = DateFormatter()
         formatter.calendar = calendar

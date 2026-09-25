@@ -189,7 +189,7 @@ decoding the page — but the row itself is capability-gated behind
 `X-Ironroad-Decay-Ledger: 1` (second review, blocker fix), the same shape as
 `X-Ironroad-Decay-Forecast` on `/skills`, so an old client that has not opted
 in gets none of these rows at all, not merely an unrendered kind it happens
-to tolerate. `workoutTitle` is "Atrophy". `PhoneSkillDetailScreen` renders a
+to tolerate. `workoutTitle` is "Nightly decay". `PhoneSkillDetailScreen` renders a
 decay row correctly: "−13 XP" in the decay colour, labelled "Atrophy" (second
 review, blocker fix — it previously floored the negative `xp` at zero and
 read "+0 DECAY"). The row does not yet carry a per-row "· level 5 → 4"
@@ -204,7 +204,14 @@ none floats from a period whose award is missing (second review, should-fix
 it is almost always the truncated list, and trimming awards to match it
 deleted real, complete award history unrelated to the bug). See
 `SQLiteSkillLedgerStoreTests
-.truncatedListsTrimAwayCrossKindGaps`).
+.awardTruncationTrimsTheDecayGapItLeftBehind`). **Limit (fourth review,
+nit):** the trim only removes decay rows *older* than the oldest shown award,
+so it cannot itself create a gap between two award rows that are both shown
+in full — but if a skill has piled up more than 100 non-zero decay nights,
+`hasMore` is set for the same reason an award-truncated page sets it, and the
+decay rows beyond that page's limit are simply not present between the award
+rows they belong among. Nothing marks that spot; it is silent by the same
+"by design" reasoning as the trim above, not a new gap this trim opens.
 
 ### D4. Quiet hours: no notifications from 10pm to 6am
 
@@ -276,6 +283,16 @@ gap this change opens.
 
 **Evidence:** `SkillDecayServiceTests` — a digest is retried every tick once
 decay has run for the day, not gated to one attempt per calendar day.
+
+**Interaction with D4/quiet hours (fourth review, nit):** the "within the
+hour" figure above is this branch's alone and assumes nothing holds the push
+back once it is due. D4's blackout (`nt-quiet-hours`, PR #165) holds any
+notification due between 22:00 and 06:00 UK until 06:00 — and a typical
+digest, created just after the 03:00 UTC decay run, falls inside that window
+for most of the year. Once both branches are live, the push routinely trails
+the arrow by two to three hours, not one; neither PR's description says so
+today. Whichever of the two PRs merges second should add this sentence to
+its own body, since the interaction only exists once both are in.
 
 ## Decisions from Ollie's 24 September 2026 review
 
