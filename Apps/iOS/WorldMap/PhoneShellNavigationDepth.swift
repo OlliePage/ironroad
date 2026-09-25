@@ -39,6 +39,12 @@ extension View {
 }
 
 /// Back belongs to the panel content, with the same material as its destination.
+///
+/// It is a header row above the page, not a top safe-area inset: scroll views
+/// extend under an inset, and the panel material is translucent, so rows used
+/// to scroll visibly beneath the button. Stacking it keeps the page's scroll
+/// area, and so its clipping edge, below Back without an opaque band that
+/// would differ from the panel.
 private struct PhonePanelNavigation: ViewModifier {
     let depth: Int
     @Environment(\.isPhoneShellOverlay) private var isOverlay
@@ -47,24 +53,28 @@ private struct PhonePanelNavigation: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if isOverlay && depth > PhoneShellNavigationDepth.root {
-            content
-                .containerBackground(.clear, for: .navigation)
-                .toolbar(.hidden, for: .navigationBar)
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    HStack {
-                        Button { dismiss() } label: {
-                            Label("Back", systemImage: "chevron.left")
-                                .font(IronroadStyle.gameFont(size: 18))
-                                .frame(minWidth: 64, minHeight: 44, alignment: .leading)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(IronroadStyle.figure)
-                        .accessibilityIdentifier("phone.panel.back")
-                        Spacer()
+            VStack(spacing: 0) {
+                HStack {
+                    Button { dismiss() } label: {
+                        Label("Back", systemImage: "chevron.left")
+                            .font(IronroadStyle.gameFont(size: 18))
+                            .frame(minWidth: 64, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 12)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(IronroadStyle.figure)
+                    .accessibilityIdentifier("phone.panel.back")
+                    Spacer()
                 }
+                .padding(.horizontal, 12)
+                // A page that does not fill the height stays centred below
+                // Back, as it was inside the inset, rather than pulling Back
+                // down to the middle of the panel.
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .containerBackground(.clear, for: .navigation)
+            .toolbar(.hidden, for: .navigationBar)
         } else { content }
     }
 }
