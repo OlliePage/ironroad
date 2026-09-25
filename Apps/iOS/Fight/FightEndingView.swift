@@ -2,8 +2,8 @@ import IronroadCore
 import SwiftUI
 
 /// Spoils, the knock-out, or the flight, over the stage. The server has
-/// already credited every drop and resolved the pile by the time this shows;
-/// the overlay reveals, it does not decide.
+/// already credited every non-coin drop and resolved the pile by the time
+/// this shows; the overlay reveals, it does not decide.
 struct FightEndingView: View {
     let session: FightSession
     let result: FightResultPayload?

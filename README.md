@@ -327,12 +327,14 @@ unchanged, so an already-installed client's replay never breaks, see
 credits it to the bag, records it in `fight_drop`, or shows it to the
 player. `POST /shop/sell` and `POST /shop/buy` both answer `409 shop_closed`
 (reason `coins_retired`) to every request; `GET /shop` stays read-only, and
-the `coins` balance it reports is now always `0`. A `v51-coins-retired`
-migration deleted every existing coin balance from `bag_item` and
-`pile_item` outright, forward-only and without conversion — no
-coins-to-Kinetics rate is documented anywhere [ASSUMPTION]. `shop_transaction`
-and `fight_drop` history from before the deploy is untouched, so old sales
-and wins still read back correctly.
+the `coins` balance it reports is now always `0`. A `v54-coins-retired`
+migration deleted every existing coin balance from `bag_item` outright, and
+from any still-open `pile_item` row, forward-only and without conversion —
+no coins-to-Kinetics rate is documented anywhere [ASSUMPTION]. A pile that
+was already recovered before the migration ran keeps its coin history, the
+same as `shop_transaction` and `fight_drop`; emptying an open pile's coins
+does mean `PileRot` sheds a real item sooner than it would have while coins
+were still there to go first.
 
 **Superseded by decision 22**, still open as `wd-move-point-economy`:
 repricing the shop in Kinetics — fractional, fixed-point pricing by rarity,

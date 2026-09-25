@@ -2116,16 +2116,16 @@ public endpoint; a denylist fails open the moment a header is renamed.
 Superseded by decision 22 (`wd-move-point-economy`): coins go, Move Points in
 thousandths are the currency, the pile is priced in them.
 
-**Retired 24 Sep 2026, see `it-coins-removed`** (branch `claude/remove-coins`,
-not yet merged): Ollie, "just remove coins from the game now ... we use
-kinetics here." `POST /shop/sell` and `/shop/buy` now refuse every request
-with `409 shop_closed`; `SQLiteFightStore.submit` stops crediting a win's
-coins to the bag or to `fight_drop`; a `v51-coins-retired` migration deletes
-existing coin balances without conversion. What follows describes the shop
-as it was built and behaved before that change; see the roadmap node and
-`docs/superpowers/plans/2026-09-24-it-coins-removed.md` for what replaced it,
-and `wd-move-point-economy` for the still-open work of pricing the shop in
-Kinetics.
+**Retired 24 Sep 2026, see `it-coins-removed`**: Ollie, "just remove coins
+from the game now ... we use kinetics here." `POST /shop/sell` and
+`/shop/buy` now refuse every request with `409 shop_closed`;
+`SQLiteFightStore.submit` stops crediting a win's coins to the bag or to
+`fight_drop`; a `v54-coins-retired` migration deletes existing coin
+balances without conversion. What follows describes the shop as it was
+built and behaved before that change; see the roadmap node and
+`docs/superpowers/plans/2026-09-24-it-coins-removed.md` for what replaced
+it, and `wd-move-point-economy` for the still-open work of pricing the shop
+in Kinetics.
 
 **Coins and the shop on the server.** `GET /shop`, `POST /shop/sell` and
 `POST /shop/buy` exist: read/app-write keys, 503 when the server is composed

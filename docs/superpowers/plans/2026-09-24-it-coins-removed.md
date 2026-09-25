@@ -1,16 +1,77 @@
 # Removing Coins; Kinetics is the one currency — scope map and plan
 
-**Date:** 2026-09-24. **Status:** landed. The map below (written first) is
-what led to the review-fix pass that actually shipped the removal; a
-second, independent review then found that pass broke fight replay for the
-installed app, and a second review-fix pass corrected it, but left that
-pass's own work uncommitted; a third pass (25 Sep) committed it, merged
-`origin/master` in (the branch was 113 commits behind), fixed what the
-merge and a further review turned up, and got the whole suite green. Read
-the third update first, then the second, then the first as history.
-**Roadmap:** `it-coins-removed` (`active`, depends on nothing — see the
-updates). **Owner's instruction (24 Sep, verbatim):** "just remove coins
-from the game now if it isnt already. we use kinetics here."
+**Date:** 2026-09-24. **Status:** On branch `claude/remove-coins` (PR #170),
+not merged — see the Tests note in the fourth-round update below for the
+exact count. The map below (written first) is what led to the review-fix
+pass that actually shipped the removal; a second, independent review then
+found that pass broke fight replay for the installed app, and a second
+review-fix pass corrected it, but left that pass's own work uncommitted; a
+third pass (25 Sep) committed it, merged `origin/master` in (the branch was
+113 commits behind), fixed what the merge and a further review turned up,
+and got the whole suite green; a fourth pass (25 Sep) merged `origin/master`
+again, renumbered the migration a second time, and corrected this document
+and others that had drifted from what PR #170 actually merges as. Read the
+fourth update first, then the third, then the second, then the first as
+history. **Roadmap:** `it-coins-removed` (`branch`, depends on nothing —
+merge state lives on the roadmap node, not repeated here). **Owner's
+instruction (24 Sep, verbatim):** "just remove coins from the game now if
+it isnt already. we use kinetics here."
+
+## Update, fourth review-fix round — merge master, renumber again, fix drifted docs (25 Sep)
+
+A review of the third pass's commit (`210de053`) approved the code —
+"the code does what Ollie asked" — but withheld approval over documentation
+that had drifted from the merge state and from each other. This pass:
+
+- **Merged `origin/master` again** (3 roadmap-only commits the branch was
+  behind), reconciling one concurrent roadmap conflict on a node this
+  branch does not own (`qa-owner-answers-0924`, reclaimed `active` by
+  another in-flight session) by accepting that session's state as-is.
+- **Renumbered the migration a second time**, `v51-coins-retired` →
+  `v54-coins-retired`. `v51` collided with open PR #165's
+  `v51-device-time-zone`; `v52` and `v53` are also already claimed, by
+  PR #167 (`v52-muscle-memory-bonus-award`) and PR #158
+  (`v53-outcome-sealed-reward`) respectively; `v54` was free. Updated
+  `MigrationLedgerTests.expectedIdentifiers`, the migration test's name and
+  body, and every other place that named `v51-coins-retired`.
+- **Narrowed the `pile_item` delete to `recovered_at IS NULL`.** The
+  unconditional delete also touched a recovered pile's closed history — the
+  same kind of row `fight_drop` and `shop_transaction` are deliberately left
+  alone — for no reason: a recovered row is not a live balance. Left as a
+  separate, written-down effect: emptying an *open* pile's coins ahead of
+  `PileRot` does mean that pile now sheds a real item sooner than it would
+  have while coins (sellPrice 1) were still there to shed first; accepted
+  for a one-player game, but no longer silent about it (migration comment,
+  README, this document).
+- **Fixed this document's own drift**: the status line above claimed
+  `landed` (this repository's word for merged — PR #170 is an open draft)
+  and pointed at a Tests note that did not exist; the Roadmap line named
+  `active` when the node is `branch` on both this branch and master.
+- **Removed "not yet merged" (and the branch name) from `HANDOVER.md` and
+  `docs/operations/production-runbook.md`.** Both files only reach master
+  through this PR merging, at which point "not yet merged" would be false
+  the moment a reader saw it; merge state belongs on the roadmap node, which
+  already says "on a branch" correctly because it is pushed to master
+  immediately, unlike these two files.
+- **Corrected the roadmap's `wd-move-point-economy` summary**, which had an
+  unbalanced parenthesis, through `merge_graph.py` and `build_tech_tree.py`
+  rather than by hand on the built pages.
+- **Fixed the PR #170 description**: tagged the shop closure (rather than
+  Kinetics pricing) as `[ASSUMPTION]` alongside the migration's
+  no-conversion assumption; noted that an already-installed phone build
+  keeps showing "Coins ×N" on a win's SPOILS screen until it updates, since
+  it renders its own local fight log and the server has no way to reach
+  that; corrected "the shop is closed" to name only `/shop/sell` and
+  `/shop/buy` — `GET /shop` stays open, read-only, exactly as README
+  already said.
+- **Tests.** Full `./scripts/test.sh` after all of the above: **2,646
+  passed, 0 failed**, across 8 targets (454, 420, 597, 835, 61, 189, 77,
+  13) — the same total the previous round reported, since this round's
+  changes (a migration rename, narrowing one `DELETE`, and documentation)
+  touch no production logic the suite didn't already cover.
+  `scripts/regenerate-project.sh --check` and
+  `tools/roadmap/build_tech_tree.py --check` both clean;
+  `scripts/check_brand.py`: 3,221 files clean.
 
 ## Update, third pass — commit, merge master, and close out review (25 Sep)
 

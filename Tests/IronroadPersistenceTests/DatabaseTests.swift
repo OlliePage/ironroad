@@ -1257,7 +1257,7 @@ struct DatabaseTests {
         }
     }
 
-    @Test("v50 deletes only coin balances from bag_item and pile_item, leaving other stacks and all history untouched")
+    @Test("v54 deletes only coin balances from bag_item and open pile_item rows, leaving other stacks, recovered pile history and all history untouched")
     func coinsRetiredMigrationDeletesOnlyCoinBalances() throws {
         let queue = try DatabaseQueue()
         let migrator = IronroadDatabase.migrator
@@ -1279,6 +1279,15 @@ struct DatabaseTests {
                     ('alice', 1, 'coins', 8, 1788270000),
                     ('alice', 1, 'bread', 1, 1788270000)
                 """)
+            // A pile that was already recovered before this migration ran:
+            // its coin row is closed history (already folded into the bag,
+            // or already shown to the player as lost), not a live balance,
+            // so it must survive untouched — same principle as `fight_drop`
+            // and `shop_transaction` below.
+            try db.execute(sql: """
+                INSERT INTO pile_item (user_id, fight_id, item_id, quantity, dropped_at, recovered_at) VALUES
+                    ('alice', 1, 'coins', 5, 1788270000, 1788280000)
+                """)
             try db.execute(sql: """
                 INSERT INTO fight_drop (fight_id, user_id, item_id, quantity) VALUES
                     (1, 'alice', 'coins', 6),
@@ -1299,7 +1308,10 @@ struct DatabaseTests {
                 db, sql: "SELECT user_id, item_id, quantity FROM bag_item ORDER BY user_id, item_id"
             )
             let pile = try Row.fetchAll(
-                db, sql: "SELECT user_id, item_id, quantity FROM pile_item ORDER BY user_id, item_id"
+                db, sql: """
+                    SELECT user_id, item_id, quantity, (recovered_at IS NOT NULL) AS recovered
+                    FROM pile_item ORDER BY user_id, item_id, recovered
+                    """
             )
             let drops = try Row.fetchAll(
                 db, sql: "SELECT item_id, quantity FROM fight_drop ORDER BY item_id"
@@ -1310,19 +1322,23 @@ struct DatabaseTests {
             let migrations = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
             return (bag, pile, drops, shop, migrations)
         }
-        #expect(migrations.contains("v51-coins-retired"))
+        #expect(migrations.contains("v54-coins-retired"))
 
-        // The coin balance is gone from both live stores ...
+        // The coin balance is gone from bag_item and from every open
+        // (unrecovered) pile ...
         #expect(!bag.contains { ($0["item_id"] as String) == "coins" })
-        #expect(!pile.contains { ($0["item_id"] as String) == "coins" })
-        // ... but every other row survives unchanged, exactly as it was.
+        #expect(!pile.contains { ($0["item_id"] as String) == "coins" && !($0["recovered"] as Bool) })
+        // ... but every other row survives unchanged, exactly as it was,
+        // including a recovered pile's own coin history.
         #expect(bag.map { "\($0["user_id"] as String):\($0["item_id"] as String):\($0["quantity"] as Int)" }
             == ["alice:bread:3", "bob:stew:1"])
-        #expect(pile.map { "\($0["user_id"] as String):\($0["item_id"] as String):\($0["quantity"] as Int)" }
-            == ["alice:bread:1"])
+        #expect(pile.map {
+            "\($0["user_id"] as String):\($0["item_id"] as String):\($0["quantity"] as Int):"
+                + ($0["recovered"] as Bool ? "recovered" : "open")
+        } == ["alice:bread:1:open", "alice:coins:5:recovered"])
         // History is untouched: neither `fight_drop` nor `shop_transaction`
         // loses or changes a row, coins included — only the live, spendable
-        // balance goes.
+        // balance (and an open pile's coins) goes.
         #expect(drops.map { "\($0["item_id"] as String):\($0["quantity"] as Int)" }
             == ["bread:2", "coins:6"])
         #expect(shop.map { "\($0["item_id"] as String):\($0["coins"] as Int)" } == ["bread:5"])
