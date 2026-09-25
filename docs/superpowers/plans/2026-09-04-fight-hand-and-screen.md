@@ -12,7 +12,7 @@
 
 **Tech Stack:** Swift 6.1 tools, strict concurrency, swift-testing, Hummingbird 2, GRDB 7, `HummingbirdTesting`, SwiftUI (iOS 18), XcodeGen 2.46. No new package dependency.
 
-**Spec:** `docs/product/2026-09-03-fights-monsters-and-loot.md` as revised on 2026-09-04 (commits `b2cad68`, `4e81c66`, `437f49d`, `81b5bfe`) is authoritative, with `design/fight/fight-screen-reference.png` and `design/fight/fight-screen-reference-addendum.md` as the screen's reference. Where the spec leaves a constant open, this plan chooses a default and names it in `CombatRules`; every such default is calibration, not decision. Where the picture and the spec differ, the spec wins (the addendum lists the six places).
+**Spec:** `docs/product/2026-09-03-fights-monsters-and-loot.md` as revised on 2026-09-04 (commits `b2cad68`, `4e81c66`, `437f49d`, `81b5bfe`) is authoritative, with `design/style/fight.png`, `docs/art/visual-standard.md` and `docs/product/2026-09-08-intent-only-combat.md` now governing screen presentation (updated 2026-09-24). Where the spec leaves a constant open, this plan chooses a default and names it in `CombatRules`; every such default is calibration, not decision. Example numbers in the reference are illustrative; current product amendments govern mechanics.
 
 **Repository baseline:** branch `worktree-fights-and-loot` at `81b5bfe` (master `5460215`). `./scripts/test.sh` passes **891 tests across 125 suites** (recorded in `task-18-report.md`). The previous plan, `docs/superpowers/plans/2026-09-04-fights-monsters-and-loot.md`, is complete through Task 18 (routes, commit `6c9c7c1`); of its Tasks 19–24, this plan's own sequencing section below ran Tasks 19, 20 and 22 as written, while Tasks 21, 23 and 24 were superseded by, and re-executed as, this plan's Tasks 5, 6 and 11 respectively — none of the six remain unstarted. Nothing under `Apps/` knows fights exist: no client method, no `ShellDestination` case, no view, no art. `WorldMapNode.Kind` has six cases; `den` arrives with the previous plan's Task 22.
 
@@ -5332,7 +5332,7 @@ This is the acceptance run. Record its outcome in the commit message.
 1. Run the server locally as `README.md` describes and point the app at it in Settings with a write key.
 2. Launch the app with `IRONROAD_DEMO_LEG` set to the moor den's leg index (read it from `WorldMapRegion.lowlands`) so the avatar stands on the den.
 3. Tap the den. The encounter card shows the bandit, your numbers and Flee's state. Tap FIGHT.
-4. Play: a card, Block on a tell, light Ward, End Turn, eat from the Bag tile. Check each band against `design/fight/fight-screen-reference.png` and the addendum's corrections: lit seal has a halo; Protect Item seal is a padlock with its level or lit with KEPT; a staggered enemy shows Staggered with no tell; Equipped agrees with the hand.
+4. Play: a card, Block on a tell, light Ward, End Turn, eat from the Bag tile. Check each band against `design/style/fight.png` and the current visual/intent standards: lit seal has a halo; Protect Item seal is a padlock with its level or lit with KEPT; a staggered enemy shows Staggered with no tell; Equipped agrees with the hand.
 5. Win. The ending lists the drops. Then `curl -H "Authorization: <read key>" <server>/bag` shows them credited, and the server's `fight` row for that id has `fingerprint` equal to the one the app sent (read it from the app's request, or from `SELECT fingerprint FROM fight WHERE id = …`).
 6. Lose. Fight the den again with the avatar deliberately weak (a fresh account, or the demo leg and a low-level ledger), take the knock-out, and check the ending's KEPT rows number three units and `GET /pile` lists the rest. The automated proofs of the same are `SQLiteFightStoreTests.knockOut` and `.protectItemPerk`.
 7. Flee. Confirm the map returns with the den still there.
@@ -5354,7 +5354,7 @@ fingerprint matched, drops credited, <n> items kept on the knock-out."
 **Parallelism:** last. Supersedes the previous plan's Task 24.
 
 **Files:**
-- Modify: `README.md`, `HANDOVER.md`, `docs/product/2026-09-03-fights-monsters-and-loot.md`, `docs/superpowers/plans/2026-09-04-fights-monsters-and-loot.md` (a supersession note), `design/fight/fight-screen-reference-addendum.md` (one line)
+- Modify: `README.md`, `HANDOVER.md`, `docs/product/2026-09-03-fights-monsters-and-loot.md`, `docs/superpowers/plans/2026-09-04-fights-monsters-and-loot.md` (a supersession note)
 
 - [ ] **Step 1: README**
 
@@ -5375,7 +5375,7 @@ plays, and the server replays the submitted plays through the same engine
 The only dev affordance is `POST /dev/fights/replay` on the QA server; there is
 no kill or grant route. On the phone, `--ironroad-demo-fight` opens a local
 fight that records nothing. See `docs/product/2026-09-03-fights-monsters-and-loot.md`
-and `design/fight/`.
+and `docs/art/visual-standard.md`.
 ```
 
 - [ ] **Step 2: HANDOVER**
@@ -5386,7 +5386,7 @@ Add a section "Fights, monsters and loot" recording: what exists (the v2 engine 
 
 In `docs/product/2026-09-03-fights-monsters-and-loot.md`: under *Interface*, after the sentence ending "Home, Log and Settings stay.", add: "The fleeing button reads **Flee**, since *run* is a banned display word under the world contract's vocabulary; the mechanic keeps the name Run." Under *The dev affordance*, after "run through the real engine by the QA CLI against a species fixture.", add: "Until the QA CLI lands on master, the route `POST /dev/fights/replay` is that affordance, and the CLI will call it." Make the same addition to the last acceptance criterion.
 
-In `design/fight/fight-screen-reference-addendum.md`, under "What the picture gets wrong", append item 7: "**The button reads FLEE, not Run.** *Run* is a banned display word; the mechanic is still called Run."
+The old addendum-edit step is retired. The retained addendum path directs readers to the current visual standard; do not restore historical picture instructions.
 
 - [ ] **Step 4: The previous plan's ledger**
 
@@ -5395,7 +5395,7 @@ At the top of `docs/superpowers/plans/2026-09-04-fights-monsters-and-loot.md`'s 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add README.md HANDOVER.md docs/product/2026-09-03-fights-monsters-and-loot.md docs/superpowers/plans/2026-09-04-fights-monsters-and-loot.md design/fight/fight-screen-reference-addendum.md
+git add README.md HANDOVER.md docs/product/2026-09-03-fights-monsters-and-loot.md docs/superpowers/plans/2026-09-04-fights-monsters-and-loot.md
 git commit -m "Document the hand, the plays route, the fight screen and the two words"
 ```
 

@@ -67,6 +67,7 @@ struct MigrationLedgerTests {
         "v45-open-encounters",
         "v48-lamp-spend",
         "v49-visitor-arrival-push",
+        "v50-equipment-pilot-discovery",
         "v51-muscle-memory-bonus-award"
     ]
 

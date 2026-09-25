@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import WatchKit
 @preconcurrency import UserNotifications
 
@@ -7,6 +8,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     @preconcurrency UNUserNotificationCenterDelegate
 {
     func applicationDidFinishLaunching() {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        #endif
         UNUserNotificationCenter.current().delegate = self
         WatchNotificationCoordinator.shared.prepareForLaunch()
         Task { @MainActor in
@@ -16,6 +20,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     }
 
     func applicationDidBecomeActive() {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        #endif
         Task { @MainActor in
             await WatchNotificationCoordinator.shared
                 .refreshAuthorizationAndRegistration()
@@ -23,6 +30,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        #endif
         Task { @MainActor in
             await WatchNotificationCoordinator.shared
                 .didRegisterForRemoteNotifications(deviceToken: deviceToken)
@@ -30,6 +40,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     }
 
     func didFailToRegisterForRemoteNotificationsWithError(_ error: any Error) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        #endif
         WatchNotificationCoordinator.shared
             .didFailToRegisterForRemoteNotifications()
     }
@@ -41,11 +54,21 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             UNNotificationPresentationOptions
         ) -> Void
     ) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
+        #endif
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
             completionHandler([.banner, .list])
             return
         }
         let userInfo = notification.request.content.userInfo
+        if notification.request.content.categoryIdentifier
+            == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            completionHandler([])
+            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo,
+                categoryIdentifier: notification.request.content.categoryIdentifier)
+            return
+        }
         completionHandler([])
         Task { @MainActor in
             await WatchNotificationCoordinator.shared.receive(
@@ -60,6 +83,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler(); return }
+        #endif
         guard response.actionIdentifier != UNNotificationDismissActionIdentifier else {
             completionHandler()
             return
@@ -69,6 +95,13 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             return
         }
         let userInfo = response.notification.request.content.userInfo
+        if response.notification.request.content.categoryIdentifier
+            == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            completionHandler()
+            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo,
+                categoryIdentifier: response.notification.request.content.categoryIdentifier)
+            return
+        }
         completionHandler()
         Task { @MainActor in
             await WatchNotificationCoordinator.shared.receive(

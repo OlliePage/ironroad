@@ -278,7 +278,7 @@ struct SQLiteMuscleMemoryTests {
         let database = try IronroadDatabase.inMemory()
         let before = try await makeDecayedChest(in: database)
 
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         try await scoreStore.commit(
             workoutID: "w2",
             xpBySkill: [.chest: 1_000],

@@ -8,6 +8,20 @@ fight scene, camera or animation. It supersedes earlier *presentation* rules
 where they conflict; it does not change the mesh schema, generator or economy.
 Combat information follows [intent-only combat](../product/2026-09-08-intent-only-combat.md).
 
+## Fight reference retirement — 2026-09-24
+
+Ollie reaffirmed the Pokémon-style staging: traveller bottom-left, viewed from
+behind; opponent further away towards the upper-right. Preserve clear diagonal
+separation, full bodies and grounded feet. The September 4 frame, the earlier
+Anvil encounter plate, pre–intent-only fight iterations and rejected September
+23 Moor Bandit scene are not current references. They must not be restored or
+used as generation inputs. Use `design/style/fight.png` and the sources pinned
+in `design/style/approved-visuals.json`.
+
+Historical runtime captures remain technical evidence, not alternative design
+approval. Exact prompt sidecars retain historical input names for provenance.
+See [the retirement record](2026-09-24-fight-reference-cleanup.md).
+
 ## What is approved
 
 | Reference | Authority |
