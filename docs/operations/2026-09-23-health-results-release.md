@@ -224,9 +224,13 @@ a limit of 30 minutes.
    the serving image digest, `predeploy` stops rather than guess whether a
    deploy has happened.
 5. Deploy with the command `predeploy` printed. It has this shape:
-   `fly deploy -a ironroad --image registry.fly.io/ironroad@sha256:<digest> --only-machines <serving Machine ID> --ha=false --strategy immediate`.
+   `fly deploy -a ironroad --image registry.fly.io/ironroad:<boot-check tag> --only-machines <serving Machine ID> --ha=false --strategy immediate`.
    This is the runbook's section 4 command, plus two flags:
-   - `--image` deploys the boot-checked image;
+   - `--image` deploys the boot-checked image. It names the tag the boot check
+     pushed, not the digest: on 25 September flyctl v0.4.107 turned a digest
+     reference into `ironroad@sha256:X@sha256:X` and Fly refused it as an
+     invalid image identifier. Step 6 proves the serving Machine runs the
+     boot-checked digest;
    - `--only-machines` updates only the serving Machine, as the 9 September note
      recommended (`2026-09-09-workout-slice-release.md:351`).
 
