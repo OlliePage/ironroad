@@ -1957,6 +1957,35 @@ public struct IronroadDatabase: Sendable {
                 ADD COLUMN muscle_memory_bonus_xp DOUBLE NOT NULL DEFAULT 0
                 """)
         }
+        // `it-coins-removed` (Ollie, 24 Sep 2026): Coins are retired. Forward
+        // only, without conversion — no rate from coins to Kinetics is
+        // documented anywhere (decision 22 prices loot, not a legacy coin
+        // stockpile), and inventing one here would be an uncosted design
+        // decision of its own. Historical `shop_transaction` and `fight_drop`
+        // rows are untouched, so old fights and sales still read and replay
+        // correctly; only the live, spendable balance goes. `pile_item` is
+        // limited to `recovered_at IS NULL` — a still-open death pile, not a
+        // recovered one — for the same reason `bag_item` goes unconditionally
+        // and `pile_item`'s recovered rows do not: a coin stack still sitting
+        // in an unrecovered pile would otherwise come back the next time
+        // `SQLiteFightStore.recoverPile` folds it into the bag, but a
+        // recovered row is closed history (already folded in, or already
+        // shown to the player as lost) and this migration does not rewrite
+        // history. Emptying an open pile's coins ahead of `PileRot` does
+        // change what that pile sheds next: `PileRot.remaining` sheds the
+        // least valuable stack first, and coins (sellPrice 1) used to absorb
+        // that before any real item did, so a pile already open across this
+        // migration will now shed a real item sooner than a player watching
+        // it decay would have expected. Accepted for a one-player game.
+        // Numbered v54, not v51: v51/v52/v53 are already claimed by other
+        // in-flight branches (open PR #165's v51-device-time-zone, #167's
+        // v52-muscle-memory-bonus-award, #158's v53-outcome-sealed-reward),
+        // and master itself already registered v50-equipment-pilot-discovery
+        // by the time this merged.
+        migrator.registerMigration("v54-coins-retired") { db in
+            try db.execute(sql: "DELETE FROM bag_item WHERE item_id = 'coins'")
+            try db.execute(sql: "DELETE FROM pile_item WHERE item_id = 'coins' AND recovered_at IS NULL")
+        }
         return migrator
     }
 }
