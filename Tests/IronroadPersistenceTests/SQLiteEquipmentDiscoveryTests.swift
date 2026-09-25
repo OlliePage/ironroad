@@ -29,7 +29,7 @@ struct SQLiteEquipmentDiscoveryTests {
         }
         #expect(rows.count == 6)
         #expect(rows.map { $0["item_id"] as String } == EquipmentPilotCatalog.all.map { $0.itemID.rawValue })
-        #expect(rows.allSatisfy { ($0["base_workout_xp"] as Double) == 20_000 && ($0["won"] as Int) == 1 && ($0["finalized_at"] as Double?) != nil })
+        #expect(rows.allSatisfy { ($0["base_workout_xp"] as Double) == 20_000 && ($0["won"] as Int) == 1 && ($0.optional("finalized_at") as Double?) != nil })
         let discoveries = try await SQLiteEquipmentDiscoveryStore(database: db).list(workoutID: firstID, unseenOnly: false, limit: 100, for: .owner)
         #expect(discoveries.items.count == 6)
         let axe = try #require(discoveries.items.first { $0.item.id.rawValue == "wood_axe" })
@@ -55,7 +55,7 @@ struct SQLiteEquipmentDiscoveryTests {
                              arguments: [UserID.owner.rawValue, firstID])
         }
         #expect(audit.count == 6)
-        #expect(audit.allSatisfy { ($0["chance"] as Double) == 0 && ($0["won"] as Int) == 0 && ($0["finalized_at"] as Double?) != nil })
+        #expect(audit.allSatisfy { ($0["chance"] as Double) == 0 && ($0["won"] as Int) == 0 && ($0.optional("finalized_at") as Double?) != nil })
         #expect(try await SQLiteEquipmentDiscoveryStore(database: db).list(workoutID: nil, unseenOnly: false, limit: 100, for: .owner).items.isEmpty)
     }
 
