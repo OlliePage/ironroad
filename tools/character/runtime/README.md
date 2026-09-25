@@ -12,7 +12,7 @@ Python 3.11.14 reproduced every committed output byte on 15 September. Python
 3.12.12 changes tiny derived normal offsets (at most 1.14e-13 in this screen),
 so its export fails the intentional byte-equality gate. Use the original 3.11
 interpreter; do not regenerate committed derivatives merely to change Python. New environments, cache and temporary exports belong
-under `/Volumes/2TB SSD_Storage/MacOffload`, per AGENTS.md; the former
+under `/Volumes/2TB_SSD_Storage/MacOffload`, per AGENTS.md; the former
 repository-local environment instructions are superseded by the 15 September
 storage decision. Configure the per-process temporary directory and uv cache
 explicitly, and exclude only the disposable environment from Time Machine.

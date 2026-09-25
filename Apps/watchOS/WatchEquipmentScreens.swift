@@ -74,6 +74,9 @@ struct WatchInventoryScreen: View {
                 NavigationLink(value: WatchOutcomeDestination.tab(.wornEquipment)) {
                     WatchMasterRow(icon: "NavEquipment", title: "Equipment")
                 }.buttonStyle(.plain)
+                NavigationLink("Found equipment", value: WatchOutcomeDestination.discovery(workoutID: nil, findID: nil))
+                    .buttonStyle(WatchWorkoutButtonStyle())
+                    .accessibilityIdentifier("watch.inventory.finds")
                 Button("Refresh") { Task { await refresh() } }
                     .buttonStyle(WatchWorkoutButtonStyle())
             }

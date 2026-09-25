@@ -11,15 +11,18 @@ set -euo pipefail
 usage() {
     cat >&2 <<'EOF'
 Usage:
-  ./scripts/rehearse-sqlite-migrations.sh COPY.rehearsal.sqlite --confirm-disposable-copy
+  ./scripts/rehearse-sqlite-migrations.sh COPY.rehearsal.sqlite --confirm-disposable-copy --work-dir ABSOLUTE_PATH
 
 The database is modified in place. It must be a closed, local, disposable copy
 whose filename ends in .rehearsal.sqlite. /data paths, symlinks, and the
 DATABASE_PATH environment value are refused. Nothing is deleted.
+All build, cache and temporary files go under the required work directory.
+Allow up to 6 GiB there; choose storage appropriate to this machine.
 EOF
 }
 
-if [[ "$#" -ne 2 || "$2" != "--confirm-disposable-copy" ]]; then
+if [[ "$#" -ne 4 || "$2" != "--confirm-disposable-copy" \
+    || "$3" != "--work-dir" || "$4" != /* || "$4" == "/" ]]; then
     usage
     exit 64
 fi
@@ -37,6 +40,7 @@ command -v python3 >/dev/null || {
     exit 69
 }
 database_argument=$1
+work_directory_argument=$4
 if [[ "$database_argument" != *.rehearsal.sqlite ]]; then
     echo "The copy filename must end in .rehearsal.sqlite." >&2
     exit 64
@@ -75,15 +79,90 @@ if command -v lsof >/dev/null && lsof "$database_path" >/dev/null 2>&1; then
     exit 75
 fi
 
+# A missing mount must never become a new directory on the internal disk.
+# Explicit local laptop paths are supported; the named SSD requires its proof.
+python3 - "$work_directory_argument" <<'PYSTORAGE'
+import os
+from pathlib import Path
+import plistlib
+import subprocess
+import sys
+
+mount = Path("/Volumes/2TB_SSD_Storage")
+path = Path(sys.argv[1])
+try:
+    resolved = path.resolve()
+    if resolved == Path("/"):
+        raise ValueError("the work directory must not resolve to the filesystem root")
+    if path.is_relative_to(mount) and not resolved.is_relative_to(mount):
+        raise ValueError("the requested SSD path resolves outside the SSD")
+    for child in ("build", "cache", "cache/swiftpm", "module-cache", "module-cache/swift",
+                  "module-cache/clang", "tmp", "config", "security"):
+        if not (resolved / child).resolve().is_relative_to(resolved):
+            raise ValueError(f"the {child} output path resolves outside the work directory")
+    if resolved.is_relative_to(mount):
+        result = subprocess.run(["diskutil", "info", "-plist", str(mount)],
+                                check=True, capture_output=True)
+        info = plistlib.loads(result.stdout)
+        if info.get("MountPoint") != str(mount) or not os.path.ismount(mount):
+            raise ValueError("the SSD is not mounted at its expected path")
+        if info.get("VolumeUUID") != "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851":
+            raise ValueError("the SSD UUID does not match")
+        if not all(info.get(key) is True for key in ("Writable", "WritableMedia", "WritableVolume")) or not os.access(mount, os.W_OK):
+            raise ValueError("the SSD is not writable")
+        if int(info.get("FreeSpace", 0)) < 6 * 1024 ** 3:
+            raise ValueError("the SSD needs at least 6 GiB free for the rehearsal")
+except (OSError, subprocess.CalledProcessError, ValueError, TypeError, RuntimeError, plistlib.InvalidFileException) as error:
+    print(f"Rehearsal storage check failed before creating files: {error}", file=sys.stderr)
+    sys.exit(69)
+PYSTORAGE
+
+# Resolve the explicit destination once. SwiftPM's manifest compiler, package
+# builds, interpreter and child processes must share these storage boundaries.
+mkdir -p -- "$work_directory_argument"
+work_directory=$(cd -- "$work_directory_argument" && pwd -P)
+scratch_directory="$work_directory/build"
+module_cache="$work_directory/module-cache/swift"
+clang_module_cache="$work_directory/module-cache/clang"
+export TMPDIR="$work_directory/tmp"
+export XDG_CACHE_HOME="$work_directory/cache"
+export CLANG_MODULE_CACHE_PATH="$clang_module_cache"
+export SWIFTPM_MODULECACHE_OVERRIDE="$module_cache"
+mkdir -p -- "$scratch_directory" "$module_cache" "$clang_module_cache" \
+    "$TMPDIR" "$XDG_CACHE_HOME/swiftpm" "$work_directory/config" "$work_directory/security"
+# Bound compiler concurrency to limit memory pressure and OS-managed swap.
+# Pin SwiftPM's native build system: from Swift 6.4 (Xcode 27, the laptop) the
+# default is Swift Build, which writes no description.json build plan, so the
+# persistence compiler's module maps could not be read below. Native is the
+# default before 6.4 (the SSD machine's 6.3.3). A toolchain without it refuses
+# the flag at the first Swift command, before any migration runs on the copy.
+swiftpm_arguments=(
+    --build-system native
+    --jobs 2
+    --scratch-path "$scratch_directory"
+    --cache-path "$XDG_CACHE_HOME/swiftpm"
+    --config-path "$work_directory/config"
+    --security-path "$work_directory/security"
+    -Xswiftc -module-cache-path -Xswiftc "$module_cache"
+    -Xcc "-fmodules-cache-path=$clang_module_cache"
+)
+
+# A closed WAL copy may need fresh -wal/-shm sidecars even for reads. Let
+# SQLite create those on this already-validated disposable copy, while denying
+# SQL writes on every inspection connection.
+read_database() {
+    sqlite3 -cmd 'PRAGMA query_only=ON;' "$@"
+}
+
 check_database() {
     local path=$1
     local integrity foreign_keys
-    integrity=$(sqlite3 -readonly "$path" "PRAGMA integrity_check;")
+    integrity=$(read_database "$path" "PRAGMA integrity_check;")
     [[ "$integrity" == "ok" ]] || {
         echo "integrity_check failed for the rehearsal copy: $integrity" >&2
         return 1
     }
-    foreign_keys=$(sqlite3 -readonly "$path" "PRAGMA foreign_key_check;")
+    foreign_keys=$(read_database "$path" "PRAGMA foreign_key_check;")
     [[ -z "$foreign_keys" ]] || {
         echo "foreign_key_check failed for the rehearsal copy:" >&2
         printf '%s\n' "$foreign_keys" >&2
@@ -93,7 +172,7 @@ check_database() {
 
 table_fingerprint() {
     local table=$1
-    if [[ $(sqlite3 -readonly "$database_path" \
+    if [[ $(read_database "$database_path" \
         "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='$table';") == "0" ]]
     then
         printf 'absent'
@@ -102,7 +181,7 @@ table_fingerprint() {
 
     case "$table" in
         xp_event)
-            sqlite3 -readonly "$database_path" \
+            read_database "$database_path" \
                 "SELECT COUNT(*) || ':' || printf('%.17g', COALESCE(SUM(xp), 0)) FROM xp_event;"
             ;;
         game_event)
@@ -112,17 +191,17 @@ table_fingerprint() {
             # An empty or malformed hash would make the comparison vacuous, so
             # it stops the rehearsal instead (callers assign this under set -e).
             local game_event_hash
-            game_event_hash=$(sqlite3 -readonly "$database_path" ".sha3sum game_event" || true)
+            game_event_hash=$(read_database "$database_path" ".sha3sum game_event" || true)
             if [[ ! "$game_event_hash" =~ ^[0-9a-f]{56,128}\|game_event$ ]]; then
                 echo "sqlite3 did not return a content hash for game_event (got '${game_event_hash}')." >&2
                 exit 70
             fi
             printf '%s:%s' \
-                "$(sqlite3 -readonly "$database_path" "SELECT COUNT(*) FROM game_event;")" \
+                "$(read_database "$database_path" "SELECT COUNT(*) FROM game_event;")" \
                 "$game_event_hash"
             ;;
         *)
-            sqlite3 -readonly "$database_path" "SELECT COUNT(*) FROM $table;"
+            read_database "$database_path" "SELECT COUNT(*) FROM $table;"
             ;;
     esac
 }
@@ -133,10 +212,10 @@ check_database "$database_path"
 # an existing W1 database has v33 before the subsequently registered v23.
 # GRDB retains that applied prefix and appends only missing registrations.
 before_migrations=""
-if [[ $(sqlite3 -readonly "$database_path" \
+if [[ $(read_database "$database_path" \
     "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='grdb_migrations';") == "1" ]]
 then
-    before_migrations=$(sqlite3 -readonly "$database_path" \
+    before_migrations=$(read_database "$database_path" \
         "SELECT identifier FROM grdb_migrations ORDER BY rowid;")
 fi
 
@@ -168,7 +247,7 @@ while IFS= read -r child_table; do
         *" $child_table "*) ;;
         *) protected_tables+=("$child_table") ;;
     esac
-done < <(sqlite3 -readonly "$database_path" \
+done < <(read_database "$database_path" \
     "SELECT DISTINCT m.name FROM sqlite_schema m JOIN pragma_foreign_key_list(m.name) f
      WHERE m.type='table' AND lower(f.\"table\")='game_event' ORDER BY m.name;")
 before_fingerprints=()
@@ -178,8 +257,12 @@ done
 
 repository_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 
+printf 'Build: %s\nSwiftPM cache: %s\n' "$scratch_directory" "$XDG_CACHE_HOME/swiftpm"
+printf 'Configuration: %s; security: %s\n' "$work_directory/config" "$work_directory/security"
+printf 'Module caches: %s; %s\nTemporary: %s\n' "$module_cache" "$clang_module_cache" "$TMPDIR"
 echo "Running the focused migration test suite..."
-swift test --package-path "$repository_root" --filter DatabaseTests
+(cd -- "$repository_root" && bash "$repository_root/scripts/test.sh" \
+    "${swiftpm_arguments[@]}" --filter DatabaseTests)
 
 # SwiftPM's REPL dylib contains the package modules without requiring a new
 # operations executable target. The first command builds that dylib and exits;
@@ -188,9 +271,9 @@ swift test --package-path "$repository_root" --filter DatabaseTests
 # timeout service, or external network client is started.
 echo "Building the package migration module..."
 printf ':quit\n' \
-    | swift run --package-path "$repository_root" --repl >/dev/null 2>&1
+    | swift run --package-path "$repository_root" "${swiftpm_arguments[@]}" --repl
 debug_binary_directory=$(swift build \
-    --package-path "$repository_root" --show-bin-path)
+    --package-path "$repository_root" "${swiftpm_arguments[@]}" --show-bin-path)
 repl_library=$(find "$debug_binary_directory" -maxdepth 1 \
     -name 'lib*__REPL.dylib' -type f -print | head -n 1)
 if [[ -z "$repl_library" ]]; then
@@ -200,34 +283,77 @@ fi
 repl_link_name=$(basename -- "$repl_library")
 repl_link_name=${repl_link_name#lib}
 repl_link_name=${repl_link_name%.dylib}
-module_cache="${debug_binary_directory}/ModuleCache"
 
 repl_arguments=(
     -I "$debug_binary_directory"
     -L "$debug_binary_directory"
     "-l${repl_link_name}"
     -module-cache-path "$module_cache"
+    -Xcc "-fmodules-cache-path=$clang_module_cache"
 )
-while IFS= read -r module_map; do
-    repl_arguments+=(-I "$(dirname -- "$module_map")")
-done < <(find "$repository_root/.build/checkouts" "$debug_binary_directory" \
-    -name module.modulemap -type f -print)
+if [[ -d "$debug_binary_directory/Modules" ]]; then
+    repl_arguments+=(-I "$debug_binary_directory/Modules")
+fi
+# Use the maps SwiftPM actually passed to this module's compiler. Recursively
+# importing checkout maps also loads unused SQLCipher, benchmark and test maps.
+# Compiler inputs cover both classic module.modulemap and Xcode-generated
+# GeneratedModuleMaps/<Module>.modulemap layouts without guessing filenames.
+module_map_list="$work_directory/module-maps.list"
+python3 - "$debug_binary_directory/description.json" "$scratch_directory" > "$module_map_list" <<'PYMAPS'
+import json
+from pathlib import Path
+import sys
+
+try:
+    plan = json.loads(Path(sys.argv[1]).read_text())
+    scratch = Path(sys.argv[2]).resolve()
+    maps = []
+    for command in plan["swiftCommands"].values():
+        if command.get("moduleName") != "IronroadPersistence":
+            continue
+        for argument in command.get("otherArguments", []):
+            prefix = "-fmodule-map-file="
+            if argument.startswith(prefix):
+                path = Path(argument[len(prefix):])
+                if not path.is_absolute() or not path.resolve().is_relative_to(scratch) or not path.is_file():
+                    raise ValueError("a compiler module map is missing or outside the explicit scratch directory")
+                if str(path) not in maps:
+                    maps.append(str(path))
+    if not maps:
+        raise ValueError("the persistence compiler has no recorded module maps")
+except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+    print(f"Cannot resolve migration module maps from SwiftPM's build plan: {error}", file=sys.stderr)
+    sys.exit(70)
+for path in maps:
+    sys.stdout.buffer.write(path.encode() + b"\0")
+PYMAPS
+while IFS= read -r -d '' module_map; do
+    repl_arguments+=(-I "$(dirname -- "$module_map")" -Xcc "-fmodule-map-file=$module_map")
+done < "$module_map_list"
 
 echo "Applying only the production GRDB migrator to the disposable copy..."
 export IRONROAD_REHEARSAL_DATABASE="$database_path"
 set +e
-repl_output=$(printf '%s\n' \
-    'import Foundation' \
-    'import IronroadPersistence' \
-    'do { let path = ProcessInfo.processInfo.environment["IRONROAD_REHEARSAL_DATABASE"]!; _ = try IronroadDatabase(path: path); print("IRONROAD_MIGRATION_OK") }' \
-    ':quit' \
-    | swift repl "${repl_arguments[@]}" 2>&1)
+# Execute noninteractively: an import error cannot be followed by further
+# REPL input, and the interpreter's exit status remains meaningful.
+repl_output=$(swift "${repl_arguments[@]}" -e '
+import Foundation
+import IronroadPersistence
+do {
+    let path = ProcessInfo.processInfo.environment["IRONROAD_REHEARSAL_DATABASE"]!
+    _ = try IronroadDatabase(path: path)
+    print("IRONROAD_MIGRATION_OK")
+} catch {
+    print("Migration failed: \(error)")
+    exit(1)
+}
+' 2>&1)
 repl_status=$?
 set -e
 unset IRONROAD_REHEARSAL_DATABASE
 
 if [[ "$repl_status" -ne 0 ]] \
-    || ! printf '%s\n' "$repl_output" | grep -q 'IRONROAD_MIGRATION_OK'
+    || ! printf '%s\n' "$repl_output" | grep -Fxq 'IRONROAD_MIGRATION_OK'
 then
     echo "The package migrator did not complete successfully." >&2
     printf '%s\n' "$repl_output" >&2
@@ -252,10 +378,10 @@ check_database "$database_path"
 # fact more directly in-process).
 echo "Reading the registered migration ledger from the package..."
 registered_migrations=$(swift run --package-path "$repository_root" \
-    ironroad-server --print-migrations)
+    "${swiftpm_arguments[@]}" ironroad-server --print-migrations)
 expected_migrations=$(python3 "$repository_root/tools/qa/migration_ledger.py" \
     "$before_migrations" "$registered_migrations")
-actual_migrations=$(sqlite3 -readonly "$database_path" \
+actual_migrations=$(read_database "$database_path" \
     "SELECT identifier FROM grdb_migrations ORDER BY rowid;")
 if [[ "$actual_migrations" != "$expected_migrations" ]]; then
     echo "Unexpected migration ledger after rehearsal:" >&2

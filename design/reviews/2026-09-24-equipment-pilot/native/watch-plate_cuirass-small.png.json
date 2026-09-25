@@ -1,0 +1,11 @@
+{
+  "file": "watch-plate_cuirass-small.png",
+  "platform": "watch",
+  "item_id": "plate_cuirass",
+  "device_id": "EB89588C-2721-41B2-AF5B-3C86E89F9B84",
+  "bundle_id": "uk.co.ollie.ironroad.watch",
+  "source_commit": "1f73d082d6eaae3b8928306b96841b4b2c84552f",
+  "captured_at": "2026-09-24T07:48:18.171155+00:00",
+  "sha256": "ce9559f5c1a916caf6ff644a87795492a9ede169ed42e02c77b4c1ad2b59fb56",
+  "capture": "Unmodified simctl screenshot; temporary file moved immediately from approved CoreSimulator staging directory to SSD."
+}

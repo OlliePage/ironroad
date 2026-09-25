@@ -10,7 +10,7 @@ struct SQLiteKineticsTests {
     @Test func derivedAwardsShareRateAndNeverMintOnRetry() async throws {
         let database = try IronroadDatabase.inMemory()
         try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 100") }
-        let store = SQLiteDerivedAwardStore(database: database)
+        let store = SQLiteDerivedAwardStore(database: database, pilotDropRoll: { 0.999 })
         let source = DerivedAwardSources.source(id: "healthkit.workout.endurance")!
         let request = DerivedAwardRequest(awardID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2",
             source: source.id, skill: .endurance, xp: 26_000,
