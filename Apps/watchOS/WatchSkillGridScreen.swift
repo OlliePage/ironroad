@@ -959,7 +959,7 @@ private struct WatchExerciseRow: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            PixelIcon(rows: WatchPixelArt.weight)
+            WatchExerciseIcon(templateID: exercise.templateID)
                 .frame(width: 26, height: 26)
 
             VStack(alignment: .leading, spacing: 1) {
@@ -1005,7 +1005,7 @@ private struct WatchExerciseDetailScreen: View {
                         title: exercise.title,
                         metadata: "\(exercise.sets.count) \(exercise.sets.count == 1 ? "SET" : "SETS")",
                         xp: exercise.totalXP,
-                        iconRows: WatchPixelArt.weight,
+                        exerciseTemplateID: exercise.templateID,
                         seed: 2_000
                     )
 
@@ -1018,7 +1018,8 @@ private struct WatchExerciseDetailScreen: View {
                         NavigationLink {
                             WatchSetDetailScreen(
                                 set: set,
-                                exerciseTitle: exercise.title
+                                exerciseTitle: exercise.title,
+                                exerciseTemplateID: exercise.templateID
                             )
                         } label: {
                             WatchSetRow(set: set)
@@ -1080,6 +1081,7 @@ private struct WatchSetRow: View {
 private struct WatchSetDetailScreen: View {
     let set: WorkoutSetPayload
     let exerciseTitle: String
+    var exerciseTemplateID: String?
 
     var body: some View {
         ZStack {
@@ -1092,7 +1094,7 @@ private struct WatchSetDetailScreen: View {
                         title: exerciseTitle,
                         metadata: WatchSetFormat.primaryMetric(set),
                         xp: set.totalXP,
-                        iconRows: WatchPixelArt.weight,
+                        exerciseTemplateID: exerciseTemplateID,
                         seed: 2_100
                     )
 
@@ -1194,12 +1196,12 @@ private struct WatchLogHero: View {
     let title: String
     let metadata: String
     let xp: Double
-    let iconRows: [String]
+    let exerciseTemplateID: String?
     let seed: UInt64
 
     var body: some View {
         HStack(spacing: 7) {
-            PixelIcon(rows: iconRows)
+            WatchExerciseIcon(templateID: exerciseTemplateID)
                 .frame(width: 34, height: 34)
 
             VStack(alignment: .leading, spacing: 0) {
@@ -1231,6 +1233,19 @@ private struct WatchLogHero: View {
             shadow: true
         )
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The exercise's picture, or the generic weight for an exercise not drawn yet.
+private struct WatchExerciseIcon: View {
+    let templateID: String?
+
+    var body: some View {
+        if let picture = ExercisePicture.assetName(templateID: templateID) {
+            ExercisePictureImage(assetName: picture)
+        } else {
+            PixelIcon(rows: WatchPixelArt.weight)
+        }
     }
 }
 
@@ -1695,7 +1710,7 @@ enum WatchOSRSStyle {
         static let benchPress = WorkoutExercisePayload(
             index: 0,
             title: "Barbell Bench Press",
-            templateID: "preview-bench",
+            templateID: "79D0BB3A",
             sets: [workingSet, secondSet, warmupSet]
         )
 

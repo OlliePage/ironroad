@@ -11,7 +11,7 @@ band pull-apart (band drawn as a rigid bar) were redrawn; the rest were
 approved as drawn. `routines-sheet.png` is the review sheet from before those
 two redraws.
 
-The picture for each Hevy exercise is in `Apps/iOS/ExercisePicture.swift`,
+The picture for each Hevy exercise is in `Apps/Shared/ExercisePicture.swift`,
 keyed by Hevy template ID; custom exercises use Hevy's UUIDs, two of which
 (EZ Curl Reverse Grip Pushups, Shoulder Barbell Plate Rotation) were read from
 hevy.com/exercise because they postdate the template fixture. Hevy lists the
