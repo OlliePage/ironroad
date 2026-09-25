@@ -213,9 +213,12 @@ struct APNsPushProviderTests {
 
     @Test("Other categories keep their original wire without celebration art", arguments: PushPlatform.allCases)
     func noArtworkForOtherCategories(_ platform: PushPlatform) throws {
+        // Decay warning is deliberately absent here: it carries bundled art
+        // too now (`nt-decay-warning-ux`, D2), covered by
+        // `decayWarningCarriesBundledArtworkWithoutLevelUpFields` below.
         let categories: [(WorkoutOutcomePresentationCategory, WorkoutOutcomeCategoryIdentifier, WorkoutOutcomeActionIdentifier)] = [
             (.workoutSummary, .workoutSummary, .viewWorkout), (.correction, .correction, .viewLevels),
-            (.rewardReady, .rewardReady, .openLoot), (.decayWarning, .decayWarning, .viewSkill),
+            (.rewardReady, .rewardReady, .openLoot),
             (.visitorArrival, .visitorArrival, .viewVisitor)
         ]
         for (category, identifier, action) in categories {
@@ -234,6 +237,37 @@ struct APNsPushProviderTests {
             #expect(LevelUpNotificationPreview.parse(userInfo: root, title: presentation.title,
                 body: presentation.body, categoryIdentifier: identifier.rawValue) == nil)
         }
+    }
+
+    @Test("Decay warning carries bundled artwork but none of the level-up-only fields (nt-decay-warning-ux, D2)", arguments: PushPlatform.allCases)
+    func decayWarningCarriesBundledArtworkWithoutLevelUpFields(_ platform: PushPlatform) throws {
+        let presentation = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .decayWarning,
+            categoryIdentifier: .decayWarning, title: "Chest is fading",
+            body: "Level 5 drops to 4 by Friday. Any effort that earns Chest XP holds it.",
+            iconToken: .skill(.chest), actionIdentifier: .viewSkill, actionTitle: "View skills",
+            route: .workoutOutcome)
+        let request = try APNsPushProvider.makeRequest(Self.claim(platform: platform, presentation: presentation))
+        let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+        #expect(Set(root.keys) == ["aps", "schema_version", "event_id", "route", "icon_token"])
+        #expect(root["icon_token"] as? String == "skill.chest")
+        #expect(root["level_up_version"] == nil)
+        #expect(root["notification_id"] == nil)
+        #expect(root["final_level"] == nil)
+        let aps = try #require(root["aps"] as? [String: Any])
+        #expect(aps["category"] as? String == "IRONROAD_DECAY_WARNING_V1")
+        #expect(aps["mutable-content"] as? Int == (platform == .ios ? 1 : nil))
+        let alert = try #require(aps["alert"] as? [String: String])
+        #expect(alert == ["title": presentation.title, "body": presentation.body])
+
+        // The strict level-up preview (final_level, notification_id) never
+        // matches a decay push — the rich congratulations layout stays
+        // level-up-only.
+        #expect(LevelUpNotificationPreview.parse(userInfo: root, title: presentation.title,
+            body: presentation.body, categoryIdentifier: "IRONROAD_DECAY_WARNING_V1") == nil)
+        // The lighter artwork-only preview the notification service
+        // extension actually uses does match, and picks the right subject.
+        let artwork = NotificationArtworkPreview.parse(userInfo: root, categoryIdentifier: "IRONROAD_DECAY_WARNING_V1")
+        #expect(artwork?.subject == .skill(.chest))
     }
 
     @Test("Invalid level-up presentation never reaches the provider")

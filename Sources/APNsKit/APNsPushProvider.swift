@@ -71,9 +71,10 @@ struct APNsWireMessage: APNSMessage, Equatable {
 
 /// Maps immutable, persisted delivery facts to one visible APNs alert. It has
 /// no content policy: title, body, category, route and identifiers are copied
-/// verbatim from the frozen outcome snapshot. A level-up's stored skill token
-/// lets native clients choose bundled art without interpreting notification
-/// copy. Only the iPhone attachment path requests a service extension.
+/// verbatim from the frozen outcome snapshot. A level-up's or Atrophy
+/// warning's stored skill token (`nt-decay-warning-ux`, D2) lets native
+/// clients choose bundled art without interpreting notification copy. Only
+/// the iPhone attachment path requests a service extension.
 public struct APNsPushProvider: PushProvider, Sendable {
     public static let maximumPayloadBytes = 4_096
     public static let normalAlertPriority = 10
@@ -144,8 +145,13 @@ public struct APNsPushProvider: PushProvider, Sendable {
         }
 
         let isSilent = delivery.intent == .silentBackground
+        // Categories whose client-side thumbnail attachment is reviewed safe
+        // (`NotificationArtworkPreview.artworkCategories`, `nt-decay-warning-ux`
+        // D2): a level-up's own congratulations, and now an Atrophy warning's
+        // "which skill" icon — the push still never carries the skill's name
+        // for a client to interpret, only its bundled token.
         let iconToken: String?
-        if delivery.presentation.category == .levelUp,
+        if [.levelUp, .decayWarning].contains(delivery.presentation.category),
            delivery.presentation.iconToken != .adventureLog {
             iconToken = delivery.presentation.iconToken.rawValue
         } else {

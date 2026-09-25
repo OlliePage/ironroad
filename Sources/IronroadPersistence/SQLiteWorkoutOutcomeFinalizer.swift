@@ -216,7 +216,8 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 awards.append(WorkoutOutcomeSkillAward(
                     skill: skill, xpAwarded: awardedXP,
                     totalXPBefore: before.total, totalXPAfter: after.total,
-                    levelBefore: before.level, levelAfter: after.level
+                    levelBefore: before.level, levelAfter: after.level,
+                    muscleMemoryBonusXP: terminalEnergy.multiplier.applying(to: bonusXP)
                 ))
             }
         }
@@ -319,8 +320,9 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     INSERT INTO game_event_skill_award (
                         user_id, event_id, ordinal, skill, xp_awarded,
                         total_xp_before, total_xp_after,
-                        level_before, level_after, schema_version
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        level_before, level_after, schema_version,
+                        muscle_memory_bonus_xp
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue,
@@ -332,7 +334,8 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     award.totalXPAfter,
                     award.levelBefore,
                     award.levelAfter,
-                    schemaVersion
+                    schemaVersion,
+                    award.muscleMemoryBonusXP
                 ]
             )
         }
@@ -618,11 +621,29 @@ func readStoredWorkoutOutcome(
         )
     }
 
+    let energy = WorkoutOutcomeEnergyXP(
+        status: status,
+        tier: tier,
+        multiplierNumerator: row["multiplier_numerator"],
+        multiplierDenominator: row["multiplier_denominator"]
+    )
+    // Read from the award row itself, frozen there (already priced by
+    // Energy's multiplier) when the workout was finalized. `muscle_memory_
+    // event` is NOT append-only — `SQLiteProjectionStore` deletes and
+    // rewrites a non-frozen workout's rows on every replay (a Hevy edit, a
+    // backdated weigh-in) — so re-deriving this figure from it on every read
+    // would let a later edit change, or invalidate, a receipt that must stay
+    // frozen. A row written before this column existed reads as 0 (its
+    // `DEFAULT`), i.e. no tag — even though `xp_awarded` has included the
+    // bonus since `2340a54b` (8 Sep); it was just never stored separately
+    // before this migration. A workout finalized between then and the
+    // migration will show no tag despite having genuinely earned one; that
+    // is an accepted gap (no backfill), not a correct result.
     let awardRows = try Row.fetchAll(
         db,
         sql: """
             SELECT skill, xp_awarded, total_xp_before, total_xp_after,
-                   level_before, level_after
+                   level_before, level_after, muscle_memory_bonus_xp
             FROM game_event_skill_award
             WHERE event_id = ? AND user_id = ? ORDER BY ordinal ASC
             """,
@@ -640,7 +661,8 @@ func readStoredWorkoutOutcome(
             totalXPBefore: awardRow["total_xp_before"],
             totalXPAfter: awardRow["total_xp_after"],
             levelBefore: awardRow["level_before"],
-            levelAfter: awardRow["level_after"]
+            levelAfter: awardRow["level_after"],
+            muscleMemoryBonusXP: awardRow["muscle_memory_bonus_xp"]
         )
     }
     let finalizedAt: Double = row["finalized_at"]
@@ -672,12 +694,7 @@ func readStoredWorkoutOutcome(
         workoutTitle: row["workout_title"],
         occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
         finalizedAt: Date(timeIntervalSince1970: finalizedAt),
-        energyXP: WorkoutOutcomeEnergyXP(
-            status: status,
-            tier: tier,
-            multiplierNumerator: row["multiplier_numerator"],
-            multiplierDenominator: row["multiplier_denominator"]
-        ),
+        energyXP: energy,
         totalXP: row["total_xp"],
         totalLevelBefore: row["total_level_before"],
         totalLevelAfter: row["total_level_after"],

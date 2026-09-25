@@ -70,6 +70,102 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         XCTAssertFalse(bottom.contains(".11") || bottom.contains(".24") || bottom.contains(".53"), bottom)
     }
 
+    func testMuscleMemoryBonusTagsOnlyTheBoostedSkill() async throws {
+        let outcome = try phoneMuscleMemoryOutcomeFixture()
+        let inbox = PhoneOutcomeInbox(clientProvider: { nil })
+        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+        defer { host.close() }
+        try await settle()
+        // A plain (non-UI-test) XCTest process never gets a real accessibility
+        // tree for SwiftUI-hosted content: confirmed by walking the rendered
+        // hierarchy both via `accessibilityElements` and via the
+        // `UIAccessibilityContainer` index methods
+        // (`accessibilityElementCount()` / `accessibilityElement(at:)`) —
+        // every node reports zero children, even after an extra multi-second
+        // settle and a `.screenChanged` notification, and
+        // `UIAccessibility.isVoiceOverRunning` stays false throughout. So this
+        // test cannot read the row's `accessibilityLabel`/`accessibilityIdentifier`
+        // in-process, and nothing in this repo's XCUITest target
+        // (`Tests/iOSUITests`) reads `phone.outcome.skill-award.*` either —
+        // that label is covered separately, as a pure function, by
+        // `testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly` below.
+        // What *this* test pins is the pixel a person (or VoiceOver's own
+        // screen-reading, independent of the accessibility tree) actually
+        // sees: the tag lands on the boosted skill's row and no other, the
+        // same way every other test in this file already does, by OCRing the
+        // rendered pixels, but keeping each recognized line's on-screen
+        // position (not just its text) so it can tell *which* row a floating
+        // "muscle memory" string sits under. This fixture's "SKILLS GROWN"
+        // tiles also say "chest" and "triceps" regardless of any tag, which
+        // is exactly why position (not just presence of the word "chest" on
+        // the page) is what is checked.
+        func scrollView(_ view: UIView) -> UIScrollView? {
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+        func scrollToSkillRows(_ host: PhoneOutcomeTestHost) async throws {
+            if let scroll = scrollView(host.window) {
+                scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
+                try await settle()
+            }
+        }
+
+        try await scrollToSkillRows(host)
+        let boostedLines = try host.recognizedLines(test: self, name: "muscle-memory-tag-present")
+        let tagLines = boostedLines.filter { $0.text.contains("muscle memory") }
+        XCTAssertEqual(tagLines.count, 1,
+            "Expected exactly one visible \"muscle memory\" tag, on chest's row only: \(boostedLines.map(\.text))")
+        if let tagLine = tagLines.first {
+            // `PhoneMuscleMemoryTag` renders directly under its own skill's
+            // name, in the same leading-aligned VStack, so the nearest
+            // skill-name line above the tag (larger `midY` — Vision's boxes
+            // are normalized with the origin at the bottom left, so a larger
+            // y sits higher on screen) is the row the tag actually landed on.
+            // A build that moved the tag to triceps' row, or tagged both
+            // rows, fails here instead of merely passing a whole-page count.
+            let skillNamesAboveTag = boostedLines
+                .filter { $0.text == "chest" || $0.text == "triceps" }
+                .filter { $0.box.midY > tagLine.box.midY }
+                .sorted { $0.box.midY < $1.box.midY }
+            let taggedSkill = try XCTUnwrap(skillNamesAboveTag.first?.text,
+                "No skill name line renders above the muscle memory tag: \(boostedLines.map(\.text))")
+            XCTAssertEqual(taggedSkill, "chest", "The tag rendered under \"\(taggedSkill)\" instead of chest")
+        }
+
+        let unboosted = try phoneOutcomeFixture()
+        let plainHost = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(
+            detail: .canonical(unboosted), inbox: PhoneOutcomeInbox(clientProvider: { nil }),
+            performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: true))
+        defer { plainHost.close() }
+        try await settle()
+        try await scrollToSkillRows(plainHost)
+        let plainText = try plainHost.renderedText(test: self, name: "muscle-memory-tag-absent")
+        XCTAssertFalse(plainText.contains("muscle memory"),
+            "No skill in this outcome carries a bonus, so no tag should render: \(plainText)")
+    }
+
+    /// Covers the row's VoiceOver label directly, in-process, the way
+    /// `PhoneBagItemMenuTests` checks `rows.map(\.accessibilityLabel)` — no
+    /// rendering, no OCR, no dependence on this process ever building a real
+    /// accessibility tree.
+    func testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly() throws {
+        let boostedChest = WorkoutOutcomeSkillAward(
+            skill: .chest, xpAwarded: 374, totalXPBefore: 0, totalXPAfter: 374,
+            levelBefore: 0, levelAfter: 3, muscleMemoryBonusXP: 100)
+        let unboostedTriceps = WorkoutOutcomeSkillAward(
+            skill: .triceps, xpAwarded: 123, totalXPBefore: 0, totalXPAfter: 123,
+            levelBefore: 0, levelAfter: 1, muscleMemoryBonusXP: 0)
+
+        let chestLabel = PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel(boostedChest)
+        let tricepsLabel = PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel(unboostedTriceps)
+
+        XCTAssertTrue(chestLabel.contains("muscle memory"), chestLabel)
+        XCTAssertTrue(chestLabel.contains("Chest") && chestLabel.contains("374"), chestLabel)
+        XCTAssertFalse(tricepsLabel.contains("muscle memory"), tricepsLabel)
+        XCTAssertTrue(tricepsLabel.contains("Triceps") && tricepsLabel.contains("123"), tricepsLabel)
+    }
+
     func testForgeLargeTextUsesStaticReward() async throws {
         let outcome = try powerRewardReviewFixture()
         let host = try PhoneOutcomeTestHost(PhoneKineticsForgeView(awards: outcome.skillAwards,
@@ -498,6 +594,14 @@ private final class PhoneOutcomeTestHost {
     }
 
     func renderedText(test: XCTestCase, name: String) throws -> String {
+        try recognizedLines(test: test, name: name).map(\.text).joined(separator: " ")
+    }
+
+    /// Like `renderedText`, but keeps each recognized line's on-screen
+    /// bounding box (Vision's normalized, bottom-left-origin coordinates)
+    /// alongside its lowercased text, so a check can tell not just *whether*
+    /// a string is visible but *where* — e.g. which row it renders under.
+    func recognizedLines(test: XCTestCase, name: String) throws -> [(text: String, box: CGRect)] {
         window.layoutIfNeeded()
         let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
         let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
@@ -510,13 +614,50 @@ private final class PhoneOutcomeTestHost {
         request.usesLanguageCorrection = false
         request.recognitionLanguages = ["en-GB"]
         try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-        let text = request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ") ?? ""
-        let attachment = XCTAttachment(string: text)
+        let lines: [(text: String, box: CGRect)] = (request.results ?? []).compactMap { observation in
+            guard let candidate = observation.topCandidates(1).first else { return nil }
+            let text = candidate.string.lowercased()
+                .replacingOccurrences(of: "w'orkout", with: "workout")
+                .trimmingCharacters(in: .whitespaces)
+            return (text, observation.boundingBox)
+        }
+        let attachment = XCTAttachment(string: lines.map(\.text).joined(separator: " "))
         attachment.name = name + "-recognized-text"
         attachment.lifetime = .keepAlways
         test.add(attachment)
-        return text.lowercased().replacingOccurrences(of: "w'orkout", with: "workout")
+        return lines
     }
+}
+
+/// Chest carries a muscle-memory bonus this session; triceps, scored in the
+/// same workout, carries none — so only chest's row should show the tag.
+private func phoneMuscleMemoryOutcomeFixture() throws -> WorkoutOutcomePayload {
+    let chestAward = 374.10689745911264
+    let tricepsAward = 123.45527616150717
+    let chestLevelBefore = LevelCurve.level(forXP: 0)
+    let chestLevelAfter = LevelCurve.level(forXP: Int(chestAward))
+    let tricepsLevelBefore = LevelCurve.level(forXP: 0)
+    let tricepsLevelAfter = LevelCurve.level(forXP: Int(tricepsAward))
+    return try WorkoutOutcomePayload(
+        id: phoneEventID(900), source: .hevy, sourceWorkoutID: "muscle-memory-fixture",
+        workoutID: "muscle-memory-fixture", workoutTitle: "Bench Day",
+        occurredAt: Date(timeIntervalSince1970: 100), finalizedAt: Date(timeIntervalSince1970: 109),
+        energyXP: .init(status: .neutralUnavailable, tier: nil, multiplierNumerator: 1, multiplierDenominator: 1),
+        totalXP: chestAward + tricepsAward,
+        totalLevelBefore: 13 + chestLevelBefore + tricepsLevelBefore,
+        totalLevelAfter: 13 + chestLevelAfter + tricepsLevelAfter,
+        skillAwards: [
+            .init(skill: .chest, xpAwarded: chestAward, totalXPBefore: 0, totalXPAfter: chestAward,
+                  levelBefore: chestLevelBefore, levelAfter: chestLevelAfter, muscleMemoryBonusXP: 100),
+            .init(skill: .triceps, xpAwarded: tricepsAward, totalXPBefore: 0, totalXPAfter: tricepsAward,
+                  levelBefore: tricepsLevelBefore, levelAfter: tricepsLevelAfter)
+        ],
+        reward: nil,
+        presentation: .init(contentVersion: 1, category: .workoutSummary, categoryIdentifier: .workoutSummary,
+            title: "Workout complete!", body: "Chest and triceps earned XP.", iconToken: .skill(.chest),
+            actionIdentifier: .viewWorkout, actionTitle: "View workout", route: .workoutOutcome),
+        seenAt: nil
+    ).validated()
 }
 
 private func phoneSingleSkillRenderFixture(

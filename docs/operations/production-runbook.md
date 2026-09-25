@@ -459,7 +459,13 @@ SQLite transaction as its `bag_item` credit or debit, `UNIQUE (user_id,
 transaction_id)` is what makes a retried `POST /shop/sell` or `POST
 /shop/buy` idempotent, and deleting every row here loses only the sale/purchase
 history, never a skill level or earned XP — the coins it moved already live in
-`bag_item`, exactly as a fight drop's coins do. `v19` adds the append-only
+`bag_item`, exactly as a fight drop's coins did before coins were retired
+(24 Sep 2026, `it-coins-removed`): `/shop/sell` and `/shop/buy` now refuse
+every request outright, and `SQLiteFightStore.submit` no longer credits a
+win's coins to `bag_item`. This row-safety accounting for `v18`'s history
+stays correct either way; it is only the shop's live behaviour, described
+above, that has since changed.
+`v19` adds the append-only
 `workout_revision` log and the
 `reconciliation_cursor` table `WorkoutReconciliationService` uses; neither
 table is ever read by, or feeds, `xp_award`, `xp_event` or `workout_log` —
