@@ -3485,7 +3485,8 @@
         "pl-dev-auth",
         "in-missed-workout-recovery",
         "in-unopened-drop-replay",
-        "en-workout-only-xp"
+        "en-workout-only-xp",
+        "pl-rehearsal-image-tag"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6824,6 +6825,22 @@
       "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change."
     },
     {
+      "id": "pl-rehearsal-image-tag",
+      "area": "platform",
+      "title": "Release commands survive flyctl's digest handling",
+      "status": "merged",
+      "size": "S",
+      "summary": "On 25 Sep 2026 flyctl v0.4.107 turned the rehearsal Machine's digest image reference into ironroad@sha256:X@sha256:X and Fly refused to launch it. The snapshot rehearsal now names the serving image by tag and refuses a Machine whose digest differs; the printed deploy command names the boot-check tag, and predeploy still proves the deployed digest.",
+      "depends": [
+        "pl-backups"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/179",
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-25"
+    },
+    {
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
@@ -7229,14 +7246,16 @@
       "id": "sh-panel-back-header",
       "area": "shell",
       "title": "Back control never covers scrolled panel rows",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "On pushed phone panel pages (Skills > skill, Log > workout, Settings, Bag, Energy) the Back control was a transparent strip pinned over the scroll view, so history rows and skill-split cards scrolled underneath it. Back now sits in its own header row above the page's scroll area, in the panel's own material, so content clips below it.",
-      "session": "claude/epic-yonath-b2d19c — fixing Back overlapping scrolled rows on pushed phone panels",
       "depends": [
         "sh-unified-phone-app"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/iOSUITests/IronroadNativeReviewTests.swift",
+        "master 3c62969a (PR #178)"
+      ],
       "updated": "2026-09-25"
     },
     {
@@ -7246,7 +7265,7 @@
       "status": "active",
       "size": "S",
       "summary": "A skill's training history on the iPhone stopped refreshing (Biceps, 25 Sep 2026: 'Training history couldn't be updated'). Find which layer fails - server, wire decode or network - and fix it with a test.",
-      "session": "claude/nervous-galileo-96b646 — Diagnose why the iPhone Biceps training history stopped refreshing on 25 Sep and fix the proven cause",
+      "session": "claude/nervous-galileo-96b646 — Progress: live server is Fly v11 (19 Sep); its logs show no ledger error since 24 Sep 12:10 UTC; probe now times each request to test the app's 15s timeout",
       "depends": [
         "sh-skill-panel"
       ],
