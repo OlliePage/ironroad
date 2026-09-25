@@ -910,12 +910,12 @@ struct DatabaseTests {
                 "token", "revision", "app_version", "enabled", "updated_at",
                 "time_zone"
             ],
-            "push_delivery": ["user_id", 
+            "push_delivery": ["user_id",
                 "delivery_id", "event_id", "installation_id", "platform",
                 "registration_revision", "apns_id", "collapse_id", "state",
                 "attempts", "created_at", "due_at", "expires_at", "lease_id",
                 "lease_expires_at", "completed_at", "provider_status",
-                "failure_kind", "failure_reason"
+                "failure_kind", "failure_reason", "silent_sent"
             ]
         ]
         let expectedTypes: [String: [String]] = [
@@ -941,10 +941,10 @@ struct DatabaseTests {
                 "TEXT", "TEXT", "TEXT", "TEXT", "BLOB", "INTEGER", "TEXT",
                 "INTEGER", "DOUBLE", "TEXT"
             ],
-            "push_delivery": ["TEXT", 
+            "push_delivery": ["TEXT",
                 "TEXT", "TEXT", "TEXT", "TEXT", "INTEGER", "TEXT", "TEXT",
                 "TEXT", "INTEGER", "DOUBLE", "DOUBLE", "DOUBLE", "TEXT",
-                "DOUBLE", "DOUBLE", "INTEGER", "TEXT", "TEXT"
+                "DOUBLE", "DOUBLE", "INTEGER", "TEXT", "TEXT", "INTEGER"
             ]
         ]
         let nullableColumns: [String: Set<String>] = [
@@ -992,6 +992,11 @@ struct DatabaseTests {
                     if name == "user_id" {
                         expectedDefault = "'owner'"
                     } else if table == "push_delivery" && name == "attempts" {
+                        expectedDefault = "0"
+                    } else if table == "push_delivery" && name == "silent_sent" {
+                        // D4 follow-up (quiet hours ignored in-app): additive
+                        // column, no CHECK possible on ADD COLUMN; see
+                        // v52-quiet-hours-silent-push.
                         expectedDefault = "0"
                     } else if table == "game_event_skill_award" && name == "schema_version" {
                         expectedDefault = "1"

@@ -98,8 +98,15 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
             // exit.
             let maxPasses = 20
             var heldDeliveryIDs: [String] = []
-            for _ in 0..<maxPasses where claims.count < limit {
-                let remaining = limit - claims.count
+            // Counts only leased (alert) claims toward `limit`/`remaining`:
+            // a silent quiet-hours wake-up (see below) is free, uncounted
+            // extra work, exactly so a held device's backlog still cannot
+            // starve a due, non-held device's *alert* out of this batch —
+            // the same guarantee `heldDeviceBacklogDoesNotStarveADueNonHeldDevice`
+            // pins, now alongside the wake-ups.
+            var releasedCount = 0
+            for _ in 0..<maxPasses where releasedCount < limit {
+                let remaining = limit - releasedCount
                 let exclusion = heldDeliveryIDs.isEmpty ? "" : """
                     AND delivery.delivery_id NOT IN (\(
                         heldDeliveryIDs.map { _ in "?" }.joined(separator: ", ")
@@ -115,7 +122,8 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                 let candidates = try Row.fetchAll(
                     db,
                     sql: """
-                        SELECT delivery.delivery_id, registration.time_zone
+                        SELECT delivery.delivery_id, registration.time_zone,
+                               delivery.silent_sent, delivery.event_id, delivery.user_id
                         FROM \(kind.deliveryTable) delivery
                         \(noticeJoin)
                         JOIN device_push_registration registration
@@ -145,6 +153,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                 for candidate in candidates {
                     let deliveryID: String = candidate["delivery_id"]
                     let timeZoneIdentifier: String = candidate["time_zone"]
+                    let silentSent: Bool = candidate["silent_sent"]
                     // D4: quiet hours. The row is left exactly as it is —
                     // still due, never leased — so it is picked up again, in
                     // the same due-order, the next time this poll runs after
@@ -155,6 +164,35 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                     // next notification.
                     guard !QuietHours.isHeld(at: at, timeZoneIdentifier: timeZoneIdentifier) else {
                         heldDeliveryIDs.append(deliveryID)
+                        // D4 follow-up (Ollie, 25 Sep): "things inside the
+                        // app ignore quiet hours." The visible alert stays
+                        // held exactly as above, but a silent,
+                        // content-available push fires immediately — once,
+                        // guarded by `silent_sent` so the poll loop's
+                        // 2-second cadence never resends it — so an open or
+                        // backgrounded app can already fetch and react
+                        // through the same path a foreground alert uses
+                        // today. This never leases or otherwise touches the
+                        // held row's own `state`/`due_at`: its visible alert
+                        // still releases at 06:00 exactly as before.
+                        if !silentSent, let silentClaim = try markSilentSentAndLoadClaim(
+                            deliveryID: deliveryID, leaseIDGenerator: leaseIDGenerator, kind: kind, from: db
+                        ) {
+                            claims.append(silentClaim)
+                        }
+                        continue
+                    }
+                    // [ASSUMPTION] (Ollie, 25 Sep, natural follow-on): a
+                    // delivery that was held overnight and already sent its
+                    // silent wake-up push is dropped, never alerted, once its
+                    // event has a seen receipt — Ollie already looked at it
+                    // in the app before 06:00. A delivery that was never held
+                    // (`silentSent == false`) is unaffected: this only prunes
+                    // the overnight backlog, never same-day delivery.
+                    if silentSent, try isEventAlreadySeen(
+                        kind: kind, eventID: candidate["event_id"], userID: candidate["user_id"], in: db
+                    ) {
+                        try cancelAsAlreadySeen(deliveryID: deliveryID, at: at, kind: kind, in: db)
                         continue
                     }
                     let leaseID = leaseIDGenerator()
@@ -192,6 +230,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                         leaseID: leaseID,
                         kind: kind, from: db
                     ))
+                    releasedCount += 1
                 }
             }
             return claims
@@ -208,6 +247,13 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
               retryAt.map({ $0.timeIntervalSince1970.isFinite }) ?? true else {
             throw PushContractError.invalidDate
         }
+        // The silent quiet-hours wake-up (see `claimDue`) already recorded
+        // `silent_sent = 1` atomically at claim time and never leased the
+        // row, so there is nothing left to complete here: the row is exactly
+        // as it was, still pending its own visible alert. Falling through to
+        // the lease-matching logic below would just find `state != 'leased'`
+        // and report a stale lease for a claim that was never a lease.
+        guard claim.intent != .silentBackground else { return .applied }
         return try await database.writer.write { db in
             guard let row = try Row.fetchOne(
                 db,
@@ -378,7 +424,10 @@ private func loadClaim(
     deliveryID: String,
     leaseID: UUID,
     kind: SQLiteNotificationEventKind,
-    from db: Database
+    from db: Database,
+    requireLeased: Bool = true,
+    apnsIDOverride: UUID? = nil,
+    intent: PushDeliveryIntent = .alert
 ) throws -> ClaimedPushDelivery {
     // This lookup runs inside `claimDue`'s cross-user sweep, so it has no
     // caller-asserted identity to check a predicate against. It reads the
@@ -386,6 +435,13 @@ private func loadClaim(
     // `SQLiteWorkoutOutcomeFinalizer` at the same time as the row itself) and
     // uses that to fetch the matching outcome, rather than trusting the bare
     // `event_id` join to land on the right account by construction alone.
+    //
+    // `requireLeased: false` (the silent quiet-hours wake-up, see
+    // `markSilentSentAndLoadClaim`) reads the same row without the
+    // lease/state predicate: that claim never leases the row at all — its
+    // "sent" bookkeeping is the `silent_sent` flag, set atomically in the
+    // same write transaction — so requiring `state = 'leased'` here would
+    // just never match.
     guard let row = try Row.fetchOne(
         db,
         sql: """
@@ -406,16 +462,18 @@ private func loadClaim(
              AND registration.revision = delivery.registration_revision
              AND registration.user_id = delivery.user_id
              AND registration.enabled = 1
-            WHERE delivery.delivery_id = ? AND delivery.state = 'leased'
-              AND delivery.lease_id = ?
+            WHERE delivery.delivery_id = ?
+              \(requireLeased ? "AND delivery.state = 'leased' AND delivery.lease_id = ?" : "")
             """,
-        arguments: [deliveryID, leaseID.uuidString.lowercased()]
+        arguments: requireLeased
+            ? [deliveryID, leaseID.uuidString.lowercased()]
+            : [deliveryID]
     ) else { throw PushContractError.unavailable }
     guard let platform = PushPlatform(rawValue: row["platform"] as String),
           let environment = PushEnvironment(rawValue: row["environment"] as String),
           row["topic"] as String == platform.topic,
           let token = try? PushToken(bytes: row["token"] as Data),
-          let apnsID = UUID(uuidString: row["apns_id"] as String),
+          let storedApnsID = UUID(uuidString: row["apns_id"] as String),
           let owner = try? UserID(row["user_id"] as String) else { throw PushContractError.unavailable }
     let presentation: WorkoutOutcomePresentationPayload
     let levelUpNotification: LevelUpNotificationPreview?
@@ -440,15 +498,96 @@ private func loadClaim(
         topic: row["topic"],
         token: token,
         registrationRevision: row["registration_revision"],
-        apnsID: apnsID,
+        // The silent wake-up never touches the row's own immutable
+        // `apns_id` (reserved for the eventual visible alert); it is given a
+        // fresh identity instead, generated by the same lease-ID generator.
+        apnsID: apnsIDOverride ?? storedApnsID,
         collapseID: row["collapse_id"],
         presentation: presentation,
         terminalAt: Date(timeIntervalSince1970: row["finalized_at"]),
         expiresAt: Date(timeIntervalSince1970: row["expires_at"]),
         leaseID: leaseID,
         attempt: row["attempts"],
-        levelUpNotification: levelUpNotification
+        levelUpNotification: levelUpNotification,
+        intent: intent
     )
+}
+
+/// D4 follow-up (Ollie, 25 Sep): the silent quiet-hours wake-up. Flips
+/// `silent_sent` from 0 to 1 for this row — idempotent across the poll
+/// loop's repeated passes over the same held delivery — and, only on that
+/// first flip, loads a claim for it tagged `.silentBackground`. Returns nil
+/// once already sent, so `claimDue` adds nothing further for this row until
+/// it is released at 06:00.
+private func markSilentSentAndLoadClaim(
+    deliveryID: String,
+    leaseIDGenerator: @Sendable () -> UUID,
+    kind: SQLiteNotificationEventKind,
+    from db: Database
+) throws -> ClaimedPushDelivery? {
+    try db.execute(sql: """
+        UPDATE \(kind.deliveryTable) SET silent_sent = 1
+        WHERE delivery_id = ? AND silent_sent = 0
+        """, arguments: [deliveryID])
+    guard db.changesCount == 1 else { return nil }
+    return try loadClaim(
+        deliveryID: deliveryID,
+        leaseID: leaseIDGenerator(),
+        kind: kind,
+        from: db,
+        requireLeased: false,
+        apnsIDOverride: leaseIDGenerator(),
+        intent: .silentBackground
+    )
+}
+
+/// [ASSUMPTION] (Ollie, 25 Sep, natural follow-on): whether this kind's
+/// event already carries a seen receipt. Only kinds with a seen concept are
+/// meaningful here; `visitorArrival` has none yet, so it never cancels.
+private func isEventAlreadySeen(
+    kind: SQLiteNotificationEventKind,
+    eventID: String,
+    userID: String,
+    in db: Database
+) throws -> Bool {
+    switch kind {
+    case .workout, .levelUp:
+        return try Bool.fetchOne(db, sql: """
+            SELECT seen_at IS NOT NULL FROM event_receipt WHERE user_id = ? AND event_id = ?
+            """, arguments: [userID, eventID]) ?? false
+    case .correction:
+        return try Bool.fetchOne(db, sql: """
+            SELECT seen_at IS NOT NULL FROM correction_event WHERE user_id = ? AND event_id = ?
+            """, arguments: [userID, eventID]) ?? false
+    case .decayDigest:
+        return try Bool.fetchOne(db, sql: """
+            SELECT seen_at IS NOT NULL FROM decay_digest_event WHERE user_id = ? AND event_id = ?
+            """, arguments: [userID, eventID]) ?? false
+    case .equipmentFound:
+        return try Bool.fetchOne(db, sql: """
+            SELECT seen_at IS NOT NULL FROM equipment_discovery WHERE user_id = ? AND id = ?
+            """, arguments: [userID, eventID]) ?? false
+    case .visitorArrival:
+        return false
+    }
+}
+
+/// [ASSUMPTION] (Ollie, 25 Sep, natural follow-on): drops the 06:00 alert
+/// for a delivery whose event was already seen overnight, rather than
+/// leasing and sending it. Terminal, like the other `cancelled` paths above;
+/// never touches a row that is not still `pending`/`retry_wait`.
+private func cancelAsAlreadySeen(
+    deliveryID: String,
+    at: Date,
+    kind: SQLiteNotificationEventKind,
+    in db: Database
+) throws {
+    try db.execute(sql: """
+        UPDATE \(kind.deliveryTable)
+        SET state = 'cancelled', lease_id = NULL, lease_expires_at = NULL, completed_at = ?,
+            failure_kind = 'permanent', failure_reason = 'seen_before_alert'
+        WHERE delivery_id = ? AND state IN ('pending', 'retry_wait')
+        """, arguments: [at.timeIntervalSince1970, deliveryID])
 }
 
 private func transition(

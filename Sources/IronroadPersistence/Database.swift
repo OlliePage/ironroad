@@ -1955,6 +1955,24 @@ public struct IronroadDatabase: Sendable {
                 ADD COLUMN time_zone TEXT NOT NULL DEFAULT 'Europe/London'
                 """)
         }
+        // `nt-quiet-hours` follow-up (Ollie, 25 Sep): "things inside the app
+        // ignore quiet hours." Only the visible alert waits for 06:00; a
+        // silent, content-available push fires immediately so an open or
+        // backgrounded app can still fetch and react. `silent_sent` makes
+        // that one-shot per delivery row across the poll loop's repeated
+        // passes over the same held row, without touching `state`/`due_at` —
+        // the row stays exactly as pending, so its own visible alert still
+        // releases at 06:00 unchanged. Additive column, no CHECK — see
+        // `MigrationPortabilityTests`; only ever written 0 or 1 in Swift.
+        migrator.registerMigration("v52-quiet-hours-silent-push") { db in
+            for table in [
+                "push_delivery", "correction_push_delivery", "level_up_push_delivery",
+                "decay_digest_push_delivery", "random_event_push_delivery",
+                "equipment_discovery_push_delivery"
+            ] {
+                try db.execute(sql: "ALTER TABLE \(table) ADD COLUMN silent_sent INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         return migrator
     }
 }

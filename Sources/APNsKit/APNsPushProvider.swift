@@ -32,13 +32,19 @@ struct APNsWireMessage: APNSMessage, Equatable {
             let body: String
         }
 
-        let alert: Alert
+        /// Nil only for a `.silentBackground` delivery (D4 follow-up, Ollie,
+        /// 25 Sep): no `alert`/`sound`/`badge` means nothing is ever shown,
+        /// which is what keeps this push invisible while `content-available`
+        /// still wakes the app to fetch and react.
+        let alert: Alert?
         let category: String
         let mutableContent: Int?
+        let contentAvailable: Int?
 
         enum CodingKeys: String, CodingKey {
             case alert, category
             case mutableContent = "mutable-content"
+            case contentAvailable = "content-available"
         }
     }
 
@@ -71,6 +77,9 @@ struct APNsWireMessage: APNSMessage, Equatable {
 public struct APNsPushProvider: PushProvider, Sendable {
     public static let maximumPayloadBytes = 4_096
     public static let normalAlertPriority = 10
+    /// Apple requires priority 5 for `apns-push-type: background`; using 10
+    /// there is rejected.
+    public static let backgroundPushPriority = 5
     public static let deliveryLifetime: TimeInterval = 24 * 60 * 60
 
     private let pool: APNsProviderPool
@@ -134,6 +143,7 @@ public struct APNsPushProvider: PushProvider, Sendable {
             throw APNsProviderRequestError.invalidDelivery
         }
 
+        let isSilent = delivery.intent == .silentBackground
         let iconToken: String?
         if delivery.presentation.category == .levelUp,
            delivery.presentation.iconToken != .adventureLog {
@@ -151,14 +161,21 @@ public struct APNsPushProvider: PushProvider, Sendable {
                 throw APNsProviderRequestError.invalidDelivery
             }
         }
+        // D4 follow-up (Ollie, 25 Sep): a `.silentBackground` delivery drops
+        // `alert`/`mutable-content` and sets `content-available` instead, so
+        // nothing is ever shown — it only wakes an open or backgrounded app
+        // to fetch and react through the same path a foreground alert uses
+        // today. `route`/`event_id`/`schema_version` (below) are what that
+        // fetch actually needs, and stay identical either way.
         let message = APNsWireMessage(
             aps: .init(
-                alert: .init(
+                alert: isSilent ? nil : .init(
                     title: delivery.presentation.title,
                     body: delivery.presentation.body
                 ),
                 category: delivery.presentation.categoryIdentifier.rawValue,
-                mutableContent: iconToken != nil && delivery.platform == .ios ? 1 : nil
+                mutableContent: !isSilent && iconToken != nil && delivery.platform == .ios ? 1 : nil,
+                contentAvailable: isSilent ? 1 : nil
             ),
             schemaVersion: 1,
             eventID: delivery.eventID,
@@ -180,8 +197,8 @@ public struct APNsPushProvider: PushProvider, Sendable {
         let token = delivery.token.hexadecimal
         let headers = [
             "apns-topic": delivery.topic,
-            "apns-push-type": "alert",
-            "apns-priority": String(normalAlertPriority),
+            "apns-push-type": isSilent ? "background" : "alert",
+            "apns-priority": String(isSilent ? backgroundPushPriority : normalAlertPriority),
             "apns-expiration": String(expiration),
             "apns-id": delivery.apnsID.uuidString.lowercased(),
             "apns-collapse-id": delivery.collapseID
@@ -276,7 +293,7 @@ final class APNSwiftTransport: APNsTransport, Sendable {
         let wireRequest = APNSRequest(
             message: request.message,
             deviceToken: request.deviceToken,
-            pushType: .alert,
+            pushType: request.headers["apns-push-type"] == "background" ? .background : .alert,
             expiration: .timeIntervalSince1970InSeconds(request.expiration),
             priority: request.priority == 10 ? .immediately : .consideringDevicePower,
             apnsID: request.apnsID,

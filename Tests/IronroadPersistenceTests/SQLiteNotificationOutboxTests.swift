@@ -386,9 +386,17 @@ struct SQLiteNotificationOutboxTests {
         )
         let store = SQLiteNotificationOutbox(database: database)
 
-        // Due, but 22:30 local: held.
-        #expect(try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30).isEmpty)
-        // Still held one minute before 06:00.
+        // Due, but 22:30 local: the visible alert is held — but (Ollie, 25
+        // Sep, "things inside the app ignore quiet hours") one immediate
+        // silent wake-up fires right away, so an open or backgrounded app
+        // can already fetch and react.
+        let silentBatch = try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30)
+        let silent = try #require(silentBatch.first)
+        #expect(silentBatch.count == 1)
+        #expect(silent.deliveryID == "delivery-quiet-hours")
+        #expect(silent.intent == .silentBackground)
+        // Still held one minute before 06:00, and the silent wake-up already
+        // fired once (idempotent): nothing further until the alert itself.
         #expect(try await store.claimDue(
             at: Self.localDate(
                 year: 2026, month: 1, day: 16, hour: 5, minute: 59,
@@ -405,7 +413,9 @@ struct SQLiteNotificationOutboxTests {
             limit: 20, leaseTTL: 30
         ).first)
         #expect(released.deliveryID == "delivery-quiet-hours")
-        // Held, not retried: this is the delivery's first attempt.
+        #expect(released.intent == .alert)
+        // Held, not retried: this is the delivery's first attempt at the
+        // visible alert (the silent wake-up above never leases the row).
         #expect(released.attempt == 1)
     }
 
@@ -437,23 +447,31 @@ struct SQLiteNotificationOutboxTests {
         )
         let store = SQLiteNotificationOutbox(database: database)
         // Both are due and both are held: 02:30 local must not release
-        // either. Without the quiet-hours filter this claims them, so this
-        // pins that the hold is what is producing the empty result, not
-        // something else (e.g. `due_at` not yet reached).
+        // either visible alert. Without the quiet-hours filter this claims
+        // them, so this pins that the hold is what is producing the result
+        // below, not something else (e.g. `due_at` not yet reached). Each
+        // does send its own immediate silent wake-up, due-ordered, exactly
+        // once.
         let twoThirty = Self.localDate(
             year: 2026, month: 1, day: 16, hour: 2, minute: 30,
             timeZoneIdentifier: "Europe/London"
         )
-        #expect(try await store.claimDue(at: twoThirty, limit: 20, leaseTTL: 30).isEmpty)
+        let silentBatch = try await store.claimDue(at: twoThirty, limit: 20, leaseTTL: 30)
+        #expect(silentBatch.map(\.deliveryID) == ["delivery-overnight-1", "delivery-overnight-2"])
+        #expect(silentBatch.allSatisfy { $0.intent == .silentBackground })
+        // Both silent wake-ups already fired; nothing further before 06:00.
+        #expect(try await store.claimDue(at: twoThirty.addingTimeInterval(60), limit: 20, leaseTTL: 30).isEmpty)
 
         let sixAM = Self.localDate(
             year: 2026, month: 1, day: 16, hour: 6, minute: 0,
             timeZoneIdentifier: "Europe/London"
         )
         let released = try await store.claimDue(at: sixAM, limit: 20, leaseTTL: 30)
-        // Two ClaimedPushDelivery values, i.e. two pushes: D4 holds each
-        // notification, it does not fold an overnight's worth into one.
+        // Two ClaimedPushDelivery values, i.e. two visible-alert pushes: D4
+        // holds each notification, it does not fold an overnight's worth
+        // into one.
         #expect(released.map(\.deliveryID) == ["delivery-overnight-1", "delivery-overnight-2"])
+        #expect(released.allSatisfy { $0.intent == .alert })
     }
 
     @Test("A held device's backlog cannot use up the batch and starve a due, non-held device sorted after it")
@@ -514,9 +532,16 @@ struct SQLiteNotificationOutboxTests {
         // rows (they are due earliest) and filter every one of them out,
         // returning nothing — even though the day-device row is due right
         // now and not held. Paging past the held rows must still find it.
+        // Each held row also contributes its own immediate silent wake-up
+        // (uncounted against `limit`, exactly so it cannot starve the
+        // non-held device's visible alert the way the old bug did).
         let released = try await store.claimDue(at: instant, limit: 3, leaseTTL: 30)
-        let dayClaim = try #require(released.first)
-        #expect(released.map(\.deliveryID) == ["delivery-day-device"])
+        let dayClaim = try #require(released.first { $0.deliveryID == "delivery-day-device" })
+        #expect(Set(released.map(\.deliveryID))
+            == Set(["delivery-held-0", "delivery-held-1", "delivery-held-2", "delivery-day-device"]))
+        #expect(dayClaim.intent == .alert)
+        #expect(released.filter { $0.deliveryID != "delivery-day-device" }
+            .allSatisfy { $0.intent == .silentBackground })
         // Finish it, exactly as the real push pipeline would moments later,
         // so the assertion below is about the untouched held rows only —
         // not about this one's 30-second lease having since expired.
@@ -525,13 +550,15 @@ struct SQLiteNotificationOutboxTests {
         ) == .applied)
 
         // The held rows are untouched (still pending, not leased) so the
-        // normal 06:00 release still picks them up.
+        // normal 06:00 release still picks them up, as their own visible
+        // alerts this time.
         let sixAM = Self.localDate(
             year: 2026, month: 1, day: 16, hour: 6, minute: 0,
             timeZoneIdentifier: "Europe/London"
         )
         let releasedAtSix = try await store.claimDue(at: sixAM, limit: 20, leaseTTL: 30)
         #expect(Set(releasedAtSix.map(\.deliveryID)) == Set(["delivery-held-0", "delivery-held-1", "delivery-held-2"]))
+        #expect(releasedAtSix.allSatisfy { $0.intent == .alert })
     }
 
     @Test("A device's zone reported mid-hold is read fresh, taking effect on the very next poll")
@@ -551,8 +578,11 @@ struct SQLiteNotificationOutboxTests {
         )
         let store = SQLiteNotificationOutbox(database: database)
 
-        // 23:00 in London: held.
-        #expect(try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30).isEmpty)
+        // 23:00 in London: the visible alert is held, but its one immediate
+        // silent wake-up still fires.
+        let silentBatch = try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30)
+        #expect(silentBatch.map(\.deliveryID) == ["delivery-tz-change"])
+        #expect(silentBatch.allSatisfy { $0.intent == .silentBackground })
 
         // The phone travels and reports a new zone where this exact instant
         // reads as morning. `updateTimeZone`, never `register`, so the
@@ -571,6 +601,7 @@ struct SQLiteNotificationOutboxTests {
             at: dueAt, limit: 20, leaseTTL: 30
         ).first)
         #expect(released.deliveryID == "delivery-tz-change")
+        #expect(released.intent == .alert)
     }
 
     @Test("Quiet hours track wall-clock time across a DST change, not a fixed UTC offset")
@@ -636,17 +667,99 @@ struct SQLiteNotificationOutboxTests {
         )
         let store = SQLiteNotificationOutbox(database: database)
 
-        // Due, but 22:30 local the night before: held.
-        #expect(try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30).isEmpty)
+        // Due, but 22:30 local the night before: the visible alert is held,
+        // but its one immediate silent wake-up still fires.
+        let silentBatch = try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30)
+        #expect(silentBatch.map(\.deliveryID) == ["delivery-dst-transition"])
+        #expect(silentBatch.allSatisfy { $0.intent == .silentBackground })
         // Still held one minute before 06:00 local, on the other side of
-        // the transition from `dueAt`.
+        // the transition from `dueAt`, and the wake-up already fired.
         #expect(try await store.claimDue(at: almostSix, limit: 20, leaseTTL: 30).isEmpty)
 
         let released = try #require(try await store.claimDue(
             at: six, limit: 20, leaseTTL: 30
         ).first)
         #expect(released.deliveryID == "delivery-dst-transition")
+        #expect(released.intent == .alert)
         #expect(released.attempt == 1)
+    }
+
+    @Test("[ASSUMPTION] A held item already seen overnight drops its 06:00 alert instead of repeating it")
+    func heldItemAlreadySeenOvernightDropsItsAlert() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await register(database: database)
+        let eventID = "evt_77777777777777777777777777777777"
+        let dueAt = Self.localDate(
+            year: 2026, month: 1, day: 15, hour: 23, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-seen-overnight",
+            eventID: eventID,
+            deliveryID: "delivery-seen-overnight",
+            finalizedAt: dueAt
+        )
+        let store = SQLiteNotificationOutbox(database: database)
+
+        // 23:00 local: held, but its silent wake-up fires — this is what
+        // lets Ollie open the app and see the result before 06:00.
+        let silentBatch = try await store.claimDue(at: dueAt, limit: 20, leaseTTL: 30)
+        #expect(silentBatch.map(\.deliveryID) == ["delivery-seen-overnight"])
+
+        // Ollie opens the app overnight and the result is marked seen.
+        _ = try await SQLiteGameEventStore(database: database).markSeen(
+            eventID: eventID, at: dueAt.addingTimeInterval(120), for: .owner
+        )
+
+        let sixAM = Self.localDate(
+            year: 2026, month: 1, day: 16, hour: 6, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        // The 06:00 alert is dropped, not repeated: nothing is claimed.
+        #expect(try await store.claimDue(at: sixAM, limit: 20, leaseTTL: 30).isEmpty)
+
+        let (state, failureKind, failureReason) = try await database.writer.read { db -> (String?, String?, String?) in
+            guard let row = try Row.fetchOne(db, sql: """
+                SELECT state, failure_kind, failure_reason FROM push_delivery WHERE delivery_id = ?
+                """, arguments: ["delivery-seen-overnight"]) else { return (nil, nil, nil) }
+            return (row["state"], row["failure_kind"], row["failure_reason"])
+        }
+        #expect(state == "cancelled")
+        #expect(failureKind == "permanent")
+        #expect(failureReason == "seen_before_alert")
+    }
+
+    @Test("A same-day delivery that was never held ignores an event's seen receipt")
+    func neverHeldDeliveryIgnoresSeenReceipt() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await register(database: database)
+        let eventID = "evt_88888888888888888888888888888888"
+        // Daytime: never quiet-hours-held, so `silent_sent` never flips.
+        let dueAt = Self.localDate(
+            year: 2026, month: 1, day: 15, hour: 12, minute: 0,
+            timeZoneIdentifier: "Europe/London"
+        )
+        try await seedDelivery(
+            database: database,
+            workoutID: "outbox-seen-same-day",
+            eventID: eventID,
+            deliveryID: "delivery-seen-same-day",
+            finalizedAt: dueAt
+        )
+        // Seen before the outbox ever claims it at all — e.g. read from
+        // another device's inbox first. Only the overnight-held backlog is
+        // pruned by a seen receipt; a delivery that was never held sends its
+        // alert exactly as it always has.
+        _ = try await SQLiteGameEventStore(database: database).markSeen(
+            eventID: eventID, at: dueAt.addingTimeInterval(60), for: .owner
+        )
+        let store = SQLiteNotificationOutbox(database: database)
+        let released = try #require(try await store.claimDue(
+            at: dueAt.addingTimeInterval(120), limit: 20, leaseTTL: 30
+        ).first)
+        #expect(released.deliveryID == "delivery-seen-same-day")
+        #expect(released.intent == .alert)
     }
 
     private func register(

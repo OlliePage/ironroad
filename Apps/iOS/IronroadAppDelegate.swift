@@ -53,6 +53,38 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             .didFailToRegisterForRemoteNotifications()
     }
 
+    /// D4 follow-up (Ollie, 25 Sep): "things inside the app ignore quiet
+    /// hours." During quiet hours the server holds the visible alert but
+    /// sends this content-available push immediately, so an open or
+    /// backgrounded app fetches and reacts exactly as it does for a
+    /// foreground alert today. There is no `UNNotification` for a silent
+    /// push — `willPresent`/`didReceive` above never fire for one — so the
+    /// category (needed to route an equipment find) is read directly from
+    /// `aps.category` here instead of `content.categoryIdentifier`.
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any]
+    ) async -> UIBackgroundFetchResult {
+        #if DEBUG
+            guard !DeveloperLaunchMode.isIsolated else { return .noData }
+        #endif
+        let categoryIdentifier = (userInfo["aps"] as? [String: Any])?["category"] as? String
+        guard categoryIdentifier != AppBuildInfo.updateNotificationCategory else { return .noData }
+        if categoryIdentifier == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            let handled = EquipmentDiscoveryNotificationSelection.shared.receive(
+                userInfo, categoryIdentifier: categoryIdentifier ?? ""
+            )
+            return handled ? .newData : .noData
+        }
+        // `.foreground`'s origin never forces navigation to a detail screen
+        // (that is `.response`, reserved for an actual user tap); it only
+        // readies the banner/inbox state, which is exactly right whether the
+        // app is genuinely foreground right now or merely backgrounded and
+        // prefetching for the next time it opens.
+        await PhoneNotificationCoordinator.shared.receive(userInfo: userInfo, origin: .foreground)
+        return .newData
+    }
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,

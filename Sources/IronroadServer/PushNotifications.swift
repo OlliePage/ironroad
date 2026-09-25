@@ -223,6 +223,17 @@ public enum PushDeliveryState: String, Sendable, Equatable, Codable {
     case cancelled
 }
 
+/// D4 follow-up (Ollie, 25 Sep): "things inside the app ignore quiet hours."
+/// `.alert` is the ordinary visible push, held until 06:00 exactly as
+/// before. `.silentBackground` is the immediate, content-available wake-up
+/// sent the instant an item is held, so an open or backgrounded app can
+/// fetch and react through the same code path a foreground alert uses
+/// today; it never carries `alert`/`sound`/`badge`, so it is invisible.
+public enum PushDeliveryIntent: String, Sendable, Equatable, Codable {
+    case alert
+    case silentBackground
+}
+
 public struct ClaimedPushDelivery: Sendable, Equatable {
     public let deliveryID: String
     public let eventID: String
@@ -242,6 +253,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
     public let expiresAt: Date
     public let leaseID: UUID
     public let attempt: Int
+    public let intent: PushDeliveryIntent
 
     public init(
         deliveryID: String,
@@ -259,7 +271,8 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         expiresAt: Date,
         leaseID: UUID,
         attempt: Int,
-        levelUpNotification: LevelUpNotificationPreview? = nil
+        levelUpNotification: LevelUpNotificationPreview? = nil,
+        intent: PushDeliveryIntent = .alert
     ) {
         self.deliveryID = deliveryID
         self.eventID = eventID
@@ -277,6 +290,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         self.expiresAt = expiresAt
         self.leaseID = leaseID
         self.attempt = attempt
+        self.intent = intent
     }
 }
 

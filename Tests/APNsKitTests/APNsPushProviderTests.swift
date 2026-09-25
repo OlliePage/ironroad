@@ -63,6 +63,42 @@ struct APNsPushProviderTests {
         await pool.shutdown()
     }
 
+    @Test("A silent quiet-hours claim maps to an invisible, content-available background push")
+    func silentBackgroundRequestMapping() async throws {
+        let sandbox = ScriptedAPNsTransport(steps: [.response(.init(status: 200))])
+        let pool = APNsProviderPool(
+            sandbox: sandbox,
+            production: ScriptedAPNsTransport(),
+            refreshFactory: { _ in ScriptedAPNsTransport() }
+        )
+        let claim = Self.claim(intent: .silentBackground)
+        let result = await APNsPushProvider(pool: pool).send(claim)
+        #expect(result == .accepted)
+
+        let request = try #require(await sandbox.recordedRequests().first)
+        #expect(request.headers == [
+            "apns-topic": "uk.co.ollie.ironroad",
+            "apns-push-type": "background",
+            "apns-priority": "5",
+            "apns-expiration": String(Int(Self.expiration.timeIntervalSince1970)),
+            "apns-id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+            "apns-collapse-id": Self.eventID
+        ])
+
+        let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+        // schema_version/event_id/route are exactly what an open or
+        // backgrounded app needs to fetch and react; no alert content ships.
+        #expect(root["schema_version"] as? Int == 1)
+        #expect(root["event_id"] as? String == Self.eventID)
+        #expect(root["route"] as? String == "workout_outcome")
+        let aps = try #require(root["aps"] as? [String: Any])
+        #expect(Set(aps.keys) == ["category", "content-available"])
+        #expect(aps["content-available"] as? Int == 1)
+        #expect(aps["alert"] == nil)
+        #expect(aps["mutable-content"] == nil)
+        await pool.shutdown()
+    }
+
     @Test("Existing aggregates preserve frozen wire and use ordinary-preview fallback", arguments: PushPlatform.allCases)
     func frozenArtworkAndLegacyEnvelope(_ platform: PushPlatform) throws {
         // Deliberately disagree with the words: artwork comes from the stored
@@ -433,7 +469,8 @@ struct APNsPushProviderTests {
         collapseID: String = eventID,
         presentation: WorkoutOutcomePresentationPayload = presentation(),
         notice: LevelUpNotificationPreview? = nil,
-        apnsID: UUID = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!
+        apnsID: UUID = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!,
+        intent: PushDeliveryIntent = .alert
     ) -> ClaimedPushDelivery {
         ClaimedPushDelivery(
             deliveryID: "delivery-1",
@@ -451,7 +488,8 @@ struct APNsPushProviderTests {
             expiresAt: expiration,
             leaseID: UUID(uuidString: "11111111-2222-3333-4444-555555555555")!,
             attempt: 1,
-            levelUpNotification: notice
+            levelUpNotification: notice,
+            intent: intent
         )
     }
 

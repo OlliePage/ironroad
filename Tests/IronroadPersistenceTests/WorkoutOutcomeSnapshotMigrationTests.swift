@@ -34,16 +34,23 @@ struct WorkoutOutcomeSnapshotMigrationTests {
             try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'grdb_migrations' ORDER BY name")
         }
         // `v51-device-time-zone` (D4, quiet hours) adds
-        // `device_push_registration.time_zone` after this fixture's row is
-        // written below, at v35. Excluded here, from both the "before" and
-        // "after" snapshot, so this stays a like-for-like comparison over
-        // every column that existed when the row was written; its default
-        // is asserted explicitly and separately underneath the loop.
+        // `device_push_registration.time_zone`, and `v52-quiet-hours-silent-push`
+        // (D4 follow-up, in-app ignores quiet hours) adds
+        // `push_delivery.silent_sent` — both after this fixture's row is
+        // written below, at v35. Both are excluded here, from both the
+        // "before" and "after" snapshot, so this stays a like-for-like
+        // comparison over every column that existed when the row was
+        // written; each new column's default is asserted explicitly and
+        // separately underneath the loop.
+        let columnsAddedAfterFixture: [String: Set<String>] = [
+            "device_push_registration": ["time_zone"],
+            "push_delivery": ["silent_sent"]
+        ]
         func selectColumns(for table: String, from db: Database) throws -> String {
-            guard table == "device_push_registration" else { return "*" }
+            guard let excluded = columnsAddedAfterFixture[table] else { return "*" }
             return try String.fetchAll(
-                db, sql: "SELECT name FROM pragma_table_info('device_push_registration')"
-            ).filter { $0 != "time_zone" }.joined(separator: ", ")
+                db, sql: "SELECT name FROM pragma_table_info('\(table)')"
+            ).filter { !excluded.contains($0) }.joined(separator: ", ")
         }
         func allOldRows() throws -> [String: [SQLiteTestRowSnapshot]] {
             try queue.read { db in
@@ -64,6 +71,11 @@ struct WorkoutOutcomeSnapshotMigrationTests {
                     arguments: ["33333333-3333-3333-3333-333333333333"]
                 )
                 #expect(timeZone == "Europe/London")
+                let silentSent: Int? = try Int.fetchOne(
+                    db, sql: "SELECT silent_sent FROM push_delivery WHERE delivery_id = ?",
+                    arguments: ["accepted-before-v36"]
+                )
+                #expect(silentSent == 0)
                 #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_level_up_notice") == 0)
                 #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM level_up_push_delivery") == 0)
                 #expect(try Int.fetchOne(db, sql: "PRAGMA foreign_keys") == 1)

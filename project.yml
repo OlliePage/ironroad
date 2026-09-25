@@ -66,6 +66,11 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         IronroadAPSEnvironment: $(APS_ENVIRONMENT)
         IronroadSourceRevision: $(IRONROAD_SOURCE_REVISION)
+        # D4 follow-up (Ollie, 25 Sep): lets a content-available quiet-hours
+        # wake-up reach `application(_:didReceiveRemoteNotification:)` even
+        # when this app is backgrounded, not only foreground.
+        UIBackgroundModes:
+          - remote-notification
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad
@@ -225,6 +230,11 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: uk.co.ollie.ironroad.complications
             CFBundleURLSchemes: [ironroad]
+        # D4 follow-up (Ollie, 25 Sep): lets a content-available quiet-hours
+        # wake-up reach `didReceiveRemoteNotification(_:)` even when this
+        # app is backgrounded, not only foreground.
+        UIBackgroundModes:
+          - remote-notification
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch

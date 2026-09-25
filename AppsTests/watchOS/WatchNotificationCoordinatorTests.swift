@@ -366,6 +366,32 @@ struct WatchNotificationCoordinatorTests {
         #expect(await api.markedEventIDs() == [outcome.id])
     }
 
+    @Test("D4 follow-up: a silent, content-available push triggers the same result sheet and haptic as an alert, while the app is open")
+    func silentQuietHoursPushTriggersSameReactionAsAlert() async throws {
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            api: api,
+            haptics: haptics
+        )
+        // Ollie, 25 Sep: "things inside the app ignore quiet hours." During
+        // quiet hours the visible alert is held, so this push carries no
+        // `aps.alert` at all (content-available only) — exactly what the
+        // silent quiet-hours wake-up sends. The app is open
+        // (`isForeground: true`, matching the delegate's background handler
+        // when `WKApplication.shared().applicationState == .active`), the
+        // same code path a foreground alert uses today.
+        let silentPayload = watchSilentPushPayload(eventID: outcome.id)
+        await coordinator.receive(userInfo: silentPayload, isForeground: true)
+
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(haptics.played == [.levelUp])
+    }
+
     @Test("Malformed routes fall back without fetch, haptic, or receipt")
     func malformedRouteFallback() async throws {
         let outcome = try watchLevelOutcome()
@@ -1060,6 +1086,19 @@ private func watchPushPayload(
         "event_id": eventID,
         "route": "workout_outcome",
         "aps": ["alert": ["title": title, "body": body]]
+    ]
+}
+
+/// D4 follow-up (Ollie, 25 Sep): the silent quiet-hours wake-up — exactly
+/// what `APNsPushProvider` sends for a `.silentBackground` claim. No
+/// `alert`/`sound`/`badge`, only `content-available`; `route`/`event_id`/
+/// `schema_version` are what `receive` actually needs to fetch and react.
+private func watchSilentPushPayload(eventID: String) -> [AnyHashable: Any] {
+    [
+        "schema_version": 1,
+        "event_id": eventID,
+        "route": "workout_outcome",
+        "aps": ["category": "IRONROAD_LEVEL_UP_V1", "content-available": 1]
     ]
 }
 
