@@ -1,0 +1,11 @@
+{
+  "file": "phone-wayfarer_shield.png",
+  "platform": "phone",
+  "item_id": "wayfarer_shield",
+  "device_id": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+  "bundle_id": "uk.co.ollie.ironroad",
+  "source_commit": "1f73d082d6eaae3b8928306b96841b4b2c84552f",
+  "captured_at": "2026-09-24T07:46:29.016086+00:00",
+  "sha256": "c4addeed984c42d901fa86d7d8aa3cbaea50fcc73e8bce08afad77fa38476b6c",
+  "capture": "Unmodified simctl screenshot; temporary file moved immediately from approved CoreSimulator staging directory to SSD."
+}

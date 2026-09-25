@@ -1891,6 +1891,52 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v49-visitor-arrival-push") { db in
             try migrateVisitorArrivalPush(in: db)
         }
+        migrator.registerMigration("v50-equipment-pilot-discovery") { db in
+            try db.execute(sql: """
+                CREATE TABLE equipment_pilot_roll (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    rules_version INTEGER NOT NULL,
+                    base_workout_xp DOUBLE NOT NULL,
+                    roll DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    chance DOUBLE NOT NULL CHECK (chance >= 0 AND chance <= 1),
+                    won INTEGER NOT NULL CHECK (won IN (0, 1)),
+                    acquired_at DOUBLE NOT NULL,
+                    finalized_at DOUBLE,
+                    PRIMARY KEY (user_id, workout_id, item_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE equipment_discovery (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    slot TEXT,
+                    item_json TEXT NOT NULL,
+                    rarity TEXT NOT NULL,
+                    acquired_at DOUBLE NOT NULL,
+                    finalized_at DOUBLE NOT NULL,
+                    seen_at DOUBLE,
+                    UNIQUE (user_id, workout_id, item_id)
+                )
+                """)
+            try db.execute(sql: "CREATE INDEX idx_equipment_discovery_user ON equipment_discovery (user_id, finalized_at DESC, id)")
+            try db.execute(sql: """
+                CREATE TABLE equipment_discovery_action (
+                    user_id TEXT NOT NULL,
+                    operation_id TEXT NOT NULL,
+                    discovery_id TEXT NOT NULL,
+                    choice TEXT NOT NULL,
+                    expected_slot_item_id TEXT,
+                    expected_equipment_state_token TEXT NOT NULL,
+                    applied_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, operation_id)
+                )
+                """)
+            try migrateEquipmentDiscoveryPush(in: db)
+        }
         // `it-coins-removed` (Ollie, 24 Sep 2026): Coins are retired. Forward
         // only, without conversion — no rate from coins to Kinetics is
         // documented anywhere (decision 22 prices loot, not a legacy coin
@@ -1900,8 +1946,10 @@ public struct IronroadDatabase: Sendable {
         // correctly; only the live, spendable balance goes. `pile_item` is
         // included, not only `bag_item`: a coin stack still sitting in an
         // unrecovered death pile would otherwise come back the next time
-        // `SQLiteFightStore.recoverPile` folds it into the bag.
-        migrator.registerMigration("v50-coins-retired") { db in
+        // `SQLiteFightStore.recoverPile` folds it into the bag. Numbered v51,
+        // not v50: master already registered v50-equipment-pilot-discovery
+        // by the time this merged.
+        migrator.registerMigration("v51-coins-retired") { db in
             try db.execute(sql: "DELETE FROM bag_item WHERE item_id = 'coins'")
             try db.execute(sql: "DELETE FROM pile_item WHERE item_id = 'coins'")
         }

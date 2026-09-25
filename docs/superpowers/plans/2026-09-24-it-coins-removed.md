@@ -1,13 +1,71 @@
 # Removing Coins; Kinetics is the one currency — scope map and plan
 
-**Date:** 2026-09-24. **Status:** the map below (written first) is what led
-to the review-fix pass that actually shipped the removal; a second,
-independent review then found that pass broke fight replay for the
-installed app, and a second review-fix pass corrected it. Read the second
-update first, then the first as its own (partly superseded) history.
+**Date:** 2026-09-24. **Status:** landed. The map below (written first) is
+what led to the review-fix pass that actually shipped the removal; a
+second, independent review then found that pass broke fight replay for the
+installed app, and a second review-fix pass corrected it, but left that
+pass's own work uncommitted; a third pass (25 Sep) committed it, merged
+`origin/master` in (the branch was 113 commits behind), fixed what the
+merge and a further review turned up, and got the whole suite green. Read
+the third update first, then the second, then the first as history.
 **Roadmap:** `it-coins-removed` (`active`, depends on nothing — see the
 updates). **Owner's instruction (24 Sep, verbatim):** "just remove coins
 from the game now if it isnt already. we use kinetics here."
+
+## Update, third pass — commit, merge master, and close out review (25 Sep)
+
+The second pass's fix (below) was built but left uncommitted in the
+worktree, half-staged, for about 17 hours; a review of that uncommitted
+state found it right in approach but incomplete. This pass:
+
+- **Committed it**, then merged `origin/master` (113 commits) into the
+  branch, because none of it had reached current master yet.
+- **Renumbered the migration.** Master had taken `v50` for its own
+  `v50-equipment-pilot-discovery` (unrelated: new equipment-pilot tables)
+  while this branch was still on `v50-coins-retired`. Renamed to
+  `v51-coins-retired`, registered after `v50-equipment-pilot-discovery`, and
+  updated every other place that named `v50-coins-retired`
+  (`MigrationLedgerTests.expectedIdentifiers`, the new migration test,
+  README, this document).
+- **Fixed the one failing test.** `SQLiteFightStoreTests.rejections` ("Bad
+  submissions are rejected and change nothing") still expected every drop
+  in the raw log — coins included — to land in the bag; it now skips
+  `ItemCatalog.coins` and asserts the bag holds none and reads `coins == 0`.
+- **Filtered coins from the SPOILS screen.** `FightEndingView` rendered
+  `session.outcome` directly — the phone's own raw local log, which still
+  names a coins stack on purpose (see the second pass, below) — so a win
+  still showed "Coins ×N" on the phone even though the server never sent
+  any. Added `FightSpoilsProjection.visible(_:)`
+  (`Apps/Shared/Orchestration/FightSpoilsProjection.swift`, beside
+  `BagInventoryProjection`, with its own unit test) and used it at the one
+  call site.
+- **Corrected this document's own backwards sentence** (the second pass's
+  update said an old client's log "already excludes coins" — the opposite
+  of what makes the bug real; an old client's log *includes* coins exactly
+  as it always did, and it is the *server's* copy of `DropRoll` whose
+  output changing was the actual mismatch).
+- **Corrected the roadmap.** `it-coins-removed`'s summary already said
+  `DropRoll` was unchanged, but still named a `v50` migration and never
+  mentioned the SPOILS filter; `wd-move-point-economy`'s summary flatly
+  said coins "are deleted (done in it-coins-removed...)" — true of no
+  master commit, since this is still an open, unmerged PR. Both rewritten
+  through `tools/roadmap/build_tech_tree.py` (never by hand on the built
+  pages).
+- **Corrected two docs that still described a working coin shop as
+  current**: `HANDOVER.md`'s "Coins and the shop on the server" section and
+  a line in `docs/operations/production-runbook.md`'s migration-safety
+  accounting for `v18-shop-transaction`, both now note the 24 Sep
+  retirement and point at this document.
+- **Fixed an unrelated compile break** the master merge surfaced:
+  `SQLiteEquipmentDiscoveryTests.swift` (new on master, from the equipment
+  pilot discovery item) read `Row` out of an async `database.writer.read`
+  without `await`, the same `Row`-is-not-`Sendable` failure
+  `qa-test-row-sendable` (PR #159) fixed elsewhere on Swift 6.4/Xcode 27;
+  this file predates or missed that fix. Switched its two reads to
+  `SQLiteTestRowSnapshot`, the established pattern, with no assertion
+  changes.
+- **Full suite green after all of the above**: see this document's Tests
+  note, and the PR description, for the exact count.
 
 ## Update, second review-fix pass (same day)
 
@@ -22,10 +80,15 @@ deployed, every win from the already-installed iPhone build would fail
 opened under v2 replays under v2 forever" promise `CombatRules.swift` makes
 would have broken it. The first pass's own comment claiming that keeping
 the coin *draw's stream position* was enough to keep old fights replaying
-was wrong: an old client's fingerprint is computed from its own log, which
-already excludes coins in a build made before this shipped; a new client's
-matches the new server either way; keeping the stream position never
-changes that.
+was wrong: an old client's log includes a coins stack exactly as it always
+did — that build was compiled before this item existed, so its own copy of
+`DropRoll` never changed — and its fingerprint is computed from that log.
+Changing what the *server's* copy of `DropRoll` produces, so the server's
+own log stops naming coins, makes the server's fingerprint disagree with
+that old client's no matter what stream position the discarded draw leaves
+behind; the mismatch was in the output, not the position. A client built
+*after* this pass matches the server either way, because both sides revert
+to the same unchanged `DropRoll`.
 
 This pass fixes it by moving where coins are discarded, one layer down:
 
@@ -49,7 +112,7 @@ This pass fixes it by moving where coins are discarded, one layer down:
   asked for: win a real moor_bandit fight whose log contains coins, and
   check the accepted result's bag holds none, its `fight_drop` history
   records none, and its response outcome shows none.
-- A new `DatabaseTests` migration test pins what `v50-coins-retired`
+- A new `DatabaseTests` migration test pins what `v51-coins-retired`
   actually does — seeds coin and non-coin rows in `bag_item`, `pile_item`,
   `fight_drop` and `shop_transaction`, migrates, and checks only the two
   live tables' coin rows are gone, everything else (including history)
@@ -66,8 +129,10 @@ This pass fixes it by moving where coins are discarded, one layer down:
   unchanged too, not because its position is preserved).
 
 Everything else the first pass shipped — the shop closing outright, the
-`v50` migration's shape, the phone bag's coin filter, the Kinetics wording
-— is unaffected and still stands; only where-coins-are-discarded moved.
+migration's shape (renumbered `v51-coins-retired` when this branch merged
+master, which had already taken `v50` for `v50-equipment-pilot-discovery`),
+the phone bag's coin filter, the Kinetics wording — is unaffected and still
+stands; only where-coins-are-discarded moved.
 
 ## Update, review-fix pass (same day)
 
@@ -92,7 +157,7 @@ below was already most of the way to saying so. This pass built it:
   still no `ShopPayload`/`shop/sell`/`shop/buy` reference anywhere under
   `Apps/`), so closing outright needed no client-side change and no pricing
   decision. `GET /shop` itself is untouched (it only reads, never mints).
-- **Migration `v50-coins-retired`** (`Sources/IronroadPersistence/Database.swift`)
+- **Migration `v51-coins-retired`** (`Sources/IronroadPersistence/Database.swift`)
   deletes `item_id = 'coins'` rows from both `bag_item` *and* `pile_item`,
   forward-only, without conversion. `pile_item` matters as much as
   `bag_item`: a coin stack left in an unrecovered death pile would otherwise
@@ -354,6 +419,6 @@ first) is only:
 **Review-fix pass (same day, after an independent review rejected stopping
 at the plan):** delivered the removal itself — see "Update, review-fix
 pass" at the top for the full list (`DropRoll`, the closed shop, migration
-`v50-coins-retired`, the phone bag filter, the reworded copy, the
+`v51-coins-retired`, the phone bag filter, the reworded copy, the
 re-recorded goldens) — and left `it-coins-removed` `active` on
 `claude/remove-coins`, no longer depending on `wd-move-point-economy`.

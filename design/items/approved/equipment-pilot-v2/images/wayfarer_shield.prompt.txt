@@ -1,0 +1,8 @@
+Use case: style-transfer
+Asset type: transparent RPG equipment icon for Ironroad on iPhone and Apple Watch.
+Input images: Image 1 is the approved wayfarer shield edit target. Image 2 is the newly simplified axe style reference, not another object to include.
+Primary request: edit ONLY the shield's rendering style to be a little more cartoonish and much less granular so it reads crisply at 32–64 pixels. Preserve Image 1's complete tapered shield silhouette, pose, proportions, wooden plank construction, iron rim, central domed boss and rivets.
+Style: match Image 2's clean, mildly stylized painted fantasy game icon. Use calm smooth material fields and only 3–4 broad light/shade groups per material. Remove dense scratches, crackle, grain, pores and tiny speckles. Keep a few large plank divisions and strong boss/rim shapes. Broad highlights and clear edges instead of micro-detail.
+Palette: preserve warm brown wood and charcoal iron with soft warm edge highlights. Keep original lighting direction.
+Composition: single complete isolated shield, centered on square transparent canvas, approximately 10% transparent margin on all sides. Real transparent alpha; no opaque background.
+Avoid: extra objects, cropped edges, floor, cast shadow outside the object, text, logos, glow, comic outlines, flat emoji, toy/plastic appearance. Preserve the mature Ironroad material character with greatly reduced surface noise.

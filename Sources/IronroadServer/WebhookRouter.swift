@@ -35,6 +35,7 @@ public enum WebhookRouter {
         skillLedger: (any SkillLedgerStore)? = nil,
         skillLedgerConstants: SkillLedgerConstants = .default,
         equipment: (any EquipmentStore)? = nil,
+        equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         bodyMass: (any BodyMassStore)? = nil,
@@ -1663,6 +1664,89 @@ public enum WebhookRouter {
                     message: "The request does not match the bag contract.")
             } catch {
                 logger.error("Could not update the worn slot", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        // Saved equipment finds: reads cannot roll or grant anything. Actions
+        // use the existing phone write authority; Watch requests relay via phone.
+        router.get("/equipment-discoveries") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Read access is required.")
+            }
+            guard let equipmentDiscoveries else { return bagUnavailable() }
+            let rawLimit = request.uri.queryParameters["limit"] ?? "50"
+            let rawUnseen = request.uri.queryParameters["unseen"] ?? "false"
+            let workoutID = request.uri.queryParameters["workoutID"].map(String.init)
+            guard let limit = Int(rawLimit), (1...100).contains(limit),
+                  ["true", "false"].contains(rawUnseen),
+                  workoutID.map({ !$0.isEmpty && $0.utf8.count <= 256 }) ?? true else {
+                return apiError(.badRequest, code: "invalid_request", message: "The find query is invalid.")
+            }
+            do {
+                return try apiJSONResponse(.ok, try await equipmentDiscoveries.list(
+                    workoutID: workoutID, unseenOnly: rawUnseen == "true", limit: limit,
+                    for: currentUser.user(origin: .apiRequest)))
+            } catch {
+                logger.error("Could not read equipment finds", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+        router.get("/equipment-discoveries/:id") { request, context -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Read access is required.")
+            }
+            guard let equipmentDiscoveries else { return bagUnavailable() }
+            guard let id = context.parameters.get("id"), WorkoutOutcomeIdentifiers.isValidEventID(id) else {
+                return apiError(.badRequest, code: "invalid_request", message: "The find identifier is invalid.")
+            }
+            do {
+                guard let find = try await equipmentDiscoveries.discovery(id: id, for: currentUser.user(origin: .apiRequest)) else {
+                    return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
+                }
+                return try apiJSONResponse(.ok, find)
+            } catch {
+                logger.error("Could not read equipment find", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+        router.post("/equipment-discoveries/:id/action") { request, context -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Item write access is required.")
+            }
+            guard let equipmentDiscoveries else { return bagUnavailable() }
+            guard let id = context.parameters.get("id"), WorkoutOutcomeIdentifiers.isValidEventID(id) else {
+                return apiError(.badRequest, code: "invalid_request", message: "The find identifier is invalid.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let action = try decodeExactJSON(EquipmentDiscoveryActionRequest.self, from: data,
+                    keys: ["operationID", "choice", "expectedSlotItemID", "expectedEquipmentStateToken"])
+                guard UUID(uuidString: action.operationID) != nil,
+                      !action.expectedEquipmentStateToken.isEmpty,
+                      action.expectedEquipmentStateToken.utf8.count <= 4096 else {
+                    return apiError(.badRequest, code: "invalid_request", message: "The action identifier is invalid.")
+                }
+                let user = try currentUser.user(origin: .apiRequest)
+                let levelsBySkill = try await levels(for: user)
+                switch try await equipmentDiscoveries.act(id: id, request: action,
+                    levelsBySkill: levelsBySkill, at: now(), for: user) {
+                case .applied(let find): return try apiJSONResponse(.ok, find)
+                case .notFound: return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
+                case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your bag.")
+                case .requirementNotMet(let requirement):
+                    return apiError(.conflict, code: "requirement_not_met", message: "Needs \(requirement.skill.displayName) \(requirement.level).")
+                case .staleSlot:
+                    return apiError(.conflict, code: "stale_slot", message: "Your equipment changed. Refresh before equipping this item.")
+                case .operationConflict:
+                    return apiError(.conflict, code: "operation_conflict", message: "This action identifier has already been used.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the find contract.")
+            } catch {
+                logger.error("Could not act on equipment find", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
             }
         }

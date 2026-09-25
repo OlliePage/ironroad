@@ -236,9 +236,15 @@ struct SQLiteFightStoreTests {
         ) else { Issue.record("the correct submission should be accepted after rejections"); return }
         if case .won(let drops) = played.log.outcome {
             let bag = try await store.bag(for: .owner)
-            for drop in drops {
+            // Coins are retired: `played.log.outcome` is the phone's own raw
+            // log, still including a coins stack (`DropRoll` is unchanged —
+            // see `DropRoll.swift`), but `SQLiteFightStore.submit` never
+            // credits one to the bag.
+            for drop in drops where drop.itemID != ItemCatalog.coins {
                 #expect(bag.stacks.contains { $0.itemID == drop.itemID && $0.quantity >= drop.quantity })
             }
+            #expect(bag.coins == 0)
+            #expect(!bag.stacks.contains { $0.itemID == ItemCatalog.coins })
         }
         #expect(result.fightID == ticket.fightID)
     }

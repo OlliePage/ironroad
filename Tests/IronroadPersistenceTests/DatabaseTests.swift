@@ -1310,7 +1310,7 @@ struct DatabaseTests {
             let migrations = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
             return (bag, pile, drops, shop, migrations)
         }
-        #expect(migrations.contains("v50-coins-retired"))
+        #expect(migrations.contains("v51-coins-retired"))
 
         // The coin balance is gone from both live stores ...
         #expect(!bag.contains { ($0["item_id"] as String) == "coins" })

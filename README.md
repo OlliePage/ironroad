@@ -315,7 +315,7 @@ writes XP. The bag
 The only dev affordance is `POST /dev/fights/replay` on the QA server; there is
 no kill or grant route. On the phone, `--ironroad-demo-fight` opens a local
 fight that records nothing. See `docs/product/2026-09-03-fights-monsters-and-loot.md`
-and `design/fight/`.
+and `docs/art/visual-standard.md`; the approved fight image is `design/style/fight.png`.
 
 ### Coins and the shop
 
@@ -327,7 +327,7 @@ unchanged, so an already-installed client's replay never breaks, see
 credits it to the bag, records it in `fight_drop`, or shows it to the
 player. `POST /shop/sell` and `POST /shop/buy` both answer `409 shop_closed`
 (reason `coins_retired`) to every request; `GET /shop` stays read-only, and
-the `coins` balance it reports is now always `0`. A `v50-coins-retired`
+the `coins` balance it reports is now always `0`. A `v51-coins-retired`
 migration deleted every existing coin balance from `bag_item` and
 `pile_item` outright, forward-only and without conversion — no
 coins-to-Kinetics rate is documented anywhere [ASSUMPTION]. `shop_transaction`
