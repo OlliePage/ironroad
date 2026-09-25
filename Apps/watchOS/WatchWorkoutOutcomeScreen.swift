@@ -228,7 +228,7 @@ struct WatchWorkoutOutcomeScreen: View {
                     .foregroundStyle(IronroadStyle.decayText)
                     .accessibilityAddTraits(.isHeader)
                 Text(digest.presentation.body).font(.system(size: 11))
-                Text(DecayDigestContentV1.forecastAssumption).font(.system(size: 11))
+                Text(DecayDigestContentV1.forecastAssumption(forecastAt: digest.forecastAt)).font(.system(size: 11))
                 currentStats(WatchProgressionFacts(item: .decayDigest(digest)))
                 receiptStatus
                 Button(digest.presentation.actionTitle, action: storedAction)
@@ -243,8 +243,10 @@ struct WatchWorkoutOutcomeScreen: View {
     }
 
     func currentStats(_ facts: WatchProgressionFacts) -> some View {
-        VStack(spacing: 5) {
-            Text(facts.forecastAt == nil ? "STATS AT SYNC" : "CURRENT → PROJECTED")
+        // D1: a definite deadline, not a hedged "projected".
+        let forecastHeading = facts.forecastAt.map { "NOW → \(DecayDigestContentV1.deadlineText($0).uppercased())" }
+        return VStack(spacing: 5) {
+            Text(forecastHeading ?? "STATS AT SYNC")
                 .font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(IronroadStyle.cream)
                 .accessibilityAddTraits(.isHeader)
@@ -274,7 +276,7 @@ struct WatchWorkoutOutcomeScreen: View {
                     }
                     Text(facts.forecastAt == nil
                         ? "\(signedXP(row.xpChange)) current XP"
-                        : "XP \(xp(row.totalXPBefore)) → projected \(xp(row.totalXPAfter))")
+                        : "XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter))")
                         .font(.system(size: 10, weight: .medium))
                 }
                 .foregroundStyle(IronroadStyle.cream)
@@ -284,7 +286,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(facts.forecastAt == nil
                     ? "\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), \(signedXP(row.xpChange)) current XP"
-                    : "\(row.skill.displayName), current level \(row.levelBefore), projected level \(row.levelAfter), current XP \(xp(row.totalXPBefore)), projected XP \(xp(row.totalXPAfter))")
+                    : "\(row.skill.displayName), level \(row.levelBefore) to \(row.levelAfter), XP \(xp(row.totalXPBefore)) to \(xp(row.totalXPAfter))")
             }
         }
         .accessibilityIdentifier("watch.outcome.current-stats")

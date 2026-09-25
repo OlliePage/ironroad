@@ -131,10 +131,17 @@ public enum DisplayCopyRegistry {
             let changes = Skill.allCases.map {
                 WorkoutOutcomeSkillProgression(skill: $0, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
             }
-            return [DecayDigestContentV1.forecastAssumption] + (1...changes.count).flatMap { count -> [String] in
-                guard let content = try? DecayDigestContentV1.make(skills: Array(changes.prefix(count))) else { return [] }
-                return [content.title, content.body, content.actionTitle]
-            }
+            // Fixed sample data, never the wall clock (`outcomeContentStrings`'s
+            // own rule): an arbitrary but stable forecast instant so results
+            // never change from run to run.
+            let sampleForecastAt = Date(timeIntervalSince1970: 1_700_000_000)
+            return [DecayDigestContentV1.forecastAssumption(forecastAt: sampleForecastAt)]
+                + (1...changes.count).flatMap { count -> [String] in
+                    guard let content = try? DecayDigestContentV1.make(
+                        skills: Array(changes.prefix(count)), forecastAt: sampleForecastAt
+                    ) else { return [] }
+                    return [content.title, content.body, content.actionTitle]
+                }
         }
         registerLocked(context: "clueScrolls") {
             clueScrollStrings()

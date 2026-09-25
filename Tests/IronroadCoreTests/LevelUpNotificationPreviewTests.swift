@@ -162,3 +162,85 @@ struct LevelUpNotificationPreviewTests {
         LevelUpNotificationPreview.parse(userInfo: userInfo, title: title, body: body, categoryIdentifier: category)
     }
 }
+
+/// The lighter, artwork-only preview the notification service extension uses
+/// to decide whether to attach bundled pixel art (`nt-decay-warning-ux`, D2).
+/// It accepts both a level-up notice and an Atrophy warning — neither of
+/// which need the level-up-only fields `LevelUpNotificationPreview` requires
+/// — and fails closed for everything else, the same as that stricter type.
+@Suite("Notification artwork preview")
+struct NotificationArtworkPreviewTests {
+    private static let eventID = "evt_0123456789abcdef0123456789abcdef"
+
+    @Test("A per-skill level-up push and a decay warning push both resolve their skill's art")
+    func artworkCategoriesResolveSubject() {
+        let base: [AnyHashable: Any] = ["schema_version": 1, "route": "workout_outcome", "icon_token": "skill.chest"]
+        // Level-up needs `level_up_version`: without it, this is the legacy
+        // pre-schema aggregate shape (below), not a per-skill notice.
+        var levelUp = base; levelUp["level_up_version"] = 1
+        #expect(NotificationArtworkPreview.parse(
+            userInfo: levelUp, categoryIdentifier: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue
+        )?.subject == .skill(.chest))
+        // Decay never carries `level_up_version` at all, and still resolves.
+        #expect(NotificationArtworkPreview.parse(
+            userInfo: base, categoryIdentifier: WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue
+        )?.subject == .skill(.chest))
+    }
+
+    @Test("A pre-schema aggregate level-up alert has no single subject to show art for")
+    func legacyAggregateLevelUpHasNoArtwork() {
+        // Same shape a pre-`nt-level-up-art-payload` alert covering several
+        // skills at once would carry: no `level_up_version` at all.
+        let legacy: [AnyHashable: Any] = ["schema_version": 1, "route": "workout_outcome", "icon_token": "skill.chest"]
+        #expect(NotificationArtworkPreview.parse(
+            userInfo: legacy, categoryIdentifier: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue
+        ) == nil)
+    }
+
+    @Test("A decay warning needs none of the level-up-only fields")
+    func decayWarningNeedsNoLevelUpFields() {
+        let metadata: [AnyHashable: Any] = ["schema_version": 1, "event_id": Self.eventID,
+            "route": "workout_outcome", "icon_token": "skill.biceps"]
+        let preview = NotificationArtworkPreview.parse(
+            userInfo: metadata, categoryIdentifier: WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue
+        )
+        #expect(preview?.subject == .skill(.biceps))
+    }
+
+    @Test("Categories not reviewed for bundled art, and malformed metadata, resolve to nothing")
+    func otherCategoriesAndMalformedMetadataFailClosed() {
+        let metadata: [AnyHashable: Any] = ["schema_version": 1, "route": "workout_outcome", "icon_token": "skill.chest"]
+        for category in [WorkoutOutcomeCategoryIdentifier.workoutSummary, .correction, .rewardReady,
+                         .equipmentFound, .visitorArrival] {
+            #expect(NotificationArtworkPreview.parse(userInfo: metadata, categoryIdentifier: category.rawValue) == nil)
+        }
+        #expect(NotificationArtworkPreview.parse(
+            userInfo: metadata, categoryIdentifier: "IRONROAD_DECAY_WARNING_V2"
+        ) == nil)
+
+        var missingSchema = metadata; missingSchema.removeValue(forKey: "schema_version")
+        #expect(NotificationArtworkPreview.parse(
+            userInfo: missingSchema, categoryIdentifier: WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue
+        ) == nil)
+
+        var wrongRoute = metadata; wrongRoute["route"] = "skills"
+        #expect(NotificationArtworkPreview.parse(
+            userInfo: wrongRoute, categoryIdentifier: WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue
+        ) == nil)
+
+        var booleanSchema = metadata; booleanSchema["schema_version"] = true
+        #expect(NotificationArtworkPreview.parse(
+            userInfo: booleanSchema, categoryIdentifier: WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue
+        ) == nil)
+
+        var unknownIcon = metadata; unknownIcon["icon_token"] = "skill.unknown"
+        #expect(NotificationArtworkPreview.parse(
+            userInfo: unknownIcon, categoryIdentifier: WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue
+        ) == nil)
+
+        var adventureLog = metadata; adventureLog["icon_token"] = "adventureLog"
+        #expect(NotificationArtworkPreview.parse(
+            userInfo: adventureLog, categoryIdentifier: WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue
+        ) == nil)
+    }
+}

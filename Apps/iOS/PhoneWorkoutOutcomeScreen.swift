@@ -258,10 +258,10 @@ struct PhoneWorkoutOutcomeScreen: View {
             VStack(spacing: 14) {
                 presentationHeader(.decayDigest(digest))
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(DecayDigestContentV1.forecastAssumption)
+                    Text(DecayDigestContentV1.forecastAssumption(forecastAt: digest.forecastAt))
                         .font(.system(size: 13))
                         .foregroundStyle(IronroadStyle.cream)
-                    progressionFacts(digest.skills, awardedSkills: [], isForecast: true)
+                    progressionFacts(digest.skills, awardedSkills: [], isForecast: true, forecastAt: digest.forecastAt)
                     Text("Snapshot " + digest.occurredAt.formatted(date: .abbreviated, time: .shortened))
                     Text("Forecast for " + digest.forecastAt.formatted(date: .abbreviated, time: .shortened))
                 }
@@ -477,10 +477,23 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func progressionFacts(_ skills: [WorkoutOutcomeSkillProgression],
-                                  awardedSkills: Set<Skill>, isForecast: Bool = false) -> some View {
+                                  awardedSkills: Set<Skill>, isForecast: Bool = false,
+                                  forecastAt: Date? = nil) -> some View {
         let rows = skills.filter { $0.xpChange != 0 || $0.levelChange != 0 || awardedSkills.contains($0.skill) }
+        // D1: a definite deadline, not a hedged "projected" — "NOW → FRIDAY"
+        // reads as a fact due by that day, not a maybe. Third review,
+        // should-fix: reading the device's own calendar here (as an earlier
+        // fix did) disagreed with `forecastAssumption` just above it on this
+        // same screen ("Unless you practise, by Saturday:"), which calls
+        // `DecayDigestContentV1.deadlineText`. Calling that same function
+        // here instead means every line on the receipt — this heading, the
+        // assumption line and the Watch's matching heading — always names
+        // the same day, because they all share one Europe/London-anchored
+        // computation instead of three independent readings.
+        let forecastHeading = forecastAt.map { "NOW → \(DecayDigestContentV1.deadlineText($0).uppercased())" }
+            ?? "NOW → SOON"
         return VStack(alignment: .leading, spacing: 10) {
-            Text(isForecast ? "CURRENT → PROJECTED" : "RECORDED SKILL CHANGES")
+            Text(isForecast ? forecastHeading : "RECORDED SKILL CHANGES")
                 .font(.system(size: 10, weight: .bold))
                 .tracking(1.2)
                 .foregroundStyle(IronroadStyle.header)
@@ -494,11 +507,11 @@ struct PhoneWorkoutOutcomeScreen: View {
                     HStack {
                         Text(row.skill.displayName).fontWeight(.semibold)
                         Spacer()
-                        Text(isForecast ? "Level \(row.levelBefore) → projected \(row.levelAfter)" : "Level \(row.levelBefore) → \(row.levelAfter)")
+                        Text("Level \(row.levelBefore) → \(row.levelAfter)")
                             .foregroundStyle(row.levelChange < 0 ? IronroadStyle.decayText : IronroadStyle.cream)
                     }
                     Text(isForecast
-                        ? "XP \(xp(row.totalXPBefore)) → projected \(xp(row.totalXPAfter))"
+                        ? "XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter))"
                         : "Total XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
                         .font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.muted)
