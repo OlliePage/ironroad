@@ -5244,11 +5244,13 @@
         "nt-level-up-art-payload"
       ],
       "evidence": [
+        "/private/tmp/claude-501/-Users-ollie-Developer-ironroad/ba209632-6121-4852-89b6-1be2f39c3605/scratchpad/nt-decay-warning-ux/nt-decay-warning-ux-full-test.log",
         "Apps/NotificationSupport/LevelUpNotificationService.swift",
         "Apps/iOS/PhoneSkillDetailScreen.swift",
         "Apps/iOS/PhoneWorkoutOutcomeScreen.swift",
         "Apps/watchOS/WatchWorkoutOutcomeScreen.swift",
         "AppsTests/iOS/LevelUpNotificationServiceTests.swift",
+        "Fourth-review fixer: blocker (iPhone decay-copy tests) + five nits fixed; 2672 tests / 314 suites pass",
         "Sources/APNsKit/APNsPushProvider.swift",
         "Sources/IronroadCore/LevelUpNotificationPreview.swift",
         "Sources/IronroadPersistence/SQLiteSkillLedgerStore.swift",
