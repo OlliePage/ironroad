@@ -238,9 +238,16 @@ public enum WebhookRouter {
             }
 
             do {
+                // Capability gate (`nt-decay-warning-ux`, blocker fix): the
+                // same opt-in shape as `X-Ironroad-Decay-Forecast` on
+                // `/skills`. Without it, an older client that has never
+                // heard of a `"decay"`-kind row keeps getting exactly the
+                // awards it always did.
+                let includeDecayEvents = request.headers[.init("X-Ironroad-Decay-Ledger")!] == "1"
                 let page = try await skillLedger.entries(
                     for: skill,
                     awardLimit: requestedLimit,
+                    includeDecayEvents: includeDecayEvents,
                     user: try currentUser.user(origin: .apiRequest)
                 )
                 let activeEffects: [SkillActiveEffectPayload]

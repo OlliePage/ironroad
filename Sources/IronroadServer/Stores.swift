@@ -340,10 +340,18 @@ public struct SkillLedgerPage: Sendable, Equatable {
 }
 
 /// Read-only skill history, kept separate from the append-only write protocol.
+///
+/// `includeDecayEvents` is the ledger's own capability gate
+/// (`nt-decay-warning-ux`, blocker fix): an older client that has never
+/// heard of a decay row, and never sends the opt-in header, must keep
+/// getting exactly the awards it always got — never a `"decay"`-kind row it
+/// has no rendering for. The route, not the store, decides this from the
+/// request header, the same shape as `X-Ironroad-Decay-Forecast` on `/skills`.
 public protocol SkillLedgerStore: Sendable {
     func entries(
         for skill: Skill,
         awardLimit: Int,
+        includeDecayEvents: Bool,
         user: UserID
     ) async throws -> SkillLedgerPage
 }

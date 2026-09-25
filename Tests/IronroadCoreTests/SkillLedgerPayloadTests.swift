@@ -68,4 +68,36 @@ struct SkillLedgerPayloadTests {
         #expect(decoded.setCount == 0)
         #expect(decoded.detailsAvailable == false)
     }
+
+    @Test("An Atrophy row is a negative, untraced entry with the frozen wire shape (D3)")
+    func decayRowShape() throws {
+        let entry = SkillLedgerEntryPayload(
+            id: "decay-1",
+            workoutID: "decay-2026-09-24",
+            workoutTitle: "Atrophy",
+            occurredAt: Date(timeIntervalSince1970: 1_788_270_000),
+            exerciseIndex: nil,
+            exerciseTitle: nil,
+            setCount: 0,
+            xp: -13,
+            kind: SkillLedgerEntryKind.decay,
+            detailsAvailable: false
+        )
+        let decoded = try JSONDecoder().decode(
+            SkillLedgerEntryPayload.self,
+            from: JSONEncoder().encode(entry)
+        )
+        #expect(decoded == entry)
+        #expect(decoded.kind == "decay")
+        #expect(decoded.exerciseIndex == nil)
+        #expect(decoded.detailsAvailable == false)
+
+        // The reconciliation invariant itself (rows sum to `SkillTotals
+        // .total`, and its known muscle-memory gap) is a claim about the
+        // real store's output against a real `SkillTotals` computation, not
+        // about this payload type in isolation — hand-building both sides
+        // here proved nothing about the store (second review, should-fix).
+        // See `SQLiteSkillLedgerStoreTests.decayRowsMergeAndReconcile` and
+        // `.rowSumDoesNotReconcileWhenMuscleMemoryContributed`.
+    }
 }
