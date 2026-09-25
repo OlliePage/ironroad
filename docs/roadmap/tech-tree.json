@@ -7241,7 +7241,7 @@
       "status": "active",
       "size": "S",
       "summary": "A skill's training history on the iPhone stopped refreshing (Biceps, 25 Sep 2026: 'Training history couldn't be updated'). Find which layer fails - server, wire decode or network - and fix it with a test.",
-      "session": "claude/nervous-galileo-96b646 — Diagnose why the iPhone Biceps training history stopped refreshing on 25 Sep and fix the proven cause",
+      "session": "claude/nervous-galileo-96b646 — Progress: live server is Fly v11 (19 Sep); its logs show no ledger error since 24 Sep 12:10 UTC; probe now times each request to test the app's 15s timeout",
       "depends": [
         "sh-skill-panel"
       ],

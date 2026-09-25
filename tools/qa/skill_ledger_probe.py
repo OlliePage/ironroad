@@ -23,6 +23,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -65,6 +66,13 @@ def fly_ledger_logs():
 
 
 def get(url, key, extra_headers=None):
+    """Returns (status, body, seconds); status is None when nothing came back."""
+    started = time.monotonic()
+    status, body = _get(url, key, extra_headers)
+    return status, body, time.monotonic() - started
+
+
+def _get(url, key, extra_headers=None):
     request = urllib.request.Request(
         url,
         headers={
@@ -74,7 +82,9 @@ def get(url, key, extra_headers=None):
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        # Longer than the app's 15-second limit, so a slow reply is measured
+        # rather than mistaken for no reply.
+        with urllib.request.urlopen(request, timeout=60) as response:
             return response.status, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.read()
@@ -160,12 +170,13 @@ def probe_skill(base, key, skill, verbose):
         ("with decay rows", {"X-Ironroad-Decay-Ledger": "1"}),
         ("without", None),
     ):
-        status, body = get(url, key, headers)
+        status, body, seconds = get(url, key, headers)
+        timing = f"{seconds:.1f}s" + ("  SLOWER THAN THE APP'S 15s LIMIT" if seconds >= 15 else "")
         if status is None:
-            outcomes[label] = f"network failure: {body.decode(errors='replace')}"
+            outcomes[label] = f"network failure after {timing}: {body.decode(errors='replace')}"
             continue
         if status != 200:
-            outcomes[label] = f"HTTP {status} ({len(body)} byte body)"
+            outcomes[label] = f"HTTP {status} ({len(body)} byte body) in {timing}"
             continue
         try:
             payload = json.loads(body)
@@ -197,10 +208,10 @@ def http_probe(skills):
     key = getpass.getpass("READ_API_KEY (not echoed): ").strip()
     if not key:
         sys.exit("No read key entered.")
-    status, _ = get(f"{base}/health", key)
-    print(f"GET /health -> {status}")
-    status, body = get(f"{base}/skills", key)
-    print(f"GET /skills -> {status}")
+    status, _, seconds = get(f"{base}/health", key)
+    print(f"GET /health -> {status} in {seconds:.1f}s")
+    status, body, seconds = get(f"{base}/skills", key)
+    print(f"GET /skills -> {status} in {seconds:.1f}s")
     if status == 401:
         sys.exit("The read key was refused; stopping.")
     if not skills:
