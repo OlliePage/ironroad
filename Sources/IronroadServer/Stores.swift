@@ -134,8 +134,11 @@ public protocol CollectionLogStore: Sendable {
 /// history (plan 2026-09-27). Nothing here is ever written.
 public protocol LiftRecordsStore: Sendable {
     func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload
-    /// Nil when the workout is unknown or deleted.
-    func workoutCounts(workoutID: String, for user: UserID) async throws -> WorkoutLiftCountsPayload?
+    /// Nil when the workout is unknown or deleted. `historyEnabled` must be
+    /// the same flag `skillLifts` is called with, or a workout's own count
+    /// line can disagree with the lift's lifetime total about whether a
+    /// history session counts (review fix ahead of merge, 27 Sep 2026).
+    func workoutCounts(workoutID: String, historyEnabled: Bool, for user: UserID) async throws -> WorkoutLiftCountsPayload?
 }
 
 /// Body mass as of a date. Today the configured constant answers every

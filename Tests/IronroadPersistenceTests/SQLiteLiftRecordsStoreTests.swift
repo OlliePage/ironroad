@@ -186,7 +186,7 @@ struct SQLiteLiftRecordsStoreTests {
         let bench = payload.lifts.first { $0.key == "bench press" }
         #expect(bench?.sessions == 0)
 
-        let counts = try await store.workoutCounts(workoutID: "gone", for: .owner)
+        let counts = try await store.workoutCounts(workoutID: "gone", historyEnabled: true, for: .owner)
         #expect(counts == nil)
     }
 
@@ -220,11 +220,38 @@ struct SQLiteLiftRecordsStoreTests {
         )
 
         let store = SQLiteLiftRecordsStore(database: database)
-        let counts = try await store.workoutCounts(workoutID: "w100", for: .owner)
+        let counts = try await store.workoutCounts(workoutID: "w100", historyEnabled: true, for: .owner)
         let line = try #require(counts?.lines.first { $0.key == "bench press" })
         #expect(line.sessions == 100)
         #expect(line.repetitions == 1_000)
         #expect(line.milestones.map(\.threshold).sorted() == [100, 1_000])
+    }
+
+    @Test("Counts and lifts agree on whether history counts (review fix)")
+    func countsAndLiftsAgreeOnHistoryEnabled() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, [("BB", "Bench Press (Barbell)", "chest", "weight_reps")])
+        try await seedHistoryWorkout(database, id: "h1", endedAt: firstDay.addingTimeInterval(1 * day), templateID: "BB", reps: 5)
+        try await seedWorkout(
+            database, id: "w1", endedAt: firstDay.addingTimeInterval(2 * day),
+            exercises: [(templateID: "BB", sets: [("normal", 100, 5)])]
+        )
+
+        let store = SQLiteLiftRecordsStore(database: database)
+        let liftsWithHistoryOff = try await store.skillLifts(.chest, historyEnabled: false, for: .owner)
+        let benchWithHistoryOff = liftsWithHistoryOff.lifts.first { $0.key == "bench press" }
+        #expect(benchWithHistoryOff?.sessions == 1)
+
+        // Before the fix, workoutCounts hard-coded historyEnabled: true, so
+        // the scored workout's own count line disagreed with the lifts list
+        // above about whether the history session counts.
+        let countsWithHistoryOff = try await store.workoutCounts(workoutID: "w1", historyEnabled: false, for: .owner)
+        let lineWithHistoryOff = try #require(countsWithHistoryOff?.lines.first { $0.key == "bench press" })
+        #expect(lineWithHistoryOff.sessions == 1)
+
+        let countsWithHistoryOn = try await store.workoutCounts(workoutID: "w1", historyEnabled: true, for: .owner)
+        let lineWithHistoryOn = try #require(countsWithHistoryOn?.lines.first { $0.key == "bench press" })
+        #expect(lineWithHistoryOn.sessions == 2)
     }
 
     @Test("Users are separate")

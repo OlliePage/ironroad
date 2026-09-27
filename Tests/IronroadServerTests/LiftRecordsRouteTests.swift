@@ -29,7 +29,7 @@ struct LiftRecordsRouteTests {
         let liftsPayload: SkillLiftsPayload
         let countsPayload: WorkoutLiftCountsPayload?
         private(set) var skillCalls: [(Skill, Bool)] = []
-        private(set) var countCalls: [String] = []
+        private(set) var countCalls: [(String, Bool)] = []
 
         init(liftsPayload: SkillLiftsPayload, countsPayload: WorkoutLiftCountsPayload?) {
             self.liftsPayload = liftsPayload
@@ -41,8 +41,8 @@ struct LiftRecordsRouteTests {
             return liftsPayload
         }
 
-        func workoutCounts(workoutID: String, for user: UserID) -> WorkoutLiftCountsPayload? {
-            countCalls.append(workoutID)
+        func workoutCounts(workoutID: String, historyEnabled: Bool, for user: UserID) -> WorkoutLiftCountsPayload? {
+            countCalls.append((workoutID, historyEnabled))
             return countsPayload
         }
     }
@@ -52,7 +52,7 @@ struct LiftRecordsRouteTests {
         func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload {
             throw Unavailable()
         }
-        func workoutCounts(workoutID: String, for user: UserID) async throws -> WorkoutLiftCountsPayload? {
+        func workoutCounts(workoutID: String, historyEnabled: Bool, for user: UserID) async throws -> WorkoutLiftCountsPayload? {
             throw Unavailable()
         }
     }
@@ -147,7 +147,8 @@ struct LiftRecordsRouteTests {
             let payload = try JSONDecoder().decode(WorkoutLiftCountsPayload.self, from: Data(buffer: response.body))
             #expect(payload == Self.sampleCounts)
         }
-        #expect(await store.countCalls == ["w1"])
+        #expect(await store.countCalls.map(\.0) == ["w1"])
+        #expect(await store.countCalls.map(\.1) == [true])
 
         let emptyStore = RecordingLiftRecords(liftsPayload: Self.sampleLifts, countsPayload: nil)
         try await makeApplication(liftRecords: emptyStore).test(.router) { client in
@@ -156,6 +157,18 @@ struct LiftRecordsRouteTests {
             )
             #expect(response.status == .notFound)
         }
+    }
+
+    @Test("Counts thread the same liftHistoryEnabled flag as lifts (review fix)")
+    func countsThreadTheHistoryFlag() async throws {
+        let store = RecordingLiftRecords(liftsPayload: Self.sampleLifts, countsPayload: Self.sampleCounts)
+        try await makeApplication(liftRecords: store, liftHistoryEnabled: false).test(.router) { client in
+            let response = try await client.execute(
+                uri: "/workouts/w1/counts", method: .get, headers: [.authorization: Self.readKey]
+            )
+            #expect(response.status == .ok)
+        }
+        #expect(await store.countCalls.map(\.1) == [false])
     }
 
     @Test("A router without the store answers 503 for counts")

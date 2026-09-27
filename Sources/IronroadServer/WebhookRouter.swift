@@ -470,7 +470,7 @@ public enum WebhookRouter {
             }
             do {
                 guard let counts = try await liftRecords.workoutCounts(
-                    workoutID: workoutID, for: currentUser.user(origin: .apiRequest)
+                    workoutID: workoutID, historyEnabled: liftHistoryEnabled, for: currentUser.user(origin: .apiRequest)
                 ) else {
                     return Response(status: .notFound)
                 }

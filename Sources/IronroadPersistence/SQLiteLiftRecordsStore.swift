@@ -32,7 +32,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         )
     }
 
-    public func workoutCounts(workoutID: String, for user: UserID) async throws -> WorkoutLiftCountsPayload? {
+    public func workoutCounts(workoutID: String, historyEnabled: Bool, for user: UserID) async throws -> WorkoutLiftCountsPayload? {
         try await database.writer.read { db in
             let known = try Bool.fetchOne(
                 db,
@@ -46,7 +46,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             guard known else { return nil }
 
             let templates = try Self.readTemplates(from: db)
-            let observations = try Self.readObservations(historyEnabled: true, from: db, for: user)
+            let observations = try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user)
             return LiftRecords.workoutCounts(workoutID: workoutID, templates: templates, observations: observations)
         }
     }
