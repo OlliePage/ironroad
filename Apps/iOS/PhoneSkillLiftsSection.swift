@@ -116,68 +116,7 @@ struct PhoneSkillLiftsSection: View {
     }
 
     private func liftRowContent(_ row: SkillLiftRow) -> some View {
-        HStack(spacing: 10) {
-            picture(row)
-                .frame(width: 46, height: 46)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(row.name)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .lineLimit(1)
-                if !row.marks.isEmpty || row.bestText != nil {
-                    HStack(spacing: 5) {
-                        ForEach(row.marks, id: \.self) { mark in
-                            Text(mark)
-                                .font(.system(size: 8, weight: .heavy))
-                                .foregroundStyle(IronroadStyle.header)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 1)
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 2)
-                                        .stroke(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1)
-                                }
-                        }
-                        if let bestText = row.bestText {
-                            Text(bestText)
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(IronroadStyle.muted)
-                        }
-                    }
-                }
-            }
-
-            Spacer(minLength: 6)
-
-            VStack(alignment: .trailing, spacing: -2) {
-                Text(row.countText)
-                    .font(IronroadStyle.gameFont(size: 20))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(row.countCaption.uppercased())
-                    .font(.system(size: 8, weight: .heavy))
-                    .tracking(0.4)
-                    .foregroundStyle(IronroadStyle.header)
-            }
-        }
-        .padding(.vertical, 8)
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder
-    private func picture(_ row: SkillLiftRow) -> some View {
-        if let assetName = row.pictureTemplateIDs.compactMap({ ExercisePicture.assetName(templateID: $0) }).first {
-            ExercisePictureImage(assetName: assetName)
-                .padding(3)
-                .frame(width: 46, height: 46)
-                .skillTileSurface(colour: IronroadStyle.skillStone, seed: skill.designSeed &+ 2_720, cornerCut: 5)
-        } else {
-            RoundedRectangle(cornerRadius: 4)
-                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                .foregroundStyle(IronroadStyle.phoneBronze.opacity(0.5))
-                .frame(width: 46, height: 46)
-        }
+        PhoneLiftRowContent(row: row, skill: skill)
     }
 
     private var loadingPanel: some View {
@@ -227,6 +166,91 @@ struct PhoneSkillLiftsSection: View {
         case .all: "all"
         case .logged: "logged"
         case .never: "never"
+        }
+    }
+}
+
+/// One lift row's content — picture, name, its equipment marks and best
+/// text, and the lifetime count on the right — shared between a skill's own
+/// lifts list (`PhoneSkillLiftsSection`, above) and the Log tab's merged
+/// Lifts view (`PhoneLogLiftsSection`, plan sh-log-lifts), which additionally
+/// shows the lift's skill name as `subtitle`. Never a `NavigationLink` on its
+/// own: each caller wraps this in its own link so the two screens can push
+/// with their own accessibility identifiers.
+struct PhoneLiftRowContent: View {
+    let row: SkillLiftRow
+    let skill: Skill
+    var subtitle: String?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            picture
+                .frame(width: 46, height: 46)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(row.name)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .lineLimit(1)
+                if let subtitle {
+                    Text(subtitle.uppercased())
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(0.4)
+                        .foregroundStyle(IronroadStyle.header)
+                        .lineLimit(1)
+                }
+                if !row.marks.isEmpty || row.bestText != nil {
+                    HStack(spacing: 5) {
+                        ForEach(row.marks, id: \.self) { mark in
+                            Text(mark)
+                                .font(.system(size: 8, weight: .heavy))
+                                .foregroundStyle(IronroadStyle.header)
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 1)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .stroke(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1)
+                                }
+                        }
+                        if let bestText = row.bestText {
+                            Text(bestText)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(IronroadStyle.muted)
+                        }
+                    }
+                }
+            }
+
+            Spacer(minLength: 6)
+
+            VStack(alignment: .trailing, spacing: -2) {
+                Text(row.countText)
+                    .font(IronroadStyle.gameFont(size: 20))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(row.countCaption.uppercased())
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(0.4)
+                    .foregroundStyle(IronroadStyle.header)
+            }
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var picture: some View {
+        if let assetName = row.pictureTemplateIDs.compactMap({ ExercisePicture.assetName(templateID: $0) }).first {
+            ExercisePictureImage(assetName: assetName)
+                .padding(3)
+                .frame(width: 46, height: 46)
+                .skillTileSurface(colour: IronroadStyle.skillStone, seed: skill.designSeed &+ 2_720, cornerCut: 5)
+        } else {
+            RoundedRectangle(cornerRadius: 4)
+                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                .foregroundStyle(IronroadStyle.phoneBronze.opacity(0.5))
+                .frame(width: 46, height: 46)
         }
     }
 }

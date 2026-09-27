@@ -265,8 +265,9 @@ public struct ServerComposition {
         }
 
         // The counting-only Hevy history importer (plan 2026-09-27). Reuses
-        // `fetchWorkouts` — the same page source `workoutImport` reads —
-        // so the QA server's fixture stash serves it too, never Hevy.
+        // `fetchWorkouts` and `fetchWorkout` — the same sources
+        // `workoutImport` reads — so the QA server's fixture stash serves it
+        // too, never Hevy.
         let liftHistoryImportConfigured = stores.liftHistoryImport != nil && fetchWorkouts != nil
             && settings.liftHistoryImportEnabled
         let liftHistoryImport: LiftHistoryImportService?
@@ -274,7 +275,7 @@ public struct ServerComposition {
             let user = try currentUser.user(origin: .backgroundService)
             liftHistoryImport = LiftHistoryImportService(
                 store: liftHistoryImportStore, user: user, fetchPage: fetchWorkouts,
-                now: now, logger: logger
+                fetchWorkout: fetchWorkout, now: now, logger: logger
             )
         } else {
             liftHistoryImport = nil

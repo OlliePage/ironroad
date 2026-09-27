@@ -2103,6 +2103,29 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
 
+        // `sh-skill-records-resync`: the history is re-scanned (a confirming
+        // scan after the first, then weekly), so the importer needs to know
+        // when the current scan began, whether it has finished, and how many
+        // have. An import that finished before this migration counts as one
+        // completed scan, so its confirming scan runs soon after deploy. A
+        // row first written by a failure has no `started_at`; its oldest
+        // copy bounds when that scan began, so none of it reads as unseen.
+        // Additive columns with no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v58-lift-history-rescan") { db in
+            try db.execute(sql: "ALTER TABLE lift_history_import ADD COLUMN scan_started_at DOUBLE")
+            try db.execute(sql: "ALTER TABLE lift_history_import ADD COLUMN scan_completed_at DOUBLE")
+            try db.execute(sql: "ALTER TABLE lift_history_import ADD COLUMN scans_completed INTEGER NOT NULL DEFAULT 0")
+            try db.execute(sql: """
+                UPDATE lift_history_import
+                SET scan_started_at = COALESCE(started_at, (
+                        SELECT MIN(w.imported_at) FROM lift_history_workout w
+                        WHERE w.user_id = lift_history_import.user_id
+                    )),
+                    scan_completed_at = completed_at,
+                    scans_completed = CASE WHEN completed_at IS NULL THEN 0 ELSE 1 END
+                """)
+        }
+
         // Activity scoring stages 2–5: one canonical activity per real
         // effort, whichever sources recorded it (D4), with its base XP by
         // skill as the scorer priced it and every change audited (D5).
@@ -2111,11 +2134,12 @@ public struct IronroadDatabase: Sendable {
         // priced the base and is never moved by `rescore`; `scoring_version`
         // grades P and may be. `founding_base_xp` is what one-off rewards
         // were rolled against and never changes.
-        // Renumbered v57 -> v58 on merge with master (2026-09-27): master
-        // registered its own unrelated `v57-lift-history` while this branch
-        // was open, so this migration moves to the next free number after
-        // master's actual highest at merge time.
-        migrator.registerMigration("v58-activity-awards") { db in
+        // Renumbered v57 -> v58 -> v59 across two merges with master
+        // (2026-09-27): master registered its own unrelated `v57-lift-history`
+        // and then `v58-lift-history-rescan` while this branch was open, so
+        // this migration moves to the next free number after master's actual
+        // highest at merge time.
+        migrator.registerMigration("v59-activity-awards") { db in
             let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
             try db.execute(sql: """
                 CREATE TABLE activity (
@@ -2200,7 +2224,7 @@ public struct IronroadDatabase: Sendable {
         // records the one loot roll each activity is ever given, seeded by
         // its settled record set so two arrival orders that reach the same
         // set produce identical loot (owner decision 2).
-        migrator.registerMigration("v59-activity-revision-and-settlement", foreignKeyChecks: .deferred) { db in
+        migrator.registerMigration("v60-activity-revision-and-settlement", foreignKeyChecks: .deferred) { db in
             try db.execute(sql: "ALTER TABLE projection_run RENAME TO projection_run_v34")
             try db.execute(sql: """
                 CREATE TABLE projection_run (
