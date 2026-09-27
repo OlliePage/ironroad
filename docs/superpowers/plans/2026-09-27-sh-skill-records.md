@@ -240,7 +240,7 @@ public struct LiftMovement: Sendable, Equatable {
   }
   ```
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```swift
 import Testing
@@ -282,8 +282,8 @@ struct LiftMilestonesTests {
 }
 ```
 
-- [ ] **Step 2: Run** `--filter LiftMilestonesTests`. Expected: FAIL (undefined).
-- [ ] **Step 3: Implement**
+- [x] **Step 2: Run** `--filter LiftMilestonesTests`. Expected: FAIL (undefined).
+- [x] **Step 3: Implement**
 
 ```swift
 /// The round numbers a lift's count is celebrated at (Ollie, 27 Sep 2026):
@@ -323,8 +323,8 @@ public enum LiftMilestones {
 
 Check `next(.sessions, after: 500)`: no early threshold above 500, so `(500/1000 + 1) * 1000 = 1000`. Correct.
 
-- [ ] **Step 4: Run.** Expected: PASS.
-- [ ] **Step 5: Commit** `Core: milestone thresholds for lift counts` (with co-author line).
+- [x] **Step 4: Run.** Expected: PASS.
+- [x] **Step 5: Commit** `Core: milestone thresholds for lift counts` (with co-author line).
 
 ---
 
