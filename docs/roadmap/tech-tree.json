@@ -7520,7 +7520,7 @@
       "id": "sh-log-lifts",
       "area": "shell",
       "title": "Lifts in the Log tab",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "The phone's Log tab gains a Lifts view: every lift the player has done, most-done first, with search; tapping one opens its lift record.",
       "depends": [
