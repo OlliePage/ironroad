@@ -3722,7 +3722,8 @@
         "ch-lift-art-batch-23",
         "ch-lift-art-batch-24",
         "ch-lift-art-batch-25",
-        "ch-lift-art-batch-27"
+        "ch-lift-art-batch-27",
+        "ch-lift-art-batch-28"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7862,6 +7863,20 @@
       "size": "M",
       "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
       "session": "codex/lift-art-batch-27 — Generate eight batch 27 exercise art candidates and review gallery; owner approval before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-28",
+      "area": "character",
+      "title": "Lift artwork batch 28",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight full-body exercise candidates with original and 64px review assets.",
+      "session": "codex/lift-art-batch-28 — Generate eight batch 28 full-body candidates, self-check and prepare owner review; integration awaits approval.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
