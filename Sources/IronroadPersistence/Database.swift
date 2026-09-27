@@ -2103,6 +2103,29 @@ public struct IronroadDatabase: Sendable {
                 ON lift_history_exercise (user_id, template_id)
                 """)
         }
+
+        // `sh-skill-records-resync`: the history is re-scanned (a confirming
+        // scan after the first, then weekly), so the importer needs to know
+        // when the current scan began, whether it has finished, and how many
+        // have. An import that finished before this migration counts as one
+        // completed scan, so its confirming scan runs soon after deploy. A
+        // row first written by a failure has no `started_at`; its oldest
+        // copy bounds when that scan began, so none of it reads as unseen.
+        // Additive columns with no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v58-lift-history-rescan") { db in
+            try db.execute(sql: "ALTER TABLE lift_history_import ADD COLUMN scan_started_at DOUBLE")
+            try db.execute(sql: "ALTER TABLE lift_history_import ADD COLUMN scan_completed_at DOUBLE")
+            try db.execute(sql: "ALTER TABLE lift_history_import ADD COLUMN scans_completed INTEGER NOT NULL DEFAULT 0")
+            try db.execute(sql: """
+                UPDATE lift_history_import
+                SET scan_started_at = COALESCE(started_at, (
+                        SELECT MIN(w.imported_at) FROM lift_history_workout w
+                        WHERE w.user_id = lift_history_import.user_id
+                    )),
+                    scan_completed_at = completed_at,
+                    scans_completed = CASE WHEN completed_at IS NULL THEN 0 ELSE 1 END
+                """)
+        }
         return migrator
     }
 }
