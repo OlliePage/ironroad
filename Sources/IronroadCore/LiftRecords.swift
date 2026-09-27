@@ -20,8 +20,16 @@ public enum LiftRecords {
             epleyRepetitionDivisor: epleyRepetitionDivisor
         )
         let lifts = aggregation.payloads(forSkill: skill)
-        let tried = lifts.filter { $0.sessions > 0 }
-        let neverTried = lifts.filter { $0.sessions == 0 }
+        // Dictionary iteration order is stable within one process but not
+        // between processes, so both buckets must be fully (re-)ordered
+        // here rather than trusting whatever order `payloads(forSkill:)`
+        // handed back — rule 7: tried lifts by sessions descending then
+        // name, then never-tried lifts by name.
+        let tried = lifts.filter { $0.sessions > 0 }.sorted { lhs, rhs in
+            if lhs.sessions != rhs.sessions { return lhs.sessions > rhs.sessions }
+            return lhs.name < rhs.name
+        }
+        let neverTried = lifts.filter { $0.sessions == 0 }.sorted { $0.name < $1.name }
         let ordered = tried + neverTried
         return SkillLiftsPayload(skill: skill, lifts: ordered, tried: tried.count, total: ordered.count, history: history)
     }
