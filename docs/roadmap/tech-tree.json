@@ -3695,7 +3695,11 @@
         "ch-exercise-pictures-routines",
         "ch-exercise-pictures-everywhere",
         "it-roadwarden-live",
-        "ch-lift-art-batch-1"
+        "ch-lift-art-batch-1",
+        "ch-lift-art-batch-2",
+        "ch-lift-art-batch-3",
+        "ch-lift-art-batch-4",
+        "ch-lift-art-batch-5"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -6545,7 +6549,7 @@
       ],
       "updated": "2026-09-27",
       "branch": "claude/skill-records",
-      "session": "claude/skill-records — progress: merging master (lift art batch 1)"
+      "session": "claude/skill-records — merged master (lift art batch 1): review fixes before merge"
     },
     {
       "id": "it-achievements",
@@ -7119,12 +7123,28 @@
       "id": "ch-lift-art-batch-1",
       "area": "character",
       "title": "Lift artwork batch 1: core candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Eight core lift pictures following the approved bench-press pixel style, with exact prompts, transparent 64px reductions, review contact sheet and explicit owner verdicts before app wiring.",
-      "session": "codex/lift-art-batch-1 — Generate and review the first eight core lift pictures; app integration waits for Ollie approval",
       "depends": [
         "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "design/concepts/records/exercises/lift-art-batch-1.md",
+        "https://github.com/OlliePage/ironroad/pull/191"
+      ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-2",
+      "area": "character",
+      "title": "Lift art batch 2",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight core lift picture candidates, pending owner review before integration",
+      "session": "codex/lift-art-batch-2 — Generate and review eight lift pictures; app integration waits for owner approval",
+      "depends": [
+        "ch-exercise-pictures"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7452,6 +7472,48 @@
         "AppsTests/Shared/ReleaseLogTests.swift",
         "Tests/IronroadCoreTests/ReleaseLogFileTests.swift"
       ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-3",
+      "area": "character",
+      "title": "Lift artwork batch 3: core candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight core lift pictures with exact prompts, 64px reductions and review gallery; owner approval required before runtime integration.",
+      "session": "codex/lift-art-batch-3 — Generate eight core lift candidates for owner review before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-4",
+      "area": "character",
+      "title": "Lift art batch 4",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight core lift picture candidates, pending owner review before integration",
+      "session": "codex/lift-art-batch-4 — Generate and review eight lift pictures; app integration waits for owner approval",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-5",
+      "area": "character",
+      "title": "Lift artwork batch 5: core and back candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Core and back candidates with full originals, prompts and 64px review images; approval precedes integration.",
+      "session": "codex/lift-art-batch-5 — Generate batch 5 candidates; hold unknown custom Barista pose pending owner definition",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
       "updated": "2026-09-27"
     }
   ],
