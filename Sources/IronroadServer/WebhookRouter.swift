@@ -35,6 +35,7 @@ public enum WebhookRouter {
         skillLedger: (any SkillLedgerStore)? = nil,
         skillLedgerConstants: SkillLedgerConstants = .default,
         equipment: (any EquipmentStore)? = nil,
+        equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         bodyMass: (any BodyMassStore)? = nil,
@@ -237,9 +238,16 @@ public enum WebhookRouter {
             }
 
             do {
+                // Capability gate (`nt-decay-warning-ux`, blocker fix): the
+                // same opt-in shape as `X-Ironroad-Decay-Forecast` on
+                // `/skills`. Without it, an older client that has never
+                // heard of a `"decay"`-kind row keeps getting exactly the
+                // awards it always did.
+                let includeDecayEvents = request.headers[.init("X-Ironroad-Decay-Ledger")!] == "1"
                 let page = try await skillLedger.entries(
                     for: skill,
                     awardLimit: requestedLimit,
+                    includeDecayEvents: includeDecayEvents,
                     user: try currentUser.user(origin: .apiRequest)
                 )
                 let activeEffects: [SkillActiveEffectPayload]
@@ -1688,6 +1696,89 @@ public enum WebhookRouter {
             }
         }
 
+        // Saved equipment finds: reads cannot roll or grant anything. Actions
+        // use the existing phone write authority; Watch requests relay via phone.
+        router.get("/equipment-discoveries") { request, _ -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Read access is required.")
+            }
+            guard let equipmentDiscoveries else { return bagUnavailable() }
+            let rawLimit = request.uri.queryParameters["limit"] ?? "50"
+            let rawUnseen = request.uri.queryParameters["unseen"] ?? "false"
+            let workoutID = request.uri.queryParameters["workoutID"].map(String.init)
+            guard let limit = Int(rawLimit), (1...100).contains(limit),
+                  ["true", "false"].contains(rawUnseen),
+                  workoutID.map({ !$0.isEmpty && $0.utf8.count <= 256 }) ?? true else {
+                return apiError(.badRequest, code: "invalid_request", message: "The find query is invalid.")
+            }
+            do {
+                return try apiJSONResponse(.ok, try await equipmentDiscoveries.list(
+                    workoutID: workoutID, unseenOnly: rawUnseen == "true", limit: limit,
+                    for: currentUser.user(origin: .apiRequest)))
+            } catch {
+                logger.error("Could not read equipment finds", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+        router.get("/equipment-discoveries/:id") { request, context -> Response in
+            guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Read access is required.")
+            }
+            guard let equipmentDiscoveries else { return bagUnavailable() }
+            guard let id = context.parameters.get("id"), WorkoutOutcomeIdentifiers.isValidEventID(id) else {
+                return apiError(.badRequest, code: "invalid_request", message: "The find identifier is invalid.")
+            }
+            do {
+                guard let find = try await equipmentDiscoveries.discovery(id: id, for: currentUser.user(origin: .apiRequest)) else {
+                    return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
+                }
+                return try apiJSONResponse(.ok, find)
+            } catch {
+                logger.error("Could not read equipment find", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+        router.post("/equipment-discoveries/:id/action") { request, context -> Response in
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized", message: "Item write access is required.")
+            }
+            guard let equipmentDiscoveries else { return bagUnavailable() }
+            guard let id = context.parameters.get("id"), WorkoutOutcomeIdentifiers.isValidEventID(id) else {
+                return apiError(.badRequest, code: "invalid_request", message: "The find identifier is invalid.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let action = try decodeExactJSON(EquipmentDiscoveryActionRequest.self, from: data,
+                    keys: ["operationID", "choice", "expectedSlotItemID", "expectedEquipmentStateToken"])
+                guard UUID(uuidString: action.operationID) != nil,
+                      !action.expectedEquipmentStateToken.isEmpty,
+                      action.expectedEquipmentStateToken.utf8.count <= 4096 else {
+                    return apiError(.badRequest, code: "invalid_request", message: "The action identifier is invalid.")
+                }
+                let user = try currentUser.user(origin: .apiRequest)
+                let levelsBySkill = try await levels(for: user)
+                switch try await equipmentDiscoveries.act(id: id, request: action,
+                    levelsBySkill: levelsBySkill, at: now(), for: user) {
+                case .applied(let find): return try apiJSONResponse(.ok, find)
+                case .notFound: return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
+                case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your bag.")
+                case .requirementNotMet(let requirement):
+                    return apiError(.conflict, code: "requirement_not_met", message: "Needs \(requirement.skill.displayName) \(requirement.level).")
+                case .staleSlot:
+                    return apiError(.conflict, code: "stale_slot", message: "Your equipment changed. Refresh before equipping this item.")
+                case .operationConflict:
+                    return apiError(.conflict, code: "operation_conflict", message: "This action identifier has already been used.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the find contract.")
+            } catch {
+                logger.error("Could not act on equipment find", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
         router.get("/pile") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
                 return apiError(.unauthorized, code: "unauthorized",
@@ -2315,6 +2406,8 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
     case .heldForOpenFight:
         return apiError(.conflict, code: "shop_refuses",
             message: "That is packed for the fight still open. Finish it first.", reason: "held_for_open_fight")
+    case .coinsRetired:
+        return shopClosedResponse()
     case .notInStock, .insufficientCoins:
         // Unreachable: `ShopStore.sell` never returns either case. Kept only
         // so the switch stays exhaustive; the reason is neutral rather than
@@ -2322,6 +2415,14 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
         return apiError(.conflict, code: "shop_refuses",
             message: "That item cannot be sold.", reason: "refused")
     }
+}
+
+/// Coins are retired (Ollie, 24 Sep): `SQLiteShopStore.sell`/`.buy` refuse
+/// with `.coinsRetired` before touching the ledger, for both verbs, so both
+/// refusal-response functions share this one wire shape.
+private func shopClosedResponse() -> Response {
+    apiError(.conflict, code: "shop_closed",
+        message: "The shop is closed. Coins are retired.", reason: "coins_retired")
 }
 
 /// Decision 4's two named buy refusals. `.isCoins`, `.worn`,
@@ -2340,6 +2441,8 @@ private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
     case .insufficientCoins:
         return apiError(.conflict, code: "insufficient_coins",
             message: "Not enough coins for that purchase.")
+    case .coinsRetired:
+        return shopClosedResponse()
     case .isCoins, .worn, .ledgerSide, .insufficientHeld, .heldForOpenFight:
         // Unreachable: `ShopStore.buy` never returns any of these
         // sell-only cases. Kept only so the switch stays exhaustive; the

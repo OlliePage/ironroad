@@ -1887,9 +1887,120 @@ public struct IronroadDatabase: Sendable {
                 """)
         }
         // `it-random-events-server`: a lifting visitor's arrival push. Additive
-        // only; v49 as assigned (v44 is the diaries branch's).
+        // only; v49 is the number this node was assigned.
         migrator.registerMigration("v49-visitor-arrival-push") { db in
             try migrateVisitorArrivalPush(in: db)
+        }
+        migrator.registerMigration("v50-equipment-pilot-discovery") { db in
+            try db.execute(sql: """
+                CREATE TABLE equipment_pilot_roll (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    rules_version INTEGER NOT NULL,
+                    base_workout_xp DOUBLE NOT NULL,
+                    roll DOUBLE NOT NULL CHECK (roll >= 0 AND roll < 1),
+                    chance DOUBLE NOT NULL CHECK (chance >= 0 AND chance <= 1),
+                    won INTEGER NOT NULL CHECK (won IN (0, 1)),
+                    acquired_at DOUBLE NOT NULL,
+                    finalized_at DOUBLE,
+                    PRIMARY KEY (user_id, workout_id, item_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE equipment_discovery (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    item_id TEXT NOT NULL,
+                    slot TEXT,
+                    item_json TEXT NOT NULL,
+                    rarity TEXT NOT NULL,
+                    acquired_at DOUBLE NOT NULL,
+                    finalized_at DOUBLE NOT NULL,
+                    seen_at DOUBLE,
+                    UNIQUE (user_id, workout_id, item_id)
+                )
+                """)
+            try db.execute(sql: "CREATE INDEX idx_equipment_discovery_user ON equipment_discovery (user_id, finalized_at DESC, id)")
+            try db.execute(sql: """
+                CREATE TABLE equipment_discovery_action (
+                    user_id TEXT NOT NULL,
+                    operation_id TEXT NOT NULL,
+                    discovery_id TEXT NOT NULL,
+                    choice TEXT NOT NULL,
+                    expected_slot_item_id TEXT,
+                    expected_equipment_state_token TEXT NOT NULL,
+                    applied_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, operation_id)
+                )
+                """)
+            try migrateEquipmentDiscoveryPush(in: db)
+        }
+        // `sh-muscle-memory-tag`: each skill's already-priced MuscleMemory
+        // bonus, frozen onto its award row at finalize time instead of being
+        // worked out again from `muscle_memory_event` on every read. That log
+        // is not append-only — `SQLiteProjectionStore` deletes and rewrites a
+        // non-frozen workout's rows on every replay (a Hevy edit, a backdated
+        // weigh-in) — so re-deriving it later could change, or invalidate, a
+        // receipt that must stay frozen. No CHECK on the ADD COLUMN itself
+        // (MigrationPortabilityTests); `<= xp_awarded` is enforced in Swift by
+        // `validateWorkoutOutcome`. A row written before this migration reads
+        // as 0, i.e. no tag — even though `xp_awarded` has included the bonus
+        // since `2340a54b` (8 Sep), because that price was never stored
+        // separately. A workout finalized between then and this migration
+        // shows no tag despite having genuinely earned one; this is an
+        // accepted gap (no backfill), not a correct result.
+        migrator.registerMigration("v52-muscle-memory-bonus-award") { db in
+            try db.execute(sql: """
+                ALTER TABLE game_event_skill_award
+                ADD COLUMN muscle_memory_bonus_xp DOUBLE NOT NULL DEFAULT 0
+                """)
+        }
+        // `it-coins-removed` (Ollie, 24 Sep 2026): Coins are retired. Forward
+        // only, without conversion — no rate from coins to Kinetics is
+        // documented anywhere (decision 22 prices loot, not a legacy coin
+        // stockpile), and inventing one here would be an uncosted design
+        // decision of its own. Historical `shop_transaction` and `fight_drop`
+        // rows are untouched, so old fights and sales still read and replay
+        // correctly; only the live, spendable balance goes. `pile_item` is
+        // limited to `recovered_at IS NULL` — a still-open death pile, not a
+        // recovered one — for the same reason `bag_item` goes unconditionally
+        // and `pile_item`'s recovered rows do not: a coin stack still sitting
+        // in an unrecovered pile would otherwise come back the next time
+        // `SQLiteFightStore.recoverPile` folds it into the bag, but a
+        // recovered row is closed history (already folded in, or already
+        // shown to the player as lost) and this migration does not rewrite
+        // history. Emptying an open pile's coins ahead of `PileRot` does
+        // change what that pile sheds next: `PileRot.remaining` sheds the
+        // least valuable stack first, and coins (sellPrice 1) used to absorb
+        // that before any real item did, so a pile already open across this
+        // migration will now shed a real item sooner than a player watching
+        // it decay would have expected. Accepted for a one-player game.
+        // Numbered v54, not v51: v51/v52/v53 are already claimed by other
+        // in-flight branches (open PR #165's v51-device-time-zone, #167's
+        // v52-muscle-memory-bonus-award, #158's v53-outcome-sealed-reward),
+        // and master itself already registered v50-equipment-pilot-discovery
+        // by the time this merged.
+        migrator.registerMigration("v54-coins-retired") { db in
+            try db.execute(sql: "DELETE FROM bag_item WHERE item_id = 'coins'")
+            try db.execute(sql: "DELETE FROM pile_item WHERE item_id = 'coins' AND recovered_at IS NULL")
+        }
+        // `nt-reward-reveal`: a finished workout's result may carry a frozen
+        // reference to its unopened drop bundle, in a new insert-only child
+        // of `game_event` written by the terminal writer. Outcomes finalised
+        // earlier have no row and read as "no reward" for ever, whatever their
+        // workout holds. The presentation table is rebuilt because its v10
+        // CHECKs admit only the summary and level-up headlines.
+        // Renumbered from v53 to v55 on merge with master (2026-09-27):
+        // master had already registered v50, v52 and v54 (its v51 and v53
+        // are reserved for the still-open #165 and were skipped here), so a
+        // production database has already applied migrations through
+        // v54-coins-retired. Registering this one earlier in the list than
+        // v54 would put it out of order against an already-migrated
+        // database; it must come after every migration already live.
+        migrator.registerMigration("v55-outcome-sealed-reward", foreignKeyChecks: .deferred) { db in
+            try migrateSealedRewardOutcomes(in: db)
         }
         return migrator
     }

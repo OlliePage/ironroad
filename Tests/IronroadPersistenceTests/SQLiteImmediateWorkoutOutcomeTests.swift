@@ -16,7 +16,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
     func historyExposesStoredPolicy() async throws {
         let database = try IronroadDatabase.inMemory()
         try await score(database: database, id: "immediate", xpBySkill: [.chest: 120])
-        let evidenceStore = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner)
+        let evidenceStore = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
         try await score(database: database, id: "evidence", xpBySkill: [.back: 120], store: evidenceStore)
         let history = SQLiteWorkoutHistoryStore(database: database)
         let summaries = try await history.recentWorkouts(limit: 20, for: .owner)
@@ -63,7 +63,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
     @Test("The default score still waits for evidence")
     func evidenceDefaultStillWaits() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
         try await score(database: database, id: "workout", xpBySkill: [.chest: 120], store: store)
         #expect(try await outcome(database: database, id: "workout") == nil)
         #expect(try await SQLiteSkillXPStore(database: database).totals(for: .owner).allSatisfy { $0.total == 0 })
@@ -81,7 +81,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let store = SQLiteWorkoutScoreStore(database: database,
             workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
             eventIDGenerator: { "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
-            initialScoreFailpoint: .afterEventShell)
+            initialScoreFailpoint: .afterEventShell,
+            pilotDropRoll: { 0.999 })
         await #expect(throws: SQLiteInitialScoreInjectedFailure.self) {
             try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
                 store: store, allStateWrites: true)
@@ -101,7 +102,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let failing = SQLiteWorkoutScoreStore(database: database,
             workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
             eventIDGenerator: { "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
-            deliveryCreationEnabled: true, terminalOutcomeFailpoint: failpoint)
+            deliveryCreationEnabled: true, terminalOutcomeFailpoint: failpoint,
+            pilotDropRoll: { 0.999 })
         await #expect(throws: SQLiteTerminalOutcomeInjectedFailure.self) {
             try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
                 store: failing, allStateWrites: true)
@@ -109,7 +111,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(try await scoreSnapshot(database: database) == before)
         let healthy = SQLiteWorkoutScoreStore(database: database,
             workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
-            deliveryCreationEnabled: true)
+            deliveryCreationEnabled: true,
+            pilotDropRoll: { 0.999 })
         try await score(database: database, id: "workout", xpBySkill: [.chest: 400],
             store: healthy, allStateWrites: true)
         let result = try #require(try await outcome(database: database, id: "workout"))
@@ -142,7 +145,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(result.totalLevelBefore == 19)
         #expect(result.totalLevelAfter == 24)
         #expect(result.presentation.title == "5 levels gained!")
-        #expect(result.presentation.contentVersion == 2)
+        #expect(result.presentation.contentVersion == 3)
         #expect(result.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 686 XP earned.")
         let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         for award in result.skillAwards {
@@ -152,10 +155,46 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         }
     }
 
+    @Test("A skill's outcome award carries its own muscle-memory bonus, others carry none")
+    func outcomeAwardCarriesMuscleMemoryBonus() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedDecayedChest(database: database)
+        try await score(database: database, id: "bench", xpBySkill: [
+            .chest: 340.09717950828417, .triceps: 112.23206923773378
+        ])
+        let result = try #require(try await outcome(database: database, id: "bench"))
+        let chest = try #require(result.skillAwards.first { $0.skill == .chest })
+        let triceps = try #require(result.skillAwards.first { $0.skill == .triceps })
+
+        // Only chest carries decayed history to regain; triceps has none, so
+        // it earns no bonus. The neutral (immediate) Energy multiplier is
+        // 1/1, so the priced bonus equals the raw bonus written to
+        // `muscle_memory_event`.
+        #expect(triceps.muscleMemoryBonusXP == 0)
+        #expect(chest.muscleMemoryBonusXP > 0)
+        #expect(abs(chest.muscleMemoryBonusXP - (chest.xpAwarded - 340.09717950828417)) < 1e-8)
+        #expect(abs(triceps.muscleMemoryBonusXP - (triceps.xpAwarded - 112.23206923773378)) < 1e-8)
+
+        let bonusRows = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT skill, xp_bonus FROM muscle_memory_event WHERE user_id = 'owner' AND workout_id = 'bench'
+                """).map { ($0["skill"] as String, $0["xp_bonus"] as Double) }
+        }
+        #expect(bonusRows.count == 1)
+        #expect(bonusRows.first?.0 == Skill.chest.rawValue)
+        #expect(abs((bonusRows.first?.1 ?? 0) - chest.muscleMemoryBonusXP) < 1e-8)
+
+        // The bonus survives an independent re-read (e.g. reopening the
+        // outcome later), not only the finalizer's own return value.
+        let reread = try #require(try await outcome(database: database, id: "bench"))
+        #expect(reread == result)
+        #expect(reread.skillAwards.first { $0.skill == .chest }?.muscleMemoryBonusXP == chest.muscleMemoryBonusXP)
+    }
+
     @Test("Policy switches preserve old evidence and terminal rows despite backdated arrival")
     func policySwitchNeverRewritesTerminalRows() async throws {
         let database = try IronroadDatabase.inMemory()
-        let evidenceScore = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner)
+        let evidenceScore = SQLiteWorkoutScoreStore(database: database, now: { now }, user: .owner, pilotDropRoll: { 0.999 })
         let energyStore = SQLiteRecoveryEnergyXPStore(database: database, now: { now })
         try await score(database: database, id: "evidence", xpBySkill: [.chest: 120], store: evidenceScore)
         let original = try #require(try await energyStore.pendingChallenges(limit: 50, for: .owner).challenges.first)
@@ -220,7 +259,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         }
         let store = SQLiteWorkoutScoreStore(database: database,
             workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
-            deliveryCreationEnabled: enabled)
+            deliveryCreationEnabled: enabled,
+            pilotDropRoll: { 0.999 })
         try await score(database: database, id: "immediate", xpBySkill: [.chest: 120], store: store)
         let result = try #require(try await outcome(database: database, id: "immediate"))
         #expect(result.totalXP == 120)
@@ -237,7 +277,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         try await registerDevice(database: database)
         let store = SQLiteWorkoutScoreStore(database: database,
             workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
-            deliveryCreationEnabled: true)
+            deliveryCreationEnabled: true,
+            pilotDropRoll: { 0.999 })
         // Chest alone to level 60 lifts weighted Power from 1 to 7.
         try await score(database: database, id: "fitness",
             xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 60))], store: store)
@@ -268,7 +309,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         try await registerDevice(database: database)
         let store = SQLiteWorkoutScoreStore(database: database,
             workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
-            deliveryCreationEnabled: true)
+            deliveryCreationEnabled: true,
+            pilotDropRoll: { 0.999 })
         try await score(database: database, id: "forge", xpBySkill: [.chest: 9000], store: store)
         let result = try #require(try await outcome(database: database, id: "forge"))
         #expect(result.kinetics?.forged == 2)
@@ -302,7 +344,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let reopened = try IronroadDatabase(path: path)
         let before = try await scoreSnapshot(database: reopened)
         // Restart with evidence policy: the existing immediate result is still final.
-        let store = SQLiteWorkoutScoreStore(database: reopened, now: { now.addingTimeInterval(100) }, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: reopened, now: { now.addingTimeInterval(100) }, user: .owner, pilotDropRoll: { 0.999 })
         await #expect(throws: DuplicateXPAppend.self) {
             try await score(database: reopened, id: "workout", xpBySkill: [.chest: 999], store: store)
         }
@@ -356,7 +398,8 @@ struct SQLiteImmediateWorkoutOutcomeTests {
             ])], detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit
         )
         let scoreStore = store ?? SQLiteWorkoutScoreStore(database: database,
-            workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner)
+            workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
+            pilotDropRoll: { 0.999 })
         let total = xpBySkill.values.reduce(0, +)
         _ = try await scoreStore.commit(workoutID: id, xpBySkill: xpBySkill, kind: .earned,
             occurredAt: endedAt,

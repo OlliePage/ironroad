@@ -62,12 +62,30 @@ private func set(
     )
 }
 
-private func workout(_ sets: [WorkoutSetPayload]) -> WorkoutDetailPayload {
+private func exercise(
+    _ index: Int, primarySkill: Skill? = nil, isWeightAndReps: Bool = true, sets: [WorkoutSetPayload]
+) -> WorkoutExercisePayload {
+    WorkoutExercisePayload(
+        index: index, title: "Exercise \(index)", templateID: "t\(index)", sets: sets,
+        primarySkill: primarySkill, isWeightAndReps: isWeightAndReps
+    )
+}
+
+private func workout(_ exercises: [WorkoutExercisePayload]) -> WorkoutDetailPayload {
     WorkoutDetailPayload(
         id: "w1", title: "Workout", startedAt: nil, endedAt: epoch, attributions: [],
-        exercises: [WorkoutExercisePayload(index: 0, title: "Exercise", templateID: "t", sets: sets)],
+        exercises: exercises,
         detailsAvailable: true, detailMessage: nil
     )
+}
+
+/// One exercise's worth of sets, for the tests that do not care about
+/// per-exercise tagging — `primarySkill`/`isWeightAndReps` pass straight
+/// through to that one exercise.
+private func workout(
+    _ sets: [WorkoutSetPayload], primarySkill: Skill? = nil, isWeightAndReps: Bool = true
+) -> WorkoutDetailPayload {
+    workout([exercise(0, primarySkill: primarySkill, isWeightAndReps: isWeightAndReps, sets: sets)])
 }
 
 // MARK: - Registries
@@ -159,15 +177,23 @@ struct RandomEventRulesTests {
         #expect(throws: RandomEventRules.ValidationError.invalidLampGradeWeights) { try bad.validate() }
 
         bad = .default
-        bad.smallSkillVolumeShare = 1.5
-        #expect(throws: RandomEventRules.ValidationError.invalidSmallSkillVolumeShare) { try bad.validate() }
+        bad.strengthGoalSmallSkillShare = 1.5
+        #expect(throws: RandomEventRules.ValidationError.invalidStrengthGoalSmallSkillShare) { try bad.validate() }
 
         bad = .default
-        bad.volumeSkills.insert(.prayer)
-        #expect(throws: RandomEventRules.ValidationError.invalidVolumeSkills) { try bad.validate() }
+        bad.strengthGoalRepsLarge = 0
+        #expect(throws: RandomEventRules.ValidationError.invalidStrengthGoalReps) { try bad.validate() }
 
         bad = .default
-        bad.volumeRoundingKilograms = 0.5
+        bad.strengthGoalRepsSmall = 0
+        #expect(throws: RandomEventRules.ValidationError.invalidStrengthGoalReps) { try bad.validate() }
+
+        bad = .default
+        bad.strengthGoalSkills.insert(.prayer)
+        #expect(throws: RandomEventRules.ValidationError.invalidStrengthGoalSkills) { try bad.validate() }
+
+        bad = .default
+        bad.strengthGoalRoundingDeciKilograms = 0.5
         #expect(throws: RandomEventRules.ValidationError.invalidRounding) { try bad.validate() }
 
         bad = .default
@@ -206,14 +232,15 @@ struct RandomEventRulesTests {
     @Test("The targets match the design document's table")
     func documentedTargets() {
         let table: [(Int, Int, Int, Int, Int, Int, Int, Int, Int)] = [
-            // level, prayer min, endurance m, paced min, conditioning, flexibility, efforts small, hold s, large volume at 80 kg
-            (1, 5, 3_000, 40, 6, 10, 4, 60, 950),
-            (20, 11, 4_500, 34, 11, 18, 6, 135, 2_400),
-            (35, 15, 6_000, 31, 15, 24, 8, 180, 3_600),
-            (50, 20, 8_000, 28, 20, 30, 10, 240, 4_800),
-            (65, 26, 10_500, 26, 26, 39, 12, 315, 6_250),
-            (80, 33, 13_500, 23, 32, 48, 14, 390, 7_800),
-            (99, 45, 18_000, 20, 40, 60, 16, 480, 10_000)
+            // level, prayer min, endurance m, paced min, conditioning, flexibility, efforts small, hold s,
+            // strength goal at 80 kg (deci-kilograms, large skill, 5 reps)
+            (1, 5, 3_000, 40, 6, 10, 4, 60, 275),
+            (20, 11, 4_500, 34, 11, 18, 6, 135, 400),
+            (35, 15, 6_000, 31, 15, 24, 8, 180, 550),
+            (50, 20, 8_000, 28, 20, 30, 10, 240, 675),
+            (65, 26, 10_500, 26, 26, 39, 12, 315, 800),
+            (80, 33, 13_500, 23, 32, 48, 14, 390, 900),
+            (99, 45, 18_000, 20, 40, 60, 16, 480, 1_025)
         ]
         for row in table {
             let level = row.0
@@ -230,20 +257,24 @@ struct RandomEventRulesTests {
             #expect(params(.flexibilityOuting, skills: [.flexibility], level: level)?.target == row.5, "flexibility @\(level)")
             #expect(params(.effortsOnSkill, skills: [.core], level: level)?.target == row.6, "core efforts @\(level)")
             #expect(params(.coreHold, skills: [.core], level: level)?.target == row.7, "hold @\(level)")
-            #expect(params(.volumeOnSkill, skills: [.chest], level: level)?.target == row.8, "volume @\(level)")
+            let goal = params(.strengthGoal, skills: [.chest], level: level)
+            #expect(goal?.target == row.8, "strength goal @\(level)")
+            #expect(goal?.reps == RandomEventRules.default.strengthGoalRepsLarge, "strength goal reps @\(level)")
         }
-        // Large against small efforts, and the small volume share.
+        // Large against small efforts, and the small-skill strength-goal share.
         #expect(params(.effortsOnSkill, skills: [.chest], level: 50)?.target == 14)
         #expect(params(.effortsAcrossGroup, skills: RandomEventLiftingGroup.lower.skills, level: 50)?.target == 22)
-        #expect(params(.volumeOnSkill, skills: [.biceps], level: 50)?.target == 1_900)
+        let smallGoal = params(.strengthGoal, skills: [.biceps], level: 50)
+        #expect(smallGoal?.target == 375)
+        #expect(smallGoal?.reps == RandomEventRules.default.strengthGoalRepsSmall)
     }
 
-    @Test("Volume needs a body mass and an eligible skill; a group needs two skills")
+    @Test("The strength goal needs a body mass and an eligible skill; a group needs two skills")
     func parameterGuards() {
-        #expect(params(.volumeOnSkill, skills: [.chest], level: 50, context: context(bodyMass: nil)) == nil)
-        #expect(params(.volumeOnSkill, skills: [.chest], level: 50, context: context(bodyMass: 0)) == nil)
-        #expect(params(.volumeOnSkill, skills: [.core], level: 50) == nil)
-        #expect(params(.volumeOnSkill, skills: [.forearms], level: 50) == nil)
+        #expect(params(.strengthGoal, skills: [.chest], level: 50, context: context(bodyMass: nil)) == nil)
+        #expect(params(.strengthGoal, skills: [.chest], level: 50, context: context(bodyMass: 0)) == nil)
+        #expect(params(.strengthGoal, skills: [.core], level: 50) == nil)
+        #expect(params(.strengthGoal, skills: [.forearms], level: 50) == nil)
         #expect(params(.effortsAcrossGroup, skills: [.chest], level: 50) == nil)
         #expect(params(.effortsOnSkill, skills: [.prayer], level: 50) == nil)
         #expect(params(.coreHold, skills: [.chest], level: 50) == nil)
@@ -328,11 +359,11 @@ struct RandomEventGenerationTests {
         #expect(grouped.filter { $0.templateID == .effortsAcrossGroup }.allSatisfy { $0.params.skills == RandomEventLiftingGroup.lower.skills })
     }
 
-    @Test("Without a body mass the Quarryman never asks for volume, and Core or forearms never receive one")
-    func volumeGates() {
+    @Test("Without a body mass the Quarryman never asks for a strength goal, and Core or forearms never receive one")
+    func strengthGoalGates() {
         let noMass = sample(200, context: context(trained: Set(Skill.lifting), bodyMass: nil, paths: [.serverTrace]))
         #expect(!noMass.isEmpty)
-        #expect(noMass.allSatisfy { $0.templateID != .volumeOnSkill })
+        #expect(noMass.allSatisfy { $0.templateID != .strengthGoal })
         let forearms = sample(100, context: context(trained: [.forearms], paths: [.serverTrace]))
         #expect(!forearms.isEmpty)
         #expect(forearms.allSatisfy { $0.templateID == .effortsOnSkill && $0.params.skill == .forearms })
@@ -434,6 +465,98 @@ struct RandomEventGenerationTests {
         #expect(forever.departsAt == nil)
         #expect(forever.isLive(at: epoch.addingTimeInterval(365 * RandomEventRules.secondsPerDay)))
     }
+
+    @Test("A visit that departs unfinished says goodbye once (Ollie, 2026-09-24): never silent by disappearing")
+    func farewell() {
+        var stream = RandomEventGenerator.stream(seed: seed, sourceRef: "goodbye")
+        let event = try! #require(RandomEventGenerator.generate(stream: &stream, context: context()))
+        let record = RandomEventRecord(id: 3, sourceRef: "goodbye", event: event, arrivedAt: epoch)
+        let leaves = try! #require(record.departsAt)
+
+        // Not departed while live, nor once it is completed.
+        #expect(!record.hasDeparted(at: epoch))
+        #expect(!record.hasDeparted(at: epoch.addingTimeInterval(13 * RandomEventRules.secondsPerDay)))
+        #expect(record.hasDeparted(at: leaves))
+        #expect(record.hasDeparted(at: leaves.addingTimeInterval(1)))
+        let completed = RandomEventRecord(
+            id: 3, sourceRef: "goodbye", visitorID: event.visitorID, templateID: event.templateID,
+            path: event.path, pitch: event.pitch, targetLevel: event.targetLevel, params: event.params,
+            conditionText: event.conditionText, lampGrade: event.lampGrade, cosmeticItemID: event.cosmeticItemID,
+            arrivedAt: epoch, departsAt: leaves, completedAt: leaves, completedRef: "w1"
+        )
+        #expect(!completed.hasDeparted(at: leaves.addingTimeInterval(1)))
+
+        // A visit that never departs (`windowDays: nil`) never says goodbye.
+        let forever = RandomEventRecord(id: 4, sourceRef: "goodbye", event: event, arrivedAt: epoch, rules: RandomEventRules(windowDays: nil))
+        #expect(!forever.hasDeparted(at: epoch.addingTimeInterval(365 * RandomEventRules.secondsPerDay)))
+
+        // Every visitor has a farewell line, distinct from its arrival line.
+        for visitor in RandomEventVisitors.all {
+            #expect(!visitor.farewellLine.isEmpty, "\(visitor.id)")
+            #expect(visitor.farewellLine != visitor.arrivalLine, "\(visitor.id)")
+        }
+    }
+}
+
+// MARK: - Legacy decoding
+
+@Suite("Random event payload decoding")
+struct RandomEventPayloadDecodingTests {
+    /// A `/events` body and a `payload_json` shaped exactly as this build
+    /// wrote them before `departed` and `strength_goal` (with its `reps`
+    /// field) existed. PR #168 review, 2026-09-24: the phone persists
+    /// `RandomEventsPayload` to disk on every refresh, so a document (or a
+    /// server row) in this older shape is already sitting on Ollie's phone;
+    /// a missing key must default, never throw, or `PhoneRandomEventPersistence.load`
+    /// fails closed on every launch.
+    private static let legacyEventsBody = #"""
+        {
+            "enabled": true,
+            "active": {
+                "id": 1,
+                "visitorID": "quarryman",
+                "templateID": "efforts_on_skill",
+                "params": {"skill": "chest", "target": 5, "skills": [], "limitMinutes": 0},
+                "conditionText": "Log 5 scored efforts for Chest in one sitting",
+                "pitch": "at_level",
+                "targetLevel": 40,
+                "lampGrade": 1,
+                "cosmeticAlreadyOwned": false,
+                "arrivedAt": "2026-09-01T00:00:00Z",
+                "departsAt": null,
+                "completedAt": null,
+                "reward": [],
+                "rewardWorkoutID": null
+            },
+            "completed": [],
+            "serverNow": "2026-09-02T00:00:00Z"
+        }
+        """#
+
+    @Test("A pre-`departed` /events body decodes: the bucket defaults empty and the active visit's pre-`reps` params default to 0")
+    func legacyEventsBodyDecodes() throws {
+        let result = try APIJSONCoding.decode(RandomEventsPayload.self, from: Data(Self.legacyEventsBody.utf8))
+        #expect(result.departed == [])
+        #expect(result.active?.params.reps == 0)
+        #expect(result.active?.visitorID == .quarryman)
+    }
+
+    @Test("A pre-`strength_goal` params object with no `reps` key decodes to 0, not a thrown error")
+    func legacyParametersDecode() throws {
+        let params = try JSONDecoder().decode(RandomEventParameters.self, from: Data(#"{"skill":"endurance","target":5000}"#.utf8))
+        #expect(params.reps == 0)
+        #expect(params.skills == [])
+        #expect(params.limitMinutes == 0)
+        #expect(params.skill == .endurance)
+    }
+
+    @Test("A cached document with no `departed` key at all — not just an empty array — still decodes")
+    func missingDepartedKeyEntirely() throws {
+        let noDeparted = #"{"enabled":false,"active":null,"completed":[]}"#
+        let result = try APIJSONCoding.decode(RandomEventsPayload.self, from: Data(noDeparted.utf8))
+        #expect(result.departed == [])
+        #expect(result.active == nil)
+    }
 }
 
 // MARK: - Judging
@@ -442,6 +565,14 @@ struct RandomEventGenerationTests {
 struct RandomEventJudgingTests {
     @Test("A session is read from the trace: scored sets only, one effort per set, volume and holds per skill")
     func sessionFromTrace() {
+        // The one exercise here is tagged chest-primary, as Bench Press's own
+        // Hevy template is (chest primary, triceps and shoulders secondary):
+        // set 0's chest/triceps attribution resolves to chest because the
+        // exercise says so, never because the test helper happens to give
+        // every attribution equal xp (PR #168 review, 2026-09-24 — see
+        // `primarySkillIgnoresLevelScaledXP` below for a case where a real
+        // player's XP shares would have picked the wrong muscle under the
+        // old, xp-share-driven rule).
         let session = RandomEventSession.from(workout: workout([
             set(0, skills: [.chest, .triceps], weight: 100, reps: 5),
             set(1, skills: [.chest], weight: 80, reps: 10),
@@ -449,7 +580,7 @@ struct RandomEventJudgingTests {
             set(3, skills: [.core], weight: 20, reps: 12, duration: 45),
             set(4, skills: [.chest], weight: 999, reps: 999, scored: false),
             set(5, skills: [], weight: 50, reps: 5)
-        ]))
+        ], primarySkill: .chest))
         #expect(session.efforts.count == 4)
         #expect(session.effortCount(for: .chest) == 2)
         #expect(session.effortCount(for: .triceps) == 1)
@@ -460,6 +591,57 @@ struct RandomEventJudgingTests {
         #expect(session.volumeKilograms(for: .core) == 240)
         #expect(session.holdSeconds(for: .core) == 105)
         #expect(session.holdSeconds(for: .chest) == 0)
+
+        // `bestWeightKilograms` is read off a real trace, not a hand-built
+        // `Effort` literal: set 0's chest/triceps set counts toward a Chest
+        // goal and never a Triceps one, because the exercise is tagged
+        // chest-primary (PR #168 review, 2026-09-24: nothing previously
+        // asserted the server actually extracts weight and reps from a
+        // workout at all).
+        #expect(session.bestWeightKilograms(for: .chest, atLeastReps: 5) == 100)
+        #expect(session.bestWeightKilograms(for: .chest, atLeastReps: 11) == 0)
+        #expect(session.bestWeightKilograms(for: .triceps, atLeastReps: 5) == 0)
+    }
+
+    @Test("A set's primary muscle comes from the exercise's own tag, never from a player's own scored XP shares")
+    func primarySkillIgnoresLevelScaledXP() {
+        // A Romanian Deadlift: Hevy tags it hamstrings-primary, back- and
+        // glutes-secondary. `ScoringWorkoutProcessor` scores XP by
+        // multiplying each skill's share by that skill's own level
+        // multiplier (1x at level 1 to 10x at level 99), so a back-heavy,
+        // hamstrings-light player's *scored* xp on this exact set can come
+        // out higher for Back than for Hamstrings — this trace reproduces
+        // that shape directly with unequal xp, without needing a real
+        // level-scaling pass. Under the old xp-share rule this set would
+        // have counted for Back; under the exercise's own tag it counts for
+        // Hamstrings regardless (PR #168 review, 2026-09-24).
+        let rdl = exercise(0, primarySkill: .hamstrings, sets: [
+            WorkoutSetPayload(
+                index: 0, type: "normal", weightKilograms: 120, repetitions: 5,
+                distanceMetres: nil, durationSeconds: nil, rpe: nil,
+                attributions: [
+                    WorkoutXPAttributionPayload(skill: .back, xp: 283),
+                    WorkoutXPAttributionPayload(skill: .hamstrings, xp: 247)
+                ],
+                isScored: true, message: nil
+            )
+        ])
+        let session = RandomEventSession.from(workout: workout([rdl]))
+        #expect(session.bestWeightKilograms(for: .hamstrings, atLeastReps: 5) == 120)
+        #expect(session.bestWeightKilograms(for: .back, atLeastReps: 5) == 0)
+    }
+
+    @Test("An assisted set's logged weight is the counterweight, not the load lifted, so it never satisfies a strength goal")
+    func assistedSetNeverCountsAsWeightLifted() {
+        // Pull Up (Assisted): lats-primary (-> Back), `bodyweight_assisted`.
+        // Hevy's `weight_kg` on this template is the assistance subtracted
+        // from body mass, so a heavier-looking number is actually an easier
+        // set (PR #168 review, 2026-09-24).
+        let assistedPullUp = exercise(0, primarySkill: .back, isWeightAndReps: false, sets: [
+            set(0, skills: [.back], weight: 30, reps: 5)
+        ])
+        let session = RandomEventSession.from(workout: workout([assistedPullUp]))
+        #expect(session.bestWeightKilograms(for: .back, atLeastReps: 5) == 0)
     }
 
     @Test("Lifting templates judge a session and ignore an outing")
@@ -468,7 +650,7 @@ struct RandomEventJudgingTests {
             .init(skills: [.core], volumeKilograms: 0, holdSeconds: 90),
             .init(skills: [.core], volumeKilograms: 0, holdSeconds: 60),
             .init(skills: [.core, .back], volumeKilograms: 400, holdSeconds: 0),
-            .init(skills: [.quads], volumeKilograms: 2_000, holdSeconds: 0)
+            .init(skills: [.quads], weightKilograms: 100, repetitions: 5, volumeKilograms: 500, holdSeconds: 0)
         ])
         let efforts = RandomEventParameters(skill: .core, target: 3)
         #expect(RandomEventJudge.evaluate(templateID: .effortsOnSkill, params: efforts, session: session) == .init(progress: 3, satisfied: true))
@@ -477,9 +659,31 @@ struct RandomEventJudgingTests {
         let hold = RandomEventParameters(skill: .core, target: 150)
         #expect(RandomEventJudge.evaluate(templateID: .coreHold, params: hold, session: session) == .init(progress: 150, satisfied: true))
 
-        let volume = RandomEventParameters(skill: .quads, target: 2_000)
-        #expect(RandomEventJudge.evaluate(templateID: .volumeOnSkill, params: volume, session: session) == .init(progress: 2_000, satisfied: true))
-        #expect(RandomEventJudge.evaluate(templateID: .volumeOnSkill, params: RandomEventParameters(skill: .back, target: 450), session: session) == .init(progress: 400, satisfied: false))
+        // 100 kg for 5 reps qualifies a 5-rep, 1,000 deci-kilogram goal but not a 6-rep one.
+        let goal = RandomEventParameters(skill: .quads, target: 1_000, reps: 5)
+        #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: goal, session: session) == .init(progress: 1_000, satisfied: true))
+        #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: RandomEventParameters(skill: .quads, target: 1_000, reps: 6), session: session) == .init(progress: 0, satisfied: false))
+        #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: RandomEventParameters(skill: .back, target: 500, reps: 5), session: session) == .init(progress: 0, satisfied: false))
+
+        // Weight and reps must land in the SAME set (PR #168 review,
+        // 2026-09-24): a heavy-but-short set and a long-but-light set of the
+        // same skill never combine into a pass, even though each alone
+        // supplies half of what an 800 deci-kilogram, 5-rep goal needs.
+        let splitEfforts = RandomEventSession(efforts: [
+            .init(skills: [.hamstrings], weightKilograms: 100, repetitions: 3, volumeKilograms: 300, holdSeconds: 0),
+            .init(skills: [.hamstrings], weightKilograms: 60, repetitions: 8, volumeKilograms: 480, holdSeconds: 0)
+        ])
+        let splitGoal = RandomEventParameters(skill: .hamstrings, target: 800, reps: 5)
+        // The 100×3 set fails the rep floor outright; the 60×8 set clears
+        // the rep floor but not the weight, so its weight alone is the best
+        // (still short) progress — never the heavier set's weight combined
+        // with the higher-rep set's reps.
+        #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: splitGoal, session: splitEfforts) == .init(progress: 600, satisfied: false))
+        // A third set that actually carries both qualifies.
+        let bothInOne = RandomEventSession(efforts: splitEfforts.efforts + [
+            .init(skills: [.hamstrings], weightKilograms: 90, repetitions: 5, volumeKilograms: 450, holdSeconds: 0)
+        ])
+        #expect(RandomEventJudge.evaluate(templateID: .strengthGoal, params: splitGoal, session: bothInOne) == .init(progress: 900, satisfied: true))
 
         let group = RandomEventParameters(skills: RandomEventLiftingGroup.lower.skills, target: 1)
         #expect(RandomEventJudge.evaluate(templateID: .effortsAcrossGroup, params: group, session: session) == .init(progress: 1, satisfied: true))
@@ -544,6 +748,9 @@ struct RandomEventCopyTests {
         #expect(RandomEventCopy.kilometres(metres: 5_000) == "5")
         #expect(RandomEventCopy.kilometres(metres: 7_500) == "7.5")
         #expect(RandomEventCopy.kilometres(metres: 10_000) == "10")
+        #expect(RandomEventCopy.kilograms(deciKilograms: 250) == "25")
+        #expect(RandomEventCopy.kilograms(deciKilograms: 575) == "57.5")
+        #expect(RandomEventCopy.kilograms(deciKilograms: 900) == "90")
         #expect(RandomEventCopy.list(RandomEventLiftingGroup.lower.skills) == "Quads, Hamstrings, Glutes and Calves")
         #expect(RandomEventCopy.list([.triceps, .chest]) == "Chest and Triceps")
         #expect(RandomEventCopy.list([.core]) == "Core")
@@ -560,13 +767,20 @@ struct RandomEventCopyTests {
                     #expect(event.conditionText.contains(skill.displayName), "\(event.conditionText)")
                 }
             }
-            #expect(event.conditionText.contains(String(event.target)) || event.templateID == .distanceOuting || event.templateID == .pacedDistance)
+            #expect(event.conditionText.contains(String(event.target)) || [.distanceOuting, .pacedDistance, .strengthGoal].contains(event.templateID))
+            // strength_goal's target is deci-kilograms, so it never appears
+            // as a literal integer in the text; check the rendered decimal
+            // and rep count that replace it instead.
+            if event.templateID == .strengthGoal {
+                #expect(event.conditionText.contains(RandomEventCopy.kilograms(deciKilograms: event.target)), "\(event.conditionText)")
+                #expect(event.conditionText.contains("\(event.params.reps) reps"), "\(event.conditionText)")
+            }
         }
     }
 
-    @Test("Visitor names, arrival lines and the stretch line are clean at the strict tier")
+    @Test("Visitor names, arrival lines, farewell lines and the stretch line are clean at the strict tier")
     func visitorCopyPasses() {
-        let strings = RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine] } + [RandomEventVisitors.stretchLine]
+        let strings = RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine] } + [RandomEventVisitors.stretchLine]
         for text in strings {
             let violations = DisplayCopyPolicy.violations(in: text, tier: .instruction)
             #expect(violations.isEmpty, "\"\(text)\" contains \(violations)")

@@ -608,7 +608,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                 Spacer(minLength: 6)
 
                 VStack(alignment: .trailing, spacing: -2) {
-                    Text("+\(PhoneSkillXPFormat.text(entry.xp))")
+                    Text(signedAmountText)
                         .font(IronroadStyle.gameFont(size: 23))
                         .foregroundStyle(entryColour)
                         .lineLimit(1)
@@ -676,6 +676,7 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     private var entryTitle: String {
         if let exerciseTitle = entry.exerciseTitle { return exerciseTitle }
+        if isDecayEntry { return "Atrophy" }
         if awardKind == "granted" { return "Granted XP" }
         switch healthAwardKind {
         case .mindfulSession: return "Mindful session"
@@ -686,6 +687,11 @@ private struct PhoneSkillLedgerEntryRow: View {
     }
 
     private var entryDetail: String {
+        // Not "a night without practice": decay only starts once a skill's
+        // own grace (7 to 21 days, per group) has fully elapsed, so a single
+        // missed night is never the cause (third review, nit). Distinct from
+        // the "Nightly decay" subtitle just above it, rather than repeating it.
+        if isDecayEntry { return "After the grace period ended" }
         if awardKind == "granted" {
             return "Explicit award, not tied to an exercise"
         }
@@ -700,7 +706,7 @@ private struct PhoneSkillLedgerEntryRow: View {
     }
 
     private var accessibilityLabel: String {
-        "\(kindLabel), \(entryTitle), \(PhoneSkillXPFormat.text(entry.xp)) "
+        "\(kindLabel), \(entryTitle), \(accessibilityAmountText) "
             + "\(skill.displayName) XP, \(entry.workoutTitle), "
             + "\(PhoneSkillXPFormat.ledgerDate(entry.occurredAt)), \(entryDetail)"
     }
@@ -709,10 +715,31 @@ private struct PhoneSkillLedgerEntryRow: View {
         entry.kind.lowercased()
     }
 
+    /// A nightly Atrophy row (`nt-decay-warning-ux`, D3) carries `xp`
+    /// negative — the amount decay removed — so it must never go through
+    /// `PhoneSkillXPFormat.text`, which floors at zero and would read every
+    /// decay night as "+0".
+    private var isDecayEntry: Bool {
+        awardKind == SkillLedgerEntryKind.decay
+    }
+
+    private var signedAmountText: String {
+        isDecayEntry
+            ? "−\(PhoneSkillXPFormat.text(abs(entry.xp)))"
+            : "+\(PhoneSkillXPFormat.text(entry.xp))"
+    }
+
+    private var accessibilityAmountText: String {
+        isDecayEntry
+            ? "minus \(PhoneSkillXPFormat.text(abs(entry.xp)))"
+            : PhoneSkillXPFormat.text(entry.xp)
+    }
+
     private var kindLabel: String {
         switch awardKind {
         case "earned": "EARNED"
         case "granted": "GRANTED"
+        case SkillLedgerEntryKind.decay: "ATROPHY"
         default:
             entry.kind
                 .replacingOccurrences(of: "_", with: " ")
@@ -724,6 +751,7 @@ private struct PhoneSkillLedgerEntryRow: View {
         switch awardKind {
         case "earned": IronroadStyle.progress
         case "granted": IronroadStyle.levelUp
+        case SkillLedgerEntryKind.decay: IronroadStyle.decayText
         default: IronroadStyle.cream
         }
     }
@@ -737,7 +765,10 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     @ViewBuilder
     private var entryMarkerView: some View {
-        if let index = entry.exerciseIndex {
+        if let picture = ExercisePicture.assetName(templateID: entry.exerciseTemplateID) {
+            ExercisePictureImage(assetName: picture)
+                .padding(3)
+        } else if let index = entry.exerciseIndex {
             Text("#\(index + 1)").font(IronroadStyle.gameFont(size: 15))
         } else if awardKind == "granted" {
             Text("XP").font(IronroadStyle.gameFont(size: 15))
@@ -747,7 +778,8 @@ private struct PhoneSkillLedgerEntryRow: View {
     }
 
     private var entryGlyph: String {
-        switch healthAwardKind {
+        if isDecayEntry { return "arrow.down" }
+        return switch healthAwardKind {
         case .mindfulSession: "figure.mind.and.body"
         case .mobilitySession: "figure.flexibility"
         case .recordedWorkout: "heart.fill"
@@ -758,9 +790,11 @@ private struct PhoneSkillLedgerEntryRow: View {
     private var statusLabel: String? {
         if showsSetDisclosure { return "VIEW SETS" }
         if awardKind == "granted" { return "EXPLICIT AWARD" }
-        // A Health award never had exercises to record, so "summary only"
-        // would suggest something is missing.
+        // A Health award never had exercises to record, and an Atrophy row
+        // never earned any, so "summary only" would suggest something is
+        // missing rather than describing what the row actually is.
         if healthAwardKind != nil { return nil }
+        if isDecayEntry { return nil }
         if !entry.detailsAvailable { return "SUMMARY ONLY" }
         return nil
     }
@@ -881,7 +915,7 @@ private struct PhoneSkillSetLedgerScreen: View {
     private func exerciseHero(_ exercise: WorkoutExercisePayload) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
-                exerciseIcon
+                exerciseIcon(exercise)
                 exerciseIdentity(exercise)
                 Spacer(minLength: 6)
                 exerciseXPColumn
@@ -890,7 +924,7 @@ private struct PhoneSkillSetLedgerScreen: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    exerciseIcon
+                    exerciseIcon(exercise)
                     exerciseIdentity(exercise)
                     Spacer(minLength: 0)
                 }
@@ -920,16 +954,24 @@ private struct PhoneSkillSetLedgerScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var exerciseIcon: some View {
-        SkillIcon(skill: skill)
-            .frame(width: 66, height: 66)
-            .padding(5)
-            .frame(width: 78, height: 78)
-            .skillTileSurface(
-                colour: IronroadStyle.skillStone,
-                seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 104,
-                cornerCut: 6
-            )
+    private func exerciseIcon(_ exercise: WorkoutExercisePayload) -> some View {
+        Group {
+            if let picture = ExercisePicture.assetName(
+                templateID: exercise.templateID ?? entry.exerciseTemplateID
+            ) {
+                ExercisePictureImage(assetName: picture)
+            } else {
+                SkillIcon(skill: skill)
+            }
+        }
+        .frame(width: 66, height: 66)
+        .padding(5)
+        .frame(width: 78, height: 78)
+        .skillTileSurface(
+            colour: IronroadStyle.skillStone,
+            seed: PhoneSkillXPFormat.seed(for: entry.id) &+ 104,
+            cornerCut: 6
+        )
     }
 
     private func exerciseIdentity(_ exercise: WorkoutExercisePayload) -> some View {

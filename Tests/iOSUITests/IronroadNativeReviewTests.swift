@@ -27,6 +27,19 @@ final class IronroadNativeReviewTests: XCTestCase {
         add(shot)
     }
 
+    /// A pushed page's scroll area starts below Back, so its rows clip there
+    /// instead of scrolling under the button (Ollie's captures, 25 Sep 2026).
+    private func assertBackAbovePage(containing id: String) {
+        let back = app.buttons["phone.panel.back"]
+        let page = app.scrollViews.containing(.any, identifier: id).firstMatch
+        XCTAssertTrue(back.isHittable)
+        XCTAssertTrue(page.exists, app.debugDescription)
+        XCTAssertGreaterThanOrEqual(page.frame.minY, back.frame.maxY - 1)
+        page.swipeUp()
+        XCTAssertTrue(back.isHittable)
+        XCTAssertGreaterThanOrEqual(page.frame.minY, back.frame.maxY - 1)
+    }
+
     private func assertHomeRoutes() {
         let number = element("phone.home.fitness")
         let routes = element("phone.home.fitness-routes")
@@ -78,7 +91,11 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertTrue(element("phone.wiki.article.kinetics").waitForExistence(timeout: 5))
         capture("09-wiki-kinetics")
 
-        open("quests", screen: "phone.quests.screen")
+        // The Quests tab shows the visitor's notice board (2026-09-14 amendment,
+        // docs/product/2026-09-14-clue-scrolls-in-the-bag.md; implemented in
+        // 1f3c24a1). With no active visitor its identifier is "event.quiet",
+        // not the old "phone.quests.screen".
+        open("quests", screen: "event.quiet")
         capture("10-quests-retained")
         open("inventory", screen: "phone.inventory.screen")
         let coinSlots = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Slot ' AND label CONTAINS 'Kinetics'"))
@@ -127,6 +144,8 @@ final class IronroadNativeReviewTests: XCTestCase {
         app.buttons["phone.skills.chest"].tap()
         XCTAssertTrue(element("phone.skill.chest.detail").waitForExistence(timeout: 5))
         capture("18-skill-detail")
+        assertBackAbovePage(containing: "phone.skill.chest.hero")
+        capture("18b-skill-detail-scrolled")
         app.buttons["phone.navigation.inventory"].tap()
         app.buttons["phone.navigation.skills"].tap()
         XCTAssertTrue(app.buttons["phone.skills.chest"].waitForExistence(timeout: 5))
@@ -141,12 +160,18 @@ final class IronroadNativeReviewTests: XCTestCase {
         assertHomeRoutes()
         capture("compact-05-home")
         open("settings", screen: "phone.settings.screen")
-        XCTAssertTrue(app.buttons["phone.settings.workout-diagnostics"].isHittable)
         capture("compact-06-settings")
         app.buttons["phone.settings.body-mass"].tap()
         XCTAssertTrue(element("phone.body-mass.screen").waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(identifier: "phone.panel.back").count, 1)
         capture("compact-07-body-weight")
+        app.buttons["phone.panel.back"].tap()
+        // The Atrophy row (2eb64c2a, decay pause) added a sixth entry to
+        // "YOUR PREFERENCES", pushing "Workout diagnostics" below the fold
+        // on this device. Scroll to it first, the same way testFullAppScreenTour's
+        // plain .tap() already auto-scrolls to reach it.
+        element("phone.settings.screen").swipeUp()
+        XCTAssertTrue(app.buttons["phone.settings.workout-diagnostics"].isHittable)
         open("skills", screen: "phone.skills.screen")
         XCTAssertTrue(app.buttons["phone.skills.prayer"].isHittable)
         XCTAssertTrue(element("phone.skills.total-level").isHittable)

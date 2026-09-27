@@ -1,13 +1,56 @@
 # Random events — visitors with a level-scaled challenge
 
-**Date:** 2026-09-14. **Status:** proposed design from Ollie's brief, awaiting his
-acceptance; the pure rules are built and tested in `IronroadCore` on
-`claude/friendly-cray-l2x0um`. Nothing is on the server, nothing is on a device,
-and no live number or historical award changes.
-**Roadmap:** `it-random-events` (rules, ladders, copy). Follow-ups:
-`it-random-events-server`, `it-random-events-health`, `it-random-events-ui`.
+**Date:** 2026-09-14. **Status:** accepted by Ollie 2026-09-24, with changes —
+see "Ollie's answers, 2026-09-24" below. The pure rules are built and tested in
+`IronroadCore`; the two lifting visitors are drawn, judged and paid on the
+server behind `LIFTING_VISITORS_ENABLED` (still off). The Roadwarden's phone
+encounter is merged (`it-roadwarden-native`), also behind its own switch; no
+visitor is live on a device yet, and no live number or historical award
+changes.
+**Roadmap:** `it-random-events` (rules, ladders, copy), `it-random-events-server`
+(server judging), `it-visitor-rework` (this amendment: farewell on departure,
+the Quarryman's strength goal). Follow-ups: `it-random-events-health`,
+`it-random-events-ui`.
 **Spec:** amends `ironroad-app-spec.md`, *Drops*, beside *Clue scroll*; every
 number below is an **Assumption** unless it quotes an existing rule.
+
+## Ollie's answers, 2026-09-24
+
+- **(a) Accept the design as written?** Yes, with the changes below.
+- **(b) Departure.** A visitor still leaves after 14 days with no completion,
+  but no longer silently: it says a short farewell, in its own voice, once.
+  "No failure notice, no streak" (decision 20's reasoning for scrolls) still
+  holds — nothing here scores a loss — but *invisible* was one silence too
+  many. See "Departure" below. No push notification for a departure
+  [ASSUMPTION]: the arrival gets one because it is the one moment the player
+  needs to be told to go and look; a departure is discovered wherever the
+  visit already lives.
+- **(c) Cadence.** Keep 8 % and the five-day gap, about seventeen visits a
+  year — "one every 3 weeks is good."
+- **(d) The ladders.** Keep the Roadwarden's 5 km times, i.e. "these times",
+  as published.
+- **(e) The Quarryman's goal.** "Move a total weight for one muscle group in
+  one sitting" is "dumb and hard to deliberately do." Replaced with
+  `strength_goal`: one working set of a target weight for a target number of
+  reps, on whichever exercise for the muscle group the player chooses — the
+  way a lifter actually plans a top set. See "The Quarryman's strength goal"
+  below. The other Quarryman kind, an efforts count (`efforts_on_skill`,
+  `efforts_across_group`), is unchanged.
+- **(f) The one-outing targets.** Keep them: the Roadwarden's, Stoker's and
+  Willow's minute/distance ladders are unchanged.
+- **(g) The set-count and hold targets.** Keep them: the Ironbelly's and the
+  Quarryman's efforts-count ladders, and the core-hold ladder, are unchanged.
+- **(h) Stretch.** "One in four": keep the one-in-four stretch chance, ten
+  levels, one lamp grade up; keep the lamp-grade odds and the cosmetic chance
+  unchanged too.
+- **(i) Names.** The Floating Llama is Ollie's and stays. The other five —
+  Roadwarden, Stoker, Quarryman, Ironbelly, Willow — are still placeholders:
+  "rename them with new art that is in-keeping with the design texture of
+  the rest of the app and protagonist and scenes." That rename and its art
+  are a later batch, tracked on `it-random-events-ui` (the node that owns
+  the visitors' presentation), not `it-cosmetics` (fragment sets, tile
+  frames and palettes — a different catalogue); nothing in this amendment
+  renames a visitor or touches its art.
 
 Old-school RuneScape interrupts a long grind with a random event: a stranger
 appears, sets a small test, and pays you for passing it. Ironroad's version is a
@@ -56,11 +99,46 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
    clue scroll pays into. The lamp's XP is *granted* XP on the earned/granted
    ledger when spent, so the neglect bonus and pet curve stay honest.
 7. **Departure.** After `windowDays` **14** with no completion the visitor
-   leaves. Departure is silent: no failure notice, no record, no streak.
-   Decision 20 removed clue scrolls' expiry because a calendar deadline
-   manufactured small failures; a visitor is different in kind, an opportunity
-   rather than a resource, but the *silence* is kept. This is the one rule
-   Ollie may want to overturn, and the field accepts `nil` for never.
+   leaves. Decision 20 removed clue scrolls' expiry because a calendar
+   deadline manufactured small failures; a visitor is different in kind, an
+   opportunity rather than a resource, and that reasoning still holds — no
+   failure notice, no record against the player, no streak broken. Ollie,
+   2026-09-24: what changes is the *silence*, not the forgiveness. A visitor
+   that leaves unfinished now says a short farewell, in its own voice, once
+   — `RandomEventVisitor.farewellLine`, the arrival line's counterpart,
+   e.g. "The roadwarden moves on. Till next time." A visit past `departsAt`
+   with no completion is exposed wherever a visit is exposed: the departure
+   rule (`RandomEventRecord.hasDeparted(at:)` on the generator's own model,
+   mirrored as `RandomEventPayload.hasDeparted(at:)` on the wire shape the
+   store and the API both read) is the one place that decides it, and
+   `RandomEventsPayload.departed` is the API's own bucket for it, alongside
+   `active` and `completed`, filtered by the same path/capability gate
+   `active` already applies — a visit hidden behind a switched-off flag never
+   surfaces later as a farewell either. The bucket is listed on every
+   `GET /events` read for as long as the visit stays departed-and-unfinished;
+   there is no server-side "seen" state, so showing the farewell only once on
+   screen is `it-random-events-ui`'s to track, the same way it already tracks
+   which presentations it has shown. No push notification marks the
+   departure itself: the arrival gets one because it is the moment the
+   player needs telling to go and look; a departure is found wherever the
+   visit already lives, the same way a scroll's own state is found rather
+   than announced. The field still accepts `nil` for never, and a visit that
+   never departs never has a farewell to give.
+
+   **Two cases `it-random-events-ui` must handle, flagged by the PR #168
+   review, 2026-09-24, not previously written down.** First, a visit can
+   still complete *after* `departsAt`: a delayed Roadwarden proof or a
+   late-synced Hevy workout that happened inside the original window is
+   accepted whenever the server hears of it (see "A sitting counts for a
+   visit" above), so a visit the client already showed a farewell for can go
+   on to pay out — the board must not treat "departed" as a dead end it can
+   stop polling. Second, because there is no server-side "seen" state, a
+   reinstall or a cleared local cache has no record of which farewells were
+   already shown, so it would replay every past departed-and-unfinished
+   visit's farewell on next read; bounding the client's own "seen" set (for
+   example to departures since the visit last arrived, or within a grace
+   window after `departsAt`) rather than trusting it to survive forever is
+   `it-random-events-ui`'s to design.
 
 ## The six visitors
 
@@ -69,7 +147,7 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
 | **The Floating Llama** | Prayer | Sit with the llama for *n* minutes in one sitting | phone, mindful session | Llama Wool Scarf (neck) |
 | **The Roadwarden** | Endurance | Cover *d* km in one outing; from level 20, cover 5 km inside *m* minutes | phone, Health workout | Roadwarden's Boots (feet) |
 | **The Stoker** | Conditioning | Give the stoker *n* minutes of Conditioning in one outing | phone, Health workout | Stoker's Gauntlets (hands) |
-| **The Quarryman** | Push (chest, shoulders, triceps), Pull (back, biceps, forearms) or Lower (quads, hamstrings, glutes, calves) | Move *v* kg for *skill* in one sitting; log *n* scored efforts for *skill* in one sitting; log *n* scored efforts across the whole group in one sitting | server, set trace | Quarryman's Ring (ring) |
+| **The Quarryman** | Push (chest, shoulders, triceps), Pull (back, biceps, forearms) or Lower (quads, hamstrings, glutes, calves) | Lift *w* kg for *r* reps in one set on a *skill* exercise (2026-09-24, replaces the total-weight goal — see below); log *n* scored efforts for *skill* in one sitting; log *n* scored efforts across the whole group in one sitting | server, set trace | Quarryman's Ring (ring) |
 | **The Ironbelly** | Core | Log *n* scored efforts for Core in one sitting; hold for *s* seconds in total across Core efforts in one sitting | server, set trace | Ironbelly Sash (cape) |
 | **The Willow** | Flexibility | Give the willow *n* minutes of Flexibility in one outing | phone, Health workout | Willow Wreath (head) |
 
@@ -94,20 +172,178 @@ is a field on `RandomEventRules`, never inlined.
 | Endurance, 5 km inside | — | 34 | 31 | 28 | 26 | 23 | 20 | minutes, whole; from level 20 |
 | Conditioning, one outing | 6 | 11 | 15 | 20 | 26 | 32 | 40 | minutes, whole |
 | Flexibility, one outing | 10 | 18 | 24 | 30 | 39 | 48 | 60 | minutes, whole |
-| Lifting volume, large skill | 12 | 30 | 45 | 60 | 78 | 97 | 125 | × body mass, then nearest 50 kg |
-| Lifting volume, small skill | 4.8 | 12 | 18 | 24 | 31 | 39 | 50 | 0.4 × the large ladder |
+| Strength goal, e1RM ratio (large skill) | 0.40 | 0.60 | 0.79 | 1.00 | 1.15 | 1.30 | 1.50 | × body mass; see below |
 | Efforts on one skill, large | 6 | 9 | 12 | 14 | 16 | 19 | 22 | scored sets, whole |
 | Efforts on one skill, small | 4 | 6 | 8 | 10 | 12 | 14 | 16 | scored sets, whole |
 | Efforts across a group | 10 | 15 | 18 | 22 | 26 | 29 | 34 | distinct scored sets, whole |
 | Core hold, one sitting | 60 | 135 | 180 | 240 | 315 | 390 | 480 | seconds, nearest 15 |
 
-Halves round up throughout, and no target is ever below one unit. At a body
-mass of 80 kg the large volume ladder reads 950, 2,400, 3,600, 4,800, 6,250,
-7,800 and 10,000 kg at those seven levels.
+Halves round up throughout, and no target is ever below one unit.
 
 Large skills are chest, back, shoulders, quads, hamstrings and glutes; small are
 biceps, triceps, forearms, calves and core. Core and forearms never receive a
-volume challenge: their work is often unloaded, so the trace would read zero.
+strength goal: their work is often unloaded, so the trace would read no
+qualifying weighted set.
+
+### The Quarryman's strength goal (Ollie, 2026-09-24)
+
+The design's own total-weight goal — "move *v* kg for a muscle group in one
+sitting" — is replaced. Ollie: "total weight is dumb and hard to deliberately
+do. change the goal to something the user can find intuitive and set out to
+do." The new `strength_goal` challenge is one working set: a target weight for
+a target number of reps, on whichever exercise for the muscle group the
+player picks — "Bench press 70 kg for 5 reps" is the shape, though the app
+never names the movement (quest-tier copy stays skill-only). A large skill
+asks **5 reps**; a small skill asks **8** at a lighter multiple, so an
+isolation movement's ask stays sane.
+
+The template id itself was renamed too: `volume_on_skill` became
+`strength_goal`, with no decode alias for the old id. That rename is safe
+only because `LIFTING_VISITORS_ENABLED` has never been switched on in any
+deployment or QA configuration — no stored `random_event` row anywhere
+carries the old id — and the PR #168 review flagged that this safety
+condition was written down nowhere until now (2026-09-24). If the flag is
+ever turned on before this document is revisited, check for stored
+`volume_on_skill` rows before relying on this again.
+
+The weight reuses the body-mass-ratio idea `StrengthStandards` already
+verifies strength standards against: the ladder above is an **e1RM-equivalent
+multiple of body mass**, converted to the target rep count with the Epley
+formula (`weight = e1RM ÷ (1 + reps ÷ 30)`) `LiftingXP.estimatedOneRepMax`
+already uses, then rounded to a loadable **2.5 kg** plate step. A small skill
+reads `strengthGoalSmallSkillShare` (**0.6**) of the large ratio before that
+conversion, on top of its own higher rep count.
+
+**Deriving the ladder.** The `strengthGoalBodyMassRatio` ladder above **is**
+the e1RM ratio: `EventStrengthGoalTemplate.parameters` converts it to the
+actual working-set weight exactly once, with the same Epley inversion
+`LiftingXP.estimatedOneRepMax` uses. (PR #168 review, 2026-09-24 caught a real
+bug here: an earlier draft of this ladder stored a value already converted to
+a 5-rep weight fraction, so the code converted it a *second* time and a
+level-50 challenge asked roughly 0.84× body mass while this document claimed
+1.0×. The ladder values above are the fix — do not pre-convert a ladder entry
+before storing it.) **Level 50** is now anchored exactly to the app's own
+`StrengthStandardsRegistry` "Bodyweight bench" and "Bodyweight overhead
+press" (each 1.0× body mass e1RM): a level-50 Quarryman challenge on Chest or
+Shoulders reproduces that existing standard as a 5-rep top set precisely,
+rather than approximately. Level 1 (0.40) is a bar an untrained adult can put
+a real plate on.
+
+**Level 99 is ambitious, not sourced to a percentile.** The design's own
+calibration target is "someone training hard and consistently is in the top
+few per cent inside five years." Commonly cited strength-standard tables put
+an "advanced" e1RM on a main compound lift near 1.5× body mass; 1.50 here
+reads that as the level-99 anchor directly, with no discount. Nobody has
+checked "advanced" against "top few per cent after five years" as percentiles
+— treat 99 as a reasonable, ambitious reading of the brief's phrase, not a
+verified match to it.
+
+**Open question for Ollie, not yet settled by (e) or by anything above,
+corrected by the PR #168 second review (2026-09-24) — the paragraph this
+replaces used the deadlift as a Back example, which the fix below no longer
+matches.** One ratio is used for every large skill, but
+`StrengthStandardsRegistry` sets a *different* ratio per lift: 1.5× body mass
+for the squat (Quads), 2.0× for the deadlift, 1.0× for the bench and the
+overhead press (Chest, Shoulders). The registry keys that 2.0× standard to
+Back — a deadlift is the conventional Back test in most strength-standard
+tables — but the strength_goal judge keys to the exercise's own Hevy tag, and
+Hevy tags `Deadlift (Barbell)`, `Deadlift (Dumbbell)` and every `Hip Thrust`
+variant glutes-primary (`qa/fixtures/exercise-templates.json`;
+`StrengthStandardsRegistry`'s own "deadlift" entry notes the same and has to
+list `glutes` among its accepted primary muscle groups to be awarded at all).
+So a deadlift or hip thrust now counts toward **Glutes**, never Back — Glutes,
+not Back, is the skill the single generic ratio under-asks against the
+registry's 2.0× figure. Back's own strength_goal can only be met by a row, a
+pulldown, a `Rack Pull` (`upper_back`-primary) or any `Shrug` variant
+(`traps`-primary — `MuscleGroupAttribution.skill(for:)` collapses both onto
+Back): lifts the registry has no deadlift-sized standard for. Copying the
+registry's 2.0× deadlift figure onto Back regardless would ask a 160 kg
+one-rep max (at 80 kg body mass) on a shrug or rack pull — unlike Glutes,
+where that figure is roughly what the underlying lift can already produce.
+Quads is under-asked the same way Glutes is: a `Leg Press` (`quadriceps`-primary)
+clears the generic ratio far short of the 1.5× squat standard it is meant to
+gate. Shoulders is over-asked in the other direction, since only a press or a
+raise is `shoulders`-primary, and PR #168's fix means a bench press no longer
+counts toward a Shoulders goal at all — only a real overhead press does — so
+a level-99 Shoulders goal (102.5 kg × 5 at 80 kg body mass) converts to
+roughly a 120 kg overhead-press e1RM, beyond what the registry's own 1.0×
+standard calls "advanced" for that lift. The fix, if this matters to Ollie,
+is not simply copying the registry's per-lift ratios onto each skill: the
+registry is keyed by *lift* (its matcher requires specific exercise titles,
+excluding variants like "romanian" or "sumo"), while the judge is keyed by
+whichever exercise's own Hevy tag the player happens to log for the muscle
+group. A per-skill ratio would have to be set from which exercises the judge
+actually credits to that skill (Glutes via deadlifts and hip thrusts, Back via
+rows and shrugs, and so on), not read off the registry's per-lift numbers
+unchanged.
+
+Worked at a body mass of 80 kg (the design's own convention), in kilograms
+for the target rep count, rounded to 2.5 kg:
+
+| Level | 1 | 20 | 35 | 50 | 65 | 80 | 99 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Large skill, 5 reps | 27.5 | 40 | 55 | 67.5 | 80 | 90 | 102.5 |
+| Small skill, 8 reps | 15 | 22.5 | 30 | 37.5 | 42.5 | 50 | 57.5 |
+
+So a level-50 Quarryman asks "67.5 kg for 5 reps" on a large Push, Pull or
+Lower skill, or "37.5 kg for 8 reps" on Biceps, Triceps or Calves — a single
+set a lifter can look at the day before and plan to hit, which is exactly
+what (e) asked for. The judge reads the heaviest qualifying set whose
+*exercise* is tagged for the target skill and that also met the rep count; a
+heavy single that falls short on reps, a long light set, or a set whose
+exercise is tagged for a different muscle but merely also credits the target
+skill as a secondary (a heavy bench press crediting Triceps, say), never
+qualifies — the weight and the rep count must land together, on a set the
+skill's own exercise actually leads, in the one set
+(`RandomEventSession.bestWeightKilograms(for:atLeastReps:)`, reading
+`WorkoutExercisePayload.primarySkill` and `.isWeightAndReps`). The other
+Quarryman kind, an efforts count, is unchanged.
+
+**Second PR #168 review, 2026-09-24, found and fixed a real bug in "the
+skill's own exercise actually leads".** The first round read the *scored* XP
+share instead of the exercise's own tag: `ScoringWorkoutProcessor` multiplies
+each skill's share by that skill's own level multiplier (1× at level 1 to
+10× at level 99, `ScoringVersion.levelMultiplierCoefficient`), so the
+"biggest" share on a set is a property of the *lifter's own levels*, not of
+the exercise. A Romanian deadlift (Hevy tags it Hamstrings-primary, Back and
+Glutes secondary) could score more Back xp than Hamstrings xp for a
+back-heavy player, so it would count toward Back, never Hamstrings; a
+Deadlift (Glutes-primary) could flip between Glutes and Back set to set
+depending who was lifting; a heavy bench press could count toward Triceps
+instead of Chest. All three are the opposite of "intuitive" (e) asked for,
+and no test used unequal xp shares to catch it. The fix reads
+`WorkoutExercisePayload.primarySkill`, computed once at scoring time from the
+exercise template's own tagged primary muscle group (never recomputed from a
+set's XP), so which skill a set counts for is a property of the exercise
+alone. The same round found that an *assisted* set was counted as its logged
+weight lifted: Hevy's `weight_kg` on a `bodyweight_assisted` template (an
+assisted pull-up or dip) is the *counterweight* subtracted from body mass, so
+logging more of it is an easier set, not a heavier one — a beginner's
+30 kg-assisted pull-up could otherwise complete a Back goal by looking
+"heavy". `WorkoutExercisePayload.isWeightAndReps` is now `true` only for a
+`weight_reps` (or `short_distance_weight`) template, so an assisted,
+bodyweight or weighted-bodyweight set is excluded outright, never merely
+under-counted (see the next paragraph).
+
+A dumbbell exercise is entered the way Ollie logs it in Hevy: as the pair, not
+one side — "68 kg dumbbell press" means two 34 kg dumbbells, so the trace's
+`weightKilograms` is already the number this challenge compares against, with
+no halving or doubling needed. Only a `weight_reps` exercise counts at all
+(PR #168 review, 2026-09-24, above): a plain bodyweight set, a
+weighted-bodyweight set (a weighted pull-up or dip, which logs only the added
+weight, not total load) and an assisted set are all excluded outright, so a
+challenge on a skill trained exclusively through calisthenics can go
+permanently unmet at levels this ladder expects a plate on — the same
+limitation `StrengthStandardsRegistry`'s ratio standards already have, now
+made explicit rather than silently under-counted.
+
+This is a deliberate simplification, flagged here rather than buried in code:
+the same ratio applies whichever exercise the player logs for the muscle
+group, so a naturally lighter-loaded isolation movement and a naturally
+heavier compound one are held to the same bar. That is the same simplification
+the total-weight ladder it replaces already made, and it is Ollie's own call
+to open — RE2's "any exercise for the muscle group" was never going to be
+exercise-specific inside this generator.
 
 Two worked examples, both at a body mass of 80 kg:
 
@@ -226,14 +462,16 @@ wiring, not design.
 
 ## Open for Ollie
 
-1. **Departure.** Fourteen days and silent, or never? The field takes `nil`.
-2. **Cadence.** Eight per cent a session and a five-day gap, about seventeen a
-   year. Higher is more RuneScape; lower keeps each visit an occasion.
-3. **The ladders.** All eleven rows above, especially the 5 km times and the
-   body-mass multiples, which are the least defensible from the app's own data.
-4. **Stretch.** One in four, ten levels, one grade up. Or no stretch at all.
-5. **Names.** The Floating Llama is Ollie's; the other five are placeholders
-   that pass the vocabulary scan.
+Settled 2026-09-24 — see "Ollie's answers" above for the full text:
+
+1. **Departure.** ~~Fourteen days and silent, or never?~~ Fourteen days,
+   and a farewell rather than silence.
+2. **Cadence.** Kept: eight per cent a session, a five-day gap.
+3. **The ladders.** Kept, except the Quarryman's, replaced by the strength
+   goal above.
+4. **Stretch.** Kept: one in four, ten levels, one grade up.
+5. **Names.** Still open: the five placeholders are renamed, with new art,
+   in a later batch on `it-random-events-ui`. Nothing here renames a visitor.
 
 ## Implementation road
 
@@ -249,7 +487,44 @@ wiring, not design.
   rewards go through the Roadwarden's `random_event_reward` ledger straight
   into the bag rather than `session_drop`, and lifting visitors arrive only
   after a Hevy workout while the derived-award draw stays the Roadwarden's.*
+  **Decision, Ollie, 2026-09-23:** "keep random events off if it cant be
+  shown". `LIFTING_VISITORS_ENABLED` stays off until `it-random-events-ui`
+  ships and the phone can show lifting visitors; nobody enables it before
+  then. The visitor step also runs in its own savepoint
+  (`it-random-events-guard`), so a visit the server cannot read is logged and
+  skipped rather than costing the workout its XP.
 - `it-random-events-health`: on-device judging of the four Health visitors and
   an attested completion route, after `pr-cardio` and `pr-flex-prayer`.
 - `it-random-events-ui`: the arrival cutscene, the themed notice board and the
-  casket on the phone, and a Watch glance of the live board.
+  casket on the phone, and a Watch glance of the live board. Now also owes the
+  farewell board (`RandomEventsPayload.departed`) and the strength-goal
+  challenge's "weight for reps" rendering.
+- `it-visitor-rework` (2026-09-24, this amendment): the Quarryman's
+  `strength_goal` template replacing `volume_on_skill`, judged only against a
+  set's primary muscle attribution (`RandomEventSession.Effort.primarySkill`)
+  (`Sources/IronroadCore/RandomEvents.swift`); `RandomEventVisitor.farewellLine`
+  and the departure rule (`RandomEventRecord.hasDeparted(at:)`, mirrored as
+  `RandomEventPayload.hasDeparted(at:)`), `RandomEventsPayload.departed`
+  (`Sources/IronroadCore/RandomEventPayloads.swift`,
+  `Sources/IronroadPersistence/SQLiteRandomEventStore.swift`), and their tests.
+  PR #168 review, 2026-09-24 also fixed a decoding gap (`RandomEventsPayload`
+  and `RandomEventParameters` now default their new fields when a legacy
+  document or row lacks them, rather than throwing) and a double-conversion
+  bug in the strength-goal ladder (see "Deriving the ladder" above).
+  **A second PR #168 review, 2026-09-24, found the primary-muscle judge
+  itself was reading scored (level-scaled) XP shares rather than the
+  exercise's own tag, and that an assisted set's logged weight (the
+  counterweight) was being read as load lifted — both fixed by giving
+  `WorkoutExercisePayload` its own `primarySkill` and `isWeightAndReps`,
+  computed once in `ScoringWorkoutProcessor.makeWorkoutHistory` from the
+  already-fetched exercise template, and read by `RandomEventSession.from
+  (workout:)` and `Effort.primarySkill`/`.isWeightAndReps`
+  (`Sources/IronroadCore/WorkoutPayloads.swift`,
+  `Sources/IronroadCore/RandomEvents.swift`,
+  `Sources/IronroadServer/ScoringWorkoutProcessor.swift`), plus the
+  departure and `volume_on_skill`-rename notes above. See the "Second PR #168
+  review, 2026-09-24" paragraph under "The Quarryman's strength goal" for the
+  worked examples.**
+  `LIFTING_VISITORS_ENABLED` stays off; nothing here changes what a device
+  shows, only what the rules and the API are ready to show once
+  `it-random-events-ui` reads them.

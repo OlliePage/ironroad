@@ -1,0 +1,275 @@
+{
+  "exports" : [
+    {
+      "asset_id" : "leather_hood",
+      "bytes" : 53164,
+      "file" : "Item_leather_hood.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "426cd69ee6cd09fb0fa178b427fbf5657f119ab0f4ab617a06e39dc19031b1c9",
+      "visible_bounds" : [
+        46,
+        30,
+        164,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "leather_hood",
+      "bytes" : 189174,
+      "file" : "Item_leather_hood@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "73317bbb4b19433a8b88974e1fd54dd707094a337b44cfcfc44d12c2d8a31997",
+      "visible_bounds" : [
+        92,
+        61,
+        329,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "leather_hood",
+      "bytes" : 404732,
+      "file" : "Item_leather_hood@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "0d43c3816351a61b121d993b056c1d9a285773048d9c8b49800eef723d52164f",
+      "visible_bounds" : [
+        138,
+        92,
+        492,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "plate_cuirass",
+      "bytes" : 63683,
+      "file" : "Item_plate_cuirass.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "b3cc59e5b5b3a06d87ccfcc126fafc855f464f05971bee6147230512079614e6",
+      "visible_bounds" : [
+        51,
+        30,
+        154,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "plate_cuirass",
+      "bytes" : 233545,
+      "file" : "Item_plate_cuirass@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "f11d9606bf3eb54a99085ee7ee1c4df3d49f46556b4d139aed754e11b60ef9fc",
+      "visible_bounds" : [
+        102,
+        61,
+        308,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "plate_cuirass",
+      "bytes" : 523910,
+      "file" : "Item_plate_cuirass@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "1881cced90d51deafee70d2c26c7ebaa8fe64515697c774346b42f4951a6a2ba",
+      "visible_bounds" : [
+        154,
+        92,
+        460,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "road_amulet",
+      "bytes" : 31036,
+      "file" : "Item_road_amulet.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "2cb2a2c9b2a1a67f9245159645174fbdae2de68027ef766464ef8d6692cf6b23",
+      "visible_bounds" : [
+        47,
+        30,
+        162,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "road_amulet",
+      "bytes" : 105921,
+      "file" : "Item_road_amulet@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "df03e79ff50f5ec166e49846d60963df97f098413b62a4aa21b6d39939705648",
+      "visible_bounds" : [
+        95,
+        61,
+        322,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "road_amulet",
+      "bytes" : 219208,
+      "file" : "Item_road_amulet@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "f95f2dd1efdbd36ea3f982b9b2c1c8503d965dba76d3980768ac9848d17493b3",
+      "visible_bounds" : [
+        143,
+        92,
+        482,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "wayfarer_boots",
+      "bytes" : 67305,
+      "file" : "Item_wayfarer_boots.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "007e0f810b6b1c198665dee1ca02857c11f1f23064b8e7e6a46ab08a13b3d009",
+      "visible_bounds" : [
+        33,
+        30,
+        191,
+        196
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "wayfarer_boots",
+      "bytes" : 243555,
+      "file" : "Item_wayfarer_boots@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "d232d672536b4308a69b12d1a5efc795e425b499f770e4b7963a7945d294eee7",
+      "visible_bounds" : [
+        65,
+        61,
+        382,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "wayfarer_boots",
+      "bytes" : 517501,
+      "file" : "Item_wayfarer_boots@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "6086e130eb94e41f8bf8fc0202bab7aa5748a07e788d8a357c254a29126f7ac6",
+      "visible_bounds" : [
+        98,
+        92,
+        572,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "wayfarer_shield",
+      "bytes" : 53059,
+      "file" : "Item_wayfarer_shield.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "a1b14bcbbb1c659064e89c4304cc13fa6b95d2c1e050ed37f8d3ff49e779e9c8",
+      "visible_bounds" : [
+        55,
+        31,
+        146,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "wayfarer_shield",
+      "bytes" : 192240,
+      "file" : "Item_wayfarer_shield@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "0e83f1d22a348ea0ad870264b25d37e9b9e2b2abcde81e2eda5dbe6e17ab026d",
+      "visible_bounds" : [
+        112,
+        61,
+        289,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "wayfarer_shield",
+      "bytes" : 410962,
+      "file" : "Item_wayfarer_shield@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "19551ae6721d9a4409e9d34714c4f9777c744be476f59247762d178dddcc27e4",
+      "visible_bounds" : [
+        167,
+        92,
+        434,
+        584
+      ],
+      "width" : 768
+    },
+    {
+      "asset_id" : "wood_axe",
+      "bytes" : 27564,
+      "file" : "Item_wood_axe.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "d075c81dccbc821c21ce8e6c38bc855d52d47cf1004bca5a18a3ac7d90523175",
+      "visible_bounds" : [
+        32,
+        30,
+        192,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "wood_axe",
+      "bytes" : 96147,
+      "file" : "Item_wood_axe@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "200b062c203f59ac040290e66d469f30e7a9e9a6a876a08073187033cede663b",
+      "visible_bounds" : [
+        64,
+        61,
+        384,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "wood_axe",
+      "bytes" : 202160,
+      "file" : "Item_wood_axe@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "622c27f0d5d910da1e38848ca3dfb04490e5ac03122a72175ddd9a66fc9ef76b",
+      "visible_bounds" : [
+        97,
+        92,
+        574,
+        584
+      ],
+      "width" : 768
+    }
+  ],
+  "schema_version" : 1
+}

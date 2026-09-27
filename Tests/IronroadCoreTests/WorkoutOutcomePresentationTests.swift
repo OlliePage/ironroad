@@ -5,6 +5,27 @@ import Testing
 
 @Suite("Workout outcome presentation")
 struct WorkoutOutcomePresentationTests {
+    @Test("Equipment notices have their own category, action and saved find route")
+    func equipmentFoundRoute() throws {
+        let id = "evt_0123456789abcdef0123456789abcdef"
+        let notice = WorkoutOutcomePresentationPayload(
+            contentVersion: 1, category: .equipmentFound, categoryIdentifier: .equipmentFound,
+            title: "Item found", body: "Road Amulet", iconToken: .adventureLog,
+            actionIdentifier: .viewEquipment, actionTitle: "View item", route: .workoutOutcome
+        )
+        #expect(try notice.validated() == notice)
+        #expect(WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue == "IRONROAD_EQUIPMENT_FOUND_V1")
+        #expect(WorkoutOutcomeActionIdentifier.viewEquipment.rawValue == "VIEW_EQUIPMENT")
+        #expect(EquipmentDiscoveryNotificationRoute.parse(
+            schemaVersion: 1, route: "workout_outcome", category: "IRONROAD_EQUIPMENT_FOUND_V1", eventID: id
+        ) == id)
+        #expect(EquipmentDiscoveryNotificationRoute.parse(
+            schemaVersion: 1, route: "workout_outcome", category: "IRONROAD_REWARD_READY_V1", eventID: id
+        ) == nil)
+        #expect(EquipmentDiscoveryNotificationRoute.parse(
+            schemaVersion: 1, route: "workout_outcome", category: "IRONROAD_EQUIPMENT_FOUND_V1", eventID: "../bad"
+        ) == nil)
+    }
     @Test("The fresh bench fixture uses one frozen multi-level presentation")
     func benchFixture() throws {
         let result = try WorkoutOutcomePresenter.make(

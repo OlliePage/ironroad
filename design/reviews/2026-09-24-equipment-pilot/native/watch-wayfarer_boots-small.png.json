@@ -1,0 +1,11 @@
+{
+  "file": "watch-wayfarer_boots-small.png",
+  "platform": "watch",
+  "item_id": "wayfarer_boots",
+  "device_id": "EB89588C-2721-41B2-AF5B-3C86E89F9B84",
+  "bundle_id": "uk.co.ollie.ironroad.watch",
+  "source_commit": "1f73d082d6eaae3b8928306b96841b4b2c84552f",
+  "captured_at": "2026-09-24T07:48:44.400210+00:00",
+  "sha256": "2ed7216a3b35700ba25e7a0d0bf670cf241f8deb4a65925303514d590580253d",
+  "capture": "Unmodified simctl screenshot; temporary file moved immediately from approved CoreSimulator staging directory to SSD."
+}

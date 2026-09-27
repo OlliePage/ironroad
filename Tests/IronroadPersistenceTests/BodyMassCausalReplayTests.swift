@@ -225,7 +225,8 @@ struct BodyMassCausalReplayTests {
                 startTime: ISO8601DateFormatter().string(from: date.addingTimeInterval(-1_800)),
                 endTime: ISO8601DateFormatter().string(from: date), exercises: exercises)
             let scores = SQLiteWorkoutScoreStore(database: db, bodyMassResolver: provider.resolver,
-                workoutXPFinalizationPolicy: .immediateNeutral, now: { date }, user: user)
+                workoutXPFinalizationPolicy: .immediateNeutral, now: { date }, user: user,
+                pilotDropRoll: { 0.999 })
             let user = user
             let processor = ScoringWorkoutProcessor(fetchWorkout: { _ in workout }, templates: cache,
                 scoreStore: scores, configuration: .init(bodyMassKilograms: 100),

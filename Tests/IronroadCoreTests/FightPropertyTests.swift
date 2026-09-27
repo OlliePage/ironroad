@@ -167,6 +167,11 @@ struct FightPropertyTests {
         let mid = Loadout.best(levelsBySkill: Self.uniform(30), against: anvil)
         #expect(mid.weapon == "iron_maul")
         #expect(mid.worn[.body] == "chain_hauberk")
-        #expect(mid.armourDefence == 14 + 7 + 10)
+        #expect(mid.worn[.feet] == "wayfarer_boots")
+        #expect(mid.worn[.shield] == "wayfarer_shield")
+        #expect(mid.worn[.neck] == "road_amulet")
+        // The three pilot pieces occupy new slots; canonical Loadout counts
+        // their defence alongside the original chain body, head and legs.
+        #expect(mid.armourDefence == 14 + 7 + 10 + 2 + 5 + 2)
     }
 }

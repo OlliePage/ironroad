@@ -58,7 +58,8 @@ enum NotificationPersistenceTestSupport {
             database: database,
             now: { committedAt },
             user: user,
-            eventIDGenerator: { eventID }
+            eventIDGenerator: { eventID },
+            pilotDropRoll: { 0.999 }
         ).commit(
             workoutID: workoutID,
             xpBySkill: xpBySkill,
