@@ -6547,6 +6547,7 @@
       ],
       "evidence": [
         "Tests/IronroadCoreTests/LiftRecordsTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteLiftRecordsStoreTests.swift",
         "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
       "updated": "2026-09-27",
