@@ -65,6 +65,31 @@ struct ActivitySettlementTests {
         #expect(try settleDue(database, at: t0.addingTimeInterval(5400 + 6 * 3600 - 1)) == 0)
     }
 
+    @Test func lootIsIdenticalWhenADoubtfulMatchIsAnsweredSameInEitherOrder() throws {
+        func run(_ order: [ActivityAwardRequest], question: String) throws -> [String] {
+            let database = try IronroadDatabase.inMemory()
+            for request in order { try arrive(request, database) }
+            _ = try database.writer.write { db in
+                try answerActivityQuestion(recordID: question, answer: .same, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+            }
+            return try loot(database)
+        }
+        let a = try run([hevyRow(), healthRow(metres: 800)], question: "health-a")
+        let b = try run([healthRow(metres: 800), hevyRow()], question: "hevy-w-4")
+        #expect(!a.isEmpty && a == b)
+    }
+
+    @Test func separateAnswerGivesTheSecondActivityItsOwnLoot() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
+        _ = try database.writer.write { db in
+            try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+        }
+        #expect(try settleDue(database, at: t0.addingTimeInterval(86_400)) == 2)
+        let keys = try database.writer.read { db in try String.fetchAll(db, sql: "SELECT seed_key FROM activity_settlement ORDER BY seed_key") }
+        #expect(keys == ["health-a", "hevy-w-4"])
+    }
+
     @Test func lootIsIdenticalWhicheverRecordArrivesFirst() throws {
         let hevyFirst = try IronroadDatabase.inMemory(), healthFirst = try IronroadDatabase.inMemory()
         try arrive(hevyRow(), hevyFirst); try arrive(healthRow(watts: 110), hevyFirst)

@@ -44,15 +44,19 @@ func settleActivity(
         """, arguments: [user.rawValue, activityID]).map {
         RecordRow(recordID: $0["record_id"], source: $0["source"], linkState: $0["link_state"])
     }
+    // A record pays its activity as 'founding', 'linked' or (after a
+    // Separate answer) 'separated' — that record is the sole reason its own
+    // new activity exists, just as a founding record is.
+    func pays(_ linkState: String) -> Bool { linkState == "founding" || linkState == "linked" || linkState == "separated" }
     let hasPending = parsed.contains { $0.linkState == "pending" }
-    let payingSources = Set(parsed.filter { $0.linkState == "founding" || $0.linkState == "linked" }.map(\.source))
+    let payingSources = Set(parsed.filter { pays($0.linkState) }.map(\.source))
     let isComplete = !hasPending && payingSources.isSuperset(of: ["hevy", "health"])
 
     // Held: never while its Hevy workout's Energy outcome is pending —
     // Kinetics are priced from credited XP.
     let hevyWorkoutID = try String.fetchOne(db, sql: """
         SELECT source_workout_id FROM activity_record
-        WHERE user_id = ? AND activity_id = ? AND source = 'hevy' AND link_state IN ('founding', 'linked')
+        WHERE user_id = ? AND activity_id = ? AND source = 'hevy' AND link_state IN ('founding', 'linked', 'separated')
         LIMIT 1
         """, arguments: [user.rawValue, activityID])
     if let hevyWorkoutID {
@@ -73,7 +77,7 @@ func settleActivity(
         return nil
     }
 
-    let payingRecordIDs = parsed.filter { $0.linkState == "founding" || $0.linkState == "linked" }.map(\.recordID).sorted()
+    let payingRecordIDs = parsed.filter { pays($0.linkState) }.map(\.recordID).sorted()
     let seedKey = payingRecordIDs.joined(separator: "|")
     var baseXPBySkill: [Skill: Double] = [:]
     for row in try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
@@ -96,7 +100,7 @@ func settleActivity(
     // A Hevy-held activity opens no outcome of its own (owner decision 6):
     // it is shown inside its workout's entry (stage 5).
     let opensOutcome = hevyWorkoutID == nil
-    let healthRecordID = parsed.first { $0.source == "health" && ($0.linkState == "founding" || $0.linkState == "linked") }?.recordID
+    let healthRecordID = parsed.first { $0.source == "health" && pays($0.linkState) }?.recordID
     var roadwarden: (proofID: String, enduranceBaseXP: Double)?
     if let healthRecordID, let enduranceBase = baseXPBySkill[.endurance], enduranceBase > 0 {
         roadwarden = (proofID: "derived-" + healthRecordID, enduranceBaseXP: enduranceBase)
