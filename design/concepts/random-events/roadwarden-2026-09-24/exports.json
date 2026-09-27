@@ -127,15 +127,15 @@
     },
     {
       "asset": "RoadwardenLampLesser",
-      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/lamp-lesser.png",
-      "source_sha256": "18d712d1543c63e9eea9e8d7c08c34ae0a797283891b0c2697606e419c25a03e",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-27-roadwarden-lamp-distinct/art/lamp-lesser.png",
+      "source_sha256": "9c1b0dc75215c25dd9bd520a71fd616567c49561d05b7423625bae7eb9efd161",
       "pixels": [
         1254,
         1254
       ],
       "color_space": "sRGB",
-      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
-      "export_sha256": "1c924287262ed125172ee330c383c8e3c7ffc91687cae0057859b8c78146db79",
+      "profile_rule": "Derived deterministically from the approved standard-grade lamp master by tools/art/roadwarden/make_lamps.py (recolour + non-uniform scale + glow/rays); no new illustration",
+      "export_sha256": "9c1b0dc75215c25dd9bd520a71fd616567c49561d05b7423625bae7eb9efd161",
       "icon": {
         "asset": "RoadwardenLampLesserIcon",
         "sizes": [
@@ -144,25 +144,27 @@
           144
         ],
         "alpha_bounds": [
-          40,
-          21,
-          1237,
-          1228
+          251,
+          284,
+          1003,
+          959
         ],
         "content_fraction": 0.84
-      }
+      },
+      "derived_from_master": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/roadwarden-completion/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampStandard.imageset/RoadwardenLampStandard.png",
+      "master_sha256": "89922012debbddc0e1440395677bd5efc7b47f16449d34dbe94fafe2928dcef4"
     },
     {
       "asset": "RoadwardenLampStandard",
-      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/lamp-standard.png",
-      "source_sha256": "cb9982ef15a313dee512469eb3894e8aba0b63b88106aeb084ac03d6b6130497",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-27-roadwarden-lamp-distinct/art/lamp-standard.png",
+      "source_sha256": "3297c49e992bcb5e5241eb57bf199d289d5dca50eb94ac43d77cc04cbcd280e6",
       "pixels": [
         1254,
         1254
       ],
       "color_space": "sRGB",
-      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
-      "export_sha256": "89922012debbddc0e1440395677bd5efc7b47f16449d34dbe94fafe2928dcef4",
+      "profile_rule": "Derived deterministically from the approved standard-grade lamp master by tools/art/roadwarden/make_lamps.py (recolour + non-uniform scale + glow/rays); no new illustration",
+      "export_sha256": "3297c49e992bcb5e5241eb57bf199d289d5dca50eb94ac43d77cc04cbcd280e6",
       "icon": {
         "asset": "RoadwardenLampStandardIcon",
         "sizes": [
@@ -171,25 +173,27 @@
           144
         ],
         "alpha_bounds": [
-          27,
-          21,
-          1237,
-          1228
+          150,
+          113,
+          1103,
+          1063
         ],
         "content_fraction": 0.84
-      }
+      },
+      "derived_from_master": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/roadwarden-completion/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampStandard.imageset/RoadwardenLampStandard.png",
+      "master_sha256": "89922012debbddc0e1440395677bd5efc7b47f16449d34dbe94fafe2928dcef4"
     },
     {
       "asset": "RoadwardenLampGreater",
-      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/lamp-greater.png",
-      "source_sha256": "b6100b2b217247a2742f96683527c6d7e7fc136dc110909dcfb76bc4aed707e7",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-27-roadwarden-lamp-distinct/art/lamp-greater.png",
+      "source_sha256": "bbf93333d772267900a76070e57df802416c88b839be085d60a92ea6c4058d0f",
       "pixels": [
         1254,
         1254
       ],
       "color_space": "sRGB",
-      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
-      "export_sha256": "61c6c1cb84fa6fd73bb704f546aa06f62d245a7c6fe3499d43694588e8350347",
+      "profile_rule": "Derived deterministically from the approved standard-grade lamp master by tools/art/roadwarden/make_lamps.py (recolour + non-uniform scale + glow/rays); no new illustration",
+      "export_sha256": "bbf93333d772267900a76070e57df802416c88b839be085d60a92ea6c4058d0f",
       "icon": {
         "asset": "RoadwardenLampGreaterIcon",
         "sizes": [
@@ -198,25 +202,27 @@
           144
         ],
         "alpha_bounds": [
-          40,
-          21,
-          1238,
-          1198
+          20,
+          5,
+          1254,
+          1141
         ],
         "content_fraction": 0.84
-      }
+      },
+      "derived_from_master": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/roadwarden-completion/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampStandard.imageset/RoadwardenLampStandard.png",
+      "master_sha256": "89922012debbddc0e1440395677bd5efc7b47f16449d34dbe94fafe2928dcef4"
     },
     {
       "asset": "RoadwardenLampRadiant",
-      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/lamp-radiant.png",
-      "source_sha256": "0c0735045d236996fa6262a31ed649d09a7b5fe15eda424d6904dfc3d272413a",
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-27-roadwarden-lamp-distinct/art/lamp-radiant.png",
+      "source_sha256": "e6c1b4e1740711121a152e7a217de12391242d05c2e68a63cecc2aca4f24055e",
       "pixels": [
         1254,
         1254
       ],
       "color_space": "sRGB",
-      "profile_rule": "Converted existing ICC; untagged generated sources interpreted as sRGB",
-      "export_sha256": "08c003a02de3e0f605aa84a0d3014961390d2cb18da99c660bae21458135aa54",
+      "profile_rule": "Derived deterministically from the approved standard-grade lamp master by tools/art/roadwarden/make_lamps.py (recolour + non-uniform scale + glow/rays); no new illustration",
+      "export_sha256": "e6c1b4e1740711121a152e7a217de12391242d05c2e68a63cecc2aca4f24055e",
       "icon": {
         "asset": "RoadwardenLampRadiantIcon",
         "sizes": [
@@ -225,13 +231,15 @@
           144
         ],
         "alpha_bounds": [
-          33,
-          21,
-          1242,
-          1228
+          31,
+          0,
+          1248,
+          1141
         ],
         "content_fraction": 0.84
-      }
+      },
+      "derived_from_master": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/roadwarden-completion/Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampStandard.imageset/RoadwardenLampStandard.png",
+      "master_sha256": "89922012debbddc0e1440395677bd5efc7b47f16449d34dbe94fafe2928dcef4"
     }
   ]
 }

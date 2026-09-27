@@ -8,6 +8,27 @@ Durable originals and full previous generation receipt: `/Volumes/2TB_SSD_Storag
 
 Built-in ImageGen produced the original batch and two additional extraction layers: farewell character and foreground road. The generated amber/black display matte is hidden RGB under transparent alpha; native compositing must be checked over the actual road and app shell. The extracts change framing slightly from the complete reference plate; the full-size character canvas is the rig authority, not a claim of pixel-identical extraction.
 
+## Lamp grade distinctness — 27 September 2026
+
+Ollie reviewed 12 phone screens on 27 Sep 2026 and found the four lamp grades
+too similar to each other. The four `lamp-*.prompt.txt` files above and their
+generated PNGs describe the *original* AI-generated batch; they are superseded
+for the lamp assets specifically (all other 24 September assets are unaffected).
+The four lamp grades are now derived deterministically by
+`tools/art/roadwarden/make_lamps.py` from the single approved standard-grade
+lamp master (recolour, non-uniform scale/aspect and a grade-specific
+halo/ray light treatment — not a tint of one silhouette): lesser is small,
+dull iron-grey with a weak dim flame and no glow; standard is mid-size warm
+bronze with a steady orange flame and no glow; greater is larger, cool
+silver-blue with a bright blue-white flame and a soft halo; radiant is
+largest, gilded gold with a brilliant flame, a strong halo and radiating light
+rays. Durable sources and the full derivation manifest (script, master hash,
+per-grade source/export hashes) are at
+`/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-27-roadwarden-lamp-distinct/`.
+`design/concepts/random-events/roadwarden-2026-09-24/exports.json`'s four
+lamp entries were updated in place to the new source/export hashes. Awaiting
+Ollie's visual approval; the roadmap node stays at `branch` until then.
+
 ## Native composition and motion
 
 The road uses four render planes: distant landscape, near road/wall, traveller, restrained motes. Sky and distant mountains are intentionally one painted plane. Near/distant planes move by at most 3 points during entrance; settled boards do not drift. Native geometry controls framing. `RoadwardenCloth.metal` moves the lower cloak by at most 3 points and the farewell's left hand by at most 4; the right hand, staff and boots stay stationary. The rig is a bounded 2D deformation of a single source, not a walk-cycle or skeletal-character claim.
