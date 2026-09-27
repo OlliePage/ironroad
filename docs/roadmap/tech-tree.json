@@ -1209,7 +1209,7 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
@@ -1217,10 +1217,11 @@
         "pl-content-pipeline"
       ],
       "evidence": [
+        "Tests/IronroadServerTests/DiaryRouteTests.swift",
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-09-22",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — Flesh out and build the diaries: seven domains Easy to Elite, ticked automatically from Hevy and Health, kept on the server, shown on the phone under Achievements"
+      "updated": "2026-09-27",
+      "branch": "claude/tech-tree-ambitious-task-0d0f3b"
     },
     {
       "id": "it-collection-log-server",
@@ -6634,7 +6635,7 @@
       "id": "pr-health-activity",
       "area": "progression",
       "title": "Score Health workouts through the shared scorer",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Stage 3: phone Health workouts scored through the shared scorer, awards that credit several skills, and the D6 workout summary on the wire; old clients keep working. Absorbs decision 17's muscle map from pr-cardio-attribution. Off until linking exists.",
       "depends": [
@@ -6644,7 +6645,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-27",
+      "session": "claude/activity-stages — activity stage 3: Health workouts, per the amended plan (owner decisions 27 Sep)"
     },
     {
       "id": "pr-deadlift-standard-matcher",
@@ -6809,15 +6811,17 @@
       "id": "pl-content-pipeline",
       "area": "platform",
       "title": "Shared content pipeline",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Ollie, 2026-09-23: game content lives in content/ironroad-content.sqlite, edited in DataGrip; one check refuses bad rows in plain words and writes a compiled copy; one publish command sends it to the server, which re-checks it, keeps numbered versions and switches at once, so the phone picks it up with no app release. Diaries are the first tenant; the item catalogue (it-self-serve-catalogue) adds its tables next. A new kind of check still needs code once.",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — Paused 23 Sept 23:00: the DataGrip file, check tool, live-tick rules and publish command are built and reviewed; server storage built with review fixes pending; publish route and key next (draft PR 125)",
       "depends": [
         "it-catalogue"
       ],
-      "evidence": [],
-      "updated": "2026-09-23"
+      "evidence": [
+        "Tests/IronroadServerTests/ContentRouteTests.swift"
+      ],
+      "updated": "2026-09-27",
+      "branch": "claude/tech-tree-ambitious-task-0d0f3b"
     },
     {
       "id": "pl-ssd-mount-rename",

@@ -2,23 +2,32 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Let an Apple Health workout reach the server as the D6 summary, be scored there by the shared scorer, and found an activity award with a Health session's usual rewards, so that a Health row and a Hevy row with the same evidence earn the same; the whole path stays switched off until stage 5.
+**Goal:** Let an Apple Health workout reach the server as the D6 summary, be scored there by the shared scorer, and found an activity award (its one-off rewards follow at stage 4's settlement), so that a Health row and a Hevy row with the same evidence earn the same; the whole path stays switched off until stage 5.
 
-**Architecture:** The phone sends a summary (type, start, end, active time, distance, average power, its own method, and, only for heart-rate scoring, the heart-rate figure it computed on-device) to a new route, `POST /activities/health`. The server validates it, turns it into an `ActivityRecord`, scores it with `ActivityScoring.score` (the heart-rate path accepts the phone's attested figure, bounded), and founds the activity through stage 2's `writeFoundingActivity`, then runs the same reward sequence a legacy Health award runs today. Two independent switches keep it off: the phone uses the new route only when `ScoringVersion.current.activity != nil` (still v5), and the server answers 503 unless `ACTIVITY_SCORING_ENABLED` is true (default false). Legacy `POST /awards/derived` and every queued legacy request are untouched.
+**Architecture:** The phone sends a summary (type, start, end, active time, distance, average power, its own method, and, only for heart-rate scoring, the heart-rate figure it computed on-device) to a new route, `POST /activities/health`. The server validates it, turns it into an `ActivityRecord`, scores it with `ActivityScoring.score` (the heart-rate path accepts the phone's attested figure, bounded), and founds the activity through stage 2's `writeFoundingActivity`. It rolls no loot: stage 4 settles each activity once from order-free inputs, calling the reward sequence this stage extracts from the legacy Health path. Two independent switches keep it off: the phone uses the new route only when `ScoringVersion.current.activity != nil` (still v5), and the server answers 503 unless `ACTIVITY_SCORING_ENABLED` is true (default false). Legacy `POST /awards/derived` and every queued legacy request are untouched.
 
 **Tech Stack:** Swift 6.2, Swift Testing, SwiftPM, GRDB, Hummingbird, SwiftUI/HealthKit (iPhone target), XcodeGen via `scripts/regenerate-project.sh`.
 
-**Spec:** `docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md` (D1, D2, D6, Phase 2's Health bullet, Phase 3's Health row), stage-1 plan `docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md`, stage-2 plan `docs/superpowers/plans/2026-09-27-activity-stage2-hevy-rows.md` (its *Contract shared by stages 2–5* applies here unchanged).
+**Spec:** `docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md` (D1, D2, D6, Phase 2's Health bullet, Phase 3's Health row), stage-1 plan `docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md`, stage-2 plan `docs/superpowers/plans/2026-09-27-activity-stage2-hevy-rows.md` (its *Contract shared by stages 2–5* applies, as amended by `docs/superpowers/plans/2026-09-27-activity-owner-decisions-addendum.md`).
+
+## Owner decisions (27 September 2026, 17:45 UTC)
+
+Ollie answered the nine questions listed in the stage-2 plan. For this stage:
+
+- **Loot (decision 2):** must be the same whichever app's record arrives first. This stage therefore rolls nothing when a Health activity is founded (Task 3); stage 4 settles each activity once with seeded draws.
+- **Energy (decision 1):** Health-founded activities stay at Energy 1.
+- **Unchanged here:** ties to Health (5), one activity per Hevy entry (7), Health duplicates pay twice (8), Flexibility day at midnight Europe/London (9). General cardio (3) is Hevy-only; the Health mapping in Task 6 is unchanged. The timing grace (4) and Adventure Log placement (6) are stages 4 and 5.
 
 ## Global Constraints
 
-- **Entry gate:** stage 2 is merged to master. Branch off master at build time; claim `pr-health-activity`.
+- **Entry gate:** stage 2 and `docs/superpowers/plans/2026-09-27-activity-owner-decisions-addendum.md` are merged to master. Branch off master at build time; claim `pr-health-activity`.
 - **Switched off, twice.** `ScoringVersion.current` stays `.v5` (pins: `ScoringWorkoutProcessorTests.swift:155`, `ScoringVersionV6Tests.v6IsRegisteredButNotCurrent`, `CardioWorkoutScoringTests` "The default version is the current one"). `ACTIVITY_SCORING_ENABLED` defaults to false and the route answers 503 while it is false. Stage 4 must exist before stage 5 turns either on; before linking, a row logged in both apps would pay twice.
 - **D6, what leaves the phone:** activity type, start, end, active duration, distance, average power, the phone's method, the Health workout UUID and a source revision, and one number derived from heart rate (`heartRateBaseXP`) only when the method is heart-rate fallback. Never a heart-rate series, segment list, GPS route, energy or any other raw sample (decision 16). `HealthKitWorkoutClientTests.noUnscopedHeartRateQueryExists` must keep passing.
 - **Legacy stays byte-for-byte.** `DerivedAwardRequest`, `/awards/derived`, `CardioAwardOutboxRequest` and every queued legacy body keep their exact bytes and keys (`CardioAwardStoreTests` "A transport failure keeps the exact body and retries it byte for byte" stays green).
 - The server's score is authoritative; the phone's method is recorded for audit only. The server never trusts a phone figure except the bounded heart-rate one, which it cannot recompute because the samples stay on the phone.
 - Scorer change is additive: `ActivityScoringMatchesSignOffTests` and `ActivityScoringTests` must pass unchanged.
-- One-off rewards for a Health-founded activity are exactly those a legacy Health award gets today (Decision A of 22 September: drops, pets, clue scrolls, Kinetics, the Roadwarden, the outcome and its pushes). A Health record that later links (stage 4) gets none.
+- One-off rewards (drops, pets, clue scrolls, Kinetics, the equipment pilot roll, the Roadwarden's arrival, the outcome and its pushes) are never rolled when a Health activity is founded. Stage 4 settles every activity once, with seeded draws, so the loot is the same whichever app's record arrives first (owner decision 2, 27 September 2026). The legacy `/awards/derived` path keeps rolling at record time, unchanged.
+- A Health-founded activity is credited at Energy 1 (owner decision 1; the addendum's Task A3 leaves its `energy_workout_id` NULL).
 - Migrations: this stage needs none (stage 2's tables carry `heart_rate_base_xp`). If one becomes necessary, append after master's last at build time.
 - Storage: `SPM=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage3-$(date +%m%d)/spm`; Xcode `-derivedDataPath /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage3-$(date +%m%d)/dd -clonedSourcePackagesDirPath /Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/ironroad-spm-packages`.
 - UK English; every new string registered and passing `DisplayCopyPolicy`.
@@ -27,7 +36,7 @@
 
 1. **A phone on this build while the server is older, or has the flag off:** the new route answers 404 or 503; the submission must stay queued with identical bytes and retry later, never be dropped as invalid. Pinned by `unavailableRouteKeepsTheSubmissionQueued` (Task 6).
 2. **A heart-rate figure larger than any real effort could produce** (a buggy or hostile client): refused as `heartRateUnscoreable`, not paid. Pinned by `attestedHeartRateAboveTheBandCeilingIsRefused` (Task 1).
-3. **A Health endurance workout under v6 and the Roadwarden:** the visitor must still arrive after, and be completable by, a Health endurance activity, using the phone's existing `derived-<uuid>` proof id. Pinned by `roadwardenStillArrivesAndCompletesFromAHealthActivity` (Task 4).
+3. **A Health endurance workout under v6 and the Roadwarden:** a visit must be completable by a Health endurance activity, using the phone's existing `derived-<uuid>` proof id. Pinned by `roadwardenCompletesFromAHealthActivity` (Task 4); arrival from an activity is pinned at settlement in stage 4.
 4. **The same Health workout submitted twice, or with a changed body:** one activity; the changed body is a 409, and the phone marks it recorded with a note rather than retrying for ever. Pinned by `sameSubmissionTwiceIsDuplicate` and `changedBodyIsConflict` (Task 3).
 5. **An upgraded phone with a legacy award already queued:** it sends the legacy bytes to `/awards/derived` exactly as before. Pinned by `queuedLegacyAwardStillSendsIdenticalBytesAfterUpgrade` (Task 6).
 
@@ -36,7 +45,7 @@
 - Modify `Sources/IronroadCore/ActivityScoring.swift` — `ActivityEvidence.attestedHeartRateBaseXP` and its branch.
 - Modify `Sources/IronroadCore/ActivityAwards.swift` — `ActivityRecord.heartRateBaseXP`.
 - Create `Sources/IronroadCore/HealthActivities.swift` — wire request, validation, receipt.
-- Create `Sources/IronroadPersistence/SQLiteHealthActivityStore.swift`; modify `Sources/IronroadPersistence/SQLiteDerivedAwardStore.swift` (extract the shared reward sequence), `Sources/IronroadPersistence/SQLiteActivityAwards.swift`, `Sources/IronroadPersistence/SQLiteProjectionStore.swift` (founding base for drops), `Sources/IronroadPersistence/SQLiteRandomEventStore.swift` (Roadwarden parity).
+- Create `Sources/IronroadPersistence/SQLiteHealthActivityStore.swift`; modify `Sources/IronroadPersistence/SQLiteDerivedAwardStore.swift` (extract the shared reward sequence), `Sources/IronroadPersistence/SQLiteActivityAwards.swift`, `Sources/IronroadPersistence/SQLiteRandomEventStore.swift` (Roadwarden proof and generalised arrival).
 - Modify `Sources/IronroadServer/Stores.swift` (protocol), `ServerConfiguration.swift`, `ServerStores.swift`, `ServerComposition.swift`, `WebhookRouter.swift`.
 - Modify `Apps/iOS/HealthKitWorkoutClient.swift`, `Sources/IronroadCore/CardioWorkoutScoring.swift` (`RecordedCardioWorkout` fields), `Apps/iOS/CardioAwardStore.swift`, `Apps/iOS/CardioAwardPersistence.swift`, `Apps/Shared/SkillsAPIClient.swift`.
 - Tests: `Tests/IronroadCoreTests/ActivityScoringTests.swift`, `Tests/IronroadCoreTests/HealthActivitiesTests.swift`, `Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift`, `Tests/IronroadServerTests/HealthActivityRouteTests.swift`, `Tests/IronroadServerTests/ServerConfigurationTests.swift`, `AppsTests/iOS/CardioAwardStoreTests.swift`.
@@ -276,23 +285,25 @@ git commit -m "core: the Health activity summary contract (D6)"
 
 ---
 
-### Task 3: Recording a Health activity with a Health session's rewards
+### Task 3: Recording a Health activity: XP now, one-off rewards at settlement
+
+Owner decision 2 (27 September 2026) requires loot to be the same whichever app's record arrives first. A Health record therefore founds its activity and is credited XP in this transaction, but rolls nothing. Drops, pets, clue scrolls, Kinetics, the equipment pilot roll, the Roadwarden's arrival and the outcome all happen once, when stage 4 *settles* the activity from order-free inputs. This task extracts the reward sequence so that settlement can call it with seeded draws; the legacy `/awards/derived` path keeps calling it with random draws, byte-for-byte as today. Everything stays switched off, so no player ever sees an activity without its rewards: stage 4 lands before stage 5 turns anything on.
 
 **Files:**
 - Modify: `Sources/IronroadPersistence/SQLiteDerivedAwardStore.swift` — extract the post-claim reward sequence into a file-level function without changing behaviour.
 - Create: `Sources/IronroadPersistence/SQLiteHealthActivityStore.swift`
-- Modify: `Sources/IronroadPersistence/SQLiteProjectionStore.swift` (`performReplay`'s `reconcileUnopenedSessionDrops` call uses `activity.founding_base_xp` for activity ids)
 - Modify: `Sources/IronroadServer/Stores.swift` (protocol)
 - Test: `Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift`
 
 **Interfaces:**
-- Consumes: Task 1–2; stage 2's `writeFoundingActivity`.
+- Consumes: Tasks 1–2; stage 2's `writeFoundingActivity`; the addendum's Energy rule (a Health-founded activity's `energy_workout_id` is NULL).
 - Produces:
-  - `func recordHealthSessionRewards(awardID: String, title: String, baseXPBySkill: [Skill: Double], occurredAt: Date, receivedAt: Date, beforeTotals: [SkillTotals], rules: HealthSessionRewardRules, eventID: String, finalizer: SQLiteWorkoutOutcomeFinalizer, in db: Database, for user: UserID) throws` — the block from `SessionRewardDraws.draw` through `openAndFinishHealthOutcome` in `SQLiteDerivedAwardStore.record`, taking a `performReplay` closure point exactly where the derived store replays today. `HealthSessionRewardRules` bundles `clueScrollRules`, `dropRoll`, `pilotDropRoll`, `randomEventsEnabled`, `randomEventRules`, `bodyMassResolver`.
+  - `struct SessionRewardContext { let awardID: String; let title: String; let occurredAt: Date; let receivedAt: Date; let beforeTotals: [SkillTotals]; let baseXPBySkill: [Skill: Double]; let draws: SessionRewardDraws; let roadwarden: (proofID: String, enduranceBaseXP: Double)?; let opensOutcome: Bool; let eventID: String }`.
+  - `func recordSessionRewards(_ context: SessionRewardContext, rules: HealthSessionRewardRules, finalizer: SQLiteWorkoutOutcomeFinalizer, replay: () throws -> Void, in db: Database, for user: UserID) throws` — the block of `SQLiteDerivedAwardStore.record` from the unit-roll validation through `openAndFinishHealthOutcome`, in the same order, calling `replay()` exactly where the legacy store replays today. `HealthSessionRewardRules` bundles `clueScrollRules`, `randomEventsEnabled`, `randomEventRules`. The Roadwarden call inside it is Task 4's `issueRoadwardenAfterHealthSession`, made only when `context.roadwarden != nil`; the outcome is opened only when `context.opensOutcome`.
   - `public protocol HealthActivityStore: Sendable { func record(_ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date, for user: UserID) async throws -> HealthActivityRecordResult }` with `public enum HealthActivityRecordResult: Sendable, Equatable { case recorded(HealthActivityReceiptPayload), duplicate(HealthActivityReceiptPayload), conflict }` in `Stores.swift`.
-  - `public struct SQLiteHealthActivityStore: HealthActivityStore` with the same initialiser parameters as `SQLiteDerivedAwardStore`.
+  - `public struct SQLiteHealthActivityStore: HealthActivityStore` with the same initialiser parameters as `SQLiteDerivedAwardStore` (its roll closures are unused until stage 4 replaces them with seeded ones; keep the parameters so construction sites do not change twice).
 
-- [ ] **Step 1: Write the failing tests** — create `Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift`. Use `HealthSessionTestSupport.swift`'s helpers for reading outcomes and drops where they exist.
+- [ ] **Step 1: Write the failing tests** — create `Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift`:
 
 ```swift
 import Foundation
@@ -342,10 +353,9 @@ struct SQLiteHealthActivityStoreTests {
         else { Issue.record("expected duplicate"); return }
         let counts = try await database.writer.read { db in
             (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")!,
-             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM kinetics_forge")!,
-             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop_roll WHERE workout_id = 'activity-health-\(uuid)'")!)
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_event WHERE workout_id = 'activity-health-\(uuid)'")!)
         }
-        #expect(counts.0 == 1 && counts.1 <= 1 && counts.2 == 9)
+        #expect(counts.0 == 1 && counts.1 > 0)
     }
 
     @Test func changedBodyIsConflict() async throws {
@@ -356,98 +366,92 @@ struct SQLiteHealthActivityStoreTests {
         #expect(try await store(database).record(changed, record: changedRecord, receivedAt: now, for: .owner) == .conflict)
     }
 
-    @Test func healthActivityRollsTheSameRewardsAsALegacyHealthAward() async throws {
+    /// Owner decision 2: nothing one-off is rolled at founding, so the
+    /// arrival order of the two apps cannot decide the loot.
+    @Test func healthActivityRollsNothingBeforeSettlement() async throws {
         let database = try IronroadDatabase.inMemory()
         let (submission, record) = run()
         _ = try await store(database, roll: 0).record(submission, record: record, receivedAt: now, for: .owner)
-        let state = try await database.writer.read { db in
-            (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop_roll WHERE workout_id = 'activity-health-\(uuid)'")!,
-             try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM workout_outcome_event WHERE workout_id = 'activity-health-\(uuid)')") ?? false)
+        let id = "activity-health-\(uuid)"
+        let counts = try await database.writer.read { db in
+            [try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop_roll WHERE workout_id = ?", arguments: [id])!,
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop WHERE workout_id = ?", arguments: [id])!,
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM kinetics_forge WHERE workout_id = ?", arguments: [id])!,
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM skill_pet")!,
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM random_event")!]
         }
-        #expect(state.0 == 9)
-        #expect(state.1)
+        #expect(counts == [0, 0, 0, 0, 0])
     }
 }
 ```
 
-  Before running, confirm the outcome table's name (search `openAndFinishHealthOutcome` in `SQLiteHealthOutcome.swift` for the table it inserts into) and correct `workout_outcome_event` in the last test.
+  Confirm each table name against `Database.swift` before running (`session_drop`, `skill_pet`, `random_event`, `kinetics_forge`); correct the test, not the schema.
 
 - [ ] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter SQLiteHealthActivityStoreTests`
 Expected: compile failure, `cannot find 'SQLiteHealthActivityStore' in scope`.
 
-- [ ] **Step 3: Extract the shared reward sequence** — move the body of `SQLiteDerivedAwardStore.record` from `let draws = SessionRewardDraws.draw(` through `openAndFinishHealthOutcome(…)` into `recordHealthSessionRewards`, keeping statement order identical, with `performReplay(anchor: occurredAt, reason: .derivedAward, …)` inside it at the same point. The legacy store calls it with `[request.skill: request.xp]`. Keep `writeEquipmentPilotRolls` and the `derived_award` insert in the legacy store where they are today. The Roadwarden call inside the extracted function stays keyed off the legacy request for now; Task 4 generalises it.
+- [ ] **Step 3: Extract the shared reward sequence** — in `SQLiteDerivedAwardStore.record`, compute `draws` exactly as today, then call `recordSessionRewards` with `baseXPBySkill: [request.skill: request.xp]`, `roadwarden:` the legacy request's values when its current guard holds (Task 4 generalises the guard), `opensOutcome: true`, and `replay:` the existing `performReplay(anchor: request.occurredAt, reason: .derivedAward, …)` call. Keep `writeEquipmentPilotRolls` and the `derived_award` insert in the legacy store where they are today.
 
 - [ ] **Step 4: Run the legacy Health suites before going further**
 
-Run: `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteDerivedAward"`
+Run: `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteDerivedAward|SQLiteRandomEventStore"`
 Expected: PASS with no test edits. A failure here means the extraction changed behaviour; fix the extraction.
 
 - [ ] **Step 5: Implement `SQLiteHealthActivityStore.record`** in one `database.writer.write`:
   1. If `activity_record` holds `record.recordID`: compare `activity_type`, `window_start`, `window_end`, `active_seconds`, `distance_metres`, `average_watts`, `heart_rate_base_xp` and `rules_version` with the new record; equal → `.duplicate(receipt)` built from stored rows; different → `.conflict`.
-  2. `let beforeTotals = try readTotals(in: db, for: user)`.
-  3. `let score = try writeFoundingActivity(ActivityAwardRequest(record: record, rulesVersion: submission.formulaVersion), causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt, in: db, for: user)`.
-  4. `writeEquipmentPilotRolls(workoutID: activityID, baseWorkoutXP: score.baseXP, …)`.
-  5. `recordHealthSessionRewards(awardID: activityID, title: request.title, baseXPBySkill: score.skillShares, …)`.
-  6. Log (not throw) when `submission.method != score.method`, naming both.
-  7. Return `.recorded(receipt)`.
-  In `performReplay`, pass `baseWorkoutXP: context.deletedWorkoutIDs.contains(id) ? 0 : (foundingBase[id] ?? bases[id]?.unmodifiedBaseXP)` where `foundingBase` is read once from `SELECT activity_id, founding_base_xp FROM activity WHERE user_id = ?` (D5: drops were rolled against the founding figure and stand).
+  2. `let score = try writeFoundingActivity(ActivityAwardRequest(record: record, rulesVersion: submission.formulaVersion), causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt, in: db, for: user)`.
+  3. `performReplay(anchor: record.occurredAt, reason: .derivedAward, now: receivedAt, in: db, for: user, bodyMassResolver: bodyMassResolver)`.
+  4. Log (not throw) when `submission.method != score.method`, naming both.
+  5. Return `.recorded(receipt)`. No reward call: stage 4's settlement is the only caller of `recordSessionRewards` for activities.
 
 - [ ] **Step 6: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteHealthActivityStoreTests|SQLiteDerivedAward|SQLiteActivityAwardTests"` → PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add Sources/IronroadPersistence/SQLiteDerivedAwardStore.swift Sources/IronroadPersistence/SQLiteHealthActivityStore.swift Sources/IronroadPersistence/SQLiteProjectionStore.swift Sources/IronroadServer/Stores.swift Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift
-git commit -m "persistence: Health activities found awards with a Health session's rewards"
+git add Sources/IronroadPersistence/SQLiteDerivedAwardStore.swift Sources/IronroadPersistence/SQLiteHealthActivityStore.swift Sources/IronroadServer/Stores.swift Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift
+git commit -m "persistence: Health activities found awards now and defer one-off rewards to settlement"
 ```
 
 ---
 
-### Task 4: The Roadwarden keeps working when Health endurance becomes an activity
+### Task 4: The Roadwarden can be completed from, and later triggered by, a Health activity
 
 **Files:**
 - Modify: `Sources/IronroadPersistence/SQLiteRandomEventStore.swift:95-130` (completion proof) and `:188` (arrival)
-- Modify: `Sources/IronroadPersistence/SQLiteHealthActivityStore.swift` / the extracted reward function (call the generalised arrival)
 - Test: `Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift`
 
 **Interfaces:**
-- Produces: `func issueRoadwardenAfterHealthSession(proofID: String, enduranceBaseXP: Double, occurredAt: Date, receivedAt: Date, rules: RandomEventRules, in db: Database, for user: UserID) throws`. The legacy `issueRoadwardenAfterDerivedAward(_:…)` becomes a wrapper calling it with `proofID: request.awardID` when its current guard holds. A Health activity calls it with `proofID: "derived-" + record.sourceWorkoutID` (the id the phone's `RandomEventHealthProof` already sends, so the phone needs no change) and `enduranceBaseXP: score.skillShares[.endurance] ?? 0`.
+- Produces: `func issueRoadwardenAfterHealthSession(proofID: String, enduranceBaseXP: Double, occurredAt: Date, receivedAt: Date, rules: RandomEventRules, in db: Database, for user: UserID) throws`, holding today's body of `issueRoadwardenAfterDerivedAward` with the request's fields replaced by these parameters (guard `enduranceBaseXP > 0`). The legacy function becomes a wrapper that calls it with `proofID: request.awardID` when `request.skill == .endurance && request.source == "healthkit.workout.endurance"`. Stage 4's settlement calls it for an activity holding a Health record with Endurance XP, with `proofID: "derived-" + <that record's sourceWorkoutID>` (the id the phone's `RandomEventHealthProof` already sends, so the phone needs no change).
 - Completion: when no `derived_award` row matches `request.awardID`, accept an `activity_record` with `record_id = 'health-' + <uuid after the derived- prefix>`, `link_state IN ('founding', 'linked')`, whose activity has `activity_award_skill` Endurance `> 0` and whose `occurred_at` is within 0.001 s of `request.endedAt`.
 
-- [ ] **Step 1: Write the failing test** — append to `SQLiteHealthActivityStoreTests` (the setup mirrors `SQLiteRandomEventStoreTests.attestedCompletion`):
+- [ ] **Step 1: Write the failing test** — append to `SQLiteHealthActivityStoreTests`. The visit arrives from a legacy award (arrival from an activity is tested at settlement in stage 4); completion comes from a Health activity:
 
 ```swift
-    @Test func roadwardenStillArrivesAndCompletesFromAHealthActivity() async throws {
+    @Test func roadwardenCompletesFromAHealthActivity() async throws {
         let database = try IronroadDatabase.inMemory()
         let start = Date(timeIntervalSince1970: 1_788_270_000)
         let rules = RandomEventRules(arrivalChancePercent: 100, cosmeticChancePercent: 100)
         let events = SQLiteRandomEventStore(database: database, enabled: true)
         try await events.setCapability(.init(roadwardenHealth: true), at: start, for: .owner)
-        let health = SQLiteHealthActivityStore(database: database, randomEventsEnabled: true, randomEventRules: rules,
-                                               dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
-        func run(endingAt end: Date, uuid: String) throws -> (HealthActivitySubmission, ActivityRecord) {
-            let submission = HealthActivitySubmission(
-                submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .running,
-                startedAt: end.addingTimeInterval(-3600), endedAt: end, activeSeconds: 3600, distanceMetres: 10_000,
-                averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
-            return (submission, try HealthActivities.validate(submission, now: end))
-        }
-        let first = "00000000-0000-4000-8000-000000000001"
-        let second = "00000000-0000-4000-8000-000000000002"
-        let (s1, r1) = try run(endingAt: start, uuid: first)
-        _ = try await health.record(s1, record: r1, receivedAt: start, for: .owner)
+        let source = DerivedAwardSources.source(id: "healthkit.workout.endurance")!
+        _ = try await SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: rules,
+                                              dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+            .record(DerivedAwardRequest(awardID: "derived-00000000-0000-4000-8000-000000000001", source: source.id,
+                                        skill: .endurance, xp: 1_000, occurredAt: start, formulaVersion: 1),
+                    source: source, receivedAt: start, for: .owner)
         let event = try #require(try await events.events(at: start, for: .owner).active)
-        #expect(event.visitorID == .roadwarden)
-        let sourceRef = try await database.writer.read { db in
-            try String.fetchOne(db, sql: "SELECT source_ref FROM random_event WHERE id = ?", arguments: [event.id])
-        }
-        #expect(sourceRef == "derived-\(first)")
 
+        let second = "00000000-0000-4000-8000-000000000002"
         let finish = start.addingTimeInterval(3 * 3600)
-        let (s2, r2) = try run(endingAt: finish, uuid: second)
-        _ = try await health.record(s2, record: r2, receivedAt: finish, for: .owner)
+        let submission = HealthActivitySubmission(
+            submissionID: "health-\(second)", workoutUUID: second, sourceRevision: 1, activity: .running,
+            startedAt: finish.addingTimeInterval(-3600), endedAt: finish, activeSeconds: 3600, distanceMetres: 10_000,
+            averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+        _ = try await SQLiteHealthActivityStore(database: database, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+            .record(submission, record: try HealthActivities.validate(submission, now: finish), receivedAt: finish, for: .owner)
         // The phone's RandomEventHealthProof still sends the derived- id.
         let proof = RandomEventCompletionRequest(awardID: "derived-\(second)", startedAt: finish.addingTimeInterval(-3600),
                                                  endedAt: finish, formulaVersion: 1, satisfied: true)
@@ -457,17 +461,17 @@ git commit -m "persistence: Health activities found awards with a Health session
     }
 ```
 
-- [ ] **Step 2: Run to confirm failure** — `--filter SQLiteHealthActivityStoreTests` → no arrival row.
+- [ ] **Step 2: Run to confirm failure** — `--filter SQLiteHealthActivityStoreTests` → `invalidEvidence` thrown by `complete`.
 
-- [ ] **Step 3: Implement** the generalised arrival and the completion fallback as specified above.
+- [ ] **Step 3: Implement** the generalised arrival function (legacy wrapper included) and the completion fallback as specified above.
 
-- [ ] **Step 4: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteHealthActivityStoreTests|SQLiteRandomEventStore|RandomEvent"` → PASS.
+- [ ] **Step 4: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteHealthActivityStoreTests|SQLiteRandomEventStore|RandomEvent|SQLiteDerivedAward"` → PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/IronroadPersistence/SQLiteRandomEventStore.swift Sources/IronroadPersistence/SQLiteHealthActivityStore.swift Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift
-git commit -m "persistence: the Roadwarden arrives after, and completes from, a Health activity"
+git add Sources/IronroadPersistence/SQLiteRandomEventStore.swift Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift
+git commit -m "persistence: the Roadwarden accepts a Health activity as proof; arrival is generalised for settlement"
 ```
 
 ---
@@ -589,9 +593,9 @@ git commit -m "ios: queue the D6 Health summary under a version with activity ru
 - A Health run and a Hevy run with equal distance and active time produce equal base XP by skill (`equalEvidenceAcrossSourcesScoresEqually`).
 - No heart-rate series leaves the phone; only `heartRateBaseXP`, only for the heart-rate method.
 - With the flag off the route is 503; with `ScoringVersion.current` at v5 the phone never calls it; legacy bytes and route are unchanged.
-- The Roadwarden, drops, Kinetics and the outcome behave for a Health activity exactly as for a legacy Health award.
+- A Health activity rolls no one-off reward at founding; the legacy route's rewards are byte-for-byte unchanged; the Roadwarden accepts a Health activity as completion proof.
 
 ## Self-review record
 
-- Spec coverage: D6 (Tasks 2, 5, 6); D1 source parity (Task 3); Phase 2's Health bullet, legacy byte-for-byte (Task 6); Decision A rewards (Tasks 3, 4). Linking is stage 4.
+- Spec coverage: D6 (Tasks 2, 5, 6); D1 source parity (Task 3); Phase 2's Health bullet, legacy byte-for-byte (Task 6); Decision A rewards, now rolled at stage 4's settlement (Tasks 3, 4). Linking is stage 4.
 - Type consistency: `HealthActivitySubmission`, `HealthActivities.validate`, `HealthActivityReceiptPayload`, `HealthActivityStore.record(_:record:receivedAt:for:)`, `ActivityRecord.heartRateBaseXP` match the stage 4 and 5 plans.

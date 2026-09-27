@@ -2,22 +2,31 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. This stage carries the hidden invariants of the whole rollout; its reviewer should be strategist tier.
 
-**Goal:** Recognise when a Hevy row and an Apple Health workout are the same real effort, pay it once from the richer evidence whichever arrived first, ask "Same activity?" when the evidence is doubtful, and make every later change an audited, atomic, replay-stable revision (decisions D4 and D5).
+**Goal:** Recognise when a Hevy row and an Apple Health workout are the same real effort, pay it once from the richer evidence whichever arrived first, give it one set of loot that does not depend on arrival order, ask "Same activity?" when the evidence is doubtful, and make every later change an audited, atomic, replay-stable revision (decisions D4 and D5).
 
-**Architecture:** A pure Core rule, `ActivityMatching.decide`, classifies a newly arriving record against the other source's existing records as *found* (no candidate), *sure* (link) or *doubtful* (attach as pending, ask). A persistence resolver wraps stage 2's founding writer: inside the same write transaction as the Hevy commit or the Health submission, it reads candidates, applies the decision, and, when the paying record changes, re-prices the activity under its stamped rules and writes a revision. Replay still grades only the activity's current base XP, so a revision is one row change plus a replay from the activity's own time. Answers to "Same activity?" arrive on a new route behind `ACTIVITY_SCORING_ENABLED`.
+**Architecture:** A pure Core rule, `ActivityMatching.decide`, classifies a newly arriving record against the other source's existing records as *found* (no candidate), *sure* (link) or *doubtful* (attach as pending, ask). A persistence resolver wraps stage 2's founding writer: inside the same write transaction as the Hevy commit or the Health submission, it reads candidates, applies the decision, and, when the paying record changes, re-prices the activity under its stamped rules and writes a revision. Replay still grades only the activity's current base XP, so a revision is one row change plus a replay from the activity's own time. Answers to "Same activity?" arrive on a new route behind `ACTIVITY_SCORING_ENABLED`. Loot is rolled at none of these moments: each activity *settles* once, when both sources are in or six hours after it began, and its drops, pets, clue scrolls and Kinetics are drawn from a stream seeded by its settled record set, so they are the same whichever app's record arrived first.
 
 **Tech Stack:** Swift 6.2, Swift Testing, SwiftPM, GRDB, Hummingbird.
 
 **Spec:** `docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md` (D4, D5, *Acceptance invariants*, Phase 3's write-contract table), stage-2 plan (`docs/superpowers/plans/2026-09-27-activity-stage2-hevy-rows.md`, *Contract shared by stages 2–5*), stage-3 plan (`docs/superpowers/plans/2026-09-27-activity-stage3-health-workouts.md`).
 
+## Owner decisions (27 September 2026, 17:45 UTC)
+
+- **Timing grace (4):** 5 minutes each side, not the 60 seconds first proposed. The matching rule below uses it.
+- **Loot (2):** must be the same whichever app's record arrives first. Task 5 (*Settlement*) is the design: nothing is rolled at founding; each activity settles once, when it is complete or six hours after it began, and its loot is seeded by its settled record set.
+- **Energy (1):** a Hevy-founded activity takes its workout's Energy tier and keeps it through links; Health-founded stays at 1.
+- **Adventure Log (6):** an activity holding a Hevy record opens no outcome of its own at settlement; it is shown inside its workout (stage 5).
+- **Kept:** ties to Health (5), one activity per Hevy entry (7), Health duplicates pay twice (8), Flexibility day at midnight Europe/London (9).
+- **New question (10), with a default:** the six-hour settlement window. Longer waits make exact order-independence cover later syncs, at the cost of later loot for single-source sessions.
+
 ## Global Constraints
 
-- **Entry gate:** stages 2 and 3 merged. Claim `in-activity-identity`.
+- **Entry gate:** stages 2 and 3 and `docs/superpowers/plans/2026-09-27-activity-owner-decisions-addendum.md` merged. Claim `in-activity-identity`.
 - **Still switched off.** `ScoringVersion.current` stays `.v5`; `ACTIVITY_SCORING_ENABLED` still defaults off. This stage makes switching on safe; stage 5 switches.
 - D4 verbatim: auto-link only when the evidence is sure (same activity type, the Health workout inside the Hevy workout's start and end, distance and active duration within 5 per cent where both are present); a linked activity is paid once from the richer evidence (power, then distance with time, then heart rate, then duration only); a weaker candidate is paid once and asks "Same activity?"; *Separate* pays the second as its own award; an unanswered question stays counted once for ever; overlap alone never links different activity types; two rows in one Hevy session stay distinct; Hevy edits and deletions stay detection-only.
 - D5 verbatim: the final figure wins, up or down, as an audited revision under the originally stamped version and Energy tier; levels and muscle memory follow; Kinetics, drops, notices and the Energy debit stand and are neither reissued nor clawed back; a revision is not a new session for forging, decay grace or notifications.
 - Every write here is one GRDB write transaction: record state, activity, skills, revision row and the replay commit together or not at all.
-- Migrations: one migration, appended after master's last at build time (this plan writes `v58-activity-revision-reason`; renumber and update `MigrationLedgerTests` if master has moved).
+- Migrations: one migration, appended after master's last at build time (the addendum takes `v58-activity-energy`, so this plan writes `v59-activity-revision-and-settlement`; renumber and update `MigrationLedgerTests` if master has moved).
 - Storage: `SPM=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage4-$(date +%m%d)/spm`.
 
 ## The matching rule (the decision this stage implements)
@@ -26,7 +35,7 @@ A record is *eligible* against a newcomer when all hold:
 
 1. It came from the other source. Two Hevy records never match; two Health records never match (so two rows in one Hevy session stay distinct, and each Health workout is its own).
 2. Same `ActivityType` after each source's mapping. A Hevy "Treadmill" (running) never links to a Health "Walking" workout, however much they overlap.
-3. **Timing:** the Health record's exact window lies inside the Hevy record's window (the enclosing Hevy workout) widened by a grace of **60 seconds** at each end [ASSUMPTION — owner question 4]: `health.start ≥ hevy.start − 60 s` and `health.end ≤ hevy.end + 60 s`. The grace absorbs the seconds between pressing start in Hevy and on the Watch; D4 says "inside".
+3. **Timing:** the Health record's exact window lies inside the Hevy record's window (the enclosing Hevy workout) widened by a grace of **5 minutes** at each end (owner decision 4, 27 September 2026): `health.start ≥ hevy.start − 300 s` and `health.end ≤ hevy.end + 300 s`. The grace absorbs the gap between starting or saving a workout in Hevy and on the Watch; D4 says "inside".
 4. Its state is `founding`, `linked` or `separated` (a pending record is paid nothing and is never a candidate), and its activity does not already hold a `founding`, `linked` or `pending` record from the newcomer's source (an activity holds at most one record per source).
 
 For each eligible pair compare **figures**: distance, and active duration (Hevy: the sum of the entry's counted set durations; Health: the workout's active duration). A pair of values *agrees* when `|a − b| ≤ 0.05 × max(a, b)`. A figure is *comparable* only when both values are present, finite and positive.
@@ -36,21 +45,24 @@ For each eligible pair compare **figures**: distance, and active duration (Hevy:
 
 **Decision for the newcomer:** no eligible record → *found* its own activity. Exactly one sure record → *link* to its activity. Otherwise (two or more sure, or only doubtful) → *pending* on the closest candidate, ordered by: largest relative difference among comparable figures (none comparable counts as +∞), then `|end − end|` in seconds, then record id ascending. The ordering is total, so the decision never depends on read order.
 
-**Who pays a linked activity:** the record with the richer evidence, ranked power (average watts and active time, for an activity with a reference power) > distance (distance and active time, for an activity with a reference pace) > heart rate (an attested heart-rate figure) > duration only > nothing, counting a figure only when finite and positive. A tie goes to the Health record [ASSUMPTION — owner question 5]. Because the choice depends only on the two records, the paying record, and therefore the base XP by skill, is the same whichever arrived first.
+**Who pays a linked activity:** the record with the richer evidence, ranked power (average watts and active time, for an activity with a reference power) > distance (distance and active time, for an activity with a reference pace) > heart rate (an attested heart-rate figure) > duration only > nothing, counting a figure only when finite and positive. A tie goes to the Health record (owner decision 5). Because the choice depends only on the two records, the paying record, and therefore the base XP by skill, is the same whichever arrived first.
 
 **What a link does:** attach the newcomer (`linked`), recompute the payer, and if it changed re-price the activity with `ActivityScoring.score` under the activity's `rules_version` (for yoga and Pilates, the flexibility minutes earlier that day exclude the activity's own records), write revision *n+1* with cause `linked` (written even when the figure is unchanged, so the receipt can name both sources), and replay from `min(activity.occurred_at, caller's anchor)`. The activity's id, `occurred_at`, `scoring_version`, `rules_version` and `founding_base_xp` never change.
 
-**Answers:** *Same* turns the pending record into `linked` with cause `confirmedSame`, exactly as a sure link. *Separate* turns it `separated` and founds its own activity (`activity-<its record id>`, its own `occurred_at` and stamped `rules_version`, cause `separated`), which pays XP only: no one-off rewards [ASSUMPTION — owner question 2]. Answers are final: the same answer again is a duplicate; the other answer afterwards is a conflict.
+**Answers:** *Same* turns the pending record into `linked` with cause `confirmedSame`, exactly as a sure link. *Separate* turns it `separated` and founds its own activity (`activity-<its record id>`, its own `occurred_at` and stamped `rules_version`, cause `separated`), which is its own activity in every respect: its own XP and, at its own settlement (Task 5), its own loot. Answers are final: the same answer again is a duplicate; the other answer afterwards is a conflict.
 
-**Out of scope, recorded:** a Health workout duplicated by two apps writing to Health stays two Health records, paid twice, as today (owner question 8). Legacy `derived-` Health awards recorded before stage 5 are never candidates: they carry no activity record, and history is never matched retrospectively (spec: "never infer a cross-source match solely to fill missing history").
+**Energy:** a link or an answer never changes the activity's Energy tier; it stays the founding record's (owner decision 1, addendum Task A3).
+
+**Out of scope, recorded:** a Health workout duplicated by two apps writing to Health stays two Health records, paid twice, as today (owner decision 8). General-cardio rows (addendum Task A1) never link, because Health never produces that type. Legacy `derived-` Health awards recorded before stage 5 are never candidates: they carry no activity record, and history is never matched retrospectively (spec: "never infer a cross-source match solely to fill missing history").
 
 ## Review Focus
 
 1. **A link that re-prices an activity dated before the ingest's replay anchor** (a Health run inside a Hevy session that ends later): the replay must start at the activity's own time, or its revised XP never reaches `xp_event`. Pinned by `linkRevisionEarlierThanTheIngestAnchorIsReplayed` (Task 4).
-2. **A revision downward after Kinetics were forged and drops rolled:** Kinetics `current_units`, unopened drops and pets must not move (D5). `reconcileKinetics` would otherwise recompute them from the new XP. Pinned by `revisionLeavesKineticsAndDropsStanding` (Task 5).
-3. **A crash between writing the revision row and the replay:** nothing is committed; the retried operation writes exactly one revision. Pinned by `correctionIsAtomicAndIdempotent` (Task 5).
+2. **A revision downward after Kinetics were forged and drops rolled:** Kinetics `current_units`, unopened drops and pets must not move (D5). `reconcileKinetics` would otherwise recompute them from the new XP. Pinned by `revisionLeavesKineticsAndDropsStanding` (Task 6).
+3. **A crash between writing the revision row and the replay:** nothing is committed; the retried operation writes exactly one revision. Pinned by `correctionIsAtomicAndIdempotent` (Task 6).
 4. **Candidates read in a different order on a different day** (index changes, SQLite plan changes): same decision. Pinned by `decisionIgnoresCandidateOrder` (Task 1).
-5. **Answering a question twice from two devices, or both Same and Separate:** one outcome, the second answer refused. Pinned by `answersAreIdempotentAndFinal` (Task 6).
+5. **Answering a question twice from two devices, or both Same and Separate:** one outcome, the second answer refused. Pinned by `answersAreIdempotentAndFinal` (Task 7).
+6. **The second app's recording arriving after the activity has settled** (a phone offline for a day): XP still revises, but loot must not re-roll or re-price. Pinned by `lateLinkAfterSettlementLeavesLootStanding` (Task 5).
 
 ## File structure
 
@@ -73,7 +85,7 @@ For each eligible pair compare **figures**: distance, and active duration (Hevy:
 
 ```swift
 public enum ActivityMatching {
-    public struct Rules: Sendable, Equatable { timingGraceSeconds: Double; figureTolerance: Double; static let v1 }
+    public struct Rules: Sendable, Equatable { timingGraceSeconds: Double; figureTolerance: Double; static let v1 }   // v1: 300 s, 0.05
     public struct Candidate: Sendable, Equatable { record: ActivityRecord; activityID: String; isOpenToNewcomerSource: Bool }
     public enum Decision: Sendable, Equatable { case found; case sure(Candidate); case doubtful(Candidate) }
     public enum EvidenceRank: Int, Sendable, Comparable { case nothing, duration, heartRate, distance, power }
@@ -137,12 +149,12 @@ struct ActivityMatchingTests {
         #expect(ActivityMatching.decide(newcomer: walk, candidates: [candidate(hevy())]) == .found)
     }
 
-    @Test func timingGraceIsSixtySecondsEachSide() {
-        let justInside = health(start: -60, end: 240)
-        let justOutside = health(start: -61, end: 239)
+    @Test func timingGraceIsFiveMinutesEachSide() {
+        let justInside = health(start: -300, end: 0)
+        let justOutside = health(start: -301, end: -1)
         #expect(ActivityMatching.decide(newcomer: justInside, candidates: [candidate(hevy())]) != .found)
         #expect(ActivityMatching.decide(newcomer: justOutside, candidates: [candidate(hevy())]) == .found)
-        let lateEnd = health(start: 5100, end: 5461)
+        let lateEnd = health(start: 5400, end: 5701)
         #expect(ActivityMatching.decide(newcomer: lateEnd, candidates: [candidate(hevy())]) == .found)
     }
 
@@ -222,13 +234,13 @@ import Foundation
 public enum ActivityMatching {
 
     public struct Rules: Sendable, Equatable {
-        /// [ASSUMPTION] Seconds either side of the Hevy workout a Health
+        /// Owner decision 4 (27 September 2026): seconds either side of the Hevy workout a Health
         /// window may reach and still count as "inside" it.
         public let timingGraceSeconds: Double
         /// D4's "within 5 per cent", measured against the larger figure.
         public let figureTolerance: Double
 
-        public static let v1 = Rules(timingGraceSeconds: 60, figureTolerance: 0.05)
+        public static let v1 = Rules(timingGraceSeconds: 300, figureTolerance: 0.05)
     }
 
     public struct Candidate: Sendable, Equatable {
@@ -294,7 +306,7 @@ public enum ActivityMatching {
         return .nothing
     }
 
-    /// Richer evidence pays; a tie goes to Health [ASSUMPTION]. Symmetric.
+    /// Richer evidence pays; a tie goes to Health (owner decision 5). Symmetric.
     public static func payingRecord(_ a: ActivityRecord, _ b: ActivityRecord, rules: ActivityScoring.Rules) -> ActivityRecord {
         let (ra, rb) = (rank(a, rules: rules), rank(b, rules: rules))
         if ra != rb { return ra > rb ? a : b }
@@ -337,14 +349,14 @@ git commit -m "core: D4 matching rule, total and symmetric"
 
 ---
 
-### Task 2: A projection reason for revisions
+### Task 2: Projection reasons for revisions and settlement
 
 **Files:**
 - Modify: `Sources/IronroadServer/Stores.swift:568` (`ProjectionReason.activityRevision = "activity_revision"`)
 - Modify: `Sources/IronroadPersistence/Database.swift` (migration rebuilding `projection_run`'s CHECK)
 - Test: `Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`, `Tests/IronroadPersistenceTests/ActivityIdentityTests.swift` (new)
 
-- [ ] **Step 1: Write the failing tests** — add `"v58-activity-revision-reason"` to the ledger's expected list; create `ActivityIdentityTests` with:
+- [ ] **Step 1: Write the failing tests** — add `"v59-activity-revision-and-settlement"` to the ledger's expected list; create `ActivityIdentityTests` with:
 
 ```swift
     @Test func activityRevisionIsARecordableProjectionReason() throws {
@@ -358,11 +370,11 @@ git commit -m "core: D4 matching rule, total and symmetric"
 
 - [ ] **Step 2: Run** — `--filter "MigrationLedgerTests|ActivityIdentityTests"` → FAIL (`CHECK constraint failed`).
 
-- [ ] **Step 3: Implement** — add the enum case, then a migration that rebuilds `projection_run` exactly as the migration that created `projection_run_repaired` does (search `projection_run_repaired` in `Database.swift`), with `'activity_revision'` appended to the CHECK list and the same column list, using `foreignKeyChecks: .deferred` as `v55-outcome-sealed-reward` does. Keep row ids (`INSERT … SELECT *`), because correction and receipt tables store run ids.
+- [ ] **Step 3: Implement** — add the enum case, then a migration that rebuilds `projection_run` exactly as the migration that created `projection_run_repaired` does (search `projection_run_repaired` in `Database.swift`), with `'activity_revision'` and `'activity_settlement'` appended to the CHECK list and the same column list, using `foreignKeyChecks: .deferred` as `v55-outcome-sealed-reward` does. Keep row ids (`INSERT … SELECT *`), because correction and receipt tables store run ids.
 
 - [ ] **Step 4: Run** — `--filter "MigrationLedgerTests|MigrationPortabilityTests|ActivityIdentityTests|SQLiteProjectionStoreTests"` → PASS.
 
-- [ ] **Step 5: Commit** — `git commit -m "persistence: activity_revision projection reason (v58)"` with `Database.swift`, `Stores.swift` and both tests.
+- [ ] **Step 5: Commit** — `git commit -m "persistence: activity_revision projection reason (v59)"` with `Database.swift`, `Stores.swift` and both tests.
 
 ---
 
@@ -396,7 +408,7 @@ func readMatchCandidates(for newcomer: ActivityRecord, rules: ActivityMatching.R
 ```
 
 - Behaviour: `duplicate` if the record id exists. Otherwise read candidates (SQL window prefilter on `activity_type`, other `source`, `link_state IN ('founding','linked','separated')`, `window_end >= newcomer.window_start − grace − 1 day` and `window_start <= newcomer.window_end + grace`; then `ActivityMatching.decide`). `.found` → stage 2's `writeFoundingActivity`. `.sure` → `linkRecord(…, cause: .linked, causeKey: "link:\(recordID)")` (Task 4). `.doubtful` → insert the record with `link_state = 'pending'` against the candidate's activity; no revision, no XP.
-- Callers: the Hevy commit replaces `writeFoundingActivity` with `resolveActivity` and replays from `min(occurredAt, resolution anchors…)`; the Health store runs `recordHealthSessionRewards` only for `.founded`, replays from the anchor for `.linked`, and returns `linkState` `.founding`, `.linked` or `.pending` in its receipt (pending: `baseXP: []`).
+- Callers: the Hevy commit replaces `writeFoundingActivity` with `resolveActivity` and replays from `min(occurredAt, resolution anchors…)`; the Health store rolls nothing (Task 5's settlement is the only place loot is rolled), replays from the anchor for `.founded` and `.linked`, and returns `linkState` `.founding`, `.linked` or `.pending` in its receipt (pending: `baseXP: []`).
 
 - [ ] **Step 1: Write the failing tests** — append to `ActivityIdentityTests`. Shared helpers:
 
@@ -559,6 +571,21 @@ private func state(_ database: IronroadDatabase) throws -> (activities: Int, pai
     }
 ```
 
+  And, for owner decision 1 (the tier follows the founding record and a link never moves it):
+
+```swift
+    @Test func linkNeverChangesTheEnergyTier() throws {
+        let hevyFirst = try IronroadDatabase.inMemory(), healthFirst = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), hevyFirst); try arrive(healthRow(), hevyFirst)
+        try arrive(healthRow(), healthFirst); try arrive(hevyRow(), healthFirst)
+        func tier(_ database: IronroadDatabase) throws -> String? {
+            try database.writer.read { db in try String.fetchOne(db, sql: "SELECT energy_workout_id FROM activity") }
+        }
+        #expect(try tier(hevyFirst) == "w")
+        #expect(try tier(healthFirst) == nil)
+    }
+```
+
 - [ ] **Step 2: Run** — `--filter ActivityIdentityTests` → FAIL.
 - [ ] **Step 3: Implement** `linkRecord` as specified.
 - [ ] **Step 4: Run** — `--filter "ActivityIdentityTests|ActivityIngestIntegrationTests|SQLiteHealthActivityStoreTests"` → PASS.
@@ -566,7 +593,217 @@ private func state(_ database: IronroadDatabase) throws -> (activities: Int, pai
 
 ---
 
-### Task 5: D5 — what a revision moves, what stands, and atomicity
+### Task 5: Settlement: one loot roll per activity, the same whichever record arrives first
+
+Owner decision 2 (27 September 2026): loot must be the same whichever app's record arrives first. Rolling when the first record arrives cannot meet that: Health-first would roll against Health's figures and Hevy-first against Hevy's, and a link afterwards cannot un-deliver a pet. So no activity rolls anything when it is founded (stage 2 never did; stage 3 was amended to match). Instead each activity is **settled once**, and settlement rolls its loot from inputs that do not depend on arrival order.
+
+**When an activity settles** (first of these, checked inside every activity write and by a background service):
+- *Complete:* it holds a `founding` or `linked` record from both sources and no `pending` record. No further record can join it (one record per source), so its figures are final. This happens in the same transaction as the link or the *Same* answer.
+- *Due:* `now ≥ settle_after`, where `settle_after = founding record's occurred_at + 6 hours` [ASSUMPTION — settlement window, owner question 10]. A single-source activity (most Watch workouts, every general-cardio row) settles here. A Health workout that reaches the server more than six hours late settles as soon as it is resolved.
+- *Held:* never while its Hevy workout's Energy outcome is `pending` (addendum Task A3), because Kinetics are priced from credited XP. Production's `immediateNeutral` policy makes this instant.
+
+**What settlement does**, in one transaction:
+1. `seedKey` = the activity's `founding` and `linked` record ids, sorted, joined by `|`. `seed = FNV1a64.hash(Array("\(user.rawValue)|\(seedKey)".utf8))`; `var stream = SeededStream(seed: seed, name: "activity-loot")`; unit roll `Double(stream.next() >> 11) / 9_007_199_254_740_992`.
+2. `draws = SessionRewardDraws.draw(baseXPBySkill: <activity_award_skill>, occurredAt: activity.occurred_at, clueScrollRules:, dropRoll: unit)`, then the equipment pilot rolls from the same stream, `writeEquipmentPilotRolls(workoutID: activityID, baseWorkoutXP: <sum>, acquiredAt: occurred_at, pilotDropRoll: unit, …)`.
+3. Insert `activity_settlement` (cause, seed key, loot base, record ids, `settled_at`).
+4. `recordSessionRewards` (stage 3) with those draws: drops (materialised by the replay it calls, from these rolls), pets, clue-scroll judging and issue, Kinetics forge (eligible XP after the addendum's Energy rule), the Roadwarden's arrival when the settled set holds a Health record and Endurance XP (`proofID: "derived-" + <Health workout UUID>`), and an outcome with its pushes only when the activity holds no Hevy record. An activity that holds a Hevy record opens no outcome of its own: it appears inside its Hevy workout's entry (owner decision 6; stage 5 shows its loot there). `beforeTotals` are `projectionState(before: <the activity's entry>, at: occurred_at, …).totals`.
+
+Everything in steps 1–4 is a function of the settled record set and its base XP, so two arrival orders that reach the same set before settlement produce identical loot. After settlement nothing re-rolls or re-prices loot: a late link or a later *Same* still revises XP (D5), but drops reconcile from `activity_settlement.loot_base_xp`, not the revised base, and pets, clue scrolls and Kinetics stand. That is the one case where arrival order can still show, and it is audited: the settlement row names the records it saw.
+
+**Files:**
+- Modify: `Sources/IronroadPersistence/Database.swift` (Task 2's migration gains the settlement schema)
+- Create: `Sources/IronroadPersistence/SQLiteActivitySettlement.swift`
+- Modify: `Sources/IronroadPersistence/SQLiteActivityIdentity.swift` (`resolveActivity` and `linkRecord` settle when complete or due), `Sources/IronroadPersistence/SQLiteActivityAwards.swift` (`writeFoundingActivity` sets `settle_after`), `Sources/IronroadPersistence/SQLiteProjectionStore.swift` (drop reconciliation reads `loot_base_xp` for activity ids; unsettled activities reconcile nothing)
+- Create: `Sources/IronroadServer/ActivitySettlementService.swift` (pattern: `RecoveryEnergyXPTimeoutService.swift`); modify `ServerConfiguration.swift` (`ACTIVITY_SETTLEMENT_INTERVAL_SECONDS`, default 300, 0 disables), `ServerComposition.swift`, `Stores.swift` (`ActivitySettlementStore`)
+- Test: `Tests/IronroadPersistenceTests/ActivitySettlementTests.swift`, `Tests/IronroadServerTests/ServerConfigurationTests.swift`
+
+**Interfaces:**
+- Schema (added to Task 2's migration): `ALTER TABLE activity ADD COLUMN settle_after DOUBLE` then `UPDATE activity SET settle_after = occurred_at + 21600`; `CREATE TABLE activity_settlement (user_id TEXT NOT NULL, activity_id TEXT NOT NULL, cause TEXT NOT NULL CHECK (cause IN ('complete', 'deadline', 'waived')), seed_key TEXT NOT NULL, loot_base_xp DOUBLE NOT NULL CHECK (loot_base_xp >= 0), settled_at DOUBLE NOT NULL, PRIMARY KEY (user_id, activity_id))`; `'activity_settlement'` joins the `projection_run` reason CHECK beside `'activity_revision'`, and `ProjectionReason.activitySettlement = "activity_settlement"`.
+- `public enum ActivitySettlement { public static let windowSeconds: Double = 6 * 3600; public static func seed(user: UserID, recordIDs: [String]) -> UInt64 }` in Core (`Sources/IronroadCore/ActivitySettlement.swift`), so the seed rule is pure and tested on its own.
+- `enum ActivitySettlementCause: String { case complete, deadline, waived }`
+- `@discardableResult func settleActivity(_ activityID: String, now: Date, rules: HealthSessionRewardRules, finalizer: SQLiteWorkoutOutcomeFinalizer, eventID: String, waive: Bool = false, in db: Database, for user: UserID) throws -> ActivitySettlementCause?` — nil when already settled, not yet complete or due, or held by pending Energy. `waive: true` (stage 5's correction) writes the row with cause `waived` and rolls nothing.
+- `func settleDueActivities(now: Date, …, in db: Database, for user: UserID) throws -> Int`, in `activity_id` order.
+- `public protocol ActivitySettlementStore: Sendable { func settleDue(now: Date, for user: UserID) async throws -> Int }`.
+
+- [ ] **Step 1: Write the failing tests** — create `Tests/IronroadPersistenceTests/ActivitySettlementTests.swift`. Reuse the `hevyRow`, `healthRow`, `arrive` and `state` helpers from `ActivityIdentityTests` (move them to a shared `ActivityIdentityTestSupport.swift` in this task).
+
+```swift
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+import Testing
+@testable import IronroadPersistence
+
+/// Loot of one activity with every id stripped, so two databases whose
+/// activities were founded by different records can be compared.
+private func loot(_ database: IronroadDatabase) throws -> [String] {
+    try database.writer.read { db in
+        let id = try String.fetchOne(db, sql: "SELECT activity_id FROM activity_settlement") ?? ""
+        return try Row.fetchAll(db, sql: "SELECT entry_index, roll FROM session_drop_roll WHERE workout_id = ? ORDER BY entry_index", arguments: [id]).map(\.description)
+            + Row.fetchAll(db, sql: "SELECT item_id, quantity, roll, chance FROM session_drop WHERE workout_id = ? ORDER BY item_id", arguments: [id]).map(\.description)
+            + Row.fetchAll(db, sql: "SELECT skill, roll, chance FROM skill_pet ORDER BY skill").map(\.description)
+            + Row.fetchAll(db, sql: "SELECT current_units, eligible_units, forged FROM kinetics_forge WHERE workout_id = ?", arguments: [id]).map(\.description)
+            + Row.fetchAll(db, sql: "SELECT item_id, base_workout_xp FROM equipment_pilot_roll WHERE workout_id = ? ORDER BY item_id", arguments: [id]).map(\.description)
+            + Row.fetchAll(db, sql: "SELECT template FROM clue_scroll WHERE source_ref = ?", arguments: [id]).map(\.description)
+            + Row.fetchAll(db, sql: "SELECT seed_key, loot_base_xp, cause FROM activity_settlement").map(\.description)
+    }
+}
+
+private func settleDue(_ database: IronroadDatabase, at now: Date) throws -> Int {
+    try database.writer.write { db in
+        try settleDueActivities(now: now, rules: .init(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
+                                finalizer: SQLiteWorkoutOutcomeFinalizer(content: EnglishWorkoutOutcomeContentV1(), deliveryCreationEnabled: false),
+                                in: db, for: .owner)
+    }
+}
+
+@Suite("Activity settlement: one loot roll per activity")
+struct ActivitySettlementTests {
+
+    @Test func seedDependsOnlyOnTheSettledRecordSet() {
+        let a = ActivitySettlement.seed(user: .owner, recordIDs: ["hevy-w-4", "health-a"])
+        let b = ActivitySettlement.seed(user: .owner, recordIDs: ["health-a", "hevy-w-4"])
+        #expect(a == b)
+        #expect(a != ActivitySettlement.seed(user: .owner, recordIDs: ["hevy-w-4"]))
+    }
+
+    @Test func nothingIsRolledBeforeSettlement() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        #expect(try loot(database).isEmpty)
+        #expect(try settleDue(database, at: t0.addingTimeInterval(5400 + 6 * 3600 - 1)) == 0)
+    }
+
+    @Test func lootIsIdenticalWhicheverRecordArrivesFirst() throws {
+        let hevyFirst = try IronroadDatabase.inMemory(), healthFirst = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), hevyFirst); try arrive(healthRow(watts: 110), hevyFirst)
+        try arrive(healthRow(watts: 110), healthFirst); try arrive(hevyRow(), healthFirst)
+        let snapshot = try loot(hevyFirst)
+        #expect(!snapshot.isEmpty)
+        #expect(snapshot == (try loot(healthFirst)))
+    }
+
+    @Test func lootIsIdenticalWhenADoubtfulMatchIsAnsweredSameInEitherOrder() throws {
+        func run(_ order: [ActivityAwardRequest], question: String) throws -> [String] {
+            let database = try IronroadDatabase.inMemory()
+            for request in order { try arrive(request, database) }
+            _ = try database.writer.write { db in
+                try answerActivityQuestion(recordID: question, answer: .same, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+            }
+            return try loot(database)
+        }
+        let a = try run([hevyRow(), healthRow(metres: 800)], question: "health-a")
+        let b = try run([healthRow(metres: 800), hevyRow()], question: "hevy-w-4")
+        #expect(!a.isEmpty && a == b)
+    }
+
+    @Test func aCompleteActivitySettlesInTheLinkingTransaction() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database); try arrive(healthRow(), database)
+        #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT cause FROM activity_settlement") } == "complete")
+    }
+
+    @Test func aSingleSourceActivitySettlesOnceAtTheDeadline() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        let due = t0.addingTimeInterval(5400 + 6 * 3600)
+        #expect(try settleDue(database, at: due) == 1)
+        let first = try loot(database)
+        #expect(try settleDue(database, at: due.addingTimeInterval(3600)) == 0)
+        try database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: due.addingTimeInterval(7200), in: db, for: .owner)
+        }
+        #expect(try loot(database) == first)
+        #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT cause FROM activity_settlement") } == "deadline")
+    }
+
+    @Test func pendingQuestionHoldsSettlementUntilAnsweredOrDue() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
+        #expect(try loot(database).isEmpty)
+        #expect(try settleDue(database, at: t0.addingTimeInterval(5400 + 6 * 3600)) == 1)
+    }
+
+    @Test func lateLinkAfterSettlementLeavesLootStanding() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(active: 300, metres: nil), database)
+        _ = try settleDue(database, at: t0.addingTimeInterval(5400 + 6 * 3600))
+        let settled = try loot(database)
+        let baseBefore = try state(database).base
+        try arrive(healthRow(), database)                          // arrives a day late
+        #expect(try state(database).base != baseBefore)            // XP still follows D5
+        #expect(try loot(database) == settled)                     // loot does not
+    }
+
+    @Test func separateAnswerGivesTheSecondActivityItsOwnLoot() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
+        _ = try database.writer.write { db in
+            try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+        }
+        #expect(try settleDue(database, at: t0.addingTimeInterval(86_400)) == 2)
+        let keys = try database.writer.read { db in try String.fetchAll(db, sql: "SELECT seed_key FROM activity_settlement ORDER BY seed_key") }
+        #expect(keys == ["health-a", "hevy-w-4"])
+    }
+
+    @Test func hevyActivityWaitsForItsWorkoutsEnergy() throws {
+        let database = try IronroadDatabase.inMemory()
+        // Seed a pending recovery_energy_xp_outcome for workout "w" (as SQLiteRecoveryEnergyXPStore's tests do).
+        try database.writer.write { db in try seedPendingEnergy(workoutID: "w", in: db) }
+        try arrive(hevyRow(), database); try arrive(healthRow(), database)
+        #expect(try loot(database).isEmpty)
+        try database.writer.write { db in try finalizeEnergy(workoutID: "w", numerator: 1, denominator: 1, in: db) }
+        #expect(try settleDue(database, at: t0.addingTimeInterval(9000)) == 1)
+    }
+
+    @Test func hevyHeldActivityOpensNoOutcomeOfItsOwnButHealthOnlyDoes() throws {
+        let hevyHeld = try IronroadDatabase.inMemory(), healthOnly = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), hevyHeld); try arrive(healthRow(), hevyHeld)
+        try arrive(healthRow(), healthOnly)
+        _ = try settleDue(healthOnly, at: t0.addingTimeInterval(86_400))
+        func outcomes(_ database: IronroadDatabase) throws -> Int {
+            try database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_outcome_event WHERE workout_id LIKE 'activity-%'")! }
+        }
+        #expect(try outcomes(hevyHeld) == 0)
+        #expect(try outcomes(healthOnly) == 1)
+    }
+}
+```
+
+  `seedPendingEnergy` and `finalizeEnergy` are small helpers in the shared support file, written against `recovery_energy_xp_outcome`'s real columns (read `SQLiteRecoveryEnergyXPStore.swift`). Confirm the outcome table's name (`openAndFinishHealthOutcome` in `SQLiteHealthOutcome.swift`) and the finaliser's initialiser, and correct the tests, not the code, if they differ.
+
+  Add the Roadwarden arrival test (moved here from stage 3):
+
+```swift
+    @Test func roadwardenArrivesAtSettlementWhicheverOrder() async throws {
+        let rules = RandomEventRules(arrivalChancePercent: 100, cosmeticChancePercent: 100)
+        func sourceRef(_ order: [ActivityAwardRequest]) async throws -> String? {
+            let database = try IronroadDatabase.inMemory()
+            try await SQLiteRandomEventStore(database: database, enabled: true)
+                .setCapability(.init(roadwardenHealth: true), at: t0, for: .owner)
+            for request in order { try arrive(request, database, randomEvents: rules) }
+            return try await database.writer.read { db in try String.fetchOne(db, sql: "SELECT source_ref FROM random_event") }
+        }
+        let run = (hevyRow(activity: .running, active: 1800, metres: 5000), healthRow(activity: .running, active: 1805, metres: 4990))
+        let a = try await sourceRef([run.0, run.1]), b = try await sourceRef([run.1, run.0])
+        #expect(a == "derived-a" && a == b)
+    }
+```
+
+  (Give the shared `hevyRow`/`healthRow` helpers an `activity:` parameter, the `arrive` helper a `randomEvents:` parameter threaded into settlement, and the Health helper a UUID-shaped `sourceWorkoutID` so the proof id is `derived-<uuid>`; update the expected value accordingly.)
+
+- [ ] **Step 2: Run to confirm failure** — `--filter "ActivitySettlementTests|ServerConfigurationTests"` → compile failure (`settleDueActivities`).
+
+- [ ] **Step 3: Implement** the schema additions, `ActivitySettlement` in Core, `settleActivity` / `settleDueActivities` as specified, the calls from `resolveActivity`, `linkRecord` and `answerActivityQuestion` (after their own writes, `settleActivity(activityID, now: recordedAt, …)`), the drop-reconciliation change in `performReplay` (activity ids use `activity_settlement.loot_base_xp`; unsettled activity ids are skipped, so replay never mints their loot), and the service with its configuration test (`activitySettlementIntervalDefaultsToFiveMinutesAndZeroDisables`).
+
+- [ ] **Step 4: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter "ActivitySettlementTests|ActivityIdentityTests|SQLiteHealthActivityStoreTests|SQLiteDerivedAward|SQLiteRandomEventStore|ServerConfigurationTests"` → PASS.
+
+- [ ] **Step 5: Commit** — `git commit -m "persistence: settle each activity once, with loot seeded by its record set"`.
+
+---
+
+### Task 6: D5 — what a revision moves, what stands, and atomicity
 
 **Files:**
 - Modify: `Sources/IronroadPersistence/SQLiteKineticsStore.swift:66-74` (`reconcileKinetics` skips `activity-` ids)
@@ -593,6 +830,8 @@ private func state(_ database: IronroadDatabase) throws -> (activities: Int, pai
         let record = try HealthActivities.validate(submission, now: t0.addingTimeInterval(3400))
         _ = try await SQLiteHealthActivityStore(database: database, dropRoll: { 0 }, pilotDropRoll: { 0.999 })
             .record(submission, record: record, receivedAt: t0.addingTimeInterval(3400), for: .owner)
+        // Settle it at its deadline so there is loot to protect (Task 5).
+        #expect(try settleDue(database, at: t0.addingTimeInterval(3320 + 6 * 3600)) == 1)
         func rewards() async throws -> [String] {
             try await database.writer.read { db in
                 try Row.fetchAll(db, sql: "SELECT * FROM kinetics_forge ORDER BY workout_id").map(\.description)
@@ -601,6 +840,7 @@ private func state(_ database: IronroadDatabase) throws -> (activities: Int, pai
             }
         }
         let before = try await rewards()
+        #expect(!before.isEmpty)
         let baseBefore = try state(database).base["conditioning"]!
         // A slow Hevy row, 500 m in 5:00 (speed factor 0.5, 175 base XP):
         // nothing comparable, so it is doubtful; Same makes it pay, because
@@ -617,7 +857,7 @@ private func state(_ database: IronroadDatabase) throws -> (activities: Int, pai
     }
 ```
 
-  This test calls Task 6's `answerActivityQuestion`: write it now and commit it with Task 6, or move it there. Its first assertion (the award fell) is what makes the second one meaningful.
+  This test calls Task 7's `answerActivityQuestion`: write it now and commit it with Task 7, or move it there. Its first assertion (the award fell) is what makes the second one meaningful.
 
 ```swift
     @Test func revisionIsNotANewSession() throws {
@@ -680,7 +920,7 @@ private func state(_ database: IronroadDatabase) throws -> (activities: Int, pai
 
 ---
 
-### Task 6: "Same activity?" answers
+### Task 7: "Same activity?" answers
 
 **Files:**
 - Modify: `Sources/IronroadPersistence/SQLiteActivityIdentity.swift`
@@ -749,10 +989,10 @@ private func state(_ database: IronroadDatabase) throws -> (activities: Int, pai
 
 ---
 
-### Task 7: Verification, handover and release
+### Task 8: Verification, handover and release
 
 - [ ] **Step 1:** `./scripts/test.sh --scratch-path "$SPM"` → green; iOS and Watch compile gates → `BUILD SUCCEEDED`.
-- [ ] **Step 2:** Update `docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md` Phase 3 with a pointer to this plan's *matching rule* section as the literal D4 contract (the spec asked for it before wiring). Add a dated `HANDOVER.md` paragraph: the rule, the grace, the tie-break, the answer route, and that stages 2–4 are all still off.
+- [ ] **Step 2:** Update `docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md` Phase 3 with a pointer to this plan's *matching rule* section as the literal D4 contract (the spec asked for it before wiring). Add a dated `HANDOVER.md` paragraph: the rule, the 5-minute grace, the tie-break, settlement and its six-hour window, the answer route, and that stages 2–4 are all still off.
 - [ ] **Step 3:** `python3 tools/roadmap/claim.py in-activity-identity --release branch --evidence Tests/IronroadPersistenceTests/ActivityIdentityTests.swift`
 - [ ] **Step 4:** Commit `HANDOVER.md`, the spec edit and `docs/roadmap`: `git commit -m "Roadmap: in-activity-identity on branch: one activity, one award"`.
 
@@ -770,8 +1010,13 @@ private func state(_ database: IronroadDatabase) throws -> (activities: Int, pai
 | Atomic and idempotent | `correctionIsAtomicAndIdempotent`, `answersAreIdempotentAndFinal` |
 | Replay is deterministic | `replayFromScratchMatchesIncrementalState`, `decisionIgnoresCandidateOrder`, `linkRevisionEarlierThanTheIngestAnchorIsReplayed` |
 | History is never matched retrospectively | `historicalRowsWithoutIdentityAreNeverMatched` |
+| Loot is the same whichever record arrives first (owner decision 2) | `lootIsIdenticalWhicheverRecordArrivesFirst`, `lootIsIdenticalWhenADoubtfulMatchIsAnsweredSameInEitherOrder`, `roadwardenArrivesAtSettlementWhicheverOrder` |
+| Loot is rolled once, never before settlement, never again | `nothingIsRolledBeforeSettlement`, `aSingleSourceActivitySettlesOnceAtTheDeadline`, `lateLinkAfterSettlementLeavesLootStanding` |
+| Settlement waits for completeness, the deadline and Energy | `aCompleteActivitySettlesInTheLinkingTransaction`, `pendingQuestionHoldsSettlementUntilAnsweredOrDue`, `hevyActivityWaitsForItsWorkoutsEnergy` |
+| Separate activities have separate loot; Hevy-held ones show inside the workout | `separateAnswerGivesTheSecondActivityItsOwnLoot`, `hevyHeldActivityOpensNoOutcomeOfItsOwnButHealthOnlyDoes` |
+| The Energy tier never moves on a link | `linkNeverChangesTheEnergyTier` |
 
 ## Self-review record
 
-- Spec coverage: D4 in full (Tasks 1, 3, 6); D5 in full (Tasks 4, 5); Phase 3 table rows "Hevy ingest", "Health outbox", "Provider retry", "Same source identity; changed evidence, or richer linked record", "Unproven overlap" (Tasks 3–6). "Operator requests today's correction" is stage 5.
+- Spec coverage: D4 in full (Tasks 1, 3, 7); D5 in full (Tasks 4, 6); owner decision 2 (Task 5); Phase 3 table rows "Hevy ingest", "Health outbox", "Provider retry", "Same source identity; changed evidence, or richer linked record", "Unproven overlap" (Tasks 3–6). "Operator requests today's correction" is stage 5.
 - Type consistency: `ActivityMatching.decide`, `resolveActivity`, `linkRecord`, `answerActivityQuestion`, `ActivityAnswer`, `ActivityRevisionFailpoint` are used identically across tasks and by the stage 5 plan.
