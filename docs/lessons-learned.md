@@ -21,6 +21,18 @@ toolchain, and the way several agents work in it at the same time.
 - Date entries. A lesson about a tool version expires; a lesson about how
   people work does not.
 
+## Superseded fight references remained easy to mistake for current art
+
+*2026-09-24*
+
+Old fight frames and numeric-intent candidates stayed linked from galleries,
+specs and plans after AD-027/028 replaced them. A new Moor Bandit board also
+used the approved image but flattened its diagonal staging. Ollie rejected
+that composition and requested removal of the obsolete scenes. Keep retired
+images in Git history, point current documents at `design/style/fight.png`,
+and compare the finished composition with the anchor before presenting it.
+Supplying the right reference to imagegen is not proof that its output follows it.
+
 ## If you read only five things
 
 1. `git checkout --ours` / `--theirs` on a **document** is almost always wrong.
@@ -31,6 +43,30 @@ toolchain, and the way several agents work in it at the same time.
 5. Reconcile a diverged branch **early**. The cost grows with every commit.
 
 ---
+
+## Rendering and device verification
+
+### A loadable animated model is not yet a correct live character
+*2026-09-08*
+
+**What happened.** The first USDZ lab passed import and control tests but showed a
+floating spear and magenta equipment. The spear's source positions were already
+in character bind space, so a second socket transform displaced them. RealityKit
+combined each file's parts into one ModelEntity; replacing its multi-slot material
+table with one material left other submeshes unmapped. Independently resumed
+equipment clips then drifted from the body, caught by a real-phone component check.
+
+**Why it matters.** A mesh count, five named shapes and a successful build do not
+prove correct attachment, rendering or simultaneous deformation. Screenshots and
+sampled runtime poses caught problems the initial tests could not.
+
+**What to do.** Preserve canonical coordinates, each imported material slot and
+its source name. Sample all derived instances on one presentation clock. Check
+the actual imported growth weights and joint transforms while motion runs, then
+inspect signed-phone captures. Keep that engineering proof separate from art
+approval. `tools/character/runtime/README.md` records the tested path. For the
+existing Keychain persistence tests, see *Keychain tests need a signed simulator
+host* under Simulator qualification.
 
 ## Xcode 27 migration rehearsal module maps
 
@@ -814,6 +850,17 @@ and `.gitignore`; the latter keeps build/dependency directories out of the brand
 scan. Keep this test-only context outside the unchanged production Dockerfile.
 Verify the container's tracked input bytes against that snapshot before running
 the full gate; don't skip the CLI's provenance check.
+
+**23 September update.** The manual Linux CI job still tested in the build
+stage, so 44 tests failed there for want of a file. The Dockerfile now has a
+`test` stage, built from `build` after the release compile, that copies
+`Apps/Fixtures/Notifications`, `assets/world`, `qa/calibration`, `qa/fixtures`
+and `qa/push` and commits a Git snapshot of what it holds for the calibration
+CLI. The job builds and tests in that stage, and the production stage is
+unchanged. On any Docker host, `docker build --target test -t ironroad-test .`
+then `docker run --rm ironroad-test swift test` is the CI job's Linux run, with
+nothing to mount. A test that reads another folder needs a `COPY` line in that
+stage.
 
 ### Keep database snapshots real across Swift concurrency boundaries
 *2026-09-09*

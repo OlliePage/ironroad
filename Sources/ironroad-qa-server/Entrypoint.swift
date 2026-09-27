@@ -278,6 +278,7 @@ struct Entrypoint {
             now: now,
             exerciseTemplateTimeToLive: 0,
             decayDigestEnabled: configuration.decayDigestEnabled,
+            liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             diariesEnabled: configuration.diariesEnabled,
             refreshExerciseTemplates: stash.refreshExerciseTemplates

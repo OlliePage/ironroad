@@ -13,17 +13,34 @@ struct FightSessionTests {
 
     static func ticket(
         level: Int, species: SpeciesID = "moor_bandit", weapon: ItemID? = nil,
-        bag: [ItemStack] = [], prayerLevel: Int? = nil, seed: UInt64 = 4
+        bag: [ItemStack] = [], prayerLevel: Int? = nil, seed: UInt64 = 4,
+        rules: CombatRules = .default, overriding: [Skill: Int] = [:]
     ) -> FightTicketPayload {
-        var levels = uniform(level)
+        var levels = uniform(level).merging(overriding) { $1 }
         if let prayerLevel { levels[.prayer] = prayerLevel }
-        let character = CombatStatistics.project(levelsBySkill: levels)
+        let character = CombatStatistics.project(levelsBySkill: levels, weapon: weapon, rules: rules)
         let input = FightInput(
             character: character, weapon: weapon, armourDefence: 0,
             prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),
-            bag: bag, speciesID: species, seed: seed, rulesVersion: CombatRules.default.schemaVersion
+            bag: bag, speciesID: species, seed: seed, rulesVersion: rules.schemaVersion
         )
         return FightTicketPayload(fightID: 7, seed: SeedHex.encode(seed), input: input, species: SpeciesRegistry.species(species)!)
+    }
+
+    @Test("A session plays under the rules its ticket names, so a v2 ticket still plays after v3 became the default")
+    func rulesFromTicket() throws {
+        let old = try FightSession(ticket: Self.ticket(level: 40, rules: .v2), revealState: .encountered)
+        #expect(old.state.rules == .v2)
+        // Back and shoulders apart from the rest, so the maul's figure (their
+        // mean, 60) differs from the mean of all eleven (27): a session that
+        // read the single maxHit under v3 fails here.
+        let new = try FightSession(
+            ticket: Self.ticket(level: 20, weapon: "iron_maul", rules: .v3, overriding: [.back: 70, .shoulders: 50]),
+            revealState: .encountered
+        )
+        #expect(new.state.rules == .v3)
+        #expect(new.state.input.character.maxHit == 27)
+        #expect(new.state.attackMaxHits == [60, 60])
     }
 
     @Test("At open, every row is derived from the ticket")
@@ -92,23 +109,98 @@ struct FightSessionTests {
         let blind = try FightSession(ticket: Self.ticket(level: 60, species: "anvil"), revealState: .encountered)
         if case .unknown = blind.intentPanel {} else { Issue.record("expected an unknown intent") }
         let read = try FightSession(ticket: Self.ticket(level: 60, species: "anvil"), revealState: .killedRepeatedly)
-        guard case .revealed(let move, let gloss, _) = read.intentPanel else {
+        guard case .revealed(_, let move, let gloss, _) = read.intentPanel else {
             Issue.record("expected a revealed intent"); return
         }
         #expect(SpeciesRegistry.species("anvil")!.moves.map(\.name).contains(move))
         #expect(!gloss.isEmpty)
         #expect(read.traitLine.weakness != nil)
 
-        var staggered = try FightSession(ticket: Self.ticket(level: 99, species: "iron_golem", seed: 1), revealState: .encountered)
+        let staggered = try Self.staggeredSession()
+        #expect(staggered.intentPanel == .staggered)
+        #expect(staggered.enemyConditions == ["STAGGERED"])
+    }
+
+    static func staggeredSession() throws -> FightSession {
+        var staggered = try FightSession(ticket: ticket(level: 99, species: "iron_golem", seed: 1), revealState: .encountered)
         var seed: UInt64 = 1
         while !staggered.state.enemyStaggered, seed < 300 {
-            staggered = try FightSession(ticket: Self.ticket(level: 99, species: "iron_golem", seed: seed), revealState: .encountered)
+            staggered = try FightSession(ticket: ticket(level: 99, species: "iron_golem", seed: seed), revealState: .encountered)
             try staggered.play(.attack(1))
             seed += 1
         }
         try #require(staggered.state.enemyStaggered, "Kick never staggered in 300 seeds")
-        #expect(staggered.intentPanel == .staggered)
-        #expect(staggered.enemyConditions == ["STAGGERED"])
+        return staggered
+    }
+
+    /// Every species and reveal state, one session per turn until each of the
+    /// species' moves has been the pending intent at least once.
+    static func everyPendingMove(
+        _ body: (_ species: Species, _ state: RevealState, _ index: Int, _ session: FightSession) throws -> Void
+    ) throws {
+        for species in SpeciesRegistry.all {
+            for state in RevealState.allCases {
+                var session = try FightSession(ticket: ticket(level: 99, species: species.id), revealState: state)
+                var seen = Set<Int>()
+                while seen.count < species.moves.count {
+                    try #require(session.turn < 40, "\(species.id.rawValue) never showed every move")
+                    if let intent = session.state.intent, !session.state.enemyStaggered {
+                        seen.insert(intent)
+                        try body(species, state, intent, session)
+                    }
+                    try session.endTurn()
+                }
+            }
+        }
+    }
+
+    @Test("The attack kind reads at every reveal state; the name and gloss only once the move is learned")
+    func attackKinds() throws {
+        try Self.everyPendingMove { species, state, index, session in
+            let kind: FightSession.AttackKind = index == species.heaviestMoveIndex ? .heavy : .strike
+            let context = "\(species.id.rawValue) \(state) move \(index)"
+            switch session.intentPanel {
+            case .unknown(let shown, let tell):
+                #expect(state != .killedRepeatedly, "\(context)")
+                #expect(shown == kind, "\(context)")
+                #expect(tell == species.moves[index].tell, "\(context)")
+            case .revealed(let shown, let move, let gloss, _):
+                #expect(state == .killedRepeatedly, "\(context)")
+                #expect(shown == kind, "\(context)")
+                #expect(move == species.moves[index].name, "\(context)")
+                #expect(gloss == FightCopy.gloss(for: kind), "\(context)")
+            case .staggered:
+                Issue.record("\(context) read as staggered")
+            }
+        }
+        for species in SpeciesRegistry.all {
+            let heavy = species.moves[species.heaviestMoveIndex]
+            #expect(heavy.tell != nil, "\(species.id.rawValue)'s heavy attack has no tell")
+        }
+    }
+
+    @Test("The enemy winds up whatever it has chosen, reels while staggered and stands idle once the fight ends")
+    func enemyPose() throws {
+        try Self.everyPendingMove { species, _, index, session in
+            let kind: FightSession.AttackKind = index == species.heaviestMoveIndex ? .heavy : .strike
+            #expect(session.enemyPose == .windUp(kind), "\(species.id.rawValue) move \(index)")
+        }
+        #expect(try Self.staggeredSession().enemyPose == .staggered)
+
+        var finished = try FightSession(ticket: Self.ticket(level: 99), revealState: .encountered)
+        while !finished.isOver {
+            if finished.stamina.current >= finished.state.attackMoves[0].staminaCost {
+                try finished.play(.attack(0))
+            } else {
+                try finished.endTurn()
+            }
+        }
+        #expect(finished.enemyPose == .idle)
+
+        let poses = [FightSession.EnemyPose.idle, .windUp(.strike), .windUp(.heavy), .staggered]
+            .map(FightSession.StagePose.placeholder(for:))
+        #expect(Set(poses.map(\.leanDegrees)).count == poses.count, "every pose must read differently")
+        #expect(FightSession.StagePose.heavyWindUp.leanDegrees > FightSession.StagePose.strikeWindUp.leanDegrees)
     }
 
     @Test("A finished session yields the submission the server will replay")

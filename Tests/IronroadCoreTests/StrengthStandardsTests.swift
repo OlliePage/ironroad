@@ -138,8 +138,9 @@ struct StrengthStandardsTests {
     // MARK: - Matcher: deadlift
 
     @Test(
-        "The deadlift matcher accepts either primary group and excludes every named variant",
+        "The deadlift matcher accepts any of its primary groups and excludes every named variant",
         arguments: [
+            ("Deadlift (Barbell)", "glutes", true),
             ("Deadlift (Barbell)", "lower_back", true),
             ("Deadlift (Barbell)", "hamstrings", true),
             ("Romanian Deadlift (Barbell)", "hamstrings", false),
@@ -191,6 +192,86 @@ struct StrengthStandardsTests {
         ]
         let ids = StrengthStandards.templateIDs(for: standard("bench-press"), templates: library)
         #expect(ids == ["a"])
+    }
+
+    // MARK: - Matcher: the owner's captured Hevy library
+
+    /// The matcher tables above pair titles with the muscle groups their
+    /// author expected; Hevy's own library files `Deadlift (Barbell)` under
+    /// `glutes`, which no pair tried, so the 2× deadlift could never be
+    /// awarded while every one of them passed. Each row names the templates
+    /// a standard counts and the library lookalikes it must turn away.
+    @Test(
+        "Each standard accepts exactly its own lift from the owner's captured Hevy library",
+        .enabled(if: ExerciseTemplatesFixture.fixturesDirectoryExists,
+                 "qa/fixtures is not present in this checkout (the Dockerfile's build stage does not copy it)"),
+        arguments: [
+            (
+                "bench-press",
+                ["Bench Press (Barbell)"],
+                [
+                    "Bench Press - Wide Grip (Barbell)", "Feet Up Bench Press (Barbell)",
+                    "Bench Press - Close Grip (Barbell)", "Incline Bench Press (Barbell)",
+                    "Decline Bench Press (Barbell)", "Bench Press (Dumbbell)",
+                    "Bench Press (Smith Machine)", "Bench Press (Cable)"
+                ]
+            ),
+            (
+                "overhead-press",
+                ["Overhead Press (Barbell)", "Standing Military Press (Barbell)"],
+                [
+                    "Seated Overhead Press (Barbell)", "Push Press",
+                    "Overhead Press (Dumbbell)", "Overhead Press (Smith Machine)"
+                ]
+            ),
+            (
+                "squat",
+                ["Squat (Barbell)"],
+                [
+                    "Sumo Squat (Barbell)", "Box Squat (Barbell)", "Pause Squat (Barbell)",
+                    "Bulgarian Split Squat (Barbell)", "Front Squat", "Full Squat",
+                    "Overhead Squat", "Zercher Squat", "Squat (Smith Machine)"
+                ]
+            ),
+            (
+                "deadlift",
+                ["Deadlift (Barbell)"],
+                [
+                    "Romanian Deadlift (Barbell)", "Sumo Deadlift", "Deadlift (Trap bar)",
+                    "Single Leg Romanian Deadlift (Barbell)", "Straight Leg Deadlift",
+                    "Deadlift High Pull", "Clean Pull", "Deadlift (Dumbbell)",
+                    "Deadlift (Smith Machine)"
+                ]
+            ),
+            (
+                "pull-up",
+                ["Pull Up"],
+                [
+                    "Kipping Pull Up", "Scapular Pull Ups", "Wide Pull Up", "Ring Pull Up",
+                    "Sternum Pull up (Gironda)", "Chin Up", "Pull Up (Assisted)",
+                    "Pull Up (Band)", "Pull Up (Weighted)", "Negative Pull Up"
+                ]
+            )
+        ] as [(String, [String], [String])]
+    )
+    func matchersAgainstTheCapturedLibrary(id: String, accepted: [String], turnedAway: [String]) throws {
+        let library = try ExerciseTemplatesFixture.rows()
+        let matchedIDs = StrengthStandards.templateIDs(
+            for: standard(id),
+            templates: library.map {
+                (id: $0.id, title: $0.title, type: $0.type,
+                 primaryMuscleGroup: $0.primaryMuscleGroup, isCustom: $0.isCustom)
+            }
+        )
+        // Sorted titles rather than a set, so two templates sharing a title
+        // cannot hide an over-match behind one name.
+        let matchedTitles = library.filter { matchedIDs.contains($0.id) }.map(\.title).sorted()
+        #expect(matchedTitles == accepted.sorted())
+
+        // Every lookalike named here really is in the library, so its
+        // absence from the matched set above is a rejection, not a typo.
+        let libraryTitles = Set(library.map(\.title))
+        #expect(Set(turnedAway).subtracting(libraryTitles).isEmpty)
     }
 
     // MARK: - Ratio standards: singles, timing, body mass by date

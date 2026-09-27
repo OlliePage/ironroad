@@ -89,7 +89,7 @@ struct SQLiteClueScrollTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll
@@ -144,7 +144,7 @@ struct SQLiteClueScrollTests {
     @Test("A winning session roll issues a scroll referencing the workout; a losing roll issues none")
     func issueOnWinNotOnLoss() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
 
         let losing = Self.workout(id: "w-lose", skill: .chest, at: Self.occurredAt)
         try await Self.commit(store, workout: losing, at: Self.occurredAt, clueScrollRoll: nil)
@@ -166,7 +166,7 @@ struct SQLiteClueScrollTests {
     @Test("A retried ingest of the same workout writes no second clue_scroll row")
     func retryWritesOneRow() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, at: Self.occurredAt)
 
         try await Self.commit(store, workout: workout, at: Self.occurredAt, clueScrollRoll: 0.01)
@@ -234,7 +234,7 @@ struct SQLiteClueScrollTests {
     @Test("clueScrollRoll and clueScrollChance persist on the issued row, and the store re-validates roll < chance before the transaction (fixer pass M4)")
     func clueScrollRollAndChancePersistAndValidate() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w-chance", skill: .chest, at: Self.occurredAt)
 
         let result = try await store.commit(
@@ -245,7 +245,7 @@ struct SQLiteClueScrollTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: [],
             clueScrollRoll: 0.02,
@@ -276,7 +276,7 @@ struct SQLiteClueScrollTests {
                 rollingBests: [:],
                 workout: losingWorkout,
                 recoveryEnergyDebit: try #require(losingWorkout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: [],
                 clueScrollRoll: 0.5,
@@ -318,7 +318,7 @@ struct SQLiteClueScrollTests {
     @Test("A capped clue-scroll win is reported as .capped by the store's own return value (fixer pass L2)")
     func cappedWinReturnsCappedOutcome() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         for leg in 0..<ClueScrollRules.default.maximumActiveScrolls {
             _ = try await database.writer.write { db in
                 try SQLiteClueScrollStore.grant(
@@ -335,7 +335,7 @@ struct SQLiteClueScrollTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: [],
             clueScrollRoll: 0.01,
@@ -351,7 +351,7 @@ struct SQLiteClueScrollTests {
     func sessionCountExcludesIssuingWorkout() async throws {
         let database = try IronroadDatabase.inMemory()
         let (ref, generated) = try Self.findSourceRef(for: .owner, templateID: .sessionsSinceIssue)
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         try await Self.commit(
             store, workout: Self.workout(id: ref, skill: .chest, at: Self.occurredAt),
             at: Self.occurredAt, clueScrollRoll: 0.01
@@ -383,7 +383,7 @@ struct SQLiteClueScrollTests {
             database, id: 1, sourceRef: "future-scroll", template: .setsOnSkill,
             target: 1, skill: .chest, issuedAt: Self.occurredAt
         )
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let earlier = Self.occurredAt.addingTimeInterval(-1)
         try await Self.commit(
             store, workout: Self.workout(id: "recovered-earlier", skill: .chest, at: earlier),
@@ -420,7 +420,7 @@ struct SQLiteClueScrollTests {
             )
         }
 
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         var lastWorkoutID = ""
         for session in 0..<target {
             let workout = Self.workout(
@@ -465,7 +465,7 @@ struct SQLiteClueScrollTests {
     @Test("A scroll issued by this very workout is not judged by it")
     func selfIssuedScrollNotSelfJudged() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
 
         // Fixer pass L6: `untrained_skills` is no longer eligible for a
         // brand-new account with zero lifting history at all, so this test
@@ -676,7 +676,7 @@ struct SQLiteClueScrollTests {
     @Test("quests(at:for:) shows no live progress from a scroll's own issuing workout (fixer pass H1)")
     func selfIssuedScrollShowsNoLiveProgressRightAfterIssue() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
 
         // Same seeded-history shape as `selfIssuedScrollNotSelfJudged`: real
         // committed history, so `untrained_skills` (fixer pass L6) is

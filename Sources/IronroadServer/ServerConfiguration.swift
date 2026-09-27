@@ -179,6 +179,10 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// The QA server's own default is `true` — `QAServerConfiguration` sets
     /// it before delegating here, never this one.
     public let diariesEnabled: Bool
+    /// The Quarryman and the Ironbelly (`it-random-events-server`). Off until
+    /// the phone can show them: one visit may be live at a time, so a hidden
+    /// lifting visitor would also block the Roadwarden.
+    public let liftingVisitorsEnabled: Bool
     public let apnsTeamID: String?
     public let apnsKeyID: String?
     /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
@@ -238,6 +242,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         pushEnabled: Bool,
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
+        liftingVisitorsEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
         apnsPrivateKeyPEM: String?,
@@ -270,6 +275,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.pushEnabled = pushEnabled
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
+        self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
         self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
@@ -449,6 +455,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": diariesEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "DIARIES_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let liftingVisitorsEnabled: Bool
+        switch environment["LIFTING_VISITORS_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": liftingVisitorsEnabled = true
+        case "false", "0": liftingVisitorsEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "LIFTING_VISITORS_ENABLED", reason: "Use true, false, 1 or 0.")
         }
         let pushEnabled: Bool
         switch environment["PUSH_ENABLED"]?.lowercased() ?? "false" {
@@ -690,6 +703,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             pushEnabled: pushEnabled,
             decayDigestEnabled: decayDigestEnabled,
             diariesEnabled: diariesEnabled,
+            liftingVisitorsEnabled: liftingVisitorsEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
             apnsPrivateKeyPEM: apnsPrivateKeyPEM,

@@ -1,0 +1,4 @@
+prompt: seated ab crunch machine, torso curled forward against the pads. Red: abdominals. Match the reference exactly in style and character: the same man (short brown hair, warm tan skin, bare torso, dark grey shorts, black trainers with white soles), chunky retro pixel art with visible square pixels, a dark brown 1-2 pixel outline, three-to-four-tone shading, iron-grey equipment, side or three-quarter side view, centred and filling most of a square canvas, flat pure black background, no text, no border, no floor. Highlight ONLY the working muscles listed in saturated red. Show the hardest point of the movement. Equipment must never pass through the body.
+image 1: design/concepts/records/exercises/bench-press-barbell.png
+tool: Codex CLI 0.154.0 built-in image_gen (signed in with ChatGPT), 2026-09-23 (routines b16)
+purpose: exercise picture for the Adventure Log, from Ollie's Hevy routines, approved 2026-09-24 (ch-exercise-pictures-routines).

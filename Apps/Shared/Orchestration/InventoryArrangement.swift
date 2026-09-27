@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// Stable item identities keep a changing coin balance in its chosen slot.
 struct InventoryArrangement: Codable, Equatable, Sendable {
@@ -32,6 +33,23 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
         reconcile(availableIDs: slots.compactMap { $0 } + availableIDs)
     }
 
+    /// The Watch's `includeMissing` path never establishes absence (see
+    /// above), so a raw legacy key such as `"ironbound_barbell"` is never
+    /// cleared there — it would sit at its old slot forever while
+    /// `includeMissing` also discovers the real copy id and places it in a
+    /// second slot, showing the same item twice and persisting that
+    /// duplicate on the next move. Resolving legacy keys first, in the same
+    /// call, is what keeps the Watch's read-only reordering path consistent
+    /// with `PhoneInventoryScreen.reconcile()`, which does the same two
+    /// steps in the same order.
+    mutating func includeMissing(
+        availableIDs: [String],
+        resolvingLegacyKeysAgainst copies: [OwnedEquipmentItemPayload]
+    ) {
+        self = mappingLegacyEquipmentKeys(to: copies)
+        includeMissing(availableIDs: availableIDs)
+    }
+
     /// Hide facts known by a partial reader without changing canonical order
     /// or freeing those positions for newly discovered identities.
     func projected(hidingIDs: Set<String>) -> Self {
@@ -47,6 +65,35 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
         slots.swapAt(source, destination)
         if let index = slots.firstIndex(of: Self.currencyID) { preferredCurrencySlot = index }
         return true
+    }
+
+    /// The bag key format changed from an item id to a copy id once the same
+    /// item could be owned more than once (spec: "Copy identifier"). A slot
+    /// still holding the old, pre-repeat-drops key is remapped to the oldest
+    /// held copy of that item that is not already sitting in another slot —
+    /// an old Watch build can write a legacy key back into a layout that
+    /// already has that item's oldest copy placed elsewhere, and mapping both
+    /// to the same copy id would duplicate it, fail `isValid`, and reset the
+    /// player's whole bag (fixer pass). When every held copy of the item is
+    /// already placed, the slot is cleared instead; several legacy slots of
+    /// the same item are resolved oldest-first, one copy id per slot. A
+    /// legacy key with no held copy at all is left exactly as it is — still
+    /// the raw item id — for `reconcile(availableIDs:)` to clear.
+    func mappingLegacyEquipmentKeys(to copies: [OwnedEquipmentItemPayload]) -> InventoryArrangement {
+        var result = self
+        for legacyID in EquipmentItemID.allCases {
+            let legacySlotIndices = result.slots.indices.filter { result.slots[$0] == legacyID.rawValue }
+            guard !legacySlotIndices.isEmpty else { continue }
+            let orderedCopies = copies
+                .filter { $0.item.id == legacyID }
+                .sorted { ($0.acquiredAt, $0.sourceWorkoutID) < ($1.acquiredAt, $1.sourceWorkoutID) }
+            guard !orderedCopies.isEmpty else { continue }
+            for slotIndex in legacySlotIndices {
+                let placed = Set(result.slots.compactMap { $0 })
+                result.slots[slotIndex] = orderedCopies.first { !placed.contains($0.copyID) }?.copyID
+            }
+        }
+        return result
     }
 }
 

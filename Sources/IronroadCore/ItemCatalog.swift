@@ -118,6 +118,15 @@ public enum ItemCatalog {
         armour("plate_cuirass", "Plate Cuirass", .body, "plate", .endurance, 55, defence: 24, sell: 200),
         armour("plate_helm", "Plate Helm", .head, "plate", .flexibility, 50, defence: 12, sell: 120),
         armour("plate_greaves", "Plate Greaves", .legs, "plate", .flexibility, 60, defence: 18, sell: 160),
+        // The approved equipment pilot fills three unused worn slots. Its
+        // artwork id and game item id coincide except for the amulet's
+        // compact icon revision, which remains the same gameplay item.
+        ItemDefinition(id: "wayfarer_boots", name: "Wayfarer's Boots", kind: .armour,
+                       slot: .feet, defence: 2, sellPrice: 8, assetName: "Item_wayfarer_boots"),
+        ItemDefinition(id: "wayfarer_shield", name: "Wayfarer's Shield", kind: .armour,
+                       slot: .shield, defence: 5, sellPrice: 16, assetName: "Item_wayfarer_shield"),
+        ItemDefinition(id: "road_amulet", name: "Road Amulet", kind: .armour,
+                       slot: .neck, defence: 2, sellPrice: 12, assetName: "Item_road_amulet_compact"),
         // Food.
         food("bread", "Bread", heals: 12, sell: 2),
         food("stew", "Stew", heals: 30, sell: 6),
@@ -131,8 +140,8 @@ public enum ItemCatalog {
         ItemDefinition(id: "tattered_cape", name: "Tattered Cape", kind: .cosmetic, slot: .cape,
                        sellPrice: 3, assetName: "Item_tattered_cape"),
         // The session drop table's content (`it-drop-table`), all ledger-side:
-        // never a fight drop, never a hand card. Lamps spend into XP
-        // (`it-lamps`, not yet built); the Bonus XP and Preservation potions
+        // never a fight drop, never a hand card. Lamps are rubbed into
+        // granted XP (`LampSpend`); the Bonus XP and Preservation potions
         // are the ledger-side potions the spec names; fragments collect into
         // `FragmentSets`.
         ledgerSidePotion("preservation_potion", "Preservation Potion"),

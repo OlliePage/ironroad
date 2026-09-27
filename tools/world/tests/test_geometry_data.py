@@ -556,7 +556,7 @@ def test_copy_region_name():
 def test_copy_boss_node_id_prefixes_the_only_when_name_starts_with_the():
     anvil = contract.boss_by_id("anvil")
     assert copy.boss_node_id(anvil) == "the_anvil"
-    plain = contract.Boss(99, "plain", "Plainboss", 1, "max_hit", "crush", 8_000, "boss_plain", "drops_plain")
+    plain = contract.Boss(99, "plain", "Plainboss", 1, "max_hit", "crush", 8_000, "boss_plain")
     assert copy.boss_node_id(plain) == "plain"
 
 

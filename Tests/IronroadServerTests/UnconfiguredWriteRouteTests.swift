@@ -9,9 +9,18 @@ import Testing
 /// Never invoked in this suite: every route under test must answer 503
 /// before it reaches a store, so a call recorded here is itself a failure.
 private struct NeverCalledFightStore: FightStore {
-    func open(speciesID: SpeciesID, levelsBySkill: [Skill: Int], seed: UInt64,
-              at date: Date, for user: UserID) async throws -> FightTicket? {
+    func open(speciesID: SpeciesID, levelsBySkill: [Skill: Int], rules: CombatRules, seed: UInt64,
+              at date: Date, for user: UserID) async throws -> FightOpening {
         Issue.record("fights.open should not be reached with an unconfigured write key")
+        return .unknownSpecies
+    }
+    func openEncounter(for user: UserID) async throws -> FightTicket? {
+        Issue.record("fights.openEncounter should not be reached with an unconfigured write key")
+        return nil
+    }
+    func preview(speciesID: SpeciesID, levelsBySkill: [Skill: Int], rules: CombatRules,
+                 for user: UserID) async throws -> FightPreviewPayload? {
+        Issue.record("fights.preview is not a write route and is not under test here")
         return nil
     }
     func submit(fightID: Int64, plays: [FightPlay], fingerprint: String,
@@ -50,10 +59,14 @@ private struct NeverCalledEquipmentStore: EquipmentStore {
         Issue.record("equipment.state should not be reached with an unconfigured write key")
         return .empty
     }
-    func update(slot: EquipmentSlot, itemID: EquipmentItemID?, at date: Date,
+    func update(slot: EquipmentSlot, itemID: EquipmentItemID?, copyID: String?, at date: Date,
                 for user: UserID) async throws -> EquipmentSlotUpdateResult {
         Issue.record("equipment.update should not be reached with an unconfigured write key")
         return .itemNotOwned
+    }
+    func discard(copyID: String, at date: Date, for user: UserID) async throws -> EquipmentDiscardResult {
+        Issue.record("equipment.discard should not be reached with an unconfigured write key")
+        return .notFound
     }
 }
 
@@ -168,13 +181,16 @@ struct UnconfiguredWriteRouteTests {
     /// before any parameter is ever parsed.
     private static let routes: [(method: HTTPRequest.Method, path: String, scope: Scope)] = [
         (.put, "/equipment/slots/weapon", .appWrite),
+        (.post, "/equipment/copies/ironbound_barbell@drop-workout/discard", .appWrite),
         (.put, "/energy/workouts/w1/xp-finalisation", .appWrite),
         (.post, "/outcomes/evt_1/seen", .notificationWrite),
         (.put, "/notification-preferences", .appWrite),
         (.put, "/devices/x/push", .notificationWrite),
         (.delete, "/devices/x/push", .notificationWrite),
+        (.put, "/devices/x/timezone", .notificationWrite),
         (.post, "/fights", .appWrite),
         (.post, "/fights/1/plays", .appWrite),
+        (.get, "/fights/open", .appWrite),
         (.put, "/bag/worn/weapon", .appWrite),
         (.post, "/pile/recover", .appWrite),
         (.post, "/journey/spend", .appWrite),

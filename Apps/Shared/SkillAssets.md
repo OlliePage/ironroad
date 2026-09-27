@@ -147,3 +147,11 @@ Watch complication already use for the derived Fitness level). It lives in
 notification extensions bundle only this catalogue, and a Fitness level-up
 notification needs the art available offline in the extension (2026-09-14).
 The extractor does not manage it; it is not one of the fifteen skill logos.
+
+## Complication copies
+
+The Watch complication extension bundles `SkillIcons.xcassets` for the Skills
+complication's skill art, and `ComplicationAssets.xcassets` holds a copy of
+`NavSkills` for its Total level choice (2026-09-23), the same art as the Watch
+STATS card. The extension does not bundle `SkillAssets.xcassets`, so keep the
+copy in step if the navigation art changes.

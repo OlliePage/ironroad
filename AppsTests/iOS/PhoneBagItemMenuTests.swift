@@ -5,11 +5,104 @@ import Testing
 
 @Suite("Bag item context menu")
 struct PhoneBagItemMenuTests {
-    @Test("Equip disables while an update is in flight; Examine and Cancel never do")
-    func equipDisablesWhileUpdating() {
-        let enabled = Dictionary(uniqueKeysWithValues: PhoneBagItemMenu
-            .rows(itemName: "Ironbound Barbell", isUpdating: true).map { ($0.action, $0.isEnabled) })
-        #expect(enabled == [.equip: false, .examine: true, .cancel: true])
+    @Test("The menu offers Equip, Drop, Examine and Cancel, and Drop disables while updating")
+    func dropRow() {
+        let rows = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", isUpdating: true)
+        #expect(rows.map(\.action) == [.equip, .drop, .examine, .cancel])
+        let enabled = Dictionary(uniqueKeysWithValues: rows.map { ($0.action, $0.isEnabled) })
+        #expect(enabled == [.equip: false, .drop: false, .examine: true, .cancel: true])
+    }
+
+    @Test("A lamp's menu offers Rub, Examine and Cancel, each named for the lamp")
+    func lampRows() {
+        let rows = PhoneBagItemMenu.lampRows(lampName: "Greater Lamp")
+        #expect(rows.map(\.action) == [.rub, .examine, .cancel])
+        #expect(rows.map(\.accessibilityLabel) == ["Rub Greater Lamp", "Examine Greater Lamp", "Cancel"])
+        let allEnabled = rows.allSatisfy { $0.isEnabled }
+        #expect(allEnabled)
+    }
+
+    @Test("The popup is as tall as the rows it shows, so the equipment menu keeps its size")
+    func popupFollowsRows() {
+        let equipment = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", isUpdating: false).count
+        let lamp = PhoneBagItemMenu.lampRows(lampName: "Greater Lamp").count
+        #expect(equipment == PhoneBagItemMenu.equipmentRowCount)
+        #expect(PhoneBagItemMenu.popupHeight(rowCount: equipment) - PhoneBagItemMenu.popupHeight(rowCount: lamp)
+            == PhoneBagItemMenu.rowHeight + 1)
+        let slot = CGRect(x: 0, y: 0, width: 80, height: 60)
+        let container = CGSize(width: 348, height: 467)
+        #expect(PhoneBagItemMenu.placement(for: slot, in: container, rowCount: lamp).frame.height
+            == PhoneBagItemMenu.popupHeight(rowCount: lamp))
+    }
+
+    /// The 28 slot frames `PhoneInventoryScreen` lays out for a bag of this
+    /// size: four columns 6pt apart, seven rows sharing the height left after
+    /// the summary line.
+    private func slotFrames(width: CGFloat, height: CGFloat) -> [CGRect] {
+        let spacing: CGFloat = 6
+        let rowHeight = max(30, (height - 40 - 36) / 7)
+        let slotWidth = (width - spacing * 3) / 4
+        return (0..<28).map { index in
+            CGRect(x: CGFloat(index % 4) * (slotWidth + spacing), y: CGFloat(index / 4) * (rowHeight + spacing),
+                   width: slotWidth, height: rowHeight)
+        }
+    }
+
+    // Ollie's iPhone 17 Pro, measured from his 2026-09-23 screenshot: the bag
+    // grid is 348pt wide and, with the summary line, 467pt tall.
+    private let iPhone17Pro = CGSize(width: 348, height: 467)
+
+    @Test("On an iPhone 17 Pro every slot opens the menu full width above or below, clear of the item")
+    func fullWidthOnIPhone17Pro() {
+        for slot in slotFrames(width: iPhone17Pro.width, height: iPhone17Pro.height) {
+            let placement = PhoneBagItemMenu.placement(for: slot, in: iPhone17Pro)
+            #expect(placement.frame.minX == 0 && placement.frame.width == iPhone17Pro.width)
+            #expect(placement.pointerEdge == .top || placement.pointerEdge == .bottom)
+            #expect(!placement.frame.intersects(slot), "menu covers slot at \(slot)")
+            #expect(placement.frame.minY >= 0 && placement.frame.maxY <= iPhone17Pro.height)
+        }
+    }
+
+    @Test("Top rows open below the item and bottom rows above it, with the pointer on the item")
+    func opensTowardTheRoom() {
+        let slots = slotFrames(width: iPhone17Pro.width, height: iPhone17Pro.height)
+        let top = PhoneBagItemMenu.placement(for: slots[1], in: iPhone17Pro)
+        #expect(top.pointerEdge == .top)
+        #expect(top.frame.minY > slots[1].maxY)
+        #expect(abs(top.pointer.midX - slots[1].midX) < 0.001)
+        #expect(top.pointer.minY > slots[1].maxY && top.pointer.maxY > top.frame.minY)
+
+        let bottom = PhoneBagItemMenu.placement(for: slots[25], in: iPhone17Pro)
+        #expect(bottom.pointerEdge == .bottom)
+        #expect(bottom.frame.maxY < slots[25].minY)
+        #expect(abs(bottom.pointer.midX - slots[25].midX) < 0.001)
+        #expect(bottom.pointer.maxY < slots[25].minY && bottom.pointer.minY < bottom.frame.maxY)
+    }
+
+    @Test("When the bag is too short above and below, the menu opens beside the item instead")
+    func besideWhenShort() {
+        let short = CGSize(width: 348, height: 380)
+        let middle = slotFrames(width: short.width, height: short.height)[13]
+        let placement = PhoneBagItemMenu.placement(for: middle, in: short)
+        #expect(placement.pointerEdge == .leading)
+        #expect(placement.frame.minX > middle.maxX)
+        #expect(abs(placement.pointer.midY - middle.midY) < 0.001)
+    }
+
+    @Test("On any phone-sized bag, no slot's menu covers the item or leaves the bag")
+    func neverCoversTheItem() {
+        for width in [320.0, 348, 390] as [CGFloat] {
+            for height in [300.0, 380, 467, 540] as [CGFloat] {
+                let container = CGSize(width: width, height: height)
+                for slot in slotFrames(width: width, height: height) {
+                    let placement = PhoneBagItemMenu.placement(for: slot, in: container)
+                    #expect(!placement.frame.intersects(slot), "\(container): menu covers slot at \(slot)")
+                    #expect(!placement.pointer.intersects(slot), "\(container): pointer covers slot at \(slot)")
+                    #expect(placement.frame.minX >= 0 && placement.frame.maxX <= width)
+                    #expect(placement.frame.minY >= 0 && placement.frame.maxY <= height)
+                }
+            }
+        }
     }
 }
 

@@ -20,6 +20,18 @@ public enum FightRejection: String, Sendable, Equatable {
     case replayMismatch
     /// Opened under a rules version the engine no longer supports.
     case staleRules
+    /// Closed without a result: left open before encounters were enforced.
+    case abandoned
+}
+
+/// Decision 10: issuing a seed opens an encounter, and no other may open
+/// until it ends by a win, a death or a Flee.
+public enum FightOpening: Sendable, Equatable {
+    case opened(FightTicket)
+    /// Refused: this encounter is still open. Carried so a caller can resume
+    /// it with its original seed and board.
+    case encounterOpen(FightTicket)
+    case unknownSpecies
 }
 
 public enum FightSubmission: Sendable, Equatable {
@@ -27,17 +39,50 @@ public enum FightSubmission: Sendable, Equatable {
     case rejected(FightRejection)
 }
 
+/// Thrown by `FightStore.open` instead of returning `.opened`: decision 18
+/// reads v3 damage from the wielded weapon's lifting skills
+/// (`CombatStatistics.maxHitByAttack`), so a snapshot the engine could not
+/// score for a single attack must never open, or it would sit as the one
+/// open encounter and block every fight after it.
+public enum FightOpenError: Error, Equatable, Sendable {
+    case unplayable(UnplayableReason)
+
+    public enum UnplayableReason: Equatable, Sendable {
+        /// v3 needs one maxHit figure per attack card and the snapshot has
+        /// none, with no specific weapon to blame.
+        case missingMaxHitByAttack
+        /// The worn weapon has no row in `DamageSkills.byWeapon`, or no
+        /// `ItemCatalog` entry, so v3 has nothing to price its attacks with.
+        case unknownWeapon(ItemID)
+    }
+}
+
 /// Opens a fight by snapshotting its inputs against a server-issued seed,
 /// replays a submission through the engine, and records what happened.
 public protocol FightStore: Sendable {
-    /// Nil when the species is unknown.
+    /// Opens an encounter under `rules` unless one is already open. The open
+    /// check and the insert share one write transaction.
     func open(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        rules: CombatRules,
         seed: UInt64,
         at date: Date,
         for user: UserID
-    ) async throws -> FightTicket?
+    ) async throws -> FightOpening
+
+    /// The open encounter, exactly as `open` issued it, or nil.
+    func openEncounter(for user: UserID) async throws -> FightTicket?
+
+    /// What the encounter card shows before the player commits: the numbers
+    /// `open` would snapshot now, with no seed and nothing written. Nil when
+    /// the species is unknown.
+    func preview(
+        speciesID: SpeciesID,
+        levelsBySkill: [Skill: Int],
+        rules: CombatRules,
+        for user: UserID
+    ) async throws -> FightPreviewPayload?
 
     func submit(
         fightID: Int64,
@@ -56,6 +101,21 @@ public protocol FightStore: Sendable {
 
 public extension FightStore {
     func hasOpenFight(for user: UserID) async throws -> Bool? { nil }
+
+    /// Under the rules new fights open with. The routes never call this:
+    /// they pass what the phone can play (`CombatRules.forClient`).
+    func open(
+        speciesID: SpeciesID, levelsBySkill: [Skill: Int], seed: UInt64, at date: Date, for user: UserID
+    ) async throws -> FightOpening {
+        try await open(speciesID: speciesID, levelsBySkill: levelsBySkill, rules: .default,
+                       seed: seed, at: date, for: user)
+    }
+
+    func preview(
+        speciesID: SpeciesID, levelsBySkill: [Skill: Int], for user: UserID
+    ) async throws -> FightPreviewPayload? {
+        try await preview(speciesID: speciesID, levelsBySkill: levelsBySkill, rules: .default, for: user)
+    }
 }
 
 public enum BagUpdateResult: Sendable, Equatable {

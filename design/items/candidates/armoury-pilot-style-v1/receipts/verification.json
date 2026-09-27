@@ -1,0 +1,36 @@
+{
+  "recorded_utc": "2026-09-24T11:01:54.388834+00:00",
+  "items": 30,
+  "complete_sets": 6,
+  "pilot_references": 6,
+  "original_comparisons": 30,
+  "sizes_css_px": [
+    32,
+    48,
+    64
+  ],
+  "browser_viewports": [
+    [
+      390,
+      844
+    ],
+    [
+      1280,
+      760
+    ]
+  ],
+  "horizontal_overflow": false,
+  "relative_links_and_anchors": "pass",
+  "displayed_hashes": "pass",
+  "primary_image_alt_and_link_labels": "pass",
+  "independent_builder_review": "no actionable findings",
+  "native_device_qualification": false,
+  "runtime_item_activation": false,
+  "approved_armoury_validator": "PASS:48 original images/prompts/hashes and six sets",
+  "art_validator": "PASS:all rows",
+  "brand_check": "PASS:3286 maintained files",
+  "image_headers": "PASS:30 square1254x1254 8-bit RGBA PNGs",
+  "provenance": "PASS:30 image, prompt and reference hashes",
+  "temporary_internal_output": "PASS:all recorded generated source PNG paths absent",
+  "final_png_bytes": 37774648
+}

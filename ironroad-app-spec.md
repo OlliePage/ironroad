@@ -325,9 +325,9 @@ Level-ups fire in three places: a push notification while the app is closed, a b
 
 Decay warnings come before the drop, not after. A message saying endurance drops to 58 in two days is actionable; one saying it already dropped is just a telling-off.
 
-- 48 hours before a level-down: warning, with the skill and the level at stake.
-- On level-down: one notification, batched across skills.
-- At most one decay push a week, counting rather than naming: *three skills drop a level in the next few days*; tapping it shows which; tile markers and the inbox carry the detail (decision 23). A correction after a replay is a second kind: one push per correction event naming the cause, never one per skill (decision 24).
+- 48 hours before a level-down: warning, naming the skill(s) at stake and the level, definite ("drops to 4 by Friday"), never hedged ("may drop") — `nt-decay-warning-ux`, decisions D1 and D2, 24 September 2026, reversing decision 23's "counting rather than naming" below. The tile's own marker and the push appear within the hour of each other (answer g), after that day's 03:00 UTC decay run — not literally at the same instant, and subject to the at-most-once-a-week push limit, so a push can lag the arrow by longer, or not arrive that week at all (spec's D5). That "within the hour" figure is this branch's own claim and does not account for `nt-quiet-hours` (PR #165, answers a and b): once quiet hours ship, a digest made just after the 03:00 UTC run sits inside the 22:00–06:00 UK blackout and is held until 06:00, so the push routinely trails the arrow by two to three hours rather than one (fourth review, nit).
+- On level-down: not built. Ollie's answer (e), 24 September 2026: a drop stays silent apart from the atrophy row XP history already carries; no separate level-down notification.
+- At most one decay push a week, naming the skill(s) at risk rather than only counting them (decision 23, reversed 24 September 2026 — see above): *Prayer is fading*, *Prayer and Chest are fading*, *Prayer, Chest and 2 more are fading*; tapping it shows which; tile markers and the inbox carry the detail. A correction after a replay is a second kind: one push per correction event naming the cause, never one per skill (decision 24).
 
 ## Collection log and achievements
 
@@ -530,23 +530,24 @@ confetti framing below were all computed at the pre-decision-27 base and
 have not been recalibrated against decision 27 (open item, end of this
 subsection).
 
-A lamp pays the greater of two amounts, in the skill it is spent on:
+**Decided (Ollie, 2026-09-23): the session term is withdrawn.** "Okay not
+based on a session, but the current level. That's how OSRS works." A lamp
+pays only its grade's share of the next level of the skill it is spent on,
+priced at that skill's current level when the lamp is rubbed:
 
 ```text
-lampXP = max( grade × nextLevelCost , gradeMultiplier × sessionXP )
+lampXP = ceil( grade × nextLevelCost(current level) )
 ```
 
-This is the same device the cardio section already uses to reconcile the MEP and
-MET-minute paths, and for the same reason: neither measure is right across the
-whole range.
+The earlier formula, `max(grade × nextLevelCost, gradeMultiplier ×
+sessionXP)`, and its crossover at about level 74 no longer apply. At low
+levels a level is cheap, so a lamp pays little there: a Lesser lamp at
+level 10 pays 5 XP and a Radiant at level 50 pays 2,653. Each lamp is
+rounded up to whole XP, so four Radiant lamps are always at least a whole
+level, and a batch is rubbed one lamp at a time (decision 3), each priced
+at the level it lands on. Built as `LampSpend` (`it-lamps`).
 
-The percentage path only overtakes the session path at about **level 74**. Below
-that, levels are cheap and a percentage of one is negligible, so a low-level
-lamp keeps paying what it always did. Above it, the percentage takes over and the
-lamp stays meaningful for life — that mechanism holds at any base, even
-though the specific numbers below have not been checked against this one.
-
-Every figure below — the crossover level above, the sessions-saved counts in
+Every figure below — the sessions-saved counts in
 the table, and the two sentences after it — was computed at the
 pre-decision-27 base and awaits recalibration against decision 27 (open
 item, end of this subsection). Of the figures in this subsection, the grade
@@ -585,7 +586,8 @@ three weeks" count) — against decision 27, and reconcile decision 27's own
 lamp check, which quotes "the session term's 4,315" at level 94, with this
 section's worked example, which gives roughly 5 to 9 per cent of a level
 for the same case depending on whether `S` is applied. The three do not
-currently agree.
+currently agree. (The session term and its crossover were withdrawn on
+2026-09-23, above; the percentages remain open.)
 
 ### The Whetstone is the late-game carrot
 
@@ -753,11 +755,9 @@ Pets have no mechanical effect at all: they sit on the skill tile and on the wat
 
 > **Superseded by *Lamp grades* in Rewards, which is binding.** Session-sized
 > lamps decay into confetti at high level — at 94 a lamp is 2% of a level. A
-> lamp now pays `max(grade × nextLevelCost, gradeMultiplier × sessionXP)`, so
-> the session-scaled values below still describe the low-level case, said to
-> hold below about level 79. Both figures were computed at the
-> pre-decision-27 base and are not yet recalibrated (see *Lamp grades*' open
-> item). Above level 79 the grade percentage takes over.
+> lamp now pays its grade's share of the next level at the skill's current
+> level; the session term was withdrawn on 2026-09-23 (see *Lamp grades*), so
+> the session-scaled values below describe no current lamp.
 
 Several distinct lamp types, each with a different pull:
 
@@ -841,7 +841,8 @@ Tabbed alongside the bag: pets, collection log, quests.
 **September 13 first release:** Ollie requested independently selectable **Fitness**,
 **Energy** and **Kinetics** complications. Their current facts, supported slots,
 refresh and setup contract is in [the complication amendment](docs/product/2026-09-13-watch-complications.md).
-The selected-skill/total-level/lowest-skill picker above remains a later extension.
+The selected-skill/total-level/lowest-skill picker above followed on September 23 as
+the configurable **Skills** complication, described in the same amendment.
 
 ## Build order
 

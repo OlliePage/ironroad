@@ -72,6 +72,25 @@ struct WorkoutSyncClientTests {
         }
     }
 
+    @Test("The skill ledger request opts in to Atrophy rows (nt-decay-warning-ux, blocker fix)")
+    func ledgerAdvertisesDecayCapability() async throws {
+        let payload = SkillLedgerPayload(
+            skill: Skill.biceps.rawValue,
+            displayName: Skill.biceps.displayName,
+            activeEffects: [],
+            entries: [],
+            hasMore: false
+        )
+        let recorder = SyncHTTPRecorder(status: 200, body: try JSONEncoder().encode(payload))
+        let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid/api")!, readKey: "read",
+            transport: { try await recorder.send($0) })
+        #expect(try await client.ledger(for: .biceps) == payload)
+        let request = try #require(await recorder.requests.first)
+        #expect(request.value(forHTTPHeaderField: "X-Ironroad-Decay-Ledger") == "1")
+        #expect(request.url?.path == "/api/skills/biceps/ledger")
+        #expect(request.url?.query?.contains("limit=100") == true)
+    }
+
     @Test("Arbitrary transport text cannot reach the status presentation")
     func transportTextIsDiscarded() async throws {
         let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read",

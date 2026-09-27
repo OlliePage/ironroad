@@ -1,4 +1,3 @@
-import Foundation
 import Testing
 
 @testable import IronroadCore
@@ -235,18 +234,6 @@ struct DisplayCopyPolicyTests {
 
     // MARK: - Fixture coverage
 
-    /// A minimal decode of `qa/fixtures/exercise-templates.json`'s rows.
-    /// Test-only: production code must never read this fixture.
-    private struct FixtureRow: Decodable {
-        let title: String
-        let isCustom: Bool
-
-        enum CodingKeys: String, CodingKey {
-            case title
-            case isCustom = "is_custom"
-        }
-    }
-
     /// Fixture titles that are modalities or cardio activities, not
     /// exercises — the ruling in the task brief allows `run`, `walk`,
     /// `swim`, `cycle`, `stretch` and their `-ing` forms, plus the classes
@@ -281,23 +268,13 @@ struct DisplayCopyPolicyTests {
         "lunge",
     ]
 
-    private static let fixtureURL = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent()   // IronroadCoreTests
-        .deletingLastPathComponent()   // Tests
-        .deletingLastPathComponent()   // repository root
-        .appendingPathComponent("qa", isDirectory: true)
-        .appendingPathComponent("fixtures", isDirectory: true)
-        .appendingPathComponent("exercise-templates.json", isDirectory: false)
-
-    @Test("Every built-in Hevy exercise template title is either caught by the banned exercise vocabulary or named as not an exercise")
+    @Test(
+        "Every built-in Hevy exercise template title is either caught by the banned exercise vocabulary or named as not an exercise",
+        .enabled(if: ExerciseTemplatesFixture.fixturesDirectoryExists,
+                 "qa/fixtures is not present in this checkout (the Dockerfile's build stage does not copy it)")
+    )
     func curatedListCoversTheFixture() throws {
-        try #require(
-            FileManager.default.fileExists(atPath: Self.fixtureURL.path),
-            "qa/fixtures/exercise-templates.json is not present in this checkout"
-        )
-        let data = try Data(contentsOf: Self.fixtureURL)
-        let rows = try JSONDecoder().decode([FixtureRow].self, from: data)
-        let builtIn = rows.filter { !$0.isCustom }
+        let builtIn = try ExerciseTemplatesFixture.rows().filter { !$0.isCustom }
         #expect(builtIn.count == 451)
 
         var uncovered: [String] = []

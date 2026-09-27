@@ -8,8 +8,14 @@ import Testing
 
 @Suite("Weekly decay digest persistence")
 struct SQLiteDecayDigestStoreTests {
-    // March 18, 2024 keeps the within-year pause fixture away from annual renewal.
-    private let origin = Date(timeIntervalSince1970: 86_400 * 19_800)
+    // March 18, 2024 keeps the within-year pause fixture away from annual
+    // renewal. Noon, not midnight: every offset below is a whole number of
+    // days or weeks added to this, so shifting the time-of-day (never the
+    // date) keeps every one of them at noon local too — outside D4's
+    // 22:00-06:00 quiet hours in the default Europe/London zone, across
+    // both sides of a DST change — without changing which day anything in
+    // this file lands on.
+    private let origin = Date(timeIntervalSince1970: 86_400 * 19_800 + 12 * 3_600)
     private var now: Date { origin.addingTimeInterval(10 * 86_400) }
 
     @Test("Disabled emission never reads a corrupt forecast or writes a receipt")
@@ -151,6 +157,12 @@ struct SQLiteDecayDigestStoreTests {
     func preferencesAndClaims() async throws {
         let database = try IronroadDatabase.inMemory()
         try await seed(database)
+        // Stage 1 (`nt-source-neutral-outcomes`) opens and finishes this
+        // seeded Health award's own result too; mark it seen, as a client
+        // that already viewed it would, so the digest inbox count below
+        // isolates the digest's own claim behaviour.
+        let seededOutcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: "derived-00000000-0000-4000-8000-000000000001"))
+        _ = try await SQLiteGameEventStore(database: database).markSeen(eventID: seededOutcome.id, at: origin, for: .owner)
         try await register(database, user: .owner, installation: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
         try await register(database, user: try UserID("other"), installation: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
         guard case .issued(_, let count) = try await SQLiteDecayDigestStore(database: database, enabled: true, deliveryCreationEnabled: true).evaluate(at: now, for: .owner) else {
@@ -161,7 +173,12 @@ struct SQLiteDecayDigestStoreTests {
         let claims = try await outbox.claimDue(at: now, limit: 10, leaseTTL: 30)
         let claim = try #require(claims.first)
         #expect(claims.count == 1)
-        #expect(!claim.presentation.body.lowercased().contains("endurance"))
+        // Pre-`nt-decay-warning-ux` this asserted the opposite: decision 23
+        // kept the body anonymised to a count. D1/D2 reverse that — the
+        // title already named the skill, and now the body's practice hint
+        // does too ("Any effort that earns Endurance XP holds it."), so the
+        // push never merely counts what's at risk.
+        #expect(claim.presentation.body.lowercased().contains("endurance"))
         #expect(try await outbox.complete(claim, result: .retryable(reason: "temporary", retryAfter: nil), at: now, retryAt: now.addingTimeInterval(60)) == .applied)
         try await database.writer.write { db in
             try db.execute(sql: "UPDATE notification_preference SET decay_warnings = 0 WHERE user_id = 'owner'")
@@ -197,7 +214,12 @@ struct SQLiteDecayDigestStoreTests {
             try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT name, rootpage, sql FROM sqlite_master WHERE type = 'table' ORDER BY name")
         }
         let preferences = try queue.read { db in try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM notification_preference") }
-        try migrator.migrate(queue)
+        // Pinned to v41, not full head: this test proves v41-decay-digest is
+        // additive over what came before it. v42-health-outcome-source
+        // rebuilds game_event by design (source-neutral-outcomes stage 1),
+        // which changes that table's sql and rootpage on any later head —
+        // an assertion this test was never making a claim about.
+        try migrator.migrate(queue, upTo: "v41-decay-digest")
         try queue.read { db in
             for table in before {
                 let name: String = table["name"]
@@ -275,7 +297,8 @@ struct SQLiteDecayDigestStoreTests {
         #expect(deliveries == 1)
         let payload = try #require(try await SQLiteGameEventStore(database: database).decayDigest(eventID: id, for: .owner))
         #expect(payload.skills.count == 2)
-        #expect(payload.presentation.body == "2 skills may drop a level in the next two days.")
+        #expect(payload.presentation.body == "Both are due to drop by Saturday unless you practise them.")
+        #expect(payload.presentation.title == "Endurance and Conditioning are fading")
         #expect(try await count(database, "decay_digest_push_delivery") == 1)
     }
 
@@ -345,7 +368,7 @@ struct SQLiteDecayDigestStoreTests {
             try await SQLiteSkillXPStore(database: database).append(workoutID: "live-fresh", xpBySkill: [.endurance: 500], kind: .earned, occurredAt: now, for: .owner)
         } else {
             let request = DerivedAwardRequest(awardID: "derived-00000000-0000-4000-8000-000000000002", source: "healthkit.workout.endurance", skill: .endurance, xp: 500, occurredAt: now, formulaVersion: 1)
-            _ = try await SQLiteDerivedAwardStore(database: database).record(request, source: DerivedAwards.validate(request, now: now), receivedAt: now, scoringVersion: 1, for: .owner)
+            _ = try await SQLiteDerivedAwardStore(database: database, pilotDropRoll: { 0.999 }).record(request, source: DerivedAwards.validate(request, now: now), receivedAt: now, scoringVersion: 1, for: .owner)
         }
         let trainedRows = try await liveSnapshotRows(database)
         let trained = try #require(try await store.skillsSnapshot(at: now, for: .owner))
@@ -383,7 +406,7 @@ struct SQLiteDecayDigestStoreTests {
         // (47→46), so weekly-gate tests have a real warning on both dates.
         let at = instant ?? origin
         let request = DerivedAwardRequest(awardID: "derived-00000000-0000-4000-8000-000000000001", source: "healthkit.workout.endurance", skill: .endurance, xp: 98_500, occurredAt: at, formulaVersion: 1)
-        _ = try await SQLiteDerivedAwardStore(database: database).record(request, source: DerivedAwards.validate(request, now: at), receivedAt: at, scoringVersion: scoringVersion, for: .owner)
+        _ = try await SQLiteDerivedAwardStore(database: database, pilotDropRoll: { 0.999 }).record(request, source: DerivedAwards.validate(request, now: at), receivedAt: at, scoringVersion: scoringVersion, for: .owner)
     }
 
     private func count(_ database: IronroadDatabase, _ table: String) async throws -> Int {

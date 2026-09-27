@@ -78,7 +78,8 @@ let package = Package(
                 "IronroadCore",
                 "IronroadServer",
                 "HevyKit",
-                .product(name: "GRDB", package: "GRDB.swift")
+                .product(name: "GRDB", package: "GRDB.swift"),
+                .product(name: "Logging", package: "swift-log")
             ]
         ),
 
@@ -187,7 +188,8 @@ let package = Package(
             dependencies: [
                 "IronroadPersistence",
                 .product(name: "HummingbirdTesting", package: "hummingbird"),
-                .product(name: "GRDB", package: "GRDB.swift")
+                .product(name: "GRDB", package: "GRDB.swift"),
+                .product(name: "Logging", package: "swift-log")
             ]
         ),
         .testTarget(
@@ -223,7 +225,16 @@ let package = Package(
         ),
         .testTarget(
             name: "APNsKitTests",
-            dependencies: ["APNsKit", "IronroadCore", "IronroadServer"]
+            dependencies: [
+                "APNsKit", "IronroadCore", "IronroadServer",
+                // Needed to assert on the `APNSRequest` the transport itself
+                // builds (`APNSwiftTransport.makeWireRequest`), not only on
+                // the headers dictionary APNsKit happens to also carry —
+                // that dictionary is not what production reads (review, 25
+                // Sep, on the silent-push-priority blocker).
+                .product(name: "APNS", package: "APNSwift"),
+                .product(name: "APNSCore", package: "APNSwift")
+            ]
         )
     ]
 )

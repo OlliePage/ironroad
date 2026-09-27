@@ -245,4 +245,113 @@ struct SQLiteDevicePushRegistrationStoreTests {
             )
         }
     }
+
+    @Test("A fresh registration falls back to Europe/London until the phone reports a real zone")
+    func timeZoneFallback() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteDevicePushRegistrationStore(database: database)
+        guard case .updated(let created) = try await store.register(
+            installationID: firstID,
+            platform: .ios,
+            environment: .sandbox,
+            token: try PushToken(hexadecimal: "0102"),
+            expectedRevision: nil,
+            appVersion: "1",
+            at: Date(timeIntervalSince1970: 100),
+            for: .owner
+        ) else {
+            Issue.record("Registration was not created")
+            return
+        }
+        #expect(created.timeZoneIdentifier == "Europe/London")
+    }
+
+    @Test("updateTimeZone sets the zone in place without touching revision, and never for a stranger's device")
+    func updateTimeZoneInPlace() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteDevicePushRegistrationStore(database: database)
+        guard case .updated(let created) = try await store.register(
+            installationID: firstID,
+            platform: .ios,
+            environment: .sandbox,
+            token: try PushToken(hexadecimal: "0102"),
+            expectedRevision: nil,
+            appVersion: "1",
+            at: Date(timeIntervalSince1970: 100),
+            for: .owner
+        ) else {
+            Issue.record("Registration was not created")
+            return
+        }
+        #expect(try await store.updateTimeZone(
+            installationID: firstID,
+            platform: .ios,
+            timeZoneIdentifier: "America/New_York",
+            at: Date(timeIntervalSince1970: 200),
+            for: .owner
+        ) == .updated)
+
+        let stored = try await database.writer.read { db in
+            try readPushRegistration(installationID: firstID, platform: .ios, for: .owner, from: db)
+        }
+        #expect(stored?.timeZoneIdentifier == "America/New_York")
+        // Nothing else moved: same revision, same token, same enablement.
+        #expect(stored?.revision == created.revision)
+        #expect(stored?.token == created.token)
+        #expect(stored?.enabled == true)
+
+        // A device that was never registered, or belongs to someone else,
+        // reports .notFound rather than creating or reaching across users.
+        #expect(try await store.updateTimeZone(
+            installationID: secondID,
+            platform: .ios,
+            timeZoneIdentifier: "America/New_York",
+            at: Date(timeIntervalSince1970: 201),
+            for: .owner
+        ) == .notFound)
+
+        _ = try await store.register(
+            installationID: secondID,
+            platform: .ios,
+            environment: .sandbox,
+            token: try PushToken(hexadecimal: "0304"),
+            expectedRevision: nil,
+            appVersion: "1",
+            at: Date(timeIntervalSince1970: 202),
+            for: try UserID("second")
+        )
+        #expect(try await store.updateTimeZone(
+            installationID: secondID,
+            platform: .ios,
+            timeZoneIdentifier: "America/New_York",
+            at: Date(timeIntervalSince1970: 203),
+            for: .owner
+        ) == .notFound)
+    }
+
+    @Test("An unresolvable or oversized time zone identifier is rejected")
+    func invalidTimeZone() async throws {
+        let store = SQLiteDevicePushRegistrationStore(database: try IronroadDatabase.inMemory())
+        _ = try await store.register(
+            installationID: firstID,
+            platform: .ios,
+            environment: .sandbox,
+            token: try PushToken(hexadecimal: "0102"),
+            expectedRevision: nil,
+            appVersion: "1",
+            at: Date(timeIntervalSince1970: 100),
+            for: .owner
+        )
+        for identifier in ["", "Not/A/Zone", String(repeating: "A", count: 65)] {
+            await #expect(throws: PushContractError.invalidTimeZone) {
+                try await store.updateTimeZone(
+                    installationID: firstID,
+                    platform: .ios,
+                    timeZoneIdentifier: identifier,
+                    at: Date(timeIntervalSince1970: 200),
+                    for: .owner
+                )
+            }
+        }
+    }
 }

@@ -186,6 +186,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// choice, not production's, set in `derived` before delegation — see
     /// `fromEnvironment`'s comment at that assignment.
     public let diariesEnabled: Bool
+    public let liftingVisitorsEnabled: Bool
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -210,6 +211,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy,
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
+        liftingVisitorsEnabled: Bool = false,
         host: String,
         port: Int,
         webhookPath: String,
@@ -230,6 +232,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
+        self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -382,6 +385,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             workoutXPFinalizationPolicy: base.workoutXPFinalizationPolicy,
             decayDigestEnabled: base.decayDigestEnabled,
             diariesEnabled: base.diariesEnabled,
+            liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             host: base.host,
             port: base.port,
             webhookPath: base.webhookPath,

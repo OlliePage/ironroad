@@ -1,0 +1,101 @@
+import IronroadCore
+import SwiftUI
+
+/// The result's fourth beat: the workout's drop, still sealed, drawn in the
+/// log's casket language. Tapping it opens the bundle on the server (the
+/// same idempotent open as the log row) and the items appear in place. It
+/// never names what is inside until the server has answered.
+struct PhoneSealedRewardView: View {
+    let reveal: SealedRewardReveal
+    let canOpen: Bool
+    let open: () -> Void
+
+    private var isOpening: Bool { reveal.state == .opening }
+
+    private var isTappable: Bool {
+        guard canOpen else { return false }
+        switch reveal.state {
+        case .sealed, .failed: return true
+        case .opening, .opened: return false
+        }
+    }
+
+    private var opened: OpenedWorkoutDrop? {
+        if case .opened(let opened) = reveal.state { return opened }
+        return nil
+    }
+
+    private var statusLine: String {
+        switch reveal.state {
+        case .sealed: canOpen ? SealedRewardRevealCopy.sealed : SealedRewardRevealCopy.sealedElsewhere
+        case .opening: SealedRewardRevealCopy.opening
+        case .opened: SealedRewardRevealCopy.opened
+        case .failed: SealedRewardRevealCopy.stillSealed
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button(action: open) {
+                HStack(spacing: 12) {
+                    PhoneDropCasketIcon(isOpen: opened != nil)
+                        .frame(width: 54, height: 54)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(SealedRewardRevealCopy.heading(reveal.casket))
+                            .font(.system(size: 9, weight: .heavy))
+                            .tracking(0.65)
+                            .foregroundStyle(IronroadStyle.header)
+                        Text(statusLine)
+                            .font(IronroadStyle.gameFont(size: 19))
+                            .foregroundStyle(IronroadStyle.levelUp)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 6)
+                    if isOpening {
+                        ProgressView()
+                            .tint(IronroadStyle.figure)
+                    } else if isTappable {
+                        Text(SealedRewardRevealCopy.openAction)
+                            .font(IronroadStyle.gameFont(size: 16))
+                            .foregroundStyle(IronroadStyle.figure)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 5)
+                            .stoneSurface(IronroadStyle.phoneSelectedTile, border: IronroadStyle.phoneBronze,
+                                          cornerRadius: 3, seed: 9_611)
+                    }
+                }
+                .padding(12)
+                .frame(minHeight: 44)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
+                              cornerRadius: 6, seed: 9_610, shadow: true)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!isTappable)
+            .accessibilityLabel(SealedRewardRevealCopy.accessibilityLabel(reveal))
+            .accessibilityHint(isTappable ? SealedRewardRevealCopy.accessibilityHint : "")
+            .accessibilityIdentifier("phone.outcome.sealed-reward")
+
+            if case .failed(let message) = reveal.state {
+                Text(message)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .accessibilityIdentifier("phone.outcome.sealed-reward.error")
+            }
+
+            if let opened {
+                ForEach(opened.items, id: \.itemID) { stack in
+                    PhoneDropItemRow(stack: stack)
+                }
+                Text(SealedRewardRevealCopy.result(for: opened))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 3)
+                    .accessibilityIdentifier("phone.outcome.sealed-reward.result")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

@@ -181,9 +181,9 @@ struct PhoneOutcomeBanner: View {
     private var surfaceColour: Color {
         switch category {
         case .levelUp: IronroadStyle.phoneSelectedTile
-        case .rewardReady: Color(red: 0.20, green: 0.14, blue: 0.06)
+        case .rewardReady, .equipmentFound: Color(red: 0.20, green: 0.14, blue: 0.06)
         case .decayWarning: Color(red: 0.19, green: 0.08, blue: 0.06)
-        case .workoutSummary, .correction, nil: IronroadStyle.phoneRail
+        case .workoutSummary, .correction, .visitorArrival, nil: IronroadStyle.phoneRail
         }
     }
 

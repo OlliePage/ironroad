@@ -271,7 +271,6 @@ def test_W_REG_01_bosses(sections):
         assert row["weakness"] == boss.weakness
         assert int(row["stage radius (mm)"].replace(" ", "")) == boss.stage_radius_mm
         assert row["art"] == boss.art
-        assert row["drops"] == boss.drops
 
 
 def test_W_REG_01_gate_verbs(sections):
@@ -400,6 +399,49 @@ def test_W_REG_01_leans_order_and_kind_tails():
         "event": ("Cairn", "Sign"),
     }
     assert contract.STAGE_RADIUS_DEFAULT == 4000
+
+
+def test_W_REG_01_pending_params_1_1_0(sections):
+    rows = sections["Appendix A"]["tables"][1]
+    by_name = {row["name"]: row for row in rows}
+    p = contract.PENDING_PARAMS_1_1_0
+
+    assert set(by_name) == {"boss_camp_gap_min", "den_min, den_max", "gather_min, gather_max"}
+    assert int(by_name["boss_camp_gap_min"]["default"]) == p.boss_camp_gap_min
+    assert _ints(by_name["den_min, den_max"]["default"]) == [p.den_min, p.den_max]
+    assert _ints(by_name["gather_min, gather_max"]["default"]) == [p.gather_min, p.gather_max]
+
+
+def test_W_REG_01_pending_biome_rates_1_1_0(sections):
+    rows = sections["Appendix A"]["tables"][2]
+    assert [row["biome"] for row in rows] == [r.biome for r in contract.BIOME_RATES_1_1_0]
+    for row, rates in zip(rows, contract.BIOME_RATES_1_1_0):
+        assert int(row["encounter ‰"]) == rates.encounter_per_mille
+        assert tuple(t.strip() for t in row["gather tables"].split(",")) == rates.gather_tables
+
+
+# --------------------------------------------------------------------------
+# W-GEN-03 (contract half) -- the values pending for generator 1.1.0 are ones
+# its §4.10 rules can satisfy. The generation half is in test_generate.py.
+# --------------------------------------------------------------------------
+
+
+def test_W_GEN_03_pending_1_1_0_values_are_satisfiable():
+    pending, params = contract.PENDING_PARAMS_1_1_0, contract.PARAMS_DEFAULT
+    # §4.10's step 5' moves the last campfire back to depth
+    # n_legs - boss_camp_gap_min. At camp_gap_max or more the walk would reach
+    # the boss owing another campfire and place it inside the gap again, and
+    # the first campfire must still fit in front of the moved one.
+    assert 1 <= pending.boss_camp_gap_min < params.camp_gap_max
+    assert params.camp_first_max + pending.boss_camp_gap_min <= params.legs_min
+    assert 0 <= pending.den_min <= pending.den_max
+    assert 0 <= pending.gather_min <= pending.gather_max
+
+    assert [r.biome for r in contract.BIOME_RATES_1_1_0] == [b.id for b in contract.BIOMES]
+    for rates in contract.BIOME_RATES_1_1_0:
+        assert 0 <= rates.encounter_per_mille <= 1000, rates.biome
+        assert rates.gather_tables, f"{rates.biome} has no gather table for its gather nodes to draw"
+        assert len(set(rates.gather_tables)) == len(rates.gather_tables), rates.biome
 
 
 # --------------------------------------------------------------------------

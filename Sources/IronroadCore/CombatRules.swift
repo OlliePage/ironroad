@@ -1,10 +1,16 @@
 import Foundation
 
-/// Every constant the fight uses. Frozen as `v2`; a fight opened under v2
-/// replays under v2 forever, exactly as `RecoveryEnergyRules` promises for the
-/// Energy ledger. All of these are calibration, none is a mechanic.
+/// Every constant the fight uses. Frozen as `v2` and `v3`; a fight replays
+/// under the version it was opened with forever, exactly as
+/// `RecoveryEnergyRules` promises for the Energy ledger. All of these are
+/// calibration except `damageFromWeaponSkills`, the one mechanic v3 changes.
 public struct CombatRules: Sendable, Equatable {
     public let schemaVersion: Int
+    /// Decision 18. When true, each attack reads the snapshot's
+    /// `CombatStatistics.maxHitByAttack` (the mean of the lifting skills
+    /// `DamageSkills` names for it); when false, every attack reads `maxHit`,
+    /// the mean of all eleven.
+    public let damageFromWeaponSkills: Bool
 
     // Hit points and Chi.
     public let baseHitPoints: Int
@@ -80,9 +86,14 @@ public struct CombatRules: Sendable, Equatable {
 
     // Compendium.
     public let killedRepeatedlyThreshold: Int
+    /// The first reveal state whose card carries the creature's Max Hit.
+    public let creatureMaxHitRevealState: RevealState
+    /// The first reveal state whose card carries each move's Max Hit.
+    public let moveMaxHitRevealState: RevealState
 
     public init(
         schemaVersion: Int = 2,
+        damageFromWeaponSkills: Bool = false,
         baseHitPoints: Int = 20,
         hitPointsPerFitnessLevel: Int = 4,
         chiBase: Int = 4,
@@ -133,7 +144,13 @@ public struct CombatRules: Sendable, Equatable {
         keptItemsOnDeath: Int = 3,
         protectItemBonus: Int = 1,
         pileRotIntervalDays: Int = 3,
-        killedRepeatedlyThreshold: Int = 5
+        killedRepeatedlyThreshold: Int = 5,
+        // [ASSUMPTION] The creature's Max Hit takes the card's old raw-stat
+        // slot, shown from the first encounter; a move's waits until the move
+        // is learned, because the fights design keeps "how hard the move
+        // hits" back until the killed-n-times state.
+        creatureMaxHitRevealState: RevealState = .encountered,
+        moveMaxHitRevealState: RevealState = .killedRepeatedly
     ) {
         precondition(schemaVersion > 0)
         precondition(baseHitPoints > 0 && hitPointsPerFitnessLevel > 0)
@@ -167,6 +184,7 @@ public struct CombatRules: Sendable, Equatable {
         precondition(killedRepeatedlyThreshold >= 1)
 
         self.schemaVersion = schemaVersion
+        self.damageFromWeaponSkills = damageFromWeaponSkills
         self.baseHitPoints = baseHitPoints
         self.hitPointsPerFitnessLevel = hitPointsPerFitnessLevel
         self.chiBase = chiBase
@@ -218,18 +236,40 @@ public struct CombatRules: Sendable, Equatable {
         self.protectItemBonus = protectItemBonus
         self.pileRotIntervalDays = pileRotIntervalDays
         self.killedRepeatedlyThreshold = killedRepeatedlyThreshold
+        self.creatureMaxHitRevealState = creatureMaxHitRevealState
+        self.moveMaxHitRevealState = moveMaxHitRevealState
     }
 
     /// Frozen. A fight opened under v2 replays under v2 after any later
     /// default changes. v1, the menu-and-parry engine, is retired: its play
     /// model no longer exists, so no v1 log can replay and none is kept.
     public static let v2 = CombatRules(schemaVersion: 2)
-    public static let `default` = v2
+    /// Frozen. v2 with damage from the wielded weapon's lifting skills
+    /// (decision 18), shipped on its own.
+    public static let v3 = CombatRules(schemaVersion: 3, damageFromWeaponSkills: true)
+    /// The rules a new fight opens under, for a client that can play them.
+    public static let `default` = v3
+    /// What every phone built before v3 could play: those phones name no
+    /// version when they open a fight.
+    public static let legacyClientMaximumVersion = 2
+    /// The request header in which a phone names the newest rules version
+    /// its engine can play, when it opens or previews a fight.
+    public static let clientVersionHeader = "X-Ironroad-Fight-Rules"
 
     public static func supported(schemaVersion: Int) -> CombatRules? {
         switch schemaVersion {
         case v2.schemaVersion: v2
+        case v3.schemaVersion: v3
         default: nil
         }
+    }
+
+    /// The newest supported rules at or below the version a client says it
+    /// can play; nil when it can play none of them. A new server must never
+    /// open a fight an installed phone's engine would refuse.
+    public static func forClient(maximumVersion: Int?) -> CombatRules? {
+        let ceiling = min(maximumVersion ?? legacyClientMaximumVersion, `default`.schemaVersion)
+        guard ceiling >= v2.schemaVersion else { return nil }
+        return (v2.schemaVersion...ceiling).reversed().lazy.compactMap(supported(schemaVersion:)).first
     }
 }

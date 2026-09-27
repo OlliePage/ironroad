@@ -11,8 +11,11 @@ struct WorldMapView: View {
     let avatarLegIndex: Int
     let obscuredBottomFraction: Double
     /// Called when the player taps a node that can be fought from where the
-    /// avatar stands: one with a species, on the avatar's own leg.
+    /// avatar stands (one with a species, on the avatar's own leg) or, when
+    /// walking is on, a revealed node ahead to walk to.
     let onSelectNode: (WorldMapNode) -> Void
+    /// Revealed nodes ahead take a tap to walk there (wd-journey-phone).
+    var allowsWalking: Bool = false
     /// `nil` until Task 4's director and store are wired up in
     /// `PhoneRootScreen`, or while no bundled bake matches the live
     /// appearance -- either way `WorldMapAvatarMarker` falls back to the
@@ -44,6 +47,12 @@ struct WorldMapView: View {
             return .linear(duration: avatarWalkDuration)
         }
         return .easeInOut(duration: Metrics.avatarMovementAnimationDuration)
+    }
+
+    private func tapAction(for node: WorldMapNode) -> (() -> Void)? {
+        let fightable = node.speciesID != nil && node.legIndex == avatarLegIndex
+        let walkable = allowsWalking && node.legIndex > avatarLegIndex
+        return fightable || walkable ? { onSelectNode(node) } : nil
     }
 
     private var revealed: [WorldMapNode] {
@@ -78,8 +87,8 @@ struct WorldMapView: View {
                     WorldMapNodeMarker(
                         node: node,
                         isReached: node.legIndex <= avatarLegIndex,
-                        onTap: node.speciesID != nil && node.legIndex == avatarLegIndex
-                            ? { onSelectNode(node) } : nil
+                        onTap: tapAction(for: node),
+                        tapHint: node.legIndex > avatarLegIndex ? "Walks here" : "Opens the encounter"
                     )
                     .position(
                         x: CGFloat(node.position.x),
