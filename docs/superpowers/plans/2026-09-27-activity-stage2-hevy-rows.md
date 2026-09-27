@@ -372,7 +372,7 @@ Deliberately unmapped (owner question 3): Air Bike, Ski Erg, Battle Ropes, Aerob
 
 Aggregation rule for one exercise entry: count sets whose type is `normal`, `failure` or `dropset`; ignore `warmup`, unknown and missing types (lifting's rule for unrecognised sets, and a warm-up is not the effort). `activeSeconds` is the sum of counted durations only if every counted set has one, else `nil`; `distanceMetres` likewise. If any counted set carries a negative or non-finite figure, that aggregate is `.nan`, so the scorer rejects the row as `invalidMeasurement` instead of quietly summing it smaller. An entry with no counted set produces no record. Floors and steps are not distance: those templates contribute duration only.
 
-- [ ] **Step 1: Write the failing tests** — create `Tests/HevyKitTests/HevyActivityAdapterTests.swift`:
+- [x] **Step 1: Write the failing tests** — create `Tests/HevyKitTests/HevyActivityAdapterTests.swift`:
 
 ```swift
 import Foundation
@@ -504,12 +504,12 @@ struct HevyActivityAdapterTests {
 }
 ```
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter HevyActivityAdapterTests`
 Expected: compile failure, `cannot find 'HevyActivityAdapter' in scope`.
 
-- [ ] **Step 3: Create `Sources/HevyKit/HevyActivityAdapter.swift`**
+- [x] **Step 3: Create `Sources/HevyKit/HevyActivityAdapter.swift`**
 
 ```swift
 import Foundation
@@ -586,12 +586,12 @@ public enum HevyActivityAdapter {
 }
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter HevyActivityAdapterTests`
 Expected: PASS (11 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Sources/HevyKit/HevyActivityAdapter.swift Tests/HevyKitTests/HevyActivityAdapterTests.swift
