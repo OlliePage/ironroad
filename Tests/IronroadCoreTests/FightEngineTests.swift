@@ -12,18 +12,40 @@ struct FightEngineTests {
 
     /// Naked against the Anvil: a turn of punches takes a fraction of its 120
     /// hit points, so the golden fight spans several turns and several
-    /// End Turns, which is what pins the draw order.
+    /// End Turns, which is what pins the draw order. Pinned to rules v2, which
+    /// is frozen: this input and its fingerprint never change again.
     static let goldenInput = FightInput(
-        character: CombatStatistics.project(levelsBySkill: uniform(30)),
+        character: CombatStatistics.project(levelsBySkill: uniform(30), weapon: nil, rules: .v2),
         weapon: nil, armourDefence: 21, prayersUnlocked: ["ward"],
         bag: [ItemStack(itemID: "stew", quantity: 2)], speciesID: "anvil",
-        seed: 42, rulesVersion: CombatRules.default.schemaVersion
+        seed: 42, rulesVersion: CombatRules.v2.schemaVersion
     )
+
+    /// The same fight under rules v3, with levels uneven enough that Punch
+    /// (chest and triceps) and Kick (quads and glutes) read different figures
+    /// from each other and from the mean of all eleven.
+    static let goldenInputV3: FightInput = {
+        var levels = uniform(30)
+        levels[.chest] = 52
+        levels[.triceps] = 44
+        levels[.quads] = 18
+        levels[.glutes] = 24
+        return FightInput(
+            character: CombatStatistics.project(levelsBySkill: levels, weapon: nil, rules: .v3),
+            weapon: nil, armourDefence: 21, prayersUnlocked: ["ward"],
+            bag: [ItemStack(itemID: "stew", quantity: 2)], speciesID: "anvil",
+            seed: 42, rulesVersion: CombatRules.v3.schemaVersion
+        )
+    }()
 
     /// Recorded from the first passing run and re-recorded only by a
     /// deliberate rules or content change that says so in its commit
     /// message. Moved on 2026-09-04 by the hand, the turn and v2's events.
     static let goldenFingerprint = "ce361afe81335e0c"
+
+    /// Recorded from the first passing run of `goldenInputV3`, the first v3
+    /// pin; re-recorded only by a deliberate v3 rules or content change.
+    static let goldenFingerprintV3 = "7d1e8d5178f586b7"
 
     /// Attacks with the first move while Stamina allows, ends the turn otherwise.
     static func attackOnly(_ input: FightInput) throws -> [FightPlay] {
@@ -74,7 +96,7 @@ struct FightEngineTests {
             character: Self.goldenInput.character, weapon: Self.goldenInput.weapon,
             armourDefence: Self.goldenInput.armourDefence, prayersUnlocked: Self.goldenInput.prayersUnlocked,
             bag: Self.goldenInput.bag, speciesID: Self.goldenInput.speciesID, seed: 43,
-            rulesVersion: CombatRules.default.schemaVersion
+            rulesVersion: Self.goldenInput.rulesVersion
         )
         let otherPlays = try Self.attackOnly(otherInput)
         #expect(try FightEngine.run(input: otherInput, plays: otherPlays).fingerprint() != first)
@@ -87,6 +109,23 @@ struct FightEngineTests {
         #expect(try log.fingerprint() == Self.goldenFingerprint)
         #expect(log.turns > 1, "the golden fight must run long enough to exercise the draw order")
         #expect(plays.contains(.endTurn), "the golden fight must span more than one turn's Stamina")
+    }
+
+    @Test("The v3 golden fight reproduces its recorded fingerprint")
+    func goldenV3() throws {
+        let plays = try Self.attackOnly(Self.goldenInputV3)
+        let log = try FightEngine.run(input: Self.goldenInputV3, plays: plays)
+        #expect(Self.goldenInputV3.character.maxHitByAttack == [48, 21])
+        let fingerprint = try log.fingerprint()
+        #expect(fingerprint == Self.goldenFingerprintV3, "recorded \(fingerprint)")
+        #expect(log.turns > 1)
+    }
+
+    @Test("A fight given no rules replays under the rules its input names, whatever the default")
+    func rulesFromInput() throws {
+        #expect(try FightState(input: Self.goldenInput).rules == .v2)
+        #expect(try FightState(input: Self.goldenInputV3).rules == .v3)
+        #expect(CombatRules.default != .v2)
     }
 
     @Test("The log round-trips through the API coding")

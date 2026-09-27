@@ -1475,7 +1475,7 @@ public enum WebhookRouter {
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 let values = try await levels(for: user)
-                let maximum = CombatStatistics.project(levelsBySkill: values).hitPoints
+                let maximum = CombatStatistics.project(levelsBySkill: values, weapon: nil).hitPoints
                 let openFight = try await fights?.hasOpenFight(for: user)
                 return try apiJSONResponse(.ok, WatchCharacterPayload(
                     currentHitPoints: openFight == false ? maximum : nil,
@@ -1491,6 +1491,20 @@ public enum WebhookRouter {
                                input: ticket.input, species: ticket.species)
         }
 
+        // The rules a new fight or preview may use: the newest this phone's
+        // engine can play. A build from before rules v3 sends no header and
+        // gets v2, which is all it can replay.
+        @Sendable func clientFightRules(_ request: Request) -> CombatRules? {
+            CombatRules.forClient(
+                maximumVersion: request.headers[.init(CombatRules.clientVersionHeader)!].flatMap { Int($0) }
+            )
+        }
+
+        @Sendable func rulesUnsupported() -> Response {
+            apiError(.badRequest, code: "rules_unsupported",
+                message: "This app cannot play the fight rules this server supports. Update the app.")
+        }
+
         router.post("/fights") { request, _ -> Response in
             guard appWriteAPIKey != nil, let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -1502,13 +1516,14 @@ public enum WebhookRouter {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
             }
+            guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let data = try await collectFightBody(request)
                 let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
                 let user = try currentUser.user(origin: .apiRequest)
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID),
-                    levelsBySkill: try await levels(for: user),
+                    levelsBySkill: try await levels(for: user), rules: rules,
                     seed: seedGenerator(), at: now(), for: user
                 ) {
                 case .opened(let ticket):
@@ -1533,6 +1548,11 @@ public enum WebhookRouter {
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request",
                     message: "The request does not match the fight contract.")
+            } catch let error as FightOpenError {
+                logger.error("Refused to open an unplayable fight",
+                    metadata: ["error": .string(String(describing: error))])
+                return apiError(.internalServerError, code: "fight_unplayable",
+                    message: "This fight cannot be scored under the current rules.")
             } catch {
                 logger.error("Could not open a fight", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -1642,11 +1662,12 @@ public enum WebhookRouter {
             guard let speciesID = context.parameters.get("speciesID") else {
                 return apiError(.notFound, code: "species_not_found", message: "No such species.")
             }
+            guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 guard let preview = try await fights.preview(
                     speciesID: SpeciesID(rawValue: speciesID),
-                    levelsBySkill: try await levels(for: user), for: user
+                    levelsBySkill: try await levels(for: user), rules: rules, for: user
                 ) else {
                     return apiError(.notFound, code: "species_not_found", message: "No such species.")
                 }

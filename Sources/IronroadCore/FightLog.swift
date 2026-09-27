@@ -91,6 +91,8 @@ public enum FightError: Error, Equatable, Sendable {
     case unknownSpecies(SpeciesID)
     case unknownWeapon(ItemID)
     case unsupportedRules(Int)
+    /// A v3 input whose snapshot lacks one damage figure per attack card.
+    case missingMaxHitByAttack
     case fightIsOver
     case cardNotInHand(CardID)
     case staminaUnaffordable(CardID)

@@ -6,7 +6,7 @@ public enum FightEngine {
     public static func run(
         input: FightInput,
         plays: [FightPlay],
-        rules: CombatRules = .default
+        rules: CombatRules? = nil
     ) throws -> FightLog {
         var state = try FightState(input: input, rules: rules)
         for play in plays {
