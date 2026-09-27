@@ -2044,6 +2044,88 @@ public struct IronroadDatabase: Sendable {
                 try db.execute(sql: "ALTER TABLE \(table) ADD COLUMN silent_sent INTEGER NOT NULL DEFAULT 0")
             }
         }
+        // Activity scoring stages 2–5: one canonical activity per real
+        // effort, whichever sources recorded it (D4), with its base XP by
+        // skill as the scorer priced it and every change audited (D5).
+        // Replay grades `activity_award_skill`; it never re-scores
+        // `activity_record`. `rules_version` is whose ActivityScoring.Rules
+        // priced the base and is never moved by `rescore`; `scoring_version`
+        // grades P and may be. `founding_base_xp` is what one-off rewards
+        // were rolled against and never changes.
+        migrator.registerMigration("v57-activity-awards") { db in
+            let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            try db.execute(sql: """
+                CREATE TABLE activity (
+                    user_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    activity_type TEXT NOT NULL,
+                    occurred_at DOUBLE NOT NULL,
+                    scoring_version INTEGER NOT NULL,
+                    rules_version INTEGER NOT NULL,
+                    revision INTEGER NOT NULL CHECK (revision >= 1),
+                    scored_record_id TEXT NOT NULL,
+                    method TEXT NOT NULL,
+                    explanation TEXT NOT NULL,
+                    speed_factor DOUBLE,
+                    founding_base_xp DOUBLE NOT NULL CHECK (founding_base_xp >= 0),
+                    PRIMARY KEY (user_id, activity_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE activity_award_skill (
+                    user_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    skill TEXT NOT NULL CHECK (skill IN (\(skills))),
+                    base_xp DOUBLE NOT NULL CHECK (base_xp > 0),
+                    PRIMARY KEY (user_id, activity_id, skill),
+                    FOREIGN KEY (user_id, activity_id) REFERENCES activity (user_id, activity_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE activity_record (
+                    user_id TEXT NOT NULL,
+                    record_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    source TEXT NOT NULL CHECK (source IN ('hevy', 'health')),
+                    source_workout_id TEXT NOT NULL,
+                    activity_type TEXT NOT NULL,
+                    window_start DOUBLE NOT NULL,
+                    window_end DOUBLE NOT NULL,
+                    window_is_exact INTEGER NOT NULL,
+                    occurred_at DOUBLE NOT NULL,
+                    active_seconds DOUBLE,
+                    elapsed_seconds DOUBLE,
+                    distance_metres DOUBLE,
+                    average_watts DOUBLE,
+                    heart_rate_base_xp DOUBLE,
+                    rules_version INTEGER NOT NULL,
+                    link_state TEXT NOT NULL CHECK (link_state IN ('founding', 'linked', 'pending', 'separated')),
+                    recorded_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, record_id),
+                    FOREIGN KEY (user_id, activity_id) REFERENCES activity (user_id, activity_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_activity_record_match
+                ON activity_record (user_id, activity_type, source, window_start)
+                """)
+            try db.execute(sql: """
+                CREATE TABLE activity_revision (
+                    user_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    revision INTEGER NOT NULL,
+                    cause TEXT NOT NULL CHECK (cause IN ('initial', 'linked', 'confirmedSame', 'separated', 'correction')),
+                    cause_key TEXT NOT NULL,
+                    scored_record_id TEXT NOT NULL,
+                    method TEXT NOT NULL,
+                    base_xp_json TEXT NOT NULL,
+                    recorded_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, activity_id, revision),
+                    UNIQUE (user_id, cause_key),
+                    FOREIGN KEY (user_id, activity_id) REFERENCES activity (user_id, activity_id)
+                )
+                """)
+        }
         return migrator
     }
 }

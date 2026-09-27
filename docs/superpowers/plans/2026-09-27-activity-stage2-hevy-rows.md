@@ -677,7 +677,7 @@ git commit -m "hevykit: label cardio rows that were scored as their own activity
 **Interfaces:**
 - Produces tables `activity`, `activity_award_skill`, `activity_record`, `activity_revision` with exactly the columns below. Later stages rely on every column; `heart_rate_base_xp` is written from stage 3 and `link_state` values other than `founding` from stage 4.
 
-- [ ] **Step 1: Write the failing tests** — add `"v57-activity-awards"` to the expected list in `MigrationLedgerTests.registeredLedgerMatchesExpected` (after the last entry), and create `Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift`:
+- [x] **Step 1: Write the failing tests** — add `"v57-activity-awards"` to the expected list in `MigrationLedgerTests.registeredLedgerMatchesExpected` (after the last entry), and create `Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift`:
 
 ```swift
 import Foundation
@@ -713,12 +713,12 @@ struct SQLiteActivityAwardTests {
 }
 ```
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter "MigrationLedgerTests|SQLiteActivityAwardTests"`
 Expected: FAIL — ledger mismatch and `activity missing`.
 
-- [ ] **Step 3: Append the migration** (after `v56-quiet-hours-silent-push`, or master's last at build time):
+- [x] **Step 3: Append the migration** (after `v56-quiet-hours-silent-push`, or master's last at build time):
 
 ```swift
         // Activity scoring stages 2–5: one canonical activity per real
@@ -807,12 +807,12 @@ Expected: FAIL — ledger mismatch and `activity missing`.
 
   Check `MigrationPortabilityTests` still passes (it forbids CHECK on `ADD COLUMN`, not on `CREATE TABLE`).
 
-- [ ] **Step 4: Run the persistence tests that cover migrations**
+- [x] **Step 4: Run the persistence tests that cover migrations**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter "MigrationLedgerTests|MigrationPortabilityTests|SQLiteActivityAwardTests|DatabaseTests"`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Sources/IronroadPersistence/Database.swift Tests/IronroadPersistenceTests/MigrationLedgerTests.swift Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift
