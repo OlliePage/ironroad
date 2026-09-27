@@ -1,0 +1,3 @@
+Origin: composite
+Purpose: deterministic approval sheet of eight batch13 originals and native64/zoom previews; see lift-art-batch-13.md and individual exact prompt sidecars.
+Prompt: No generation prompt for composite sheet.
