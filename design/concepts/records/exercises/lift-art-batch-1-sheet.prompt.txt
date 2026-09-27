@@ -1,4 +1,4 @@
-prompt: Review contact sheet of the eight batch 1 candidates with originals scaled for the sheet, 64 x 64 icons at native size, enlarged icon previews, lift names and pending approval labels. No image generation for the sheet itself.
+prompt: Review contact sheet of the eight batch 1 approved images with originals scaled for the sheet, 64 x 64 icons at native size, enlarged icon previews, lift names and owner approval labels. No image generation for the sheet itself.
 tool: Python 3 and Pillow 12.1.1, 2026-09-27
 processing: SSD scratch build_sheet.py composites each source and canonical cleaned icon without painting or altering anatomy.
-purpose: owner approval review only
+purpose: approved batch overview

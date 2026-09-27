@@ -2,4 +2,4 @@ prompt: A person performing ab scissors at the low crossed-leg position: lying s
 image 1: design/concepts/records/exercises/bench-press-barbell.png
 tool: Codex desktop built-in image_gen.imagegen (model/version not exposed), 2026-09-27
 processing: tools/art/clean_exercise_picture.py from design/concepts/records/exercises/ab-scissors.png (black removed, cropped, box-resized 64 x 64, hard alpha)
-purpose: review candidate; no runtime asset or mapping until Ollie approval
+purpose: approved by Ollie on 2026-09-27; in-app icon
