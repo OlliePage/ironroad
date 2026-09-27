@@ -115,6 +115,10 @@ struct IronroadApp: App {
                 ) {
                     PhoneWorkoutDropDemoScreen()
                         .preferredColorScheme(.dark)
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-diaries-review"
+                ) {
+                    PhoneDiaryReviewScreen()
                 } else {
                     rootScreen
                 }

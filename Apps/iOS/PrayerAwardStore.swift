@@ -353,7 +353,8 @@ final class PrayerAwardStore: ObservableObject {
                 case .notConfigured, .writeNotConfigured, .unauthorised:
                     lastError = "Prayer XP couldn't authenticate: \(error.errorDescription ?? "check Settings")"
                     return
-                case .stale, .server, .transport, .malformedResponse, .replayMismatch, .fightRetired:
+                case .stale, .server, .transport, .malformedResponse, .replayMismatch, .fightRetired,
+                     .diariesDisabled:
                     encounteredFailure = true
                     lastError = "Prayer XP is waiting to reach the server: \(error.errorDescription ?? "temporary server error")"
                 }

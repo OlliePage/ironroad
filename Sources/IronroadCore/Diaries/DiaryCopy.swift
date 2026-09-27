@@ -63,6 +63,19 @@ public enum DiaryCopy {
     public static let doneLabel = "Done"
     public static let notYetLabel = "Not yet"
 
+    // MARK: - Swipe to untick (spec §4)
+
+    public static let untick = "Untick"
+    public static let restore = "Restore"
+    public static let struckHint = "This won't count for this task. Swipe back to restore."
+    public static let swipeOfflineMessage = "Couldn't reach the server. Try again when you're connected."
+
+    /// The small "struck out" note on a task whose evidence has been
+    /// ignored: names what was ignored, then the standing hint.
+    public static func struckNote(evidenceLine: String) -> String {
+        "Ignored: \(evidenceLine). \(struckHint)"
+    }
+
     public static func taskCount(completed: Int, of total: Int) -> String { "\(completed) of \(total) tasks" }
 
     // MARK: - Registration
@@ -81,7 +94,7 @@ public enum DiaryCopy {
         strings += DiaryTier.allCases.map(tierName)
         strings += [collapsedNotice(count: 12), screenTitle, boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
-                    taskCount(completed: 13, of: 21)]
+                    taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage]
         return strings
     }
 
@@ -102,6 +115,7 @@ public enum DiaryCopy {
             endedAt: Date(timeIntervalSince1970: 2_700), durationSeconds: 2_700, distanceMetres: nil, ascentMetres: nil)
         strings += [
             DiaryJudge.summary(of: bench), DiaryJudge.summary(of: run), DiaryJudge.summary(of: yoga),
+            struckNote(evidenceLine: "3 Sep 2026 · \(DiaryJudge.summary(of: bench))"),
             "Pull Up, 12 repetitions", "Handstand Hold, 31 seconds", "10 different lifts",
             "5,250 kg in one sitting", "250,400 kg in all", "1,000 repetitions in all",
             "Squat 1.62 + bench press 1.21 + deadlift 2.2 = 5.03 × body mass",
