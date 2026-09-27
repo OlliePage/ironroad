@@ -24,7 +24,7 @@ All originals and the sheet were visually inspected. The character, chunky pixel
 - Mapping/asset verification failed before wiring and now passes: all nine indexed IDs map to the intended eight images; no duplicate IDs; shipped PNGs equal the approved reductions byte-for-byte.
 - Project regeneration check: current; five checks pass.
 - Parent agent independently reviewed all nine template IDs, shared Decline Crunch mapping, preserved custom UUID and retained batch 1 mappings; no findings.
-- Full Swift suite: 2,777 tests in 326 suites pass, exit 0.
+- Final full Swift suite after the concurrent source merge: 2,846 tests in 338 suites pass, exit 0.
 - Generic iOS Simulator compile: BUILD SUCCEEDED, exit 0, including embedded Watch targets.
 - Roadmap node ch-lift-art-batch-2 is released to branch after passing integration gates and feeds go-collections. Claim published to master fff6343e and Pages. Claude Artifact publication unavailable because no Artifact tool is exposed.
 
@@ -58,3 +58,26 @@ commands and environment paths are in `run_gates.py`; `swift-gate-result.json`
 and `ios-gate-result.json` record exit 0 and timings. Full output is preserved
 in `swift-gate.log` and `ios-gate.log`. This is source/build qualification;
 no device installation or deployment was performed.
+
+### Concurrent source update qualification — resolved
+
+While final roadmap reconciliation was in progress, master received the
+skill-records feature source changes. These were merged normally at
+`d747aef1`. Initial 2,777-test/build evidence above predates those changes;
+the original logs/results have been preserved with `-initial` in their names.
+The PR returned to draft while fresh full-suite and iOS qualification ran.
+The refreshed Xcode result bundle is `build/ios-refreshed.xcresult`.
+
+The refreshed art check first found four upstream historical concept exports
+without sidecars. Their existing README identifies the editable Claude canvas;
+source-evidence capture sidecars now record that provenance, last image commit
+and SHA-256. Original image bytes are unchanged. Exact historical capture
+commands/timestamps are unavailable and no generation prompt was fabricated.
+The art validator passes after this provenance-only repair.
+
+The qualification hold is resolved: the refreshed full Swift run passed
+2,846 tests in 338 suites (20:53 UTC), and the generic iOS Simulator compile
+passed at 20:52 UTC. Project regeneration and all five script checks passed;
+the art validator and nine-ID/approved-byte verifier pass. These final results
+cover source at `d747aef1`; subsequent provenance, report and roadmap changes
+do not alter app or test source. The roadmap returns to `branch` qualification.

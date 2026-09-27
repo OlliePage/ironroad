@@ -7147,7 +7147,8 @@
         "ch-exercise-pictures"
       ],
       "evidence": [
-        "design/concepts/records/exercises/lift-art-batch-2.md"
+        "design/concepts/records/exercises/lift-art-batch-2.md",
+        "https://github.com/OlliePage/ironroad/pull/192"
       ],
       "updated": "2026-09-27",
       "branch": "codex/lift-art-batch-2"
