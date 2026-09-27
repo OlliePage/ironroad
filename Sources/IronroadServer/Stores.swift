@@ -595,6 +595,11 @@ public enum ProjectionReason: String, Sendable, Equatable, CaseIterable {
     case devReplay = "dev_replay"
     case energyFinalized = "energy_finalized"
     case decayEvaluation = "decay_evaluation"
+    /// Stage 4: linking or answering "Same activity?" re-prices an activity
+    /// under its stamped rules and replays from its own time (D5).
+    case activityRevision = "activity_revision"
+    /// Stage 4: an activity's loot is rolled exactly once, at settlement.
+    case activitySettlement = "activity_settlement"
 }
 
 /// What one `ProjectionStore.replay` call did. `levelsChanged` carries only

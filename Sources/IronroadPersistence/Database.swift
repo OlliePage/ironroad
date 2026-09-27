@@ -2126,6 +2126,56 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+
+        // Stage 4 (`in-activity-identity`): linking, "Same activity?" and
+        // settlement each replay the projection, so `projection_run.reason`
+        // gains two entries; the table is rebuilt exactly as v34 rebuilt it
+        // (`projection_run_repaired`), row ids preserved for the existing FK
+        // from `scoring_rescore_operation`. `activity` gains its settlement
+        // deadline (owner question 10, defaulted to six hours — see
+        // `ActivitySettlement.windowSeconds`), and `activity_settlement`
+        // records the one loot roll each activity is ever given, seeded by
+        // its settled record set so two arrival orders that reach the same
+        // set produce identical loot (owner decision 2).
+        migrator.registerMigration("v59-activity-revision-and-settlement", foreignKeyChecks: .deferred) { db in
+            try db.execute(sql: "ALTER TABLE projection_run RENAME TO projection_run_v34")
+            try db.execute(sql: """
+                CREATE TABLE projection_run (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    reason TEXT NOT NULL CHECK (reason IN (
+                        'hevy_edit', 'hevy_delete', 'weigh_in', 'rescore', 'dev_replay',
+                        'hevy_import', 'energy_finalized', 'derived_award', 'decay_evaluation',
+                        'activity_revision', 'activity_settlement'
+                    )),
+                    from_workout_id TEXT,
+                    started_at DOUBLE NOT NULL,
+                    finished_at DOUBLE NOT NULL,
+                    workouts_replayed INTEGER NOT NULL,
+                    levels_changed_json TEXT NOT NULL
+                )
+                """)
+            try db.execute(sql: "INSERT INTO projection_run SELECT * FROM projection_run_v34")
+            try db.execute(sql: "DROP TABLE projection_run_v34")
+            // v24's FK from `correction_event` needs this unique index; it
+            // is dropped along with the table it was defined on above.
+            try db.execute(sql: "CREATE UNIQUE INDEX idx_projection_run_user_id ON projection_run (user_id, id)")
+
+            try db.execute(sql: "ALTER TABLE activity ADD COLUMN settle_after DOUBLE")
+            try db.execute(sql: "UPDATE activity SET settle_after = occurred_at + 21600")
+            try db.execute(sql: """
+                CREATE TABLE activity_settlement (
+                    user_id TEXT NOT NULL,
+                    activity_id TEXT NOT NULL,
+                    cause TEXT NOT NULL CHECK (cause IN ('complete', 'deadline', 'waived')),
+                    seed_key TEXT NOT NULL,
+                    loot_base_xp DOUBLE NOT NULL CHECK (loot_base_xp >= 0),
+                    settled_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, activity_id),
+                    FOREIGN KEY (user_id, activity_id) REFERENCES activity (user_id, activity_id)
+                )
+                """)
+        }
         return migrator
     }
 }
