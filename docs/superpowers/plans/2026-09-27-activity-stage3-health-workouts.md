@@ -63,7 +63,7 @@ Ollie answered the nine questions listed in the stage-2 plan. For this stage:
 **Interfaces:**
 - Produces: `ActivityEvidence.attestedHeartRateBaseXP: Double?` (init label `attestedHeartRateBaseXP:`, default nil, after `heartRateReference`). Order of methods becomes: validate, flexibility, distance, power, heart-rate segments, **attested heart rate**, duration estimate. Attested figure bound: `0 ≤ x ≤ max(pointsPerMinuteByBand) × mepScale × (activeSeconds ?? elapsedSeconds) / 60`; outside it, or with no duration, the result is `.invalid` / `.heartRateUnscoreable`.
 
-- [ ] **Step 1: Write the failing tests** — append inside `ActivityScoringTests`:
+- [x] **Step 1: Write the failing tests** — append inside `ActivityScoringTests`:
 
 ```swift
     @Test func attestedHeartRateScoresLikeTheSegmentsItCameFrom() throws {
@@ -97,12 +97,12 @@ Ollie answered the nine questions listed in the stage-2 plan. For this stage:
     }
 ```
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter ActivityScoringTests`
 Expected: compile failure, `extra argument 'attestedHeartRateBaseXP' in call`.
 
-- [ ] **Step 3: Implement** — add the stored property and init parameter; add `evidence.attestedHeartRateBaseXP` to the `measurements` array in `invalidityReason` (so negative or NaN is `invalidMeasurement`); then, directly after the heart-rate-segments branch and before the duration estimate:
+- [x] **Step 3: Implement** — add the stored property and init parameter; add `evidence.attestedHeartRateBaseXP` to the `measurements` array in `invalidityReason` (so negative or NaN is `invalidMeasurement`); then, directly after the heart-rate-segments branch and before the duration estimate:
 
 ```swift
         // Heart-rate samples stay on the phone (decision 16), so a Health
@@ -123,12 +123,12 @@ Expected: compile failure, `extra argument 'attestedHeartRateBaseXP' in call`.
 
   In `ActivityRecord`, add `public let heartRateBaseXP: Double?` and pass `attestedHeartRateBaseXP: heartRateBaseXP` in `evidence(…)`.
 
-- [ ] **Step 4: Run the Core and calibration suites**
+- [x] **Step 4: Run the Core and calibration suites**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter "ActivityScoringTests|ActivityScoringMatchesSignOffTests|ActivityAwardsTests|SQLiteActivityAwardTests"`
 Expected: PASS; the sign-off cross-check is unchanged.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Sources/IronroadCore/ActivityScoring.swift Sources/IronroadCore/ActivityAwards.swift Sources/IronroadPersistence/SQLiteActivityAwards.swift Tests/IronroadCoreTests/ActivityScoringTests.swift
