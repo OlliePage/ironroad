@@ -100,6 +100,22 @@ public enum LiftRecordCopy {
     public static let unavailableTitle = "LIFTS UNAVAILABLE"
     public static let unavailableMessage = "Your lifts couldn't be loaded. Try again shortly."
 
+    /// The Log tab's merged Lifts view (plan sh-log-lifts): a heading over
+    /// every lift the player has done across every lifting skill, its empty
+    /// and search-no-match states, and the quiet line shown when one
+    /// skill's lifts failed to load but the rest still did.
+    public static func logLiftsHeading(_ count: Int) -> String {
+        "\(formatted(count)) \(count == 1 ? "LIFT" : "LIFTS") DONE"
+    }
+
+    public static let logLiftsEmpty = "You haven't logged a lift yet."
+
+    public static func logLiftsNoMatch(_ query: String) -> String {
+        "No lifts match \u{201C}\(query)\u{201D}."
+    }
+
+    public static let partialLoadFailure = "Some lifts couldn't be loaded."
+
     /// Nil once the history importer is `.complete` or `.disabled`: only an
     /// incomplete or failed history changes what the numbers above mean.
     public static func historyStatus(_ status: LiftHistoryStatusPayload) -> String? {
@@ -163,6 +179,11 @@ public enum LiftRecordCopy {
             loading,
             unavailableTitle,
             unavailableMessage,
+            logLiftsHeading(12),
+            logLiftsHeading(1),
+            logLiftsEmpty,
+            logLiftsNoMatch("bench"),
+            partialLoadFailure,
         ]
         let historyStrings = [
             historyStatus(LiftHistoryStatusPayload(state: .counting, workoutsCounted: 40, countedFrom: nil)),

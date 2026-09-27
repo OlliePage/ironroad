@@ -39,7 +39,10 @@ public enum SkillLiftsPresentation {
         return lifts.map(row)
     }
 
-    private static func row(_ lift: LiftRecordPayload) -> SkillLiftRow {
+    /// Not `private`: `LogLiftsPresentation` (the Log tab's merged Lifts
+    /// view, plan sh-log-lifts) reuses this same row shape from another file
+    /// in this target rather than duplicating it.
+    static func row(_ lift: LiftRecordPayload) -> SkillLiftRow {
         var seenMarks = Set<String>()
         var marks: [String] = []
         for variant in lift.variants {
