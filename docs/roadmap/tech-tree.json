@@ -3723,7 +3723,8 @@
         "ch-lift-art-batch-24",
         "ch-lift-art-batch-25",
         "ch-lift-art-batch-27",
-        "ch-lift-art-batch-26"
+        "ch-lift-art-batch-26",
+        "ch-lift-art-batch-28"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7882,6 +7883,20 @@
       ],
       "evidence": [],
       "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-28",
+      "area": "character",
+      "title": "Lift artwork batch 28",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight full-body exercise candidates with original and 64px review assets.",
+      "session": "codex/lift-art-batch-28 — QA HOLD after owner anatomy rejection: eight raw candidates preserved; barbell and limb geometry audit required. No integration or approval qualification.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     }
   ],
   "branches": [
