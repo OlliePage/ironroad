@@ -117,6 +117,14 @@ explicitly supplied. `make update` is the route to an identifiable merged
 build. It builds the tip captured at the start of the run; changes merged during
 the build arrive on the next update.
 
+Before building, `make update` checks `Apps/Shared/releases.json` — the "What's new" log
+Settings shows on both apps (see `CLAUDE.md`, "Release log (What's new)") — against the
+revision it is about to build. It logs the newest release date the build will ship, and,
+if any commit under `Apps/` or `Sources/` landed since the log was last touched, a
+non-blocking warning naming how many. This never stops the update; it is a nudge to check
+Settings → What's new covers what actually shipped, best acted on before the release
+receipt (see `docs/operations/2026-09-23-health-results-release.md`).
+
 The managed checkout, incremental build cache, logs and JSON receipts are under
 the repository's shared Git directory at `ironroad-updates/`. No branch switch,
 stash, reset or clean is applied to the developer's working folder. Edits found

@@ -137,6 +137,8 @@ struct IronroadWatchApp: App {
                         WatchRecoveryScreen(settings: settings)
                     case .energy:
                         WatchEnergyDetailScreen(settings: settings)
+                    case .whatsNew:
+                        WatchWhatsNewScreen()
                     case .tab(.wiki):
                         Text("The Wiki is available in Ironroad on iPhone.")
                             .navigationTitle("Ironroad")
