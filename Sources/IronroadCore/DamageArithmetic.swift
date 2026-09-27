@@ -30,6 +30,12 @@ public struct DamageArithmetic: Sendable, Equatable {
         [max(0, 100 - defenceBuffPercent)]
     }
 
+    /// The character's two multipliers: the type chart against the enemy's
+    /// weakness and resistances, then any strength potion or lit prayer.
+    public func characterMultipliersPercent(effectivenessPercent: Int, strengthBuffPercent: Int) -> [Int] {
+        [effectivenessPercent, 100 + strengthBuffPercent]
+    }
+
     /// One landed hit, before Block.
     public func damage(
         power: Int, attackerMaxHit: Int, multipliersPercent: [Int],
@@ -100,6 +106,43 @@ public enum MaxHit {
             maximum: canCrit ? top(critical: true) : ordinary,
             withoutCritical: ordinary
         )
+    }
+
+    /// The character's Max Hit against `species`: the best of the attack
+    /// cards' ceilings (the worn weapon's two, or Punch and Kick), each from
+    /// its own figure under v3 and from `maxHit` under v2, at the top of the
+    /// roll with a critical where possible, no potion or prayer, before the
+    /// creature's defence. With no species (one not yet discovered) every
+    /// attack is taken as neutral, so the figure cannot give its weakness away.
+    public static func playerCeiling(
+        character: CombatStatistics, weapon: ItemID?, against species: Species?, rules: CombatRules = .default
+    ) -> MaxHitCeiling {
+        let arithmetic = DamageArithmetic(rules: rules)
+        let moves = FightHand.attackMoves(weapon: weapon, rules: rules)
+        let canCrit = arithmetic.critChancePercent(attackerAccuracy: character.accuracy) > 0
+        let ceilings = moves.indices.map { index -> MaxHitCeiling in
+            let move = moves[index]
+            let effectiveness = species.map {
+                TypeChart.effectiveness(of: move.type, weakness: $0.weakness, resistances: Set($0.resistances))
+            } ?? .neutral
+            func top(critical: Bool) -> Int {
+                arithmetic.damage(
+                    power: move.power,
+                    attackerMaxHit: character.maxHitByAttack?[index] ?? character.maxHit,
+                    multipliersPercent: arithmetic.characterMultipliersPercent(
+                        effectivenessPercent: TypeChart.multiplierPercent(effectiveness, rules: rules),
+                        strengthBuffPercent: 0
+                    ),
+                    variancePercent: DamageArithmetic.topVariancePercent,
+                    critical: critical, defenderRating: 0
+                )
+            }
+            let ordinary = top(critical: false)
+            return MaxHitCeiling(rulesVersion: rules.schemaVersion,
+                                 maximum: canCrit ? top(critical: true) : ordinary, withoutCritical: ordinary)
+        }
+        return ceilings.max { $0.maximum < $1.maximum }
+            ?? MaxHitCeiling(rulesVersion: rules.schemaVersion, maximum: 0, withoutCritical: 0)
     }
 
     public static func ceiling(of move: EnemyMove, species: Species, rules: CombatRules = .default) -> MaxHitCeiling {

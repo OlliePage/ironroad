@@ -18,7 +18,7 @@ struct EquipmentRouteTests {
     }
 
     private struct EmptySkillLedger: SkillLedgerStore {
-        func entries(for skill: Skill, awardLimit: Int, user: UserID) -> SkillLedgerPage {
+        func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, user: UserID) -> SkillLedgerPage {
             SkillLedgerPage(entries: [], hasMore: false)
         }
     }

@@ -86,7 +86,7 @@ public enum FightSurfaceStyle {
         let weapons: [ItemID?] = [nil] + ItemCatalog.all.filter { $0.kind == .weapon }.map { $0.id }
         for weapon in weapons {
             let input = FightInput(
-                character: CombatStatistics.project(levelsBySkill: [:]), weapon: weapon, armourDefence: 0,
+                character: CombatStatistics.project(levelsBySkill: [:], weapon: weapon), weapon: weapon, armourDefence: 0,
                 prayersUnlocked: [], bag: consumables, speciesID: SpeciesRegistry.all[0].id,
                 seed: 0, rulesVersion: CombatRules.default.schemaVersion
             )

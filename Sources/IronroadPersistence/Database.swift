@@ -1937,6 +1937,113 @@ public struct IronroadDatabase: Sendable {
                 """)
             try migrateEquipmentDiscoveryPush(in: db)
         }
+        // `nt-quiet-hours` (D4): holding a push until 06:00 local needs the
+        // device's own IANA time zone. Additive column, no CHECK — an added
+        // column cannot carry one portably (MigrationPortabilityTests); the
+        // identifier is validated in Swift instead
+        // (`validateTimeZoneIdentifier`). 'Europe/London' is the fallback for
+        // a device that has never reported one, not a computed value: the
+        // dedicated `PUT /devices/:id/timezone` route (not the token
+        // registration route) is how a phone reports a real one, because the
+        // registration route bumps `revision` on every call, which would
+        // cancel every in-flight notification for that device
+        // (`registration_superseded`) each time the phone merely reported
+        // its zone.
+        migrator.registerMigration("v51-device-time-zone") { db in
+            try db.execute(sql: """
+                ALTER TABLE device_push_registration
+                ADD COLUMN time_zone TEXT NOT NULL DEFAULT 'Europe/London'
+                """)
+        }
+        // `sh-muscle-memory-tag`: each skill's already-priced MuscleMemory
+        // bonus, frozen onto its award row at finalize time instead of being
+        // worked out again from `muscle_memory_event` on every read. That log
+        // is not append-only — `SQLiteProjectionStore` deletes and rewrites a
+        // non-frozen workout's rows on every replay (a Hevy edit, a backdated
+        // weigh-in) — so re-deriving it later could change, or invalidate, a
+        // receipt that must stay frozen. No CHECK on the ADD COLUMN itself
+        // (MigrationPortabilityTests); `<= xp_awarded` is enforced in Swift by
+        // `validateWorkoutOutcome`. A row written before this migration reads
+        // as 0, i.e. no tag — even though `xp_awarded` has included the bonus
+        // since `2340a54b` (8 Sep), because that price was never stored
+        // separately. A workout finalized between then and this migration
+        // shows no tag despite having genuinely earned one; this is an
+        // accepted gap (no backfill), not a correct result.
+        migrator.registerMigration("v52-muscle-memory-bonus-award") { db in
+            try db.execute(sql: """
+                ALTER TABLE game_event_skill_award
+                ADD COLUMN muscle_memory_bonus_xp DOUBLE NOT NULL DEFAULT 0
+                """)
+        }
+        // `it-coins-removed` (Ollie, 24 Sep 2026): Coins are retired. Forward
+        // only, without conversion — no rate from coins to Kinetics is
+        // documented anywhere (decision 22 prices loot, not a legacy coin
+        // stockpile), and inventing one here would be an uncosted design
+        // decision of its own. Historical `shop_transaction` and `fight_drop`
+        // rows are untouched, so old fights and sales still read and replay
+        // correctly; only the live, spendable balance goes. `pile_item` is
+        // limited to `recovered_at IS NULL` — a still-open death pile, not a
+        // recovered one — for the same reason `bag_item` goes unconditionally
+        // and `pile_item`'s recovered rows do not: a coin stack still sitting
+        // in an unrecovered pile would otherwise come back the next time
+        // `SQLiteFightStore.recoverPile` folds it into the bag, but a
+        // recovered row is closed history (already folded in, or already
+        // shown to the player as lost) and this migration does not rewrite
+        // history. Emptying an open pile's coins ahead of `PileRot` does
+        // change what that pile sheds next: `PileRot.remaining` sheds the
+        // least valuable stack first, and coins (sellPrice 1) used to absorb
+        // that before any real item did, so a pile already open across this
+        // migration will now shed a real item sooner than a player watching
+        // it decay would have expected. Accepted for a one-player game.
+        // Numbered v54, not v51: v51/v52/v53 are already claimed by other
+        // in-flight branches (open PR #165's v51-device-time-zone, #167's
+        // v52-muscle-memory-bonus-award, #158's v53-outcome-sealed-reward),
+        // and master itself already registered v50-equipment-pilot-discovery
+        // by the time this merged.
+        migrator.registerMigration("v54-coins-retired") { db in
+            try db.execute(sql: "DELETE FROM bag_item WHERE item_id = 'coins'")
+            try db.execute(sql: "DELETE FROM pile_item WHERE item_id = 'coins' AND recovered_at IS NULL")
+        }
+        // `nt-reward-reveal`: a finished workout's result may carry a frozen
+        // reference to its unopened drop bundle, in a new insert-only child
+        // of `game_event` written by the terminal writer. Outcomes finalised
+        // earlier have no row and read as "no reward" for ever, whatever their
+        // workout holds. The presentation table is rebuilt because its v10
+        // CHECKs admit only the summary and level-up headlines.
+        // Renumbered from v53 to v55 on merge with master (2026-09-27):
+        // master had already registered v50, v52 and v54 (its v51 and v53
+        // are reserved for the still-open #165 and were skipped here), so a
+        // production database has already applied migrations through
+        // v54-coins-retired. Registering this one earlier in the list than
+        // v54 would put it out of order against an already-migrated
+        // database; it must come after every migration already live.
+        migrator.registerMigration("v55-outcome-sealed-reward", foreignKeyChecks: .deferred) { db in
+            try migrateSealedRewardOutcomes(in: db)
+        }
+        // `nt-quiet-hours` follow-up (Ollie, 25 Sep): "things inside the app
+        // ignore quiet hours." Only the visible alert waits for 06:00; a
+        // silent, content-available push fires immediately so an open or
+        // backgrounded app can still fetch and react. `silent_sent` makes
+        // that one-shot per delivery row across the poll loop's repeated
+        // passes over the same held row, without touching `state`/`due_at` —
+        // the row stays exactly as pending, so its own visible alert still
+        // releases at 06:00 unchanged. Additive column, no CHECK — see
+        // `MigrationPortabilityTests`; only ever written 0 or 1 in Swift.
+        // Renumbered v55 -> v56 on the second merge with master (2026-09-27):
+        // #158 landed on master as `v55-outcome-sealed-reward` (renumbered
+        // from its own reserved v53) while this PR was still open, so this
+        // branch's migration moves to the next free number after master's
+        // actual highest at merge time, to stay after every migration a
+        // production database has already applied.
+        migrator.registerMigration("v56-quiet-hours-silent-push") { db in
+            for table in [
+                "push_delivery", "correction_push_delivery", "level_up_push_delivery",
+                "decay_digest_push_delivery", "random_event_push_delivery",
+                "equipment_discovery_push_delivery"
+            ] {
+                try db.execute(sql: "ALTER TABLE \(table) ADD COLUMN silent_sent INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         return migrator
     }
 }

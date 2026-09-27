@@ -25,16 +25,19 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
     public let wholeXP: Int
     public let skillAwards: [WorkoutOutcomeSkillAward]
     public let levelChanges: [WorkoutOutcomeSkillProgression]
+    public let reward: WorkoutOutcomeReward?
 
     public init(
         workoutTitle: String,
         wholeXP: Int,
         skillAwards: [WorkoutOutcomeSkillAward],
-        levelChanges: [WorkoutOutcomeSkillProgression]? = nil
+        levelChanges: [WorkoutOutcomeSkillProgression]? = nil,
+        reward: WorkoutOutcomeReward? = nil
     ) {
         self.workoutTitle = workoutTitle
         self.wholeXP = wholeXP
         self.skillAwards = skillAwards
+        self.reward = reward
         self.levelChanges = levelChanges ?? skillAwards.map {
             .init(skill: $0.skill, totalXPBefore: $0.totalXPBefore, totalXPAfter: $0.totalXPAfter,
                   levelBefore: $0.levelBefore, levelAfter: $0.levelAfter)
@@ -165,7 +168,8 @@ public enum WorkoutOutcomePresenter {
             workoutTitle: workoutTitle,
             wholeXP: Int(facts.totalXP.rounded(.down)),
             skillAwards: levelAwards,
-            levelChanges: levelChanges
+            levelChanges: levelChanges,
+            reward: facts.reward
         )
         let rendered = try content.content(for: selected.key, arguments: arguments).validated()
         let category: WorkoutOutcomePresentationCategory
@@ -239,6 +243,37 @@ public struct EnglishWorkoutOutcomeContentV2: WorkoutOutcomeContentProviding {
         default:
             return try EnglishWorkoutOutcomeContentV1().content(for: key, arguments: arguments)
         }
+    }
+}
+
+/// Version two's wording plus the sealed reward (`nt-reward-reveal`), which
+/// version two left to version one's older "+N XP from" grammar. A completed
+/// clue scroll is announced as its casket; neither form names what is inside.
+/// Stored version-one and version-two presentations never change.
+public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
+    public let contentVersion = 3
+    public init() {}
+
+    public func content(for key: WorkoutOutcomeContentKey, arguments: WorkoutOutcomeContentArguments) throws -> WorkoutOutcomeContent {
+        guard key == .sealedReward else {
+            return try EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
+        }
+        guard case .sealed(_, let clueCasket)? = arguments.reward else {
+            throw WorkoutOutcomeContentError.invalidFacts
+        }
+        let container = clueCasket ? "clue casket" : "loot box"
+        // A clue can complete on a sitting that earned no whole XP; "0 XP
+        // earned" would be the unclear copy the design warns against.
+        let body = arguments.wholeXP > 0
+            ? "\(EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP)) XP earned from \(arguments.workoutTitle). A \(container) is waiting."
+            : "A \(container) from \(arguments.workoutTitle) is waiting."
+        return WorkoutOutcomeContent(
+            title: clueCasket ? "Clue scroll complete" : "Loot found",
+            body: body,
+            iconToken: .adventureLog,
+            actionIdentifier: .openLoot,
+            actionTitle: clueCasket ? "Open casket" : "Open loot"
+        )
     }
 }
 

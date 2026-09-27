@@ -135,4 +135,10 @@ struct SkillDecayForecastTests {
         let strings = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "skillDecayForecast" }
         #expect(strings.contains { $0.text == SkillDecayForecastContent.warning })
     }
+
+    @Test("The tile's VoiceOver warning is definite, not hedged (nt-decay-warning-ux, D1)")
+    func warningCopyIsDefinite() {
+        #expect(SkillDecayForecastContent.warning == "Drops a level within 48 hours unless you practise")
+        #expect(CopyTokeniser.violations(in: SkillDecayForecastContent.warning, bannedWords: ["may", "might", "could"]).isEmpty)
+    }
 }

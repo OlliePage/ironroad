@@ -1,5 +1,12 @@
 # Ironroad — handover
 
+**ARMOURY GALLERY — 2026-09-24.** Thirty outfit illustrations now match the
+simplified pilot and are published in the phone gallery, with originals and
+small-size comparisons. They remain candidates; no new runtime items were
+activated. Ollie requested a token-saving stop after pushing the work and
+handover. Read [the handover](docs/art/2026-09-24-armoury-pilot-style-handover.md)
+for evidence, the open-PR stopping point and the next integration steps.
+
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
 > look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
@@ -10,6 +17,23 @@
 > and manifest-approved sources: traveller bottom-left, opponent further away
 > towards the upper-right. Superseded and rejected scenes are retired; do not
 > restore them from old branches or use runtime proof captures as design targets.
+
+**ACTIVITY SCORING, STAGE 1 — 2026-09-22.** `IronroadCore` now carries the
+signed-off activity rules as `ActivityScoring` and scoring version 6, which
+is registered but not current: nothing ingests under it until stage 5 of
+`docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md`
+switches it on. `ActivityScoringMatchesSignOffTests` fails if Core ever
+drifts from `qa/calibration/activity-scoring/report.md`.
+
+**OLLIE'S 24 SEPTEMBER ANSWERS RECORDED — 2026-09-24.** Ollie answered a consolidated question
+list across decay warnings, achievement diaries, random events, personal records, items and
+pending art reviews, and skipped the rest for later. The durable record, with his own words
+quoted, what each answer changes and which branch is building it, is
+[`docs/product/2026-09-24-owner-answers.md`](docs/product/2026-09-24-owner-answers.md); the
+still-open Armoury-stats-draft call and the reversal letting monsters and bosses drop XP gear are
+also folded into `docs/product/2026-09-23-item-concepts-and-drop-table.md`'s "Decisions for
+Ollie" section. Nothing in this entry is built here — read the record for where each answer's
+work actually lands, and read it before re-asking any of its "Postponed" questions.
 
 **WORLD GENERATOR IN SWIFT — 2026-09-22.** `Sources/IronroadCore/World/` is a
 port of the Python reference world generator (`tools/world`), so the app can
@@ -118,13 +142,21 @@ random events: a visitor themed on a skill sets a fitness challenge scaled to
 the player's real level and pays lamps or cosmetics. The design is
 [the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
 ladders, copy and six catalogue cosmetics are built and tested in
-`IronroadCore` under `it-random-events` (PR #93, merged).
-The merged Roadwarden native path and the server-side lifting path below are implemented; general phone presentation and other Health visitors remain unfinished.
-Every number is an assumption for Ollie to move, and five decisions are listed
-for him at the end of the amendment (departure after fourteen days or never,
-cadence, the ladders, the stretch pitch, the visitor names). Three follow-up
-nodes are filed as designed: `it-random-events-server`, `it-random-events-health`
-and `it-random-events-ui`.
+`IronroadCore` under `it-random-events` (PR #93, merged). The Quarryman and
+the Ironbelly are drawn, judged and paid on the server behind
+`LIFTING_VISITORS_ENABLED` (see "Server side, 2026-09-23" below); the flag
+stays off, so nothing shows on a device beyond what Roadwarden native adds.
+**Ollie accepted the design on 2026-09-24, with two changes** (`it-visitor-rework`,
+PR #168): a visitor that departs unfinished now says a short farewell instead
+of vanishing silently, and the Quarryman's total-weight goal — "dumb and hard
+to deliberately do" — is replaced by `strength_goal`, one working set of a
+target weight for a target rep count. Every other number stands as published;
+one design question stays open in the amendment (whether the strength-goal
+ratio should vary per skill against `StrengthStandardsRegistry` rather than
+use one generic curve), and the five placeholder visitor names are renamed,
+with new art, in a later batch on `it-random-events-ui`. Three follow-up
+nodes are filed as designed: `it-random-events-server` (merged, see below),
+`it-random-events-health` and `it-random-events-ui`.
 Ollie's presentation steer is recorded in the amendment: an arrival plays like
 a short *Dave the Diver* cutscene, then the visit sits as a static notice board
 on a backdrop themed to the skill. He also decided that **clue scrolls live in
@@ -899,7 +931,7 @@ recovery balance the fight is walled off from. Flee is an endurance gamble
 against the species' pursuit rating with a free enemy turn on failure and a
 Stamina cost (decision 10a); damage reads the weapon's named lifting skills
 and hit points read lifting and body mass (decisions 18 and 19). Unbuilt:
-`fi-flee`, `fi-damage-skills`, `fi-hit-points`.
+`fi-flee`, `fi-hit-points`.
 
 **Open encounters (decision 10, `fi-open-encounter`, 2026-09-23).** A fight
 is a server-side encounter that stays open until a win, a death or a Flee,
@@ -924,6 +956,23 @@ encounter's bag snapshot counts on (`409 shop_refuses`, reason
 installing a phone build from this change:** the new phone reads the preview
 route on every den tap, and an older server answers 404 there. The plan's
 assumptions are in `docs/superpowers/plans/2026-09-23-fi-open-encounter.md`.
+
+**Fight rules v3: damage from the weapon's lifting skills (decision 18,
+`fi-damage-skills`, 2026-09-23).** Each attack scales by the mean of the
+lifting skills `DamageSkills` names for it: a maul back and shoulders, a blade
+forearms and triceps, Punch chest and triceps, Kick quads and glutes (A6).
+Every other weapon's pair is an assumption in that one table, reasoned in
+`docs/superpowers/plans/2026-09-23-fi-damage-skills.md`. The figures are
+snapshotted per attack card at open (`CombatStatistics.maxHitByAttack`), so a
+table edit changes new fights only. `CombatRules.v3` is frozen beside v2, and
+a fight given no rules runs under the version its input names, so every v2
+log still replays byte for byte (golden `ce361afe81335e0c`; v3 golden
+`7d1e8d5178f586b7`). The phone names the newest rules it can play in
+`X-Ironroad-Fight-Rules` on `POST /fights` and the preview; the server opens
+the newest it supports at or below that, and v2 for a build that sends no
+header, so the installed phone keeps playing until it updates. The encounter
+card's MAX HIT is now the true ceiling of your best attack against the
+creature (`MaxHit.playerCeiling`), neutral while it is undiscovered.
 
 **Calibration.** Every number lives in `CombatRules` or a registry, and the
 golden fingerprint in `FightEngineTests` moves whenever one of them does; a
@@ -1739,8 +1788,9 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    fight-time slice, the collection log its server read
    (`GET /collection-log`, under "Collection log on the server" below) and
    skill pets theirs (`GET /pets`, under "Skill pets on the server" below);
-   the collection log's phone screen, the pet card grid and active pet, and
-   the pet complication are all still unbuilt.
+   the collection log's phone screen and the pet complication are still
+   unbuilt. The pet card grid and active pet followed on September 23
+   (`it-pets`, "Pets on the phone" below).
 6. **Daily step XP.** Deliberately skipped: the spec marks it optional and gives
    no steps-to-energy conversion, so implementing it means inventing the one
    number that decides whether it stays inside its 2,000 XP/day cap.
@@ -1988,12 +2038,30 @@ rejected in the plan because it would split one session's rewards across two
 transactions and two moments; that trade-off, not this paragraph, is what
 Ollie should overturn if the divergence above is unacceptable, and nothing
 here changes the shipped code's behaviour on that basis alone.
-*Deliberately absent:* the phone's fifteen-slot pet card grid and
-active pet (`it-pets`, Xcode-gated); the watch/phone complication; any reveal
+*Deliberately absent:* the watch/phone complication; any reveal
 in the outcome payload — `reward` stays `null`, exactly as it does for the
 Barbell; and the wider drop table the spec describes alongside pets —
 cosmetic fragments, potions, clue scrolls, lamps — none of which this plan
 touches.
+
+**Pets on the phone (September 23, `it-pets`).** Inventory has two tabs, **Bag**
+and **Pets**. Pets reads `GET /pets` (default JSON dates, as the route writes) and
+shows a collected count and fifteen bordered cards in grid order: found pets in
+gold, pets not yet found as silhouettes with the server's cumulative chance,
+rounded down ("15% by now", "Under 1% by now"). A found pet opens a card with
+**Show on the Skills screen**; the active pet then sits beside Power level at the
+top of Skills. The choice is stored on the iPhone per server scope (standard user
+defaults; there is no app group) and never reaches the server. Skill tiles now
+show their existing pet marker, and say "pet obtained" to VoiceOver, from the real
+read instead of a hard-coded `false`, only for the account the pets were read for.
+*Placeholders, for Ollie:* every pet is "<Skill> pet" and its art is the skill's
+own icon with the pet glyph, labelled as placeholder art on screen, because the
+spec wants each pet to be its own creature and no names or drawings exist yet
+(open question 5 of the live-outcomes design). *Still to do:* the active pet on
+the Watch complication (the choice lives on the phone and would need syncing), on
+the Worn Equipment avatar's PET slot, and the reveal moment. Pure rules and copy
+live in `Apps/Shared/Orchestration/PetCollection.swift`; the plan is
+`docs/superpowers/plans/2026-09-23-it-pets.md`.
 
 The iPhone Skill Detail reads `GET /skills/{skill}/ledger` when it opens. Its
 Active Boosts & Buffs panel renders only server-authoritative effects. An
@@ -2107,6 +2175,17 @@ public endpoint; a denylist fails open the moment a header is renamed.
 
 Superseded by decision 22 (`wd-move-point-economy`): coins go, Move Points in
 thousandths are the currency, the pile is priced in them.
+
+**Retired 24 Sep 2026, see `it-coins-removed`**: Ollie, "just remove coins
+from the game now ... we use kinetics here." `POST /shop/sell` and
+`/shop/buy` now refuse every request with `409 shop_closed`;
+`SQLiteFightStore.submit` stops crediting a win's coins to the bag or to
+`fight_drop`; a `v54-coins-retired` migration deletes existing coin
+balances without conversion. What follows describes the shop as it was
+built and behaved before that change; see the roadmap node and
+`docs/superpowers/plans/2026-09-24-it-coins-removed.md` for what replaced
+it, and `wd-move-point-economy` for the still-open work of pricing the shop
+in Kinetics.
 
 **Coins and the shop on the server.** `GET /shop`, `POST /shop/sell` and
 `POST /shop/buy` exist: read/app-write keys, 503 when the server is composed

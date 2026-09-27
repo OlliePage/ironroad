@@ -23,13 +23,13 @@ struct SQLiteEquipmentDiscoveryTests {
         let db = try IronroadDatabase.inMemory()
         let store = SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, pilotDropRoll: { 0 })
         _ = try await store.record(request(firstID), source: source, receivedAt: date, for: .owner)
-        let rows = try db.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT item_id, base_workout_xp, roll, chance, won, finalized_at FROM equipment_pilot_roll WHERE user_id = ? AND workout_id = ? ORDER BY rowid",
+        let rows = try await db.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT item_id, base_workout_xp, roll, chance, won, finalized_at FROM equipment_pilot_roll WHERE user_id = ? AND workout_id = ? ORDER BY rowid",
                              arguments: [UserID.owner.rawValue, firstID])
         }
         #expect(rows.count == 6)
         #expect(rows.map { $0["item_id"] as String } == EquipmentPilotCatalog.all.map { $0.itemID.rawValue })
-        #expect(rows.allSatisfy { ($0["base_workout_xp"] as Double) == 20_000 && ($0["won"] as Int) == 1 && ($0["finalized_at"] as Double?) != nil })
+        #expect(rows.allSatisfy { ($0["base_workout_xp"] as Double) == 20_000 && ($0["won"] as Int) == 1 && ($0.optional("finalized_at") as Double?) != nil })
         let discoveries = try await SQLiteEquipmentDiscoveryStore(database: db).list(workoutID: firstID, unseenOnly: false, limit: 100, for: .owner)
         #expect(discoveries.items.count == 6)
         let axe = try #require(discoveries.items.first { $0.item.id.rawValue == "wood_axe" })
@@ -50,12 +50,12 @@ struct SQLiteEquipmentDiscoveryTests {
         let db = try IronroadDatabase.inMemory()
         _ = try await SQLiteDerivedAwardStore(database: db, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
             .record(request(firstID, xp: 0), source: source, receivedAt: date, for: .owner)
-        let audit = try db.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT chance, won, finalized_at FROM equipment_pilot_roll WHERE user_id = ? AND workout_id = ?",
+        let audit = try await db.writer.read { db in
+            try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT chance, won, finalized_at FROM equipment_pilot_roll WHERE user_id = ? AND workout_id = ?",
                              arguments: [UserID.owner.rawValue, firstID])
         }
         #expect(audit.count == 6)
-        #expect(audit.allSatisfy { ($0["chance"] as Double) == 0 && ($0["won"] as Int) == 0 && ($0["finalized_at"] as Double?) != nil })
+        #expect(audit.allSatisfy { ($0["chance"] as Double) == 0 && ($0["won"] as Int) == 0 && ($0.optional("finalized_at") as Double?) != nil })
         #expect(try await SQLiteEquipmentDiscoveryStore(database: db).list(workoutID: nil, unseenOnly: false, limit: 100, for: .owner).items.isEmpty)
     }
 

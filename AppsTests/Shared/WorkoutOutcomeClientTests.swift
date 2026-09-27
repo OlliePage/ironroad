@@ -105,6 +105,60 @@ struct WorkoutOutcomeClientTests {
         ])
     }
 
+    @Test("Time zone reports use the notification key, PUT the device's zone route, and map 204/404 without touching revision")
+    func updateTimeZoneRequestShapeAndStatusMapping() async throws {
+        let recorder = HTTPRecorder(stubs: [
+            .init(status: 204, data: Data()),
+            .init(status: 404, data: Data())
+        ])
+        let client = makeClient(recorder: recorder)
+
+        #expect(try await client.updateTimeZone(
+            installationID: installationID,
+            platform: .ios,
+            timeZone: "Asia/Tokyo"
+        ) == true)
+        #expect(try await client.updateTimeZone(
+            installationID: installationID,
+            platform: .ios,
+            timeZone: "Asia/Tokyo"
+        ) == false)
+
+        let requests = await recorder.recordedRequests()
+        #expect(requests.count == 2)
+        #expect(requests.allSatisfy { $0.httpMethod == "PUT" })
+        #expect(requests.allSatisfy {
+            $0.value(forHTTPHeaderField: "Authorization") == "notification-secret"
+        })
+        #expect(requests.allSatisfy { $0.url?.path == "/api/devices/\(installationID)/timezone" })
+        let body = try #require(requests[0].httpBody)
+        let object = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(object["timeZone"] as? String == "Asia/Tokyo")
+        #expect(object["platform"] as? String == "ios")
+        #expect(Set(object.keys) == ["schemaVersion", "platform", "timeZone"])
+        // Never carries a revision: it must be impossible for this route to
+        // race or conflict with `registerPush`'s CAS.
+        #expect(object["expectedRevision"] == nil)
+        #expect(object["revision"] == nil)
+    }
+
+    @Test("A non-empty 204 on the time zone route is malformed, and other statuses map like every other route")
+    func updateTimeZoneMalformedAndErrorMapping() async throws {
+        let malformed = HTTPRecorder(stubs: [.init(status: 204, data: Data([0x7b]))])
+        #expect(await clientError {
+            try await makeClient(recorder: malformed).updateTimeZone(
+                installationID: installationID, platform: .ios, timeZone: "Asia/Tokyo"
+            )
+        } == .malformedResponse)
+
+        let serverError = HTTPRecorder(stubs: [.init(status: 503, data: Data())])
+        #expect(await clientError {
+            try await makeClient(recorder: serverError).updateTimeZone(
+                installationID: installationID, platform: .ios, timeZone: "Asia/Tokyo"
+            )
+        } == .server(status: 503))
+    }
+
     @Test("Preference replacement keeps the broader app-write boundary")
     func preferencesUseReadThenAppWriteKey() async throws {
         let current = NotificationPreferencesPayload(

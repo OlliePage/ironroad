@@ -72,7 +72,7 @@ struct FightPropertyTests {
         var wins = 0
         for seed in seeds {
             let input = FightInput(
-                character: CombatStatistics.project(levelsBySkill: levels),
+                character: CombatStatistics.project(levelsBySkill: levels, weapon: loadout.weapon),
                 weapon: loadout.weapon, armourDefence: loadout.armourDefence,
                 prayersUnlocked: [], bag: [], speciesID: species.id, seed: seed,
                 rulesVersion: CombatRules.default.schemaVersion
@@ -129,7 +129,7 @@ struct FightPropertyTests {
     @Test("The engine's inputs carry no date, session or Energy, and Stamina and Chi are levels' numbers")
     func restDayPlayer() {
         let input = FightInput(
-            character: CombatStatistics.project(levelsBySkill: Self.uniform(1)),
+            character: CombatStatistics.project(levelsBySkill: Self.uniform(1), weapon: nil),
             weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
             speciesID: "moor_bandit", seed: 1, rulesVersion: CombatRules.default.schemaVersion
         )
@@ -139,8 +139,10 @@ struct FightPropertyTests {
             #expect(child.label?.lowercased().contains("session") != true, "\(child.label ?? "")")
         }
         var labels: Set<String> = []
+        // Every statistic is a number read from levels; rules v3 adds one
+        // such number per attack card (`maxHitByAttack`).
         for child in Mirror(reflecting: input.character).children {
-            #expect(child.value is Int, "\(child.label ?? "")")
+            #expect(child.value is Int || child.value is [Int]?, "\(child.label ?? "")")
             if let label = child.label { labels.insert(label) }
         }
         #expect(labels.isSuperset(of: ["stamina", "staminaRegen", "chi"]))

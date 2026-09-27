@@ -12,7 +12,7 @@ struct FightHandTests {
 
     static func input(level: Int, weapon: ItemID? = nil, armourDefence: Int = 0, bag: [ItemStack] = []) -> FightInput {
         FightInput(
-            character: CombatStatistics.project(levelsBySkill: uniform(level)),
+            character: CombatStatistics.project(levelsBySkill: uniform(level), weapon: weapon),
             weapon: weapon, armourDefence: armourDefence, prayersUnlocked: [], bag: bag,
             speciesID: "moor_bandit", seed: 1, rulesVersion: CombatRules.default.schemaVersion
         )

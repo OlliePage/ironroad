@@ -118,16 +118,16 @@ struct SkillsAPIClient: Sendable {
     }
 
     func ledger(for skill: Skill) async throws -> SkillLedgerPayload {
-        try await get(
-            baseURL
-                .appendingPathComponent("skills")
-                .appendingPathComponent(skill.rawValue)
-                .appendingPathComponent("ledger")
-                .appending(queryItems: [
-                    URLQueryItem(name: "limit", value: "100")
-                ]),
-            as: SkillLedgerPayload.self
-        )
+        var request = readRequest(path: [
+            "skills", skill.rawValue, "ledger"
+        ])
+        request.url = request.url?.appending(queryItems: [
+            URLQueryItem(name: "limit", value: "100")
+        ])
+        // This build renders Atrophy rows correctly (`nt-decay-warning-ux`,
+        // blocker fix), so it opts in to receiving them.
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Ledger")
+        return try await send(request, as: SkillLedgerPayload.self)
     }
 
     func equipment() async throws -> EquipmentStatePayload {
@@ -189,6 +189,7 @@ struct SkillsAPIClient: Sendable {
     func openFight(speciesID: String) async throws -> FightOpenResult {
         var request = try writeRequest(path: ["fights"], method: "POST", body: FightOpenRequest(speciesID: speciesID))
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Encounters")
+        request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
         do {
             return .opened(try await sendAPI(request, as: FightTicketPayload.self))
         } catch SkillsAPIError.conflict {
@@ -209,10 +210,17 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
-    /// The encounter card's numbers before the player commits; no seed.
+    /// The encounter card's numbers before the player commits; no seed. Under
+    /// the same rules the open would use, so the card matches the fight.
     func fightPreview(speciesID: String) async throws -> FightPreviewPayload {
-        try await sendAPI(readRequest(path: ["fights", "preview", speciesID]), as: FightPreviewPayload.self)
+        var request = readRequest(path: ["fights", "preview", speciesID])
+        request.setValue(Self.playableFightRules, forHTTPHeaderField: CombatRules.clientVersionHeader)
+        return try await sendAPI(request, as: FightPreviewPayload.self)
     }
+
+    /// The newest fight rules this build's engine plays; the server opens no
+    /// newer, and a server that has not deployed them still opens v2.
+    static let playableFightRules = String(CombatRules.default.schemaVersion)
 
     func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
         try await sendAPI(
@@ -265,6 +273,14 @@ struct SkillsAPIClient: Sendable {
 
     func watchQuests() async throws -> QuestsPayload {
         try await sendAPI(readRequest(path: ["quests"]), as: QuestsPayload.self)
+    }
+
+    /// `GET /pets`. The route writes with the default encoder, so the default
+    /// decoder reads its dates.
+    func pets() async throws -> SkillPetsPayload {
+        let payload = try await send(readRequest(path: ["pets"]), as: SkillPetsPayload.self)
+        do { try PetCollection.validate(payload) } catch { throw SkillsAPIError.malformedResponse }
+        return payload
     }
 
     func bag() async throws -> BagPayload {

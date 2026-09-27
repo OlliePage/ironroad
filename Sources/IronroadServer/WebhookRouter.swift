@@ -238,9 +238,16 @@ public enum WebhookRouter {
             }
 
             do {
+                // Capability gate (`nt-decay-warning-ux`, blocker fix): the
+                // same opt-in shape as `X-Ironroad-Decay-Forecast` on
+                // `/skills`. Without it, an older client that has never
+                // heard of a `"decay"`-kind row keeps getting exactly the
+                // awards it always did.
+                let includeDecayEvents = request.headers[.init("X-Ironroad-Decay-Ledger")!] == "1"
                 let page = try await skillLedger.entries(
                     for: skill,
                     awardLimit: requestedLimit,
+                    includeDecayEvents: includeDecayEvents,
                     user: try currentUser.user(origin: .apiRequest)
                 )
                 let activeEffects: [SkillActiveEffectPayload]
@@ -1391,6 +1398,71 @@ public enum WebhookRouter {
             }
         }
 
+        // D4 (quiet hours): a separate, small route rather than a field on
+        // `/devices/:installationID/push`. That route's `register` bumps
+        // `revision` on every call, and a superseded revision cancels every
+        // queued notification for the device (`registration_superseded` in
+        // `cancelExpiredAndStaleDeliveries`). A phone can report a time-zone
+        // change — travel, or just a clock/region setting — far more often
+        // than it rotates its push token, so folding it into `register`
+        // would cancel in-flight decay warnings and workout results as a
+        // side effect of the phone merely saying where it is.
+        router.put("/devices/:installationID/timezone") { request, context -> Response in
+            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+            guard appAuthenticator.verify(
+                scope: .notificationWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let installationID = context.parameters.get("installationID"),
+                  isCanonicalInstallationID(installationID) else {
+                return apiError(.badRequest, code: "invalid_installation_id",
+                    message: "The installation ID is invalid.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let update = try decodeExactJSON(
+                    DevicePushTimeZoneRequest.self,
+                    from: data,
+                    keys: ["schemaVersion", "platform", "timeZone"]
+                )
+                guard update.schemaVersion == 1 else { throw StrictJSONError.invalid }
+                switch try await devicePushRegistrations.updateTimeZone(
+                    installationID: installationID,
+                    platform: update.platform,
+                    timeZoneIdentifier: update.timeZone,
+                    at: now(),
+                    for: try currentUser.user(origin: .apiRequest)
+                ) {
+                case .updated:
+                    return Response(status: .noContent)
+                case .notFound:
+                    return apiError(.notFound, code: "registration_not_found",
+                        message: "The device registration was not found.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid,
+                    PushContractError.invalidTimeZone,
+                    PushContractError.invalidDate,
+                    PushContractError.invalidInstallationID {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            } catch {
+                logger.error("Could not update device time zone", metadata: [
+                    "installationID": .string(installationID)
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+        }
+
         @Sendable func levels(for user: UserID) async throws -> [Skill: Int] {
             let totals = try await xpStore.totals(for: user)
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
@@ -1403,7 +1475,7 @@ public enum WebhookRouter {
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 let values = try await levels(for: user)
-                let maximum = CombatStatistics.project(levelsBySkill: values).hitPoints
+                let maximum = CombatStatistics.project(levelsBySkill: values, weapon: nil).hitPoints
                 let openFight = try await fights?.hasOpenFight(for: user)
                 return try apiJSONResponse(.ok, WatchCharacterPayload(
                     currentHitPoints: openFight == false ? maximum : nil,
@@ -1419,6 +1491,20 @@ public enum WebhookRouter {
                                input: ticket.input, species: ticket.species)
         }
 
+        // The rules a new fight or preview may use: the newest this phone's
+        // engine can play. A build from before rules v3 sends no header and
+        // gets v2, which is all it can replay.
+        @Sendable func clientFightRules(_ request: Request) -> CombatRules? {
+            CombatRules.forClient(
+                maximumVersion: request.headers[.init(CombatRules.clientVersionHeader)!].flatMap { Int($0) }
+            )
+        }
+
+        @Sendable func rulesUnsupported() -> Response {
+            apiError(.badRequest, code: "rules_unsupported",
+                message: "This app cannot play the fight rules this server supports. Update the app.")
+        }
+
         router.post("/fights") { request, _ -> Response in
             guard appWriteAPIKey != nil, let fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -1430,13 +1516,14 @@ public enum WebhookRouter {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
             }
+            guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let data = try await collectFightBody(request)
                 let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
                 let user = try currentUser.user(origin: .apiRequest)
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID),
-                    levelsBySkill: try await levels(for: user),
+                    levelsBySkill: try await levels(for: user), rules: rules,
                     seed: seedGenerator(), at: now(), for: user
                 ) {
                 case .opened(let ticket):
@@ -1461,6 +1548,11 @@ public enum WebhookRouter {
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request",
                     message: "The request does not match the fight contract.")
+            } catch let error as FightOpenError {
+                logger.error("Refused to open an unplayable fight",
+                    metadata: ["error": .string(String(describing: error))])
+                return apiError(.internalServerError, code: "fight_unplayable",
+                    message: "This fight cannot be scored under the current rules.")
             } catch {
                 logger.error("Could not open a fight", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",
@@ -1570,11 +1662,12 @@ public enum WebhookRouter {
             guard let speciesID = context.parameters.get("speciesID") else {
                 return apiError(.notFound, code: "species_not_found", message: "No such species.")
             }
+            guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let user = try currentUser.user(origin: .apiRequest)
                 guard let preview = try await fights.preview(
                     speciesID: SpeciesID(rawValue: speciesID),
-                    levelsBySkill: try await levels(for: user), for: user
+                    levelsBySkill: try await levels(for: user), rules: rules, for: user
                 ) else {
                     return apiError(.notFound, code: "species_not_found", message: "No such species.")
                 }
@@ -2262,6 +2355,12 @@ private struct DevicePushDeleteRequest: Decodable {
     let token: String
 }
 
+private struct DevicePushTimeZoneRequest: Decodable {
+    let schemaVersion: Int
+    let platform: PushPlatform
+    let timeZone: String
+}
+
 private struct APIErrorEnvelope: Encodable {
     struct Detail: Encodable {
         let code: String
@@ -2378,6 +2477,8 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
     case .heldForOpenFight:
         return apiError(.conflict, code: "shop_refuses",
             message: "That is packed for the fight still open. Finish it first.", reason: "held_for_open_fight")
+    case .coinsRetired:
+        return shopClosedResponse()
     case .notInStock, .insufficientCoins:
         // Unreachable: `ShopStore.sell` never returns either case. Kept only
         // so the switch stays exhaustive; the reason is neutral rather than
@@ -2385,6 +2486,14 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
         return apiError(.conflict, code: "shop_refuses",
             message: "That item cannot be sold.", reason: "refused")
     }
+}
+
+/// Coins are retired (Ollie, 24 Sep): `SQLiteShopStore.sell`/`.buy` refuse
+/// with `.coinsRetired` before touching the ledger, for both verbs, so both
+/// refusal-response functions share this one wire shape.
+private func shopClosedResponse() -> Response {
+    apiError(.conflict, code: "shop_closed",
+        message: "The shop is closed. Coins are retired.", reason: "coins_retired")
 }
 
 /// Decision 4's two named buy refusals. `.isCoins`, `.worn`,
@@ -2403,6 +2512,8 @@ private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
     case .insufficientCoins:
         return apiError(.conflict, code: "insufficient_coins",
             message: "Not enough coins for that purchase.")
+    case .coinsRetired:
+        return shopClosedResponse()
     case .isCoins, .worn, .ledgerSide, .insufficientHeld, .heldForOpenFight:
         // Unreachable: `ShopStore.buy` never returns any of these
         // sell-only cases. Kept only so the switch stays exhaustive; the

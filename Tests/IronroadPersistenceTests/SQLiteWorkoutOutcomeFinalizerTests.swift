@@ -55,6 +55,17 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(award.levelBefore == previous.level)
             #expect(award.levelAfter == current.level)
         }
+        // Only chest carries decayed history (the setup above appends and
+        // partially decays chest XP alone), so it alone earns the 234.5
+        // muscle-memory bonus; the stored amount must be scaled by this
+        // balance's Energy multiplier, not the raw bonus, and triceps must
+        // carry none. Without this, storing the raw `bonusXP` instead of
+        // `terminalEnergy.multiplier.applying(to: bonusXP)` would still pass
+        // every other assertion here.
+        let chest = try #require(outcome.skillAwards.first { $0.skill == .chest })
+        let triceps = try #require(outcome.skillAwards.first { $0.skill == .triceps })
+        #expect(abs(chest.muscleMemoryBonusXP - 234.5 * rational) < 1e-8)
+        #expect(triceps.muscleMemoryBonusXP == 0)
         #expect(outcome.totalLevelBefore == before.reduce(0) { $0 + $1.level })
         #expect(outcome.totalLevelAfter == after.reduce(0) { $0 + $1.level })
         if balance == 50 {
@@ -219,7 +230,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(outcome.totalXP == 132)
             #expect(outcome.skillAwards.map(\.skill) == [.chest])
             #expect(outcome.skillAwards.first?.xpAwarded == 132)
-            #expect(outcome.presentation.contentVersion == 2)
+            #expect(outcome.presentation.contentVersion == 3)
             #expect(outcome.presentation.category == .levelUp)
             #expect(outcome.seenAt == nil)
             #expect(outcome.reward == nil)
@@ -801,7 +812,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
                 arguments: [eventID]
             )
             #expect(outcome.presentation == frozen)
-            #expect(outcome.presentation.contentVersion == 2)
+            #expect(outcome.presentation.contentVersion == 3)
             #expect(deliveryCount == 1)
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM push_delivery WHERE event_id = ?", arguments: [eventID]) == 0)
         }
@@ -847,7 +858,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             ).presentation
         }
         #expect(after == before)
-        #expect(after.contentVersion == 2)
+        #expect(after.contentVersion == 3)
     }
 
     @Test("Push disabled still finalises a readable outcome without a delivery")
@@ -1087,7 +1098,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
 }
 
 private struct FutureContentProvider: WorkoutOutcomeContentProviding {
-    let contentVersion = 2
+    let contentVersion = 4
 
     func content(
         for key: WorkoutOutcomeContentKey,

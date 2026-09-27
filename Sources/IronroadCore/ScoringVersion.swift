@@ -26,6 +26,10 @@ public struct ScoringVersion: Sendable, Equatable {
     public let muscleMemory: MuscleMemory.Rules
     public let decay: SkillDecay.Rules
     public let cardio: CardioXP.Constants
+    /// The recorded-activity rules (`ActivityScoring`). Nil for v1–v5,
+    /// which predate them; activity evidence is only scored under a version
+    /// that carries them.
+    public let activity: ActivityScoring.Rules?
 
     public init(
         id: Int,
@@ -35,7 +39,8 @@ public struct ScoringVersion: Sendable, Equatable {
         skillsTakingLevelMultiplier: Set<Skill>,
         muscleMemory: MuscleMemory.Rules,
         decay: SkillDecay.Rules,
-        cardio: CardioXP.Constants
+        cardio: CardioXP.Constants,
+        activity: ActivityScoring.Rules? = nil
     ) {
         self.id = id
         self.lifting = lifting
@@ -45,6 +50,7 @@ public struct ScoringVersion: Sendable, Equatable {
         self.muscleMemory = muscleMemory
         self.decay = decay
         self.cardio = cardio
+        self.activity = activity
     }
 
     /// Today's shipped constants, exactly. Coefficient 0 and no skill in
@@ -192,12 +198,24 @@ public struct ScoringVersion: Sendable, Equatable {
     /// deploy first, install second.
     public static var current: ScoringVersion { v5 }
 
+    /// v5 plus the recorded-activity rules Ollie signed off on
+    /// 22 September 2026 (`qa/calibration/activity-scoring/report.md`).
+    /// Registered so the server accepts it before any client stamps it;
+    /// `current` moves to v6 only when the activity rollout is switched on.
+    public static let v6 = ScoringVersion(
+        id: 6, lifting: v5.lifting, levelMultiplierCoefficient: v5.levelMultiplierCoefficient,
+        strengthExponent: v5.strengthExponent, skillsTakingLevelMultiplier: v5.skillsTakingLevelMultiplier,
+        muscleMemory: v5.muscleMemory, decay: v5.decay, cardio: v5.cardio,
+        activity: .v6
+    )
+
     public static let registry: [Int: ScoringVersion] = [
         v1.id: v1,
         v2.id: v2,
         v3.id: v3,
         v4.id: v4,
-        v5.id: v5
+        v5.id: v5,
+        v6.id: v6
     ]
 
     public static func supported(id: Int) -> ScoringVersion? {

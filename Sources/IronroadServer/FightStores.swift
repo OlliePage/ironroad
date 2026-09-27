@@ -39,14 +39,33 @@ public enum FightSubmission: Sendable, Equatable {
     case rejected(FightRejection)
 }
 
+/// Thrown by `FightStore.open` instead of returning `.opened`: decision 18
+/// reads v3 damage from the wielded weapon's lifting skills
+/// (`CombatStatistics.maxHitByAttack`), so a snapshot the engine could not
+/// score for a single attack must never open, or it would sit as the one
+/// open encounter and block every fight after it.
+public enum FightOpenError: Error, Equatable, Sendable {
+    case unplayable(UnplayableReason)
+
+    public enum UnplayableReason: Equatable, Sendable {
+        /// v3 needs one maxHit figure per attack card and the snapshot has
+        /// none, with no specific weapon to blame.
+        case missingMaxHitByAttack
+        /// The worn weapon has no row in `DamageSkills.byWeapon`, or no
+        /// `ItemCatalog` entry, so v3 has nothing to price its attacks with.
+        case unknownWeapon(ItemID)
+    }
+}
+
 /// Opens a fight by snapshotting its inputs against a server-issued seed,
 /// replays a submission through the engine, and records what happened.
 public protocol FightStore: Sendable {
-    /// Opens an encounter unless one is already open. The open check and the
-    /// insert share one write transaction.
+    /// Opens an encounter under `rules` unless one is already open. The open
+    /// check and the insert share one write transaction.
     func open(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        rules: CombatRules,
         seed: UInt64,
         at date: Date,
         for user: UserID
@@ -61,6 +80,7 @@ public protocol FightStore: Sendable {
     func preview(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        rules: CombatRules,
         for user: UserID
     ) async throws -> FightPreviewPayload?
 
@@ -81,6 +101,21 @@ public protocol FightStore: Sendable {
 
 public extension FightStore {
     func hasOpenFight(for user: UserID) async throws -> Bool? { nil }
+
+    /// Under the rules new fights open with. The routes never call this:
+    /// they pass what the phone can play (`CombatRules.forClient`).
+    func open(
+        speciesID: SpeciesID, levelsBySkill: [Skill: Int], seed: UInt64, at date: Date, for user: UserID
+    ) async throws -> FightOpening {
+        try await open(speciesID: speciesID, levelsBySkill: levelsBySkill, rules: .default,
+                       seed: seed, at: date, for: user)
+    }
+
+    func preview(
+        speciesID: SpeciesID, levelsBySkill: [Skill: Int], for user: UserID
+    ) async throws -> FightPreviewPayload? {
+        try await preview(speciesID: speciesID, levelsBySkill: levelsBySkill, rules: .default, for: user)
+    }
 }
 
 public enum BagUpdateResult: Sendable, Equatable {
