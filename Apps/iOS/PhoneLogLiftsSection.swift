@@ -1,0 +1,275 @@
+import IronroadCore
+import Foundation
+import SwiftUI
+
+/// Which top-level content the phone's Log tab shows. Ollie: lift logs
+/// belong in the Log tab rather than Skills tab > skill > lifts (plan
+/// sh-log-lifts). Workouts is the default; the switch mirrors
+/// `SkillLiftsFilter`'s filter bar in `PhoneSkillLiftsSection`.
+enum PhoneLogTab: CaseIterable, Hashable {
+    case workouts
+    case lifts
+}
+
+/// Fetches every lifting skill's lifts concurrently, the same client path
+/// `PhoneSkillLiftsViewModel` uses for one skill, and hands the merge/sort to
+/// `LogLiftsPresentation`. Loads lazily — `loadIfNeeded()` is a no-op once a
+/// load has been attempted — and `refresh()` is the tab's own pull-to-refresh
+/// hook once the Lifts switch has been opened at least once.
+@MainActor
+final class PhoneLogLiftsViewModel: ObservableObject {
+    @Published private(set) var payloads: [SkillLiftsPayload] = []
+    @Published private(set) var isLoading = false
+    @Published private(set) var errorMessage: String?
+    @Published private(set) var partialFailureMessage: String?
+    @Published private(set) var hasLoadedOnce = false
+
+    private let settings: ConnectionSettings
+    private let request: @Sendable (URL, String, Skill) async throws -> SkillLiftsPayload
+    private var refreshGeneration = 0
+    private var activeConfigurationVersion: Int?
+
+    init(
+        settings: ConnectionSettings,
+        request: @escaping @Sendable (URL, String, Skill) async throws -> SkillLiftsPayload = {
+            try await SkillsAPIClient(baseURL: $0, readKey: $1).skillLifts(for: $2)
+        }
+    ) {
+        self.settings = settings
+        self.request = request
+    }
+
+    var historyStatus: LiftHistoryStatusPayload? {
+        LogLiftsPresentation.historyStatus(payloads)
+    }
+
+    /// Called when the Lifts switch is chosen; fetches only the first time
+    /// (or the first time after a configuration change resets it).
+    func loadIfNeeded() async {
+        guard !hasLoadedOnce else { return }
+        await refresh()
+    }
+
+    func refresh() async {
+        refreshGeneration &+= 1
+        let generation = refreshGeneration
+        let configurationVersion = settings.configurationVersion
+
+        if activeConfigurationVersion != configurationVersion {
+            payloads = []
+            errorMessage = nil
+            partialFailureMessage = nil
+            hasLoadedOnce = false
+            activeConfigurationVersion = configurationVersion
+        }
+
+        guard let configuration = settings.configuration else {
+            errorMessage = LiftRecordCopy.unavailableMessage
+            isLoading = false
+            return
+        }
+
+        isLoading = true
+        let liftingSkills = Skill.lifting
+        let request = request
+        let results: [(Int, Result<SkillLiftsPayload, Error>)] = await withTaskGroup(
+            of: (Int, Result<SkillLiftsPayload, Error>).self
+        ) { group in
+            for (index, skill) in liftingSkills.enumerated() {
+                group.addTask {
+                    do {
+                        let payload = try await request(configuration.url, configuration.key, skill)
+                        return (index, .success(payload))
+                    } catch {
+                        return (index, .failure(error))
+                    }
+                }
+            }
+            var collected: [(Int, Result<SkillLiftsPayload, Error>)] = []
+            for await entry in group { collected.append(entry) }
+            return collected.sorted { $0.0 < $1.0 }
+        }
+
+        guard generation == refreshGeneration, configurationVersion == settings.configurationVersion else { return }
+
+        let successes = results.compactMap { _, result -> SkillLiftsPayload? in
+            if case .success(let payload) = result { return payload }
+            return nil
+        }
+        let failureCount = results.count - successes.count
+
+        if successes.isEmpty, failureCount > 0 {
+            errorMessage = LiftRecordCopy.unavailableMessage
+            partialFailureMessage = nil
+        } else {
+            payloads = successes
+            errorMessage = nil
+            partialFailureMessage = failureCount > 0 ? LiftRecordCopy.partialLoadFailure : nil
+            hasLoadedOnce = true
+        }
+
+        if generation == refreshGeneration {
+            isLoading = false
+        }
+    }
+}
+
+/// The Log tab's "Lifts" content: every lift the player has done across
+/// every lifting skill, most-done first, with a name search
+/// (`design/concepts/records/2026-09-22-1-skill-lifts.png` is the row look
+/// this reuses via `PhoneLiftRowContent`; this screen is new).
+struct PhoneLogLiftsSection: View {
+    @ObservedObject var model: PhoneLogLiftsViewModel
+    @State private var query = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let historyStatus = model.historyStatus, let statusLine = LiftRecordCopy.historyStatus(historyStatus) {
+                Text(statusLine)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if model.hasLoadedOnce {
+                loadedContent
+            } else if model.isLoading {
+                loadingPanel
+            } else if let errorMessage = model.errorMessage {
+                unavailablePanel(errorMessage)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(
+            IronroadStyle.phoneFrame,
+            border: IronroadStyle.phoneBronze,
+            cornerRadius: 5,
+            seed: 2_950
+        )
+        .accessibilityIdentifier("phone.log.lifts")
+        .task { await model.loadIfNeeded() }
+    }
+
+    private var mergedLifts: [LiftRecordPayload] {
+        LogLiftsPresentation.merge(model.payloads)
+    }
+
+    @ViewBuilder
+    private var loadedContent: some View {
+        header(count: mergedLifts.count)
+        searchField
+
+        if let partialFailureMessage = model.partialFailureMessage {
+            Text(partialFailureMessage)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(IronroadStyle.lagging)
+        }
+
+        if mergedLifts.isEmpty {
+            Text(LiftRecordCopy.logLiftsEmpty)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(IronroadStyle.muted)
+                .padding(.vertical, 6)
+        } else {
+            let rows = LogLiftsPresentation.rows(mergedLifts, query: query)
+            if rows.isEmpty {
+                Text(LiftRecordCopy.logLiftsNoMatch(query.trimmingCharacters(in: .whitespacesAndNewlines)))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .padding(.vertical, 6)
+                    .accessibilityIdentifier("phone.log.lifts.no-match")
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(rows) { logRow in
+                        liftRow(logRow)
+                        if logRow.id != rows.last?.id {
+                            Divider().overlay(IronroadStyle.phoneBronze.opacity(0.35))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func header(count: Int) -> some View {
+        Text(LiftRecordCopy.logLiftsHeading(count))
+            .font(IronroadStyle.gameFont(size: 18))
+            .foregroundStyle(IronroadStyle.figure)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(IronroadStyle.muted)
+            TextField("Search lifts", text: $query)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(IronroadStyle.cream)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .accessibilityIdentifier("phone.log.lifts.search.field")
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 13))
+                        .foregroundStyle(IronroadStyle.muted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 34)
+        .stoneSurface(
+            IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze.opacity(0.55),
+            cornerRadius: 3,
+            seed: 2_960
+        )
+        .accessibilityIdentifier("phone.log.lifts.search")
+    }
+
+    private func liftRow(_ logRow: LogLiftRow) -> some View {
+        NavigationLink {
+            PhoneLiftRecordScreen(record: logRow.lift, skill: logRow.skill)
+                .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+        } label: {
+            PhoneLiftRowContent(row: logRow.row, skill: logRow.skill, subtitle: logRow.skill.displayName)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.log.lifts.lift.\(logRow.id.replacingOccurrences(of: " ", with: "-"))")
+    }
+
+    private var loadingPanel: some View {
+        HStack(spacing: 9) {
+            ProgressView().controlSize(.small).tint(IronroadStyle.figure)
+            Text(LiftRecordCopy.loading)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(IronroadStyle.muted)
+        }
+        .padding(.vertical, 8)
+    }
+
+    private func unavailablePanel(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(LiftRecordCopy.unavailableTitle)
+                .font(.system(size: 11, weight: .heavy))
+                .foregroundStyle(IronroadStyle.lagging)
+            Text(message)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(IronroadStyle.muted)
+            Button {
+                Task { await model.refresh() }
+            } label: {
+                Text("TRY AGAIN")
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .foregroundStyle(IronroadStyle.figure)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, 4)
+    }
+}
