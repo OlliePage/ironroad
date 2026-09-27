@@ -384,7 +384,7 @@ Check `next(.sessions, after: 500)`: no early threshold above 500, so `(500/1000
 7. Lift list for a skill: every lift with at least one template of that skill, including never-tried ones (sessions 0, no best, no milestones, `nextMilestone` nil). Order: tried lifts by sessions descending then name; then never-tried by name. `tried` counts lifts with sessions > 0; `total` counts all. Variants ordered by sessions descending then title.
 8. Workout counts: lines for the lifts (per rule 1) that have at least one working set in `workoutID`, in the order of their first exercise index in that workout. `sessions` and `repetitions` are totals over sessions ordered at or before this workout by `(endedAt, workoutID)`; `milestones` are those rule 5 stamps with this `workoutID`.
 
-- [ ] **Step 1: Write the failing tests** (`Tests/IronroadCoreTests/LiftRecordsTests.swift`)
+- [x] **Step 1: Write the failing tests** (`Tests/IronroadCoreTests/LiftRecordsTests.swift`)
 
 ```swift
 import Foundation
@@ -506,15 +506,15 @@ struct LiftRecordsTests {
 }
 ```
 
-- [ ] **Step 2: Run** `--filter LiftRecordsTests`. Expected: FAIL (undefined types).
-- [ ] **Step 3: Implement** `LiftRecordPayloads.swift` (the structs above with memberwise public inits) and `LiftRecords.swift`. Implementation outline (write it out fully; keep it one enum with small private helpers):
+- [x] **Step 2: Run** `--filter LiftRecordsTests`. Expected: FAIL (undefined types).
+- [x] **Step 3: Implement** `LiftRecordPayloads.swift` (the structs above with memberwise public inits) and `LiftRecords.swift`. Implementation outline (write it out fully; keep it one enum with small private helpers):
   - Build `templateByID` and, per template with a lifting skill, `LiftMovement.parse(title:templateType:)`; lift key string is `"\(skill.rawValue)|\(movement.key)"` internally, exposed `key` is `movement.key`.
   - Drop warm-ups and unmapped observations first; group by lift, then by workout ID.
   - Per lift, sort sessions by `(endedAt, workoutID)`; walk cumulative totals; call `LiftMilestones.crossed(.sessions, from: n-1, to: n)` and `.crossed(.repetitions, from: repsBefore, to: repsAfter)` per session.
   - `name`: the movement name of the lift's first variant by template ID (stable).
   - Do not sanitise counts beyond `max(0, …)`; sanitise doubles as `CollectionLog` does (non-finite best → nil; non-finite or negative volume → 0).
-- [ ] **Step 4: Run.** Expected: PASS (7 tests).
-- [ ] **Step 5: Commit** `Core: per-lift records and per-workout count lines`.
+- [x] **Step 4: Run.** Expected: PASS (7 tests).
+- [x] **Step 5: Commit** `Core: per-lift records and per-workout count lines`.
 
 ---
 
