@@ -3701,7 +3701,8 @@
         "it-scroll-rules",
         "nt-reward-reveal",
         "sh-skill-records",
-        "sh-workout-log"
+        "sh-workout-log",
+        "ch-lift-art-batch-9"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7541,6 +7542,20 @@
       "size": "M",
       "summary": "Eight back lift picture candidates, pending owner review before integration",
       "session": "codex/lift-art-batch-6 — Eight candidates reviewed; corrected pending-owner gallery labels; integration still awaits approval",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-9",
+      "area": "character",
+      "title": "Lift art batch 9",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight back lift picture candidates, pending owner review before integration",
+      "session": "codex/lift-art-batch-9 — Generate and review eight back lift pictures; app integration waits for owner approval",
       "depends": [
         "ch-exercise-pictures"
       ],
