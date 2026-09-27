@@ -3709,7 +3709,8 @@
         "ch-lift-art-batch-12",
         "sh-skill-records-resync",
         "ch-lift-art-batch-13",
-        "ch-lift-art-batch-14"
+        "ch-lift-art-batch-14",
+        "ch-lift-art-batch-16"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7666,6 +7667,20 @@
       "session": "codex/lift-art-batch-14 — Generate eight batch 14 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
         "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-16",
+      "area": "character",
+      "title": "Lift art batch 16",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight chest lift art candidates in the approved style",
+      "session": "codex/lift-art-batch-16 — Generate eight batch 16 chest lift pictures for owner review; no integration",
+      "depends": [
+        "ch-exercise-pictures"
       ],
       "evidence": [],
       "updated": "2026-09-27"
