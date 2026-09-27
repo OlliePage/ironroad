@@ -7,7 +7,8 @@ import SwiftUI
 /// Custom exercises have Hevy-generated UUIDs instead of short IDs. The set
 /// covers the exercises logged since joining Ironroad
 /// (`design/concepts/records/exercises/sample-set.md`) and every exercise in
-/// Ollie's Hevy routines as of 23 Sep 2026; anything else keeps the generic
+/// Ollie's Hevy routines as of 23 Sep 2026, plus approved lift-art batches;
+/// anything else keeps the generic
 /// weight icon until its picture is drawn. Two names for one lift share a
 /// picture (Standing Military Press is the barbell overhead press; Seated
 /// Overhead Press is the seated dumbbell press).
@@ -93,6 +94,14 @@ enum ExercisePicture {
         "238BA231": "ExerciseSingleLegStandingCalfRaise",
         "AA52E8D2": "ExerciseStandingCalfRaiseSmith",
         // Core, warm-ups, stretches and cardio
+        "B4F2FF72": "ExerciseAbScissors",
+        "99D5F10E": "ExerciseAbWheel",
+        "A41C7261": "ExerciseBicycleCrunch",
+        "594450D2": "ExerciseBicycleCrunchRaisedLegs",
+        "CC55119B": "ExerciseCableCorePallofPress",
+        "23A48484": "ExerciseCableCrunch",
+        "92D858EA": "ExerciseCableTwistDownToUp",
+        "A2D838BD": "ExerciseCableTwistUpToDown",
         "EB43ADD4": "ExerciseCrunchMachine",
         "4e659e86-0a64-4959-8156-650937c71d15": "ExerciseCatCow",
         "9eea2588-398c-4c4d-80f8-a1a6fd02bfe0": "ExerciseHipCircles",
