@@ -49,6 +49,14 @@ Each has a working default, marked `[ASSUMPTION]` where it is used, so building 
 8. **Health duplicates.** Two apps writing the same workout into Apple Health stay two awards, as today.
 9. **Flexibility day.** The yoga and Pilates daily curve resets at midnight Europe/London for every source.
 
+**Owner answers, 27 September 2026 17:45 UTC** (relayed mid-build; applied where stage 2 touches them):
+
+- **Q1 Energy — changed.** A Hevy-founded activity now takes its enclosing Hevy workout's Energy tier multiplier, exactly as that workout's lifting sets do; a Health-founded activity still always credits at multiplier 1. **Not implemented in stage 2 — see the note at the end of Task 5.** The live Energy multiplier is applied at *read* time by a `LEFT JOIN recovery_energy_xp_outcome ON outcome.workout_id = event.workout_id` repeated across at least eight persistence files (`SQLiteStores.readTotals` ×2, `SQLiteDecayDigestStore`, `SQLiteSkillDecayStore`, `SQLiteSkillLedgerStore` ×2, `SQLiteWorkoutHistoryStore` ×2, `SQLiteJourneyStore`, `SQLiteSessionDropStore`), keyed on the literal `workout_id` stored in `xp_event`/`workout_set_xp`. An activity's rows are keyed by its own `activity-…` id, not its founding Hevy workout's id, so giving it that workout's tier correctly means resolving through `activity_record.source_workout_id` at every one of those sites — a cross-cutting change to currently-live scoring reads for every user's real lifting and Health XP, well outside this stage's file list and its "nothing live changes" constraint. Flagged for the strategist rather than guessed at.
+- **Q3 Hevy templates — changed.** The 14 previously-unmapped templates (Air Bike, Ski Erg, Battle Ropes, Aerobics, Boxing, Climbing, Skating, Skiing, Snowboarding, Sled Push, Bear Crawl, Burpee Broad Jumps, Stretching, Warm Up) now map to `ActivityType.mixedCardio` ("general cardio", MET 5.0, duration-only — no reference speed, so the scorer always takes the flat duration-estimate path regardless of a template's own `distance_duration` type). Recumbent Bike/Spinning = cycling and Sprints/Treadmill = running are unchanged. Implemented in Task 2.
+- **Q6 Adventure Log — changed.** A Hevy row should stay inside its enclosing workout's own Adventure Log entry, not appear as a separate one. **Left as a note, per the owner's own allowance** ("if that is stage-5 display work, leave a note"): stage 2's `writeFoundingActivity` still writes the activity as its own queryable `workout_log`/`xp_event` row (Task 5), because that is the mechanism Tasks 5–6 already use to let replay and the existing readers treat it uniformly as a derived award — undoing that now would contradict Task 6's own acceptance test (`workoutListShowsTheActivityWithItsTitleAndNoExercises`). Whichever stage renders the Adventure Log must group the activity's card under its enclosing Hevy workout instead of listing it top-level; that stage's plan should say so explicitly.
+- **Q2 (one-off rewards) and Q4 (timing grace) are stage 3/4 matters** an amended plan will cover; stage 2 builds nothing that makes loot depend on arrival order beyond what this plan already has.
+- **Unchanged:** ties go to Health (Q5), one activity per exercise entry (Q7), Health duplicates pay twice (Q8), flexibility day resets at midnight Europe/London (Q9).
+
 ## Review Focus
 
 1. **A Hevy workout with a mapped cardio exercise under v5** (every live workout today): must commit byte-for-byte what it does now, with the same "Timed or measured work is not scored as lifting." message. Pinned by `rowStaysUnscoredUnderTheCurrentVersion` in Task 7 and the existing `RowingFixtureTests`.
@@ -95,7 +103,7 @@ Each has a working default, marked `[ASSUMPTION]` where it is used, so building 
   - `public enum ActivityDisplayCopy` with `static func title(for: ActivityType) -> String` and `static var allTitles: [String]`.
   - `IngestCopy.scoredAsSeparateActivity`.
 
-- [ ] **Step 1: Write the failing tests** — create `Tests/IronroadCoreTests/ActivityAwardsTests.swift`:
+- [x] **Step 1: Write the failing tests** — create `Tests/IronroadCoreTests/ActivityAwardsTests.swift`:
 
 ```swift
 import Foundation
@@ -150,12 +158,12 @@ struct ActivityAwardsTests {
 }
 ```
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter ActivityAwardsTests`
 Expected: compile failure, `cannot find 'ActivityAwards' in scope`.
 
-- [ ] **Step 3: Create `Sources/IronroadCore/ActivityAwards.swift`**
+- [x] **Step 3: Create `Sources/IronroadCore/ActivityAwards.swift`**
 
 ```swift
 import Foundation
@@ -265,7 +273,7 @@ public enum ActivityLinkState: String, Sendable, Codable, CaseIterable {
 }
 ```
 
-- [ ] **Step 4: Create `Sources/IronroadCore/ActivityDisplayCopy.swift`**
+- [x] **Step 4: Create `Sources/IronroadCore/ActivityDisplayCopy.swift`**
 
 ```swift
 import Foundation
@@ -299,14 +307,14 @@ public enum ActivityDisplayCopy {
 }
 ```
 
-- [ ] **Step 5: Add the ingest message** — in `Sources/IronroadCore/IngestCopy.swift` add `case scoredAsSeparateActivity` after `timedOrMeasuredNotScored`, and in `message`:
+- [x] **Step 5: Add the ingest message** — in `Sources/IronroadCore/IngestCopy.swift` add `case scoredAsSeparateActivity` after `timedOrMeasuredNotScored`, and in `message`:
 
 ```swift
         case .scoredAsSeparateActivity:
             "Scored as its own activity; its entry in the Adventure Log shows how."
 ```
 
-- [ ] **Step 6: Register the titles** — in `DisplayCopyRegistry.swift`, after the `derivedAwards` registration:
+- [x] **Step 6: Register the titles** — in `DisplayCopyRegistry.swift`, after the `derivedAwards` registration:
 
 ```swift
         registerLocked(context: "activities") {
@@ -314,12 +322,12 @@ public enum ActivityDisplayCopy {
         }
 ```
 
-- [ ] **Step 7: Run the tests**
+- [x] **Step 7: Run the tests**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter "ActivityAwardsTests|DisplayCopyRegistryTests"`
 Expected: PASS, including `everyRegisteredStringPasses`.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add Sources/IronroadCore/ActivityAwards.swift Sources/IronroadCore/ActivityDisplayCopy.swift Sources/IronroadCore/IngestCopy.swift Sources/IronroadCore/DisplayCopyRegistry.swift Tests/IronroadCoreTests/ActivityAwardsTests.swift
