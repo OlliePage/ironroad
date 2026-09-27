@@ -23,6 +23,7 @@ public enum IngestCopy: String, Sendable, Equatable, CaseIterable {
     case customExerciseNotScored
     case customTemplateFlagMissing
     case timedOrMeasuredNotScored
+    case scoredAsSeparateActivity
     case unrecognisedExerciseType
     case noMuscleGroupMapping
     case missingOrInvalidRepetitions
@@ -49,6 +50,8 @@ public enum IngestCopy: String, Sendable, Equatable, CaseIterable {
             return "The template did not say whether it is custom, so it was not scored."
         case .timedOrMeasuredNotScored:
             return "Timed or measured work is not scored as lifting."
+        case .scoredAsSeparateActivity:
+            return "Scored as its own activity; its entry in the Adventure Log shows how."
         case .unrecognisedExerciseType:
             return Self.unrecognisedExerciseTypeMessage(raw: "unknown")
         case .noMuscleGroupMapping:
