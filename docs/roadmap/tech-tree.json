@@ -7556,7 +7556,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight back lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-9 — Generate and review eight back lift pictures; app integration waits for owner approval",
+      "session": "codex/lift-art-batch-9 — Eight candidates and 64px icons reviewed; wide-grip width and Gironda contact remain owner review points",
       "depends": [
         "ch-exercise-pictures"
       ],
