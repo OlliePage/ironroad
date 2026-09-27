@@ -62,6 +62,15 @@ struct LiftRecordsTests {
         #expect(dip?.lifetimeVolumeKilograms == 0)
     }
 
+    @Test("A single rep's best e1RM is the weight itself, not Epley-adjusted (review fix)")
+    func bestEstimateForASingle() {
+        let observations = [set("w1", 1, "BB", 0, 0, kg: 100, reps: 1)]
+        let payload = LiftRecords.skillLifts(skill: .chest, templates: templates, observations: observations,
+                                             history: noHistory, epleyRepetitionDivisor: 30)
+        let bench = payload.lifts.first { $0.key == "bench press" }
+        #expect(bench?.bestEstimatedOneRepMaxKilograms == 100)
+    }
+
     @Test("A huge stored repetition total cannot trap the read-side arithmetic (review fix)")
     func hugeStoredRepetitionsDoNotTrap() {
         // Larger than any real total could be, but still a finite Double

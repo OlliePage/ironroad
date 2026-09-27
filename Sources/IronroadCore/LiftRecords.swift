@@ -170,7 +170,13 @@ private struct LiftAggregation {
             if mapped.templateType == "weight_reps",
                let weight = observation.weightKilograms, weight > 0,
                let reps = observation.repetitions, reps > 0 {
-                let e1rm = weight * (1 + reps / epleyRepetitionDivisor)
+                // Epley estimates the load a single further rep implies;
+                // at reps == 1 there is no such rep, so the true one-rep
+                // max is simply the weight moved (review fix ahead of
+                // merge, 27 Sep 2026) — Epley's own formula agrees only by
+                // coincidence when the divisor happens to make the second
+                // term vanish, which it generally does not.
+                let e1rm = reps == 1 ? weight : weight * (1 + reps / epleyRepetitionDivisor)
                 if e1rm.isFinite {
                     let current = lifts[mapped.liftKey]?.bestEstimatedOneRepMaxKilograms
                     if current == nil || e1rm > current! {
