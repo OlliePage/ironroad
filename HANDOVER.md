@@ -1,5 +1,22 @@
 # Ironroad — handover
 
+**ACTIVITY SCORING, STAGE 3 — 2026-09-27.** `POST /activities/health`
+scores a Health workout summary (D6: type, start, end, active duration,
+distance, average power, the phone's own scoring method, the Health workout
+UUID and a source revision, plus one heart-rate-derived figure — never a
+heart-rate series — only for the heart-rate method) with the same
+`ActivityScoring.score` a Hevy row uses, founding an activity award. It
+rolls no one-off reward at founding (drops, pets, clue scrolls, Kinetics,
+the equipment pilot roll, the Roadwarden's arrival, the workout outcome):
+stage 4's settlement rolls those once, from order-free inputs, so the loot
+is the same whichever app's record arrives first (owner decision 2, 27 Sep
+2026). Two independent switches keep it off: the server answers 503 unless
+`ACTIVITY_SCORING_ENABLED` is true (default false), and the phone only ever
+calls the route when `ScoringVersion.current.activity != nil` — still v5,
+so both switches are off in production today. Stage 4 must land before
+stage 5 turns either one on. Plan:
+`docs/superpowers/plans/2026-09-27-activity-stage3-health-workouts.md`.
+
 **ACTIVITY SCORING, STAGE 2 — 2026-09-27.** Hevy cardio exercises (rowing,
 running, walking, hiking, swimming, cycling, elliptical, stairs, HIIT, skipping,
 yoga, Pilates, plus 14 previously-unmapped templates now scored as general
