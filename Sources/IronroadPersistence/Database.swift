@@ -1937,6 +1937,24 @@ public struct IronroadDatabase: Sendable {
                 """)
             try migrateEquipmentDiscoveryPush(in: db)
         }
+        // `nt-quiet-hours` (D4): holding a push until 06:00 local needs the
+        // device's own IANA time zone. Additive column, no CHECK — an added
+        // column cannot carry one portably (MigrationPortabilityTests); the
+        // identifier is validated in Swift instead
+        // (`validateTimeZoneIdentifier`). 'Europe/London' is the fallback for
+        // a device that has never reported one, not a computed value: the
+        // dedicated `PUT /devices/:id/timezone` route (not the token
+        // registration route) is how a phone reports a real one, because the
+        // registration route bumps `revision` on every call, which would
+        // cancel every in-flight notification for that device
+        // (`registration_superseded`) each time the phone merely reported
+        // its zone.
+        migrator.registerMigration("v51-device-time-zone") { db in
+            try db.execute(sql: """
+                ALTER TABLE device_push_registration
+                ADD COLUMN time_zone TEXT NOT NULL DEFAULT 'Europe/London'
+                """)
+        }
         // `sh-muscle-memory-tag`: each skill's already-priced MuscleMemory
         // bonus, frozen onto its award row at finalize time instead of being
         // worked out again from `muscle_memory_event` on every read. That log
@@ -2001,6 +2019,30 @@ public struct IronroadDatabase: Sendable {
         // database; it must come after every migration already live.
         migrator.registerMigration("v55-outcome-sealed-reward", foreignKeyChecks: .deferred) { db in
             try migrateSealedRewardOutcomes(in: db)
+        }
+        // `nt-quiet-hours` follow-up (Ollie, 25 Sep): "things inside the app
+        // ignore quiet hours." Only the visible alert waits for 06:00; a
+        // silent, content-available push fires immediately so an open or
+        // backgrounded app can still fetch and react. `silent_sent` makes
+        // that one-shot per delivery row across the poll loop's repeated
+        // passes over the same held row, without touching `state`/`due_at` —
+        // the row stays exactly as pending, so its own visible alert still
+        // releases at 06:00 unchanged. Additive column, no CHECK — see
+        // `MigrationPortabilityTests`; only ever written 0 or 1 in Swift.
+        // Renumbered v55 -> v56 on the second merge with master (2026-09-27):
+        // #158 landed on master as `v55-outcome-sealed-reward` (renumbered
+        // from its own reserved v53) while this PR was still open, so this
+        // branch's migration moves to the next free number after master's
+        // actual highest at merge time, to stay after every migration a
+        // production database has already applied.
+        migrator.registerMigration("v56-quiet-hours-silent-push") { db in
+            for table in [
+                "push_delivery", "correction_push_delivery", "level_up_push_delivery",
+                "decay_digest_push_delivery", "random_event_push_delivery",
+                "equipment_discovery_push_delivery"
+            ] {
+                try db.execute(sql: "ALTER TABLE \(table) ADD COLUMN silent_sent INTEGER NOT NULL DEFAULT 0")
+            }
         }
         return migrator
     }

@@ -104,9 +104,19 @@ struct NotificationInstallationSnapshot: Sendable, Equatable,
     let registeredRevision: Int?
     let notificationsDesired: Bool
     let pendingAction: NotificationInstallationPendingAction
+    /// The IANA identifier last successfully reported to the server via
+    /// `recordReportedTimeZone`, independent of `pendingAction`: a device
+    /// can be fully registered (no pending action) and still need its zone
+    /// reported, e.g. after travel. Persisted with the rest of the
+    /// installation (see `NotificationInstallationStorage`), so it survives
+    /// across launches, not just within one. `nil` means never successfully
+    /// reported — a fresh install, or every attempt so far has failed — and
+    /// the caller should report on the next opportunity regardless of what
+    /// `TimeZone.current` turns out to be.
+    let lastReportedTimeZoneIdentifier: String?
 
     var description: String {
-        "NotificationInstallationSnapshot(installationID: \(installationID), platform: \(platform.rawValue), token: <redacted>, revision: \(registeredRevision.map(String.init) ?? "none"), desired: \(notificationsDesired), pending: \(pendingAction.redactedName))"
+        "NotificationInstallationSnapshot(installationID: \(installationID), platform: \(platform.rawValue), token: <redacted>, revision: \(registeredRevision.map(String.init) ?? "none"), desired: \(notificationsDesired), pending: \(pendingAction.redactedName), lastReportedTimeZone: \(lastReportedTimeZoneIdentifier ?? "none"))"
     }
 
     var debugDescription: String { description }
@@ -134,6 +144,10 @@ actor NotificationInstallation {
         let registeredEnabled: Bool
         let requiresRegistration: Bool
         let notificationsDesired: Bool
+        /// Absent from installs saved before this field existed; decodes to
+        /// `nil` there (it is optional), which correctly means "report on
+        /// the next opportunity" rather than assuming any particular zone.
+        let lastReportedTimeZoneIdentifier: String?
 
         init(
             installationID: String,
@@ -142,7 +156,8 @@ actor NotificationInstallation {
             registeredRevision: Int? = nil,
             registeredEnabled: Bool = false,
             requiresRegistration: Bool = false,
-            notificationsDesired: Bool = false
+            notificationsDesired: Bool = false,
+            lastReportedTimeZoneIdentifier: String? = nil
         ) {
             schemaVersion = Self.currentSchemaVersion
             self.installationID = installationID
@@ -152,6 +167,7 @@ actor NotificationInstallation {
             self.registeredEnabled = registeredEnabled
             self.requiresRegistration = requiresRegistration
             self.notificationsDesired = notificationsDesired
+            self.lastReportedTimeZoneIdentifier = lastReportedTimeZoneIdentifier
         }
 
         func validated() throws -> Self {
@@ -161,7 +177,9 @@ actor NotificationInstallation {
                   registeredToken.map({ (1...256).contains($0.count) }) ?? true,
                   registeredRevision.map({ $0 >= 1 }) ?? true,
                   (registeredEnabled == false || registeredRevision != nil),
-                  (requiresRegistration == false || registeredRevision != nil) else {
+                  (requiresRegistration == false || registeredRevision != nil),
+                  lastReportedTimeZoneIdentifier.map(WorkoutOutcomeClient.isValidTimeZoneIdentifier) ?? true
+            else {
                 throw NotificationInstallationError.corruptState
             }
             return self
@@ -201,7 +219,8 @@ actor NotificationInstallation {
             registeredRevision: current.registeredRevision,
             registeredEnabled: current.registeredEnabled,
             requiresRegistration: current.requiresRegistration,
-            notificationsDesired: desired
+            notificationsDesired: desired,
+            lastReportedTimeZoneIdentifier: current.lastReportedTimeZoneIdentifier
         )
         try await commit(next)
         return snapshot(for: next)
@@ -223,12 +242,22 @@ actor NotificationInstallation {
             registeredRevision: current.registeredRevision,
             registeredEnabled: current.registeredEnabled,
             requiresRegistration: current.requiresRegistration,
-            notificationsDesired: current.notificationsDesired
+            notificationsDesired: current.notificationsDesired,
+            lastReportedTimeZoneIdentifier: current.lastReportedTimeZoneIdentifier
         )
         try await commit(next)
         return snapshot(for: next)
     }
 
+    /// Resets `lastReportedTimeZoneIdentifier` to `nil` instead of carrying
+    /// the previous value forward: a `register` call can create a brand-new
+    /// server row (pointing at a different environment, a restore, a 409
+    /// that adopted a fresh revision) that starts on the server's
+    /// `Europe/London` default regardless of what this client last reported
+    /// against a previous row. Resetting unconditionally — rather than
+    /// trying to detect whether the row is actually new — guarantees the
+    /// very next `reportTimeZoneIfNeeded` always sends one report against
+    /// whatever row now exists, even when `TimeZone.current` hasn't changed.
     @discardableResult
     func markRegistered(token: Data, revision: Int) async throws
         -> NotificationInstallationSnapshot {
@@ -245,7 +274,8 @@ actor NotificationInstallation {
             registeredRevision: revision,
             registeredEnabled: true,
             requiresRegistration: false,
-            notificationsDesired: current.notificationsDesired
+            notificationsDesired: current.notificationsDesired,
+            lastReportedTimeZoneIdentifier: nil
         )
         try await commit(next)
         return snapshot(for: next)
@@ -273,12 +303,18 @@ actor NotificationInstallation {
             registeredRevision: revision,
             registeredEnabled: enabled,
             requiresRegistration: current.notificationsDesired,
-            notificationsDesired: current.notificationsDesired
+            notificationsDesired: current.notificationsDesired,
+            lastReportedTimeZoneIdentifier: current.lastReportedTimeZoneIdentifier
         )
         try await commit(next)
         return snapshot(for: next)
     }
 
+    /// Also resets `lastReportedTimeZoneIdentifier` to `nil`, for the same
+    /// reason as `markRegistered`: this device's registration row is gone
+    /// server-side, so whatever this client last reported no longer
+    /// describes anything, and a future re-registration should always send
+    /// one fresh report rather than trusting a stale comparison.
     @discardableResult
     func markDisabled(token: Data, expectedRevision: Int) async throws
         -> NotificationInstallationSnapshot {
@@ -297,7 +333,36 @@ actor NotificationInstallation {
             registeredRevision: nil,
             registeredEnabled: false,
             requiresRegistration: false,
-            notificationsDesired: current.notificationsDesired
+            notificationsDesired: current.notificationsDesired,
+            lastReportedTimeZoneIdentifier: nil
+        )
+        try await commit(next)
+        return snapshot(for: next)
+    }
+
+    /// Records that `identifier` was just reported to the server, so the
+    /// next `snapshot()` no longer asks for it to be reported again unless
+    /// the device's zone changes. Independent of registration on purpose
+    /// (see `NotificationInstallationSnapshot.lastReportedTimeZoneIdentifier`):
+    /// call this after a successful `WorkoutOutcomeClient.updateTimeZone`,
+    /// never before, so a failed request is retried on the next comparison
+    /// instead of being remembered as reported.
+    @discardableResult
+    func recordReportedTimeZone(_ identifier: String) async throws
+        -> NotificationInstallationSnapshot {
+        let current = try await loadOrCreate()
+        guard current.lastReportedTimeZoneIdentifier != identifier else {
+            return snapshot(for: current)
+        }
+        let next = PersistedState(
+            installationID: current.installationID,
+            currentToken: current.currentToken,
+            registeredToken: current.registeredToken,
+            registeredRevision: current.registeredRevision,
+            registeredEnabled: current.registeredEnabled,
+            requiresRegistration: current.requiresRegistration,
+            notificationsDesired: current.notificationsDesired,
+            lastReportedTimeZoneIdentifier: identifier
         )
         try await commit(next)
         return snapshot(for: next)
@@ -363,7 +428,8 @@ actor NotificationInstallation {
             currentToken: state.currentToken,
             registeredRevision: state.registeredRevision,
             notificationsDesired: state.notificationsDesired,
-            pendingAction: action
+            pendingAction: action,
+            lastReportedTimeZoneIdentifier: state.lastReportedTimeZoneIdentifier
         )
     }
 }
