@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-27",
+    "asOf": "2026-09-28",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -7876,12 +7876,12 @@
       "status": "active",
       "size": "M",
       "summary": "Eight full-body exercise candidates with original and 64px review assets.",
-      "session": "codex/lift-art-batch-28 — Generate eight batch 28 full-body candidates, self-check and prepare owner review; integration awaits approval.",
+      "session": "codex/lift-art-batch-28 — QA HOLD after owner anatomy rejection: eight raw candidates preserved; barbell and limb geometry audit required. No integration or approval qualification.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [],
-      "updated": "2026-09-27"
+      "updated": "2026-09-28"
     }
   ],
   "branches": [
