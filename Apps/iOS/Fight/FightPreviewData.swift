@@ -12,7 +12,7 @@ extension FightSession {
     ) -> FightSession {
         var levels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })
         levels[.prayer] = 40
-        let character = CombatStatistics.project(levelsBySkill: levels)
+        let character = CombatStatistics.project(levelsBySkill: levels, weapon: nil)
         let input = FightInput(
             character: character, weapon: nil, armourDefence: 0,
             prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),

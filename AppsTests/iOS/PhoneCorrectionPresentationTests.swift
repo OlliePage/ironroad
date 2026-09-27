@@ -16,16 +16,28 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
             performStoredAction: { _ in }, openAdventureLog: {}, reduceMotionOverride: false))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "decay-digest-detail", until: {
-            $0.contains("projected") && $0.contains("chest")
+            $0.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression).contains("now → saturday")
         })
-        XCTAssertTrue(text.contains("projected") && text.contains("chest"), text)
-        XCTAssertTrue(text.contains("before any new xp"), text)
-        for absent in ["skip", "workout xp", "reward", "stats at this update"] { XCTAssertFalse(text.contains(absent), text) }
+        let normalized = text.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
+        // D1/D2 (`nt-decay-warning-ux`): the definite, named copy — "now → saturday" (the
+        // fixture's forecastAt, 1970-01-03T00:25Z, is a Saturday in London), the forecast intro
+        // "unless you practise, by saturday:" and the named skill's own row, never the old
+        // hedged "projected"/"before any new xp" copy decision 23 used.
+        XCTAssertTrue(normalized.contains("now → saturday"), normalized)
+        XCTAssertTrue(normalized.contains("unless you practise, by saturday:"), normalized)
+        XCTAssertTrue(normalized.contains("level 3 → 2"), normalized)
+        XCTAssertTrue(normalized.contains("chest"), normalized)
+        for absent in ["skip", "workout xp", "reward", "stats at this update", "projected", "before any new xp"] {
+            XCTAssertFalse(normalized.contains(absent), normalized)
+        }
         let ids = await acknowledgedIDs(on: server, count: 1)
         XCTAssertEqual(ids, [digest.id])
     }
 
-    func testDecayDigestBannerKeepsCountedCopyAndOpensDetail() async throws {
+    /// D2 (`nt-decay-warning-ux`) reverses decision 23's "counting rather than
+    /// naming" rule this test used to encode, so the banner now names the
+    /// skill at risk instead of a bare count.
+    func testDecayDigestBannerNamesSkillAndOpensDetail() async throws {
         let digest = try phoneDecayDigestFixture()
         let server = MixedInboxHTTPServer(items: [.decayDigest(digest)])
         let client = server.client()
@@ -35,9 +47,9 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
             open: { inbox.selectBanner() }, dismiss: { inbox.dismissBanner(eventID: digest.id) },
             didRenderCanonical: { await inbox.didRenderCanonical($0) }))
         defer { host.close() }
-        let text = try await host.renderedText(test: self, name: "decay-digest-banner", until: { $0.contains("1 skill") })
-        XCTAssertTrue(text.contains("1 skill"), text)
-        XCTAssertFalse(text.contains("chest"), text)
+        let text = try await host.renderedText(test: self, name: "decay-digest-banner", until: { $0.contains("chest is fading") })
+        XCTAssertTrue(text.contains("chest is fading"), text)
+        XCTAssertTrue(text.contains("level 3 drops to 2 by saturday"), text)
         inbox.selectBanner()
         XCTAssertEqual(inbox.presentedDetail?.id, digest.id)
         XCTAssertEqual(inbox.presentedDetail?.item?.presentation.category, .decayWarning)

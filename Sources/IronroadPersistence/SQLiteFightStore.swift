@@ -43,13 +43,13 @@ public struct SQLiteFightStore: FightStore, Sendable {
     public func open(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        rules: CombatRules,
         seed: UInt64,
         at date: Date,
         for user: UserID
     ) async throws -> FightOpening {
         guard let species = SpeciesRegistry.species(speciesID) else { return .unknownSpecies }
         guard date.timeIntervalSince1970.isFinite else { throw SQLiteFightStoreError.invalidDate }
-        let rules = self.rules
         return try await database.writer.write { db in
             try closeUnresumableEncounters(db, at: date, for: user)
             if let open = try fightOpenEncounter(db, for: user) {
@@ -57,6 +57,9 @@ public struct SQLiteFightStore: FightStore, Sendable {
             }
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
                                           seed: seed, rules: rules, for: user)
+            if let reason = Self.unplayableReason(weapon: input.weapon, character: input.character, rules: rules) {
+                throw FightOpenError.unplayable(reason)
+            }
             try db.execute(
                 sql: """
                     INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at)
@@ -81,10 +84,10 @@ public struct SQLiteFightStore: FightStore, Sendable {
     public func preview(
         speciesID: SpeciesID,
         levelsBySkill: [Skill: Int],
+        rules: CombatRules,
         for user: UserID
     ) async throws -> FightPreviewPayload? {
         guard let species = SpeciesRegistry.species(speciesID) else { return nil }
-        let rules = self.rules
         return try await database.writer.read { db in
             // The snapshot needs a seed; a preview's is discarded unread.
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
@@ -114,10 +117,11 @@ public struct SQLiteFightStore: FightStore, Sendable {
         let consumables = stacks
             .filter { [.food, .potion].contains(ItemCatalog.item($0.itemID)?.kind) }
             .map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
-        let character = CombatStatistics.project(levelsBySkill: levelsBySkill, rules: rules)
+        let weapon = wornWeapon ?? (barbellEquipped ? ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue) : nil)
+        let character = CombatStatistics.project(levelsBySkill: levelsBySkill, weapon: weapon, rules: rules)
         return FightInput(
             character: character,
-            weapon: wornWeapon ?? (barbellEquipped ? ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue) : nil),
+            weapon: weapon,
             armourDefence: armourDefence,
             prayersUnlocked: PrayerRegistry.unlocked(atLevel: character.prayer).map(\.id),
             bag: consumables,
@@ -125,6 +129,27 @@ public struct SQLiteFightStore: FightStore, Sendable {
             seed: seed,
             rulesVersion: rules.schemaVersion
         )
+    }
+
+    /// Nil when `character`'s snapshot is one the engine can actually score.
+    /// Under v2 (`rules.damageFromWeaponSkills == false`) every attack still
+    /// reads the single `maxHit`, so there is nothing to check. Under v3 the
+    /// engine needs one `maxHitByAttack` figure per attack card, snapshotted
+    /// from `DamageSkills.forAttacks(weapon:)`; a worn weapon this bag holds
+    /// but the catalogue or the damage table no longer names comes back nil,
+    /// and would otherwise open a fight the engine could not price a single
+    /// attack for.
+    static func unplayableReason(
+        weapon: ItemID?, character: CombatStatistics, rules: CombatRules
+    ) -> FightOpenError.UnplayableReason? {
+        guard rules.damageFromWeaponSkills else { return nil }
+        let expected = DamageSkills.forAttacks(weapon: weapon)?.count
+        guard let figures = character.maxHitByAttack, let expected, !figures.isEmpty, figures.count == expected
+        else {
+            if let weapon { return .unknownWeapon(weapon) }
+            return .missingMaxHitByAttack
+        }
+        return nil
     }
 
     /// An open row that cannot be resumed (its rules retired, or its stored
@@ -217,17 +242,31 @@ public struct SQLiteFightStore: FightStore, Sendable {
 
             var kept: [ItemStack] = []
             var dropped: [ItemStack] = []
+            // What the caller sees in the accepted `FightResultPayload`.
+            // Equal to `log.outcome` for every outcome except `.won`, whose
+            // drops are filtered below.
+            var responseOutcome = log.outcome
             let outcomeName: String
             switch log.outcome {
             case .won(let drops):
                 outcomeName = "won"
-                for drop in drops {
+                // Coins are retired (Ollie, 24 Sep): `drops` here still
+                // includes a coins stack when the species' table rolled
+                // one — `DropRoll` is deliberately unchanged so the
+                // fingerprint above, and every already-installed client's
+                // replay, keep matching (see `DropRoll.swift`). Nothing
+                // past this point credits it, records it in `fight_drop`,
+                // or shows it to the player.
+                var creditedDrops: [ItemStack] = []
+                for drop in drops where drop.itemID != ItemCatalog.coins {
                     try adjust(db, item: drop.itemID, by: drop.quantity, at: date, for: user)
                     try db.execute(
                         sql: "INSERT INTO fight_drop (fight_id, user_id, item_id, quantity) VALUES (?, ?, ?, ?)",
                         arguments: [fightID, user.rawValue, drop.itemID.rawValue, drop.quantity]
                     )
+                    creditedDrops.append(drop)
                 }
+                responseOutcome = .won(drops: creditedDrops)
             case .knockedOut:
                 outcomeName = "knocked_out"
                 // Protect Item is a perk of the prayer level, never lit in a fight.
@@ -265,7 +304,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
             )
             let bag = try readBag(db, for: user)
             return .accepted(FightResultPayload(
-                fightID: fightID, outcome: log.outcome, turns: log.turns, fingerprint: computed,
+                fightID: fightID, outcome: responseOutcome, turns: log.turns, fingerprint: computed,
                 kept: kept, dropped: dropped, bag: bag
             ))
         }

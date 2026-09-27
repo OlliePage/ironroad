@@ -31,7 +31,7 @@ struct SkillSnapshot: Identifiable, Sendable {
     /// The server's whole-XP distance to the next level. Nil only at level 99.
     let xpToNextLevel: Int?
     let decayDaysRemaining: Int?
-    let hasPet: Bool
+    var hasPet: Bool
     let isLagging: Bool
     var decayWarning: SkillDecayWarning? = nil
 

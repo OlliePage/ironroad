@@ -49,7 +49,7 @@ struct QADevFightReplayTests {
     func replay() async throws {
         let input = FightInput(
             character: CombatStatistics.project(levelsBySkill:
-                Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 99) })),
+                Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 99) }), weapon: nil),
             weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
             speciesID: "moor_bandit", seed: 5, rulesVersion: CombatRules.default.schemaVersion
         )

@@ -84,7 +84,7 @@ struct HeadlineNumbersTests {
         #expect(HeadlineNumbers.totalLevel(levelsBySkill: profile) == 280)
         #expect(HeadlineNumbers.powerLevel(levelsBySkill: profile) == 21)
         #expect(HeadlineNumbers.legacyCombatLevel(levelsBySkill: profile) == 8)
-        #expect(CombatStatistics.project(levelsBySkill: profile).hitPoints == 52)
+        #expect(CombatStatistics.project(levelsBySkill: profile, weapon: nil).hitPoints == 52)
     }
 
     @Test("Every skill contributes at its group weight, rounding only the final result", arguments: Skill.allCases)

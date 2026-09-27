@@ -25,7 +25,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
         XCTAssertEqual(name("wood_axe"), "Item_wood_axe")
         XCTAssertEqual(name("wayfarer_boots"), "Item_wayfarer_boots")
         XCTAssertEqual(name("road_amulet"), "Item_road_amulet_compact")
-        XCTAssertNil(ItemCatalog.item("wayfarer_boots"))
+        XCTAssertEqual(ItemCatalog.item("wayfarer_boots")?.assetName, "Item_wayfarer_boots")
         XCTAssertNil(name("iron_maul"))
         XCTAssertNil(name("unknown_item"))
         XCTAssertNil(ItemArtworkAsset.name(for: "roadwarden_boots", imageExists: { _ in false }))

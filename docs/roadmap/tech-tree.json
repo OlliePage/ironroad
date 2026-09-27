@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-24",
+    "asOf": "2026-09-27",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -925,7 +925,7 @@
       "id": "nt-reward-reveal",
       "area": "outcomes",
       "title": "Sealed reward in the outcome",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Outcome content version 2: the session's sealed drop and a completed clue scroll travel in the push and the reveal, opened from the row rather than read. Phase 2 of the outcomes design.",
       "depends": [
@@ -938,11 +938,11 @@
         "Tests/IronroadCoreTests/WorkoutOutcomeSealedRewardTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteSealedRewardOutcomeTests.swift",
         "Tests/IronroadPersistenceTests/SealedRewardMigrationTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md",
         "docs/superpowers/plans/2026-09-23-nt-reward-reveal.md"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/nt-reward-reveal"
+      "updated": "2026-09-27"
     },
     {
       "id": "nt-decay-warnings",
@@ -1171,7 +1171,7 @@
       "id": "it-pets",
       "area": "items",
       "title": "Pets",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Fifteen slots presented like a Pokémon card, one set active in the header and optionally on the complication. Concept art exists.",
       "depends": [
@@ -1181,11 +1181,11 @@
         "AppsTests/iOS/PhonePetStoreTests.swift",
         "Tests/IronroadAppOrchestrationTests/PetCollectionTests.swift",
         "design/research/Pets concept.png",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/superpowers/plans/2026-09-23-it-pets.md",
         "ironroad-app-spec.md#screens"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/it-pets"
+      "updated": "2026-09-27"
     },
     {
       "id": "it-quests",
@@ -1757,7 +1757,7 @@
       "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
       "status": "designed",
       "size": "L",
-      "summary": "Coins are deleted (done in it-coins-removed: drops stopped, the shop closed, balances migrated away). What remains: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
+      "summary": "Coins are retired on a branch, not yet merged (see it-coins-removed, claude/remove-coins): the server's fight submission stops crediting coin drops to the bag, the shop closes every sell/buy with 409 shop_closed, and a migration deletes existing coin balances. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
       "depends": [
         "wd-coins-shop",
         "wd-move-points-projection",
@@ -2565,7 +2565,7 @@
       "id": "fi-damage-skills",
       "area": "fights",
       "title": "Damage from the weapon's lifting skills",
-      "status": "paused",
+      "status": "live",
       "size": "M",
       "summary": "Each weapon names the lifting skills it reads (a maul back and shoulders, a bow back and forearms, a blade forearms and triceps, a shield core); max hit is the mean of the worn weapon's skills. The naked hand: Punch reads chest and triceps, Kick quads and glutes (Assumption A6). Decision 18.",
       "depends": [
@@ -2573,11 +2573,12 @@
         "it-catalogue"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/DamageSkillsTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteFightStoreTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/product/2026-09-06-grill-session-decisions.md#18-damage-comes-from-the-weapons-named-lifting-skills"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/fi-damage-skills",
-      "pauseReason": "PR 150 reviewed MERGE; WIP e1c347bf adds weapon-required projection and uneven-level tests; next: write FightOpenError and refuse unplayable snapshots at open, then merge after PR 157, full suite, compile gates"
+      "updated": "2026-09-27"
     },
     {
       "id": "fi-hit-points",
@@ -2836,9 +2837,9 @@
         "docs/superpowers/plans/2026-09-23-sh-accessibility.md",
         "docs/superpowers/specs/2026-09-23-accessibility-design.md"
       ],
-      "updated": "2026-09-24",
+      "updated": "2026-09-27",
       "branch": "claude/sh-accessibility",
-      "pauseReason": "PR #157 open, all work committed at 33012720 (Energy text reworded per Ollie; four cues approved). Head passed the Energy copy, Energy and motion-gate suites; full suite, iOS and Watch gates passed at 6ad238bc. Next: merge after PR #155, merge master (regenerate the project), full suite and both compile gates, then merge; audit UI test on the new Mac."
+      "pauseReason": "Parked by Ollie 27 Sep: not wanted in this release. PR #157 stays open, ready apart from six small tap areas the accessibility audit flags (map waypoints, Home level hints, fitness-wiki link); fix those before merging."
     },
     {
       "id": "sh-prologue",
@@ -3485,7 +3486,12 @@
         "pl-dev-auth",
         "in-missed-workout-recovery",
         "in-unopened-drop-replay",
-        "en-workout-only-xp"
+        "en-workout-only-xp",
+        "pl-rehearsal-image-tag",
+        "pl-rehearsal-migration-count",
+        "pl-release-0925",
+        "pl-release-preapproval",
+        "pl-release-0927"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -3521,10 +3527,11 @@
         "nt-quiet-hours",
         "sh-watch-skill-grid-align",
         "sh-watch-clue-scroll-art",
-        "sh-watch-bag-stack-art"
+        "sh-watch-bag-stack-art",
+        "sh-skill-history-refresh"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-25"
     },
     {
       "id": "go-master-truth",
@@ -3597,10 +3604,11 @@
         "nt-decay-warning-ux",
         "nt-source-plugins",
         "pr-pause-repeat-fix",
-        "sh-muscle-memory-tag"
+        "sh-muscle-memory-tag",
+        "sh-watch-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-24"
+      "updated": "2026-09-25"
     },
     {
       "id": "go-game-loop",
@@ -3641,10 +3649,11 @@
         "sh-unified-phone-app",
         "ch-kinetics-pouch-lore",
         "sh-fitness-wiki-native",
-        "fi-aura-sight"
+        "fi-aura-sight",
+        "sh-panel-back-header"
       ],
       "evidence": [],
-      "updated": "2026-09-08"
+      "updated": "2026-09-25"
     },
     {
       "id": "go-collections",
@@ -3681,7 +3690,8 @@
         "sh-skill-records",
         "it-achievements",
         "ch-exercise-pictures",
-        "ch-exercise-pictures-routines"
+        "ch-exercise-pictures-routines",
+        "ch-exercise-pictures-everywhere"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5236,45 +5246,70 @@
       "id": "nt-decay-warning-ux",
       "area": "outcomes",
       "title": "Decay warnings: named, definite, explained",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
-      "summary": "Ollie's 22 Sep design review of the built decay warnings: no hedged copy (it will drop unless you practise), pushes name the skills with the skill's pixel art (reverses decision 23), and XP history shows a row for every nightly decay. Open: rich push with a Pause action, a notice when a level actually drops, muscle memory on the result. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
+      "summary": "Ollie's 22 Sep design review of the built decay warnings, closed out by his 24 Sep answers (qa-owner-answers-0924): no hedged copy (it will drop unless you practise), pushes name the skill(s) with the skill's own pixel art via the shared notification-thumbnail path (reverses decision 23), XP history shows a row for every nightly decay, gated behind a capability header (excluding a paused night's 0-XP rows), and the tile arrow and push appear within the hour of each other, after that day's 03:00 UTC decay run, subject to the at-most-weekly push limit (answer g). Declined: a rich press-and-hold view with a Pause action (answer d); a notice when a level actually drops (answer e) — a drop stays silent, its only trace is the atrophy XP-history row. Muscle memory on the workout result is tracked separately (sh-muscle-memory-tag). Known, documented gap: the ledger's row sum excludes muscle-memory bonus XP. Deadline copy (push, receipt, both on-device headings) is anchored to Europe/London, not the device's own zone. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
       "depends": [
         "nt-decay-warnings",
         "nt-level-up-art-payload"
       ],
       "evidence": [
-        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md"
+        "/private/tmp/claude-501/-Users-ollie-Developer-ironroad/ba209632-6121-4852-89b6-1be2f39c3605/scratchpad/nt-decay-warning-ux/nt-decay-warning-ux-full-test.log",
+        "Apps/NotificationSupport/LevelUpNotificationService.swift",
+        "Apps/iOS/PhoneSkillDetailScreen.swift",
+        "Apps/iOS/PhoneWorkoutOutcomeScreen.swift",
+        "Apps/watchOS/WatchWorkoutOutcomeScreen.swift",
+        "AppsTests/iOS/LevelUpNotificationServiceTests.swift",
+        "Fifth-review fixer: D3/DECAY_DIGEST_ENABLED docs corrected (spec, PR body, ops doc); Xcode build-for-testing run for the first time since 24 Sep -- Ironroad (iOS) and IronroadWatch schemes both TEST BUILD SUCCEEDED; touched classes run and pass (iOS: 29 tests 0 failures; watchOS: 120 tests/12 suites 0 failures, incl. WatchOutcomeReducerTests's 3 suites)",
+        "Fourth-review fixer: blocker (iPhone decay-copy tests) + five nits fixed; 2672 tests / 314 suites pass",
+        "Sources/APNsKit/APNsPushProvider.swift",
+        "Sources/IronroadCore/LevelUpNotificationPreview.swift",
+        "Sources/IronroadPersistence/SQLiteSkillLedgerStore.swift",
+        "Tests/APNsKitTests/APNsPushProviderTests.swift",
+        "Tests/IronroadCoreTests/DecayDigestTests.swift",
+        "Tests/IronroadCoreTests/LevelUpNotificationPreviewTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteSkillLedgerStoreTests.swift",
+        "Tests/IronroadServerTests/SkillLedgerRouteTests.swift",
+        "docs/operations/2026-09-16-weekly-decay-digest.md",
+        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md",
+        "https://github.com/OlliePage/ironroad/pull/127",
+        "ironroad-app-spec.md"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/decay-warning-ux"
+      "updated": "2026-09-25"
     },
     {
       "id": "nt-quiet-hours",
       "area": "outcomes",
-      "title": "Quiet hours: no notifications 10pm to 6am",
-      "status": "branch",
+      "title": "Quiet hours: no pop-up notifications 10pm to 6am",
+      "status": "live",
       "size": "S",
-      "summary": "Ollie, 22 Sep: no notifications of any kind between 10pm and 6am; anything due then waits until 6am. Covers decay warnings, workout results, level-ups and corrections. Assumed until confirmed: the phone's local time, and held items merged into one push. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md.",
+      "summary": "Ollie, 24 Sep answers (a)-(c), and 25 Sep on in-app behaviour (\"things inside the app ignore quiet hours\"): quiet hours hold only the visible pop-up (alert/sound outside the app; the outbox's APNs push), 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one). Everything the app shows while it is open -- the Watch's automatic result sheet and haptic, the automatic equipment-find reveal on both devices, the inbox, banners, tile markers -- ignores quiet hours and happens immediately: the server sends one immediate silent (content-available, priority 5) background push per held item the instant it would otherwise fire, so an open or backgrounded app fetches and reacts through the same code path a foreground alert uses today; only the visible alert itself waits and is delivered separately at 06:00, in due order within each kind (workout, correction, level-up, decay digest, visitor arrival, equipment find) -- the six kinds are claimed one at a time, so order is not guaranteed across kinds. Best-effort, not guaranteed: Apple throttles and can drop a background push regardless of priority, and none reaches a force-quit app -- the 06:00 alert is what makes every held item eventually visible either way. A held item already seen overnight still gets its 06:00 alert, not suppressed: an earlier revision dropped it instead on an unconfirmed assumption, found on review (25 Sep) to also starve other due rows, and removed. Open for Ollie: would he rather that one stayed suppressed, and should the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) also be held?",
       "depends": [
         "nt-outbox"
       ],
       "evidence": [
         "Apps/Shared/NotificationInstallation.swift",
+        "Apps/Shared/RemoteNotificationRouting.swift",
+        "Apps/iOS/IronroadAppDelegate.swift",
         "Apps/iOS/PhoneNotificationCoordinator.swift",
+        "Apps/watchOS/IronroadWatchAppDelegate.swift",
         "Apps/watchOS/WatchNotificationCoordinator.swift",
+        "AppsTests/Shared/RemoteNotificationRoutingTests.swift",
+        "AppsTests/iOS/PhoneNotificationCoordinatorTests.swift",
+        "Sources/APNsKit/APNsPushProvider.swift",
         "Sources/IronroadPersistence/Database.swift",
         "Sources/IronroadPersistence/SQLiteDevicePushRegistrationStore.swift",
         "Sources/IronroadPersistence/SQLiteNotificationOutbox.swift",
         "Sources/IronroadServer/PushNotifications.swift",
         "Sources/IronroadServer/WebhookRouter.swift",
+        "Tests/APNsKitTests/APNsPushProviderTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteNotificationOutboxTests.swift",
         "Tests/IronroadServerTests/DevicePushRouteTests.swift",
-        "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md",
+        "docs/operations/2026-09-23-health-results-release.md",
+        "https://github.com/OlliePage/ironroad/pull/127",
         "https://github.com/OlliePage/ironroad/pull/165"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/nt-quiet-hours"
+      "updated": "2026-09-27"
     },
     {
       "id": "nt-source-plugins",
@@ -5480,7 +5515,8 @@
       "depends": [
         "in-equipment-xp-loot",
         "sh-phone-progression-items",
-        "sh-watch-progression-items"
+        "sh-watch-progression-items",
+        "it-pilot-art-test-fix"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
@@ -6162,9 +6198,9 @@
         "https://github.com/OlliePage/ironroad/pull/128",
         "scripts/snapshot_rehearsal.py"
       ],
-      "updated": "2026-09-23",
+      "updated": "2026-09-25",
       "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there.",
-      "blocker": "Ollie: on the laptop, git pull master in ~/Developer/ironroad, start Docker, run python3 scripts/snapshot_rehearsal.py all and answer yes at each Fly and registry prompt (up to six). Deploy only after it reports PASSED, following docs/operations/2026-09-23-health-results-release.md."
+      "blocker": "Server released as Fly v12 on 25 Sep 2026 and the iPhone updated (pl-release-0925). Remaining: pair the Watch with the M5 Mac mini (connect it through the iPhone with Developer Mode on), then make update --only watch and a Health-session acceptance on the Watch."
     },
     {
       "id": "it-random-events",
@@ -6257,17 +6293,20 @@
       "id": "it-roadwarden-native-acceptance",
       "area": "items",
       "title": "Roadwarden native acceptance gates",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Finish the native Roadwarden reference slice with the 24 September art: staff stays in the anatomical right hand; farewell waves left. Prove registered motion/casket, all four lamp grades, sRGB exports, thirteen encounter beats and pending/quiet/recovery states, narrow phones, large text, VoiceOver, Reduce Motion and background recovery. Native Xcode is now available; retain physical-device and Linux/Docker gates until measured. Live activation remains off pending acceptance.",
       "depends": [
         "it-roadwarden-native"
       ],
       "evidence": [
-        "docs/operations/2026-09-15-roadwarden-native.md"
+        "design/reviews/2026-09-24-roadwarden-native/README.md",
+        "docs/operations/2026-09-15-roadwarden-native.md",
+        "docs/operations/2026-09-24-roadwarden-completion-handover.md"
       ],
       "updated": "2026-09-24",
-      "session": "Codex/roadwarden-completion — Integrate the corrected Roadwarden art, finish native motion and verify encounter acceptance before controlled activation"
+      "branch": "Codex/roadwarden-completion",
+      "pauseReason": "User requested handover. Final native 17 checks and 26 captures verified; next execute three UI tests, motion/device and release acceptance. Keep production disabled."
     },
     {
       "id": "qa-presentation-test-waits",
@@ -6560,17 +6599,17 @@
       "id": "pr-activity-scorer",
       "area": "progression",
       "title": "Shared activity scorer and scoring version 6",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Stage 1: the signed-off rules in IronroadCore as ActivityScoring, carried by scoring version 6, registered but not current, with a test pinning Core to the signed-off calibration report. No live effect.",
       "depends": [
         "pr-activity-calibration"
       ],
       "evidence": [
+        "Tests/IronroadCalibrationTests/ActivityScoringMatchesSignOffTests.swift",
         "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
       ],
-      "updated": "2026-09-22",
-      "session": "claude/activity-scoring-build — Stage 1: port the signed-off activity rules into IronroadCore as a shared scorer and scoring version 6, registered but not current"
+      "updated": "2026-09-27"
     },
     {
       "id": "in-hevy-activity",
@@ -6793,6 +6832,53 @@
       "releaseExemption": "Developer storage infrastructure repair approved by Ollie on 24 September; no gameplay or production release change."
     },
     {
+      "id": "pl-rehearsal-image-tag",
+      "area": "platform",
+      "title": "Release commands survive flyctl's digest handling",
+      "status": "merged",
+      "size": "S",
+      "summary": "On 25 Sep 2026 flyctl v0.4.107 turned the rehearsal Machine's digest image reference into ironroad@sha256:X@sha256:X and Fly refused to launch it. The snapshot rehearsal now names the serving image by tag and refuses a Machine whose digest differs; the printed deploy command names the boot-check tag, and predeploy still proves the deployed digest.",
+      "depends": [
+        "pl-backups"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/179",
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-25"
+    },
+    {
+      "id": "pl-rehearsal-migration-count",
+      "area": "platform",
+      "title": "Release check counts every registered migration",
+      "status": "merged",
+      "size": "S",
+      "summary": "On 25 Sep 2026 the boot check refused a correct release image because the script's migration parser missed v9-user-scoping, whose name is registered on the line after registerMigration(. The parser now allows whitespace there, with tests on a fixture and on the real Database.swift.",
+      "depends": [
+        "pl-rehearsal-image-tag"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/180",
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-25"
+    },
+    {
+      "id": "pl-release-0925",
+      "area": "platform",
+      "title": "25 September release: server v12 and iPhone",
+      "status": "live",
+      "size": "S",
+      "summary": "Released master 73b5ad28 to Fly as v12 on 25 Sep 2026 after a snapshot-backed rehearsal and two exact-image boot checks (migrations v41 to v54). The iPhone was updated to 0.1.0 (2686) and Ollie confirmed exercise pictures in skill training history. The Watch is not yet paired with the M5 Mac mini.",
+      "depends": [
+        "pl-rehearsal-migration-count"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-health-results-release.md"
+      ],
+      "updated": "2026-09-25"
+    },
+    {
       "id": "qa-migration-rehearsal-portability",
       "area": "quality",
       "title": "Portable migration rehearsal on explicit storage paths",
@@ -6834,7 +6920,7 @@
       "id": "qa-test-row-sendable",
       "area": "quality",
       "title": "Persistence tests compile on Swift 6.4",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "On the laptop's Swift 6.4 / Xcode 27 toolchain, ./scripts/test.sh on master 4b8c9473 stops before any test runs: SQLiteDerivedAwardRewardTests (lines 41, 47 and 59) and SQLiteLampStoreTests (line 89) return GRDB Rows out of an async database read, and Row is not Sendable. Those four reads now return SQLiteTestRowSnapshot, the owned snapshot the other persistence tests already use; no assertion changes.",
       "depends": [
@@ -6844,8 +6930,7 @@
         "Tests/IronroadPersistenceTests/SQLiteDerivedAwardRewardTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteLampStoreTests.swift"
       ],
-      "updated": "2026-09-23",
-      "branch": "claude/qa-test-row-sendable"
+      "updated": "2026-09-24"
     },
     {
       "id": "it-approved-asset-library",
@@ -6924,7 +7009,7 @@
       "id": "it-visitor-rework",
       "area": "items",
       "title": "Visitors say farewell; the Quarryman sets a goal you can aim for",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Ollie, 24 Sep: design accepted; a visitor leaves after 14 days but bids farewell till next time; the Quarryman's total-weight goal is replaced by one you can set out to do; placeholder names and art to be redone later.",
       "depends": [
@@ -6938,8 +7023,7 @@
         "docs/product/2026-09-14-random-events.md"
       ],
       "updated": "2026-09-24",
-      "releaseExemption": "Refines rules and server judging already tracked by it-random-events-server and surfaced by it-random-events-ui; those nodes carry the release path to go-prod-ready, and LIFTING_VISITORS_ENABLED stays off.",
-      "branch": "claude/visitor-rework"
+      "releaseExemption": "Refines rules and server judging already tracked by it-random-events-server and surfaced by it-random-events-ui; those nodes carry the release path to go-prod-ready, and LIFTING_VISITORS_ENABLED stays off."
     },
     {
       "id": "ch-asset-inventory-plan",
@@ -6963,23 +7047,26 @@
       "id": "ch-asset-inspiration",
       "area": "character",
       "title": "Reward object concepts in approved equipment style",
-      "status": "active",
+      "status": "paused",
       "size": "M",
-      "summary": "Six proposed transparent potion candidates follow the merged AD-033 equipment style, with exact prompts and a comparison gallery/PDF. Earlier reward, scenery and app mockups are rejected and retired. Owner selection and three fragment concepts remain next; no runtime integration.",
+      "summary": "Preservation A and Bonus XP C selected under AD-037; approved masters preserved. Nine fragment candidates saved under AD-038, unselected. Paused at user-requested checkpoint with handover; no native integration.",
       "depends": [
         "ch-asset-inventory-plan"
       ],
       "evidence": [
         "design/concepts/inspiration/2026-09-23-missing-assets/style-retirement-receipt.json",
+        "design/concepts/items/2026-09-24-reward-fragments-v1/manifest.json",
         "design/concepts/items/2026-09-24-reward-potions-v2/README.md",
         "design/concepts/items/2026-09-24-reward-potions-v2/potion-comparison.pdf",
         "design/concepts/items/2026-09-24-reward-potions-v2/review-notes.md",
-        "design/concepts/items/2026-09-24-reward-potions-v2/validation-receipt.json"
+        "design/concepts/items/2026-09-24-reward-potions-v2/validation-receipt.json",
+        "design/items/approved/reward-potions-v1/approval.json",
+        "docs/art/2026-09-24-reward-assets-handover.md"
       ],
       "updated": "2026-09-24",
       "releaseExemption": "Concept comparison only. Branch status records reviewable sources and verification, not owner art selection, production exports, gameplay or device acceptance.",
       "branch": "codex/asset-inspiration",
-      "session": "codex/asset-inspiration — Record chosen potion masters and create three candidates for each existing cosmetic fragment"
+      "pauseReason": "Ollie requested a token-saving wrap-up and handover; review saved fragments and obtain selections before more production."
     },
     {
       "id": "ch-exercise-pictures-routines",
@@ -6996,6 +7083,23 @@
         "https://github.com/OlliePage/ironroad/pull/163"
       ],
       "updated": "2026-09-24"
+    },
+    {
+      "id": "ch-exercise-pictures-everywhere",
+      "area": "character",
+      "title": "Exercise pictures on every exercise screen",
+      "status": "merged",
+      "size": "S",
+      "summary": "The exercise pictures first appeared only in the iPhone Adventure Log. This carries them to every screen that names an exercise: the skill training history rows (the server ledger now sends each exercise's Hevy template ID), the set page opened from a skill, and the Watch workout log's exercise and set screens. Server v12 is live and Ollie confirmed the pictures in the iPhone training history on 25 Sep 2026; the Watch screens await the Watch install.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteSkillLedgerStoreTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/177",
+        "docs/operations/2026-09-23-health-results-release.md#25-september-release-receipt"
+      ],
+      "updated": "2026-09-25"
     },
     {
       "id": "qa-ui-suite-green",
@@ -7019,18 +7123,20 @@
       "id": "qa-owner-answers-0924",
       "area": "quality",
       "title": "Ollie's answers of 24 September recorded",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "The owner's answers to the 24 Sep question list, recorded in one decision record with pointers from each affected design.",
       "depends": [
         "go-master-truth"
       ],
       "evidence": [
-        "docs/product/2026-09-24-owner-answers.md"
+        "Fifth review-fix round complete: coins pointer refreshed, labelling/accuracy nits fixed, full suite green (2656/2656)",
+        "Fourth review-fix round complete: dumbbell-halving scope corrected, 3.1g throttle exception moved to postponed questions, 3.1b made accurate, plus nits; full test suite green after fixing an inherited GRDB Row/Sendable compile break from the master merge",
+        "Sixth review-fix round complete: coins pointer no longer copies PR #170's changing status/migration details; eight nits fixed; full suite green (2656/2656)",
+        "docs/product/2026-09-24-owner-answers.md",
+        "https://github.com/OlliePage/ironroad/pull/169"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/owner-answers-0924",
-      "session": "claude/owner-answers-0924 — Third independent review found 3 more should-fix issues (dumbbell-halving over-scope, 3.1g throttle-exception claim, stale nt-quiet-hours/D4 merge text); reclaiming to fix before release"
+      "updated": "2026-09-25"
     },
     {
       "id": "sh-watch-skill-grid-align",
@@ -7053,15 +7159,16 @@
       "id": "sh-watch-clue-scroll-art",
       "area": "shell",
       "title": "Clue scroll art in the Watch inventory",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Ollie, 24 Sep: on the Watch the clue scroll shows as a plain box; it should show its picture as on the iPhone.",
-      "session": "claude/watch-clue-scroll-art — Draw the clue scroll in the Watch inventory instead of a blank box",
       "depends": [
         "it-quests-ui"
       ],
-      "evidence": [],
-      "updated": "2026-09-24"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/166"
+      ],
+      "updated": "2026-09-25"
     },
     {
       "id": "sh-watch-bag-stack-art",
@@ -7071,40 +7178,45 @@
       "size": "S",
       "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
       "depends": [
-        "sh-watch-inventory-parity",
-        "it-quests-ui"
+        "sh-watch-inventory-parity"
       ],
       "evidence": [],
-      "updated": "2026-09-24"
+      "updated": "2026-09-25"
     },
     {
       "id": "sh-muscle-memory-tag",
       "area": "shell",
       "title": "Muscle memory shown on the workout summary",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Ollie, 24 Sep: the workout summary after a completed workout marks each skill whose XP was boosted by muscle memory.",
-      "session": "claude/muscle-memory-tag — Review fixes round 3: pin the visible tag with an OCR check, correct false pre-v50 comments, clean up nits",
       "depends": [
         "pr-muscle-memory"
       ],
-      "evidence": [],
-      "updated": "2026-09-24"
+      "evidence": [
+        "Fifth-review fixer: rewrote the stale PR #167 body (was still 'Round 4 NOT READY', named v50/v51, quoted 2,621 tests, claimed PR #159 pending). Extracted the row's VoiceOver label into a pure function (PhoneWorkoutOutcomeScreen.skillAwardAccessibilityLabel) and added a unit test on it directly (testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly), replacing a test comment that falsely claimed XCUITest/VoiceOver coverage which did not exist. Renumbered the migration v51 -> v52-muscle-memory-bonus-award: v51 collided with open PR #165's v51-device-time-zone (confirmed by fetching that branch); checked #158 (v53) and #170 (v50, colliding with master) too; v52 was free. Added roadmap node sh-watch-muscle-memory-tag (open, depends on this node) so the Watch follow-up survives merge. Ran IronroadTests/PhoneOutcomePresentationTests on the iPhone 17 Pro simulator (not just Pro Max): 17/17 passing. Full ./scripts/test.sh: 2,659/2,659 passing across all 8 targets (452, 420, 614, 836, 61, 186, 77, 13). scripts/regenerate-project.sh --check: clean. python3 scripts/check_brand.py: 3,218 files clean.",
+        "Fix round 4: found the real cause of the failing testMuscleMemoryBonusTagsOnlyTheBoostedSkill (SwiftUI hosted in plain XCTest never builds an accessibility tree in this environment; confirmed via instrumented debug runs, not the suspected traversal-method gap) and replaced it with a position-aware OCR check; verified it fails if the tag is removed from the product. Added missing Energy-scaling assertion to SQLiteWorkoutOutcomeFinalizerTests (mutation-tested). Renumbered v50 migration to v51 (origin/master had taken v50). Fixed a stale doc comment. Merged origin/master (141 commits) and fixed a pre-existing compile break it introduced in Tests/IronroadPersistenceTests/SQLiteEquipmentDiscoveryTests.swift (Row:Sendable + missing await). ./scripts/test.sh: 2659/2659 passing (up from 2621 pre-merge). IronroadTests/PhoneOutcomePresentationTests on iPhone 17 Pro Max simulator: 16/16 passing.",
+        "Sixth-round finish gate-check (independent of round 5's own claim): confirmed origin/master unchanged (no merge needed). Re-ran full ./scripts/test.sh: 2,659/2,659 passing across all 8 targets (452, 420, 614, 836, 61, 186, 77, 13), matching round 5's counts. scripts/regenerate-project.sh --check: clean. python3 scripts/check_brand.py: 3,218 files clean. Built for testing on the iPhone 17 Pro simulator (ED4C14D8-2639-42F1-B0CC-363E57D59C6E) with a fresh -derivedDataPath: TEST BUILD SUCCEEDED. Ran IronroadTests/PhoneOutcomePresentationTests for real on that simulator: 17/17 passing, including testMuscleMemoryBonusTagsOnlyTheBoostedSkill (the one that failed the first simulator run two rounds ago) and testSkillAwardAccessibilityLabelNamesTheBoostedSkillOnly. Confirmed no findAccessibilityLabel(identifier:) call remains anywhere in the test file -- round 4/5 replaced that dead end with an OCR position check plus a pure-function unit test on the shared label function. Verified all five of the prior review's nits are addressed in the committed code: Energy-scaling assertions in SQLiteWorkoutOutcomeFinalizerTests, the PhoneMuscleMemoryTag doc comment now names ScoringVersion.muscleMemory instead of claiming a wired link, the migration is v52 (no collision), sh-watch-muscle-memory-tag tracks the Watch follow-up, and the round-3 OCR check has now actually been run. PR: https://github.com/OlliePage/ironroad/pull/167",
+        "https://github.com/OlliePage/ironroad/pull/167"
+      ],
+      "updated": "2026-09-25"
     },
     {
       "id": "it-coins-removed",
       "area": "items",
       "title": "Coins removed; Kinetics is the one currency",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Ollie, 24 Sep: \"just remove coins from the game now if it isnt already. we use kinetics here.\" Delivered: DropRoll discards every coin roll (the draw stays, so a fight already open across the deploy still replays); the shop refuses every sell/buy with .coinsRetired (no client ever called it); a v50 migration deletes coin balances from bag_item and pile_item without conversion; the phone bag never shows a leftover coins stack. ItemCatalog.coins itself stays, so old fight_drop/shop_transaction rows still resolve a name.",
+      "summary": "Ollie, 24 Sep: \"just remove coins from the game now if it isnt already. we use kinetics here.\" Delivered, on this branch (not yet merged): DropRoll is unchanged (still rolls and logs a coins stack, so the fingerprint and every already-installed client's replay match exactly as before); SQLiteFightStore.submit is what actually retires coins, skipping them when crediting the bag, recording fight_drop, and building the response outcome; the phone's SPOILS screen filters its own local coins stack the same way (FightSpoilsProjection); the shop refuses every sell/buy with .coinsRetired (no client ever called it); a v54 migration deletes coin balances from bag_item and any still-open pile_item row without conversion; the phone bag never shows a leftover coins stack. ItemCatalog.coins itself stays, so old fight_drop/shop_transaction rows still resolve a name.",
       "depends": [],
       "evidence": [
-        "docs/superpowers/plans/2026-09-24-it-coins-removed.md"
+        "Fifth round: merged origin/master again (roadmap-only, no conflicts in code); full ./scripts/test.sh 2,646 passed/0 failed across 8 targets; Xcode build-for-testing + real-simulator runs: IronroadTests 499 tests (93 XCTest + 406 swift-testing) on iPhone 17 Pro, 1 pre-existing unrelated failure (PhoneRoadwardenPresentationTests.testBagArtworkKeepsAliasesAndMissingImageFallback, caused by equipment-pilot-discovery registering wayfarer_boots on master, files untouched by this branch); IronroadWatchTests 120/120 passed on Apple Watch Series 11 (46mm), including the two Kinetics/coins complication tests",
+        "Fourth review-fix round: merged origin/master again; renumbered migration v51->v54 (PR #165/#167/#158 clashes); narrowed pile_item DELETE to recovered_at IS NULL and documented the PileRot effect; fixed plan-doc status/roadmap wording and added the Tests note; removed 'not yet merged'/branch name from HANDOVER.md and the production runbook; fixed wd-move-point-economy's stray parenthesis; fixed PR #170 body (ASSUMPTION tag on shop closure, installed-build SPOILS caveat, GET /shop still open). Full ./scripts/test.sh: 2,646 passed, 0 failed, across 8 targets (454+420+597+835+61+189+77+13). regenerate-project.sh --check and build_tech_tree.py --check both clean; check_brand.py: 3,221 files clean.",
+        "docs/superpowers/plans/2026-09-24-it-coins-removed.md",
+        "https://github.com/OlliePage/ironroad/pull/170"
       ],
-      "updated": "2026-09-24",
-      "releaseExemption": "The removal itself deletes a mechanic rather than gating one, so nothing on the path to go-prod-ready needs to depend on it. Only the Kinetics-priced shop (fractional pricing by rarity, the debit ledger) remains, carried by wd-move-point-economy.",
-      "session": "claude/remove-coins — Building the actual removal per review findings: stop coin drops, close the shop routes, migrate coin balances away, hide coins from the phone bag"
+      "updated": "2026-09-25",
+      "releaseExemption": "The removal itself deletes a mechanic rather than gating one, so nothing on the path to go-prod-ready needs to depend on it. Only the Kinetics-priced shop (fractional pricing by rarity, the debit ledger) remains, carried by wd-move-point-economy."
     },
     {
       "id": "it-equipment-pilot-assets",
@@ -7155,6 +7267,116 @@
       "updated": "2026-09-24",
       "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images.",
       "branch": "codex/equipment-armoury-style"
+    },
+    {
+      "id": "it-pilot-art-test-fix",
+      "area": "items",
+      "title": "Bag artwork test matches the equipment pilot",
+      "status": "branch",
+      "size": "S",
+      "summary": "The iPhone bag-artwork test still asserted Wayfarer's Boots were art-only; since the equipment pilot made them a real item on 24 Sep it failed on master. Assert the catalogue's asset name instead.",
+      "depends": [
+        "it-equipment-pilot-gameplay"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift"
+      ],
+      "updated": "2026-09-27",
+      "branch": "claude/fix-stale-artwork-test"
+    },
+    {
+      "id": "sh-watch-muscle-memory-tag",
+      "area": "shell",
+      "title": "Muscle memory tag on the Watch's workout summary",
+      "status": "open",
+      "size": "S",
+      "summary": "The Watch's skillSplit rows have no muscle-memory tag; the phone got one (sh-muscle-memory-tag). Needs a look at the rendered watch face before fitting a second line/tag onto its tight 13/14pt HStack rows.",
+      "depends": [
+        "sh-muscle-memory-tag"
+      ],
+      "evidence": [],
+      "updated": "2026-09-25"
+    },
+    {
+      "id": "sh-panel-back-header",
+      "area": "shell",
+      "title": "Back control never covers scrolled panel rows",
+      "status": "merged",
+      "size": "S",
+      "summary": "On pushed phone panel pages (Skills > skill, Log > workout, Settings, Bag, Energy) the Back control was a transparent strip pinned over the scroll view, so history rows and skill-split cards scrolled underneath it. Back now sits in its own header row above the page's scroll area, in the panel's own material, so content clips below it.",
+      "depends": [
+        "sh-unified-phone-app"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadNativeReviewTests.swift",
+        "master 3c62969a (PR #178)"
+      ],
+      "updated": "2026-09-25"
+    },
+    {
+      "id": "sh-skill-history-refresh",
+      "area": "shell",
+      "title": "Skill training history keeps refreshing",
+      "status": "active",
+      "size": "S",
+      "summary": "A skill's training history on the iPhone stopped refreshing (Biceps, 25 Sep 2026: 'Training history couldn't be updated'). Find which layer fails - server, wire decode or network - and fix it with a test.",
+      "session": "claude/nervous-galileo-96b646 — Progress: live server is Fly v11 (19 Sep); its logs show no ledger error since 24 Sep 12:10 UTC; probe now times each request to test the app's 15s timeout",
+      "depends": [
+        "sh-skill-panel"
+      ],
+      "evidence": [],
+      "updated": "2026-09-25"
+    },
+    {
+      "id": "pl-release-preapproval",
+      "area": "platform",
+      "title": "Pre-approved rehearsal steps",
+      "status": "merged",
+      "size": "S",
+      "summary": "The owner pre-approves the rehearsal's isolated steps (snapshots, restore to a new volume, the rehearsal Machine, the boot-check image push) once at start; anything touching the serving Machine still asks.",
+      "depends": [
+        "pl-release-0925"
+      ],
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "pl-device-updater-locked-readback",
+      "area": "platform",
+      "title": "Trustworthy iPhone install check when the phone is locked",
+      "status": "merged",
+      "size": "S",
+      "summary": "devicectl lists no apps while the iPhone is locked, so every update since 22 September failed with a false version mismatch. The updater now checks the lock, asks for an unlock and waits, and otherwise confirms the install from devicectl's own install record while saying the version read-back was unavailable.",
+      "depends": [
+        "pl-device-updater-watch-delivery"
+      ],
+      "evidence": [
+        "docs/operations/app-updates.md",
+        "scripts/update_apps.py"
+      ],
+      "updated": "2026-09-27",
+      "releaseExemption": "Owner-only updater install route, not a distributed game capability."
+    },
+    {
+      "id": "pl-release-0927",
+      "area": "platform",
+      "title": "27 September release: server v13 and iPhone",
+      "status": "live",
+      "size": "S",
+      "summary": "Rehearsed on a snapshot (label 0927) through v56-quiet-hours-silent-push, deployed as Fly v13, iPhone 0.1.0 (2825) installed. Carries pets, the sealed-reward reveal, quiet hours and weapon-skill damage (fight rules v3). Watch not installed: not paired with the M5 Mac.",
+      "depends": [
+        "pl-release-0925",
+        "nt-reward-reveal",
+        "it-pets",
+        "nt-quiet-hours",
+        "fi-damage-skills"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-health-results-release.md"
+      ],
+      "updated": "2026-09-27"
     }
   ],
   "branches": [

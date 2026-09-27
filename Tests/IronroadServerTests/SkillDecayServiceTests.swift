@@ -6,8 +6,16 @@ import Testing
 
 @Suite("Skill decay service")
 struct SkillDecayServiceTests {
-    @Test("A failed digest retries without repeating successful decay")
-    func failedDigestRetriesWithoutRepeatingDecay() async {
+    @Test("A digest is checked every tick once today's decay has run, not once a day (nt-decay-warning-ux, answer g)")
+    func digestChecksEveryTickOnceDecayHasRun() async {
+        // Same instant on every tick, so every tick after the first belongs
+        // to the same day: `evaluateDigest` used to run at most once for
+        // that day (`lastDigestEpochDay`), which is exactly the gap answer g
+        // closes — the tile's live arrow can turn on any time that day, so
+        // the push must be free to catch up on any tick, not just the one
+        // right after decay. A failed attempt is retried on the very next
+        // tick too, since there is no "done for today" flag to have blocked
+        // it either way.
         let probe = DigestOrderProbe(failDigest: true, sleepsBeforeFinishing: 3)
         let service = SkillDecayService(interval: .seconds(1), evaluationHourUTC: 0,
             evaluate: { _ in await probe.decay() },
@@ -15,7 +23,7 @@ struct SkillDecayServiceTests {
             now: { Date(timeIntervalSince1970: 100_000) },
             sleep: { _ in try await probe.sleep() })
         await #expect(throws: DigestOrderProbe.Finished.self) { try await service.run() }
-        #expect(await probe.calls == ["decay", "digest", "digest"])
+        #expect(await probe.calls == ["decay", "digest", "digest", "digest"])
     }
 
     @Test("Digest waits for a successful decay retry")

@@ -48,7 +48,9 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_SSD = Path("/Volumes/2TB_SSD_Storage")
 BUILD_SSD_UUID = "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"
-DEFAULT_BUILD_ROOT = BUILD_SSD / "MacOffload/Development/Scratch/ironroad/snapshot-rehearsal"
+DEFAULT_BUILD_ROOT = (
+    BUILD_SSD / "MacOffload/Development/Scratch/ironroad/snapshot-rehearsal"
+)
 APP = "ironroad"
 REGION = "lhr"
 CANONICAL_VOLUME_NAME = "ironroad_data"
@@ -256,8 +258,22 @@ def answer(prompt):
         return ""
 
 
-def confirm(action, kind="PRODUCTION MUTATION"):
+def confirm(
+    action,
+    kind="PRODUCTION MUTATION",
+    *,
+    state=None,
+    preapprove=False,
+    preapprovable=False,
+):
     print(f"\n{kind}: {action}")
+    if preapprove and preapprovable:
+        print("Pre-approved at start (--preapprove-rehearsal): yes")
+        if state is not None:
+            record = list(state["preapproved"] or [])
+            record.append({"action": action, "kind": kind, "at": now()})
+            state.update(preapproved=record)
+        return
     if answer('Type "yes" to continue, anything else to stop: ') != "yes":
         raise RehearsalError(
             "Stopped at your answer, before the change; nothing was changed by this step."
@@ -526,6 +542,25 @@ def read_topology(state=None):
     return machines, volumes, serving, canonical
 
 
+def rehearsal_run_image(state):
+    """The reference `fly machine run` is given for the rehearsal Machine.
+
+    flyctl appends the digest Fly resolves to whatever reference the API hands
+    back. Since at least flyctl v0.4.107 (25 Sep 2026) that is the reference as
+    given, so a digest reference comes out as `repo@sha256:X@sha256:X`, which
+    Fly rejects as an invalid image identifier. The serving image's tag avoids
+    that; `verify_rehearsal_machine` then proves the Machine got the inventoried
+    digest, so a tag that had moved is refused rather than trusted.
+    """
+    image_ref = state["image_ref"] or {}
+    tag = image_ref.get("tag")
+    if not tag:
+        return state["image_digest_ref"]
+    registry = image_ref.get("registry") or "registry.fly.io"
+    repository = image_ref.get("repository") or APP
+    return f"{registry}/{repository}:{tag}"
+
+
 def verify_rehearsal_machine(state, machines, serving):
     """The rehearsal Machine must be the isolated one this run made or adopted."""
     matches = [m for m in machines if m.get("id") == state["rehearsal_machine"]]
@@ -555,6 +590,11 @@ def verify_rehearsal_machine(state, machines, serving):
             problems.append(
                 f"its metadata has {key}={metadata[key]!r}, so `fly deploy` would manage it"
             )
+    digest = (machine.get("image_ref") or {}).get("digest")
+    if digest != inventory_digest(state):
+        problems.append(
+            f"it runs image {digest or 'with no digest'}, not the serving image {inventory_digest(state)}"
+        )
     command = (config.get("init") or {}).get("cmd")
     if command and list(command) != ["sleep", "infinity"]:
         problems.append(f"its command is {command}, not sleep infinity")
@@ -855,7 +895,7 @@ def find_new_snapshot(state, key, timeout):
         time.sleep(POLL_SECONDS)
 
 
-def take_snapshot(state, key, purpose, always_new=False):
+def take_snapshot(state, options, key, purpose, always_new=False):
     """Shared by `snapshot` (for the rehearsal, taken once) and `freshsnapshot`
     (just before deploy, a new one on every run). Every completed snapshot is
     also appended to `snapshot_history`."""
@@ -900,7 +940,12 @@ def take_snapshot(state, key, purpose, always_new=False):
             f"create a snapshot of the canonical volume {state['canonical_volume']} ({purpose}). "
             "The serving database is not changed; Fly keeps the snapshot for the volume's retention period."
         )
-    confirm(prompt)
+    confirm(
+        prompt,
+        state=state,
+        preapprove=options.preapprove_rehearsal,
+        preapprovable=True,
+    )
     before = [item.get("id") for item in snapshot_list(state) if item.get("id")]
     state.update(**{key + "_requested_at": now(), key + "_before_ids": before})
     # No --json: whether this command honours it is uncertain, and nothing
@@ -973,12 +1018,16 @@ def record_snapshot(state, key, found):
 
 
 def snapshot(state, options):
-    take_snapshot(state, "snapshot", "for the rehearsal")
+    take_snapshot(state, options, "snapshot", "for the rehearsal")
 
 
 def freshsnapshot(state, options):
     take_snapshot(
-        state, "predeploy_snapshot", "immediately before `fly deploy`", always_new=True
+        state,
+        options,
+        "predeploy_snapshot",
+        "immediately before `fly deploy`",
+        always_new=True,
     )
 
 
@@ -1072,7 +1121,10 @@ def restore(state, options):
             confirm(
                 f"create a NEW volume {name} from snapshot {state['snapshot_id']} in {REGION} "
                 f"(billable; the canonical volume is not touched). A check just now found no existing "
-                f"volume named {name} from that snapshot, so this is not a second copy."
+                f"volume named {name} from that snapshot, so this is not a second copy.",
+                state=state,
+                preapprove=options.preapprove_rehearsal,
+                preapprovable=True,
             )
             state.update(volume_create_requested_at=now(), rehearsal_volume_name=name)
             reported = None
@@ -1147,8 +1199,11 @@ def restore(state, options):
                 )
             confirm(
                 f"start an ISOLATED Machine running only `sleep infinity` from the serving image "
-                f"{state['image_digest_ref']} with volume {state['rehearsal_volume']} at /data: no services, "
-                "no DNS, restart policy no. A check just now found no Machine on that volume, so this is not a second one."
+                f"{rehearsal_run_image(state)} (digest {inventory_digest(state)}) with volume {state['rehearsal_volume']} at /data: no services, "
+                "no DNS, restart policy no. A check just now found no Machine on that volume, so this is not a second one.",
+                state=state,
+                preapprove=options.preapprove_rehearsal,
+                preapprovable=True,
             )
             state.update(machine_run_requested_at=now())
             output = ""
@@ -1158,7 +1213,7 @@ def restore(state, options):
                         FLY,
                         "machine",
                         "run",
-                        state["image_digest_ref"],
+                        rehearsal_run_image(state),
                         "sleep",
                         "infinity",
                         "-a",
@@ -1224,7 +1279,10 @@ def fetch(state, options):
     if lifecycle(machine) in ("stopped", "suspended"):
         confirm(
             f"start the isolated Machine {state['rehearsal_machine']} again to read its volume "
-            "(it runs only sleep; the serving Machine is not touched)."
+            "(it runs only sleep; the serving Machine is not touched).",
+            state=state,
+            preapprove=options.preapprove_rehearsal,
+            preapprovable=True,
         )
         run([FLY, "machine", "start", state["rehearsal_machine"], "-a", APP])
     wait_for_machine(state, {"started"})
@@ -1296,7 +1354,10 @@ def stop(state, options):
     if current != "stopping":
         confirm(
             f"stop the isolated Machine {state['rehearsal_machine']} (checked just now: it mounts only "
-            f"{state['rehearsal_volume']}, has no services and is not the serving Machine; reversible, it is kept)."
+            f"{state['rehearsal_volume']}, has no services and is not the serving Machine; reversible, it is kept).",
+            state=state,
+            preapprove=options.preapprove_rehearsal,
+            preapprovable=True,
         )
         try:
             run(
@@ -1310,7 +1371,10 @@ def stop(state, options):
 
 
 def registered_migrations(text):
-    return re.findall(r'registerMigration\("([^"]+)"', text)
+    # `\s*`: v9-user-scoping is registered with its name on the next line, and
+    # a same-line-only pattern dropped it, so the 25 Sep 2026 boot check
+    # refused an image that registered every migration.
+    return re.findall(r'registerMigration\(\s*"([^"]+)"', text)
 
 
 def git(*arguments, check=True, echo=False):
@@ -1406,7 +1470,8 @@ def sqlite(database, *commands, check=True):
     database_uri = Path(database).resolve().as_uri() + "?mode=rw"
     return run(
         ["sqlite3", "-cmd", "PRAGMA query_only=ON;", database_uri, *commands],
-        echo=False, check=check,
+        echo=False,
+        check=check,
     ).stdout
 
 
@@ -1506,7 +1571,9 @@ def preflight(state, options, docker=True):
     if not (state["rehearsal_passed_attempt"] and state["rehearsal_source"] == head):
         # A laptop without the SSD must stop here, not after the snapshot,
         # volume and Machine exist. rehearse() checks the saved root again.
-        print(f"Build/cache root for the rehearse step: {select_build_work_root(state, options)}")
+        print(
+            f"Build/cache root for the rehearse step: {select_build_work_root(state, options)}"
+        )
     if docker:
         check_docker(options)
     print("Local checks passed.")
@@ -1520,18 +1587,24 @@ def select_build_work_root(state, options):
     is used. Whatever is chosen passes the same checks before it is saved."""
     given = getattr(options, "build_work_root", False)
     if given is True:
-        value = answer("Absolute build/cache root (local storage only for the laptop exception): ")
+        value = answer(
+            "Absolute build/cache root (local storage only for the laptop exception): "
+        )
     elif given:
         value = given
     else:
         value = state["build_work_root"] or str(DEFAULT_BUILD_ROOT)
     requested = Path(value)
     if not requested.is_absolute() or requested.resolve() == Path("/"):
-        raise RehearsalError("Build/cache root must be an absolute directory other than /. Nothing was created.")
+        raise RehearsalError(
+            "Build/cache root must be an absolute directory other than /. Nothing was created."
+        )
     root = requested.resolve()
     if requested.is_relative_to(BUILD_SSD) or root.is_relative_to(BUILD_SSD):
         try:
-            result = run(["diskutil", "info", "-plist", BUILD_SSD], echo=False, timeout=30)
+            result = run(
+                ["diskutil", "info", "-plist", BUILD_SSD], echo=False, timeout=30
+            )
             info = plistlib.loads(result.stdout.encode())
             if not isinstance(info, dict):
                 raise ValueError("diskutil did not return a volume record")
@@ -1541,12 +1614,21 @@ def select_build_work_root(state, options):
                 and os.path.ismount(BUILD_SSD)
                 and os.access(BUILD_SSD, os.W_OK)
                 and root.is_relative_to(BUILD_SSD)
-                and all(info.get(key) is True for key in ("Writable", "WritableMedia", "WritableVolume"))
+                and all(
+                    info.get(key) is True
+                    for key in ("Writable", "WritableMedia", "WritableVolume")
+                )
                 and info.get("FreeSpace", 0) >= 6 * 1024**3
             )
             if not valid:
                 raise ValueError("mount, UUID, or writable volume does not match")
-        except (RehearsalError, OSError, ValueError, TypeError, plistlib.InvalidFileException) as error:
+        except (
+            RehearsalError,
+            OSError,
+            ValueError,
+            TypeError,
+            plistlib.InvalidFileException,
+        ) as error:
             raise RehearsalError(
                 "The required build SSD is unavailable or incorrect; no internal fallback. "
                 "On the laptop, pass --build-work-root /absolute/local/path "
@@ -1798,6 +1880,9 @@ def bootcheck(state, options):
             "the newest release and the serving Machine's image before and after, and stops loudly "
             "if either changed.",
             kind="REGISTRY PUSH",
+            state=state,
+            preapprove=options.preapprove_rehearsal,
+            preapprovable=True,
         )
         # The prompt may have waited a long time; the tree is checked again
         # so the build is exactly the rehearsed commit.
@@ -1870,6 +1955,9 @@ def bootcheck(state, options):
             "registry credential to ~/.docker/config.json and downloads the image into Docker's disk:\n"
             f"  {FLY} auth docker\n  {DOCKER} pull --platform linux/amd64 {tag_ref}",
             kind="LOCAL CHANGE",
+            state=state,
+            preapprove=options.preapprove_rehearsal,
+            preapprovable=True,
         )
         run([FLY, "auth", "docker"])
         run([DOCKER, "pull", "--platform", "linux/amd64", tag_ref], timeout=1800)
@@ -2067,13 +2155,17 @@ def flyctl_supports_only_machines():
 def deploy_command(state, only_machines=True):
     # --only-machines follows the 9 September precedent: only the serving
     # Machine is updated, so no other Machine can be touched by the deploy.
+    # The tag, not the digest reference: flyctl appends the resolved digest,
+    # and a digest reference comes out doubled and invalid (see
+    # `rehearsal_run_image`). The post-deploy `predeploy` run proves the
+    # serving Machine then runs the boot-checked digest.
     arguments = [
         "fly",
         "deploy",
         "-a",
         APP,
         "--image",
-        state["release_image_digest_ref"],
+        state["release_image_tag_ref"] or state["release_image_digest_ref"],
     ]
     if only_machines:
         arguments += ["--only-machines", state["serving_machine"]]
@@ -2455,8 +2547,26 @@ def parse_arguments(argv):
         action="store_true",
         help="record the exact-image boot check as NOT RUN instead of running it",
     )
+    parser.add_argument(
+        "--preapprove-rehearsal",
+        action="store_true",
+        help='answer as "yes" every confirm() prompt that acts only on a snapshot, a newly '
+        "created rehearsal volume or Machine, or a boot-check image push to the registry, "
+        "printing the usual warning line plus a pre-approval line, and recording each one "
+        "(action text and timestamp) in this rehearsal's state.json for an audit trail. Anything "
+        "that could change the serving Machine, its volume, its image, or deploy metadata still "
+        "asks: this flag never answers those. Every automated safety check (predeploy checks, "
+        "the snapshot age limit, digest checks, Docker checks) still runs exactly as it does "
+        "without the flag; this only replaces the typed answer on the isolated steps. ask_id() "
+        "identifier prompts are not confirmations and are not affected. Applies only to this "
+        "invocation: it is never saved to state.json and does not carry over to a later run that "
+        "resumes the same --label",
+    )
     options = parser.parse_args(argv)
-    if isinstance(options.build_work_root, str) and not Path(options.build_work_root).is_absolute():
+    if (
+        isinstance(options.build_work_root, str)
+        and not Path(options.build_work_root).is_absolute()
+    ):
         # Also catches `--build-work-root all`, which would take the step name as the path.
         parser.error(
             "--build-work-root takes an absolute path, after the step: "

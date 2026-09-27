@@ -216,7 +216,8 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 awards.append(WorkoutOutcomeSkillAward(
                     skill: skill, xpAwarded: awardedXP,
                     totalXPBefore: before.total, totalXPAfter: after.total,
-                    levelBefore: before.level, levelAfter: after.level
+                    levelBefore: before.level, levelAfter: after.level,
+                    muscleMemoryBonusXP: terminalEnergy.multiplier.applying(to: bonusXP)
                 ))
             }
         }
@@ -252,7 +253,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             totalLevelBefore: totalLevelBefore,
             totalLevelAfter: totalLevelAfter,
             skillAwards: awards,
-            reward: nil
+            reward: try readSealedDropReward(workoutID: workoutID, for: user, in: db)
         )
         let preferences = try readNotificationPreferences(for: user, from: db)
         let presented = try WorkoutOutcomePresenter.make(
@@ -265,10 +266,11 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             ),
             preferences: preferences,
             content: schemaVersion == 2 && content is EnglishWorkoutOutcomeContentV1
-                ? EnglishWorkoutOutcomeContentV2() : content
+                ? EnglishWorkoutOutcomeContentV3() : content
         )
         guard presented.presentation.category == .workoutSummary
-                || presented.presentation.category == .levelUp else {
+                || presented.presentation.category == .levelUp
+                || (presented.presentation.category == .rewardReady && facts.reward != nil) else {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidPresentation(
                 workoutID: workoutID
             )
@@ -301,6 +303,12 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                 workoutID: workoutID
             )
         }
+        if case .sealed(let dropID, let clueCasket)? = facts.reward {
+            try db.execute(sql: """
+                INSERT INTO game_event_reward (user_id, event_id, drop_id, clue_casket)
+                VALUES (?, ?, ?, ?)
+                """, arguments: [user.rawValue, shell.eventID, dropID, clueCasket ? 1 : 0])
+        }
         let newlyFinalizedDiscoveries = try finalizeEquipmentDiscoveries(
             workoutID: workoutID, finalizedAt: finalizedAt, in: db, for: user
         )
@@ -319,8 +327,9 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     INSERT INTO game_event_skill_award (
                         user_id, event_id, ordinal, skill, xp_awarded,
                         total_xp_before, total_xp_after,
-                        level_before, level_after, schema_version
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        level_before, level_after, schema_version,
+                        muscle_memory_bonus_xp
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue,
@@ -332,7 +341,8 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     award.totalXPAfter,
                     award.levelBefore,
                     award.levelAfter,
-                    schemaVersion
+                    schemaVersion,
+                    award.muscleMemoryBonusXP
                 ]
             )
         }
@@ -465,6 +475,29 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
     }
 }
 
+/// The workout's drop as its outcome may reference it: sealed while its
+/// `session_drop` bundle is unopened. The bundle is stamped opened all at
+/// once, and the open route refuses a workout whose Energy is still pending,
+/// so at finalisation a bundle is always whole and shut. `clueCasket` when a
+/// clue scroll this workout completed paid into it (`judgeClueScrolls`).
+/// Equipment finds and pets have no open step and are never sealed here.
+private func readSealedDropReward(
+    workoutID: String,
+    for user: UserID,
+    in db: Database
+) throws -> WorkoutOutcomeReward? {
+    let sealed = try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM session_drop
+                       WHERE user_id = ? AND workout_id = ? AND opened_at IS NULL)
+        """, arguments: [user.rawValue, workoutID]) ?? false
+    guard sealed else { return nil }
+    let clueCasket = try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM clue_scroll
+                       WHERE user_id = ? AND completed_workout_id = ? AND completed_at IS NOT NULL)
+        """, arguments: [user.rawValue, workoutID]) ?? false
+    return .sealed(dropID: workoutID, clueCasket: clueCasket)
+}
+
 private func readStoredMuscleMemoryXP(
     workoutID: String,
     for user: UserID,
@@ -569,6 +602,7 @@ func readStoredWorkoutOutcome(
                    event.energy_tier, event.multiplier_numerator,
                    event.multiplier_denominator, event.total_xp,
                    event.total_level_before, event.total_level_after,
+                   reward.drop_id AS reward_drop_id, reward.clue_casket AS reward_clue_casket,
                    presentation.content_version, presentation.category,
                    presentation.category_identifier, presentation.title,
                    presentation.body, presentation.icon_token,
@@ -579,6 +613,8 @@ func readStoredWorkoutOutcome(
             JOIN game_event_presentation presentation
               ON presentation.event_id = event.event_id
             JOIN event_receipt receipt ON receipt.event_id = event.event_id
+            LEFT JOIN game_event_reward reward
+              ON reward.event_id = event.event_id AND reward.user_id = event.user_id
             WHERE event.event_id = ? AND event.user_id = ? AND event.state = 'terminal'
             """,
         arguments: [eventID, user.rawValue]
@@ -618,11 +654,29 @@ func readStoredWorkoutOutcome(
         )
     }
 
+    let energy = WorkoutOutcomeEnergyXP(
+        status: status,
+        tier: tier,
+        multiplierNumerator: row["multiplier_numerator"],
+        multiplierDenominator: row["multiplier_denominator"]
+    )
+    // Read from the award row itself, frozen there (already priced by
+    // Energy's multiplier) when the workout was finalized. `muscle_memory_
+    // event` is NOT append-only — `SQLiteProjectionStore` deletes and
+    // rewrites a non-frozen workout's rows on every replay (a Hevy edit, a
+    // backdated weigh-in) — so re-deriving this figure from it on every read
+    // would let a later edit change, or invalidate, a receipt that must stay
+    // frozen. A row written before this column existed reads as 0 (its
+    // `DEFAULT`), i.e. no tag — even though `xp_awarded` has included the
+    // bonus since `2340a54b` (8 Sep); it was just never stored separately
+    // before this migration. A workout finalized between then and the
+    // migration will show no tag despite having genuinely earned one; that
+    // is an accepted gap (no backfill), not a correct result.
     let awardRows = try Row.fetchAll(
         db,
         sql: """
             SELECT skill, xp_awarded, total_xp_before, total_xp_after,
-                   level_before, level_after
+                   level_before, level_after, muscle_memory_bonus_xp
             FROM game_event_skill_award
             WHERE event_id = ? AND user_id = ? ORDER BY ordinal ASC
             """,
@@ -640,11 +694,14 @@ func readStoredWorkoutOutcome(
             totalXPBefore: awardRow["total_xp_before"],
             totalXPAfter: awardRow["total_xp_after"],
             levelBefore: awardRow["level_before"],
-            levelAfter: awardRow["level_after"]
+            levelAfter: awardRow["level_after"],
+            muscleMemoryBonusXP: awardRow["muscle_memory_bonus_xp"]
         )
     }
     let finalizedAt: Double = row["finalized_at"]
     let seenAt: Double? = row["seen_at"]
+    let rewardDropID: String? = row["reward_drop_id"]
+    let rewardClueCasket: Int? = row["reward_clue_casket"]
     let snapshotRows = try Row.fetchAll(db, sql: """
         SELECT skill, as_of, total_xp_before, total_xp_after, level_before, level_after
         FROM game_event_progression WHERE event_id = ? AND user_id = ? ORDER BY ordinal
@@ -672,17 +729,12 @@ func readStoredWorkoutOutcome(
         workoutTitle: row["workout_title"],
         occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
         finalizedAt: Date(timeIntervalSince1970: finalizedAt),
-        energyXP: WorkoutOutcomeEnergyXP(
-            status: status,
-            tier: tier,
-            multiplierNumerator: row["multiplier_numerator"],
-            multiplierDenominator: row["multiplier_denominator"]
-        ),
+        energyXP: energy,
         totalXP: row["total_xp"],
         totalLevelBefore: row["total_level_before"],
         totalLevelAfter: row["total_level_after"],
         skillAwards: awards,
-        reward: nil,
+        reward: rewardDropID.map { .sealed(dropID: $0, clueCasket: rewardClueCasket == 1) },
         presentation: WorkoutOutcomePresentationPayload(
             contentVersion: row["content_version"],
             category: category,

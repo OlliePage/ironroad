@@ -8,8 +8,14 @@ import Testing
 
 @Suite("Weekly decay digest persistence")
 struct SQLiteDecayDigestStoreTests {
-    // March 18, 2024 keeps the within-year pause fixture away from annual renewal.
-    private let origin = Date(timeIntervalSince1970: 86_400 * 19_800)
+    // March 18, 2024 keeps the within-year pause fixture away from annual
+    // renewal. Noon, not midnight: every offset below is a whole number of
+    // days or weeks added to this, so shifting the time-of-day (never the
+    // date) keeps every one of them at noon local too — outside D4's
+    // 22:00-06:00 quiet hours in the default Europe/London zone, across
+    // both sides of a DST change — without changing which day anything in
+    // this file lands on.
+    private let origin = Date(timeIntervalSince1970: 86_400 * 19_800 + 12 * 3_600)
     private var now: Date { origin.addingTimeInterval(10 * 86_400) }
 
     @Test("Disabled emission never reads a corrupt forecast or writes a receipt")
@@ -167,7 +173,12 @@ struct SQLiteDecayDigestStoreTests {
         let claims = try await outbox.claimDue(at: now, limit: 10, leaseTTL: 30)
         let claim = try #require(claims.first)
         #expect(claims.count == 1)
-        #expect(!claim.presentation.body.lowercased().contains("endurance"))
+        // Pre-`nt-decay-warning-ux` this asserted the opposite: decision 23
+        // kept the body anonymised to a count. D1/D2 reverse that — the
+        // title already named the skill, and now the body's practice hint
+        // does too ("Any effort that earns Endurance XP holds it."), so the
+        // push never merely counts what's at risk.
+        #expect(claim.presentation.body.lowercased().contains("endurance"))
         #expect(try await outbox.complete(claim, result: .retryable(reason: "temporary", retryAfter: nil), at: now, retryAt: now.addingTimeInterval(60)) == .applied)
         try await database.writer.write { db in
             try db.execute(sql: "UPDATE notification_preference SET decay_warnings = 0 WHERE user_id = 'owner'")
@@ -286,7 +297,8 @@ struct SQLiteDecayDigestStoreTests {
         #expect(deliveries == 1)
         let payload = try #require(try await SQLiteGameEventStore(database: database).decayDigest(eventID: id, for: .owner))
         #expect(payload.skills.count == 2)
-        #expect(payload.presentation.body == "2 skills may drop a level in the next two days.")
+        #expect(payload.presentation.body == "Both are due to drop by Saturday unless you practise them.")
+        #expect(payload.presentation.title == "Endurance and Conditioning are fading")
         #expect(try await count(database, "decay_digest_push_delivery") == 1)
     }
 

@@ -14,10 +14,22 @@ public struct APNsTransportRequest: Sendable, Equatable,
     let deviceToken: String
     let topic: String
     let expiration: Int
-    let priority: Int
+    /// True for a `.silentBackground` delivery (`apns-push-type: background`),
+    /// false for a visible alert. `priority` below and the transport's own
+    /// wire push type both derive from this one field, so they can never
+    /// disagree the way a headers-dictionary lookup and a separately-set
+    /// priority integer once could (blocker, Ollie review, 25 Sep: a silent
+    /// push was going out at priority 10, which Apple treats as an error).
+    let isSilent: Bool
     let apnsID: UUID
     let collapseID: String
     let message: APNsWireMessage
+
+    /// The APNs wire priority for this request: Apple requires `5` for
+    /// `apns-push-type: background` and calls `10` there an error.
+    var priority: Int {
+        isSilent ? APNsPushProvider.backgroundPushPriority : APNsPushProvider.normalAlertPriority
+    }
 
     public var description: String {
         "APNsTransportRequest(method: POST, path: /3/device/<redacted>, body: <redacted>)"
@@ -32,13 +44,19 @@ struct APNsWireMessage: APNSMessage, Equatable {
             let body: String
         }
 
-        let alert: Alert
+        /// Nil only for a `.silentBackground` delivery (D4 follow-up, Ollie,
+        /// 25 Sep): no `alert`/`sound`/`badge` means nothing is ever shown,
+        /// which is what keeps this push invisible while `content-available`
+        /// still wakes the app to fetch and react.
+        let alert: Alert?
         let category: String
         let mutableContent: Int?
+        let contentAvailable: Int?
 
         enum CodingKeys: String, CodingKey {
             case alert, category
             case mutableContent = "mutable-content"
+            case contentAvailable = "content-available"
         }
     }
 
@@ -65,12 +83,16 @@ struct APNsWireMessage: APNSMessage, Equatable {
 
 /// Maps immutable, persisted delivery facts to one visible APNs alert. It has
 /// no content policy: title, body, category, route and identifiers are copied
-/// verbatim from the frozen outcome snapshot. A level-up's stored skill token
-/// lets native clients choose bundled art without interpreting notification
-/// copy. Only the iPhone attachment path requests a service extension.
+/// verbatim from the frozen outcome snapshot. A level-up's or Atrophy
+/// warning's stored skill token (`nt-decay-warning-ux`, D2) lets native
+/// clients choose bundled art without interpreting notification copy. Only
+/// the iPhone attachment path requests a service extension.
 public struct APNsPushProvider: PushProvider, Sendable {
     public static let maximumPayloadBytes = 4_096
     public static let normalAlertPriority = 10
+    /// Apple requires priority 5 for `apns-push-type: background`; using 10
+    /// there is rejected.
+    public static let backgroundPushPriority = 5
     public static let deliveryLifetime: TimeInterval = 24 * 60 * 60
 
     private let pool: APNsProviderPool
@@ -134,8 +156,14 @@ public struct APNsPushProvider: PushProvider, Sendable {
             throw APNsProviderRequestError.invalidDelivery
         }
 
+        let isSilent = delivery.intent == .silentBackground
+        // Categories whose client-side thumbnail attachment is reviewed safe
+        // (`NotificationArtworkPreview.artworkCategories`, `nt-decay-warning-ux`
+        // D2): a level-up's own congratulations, and now an Atrophy warning's
+        // "which skill" icon — the push still never carries the skill's name
+        // for a client to interpret, only its bundled token.
         let iconToken: String?
-        if delivery.presentation.category == .levelUp,
+        if [.levelUp, .decayWarning].contains(delivery.presentation.category),
            delivery.presentation.iconToken != .adventureLog {
             iconToken = delivery.presentation.iconToken.rawValue
         } else {
@@ -151,14 +179,21 @@ public struct APNsPushProvider: PushProvider, Sendable {
                 throw APNsProviderRequestError.invalidDelivery
             }
         }
+        // D4 follow-up (Ollie, 25 Sep): a `.silentBackground` delivery drops
+        // `alert`/`mutable-content` and sets `content-available` instead, so
+        // nothing is ever shown — it only wakes an open or backgrounded app
+        // to fetch and react through the same path a foreground alert uses
+        // today. `route`/`event_id`/`schema_version` (below) are what that
+        // fetch actually needs, and stay identical either way.
         let message = APNsWireMessage(
             aps: .init(
-                alert: .init(
+                alert: isSilent ? nil : .init(
                     title: delivery.presentation.title,
                     body: delivery.presentation.body
                 ),
                 category: delivery.presentation.categoryIdentifier.rawValue,
-                mutableContent: iconToken != nil && delivery.platform == .ios ? 1 : nil
+                mutableContent: !isSilent && iconToken != nil && delivery.platform == .ios ? 1 : nil,
+                contentAvailable: isSilent ? 1 : nil
             ),
             schemaVersion: 1,
             eventID: delivery.eventID,
@@ -180,8 +215,8 @@ public struct APNsPushProvider: PushProvider, Sendable {
         let token = delivery.token.hexadecimal
         let headers = [
             "apns-topic": delivery.topic,
-            "apns-push-type": "alert",
-            "apns-priority": String(normalAlertPriority),
+            "apns-push-type": isSilent ? "background" : "alert",
+            "apns-priority": String(isSilent ? backgroundPushPriority : normalAlertPriority),
             "apns-expiration": String(expiration),
             "apns-id": delivery.apnsID.uuidString.lowercased(),
             "apns-collapse-id": delivery.collapseID
@@ -194,7 +229,7 @@ public struct APNsPushProvider: PushProvider, Sendable {
             deviceToken: token,
             topic: delivery.topic,
             expiration: expiration,
-            priority: normalAlertPriority,
+            isSilent: isSilent,
             apnsID: delivery.apnsID,
             collapseID: delivery.collapseID,
             message: message
@@ -272,17 +307,29 @@ final class APNSwiftTransport: APNsTransport, Sendable {
         )
     }
 
-    func send(_ request: APNsTransportRequest) async throws -> APNsTransportResponse {
-        let wireRequest = APNSRequest(
+    /// Builds the exact request handed to APNSwift, deriving `pushType` and
+    /// `priority` from `request.isSilent` alone — never from the headers
+    /// dictionary, which the previous version read for `pushType` while a
+    /// separate, always-10 `priority` field went to Apple regardless. A pure
+    /// function so a test can assert on the built `APNSRequest` directly
+    /// instead of only on the headers this type happens to also carry.
+    static func makeWireRequest(
+        _ request: APNsTransportRequest
+    ) -> APNSRequest<APNsWireMessage> {
+        APNSRequest(
             message: request.message,
             deviceToken: request.deviceToken,
-            pushType: .alert,
+            pushType: request.isSilent ? .background : .alert,
             expiration: .timeIntervalSince1970InSeconds(request.expiration),
-            priority: request.priority == 10 ? .immediately : .consideringDevicePower,
+            priority: request.isSilent ? .consideringDevicePower : .immediately,
             apnsID: request.apnsID,
             topic: request.topic,
             collapseID: request.collapseID
         )
+    }
+
+    func send(_ request: APNsTransportRequest) async throws -> APNsTransportResponse {
+        let wireRequest = Self.makeWireRequest(request)
         do {
             _ = try await client.send(wireRequest)
             return APNsTransportResponse(status: 200)

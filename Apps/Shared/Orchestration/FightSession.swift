@@ -12,7 +12,9 @@ public struct FightSession: Sendable, Equatable {
     /// The events of the most recent play, for the tell line and the splashes.
     public private(set) var latestEvents: [FightEvent]
 
-    public init(ticket: FightTicketPayload, revealState: RevealState, rules: CombatRules = .default) throws {
+    /// With no rules given, the fight plays under the rules its ticket names,
+    /// so a server still opening v2 fights and one opening v3 both work.
+    public init(ticket: FightTicketPayload, revealState: RevealState, rules: CombatRules? = nil) throws {
         fightID = ticket.fightID
         species = ticket.species
         self.revealState = revealState
