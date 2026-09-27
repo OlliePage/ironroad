@@ -729,14 +729,20 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
-            // Activity scoring stage 2: founds each row's own activity award
-            // in this same transaction, before the causal-suffix replay
-            // below folds it. Writes no `xp_event` of its own — the
-            // `performReplay(anchor: occurredAt, …)` call further down does,
-            // since `occurredAt` here is the founding record's own instant.
+            // Activity scoring stage 2: founds, links or holds pending each
+            // row's own activity award in this same transaction, before the
+            // causal-suffix replay below folds it. Writes no `xp_event` of
+            // its own — the `performReplay(…)` call further down does, from
+            // `activityReplayAnchor` (stage 4: a sure link to an earlier
+            // activity replays from that activity's own time, not this
+            // workout's, or its revised XP never reaches `xp_event`).
+            var activityReplayAnchor: Date?
             for request in activities {
-                try writeFoundingActivity(request, causeKey: "hevy-import:\(workoutID):\(request.record.recordID)",
-                                          recordedAt: committedAt, in: db, for: user)
+                let resolution = try resolveActivity(request, causeKey: "hevy-import:\(workoutID):\(request.record.recordID)",
+                                                     recordedAt: committedAt, in: db, for: user)
+                if let anchor = resolution.replayAnchor {
+                    activityReplayAnchor = activityReplayAnchor.map { min($0, anchor) } ?? anchor
+                }
             }
             if let scoringInput, let scoringResult {
                 try validateScoringInput(scoringInput, workoutID: workoutID)
@@ -774,7 +780,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 // Source + the entire causal suffix commit together. The
                 // writer rereads grants, Energy, dated mass and every prior
                 // input; no async provider is entered from this transaction.
-                try performReplay(anchor: occurredAt, reason: .hevyImport, now: committedAt, in: db, for: user,
+                // A sure link to an earlier activity (stage 4) replays from
+                // that activity's own time when it precedes this workout's.
+                let replayAnchor = activityReplayAnchor.map { min($0, occurredAt) } ?? occurredAt
+                try performReplay(anchor: replayAnchor, reason: .hevyImport, now: committedAt, in: db, for: user,
                                   bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
                                   causeKey: "hevy-import:\(workoutID)")
                 let actualBase = try Double.fetchOne(db, sql: "SELECT unmodified_base_xp FROM workout_base_award WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID])

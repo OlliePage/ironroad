@@ -20,7 +20,7 @@ enum SQLiteActivityAwardError: Error, Equatable {
     case unknownStoredActivity(String)
 }
 
-func flexibilityMinutesEarlier(than occurredAt: Date, excludingRecordID: String?,
+func flexibilityMinutesEarlier(than occurredAt: Date, excludingActivityID: String?,
                                in db: Database, for user: UserID) throws -> Double {
     let day = ActivityDay.bounds(containing: occurredAt)
     let seconds = try Double.fetchOne(db, sql: """
@@ -29,9 +29,9 @@ func flexibilityMinutesEarlier(than occurredAt: Date, excludingRecordID: String?
           ON r.user_id = a.user_id AND r.record_id = a.scored_record_id
         WHERE a.user_id = ? AND a.method = 'flexibilityMinutes'
           AND a.occurred_at >= ? AND a.occurred_at < ?
-          AND (? IS NULL OR r.record_id != ?)
+          AND (? IS NULL OR a.activity_id != ?)
         """, arguments: [user.rawValue, day.start.timeIntervalSince1970, occurredAt.timeIntervalSince1970,
-                         excludingRecordID, excludingRecordID]) ?? 0
+                         excludingActivityID, excludingActivityID]) ?? 0
     return seconds / 60
 }
 
@@ -48,11 +48,11 @@ func writeFoundingActivity(_ request: ActivityAwardRequest, cause: ActivityRevis
     guard let version, version.activity != nil else {
         throw ActivityScoring.Error.versionHasNoActivityRules(versionID: request.rulesVersion)
     }
+    let activityID = request.activityID
     let earlier = (record.activity == .yoga || record.activity == .pilates)
-        ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingRecordID: record.recordID, in: db, for: user)
+        ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: activityID, in: db, for: user)
         : 0
     let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
-    let activityID = request.activityID
     try claimAward(workoutID: activityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
     try writeWorkoutHistory(
         WorkoutDetailPayload(id: activityID, title: request.title,

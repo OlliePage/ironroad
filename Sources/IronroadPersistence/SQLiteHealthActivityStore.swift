@@ -80,27 +80,51 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
                 return .duplicate(try receipt(submissionID: submission.submissionID, activityID: activityID,
                                               linkState: linkState, duplicate: true, in: db, for: user))
             }
-            guard let score = try writeFoundingActivity(
+            let resolution = try resolveActivity(
                 ActivityAwardRequest(record: record, rulesVersion: submission.formulaVersion),
                 causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt, in: db, for: user
-            ) else {
-                // `writeFoundingActivity` returns nil only when `record_id`
-                // already exists; the lookup above, inside this same
-                // transaction, already ruled that out.
+            )
+            if let anchor = resolution.replayAnchor {
+                try performReplay(anchor: anchor, reason: .derivedAward, now: receivedAt,
+                                  in: db, for: user, bodyMassResolver: bodyMassResolver)
+            }
+            let activityID: String
+            let linkState: ActivityLinkState
+            switch resolution.kind {
+            case .founded(let score):
+                activityID = ActivityAwards.activityID(foundingRecordID: record.recordID)
+                linkState = .founding
+                if submission.method != score.method {
+                    logger.notice("Health activity scored differently on the server than on the phone", metadata: [
+                        "recordID": .string(record.recordID),
+                        "phoneMethod": .string(submission.method.rawValue),
+                        "serverMethod": .string(score.method.rawValue),
+                    ])
+                }
+            case .linked(let id, _):
+                activityID = id
+                linkState = .linked
+            case .pending(let id):
+                activityID = id
+                linkState = .pending
+            case .duplicate:
+                // The lookup above, inside this same transaction, already
+                // ruled out an existing `record_id`.
                 throw SQLiteHealthActivityStoreError.foundingRaced(record.recordID)
             }
-            try performReplay(anchor: record.occurredAt, reason: .derivedAward, now: receivedAt,
-                              in: db, for: user, bodyMassResolver: bodyMassResolver)
-            if submission.method != score.method {
-                logger.notice("Health activity scored differently on the server than on the phone", metadata: [
-                    "recordID": .string(record.recordID),
-                    "phoneMethod": .string(submission.method.rawValue),
-                    "serverMethod": .string(score.method.rawValue),
-                ])
+            if case .pending = resolution.kind {
+                // Awaiting "Same activity?"; this record is paid nothing.
+                guard let row = try Row.fetchOne(db, sql: "SELECT method, explanation FROM activity WHERE user_id = ? AND activity_id = ?",
+                                                 arguments: [user.rawValue, activityID]),
+                      let method = ActivityScoreMethod(rawValue: row["method"] as String),
+                      let explanation = ActivityScoreCopy(rawValue: row["explanation"] as String)
+                else { throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID) }
+                return .recorded(HealthActivityReceiptPayload(submissionID: submission.submissionID, activityID: activityID,
+                                                               linkState: linkState, method: method,
+                                                               explanation: explanation.message, baseXP: [], duplicate: false))
             }
-            let activityID = ActivityAwards.activityID(foundingRecordID: record.recordID)
             return .recorded(try receipt(submissionID: submission.submissionID, activityID: activityID,
-                                         linkState: .founding, duplicate: false, in: db, for: user))
+                                         linkState: linkState, duplicate: false, in: db, for: user))
         }
     }
 
