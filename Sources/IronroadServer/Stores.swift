@@ -130,6 +130,14 @@ public protocol CollectionLogStore: Sendable {
     func collectionLog(for user: UserID) async throws -> CollectionLogPayload
 }
 
+/// Per-lift records over the scored trace and the counting-only Hevy
+/// history (plan 2026-09-27). Nothing here is ever written.
+public protocol LiftRecordsStore: Sendable {
+    func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload
+    /// Nil when the workout is unknown or deleted.
+    func workoutCounts(workoutID: String, for user: UserID) async throws -> WorkoutLiftCountsPayload?
+}
+
 /// Body mass as of a date. Today the configured constant answers every
 /// date; a weigh-in log slots in behind the same shape later, which is why
 /// the strength standards evaluator never reads today's mass directly.

@@ -901,17 +901,17 @@ struct LiftHistoryMigrationTests {
 - History status: `disabled` when not enabled; `complete` when `lift_history_import.completed_at` is set; `failed` when `failure_code` is set; `counting` when a row exists; `waiting` otherwise. `workoutsCounted` = history workout count; `countedFrom` = earliest history `ended_at`.
 - `workoutCounts`: return nil unless `workout_log` has the ID with `deleted_at IS NULL`; always include history (counts are part of the record once imported), then `LiftRecords.workoutCounts`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   1. `scoredAndHistoricalWorkoutsAddUp`: library with Bench Press (Barbell) chest; 2 history workouts and 1 scored → bench sessions 3; `history.state == .counting` until `complete` is called on the import store, then `.complete`, `workoutsCounted == 2`.
   2. `aScoredWorkoutInHistoryCountsOnce`: insert the same ID into both (write the history row directly with SQL, bypassing the store's guard) → sessions 1.
   3. `deletedWorkoutsDoNotCount`: set `workout_log.deleted_at` on a scored workout, and also have a history row with that ID → sessions 0 for it; `workoutCounts` for it returns nil.
   4. `historyDisabledReadsOnlyTheScoredTrace`: `historyEnabled: false` → only scored sessions, state `.disabled`.
   5. `workoutCountsIncludeEarlierHistory`: 99 history bench workouts of 10 reps, then a scored one → its line reads sessions 100, reps 1,000, milestones [100 sessions, 1,000 reps].
   6. `usersAreSeparate`.
-- [ ] **Step 2: Run** `--filter SQLiteLiftRecordsStoreTests`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** that filter and `LiftHistoryIsolationTests`. Expected: PASS.
-- [ ] **Step 5: Commit** `Persistence: lift records over the scored trace and counted history`.
+- [x] **Step 2: Run** `--filter SQLiteLiftRecordsStoreTests`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** that filter and `LiftHistoryIsolationTests`. Expected: PASS.
+- [x] **Step 5: Commit** `Persistence: lift records over the scored trace and counted history`.
 
 ---
 
