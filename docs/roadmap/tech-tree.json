@@ -6877,15 +6877,17 @@
       "id": "pl-release-preapproval",
       "area": "platform",
       "title": "Pre-approved rehearsal steps",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The owner pre-approves the rehearsal's isolated steps (snapshots, restore to a new volume, the rehearsal Machine, the boot-check image push) once at start; anything touching the serving Machine still asks.",
-      "session": "claude/release-preapproval — Add --preapprove-rehearsal so the rehearsal's isolated-copy steps don't each wait for a typed yes",
       "depends": [
         "pl-release-0925"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-27",
+      "branch": "claude/release-preapproval"
     },
     {
       "id": "qa-migration-rehearsal-portability",
