@@ -275,6 +275,28 @@ struct SkillsAPIClient: Sendable {
         try await sendAPI(readRequest(path: ["quests"]), as: QuestsPayload.self)
     }
 
+    /// `GET /skills/{skill}/lifts`. The route writes with
+    /// `writeJSONEncodable`'s default encoder, the same as `/skills` and
+    /// `/workouts`, so its dates are bare epoch-second numbers, not RFC
+    /// 3339 strings — this decodes through the plain `get` helper, not
+    /// `sendAPI`.
+    func skillLifts(for skill: Skill) async throws -> SkillLiftsPayload {
+        try await get(
+            baseURL.appendingPathComponent("skills").appendingPathComponent(skill.rawValue).appendingPathComponent("lifts"),
+            as: SkillLiftsPayload.self
+        )
+    }
+
+    /// `GET /workouts/{id}/counts`. A 404 means the workout has no lift
+    /// lines (unknown, deleted, or nothing trained that maps to a lift);
+    /// callers treat that the same as an empty panel.
+    func workoutCounts(id: String) async throws -> WorkoutLiftCountsPayload {
+        try await get(
+            baseURL.appendingPathComponent("workouts").appendingPathComponent(id).appendingPathComponent("counts"),
+            as: WorkoutLiftCountsPayload.self
+        )
+    }
+
     /// `GET /pets`. The route writes with the default encoder, so the default
     /// decoder reads its dates.
     func pets() async throws -> SkillPetsPayload {

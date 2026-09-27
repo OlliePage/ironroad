@@ -2044,6 +2044,65 @@ public struct IronroadDatabase: Sendable {
                 try db.execute(sql: "ALTER TABLE \(table) ADD COLUMN silent_sent INTEGER NOT NULL DEFAULT 0")
             }
         }
+        // `sh-skill-records` (plan 2026-09-27, D6): Hevy workouts from before
+        // Ironroad, copied for counting only. Deliberately no foreign key to
+        // `workout_log` or `xp_award` and no `kind` column: nothing here is an
+        // award, and scoring, drops, decay and the projection never read these
+        // tables (`LiftHistoryIsolationTests` enforces that). Unlike the
+        // scoring trace this is a disposable snapshot, so rows cascade.
+        migrator.registerMigration("v57-lift-history") { db in
+            try db.execute(sql: """
+                CREATE TABLE lift_history_import (
+                    user_id TEXT PRIMARY KEY NOT NULL,
+                    next_page INTEGER NOT NULL DEFAULT 1 CHECK (next_page >= 1),
+                    page_count INTEGER CHECK (page_count IS NULL OR page_count >= 0),
+                    started_at DOUBLE,
+                    completed_at DOUBLE,
+                    last_attempt_at DOUBLE,
+                    failure_code TEXT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE lift_history_workout (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    ended_at DOUBLE NOT NULL,
+                    imported_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, workout_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE lift_history_exercise (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    exercise_index INTEGER NOT NULL CHECK (exercise_index >= 0),
+                    title TEXT NOT NULL,
+                    template_id TEXT,
+                    PRIMARY KEY (user_id, workout_id, exercise_index),
+                    FOREIGN KEY (user_id, workout_id)
+                        REFERENCES lift_history_workout (user_id, workout_id) ON DELETE CASCADE
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE lift_history_set (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    exercise_index INTEGER NOT NULL,
+                    set_index INTEGER NOT NULL CHECK (set_index >= 0),
+                    set_type TEXT NOT NULL,
+                    weight_kg DOUBLE,
+                    repetitions DOUBLE,
+                    PRIMARY KEY (user_id, workout_id, exercise_index, set_index),
+                    FOREIGN KEY (user_id, workout_id, exercise_index)
+                        REFERENCES lift_history_exercise (user_id, workout_id, exercise_index) ON DELETE CASCADE
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_lift_history_exercise_template
+                ON lift_history_exercise (user_id, template_id)
+                """)
+        }
+
         // Activity scoring stages 2–5: one canonical activity per real
         // effort, whichever sources recorded it (D4), with its base XP by
         // skill as the scorer priced it and every change audited (D5).

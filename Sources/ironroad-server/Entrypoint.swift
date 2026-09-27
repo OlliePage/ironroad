@@ -179,7 +179,8 @@ struct Entrypoint {
             journeyNodeRules: configuration.journeyNodeRules,
             clueScrollRules: clueScrollRules,
             monitoringThresholds: monitoringThresholds,
-            activityScoringEnabled: configuration.activityScoringEnabled
+            activityScoringEnabled: configuration.activityScoringEnabled,
+            liftHistoryImportEnabled: configuration.liftHistoryImportEnabled
         )
 
         // Step 4: build push delivery, if enabled. This stays in the

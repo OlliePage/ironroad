@@ -33,6 +33,8 @@ public struct SQLiteStoreSet: Sendable {
     public let decayDigest: SQLiteDecayDigestStore
     public let journey: SQLiteJourneyStore
     public let collectionLog: SQLiteCollectionLogStore
+    public let liftRecords: SQLiteLiftRecordsStore
+    public let liftHistoryImport: SQLiteLiftHistoryImportStore
     public let strengthStandards: SQLiteStrengthStandardsStore
     public let derivedAwards: SQLiteDerivedAwardStore
     public let healthActivities: SQLiteHealthActivityStore
@@ -188,6 +190,8 @@ public struct SQLiteStoreSet: Sendable {
             }
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
+        self.liftRecords = SQLiteLiftRecordsStore(database: database)
+        self.liftHistoryImport = SQLiteLiftHistoryImportStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
@@ -245,6 +249,8 @@ public struct SQLiteStoreSet: Sendable {
             decayDigest: decayDigest,
             journey: journey,
             collectionLog: collectionLog,
+            liftRecords: liftRecords,
+            liftHistoryImport: liftHistoryImport,
             strengthStandards: strengthStandards,
             derivedAwards: derivedAwards,
             healthActivities: healthActivities,

@@ -81,9 +81,11 @@ public enum DisplayCopyRegistry {
     /// template's condition text plus the visitors' names and arrival lines,
     /// the gather tables, the
     /// fragment sets, every strength standard's title and requirement text,
-    /// every derived-award source's title, `IngestCopy`'s messages, and the
+    /// every derived-award source's title, `IngestCopy`'s messages, the
     /// equipment catalogue's item names, lore and a sample of its
-    /// active-effect detail text.
+    /// active-effect detail text, and `skillRecords`
+    /// (`LiftRecordCopy.sampleStrings()`): the lift page, list and count
+    /// lines every registered sample of the record's own vocabulary.
     ///
     /// Idempotent and safe to call more than once: `register(context:
     /// strings:)` itself replaces rather than duplicates, and this method
@@ -178,6 +180,9 @@ public enum DisplayCopyRegistry {
         }
         registerLocked(context: "equipment") {
             equipmentStrings()
+        }
+        registerLocked(context: "skillRecords") {
+            LiftRecordCopy.sampleStrings()
         }
     }
 

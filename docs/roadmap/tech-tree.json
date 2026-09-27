@@ -3667,37 +3667,46 @@
       "tier": 2,
       "summary": "Bag, collection log, pets, quests and diaries exist, with drops to fill them, a workout log to open them from, lamps, potions and charged items to spend, and cosmetics to wear.",
       "depends": [
-        "it-drop-table",
-        "it-collection-log",
-        "it-pets",
-        "it-quests",
-        "it-diaries",
-        "sh-workout-log",
-        "it-lamps",
-        "it-potions",
-        "it-pets-server",
-        "it-collection-log-server",
-        "it-quests-ui",
-        "it-cosmetics",
-        "it-equipment-screen",
-        "nt-reward-reveal",
-        "it-charged-items",
-        "it-drop-reroll",
-        "it-scroll-rules",
-        "it-movement-table",
+        "ch-exercise-pictures",
+        "ch-exercise-pictures-everywhere",
+        "ch-exercise-pictures-routines",
+        "ch-lift-art-batch-1",
+        "ch-lift-art-batch-2",
+        "ch-lift-art-batch-3",
+        "ch-lift-art-batch-4",
+        "ch-lift-art-batch-5",
+        "ch-lift-art-batch-6",
+        "ch-lift-art-batch-7",
         "fi-progression-loot-sources",
+        "it-achievements",
+        "it-charged-items",
+        "it-collection-log",
+        "it-collection-log-server",
+        "it-cosmetics",
+        "it-diaries",
+        "it-drop-reroll",
+        "it-drop-table",
+        "it-equipment-screen",
+        "it-lamps",
+        "it-movement-table",
+        "it-pets",
+        "it-pets-server",
+        "it-potions",
+        "it-quests",
+        "it-quests-ui",
         "it-random-events-health",
         "it-random-events-ui",
+        "it-roadwarden-live",
         "it-roadwarden-native-acceptance",
+        "it-scroll-rules",
+        "nt-reward-reveal",
         "sh-skill-records",
-        "it-achievements",
-        "ch-exercise-pictures",
-        "ch-exercise-pictures-routines",
-        "ch-exercise-pictures-everywhere",
-        "it-roadwarden-live"
+        "sh-workout-log",
+        "ch-lift-art-batch-9",
+        "ch-lift-art-batch-10"
       ],
       "evidence": [],
-      "updated": "2026-09-06"
+      "updated": "2026-09-27"
     },
     {
       "id": "go-companions",
@@ -6531,15 +6540,16 @@
       "id": "sh-skill-records",
       "area": "shell",
       "title": "Personal records and lifetime counts in each skill",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Tapping a skill opens its lifts: sessions, best e1RM, lifetime volume, first-logged date and the lifts never tried. Each lift carries lifetime counts of sessions, sets and reps, a count line after each workout in the way OSRS reports a boss kill count, and milestone notices at round numbers (100th session, 10,000th rep). The server adds set and rep totals to the existing per-lift read. Question 2 of the 2026-09-22 collections record.",
-      "session": "claude/skill-records — server side built: tasks 0-3, 5-10; merged master (roadwarden switch-on)",
       "depends": [
         "it-collection-log-server",
         "sh-iphone"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/LiftRecordsTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteLiftRecordsStoreTests.swift",
         "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
       "updated": "2026-09-27"
@@ -7115,6 +7125,38 @@
       "updated": "2026-09-25"
     },
     {
+      "id": "ch-lift-art-batch-1",
+      "area": "character",
+      "title": "Lift artwork batch 1: core candidates",
+      "status": "merged",
+      "size": "M",
+      "summary": "Eight core lift pictures following the approved bench-press pixel style, with exact prompts, transparent 64px reductions, review contact sheet and explicit owner verdicts before app wiring.",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [
+        "design/concepts/records/exercises/lift-art-batch-1.md",
+        "https://github.com/OlliePage/ironroad/pull/191"
+      ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-2",
+      "area": "character",
+      "title": "Lift art batch 2",
+      "status": "merged",
+      "size": "M",
+      "summary": "Eight owner-approved core lift pictures, nine Hevy template mappings and shared 64px assets. Qualified on merged skill-records source: 2,846 Swift tests, iOS simulator compile, project regeneration and art validation pass. Includes truthful provenance sidecars for four historical concept-canvas exports exposed by the concurrent merge.",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [
+        "design/concepts/records/exercises/lift-art-batch-2.md",
+        "https://github.com/OlliePage/ironroad/pull/192"
+      ],
+      "updated": "2026-09-27"
+    },
+    {
       "id": "qa-ui-suite-green",
       "area": "quality",
       "title": "iPhone UI suite green on master",
@@ -7437,6 +7479,104 @@
         "AppsTests/Shared/ReleaseLogTests.swift",
         "Tests/IronroadCoreTests/ReleaseLogFileTests.swift"
       ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-3",
+      "area": "character",
+      "title": "Lift artwork batch 3: core candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight core lift pictures with exact prompts, 64px reductions and review gallery; owner approval required before runtime integration.",
+      "session": "codex/lift-art-batch-3 — Generate eight core lift candidates for owner review before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-4",
+      "area": "character",
+      "title": "Lift art batch 4",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight core lift picture candidates, pending owner review before integration",
+      "session": "codex/lift-art-batch-4 — Generate and review eight lift pictures; app integration waits for owner approval",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-5",
+      "area": "character",
+      "title": "Lift artwork batch 5: core and back candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Core and back candidates with full originals, prompts and 64px review images; approval precedes integration.",
+      "session": "codex/lift-art-batch-5 — Seven candidates ready; preserve brief numbering with owner-skipped Barista at slot 7 and Back Extension at slot 8",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-7",
+      "area": "character",
+      "title": "Lift artwork batch 7: back candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight back exercise candidates with exact prompts, full originals, canonical64px icons and owner-review gallery.",
+      "session": "codex/lift-art-batch-7 — Generate eight back lift candidates with equipment-specific poses for owner review",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-6",
+      "area": "character",
+      "title": "Lift art batch 6",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight back lift picture candidates, pending owner review before integration",
+      "session": "codex/lift-art-batch-6 — Eight candidates reviewed; corrected pending-owner gallery labels; integration still awaits approval",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-9",
+      "area": "character",
+      "title": "Lift art batch 9",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight back lift picture candidates, pending owner review before integration",
+      "session": "codex/lift-art-batch-9 — Generate and review eight back lift pictures; app integration waits for owner approval",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-10",
+      "area": "character",
+      "title": "Lift artwork batch 10: back and quad candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight lift candidates with full originals, exact prompts, canonical64px icons and owner-review gallery.",
+      "session": "codex/lift-art-batch-10 — Generate eight back and quad lift candidates with matching equipment for owner review",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
       "updated": "2026-09-27"
     }
   ],

@@ -73,6 +73,7 @@ struct MigrationLedgerTests {
         "v54-coins-retired",
         "v55-outcome-sealed-reward",
         "v56-quiet-hours-silent-push",
+        "v57-lift-history",
         "v58-activity-awards",
         "v59-activity-revision-and-settlement"
     ]

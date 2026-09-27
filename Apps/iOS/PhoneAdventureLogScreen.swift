@@ -486,6 +486,8 @@ struct PhoneWorkoutDetailScreen: View {
                 seed: 3_402
             )
 
+            PhoneLiftCountsPanel(workoutID: summary.id, settings: settings)
+
             // The server marks every Health award detailsAvailable = false,
             // so it must be recognised before the legacy summary panel, or it
             // is described as predating detailed history.

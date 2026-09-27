@@ -1,0 +1,7 @@
+origin: capture
+source: design/concepts/records/README.md
+source artifact: https://claude.ai/artifact/HV95SKUpQ78Pmhpc2DMmqN
+source commit: 5a253b0c0cf43aecb73d0c666b4b086f65700c1a
+source sha256: 7637d67e7e0b05b9ab0c47de2b4fadf6a4f4b14eddc141b83b13a77475c51796
+purpose: Historical editable-canvas concept screen export; illustrative values, not a running app or account data.
+provenance note: The README identifies the editable canvas and design decision. The original capture command and timestamp are not retained; no image-generation prompt is claimed or reconstructed. PNG bytes are unchanged.
