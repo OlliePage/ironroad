@@ -996,7 +996,7 @@ struct DatabaseTests {
                     } else if table == "push_delivery" && name == "silent_sent" {
                         // D4 follow-up (quiet hours ignored in-app): additive
                         // column, no CHECK possible on ADD COLUMN; see
-                        // v55-quiet-hours-silent-push.
+                        // v56-quiet-hours-silent-push.
                         expectedDefault = "0"
                     } else if table == "game_event_skill_award" && name == "schema_version" {
                         expectedDefault = "1"

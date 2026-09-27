@@ -39,7 +39,7 @@ struct WorkoutOutcomeSnapshotMigrationTests {
         // hours) adds `device_push_registration.time_zone`;
         // `v52-muscle-memory-bonus-award` (`sh-muscle-memory-tag`) adds
         // `game_event_skill_award.muscle_memory_bonus_xp`; and
-        // `v55-quiet-hours-silent-push` (D4 follow-up, in-app ignores quiet
+        // `v56-quiet-hours-silent-push` (D4 follow-up, in-app ignores quiet
         // hours) adds `push_delivery.silent_sent`. All three are excluded
         // here, from both the "before" and "after" snapshot, so this stays a
         // like-for-like comparison over every column that existed when the
