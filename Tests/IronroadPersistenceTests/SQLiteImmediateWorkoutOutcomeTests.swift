@@ -145,7 +145,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(result.totalLevelBefore == 19)
         #expect(result.totalLevelAfter == 24)
         #expect(result.presentation.title == "5 levels gained!")
-        #expect(result.presentation.contentVersion == 2)
+        #expect(result.presentation.contentVersion == 3)
         #expect(result.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 686 XP earned.")
         let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
         for award in result.skillAwards {

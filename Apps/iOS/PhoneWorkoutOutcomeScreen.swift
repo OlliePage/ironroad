@@ -13,10 +13,15 @@ enum PhoneOutcomeRevealPolicy {
 }
 
 struct PhoneWorkoutOutcomeScreen: View {
+    /// Opens a sealed drop by its id through the idempotent open route; nil
+    /// where the screen has no connection to open with (previews, tests).
+    typealias SealedRewardOpener = @MainActor (String) async throws -> OpenDropsResponse
+
     let detail: PhoneOutcomeDetail
     @ObservedObject var inbox: PhoneOutcomeInbox
     let performStoredAction: (ProgressionInboxItem) -> Void
     let openAdventureLog: () -> Void
+    private let openSealedReward: SealedRewardOpener?
     private let historyActionLabel: String
     private let renderIdentity: PhoneOutcomePresentationIdentity
     private let reduceMotionOverride: Bool?
@@ -28,12 +33,14 @@ struct PhoneWorkoutOutcomeScreen: View {
     @State private var forgeFinishedID: String?
     @State private var revealPhase = 0
     @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
+    @State private var sealedReward: (eventID: String, reveal: SealedRewardReveal)?
 
     init(
         detail: PhoneOutcomeDetail,
         inbox: PhoneOutcomeInbox,
         performStoredAction: @escaping (ProgressionInboxItem) -> Void,
         openAdventureLog: @escaping () -> Void,
+        openSealedReward: SealedRewardOpener? = nil,
         historyActionLabel: String = "Adventure Log",
         reduceMotionOverride: Bool? = nil,
         detailsExpandedInitially: Bool = false
@@ -42,6 +49,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         self.inbox = inbox
         self.performStoredAction = performStoredAction
         self.openAdventureLog = openAdventureLog
+        self.openSealedReward = openSealedReward
         self.historyActionLabel = historyActionLabel
         // Capture when the presentation is constructed, before its task can
         // yield to a connection change or another presentation.
@@ -216,6 +224,16 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
 
                 if displayedPhase >= 3 {
+                    // The fourth beat of the design's reveal: the sealed
+                    // drop, with the final facts so the sequence stays inside
+                    // its four seconds and Reduce Motion shows it at once.
+                    if let reveal = rewardReveal(for: outcome) {
+                        PhoneSealedRewardView(reveal: reveal, canOpen: openSealedReward != nil) {
+                            openReward(of: outcome)
+                        }
+                        .transition(.opacity)
+                    }
+
                     finalFacts(outcome)
                         .transition(.opacity)
 
@@ -281,9 +299,45 @@ struct PhoneWorkoutOutcomeScreen: View {
         .accessibilityIdentifier("phone.decay-digest.detail")
     }
 
+    private func rewardReveal(for outcome: WorkoutOutcomePayload) -> SealedRewardReveal? {
+        if let sealedReward, sealedReward.eventID == outcome.id { return sealedReward.reveal }
+        return SealedRewardReveal(reward: outcome.reward)
+    }
+
+    /// While the drop is still shut here, the stored "Open loot" action opens
+    /// it in place rather than leaving for the bag; once it is open, the
+    /// action goes to the bag as before.
+    private func opensRewardInPlace(_ item: ProgressionInboxItem) -> Bool {
+        guard openSealedReward != nil, case .outcome(let outcome) = item,
+              item.presentation.actionIdentifier == .openLoot,
+              let reveal = rewardReveal(for: outcome) else { return false }
+        switch reveal.state {
+        case .sealed, .failed, .opening: return true
+        case .opened: return false
+        }
+    }
+
+    private func openReward(of outcome: WorkoutOutcomePayload) {
+        guard let openSealedReward, var reveal = rewardReveal(for: outcome), reveal.beginOpening() else { return }
+        sealedReward = (outcome.id, reveal)
+        Task { @MainActor in
+            do {
+                reveal.finish(try await openSealedReward(reveal.dropID))
+            } catch {
+                reveal.fail(message: WorkoutLogDropCopy.failure(error))
+            }
+            guard sealedReward?.eventID == outcome.id else { return }
+            sealedReward = (outcome.id, reveal)
+        }
+    }
+
     private func outcomeActions(_ item: ProgressionInboxItem) -> some View {
         HStack(spacing: 10) {
             Button(item.presentation.actionTitle) {
+                if opensRewardInPlace(item), case .outcome(let outcome) = item {
+                    openReward(of: outcome)
+                    return
+                }
                 performStoredAction(item)
                 dismiss()
             }

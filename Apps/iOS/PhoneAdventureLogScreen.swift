@@ -1762,7 +1762,7 @@ struct PhoneWorkoutDropResultSheet: View {
     }
 }
 
-private struct PhoneDropItemRow: View {
+struct PhoneDropItemRow: View {
     let stack: ItemStack
 
     private var name: String {
