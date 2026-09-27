@@ -6594,17 +6594,17 @@
       "id": "pr-activity-scorer",
       "area": "progression",
       "title": "Shared activity scorer and scoring version 6",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Stage 1: the signed-off rules in IronroadCore as ActivityScoring, carried by scoring version 6, registered but not current, with a test pinning Core to the signed-off calibration report. No live effect.",
       "depends": [
         "pr-activity-calibration"
       ],
       "evidence": [
+        "Tests/IronroadCalibrationTests/ActivityScoringMatchesSignOffTests.swift",
         "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
       ],
-      "updated": "2026-09-22",
-      "session": "claude/activity-scoring-build — Stage 1: port the signed-off activity rules into IronroadCore as a shared scorer and scoring version 6, registered but not current"
+      "updated": "2026-09-27"
     },
     {
       "id": "in-hevy-activity",
@@ -6872,22 +6872,6 @@
         "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-25"
-    },
-    {
-      "id": "pl-release-preapproval",
-      "area": "platform",
-      "title": "Pre-approved rehearsal steps",
-      "status": "branch",
-      "size": "S",
-      "summary": "The owner pre-approves the rehearsal's isolated steps (snapshots, restore to a new volume, the rehearsal Machine, the boot-check image push) once at start; anything touching the serving Machine still asks.",
-      "depends": [
-        "pl-release-0925"
-      ],
-      "evidence": [
-        "scripts/tests/test_snapshot_rehearsal_workdir.py"
-      ],
-      "updated": "2026-09-27",
-      "branch": "claude/release-preapproval"
     },
     {
       "id": "qa-migration-rehearsal-portability",
@@ -7337,6 +7321,22 @@
       ],
       "evidence": [],
       "updated": "2026-09-25"
+    },
+    {
+      "id": "pl-release-preapproval",
+      "area": "platform",
+      "title": "Pre-approved rehearsal steps",
+      "status": "branch",
+      "size": "S",
+      "summary": "The owner pre-approves the rehearsal's isolated steps (snapshots, restore to a new volume, the rehearsal Machine, the boot-check image push) once at start; anything touching the serving Machine still asks.",
+      "depends": [
+        "pl-release-0925"
+      ],
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_workdir.py"
+      ],
+      "updated": "2026-09-27",
+      "branch": "claude/release-preapproval"
     }
   ],
   "branches": [
