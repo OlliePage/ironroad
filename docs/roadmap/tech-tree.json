@@ -7508,7 +7508,7 @@
       "status": "active",
       "size": "M",
       "summary": "Core and back candidates with full originals, prompts and 64px review images; approval precedes integration.",
-      "session": "codex/lift-art-batch-5 — Generate batch 5 candidates; hold unknown custom Barista pose pending owner definition",
+      "session": "codex/lift-art-batch-5 — Seven candidates ready; preserve brief numbering with owner-skipped Barista at slot 7 and Back Extension at slot 8",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
