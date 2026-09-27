@@ -182,4 +182,79 @@ struct SQLiteLiftHistoryImportStoreTests {
         #expect(other.workoutsCounted == 0)
         #expect(other.nextPage == 1)
     }
+
+    @Test("Completing counts scans and keeps the first completion as the history's completion")
+    func completeCountsScans() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteLiftHistoryImportStore(database: database)
+        let cutoff = firstDay.addingTimeInterval(10 * day)
+        _ = try await store.acceptPage([try historicalWorkout("w1", 1)], page: 1, pageCount: 1, cutoff: cutoff, at: firstDay, for: .owner)
+        try await store.complete(at: firstDay.addingTimeInterval(day), for: .owner)
+
+        try await store.beginRescan(at: firstDay.addingTimeInterval(8 * day), for: .owner)
+        var state = try await store.state(for: .owner)
+        #expect(state.nextPage == 1)
+        #expect(state.pageCount == nil)
+        #expect(state.scanStartedAt == firstDay.addingTimeInterval(8 * day))
+        #expect(state.scanCompletedAt == nil)
+        #expect(state.completedAt == firstDay.addingTimeInterval(day), "a re-scan never un-completes the history")
+        #expect(state.workoutsCounted == 1, "a re-scan keeps every counted workout until Hevy disowns it")
+
+        try await store.complete(at: firstDay.addingTimeInterval(9 * day), for: .owner)
+        state = try await store.state(for: .owner)
+        #expect(state.completedAt == firstDay.addingTimeInterval(day))
+        #expect(state.scanCompletedAt == firstDay.addingTimeInterval(9 * day))
+        #expect(state.scansCompleted == 2)
+    }
+
+    @Test("Unconfirmed workouts are exactly the counted ones the current scan has not seen")
+    func unconfirmedWorkouts() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteLiftHistoryImportStore(database: database)
+        let cutoff = firstDay.addingTimeInterval(10 * day)
+        let page = [try historicalWorkout("w1", 1), try historicalWorkout("w2", 2), try historicalWorkout("w3", 3)]
+        _ = try await store.acceptPage(page, page: 1, pageCount: 1, cutoff: cutoff, at: firstDay, for: .owner)
+        #expect(try await store.unconfirmedWorkouts(limit: 10, for: .owner).isEmpty, "the first scan has seen everything it holds")
+        try await store.complete(at: firstDay, for: .owner)
+
+        let rescanAt = firstDay.addingTimeInterval(8 * day)
+        try await store.beginRescan(at: rescanAt, for: .owner)
+        _ = try await store.acceptPage([page[1]], page: 1, pageCount: 1, cutoff: cutoff, at: rescanAt, for: .owner)
+        #expect(Set(try await store.unconfirmedWorkouts(limit: 10, for: .owner)) == ["w1", "w3"])
+        #expect(try await store.unconfirmedWorkouts(limit: 1, for: .owner).count == 1)
+
+        try await store.acceptConfirmed(page[0], cutoff: cutoff, at: rescanAt, for: .owner)
+        try await store.remove(workoutID: "w3", for: .owner)
+        #expect(try await store.unconfirmedWorkouts(limit: 10, for: .owner).isEmpty)
+
+        let (ids, removedSets) = try await database.writer.read { db in
+            (
+                try String.fetchAll(db, sql: "SELECT workout_id FROM lift_history_workout ORDER BY workout_id"),
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM lift_history_set WHERE workout_id = 'w3'")
+            )
+        }
+        #expect(ids == ["w1", "w2"])
+        #expect(removedSets == 0)
+    }
+
+    @Test("A page drops a counted workout that no longer qualifies as history")
+    func pageDropsWorkoutThatNoLongerQualifies() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteLiftHistoryImportStore(database: database)
+        let cutoff = firstDay.addingTimeInterval(10 * day)
+        _ = try await store.acceptPage(
+            [try historicalWorkout("moved", 1), try historicalWorkout("scored", 2)],
+            page: 1, pageCount: 1, cutoff: cutoff, at: firstDay, for: .owner
+        )
+        try await store.beginRescan(at: firstDay.addingTimeInterval(day), for: .owner)
+        try await seedWorkout(database, id: "scored", endedAt: firstDay.addingTimeInterval(2 * day))
+
+        let state = try await store.acceptPage(
+            [try historicalWorkout("moved", 12), try historicalWorkout("scored", 2)],
+            page: 1, pageCount: 1, cutoff: cutoff, at: firstDay.addingTimeInterval(day), for: .owner
+        )
+        #expect(state.workoutsCounted == 0)
+        try await store.acceptConfirmed(try historicalWorkout("moved", 12), cutoff: cutoff, at: firstDay.addingTimeInterval(day), for: .owner)
+        #expect(try await store.state(for: .owner).workoutsCounted == 0)
+    }
 }

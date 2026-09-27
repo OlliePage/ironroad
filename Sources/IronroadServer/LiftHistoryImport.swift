@@ -117,6 +117,12 @@ public struct HistoricalWorkout: Sendable, Equatable {
 /// Durable scan facts for the counting-only history importer, mirroring
 /// `WorkoutImportState`'s shape but with no bootstrap or candidate concept:
 /// there is nothing to hand off to scoring.
+///
+/// The history is scanned more than once (sh-skill-records-resync): a
+/// confirming second scan straight after the first, then one a week, so a
+/// workout deleted or edited in Hevy stops counting or counts its new sets.
+/// `completedAt` is the first scan's completion, which is what the app shows
+/// as "complete"; a re-scan never clears it.
 public struct LiftHistoryImportState: Sendable, Equatable {
     public var nextPage: Int
     public var pageCount: Int?
@@ -125,6 +131,12 @@ public struct LiftHistoryImportState: Sendable, Equatable {
     public var lastAttemptAt: Date?
     public var failureCode: String?
     public var workoutsCounted: Int
+    /// When the scan now running (or last run) began. A counted workout
+    /// copied before this moment has not been seen by the current scan.
+    public var scanStartedAt: Date?
+    /// Nil while a scan is running.
+    public var scanCompletedAt: Date?
+    public var scansCompleted: Int
 
     public init(
         nextPage: Int = 1,
@@ -133,7 +145,10 @@ public struct LiftHistoryImportState: Sendable, Equatable {
         completedAt: Date? = nil,
         lastAttemptAt: Date? = nil,
         failureCode: String? = nil,
-        workoutsCounted: Int = 0
+        workoutsCounted: Int = 0,
+        scanStartedAt: Date? = nil,
+        scanCompletedAt: Date? = nil,
+        scansCompleted: Int = 0
     ) {
         self.nextPage = nextPage
         self.pageCount = pageCount
@@ -142,6 +157,9 @@ public struct LiftHistoryImportState: Sendable, Equatable {
         self.lastAttemptAt = lastAttemptAt
         self.failureCode = failureCode
         self.workoutsCounted = workoutsCounted
+        self.scanStartedAt = scanStartedAt
+        self.scanCompletedAt = scanCompletedAt
+        self.scansCompleted = scansCompleted
     }
 }
 
@@ -160,18 +178,37 @@ public protocol LiftHistoryImportStore: Sendable {
     func cutoff(for user: UserID) async throws -> Date?
 
     /// Upserts every workout in `workouts` that ended before `cutoff` and is
-    /// not already in `workout_log`, then sets `next_page = page + 1` and
-    /// `page_count = pageCount`, all in one transaction. Throws `stalePage`
-    /// unless `page == state.nextPage`.
+    /// not already in `workout_log`, removes any counted copy of one that no
+    /// longer qualifies (edited past the cutoff, or since scored), then sets
+    /// `next_page = page + 1` and `page_count = pageCount`, all in one
+    /// transaction. Throws `stalePage` unless `page == state.nextPage`.
     func acceptPage(
         _ workouts: [HistoricalWorkout], page: Int, pageCount: Int, cutoff: Date,
         at date: Date, for user: UserID
     ) async throws -> LiftHistoryImportState
 
+    /// Ends the current scan: counts it, stamps `scanCompletedAt`, and sets
+    /// `completedAt` only if no scan had completed before.
     func complete(at date: Date, for user: UserID) async throws
 
     /// `next_page = 1`, `page_count = NULL`; keeps every already-imported row.
     func restartScan(for user: UserID) async throws
+
+    /// Starts another full scan at `date`, keeping every counted workout
+    /// until Hevy itself says it has gone.
+    func beginRescan(at date: Date, for user: UserID) async throws
+
+    /// Counted workouts the current scan has not seen, at most `limit`. Paging
+    /// by offset can skip a workout when the account changes mid-scan, so
+    /// absence from the pages alone never removes anything.
+    func unconfirmedWorkouts(limit: Int, for user: UserID) async throws -> [String]
+
+    /// `acceptPage`'s rule for one workout Hevy returned by id: refreshed if it
+    /// still qualifies, removed if not. Either way the current scan has seen it.
+    func acceptConfirmed(_ workout: HistoricalWorkout, cutoff: Date, at date: Date, for user: UserID) async throws
+
+    /// Removes a counted workout Hevy answered 404 for, with its sets.
+    func remove(workoutID: String, for user: UserID) async throws
 
     func recordFailure(_ code: String, at date: Date, for user: UserID) async throws
 }
