@@ -1,0 +1,23 @@
+{
+  "id": "appgdep_6ab503f629348191a7317c460f17aca8",
+  "project_id": "appgprj_6aaa6cbbd8b8819190e8f81e6e65de28",
+  "title": "Ironroad Equipment Concepts",
+  "version_id": "appgprj_6aaa6cbbd8b8819190e8f81e6e65de28~appgver_e880c143b7b881918e4851b6874f7c27",
+  "type": "publish",
+  "status": "succeeded",
+  "url": "https://ironroad-equipment-concepts.olliepage.chatgpt.site",
+  "screenshot_asset_pointer": null,
+  "provider_deployment_id": "site---6aaa6cbbd8b8819190e8f81e6e65de28",
+  "failure_message": null,
+  "env_set_revision": 0,
+  "updated_at": "2026-09-24T11:05:59.543879+00:00",
+  "gallery_url": "https://ironroad-equipment-concepts.olliepage.chatgpt.site/armoury/",
+  "source_commit": "90b8ed7b2c49ab7fb0c41b162c4dfea6a46aba62",
+  "archive_sha256": "a354f48809d04848ce5d45eb786005fe23b08ebc07813eca442020e014cce0bf",
+  "archive_bytes": 95385292,
+  "revised_assets": 30,
+  "original_comparisons": 30,
+  "pilot_references": 6,
+  "audience": "Existing owner-only access preserved",
+  "verification": "Native Sites publication returned terminal succeeded; local gallery source and image hashes verified before publishing"
+}

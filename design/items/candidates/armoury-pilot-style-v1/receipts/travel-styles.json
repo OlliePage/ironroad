@@ -1,0 +1,775 @@
+{
+  "schema_version": 1,
+  "owner": "armoury_travel_styles",
+  "status": "style_revisions_generated_and_inspected",
+  "artwork_approved": false,
+  "runtime_ready": false,
+  "method": "Built-in image_gen style-transfer edits only; original image first and approved pilot references thereafter. No image postprocessing. One generated image per item; no retries.",
+  "review_scope": "Each target was viewed before editing; each generated result visually inspected for identity, complete silhouette, object count, family palette, smooth style and absence of background/text/body parts. Alpha checks are read-only. Exact 48/64px UI rendering is left to root integration review.",
+  "storage": {
+    "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "worker_internal_output_cap_bytes": 10000000,
+    "max_live_generated_files": 1,
+    "precheck_available_kib": {
+      "external": 401048096,
+      "internal": 31998412
+    },
+    "postcheck_available_kib": {
+      "external": 396438704,
+      "internal": 26177360
+    },
+    "note": "All generated PNGs immediately moved to external final destinations before subsequent image call. Internal free-space drop is substantially larger than this worker's writes; parent notified."
+  },
+  "assets": [
+    {
+      "asset_id": "tidewalker_coat",
+      "output": "images/tidewalker_coat.png",
+      "prompt": "images/tidewalker_coat.prompt.txt",
+      "internal_generated_source": "/Users/olliepage/.codex/generated_images/01a0d300-2085-7a03-bfee-c836296764f9/exec-7262f661-8fe4-49ed-be78-d0a2c1a219de.png",
+      "style_references": [
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "identity_review": "One empty hip-length coat. Slate-blue oilcloth, sea-grey collar/cuffs, brown shoulder reinforcement, one diagonal strap and two brass toggles retained.",
+      "style_review": "Continuous illustrated contours replace source pixel steps; broad form shading and restrained stitched construction match the pilot direction while retaining family colours. Some tactile grain and broad wear remain. No clear style or identity failure observed.",
+      "review_findings": [
+        "Visible margins fall below requested 10 percent on one or more edges; complete silhouette remains unclipped. Root accepted margin variation without repeat calls solely for exact padding.",
+        "Very faint alpha fringe extends beyond visible silhouette; raw and alpha>=8/128 bounds are recorded separately.",
+        "Genuine varying alpha confirmed; no baked checkerboard or scene observed."
+      ],
+      "approval": "candidate_review_only",
+      "output_sha256": "dc5f5933122df63ef1f67ac2217202637be45b8b0c8124f9a70bc24dd7482317",
+      "output_bytes": 1386089,
+      "prompt_sha256": "93024d3ab0c4fa0d0bcf68a3a3faa5ea6ec65547f6b28f9fdfcbe6609b3e3056",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_pixels": 883284,
+      "nontransparent_pixels": 689232,
+      "alpha_bounds": {
+        "1": [
+          59,
+          21,
+          1159,
+          1144
+        ],
+        "8": [
+          99,
+          130,
+          1157,
+          1138
+        ],
+        "128": [
+          100,
+          131,
+          1156,
+          1137
+        ]
+      },
+      "internal_generated_source_removed": true,
+      "original": "design/items/approved/armoury-v1/images/tidewalker_coat.png",
+      "original_sha256": "1c563c91d1c913dfaae9037cfcfc4bb9b51cfedaef088e19ddd01ea28d84b22d",
+      "original_unchanged": true,
+      "visible_margin_fractions_left_top_right_bottom": [
+        0.07895,
+        0.10367,
+        0.07735,
+        0.0925
+      ],
+      "visible_margin_10_percent_pass": false,
+      "complete_unclipped_visual_review": true
+    },
+    {
+      "asset_id": "tidewalker_hood",
+      "output": "images/tidewalker_hood.png",
+      "prompt": "images/tidewalker_hood.prompt.txt",
+      "internal_generated_source": "/Users/olliepage/.codex/generated_images/01a0d300-2085-7a03-bfee-c836296764f9/exec-14824fd4-06f1-4c15-8c7d-e67bb9035c69.png",
+      "style_references": [
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "identity_review": "One empty slate-blue hood. Short weather brim, brown edge binding, throat toggle and deep empty face cavity retained.",
+      "style_review": "Continuous illustrated contours replace source pixel steps; broad form shading and restrained stitched construction match the pilot direction while retaining family colours. Some tactile grain and broad wear remain. No clear style or identity failure observed.",
+      "review_findings": [
+        "Visible margins fall below requested 10 percent on one or more edges; complete silhouette remains unclipped. Root accepted margin variation without repeat calls solely for exact padding.",
+        "Very faint alpha fringe extends beyond visible silhouette; raw and alpha>=8/128 bounds are recorded separately.",
+        "Genuine varying alpha confirmed; no baked checkerboard or scene observed."
+      ],
+      "approval": "candidate_review_only",
+      "output_sha256": "197bb0fce8e8e12803085166af6f6b44803156583e04f812224f011197eae703",
+      "output_bytes": 1132284,
+      "prompt_sha256": "6fbc82445ad00ce00ba7ecdfc7887e58186b65bb86481030a9bf1aa9fc23f5e5",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_pixels": 973416,
+      "nontransparent_pixels": 599100,
+      "alpha_bounds": {
+        "1": [
+          33,
+          21,
+          1218,
+          1238
+        ],
+        "8": [
+          210,
+          114,
+          1048,
+          1126
+        ],
+        "128": [
+          211,
+          115,
+          1048,
+          1125
+        ]
+      },
+      "internal_generated_source_removed": true,
+      "original": "design/items/approved/armoury-v1/images/tidewalker_hood.png",
+      "original_sha256": "1e3b45075b1bee6b1f9baa5fbcce6e705e7a26a2c9ae75ef428a55f1943bd89a",
+      "original_unchanged": true,
+      "visible_margin_fractions_left_top_right_bottom": [
+        0.16746,
+        0.09091,
+        0.16427,
+        0.10207
+      ],
+      "visible_margin_10_percent_pass": false,
+      "complete_unclipped_visual_review": true
+    },
+    {
+      "asset_id": "tidewalker_gloves",
+      "output": "images/tidewalker_gloves.png",
+      "prompt": "images/tidewalker_gloves.prompt.txt",
+      "internal_generated_source": "/Users/olliepage/.codex/generated_images/01a0d300-2085-7a03-bfee-c836296764f9/exec-17898d5c-0ed3-491e-8302-8a8bcf9b5a87.png",
+      "style_references": [
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "identity_review": "Two full-finger leather gloves with blue cuffs and brass toggles. Original overlapping arrangement, fingers and empty garment presentation retained.",
+      "style_review": "Continuous illustrated contours replace source pixel steps; broad form shading and restrained stitched construction match the pilot direction while retaining family colours. Some tactile grain and broad wear remain. No clear style or identity failure observed.",
+      "review_findings": [
+        "Very faint alpha fringe extends beyond visible silhouette; raw and alpha>=8/128 bounds are recorded separately.",
+        "Genuine varying alpha confirmed; no baked checkerboard or scene observed."
+      ],
+      "approval": "candidate_review_only",
+      "output_sha256": "fe62c2f5ea5aefba9c29c650fe8471d146dfda171bfc105c6813f9c7386d45fa",
+      "output_bytes": 1139522,
+      "prompt_sha256": "42d58cbdbd8d296deae92dafcea4e687156da3153432b3b506017785b4a5473f",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_pixels": 1027874,
+      "nontransparent_pixels": 544642,
+      "alpha_bounds": {
+        "1": [
+          105,
+          103,
+          1224,
+          1204
+        ],
+        "8": [
+          161,
+          204,
+          1099,
+          1054
+        ],
+        "128": [
+          162,
+          205,
+          1098,
+          1053
+        ]
+      },
+      "internal_generated_source_removed": true,
+      "original": "design/items/approved/armoury-v1/images/tidewalker_gloves.png",
+      "original_sha256": "4f293a416221085bb12c118311e4b57b8f3f31df2465062ef6d421d5ce0560ac",
+      "original_unchanged": true,
+      "visible_margin_fractions_left_top_right_bottom": [
+        0.12839,
+        0.16268,
+        0.1236,
+        0.15949
+      ],
+      "visible_margin_10_percent_pass": true,
+      "complete_unclipped_visual_review": true
+    },
+    {
+      "asset_id": "tidewalker_breeches",
+      "output": "images/tidewalker_breeches.png",
+      "prompt": "images/tidewalker_breeches.prompt.txt",
+      "internal_generated_source": "/Users/olliepage/.codex/generated_images/01a0d300-2085-7a03-bfee-c836296764f9/exec-9ab15dbf-01a8-4b8a-aff9-4dada2f1a358.png",
+      "style_references": [
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "identity_review": "One garment with two full-length legs. Blue oilcloth, brown knee patches, grey seams and rope waist retained. No boots or body added.",
+      "style_review": "Continuous illustrated contours replace source pixel steps; broad form shading and restrained stitched construction match the pilot direction while retaining family colours. Some tactile grain and broad wear remain. No clear style or identity failure observed.",
+      "review_findings": [
+        "Visible margins fall below requested 10 percent on one or more edges; complete silhouette remains unclipped. Root accepted margin variation without repeat calls solely for exact padding.",
+        "Very faint alpha fringe extends beyond visible silhouette; raw and alpha>=8/128 bounds are recorded separately.",
+        "Genuine varying alpha confirmed; no baked checkerboard or scene observed."
+      ],
+      "approval": "candidate_review_only",
+      "output_sha256": "4a01a3a342b7b13f7d346ae65b7ce88c735a18d3b97552859e36504af60000ee",
+      "output_bytes": 1043108,
+      "prompt_sha256": "05c59117866b376adbe5738ea1445deef584004ea5b06a9c40ddeb1394b2f267",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_pixels": 1088168,
+      "nontransparent_pixels": 484348,
+      "alpha_bounds": {
+        "1": [
+          57,
+          55,
+          1038,
+          1254
+        ],
+        "8": [
+          314,
+          110,
+          1035,
+          1146
+        ],
+        "128": [
+          315,
+          111,
+          1034,
+          1145
+        ]
+      },
+      "internal_generated_source_removed": true,
+      "original": "design/items/approved/armoury-v1/images/tidewalker_breeches.png",
+      "original_sha256": "6581fb135b5d72363f1d4b4fa7bbb62eedeeee53a98a7cac3b75c5e7d6ce051a",
+      "original_unchanged": true,
+      "visible_margin_fractions_left_top_right_bottom": [
+        0.2504,
+        0.08772,
+        0.17464,
+        0.08612
+      ],
+      "visible_margin_10_percent_pass": false,
+      "complete_unclipped_visual_review": true
+    },
+    {
+      "asset_id": "tidewalker_boots",
+      "output": "images/tidewalker_boots.png",
+      "prompt": "images/tidewalker_boots.prompt.txt",
+      "internal_generated_source": "/Users/olliepage/.codex/generated_images/01a0d300-2085-7a03-bfee-c836296764f9/exec-630db256-b4f3-4f2a-a5c4-5df33aa2bdef.png",
+      "style_references": [
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wayfarer_boots.png",
+          "sha256": "a03cb0a403beb19b85aee43c9d2dc03e0a35772ca62bad202fed45e9709956f9"
+        }
+      ],
+      "identity_review": "Two mid-calf brown boots. Blue folded cuffs, one brass buckle each, empty openings and original offset arrangement retained; no metal armour added.",
+      "style_review": "Continuous illustrated contours replace source pixel steps; broad form shading and restrained stitched construction match the pilot direction while retaining family colours. Some tactile grain and broad wear remain. No clear style or identity failure observed.",
+      "review_findings": [
+        "Very faint alpha fringe extends beyond visible silhouette; raw and alpha>=8/128 bounds are recorded separately.",
+        "Genuine varying alpha confirmed; no baked checkerboard or scene observed."
+      ],
+      "approval": "candidate_review_only",
+      "output_sha256": "d3baf54c01d5aa2d72567d91db194e79cdd1e073b40009bbdbe82e461b975d13",
+      "output_bytes": 1166181,
+      "prompt_sha256": "893265d4417fff71cd2ed80b3fbe7e676d996ecae57631ed61010d57fede54b9",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_pixels": 997588,
+      "nontransparent_pixels": 574928,
+      "alpha_bounds": {
+        "1": [
+          0,
+          53,
+          1230,
+          1254
+        ],
+        "8": [
+          128,
+          186,
+          1100,
+          1106
+        ],
+        "128": [
+          129,
+          187,
+          1099,
+          1105
+        ]
+      },
+      "internal_generated_source_removed": true,
+      "original": "design/items/approved/armoury-v1/images/tidewalker_boots.png",
+      "original_sha256": "fcbd39e54020c66fb9be4508a61a1b190d3b56543c478b0f656c5b9d91a9a0df",
+      "original_unchanged": true,
+      "visible_margin_fractions_left_top_right_bottom": [
+        0.10207,
+        0.14833,
+        0.12281,
+        0.11802
+      ],
+      "visible_margin_10_percent_pass": true,
+      "complete_unclipped_visual_review": true
+    },
+    {
+      "asset_id": "fellrunners_cap",
+      "output": "images/fellrunners_cap.png",
+      "prompt": "images/fellrunners_cap.prompt.txt",
+      "internal_generated_source": "/Users/olliepage/.codex/generated_images/01a0d300-2085-7a03-bfee-c836296764f9/exec-5d7d68ed-411c-4006-b8f5-fbdbc685c290.png",
+      "style_references": [
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "identity_review": "One moss-green cloth cap. Purple band, short brim, brown binding and empty interior retained.",
+      "style_review": "Continuous illustrated contours replace source pixel steps; broad form shading and restrained stitched construction match the pilot direction while retaining family colours. Some tactile grain and broad wear remain. No clear style or identity failure observed.",
+      "review_findings": [
+        "Visible margins fall below requested 10 percent on one or more edges; complete silhouette remains unclipped. Root accepted margin variation without repeat calls solely for exact padding.",
+        "Very faint alpha fringe extends beyond visible silhouette; raw and alpha>=8/128 bounds are recorded separately.",
+        "Genuine varying alpha confirmed; no baked checkerboard or scene observed."
+      ],
+      "approval": "candidate_review_only",
+      "output_sha256": "06595c9e139c8db94e6f3c52866f187494dc9ef2953f39741edaf3304da45b94",
+      "output_bytes": 1266141,
+      "prompt_sha256": "8b8138aa04212c09d0dfc2bc48cafe28df9144ba52d1099c19e73c6cc78df593",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_pixels": 893105,
+      "nontransparent_pixels": 679411,
+      "alpha_bounds": {
+        "1": [
+          25,
+          7,
+          1212,
+          1216
+        ],
+        "8": [
+          131,
+          180,
+          1209,
+          1066
+        ],
+        "128": [
+          133,
+          182,
+          1208,
+          1065
+        ]
+      },
+      "internal_generated_source_removed": true,
+      "original": "design/items/approved/armoury-v1/images/fellrunners_cap.png",
+      "original_sha256": "4d5efb776b742ae2c7cc76c190dc01cea08eddd5a70e0d67cd824dbd332966f5",
+      "original_unchanged": true,
+      "visible_margin_fractions_left_top_right_bottom": [
+        0.10447,
+        0.14354,
+        0.03589,
+        0.14992
+      ],
+      "visible_margin_10_percent_pass": false,
+      "complete_unclipped_visual_review": true
+    },
+    {
+      "asset_id": "fellrunners_vest",
+      "output": "images/fellrunners_vest.png",
+      "prompt": "images/fellrunners_vest.prompt.txt",
+      "internal_generated_source": "/Users/olliepage/.codex/generated_images/01a0d300-2085-7a03-bfee-c836296764f9/exec-06adeabc-76b3-42e7-948d-3fac53cc24bf.png",
+      "style_references": [
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "identity_review": "One empty sleeveless moss-green vest. Purple chest band, three front ties, brown binding and open arm/neck cavities retained.",
+      "style_review": "Continuous illustrated contours replace source pixel steps; broad form shading and restrained stitched construction match the pilot direction while retaining family colours. Some tactile grain and broad wear remain. No clear style or identity failure observed.",
+      "review_findings": [
+        "Visible margins fall below requested 10 percent on one or more edges; complete silhouette remains unclipped. Root accepted margin variation without repeat calls solely for exact padding.",
+        "Very faint alpha fringe extends beyond visible silhouette; raw and alpha>=8/128 bounds are recorded separately.",
+        "Genuine varying alpha confirmed; no baked checkerboard or scene observed."
+      ],
+      "approval": "candidate_review_only",
+      "output_sha256": "ad51b3012ee26b4acadff2b6d32a147ca5aa1e3d4771f47ee185552dcd570d51",
+      "output_bytes": 1299024,
+      "prompt_sha256": "c0393183477b5630c3ef1b2127a854ab506ef5d37d6bb9b93420a5c8a68b7a7e",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_pixels": 888251,
+      "nontransparent_pixels": 684265,
+      "alpha_bounds": {
+        "1": [
+          0,
+          21,
+          1218,
+          1230
+        ],
+        "8": [
+          211,
+          113,
+          1069,
+          1156
+        ],
+        "128": [
+          212,
+          114,
+          1068,
+          1155
+        ]
+      },
+      "internal_generated_source_removed": true,
+      "original": "design/items/approved/armoury-v1/images/fellrunners_vest.png",
+      "original_sha256": "3d84b4e8f08b7462556f5c43df1b1dfab5cabae862aae3965d117b56229ab7cc",
+      "original_unchanged": true,
+      "visible_margin_fractions_left_top_right_bottom": [
+        0.16826,
+        0.09011,
+        0.14753,
+        0.07815
+      ],
+      "visible_margin_10_percent_pass": false,
+      "complete_unclipped_visual_review": true
+    },
+    {
+      "asset_id": "fellrunners_breeches",
+      "output": "images/fellrunners_breeches.png",
+      "prompt": "images/fellrunners_breeches.prompt.txt",
+      "internal_generated_source": "/Users/olliepage/.codex/generated_images/01a0d300-2085-7a03-bfee-c836296764f9/exec-a1c91f2b-c6b2-4013-b6fb-115d127b502d.png",
+      "style_references": [
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "identity_review": "One moss-green below-knee garment with two short legs. Purple side details/tie ends, brown waistband and hems retained.",
+      "style_review": "Continuous illustrated contours replace source pixel steps; broad form shading and restrained stitched construction match the pilot direction while retaining family colours. Some tactile grain and broad wear remain. No clear style or identity failure observed.",
+      "review_findings": [
+        "Very faint alpha fringe extends beyond visible silhouette; raw and alpha>=8/128 bounds are recorded separately.",
+        "Genuine varying alpha confirmed; no baked checkerboard or scene observed."
+      ],
+      "approval": "candidate_review_only",
+      "output_sha256": "7fb551af36ddc7870143dfa1861548b8b1010b8829dbdf827dbdaf8ca915ba4e",
+      "output_bytes": 1169555,
+      "prompt_sha256": "f7d85d7f08dd37d01944a3d102377fe6238c58b15b8a7d99426d81722b6ee3b9",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_pixels": 983809,
+      "nontransparent_pixels": 588707,
+      "alpha_bounds": {
+        "1": [
+          154,
+          53,
+          1216,
+          1254
+        ],
+        "8": [
+          230,
+          144,
+          1073,
+          1087
+        ],
+        "128": [
+          230,
+          145,
+          1071,
+          1086
+        ]
+      },
+      "internal_generated_source_removed": true,
+      "original": "design/items/approved/armoury-v1/images/fellrunners_breeches.png",
+      "original_sha256": "eee3cdb442f366e399c1509dfa10e491d26b2929cfb1164da05e7ca181aa0526",
+      "original_unchanged": true,
+      "visible_margin_fractions_left_top_right_bottom": [
+        0.18341,
+        0.11483,
+        0.14434,
+        0.13317
+      ],
+      "visible_margin_10_percent_pass": true,
+      "complete_unclipped_visual_review": true
+    },
+    {
+      "asset_id": "fellrunners_gloves",
+      "output": "images/fellrunners_gloves.png",
+      "prompt": "images/fellrunners_gloves.prompt.txt",
+      "internal_generated_source": "/Users/olliepage/.codex/generated_images/01a0d300-2085-7a03-bfee-c836296764f9/exec-7fa26e59-8e4c-4735-80bf-8993d79ae4ce.png",
+      "style_references": [
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "identity_review": "Two fingerless gloves. Moss cloth backs, brown leather palm/tubes, purple wrist cords and opposing orientations retained. Back glove finger partly obscured as in source; no skin added.",
+      "style_review": "Continuous illustrated contours replace source pixel steps; broad form shading and restrained stitched construction match the pilot direction while retaining family colours. Some tactile grain and broad wear remain. No clear style or identity failure observed.",
+      "review_findings": [
+        "Visible margins fall below requested 10 percent on one or more edges; complete silhouette remains unclipped. Root accepted margin variation without repeat calls solely for exact padding.",
+        "Very faint alpha fringe extends beyond visible silhouette; raw and alpha>=8/128 bounds are recorded separately.",
+        "Genuine varying alpha confirmed; no baked checkerboard or scene observed."
+      ],
+      "approval": "candidate_review_only",
+      "output_sha256": "4f8d5f045aeec0ec880febe1f1dd96bff4da96fd861e5371426a88e1584a2e1b",
+      "output_bytes": 1288395,
+      "prompt_sha256": "8476d7e609d9e8b264de19309c27cdcf543fa0f3ee32175ea9d588f0146d5c0b",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_pixels": 948303,
+      "nontransparent_pixels": 624213,
+      "alpha_bounds": {
+        "1": [
+          0,
+          21,
+          1230,
+          1222
+        ],
+        "8": [
+          125,
+          209,
+          1205,
+          1089
+        ],
+        "128": [
+          126,
+          209,
+          1204,
+          1088
+        ]
+      },
+      "internal_generated_source_removed": true,
+      "original": "design/items/approved/armoury-v1/images/fellrunners_gloves.png",
+      "original_sha256": "02aa559646176f360efb44b3a600749219d956b2f246526ac216a9ac1e446116",
+      "original_unchanged": true,
+      "visible_margin_fractions_left_top_right_bottom": [
+        0.09968,
+        0.16667,
+        0.03907,
+        0.13158
+      ],
+      "visible_margin_10_percent_pass": false,
+      "complete_unclipped_visual_review": true
+    },
+    {
+      "asset_id": "fellrunners_studs",
+      "output": "images/fellrunners_studs.png",
+      "prompt": "images/fellrunners_studs.prompt.txt",
+      "internal_generated_source": "/Users/olliepage/.codex/generated_images/01a0d300-2085-7a03-bfee-c836296764f9/exec-4b937ec2-3dfc-448e-986a-fae77483e35b.png",
+      "style_references": [
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        },
+        {
+          "path": "design/items/approved/equipment-pilot-v2/images/wayfarer_boots.png",
+          "sha256": "a03cb0a403beb19b85aee43c9d2dc03e0a35772ca62bad202fed45e9709956f9"
+        }
+      ],
+      "identity_review": "Two low brown trail shoes. Green tongues, purple laces, one upright and one tilted with five visible sole studs retained. No conversion to boots or added armour.",
+      "style_review": "Continuous illustrated contours replace source pixel steps; broad form shading and restrained stitched construction match the pilot direction while retaining family colours. Some tactile grain and broad wear remain. No clear style or identity failure observed.",
+      "review_findings": [
+        "Visible margins fall below requested 10 percent on one or more edges; complete silhouette remains unclipped. Root accepted margin variation without repeat calls solely for exact padding.",
+        "Very faint alpha fringe extends beyond visible silhouette; raw and alpha>=8/128 bounds are recorded separately.",
+        "Genuine varying alpha confirmed; no baked checkerboard or scene observed."
+      ],
+      "approval": "candidate_review_only",
+      "output_sha256": "305d89db8fa0311a052126ea0f74c23f68dddb384159a2b74edbd95f7250f81c",
+      "output_bytes": 1207087,
+      "prompt_sha256": "170fadebeb114ccff92923334548f1e280abfddbd4a37e775e2a84cff5cd8663",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "transparent_pixels": 1006271,
+      "nontransparent_pixels": 566245,
+      "alpha_bounds": {
+        "1": [
+          21,
+          54,
+          1208,
+          1206
+        ],
+        "8": [
+          95,
+          264,
+          1200,
+          1074
+        ],
+        "128": [
+          96,
+          266,
+          1198,
+          1072
+        ]
+      },
+      "internal_generated_source_removed": true,
+      "original": "design/items/approved/armoury-v1/images/fellrunners_studs.png",
+      "original_sha256": "871c44959b0e4b856a80b07a783f6d70272243d293be928eb752ca29929a9846",
+      "original_unchanged": true,
+      "visible_margin_fractions_left_top_right_bottom": [
+        0.07576,
+        0.21053,
+        0.04306,
+        0.14354
+      ],
+      "visible_margin_10_percent_pass": false,
+      "complete_unclipped_visual_review": true
+    }
+  ],
+  "recorded_utc": "2026-09-24T10:57:06.523666+00:00",
+  "total_png_bytes": 12097386,
+  "peak_single_generated_png_bytes": 1386089,
+  "all_originals_unchanged": true,
+  "all_internal_generated_sources_removed": true
+}
