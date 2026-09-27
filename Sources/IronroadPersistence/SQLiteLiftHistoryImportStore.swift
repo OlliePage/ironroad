@@ -127,6 +127,15 @@ public struct SQLiteLiftHistoryImportStore: LiftHistoryImportStore {
         }
     }
 
+    public func keepUnchanged(workoutID: String, at date: Date, for user: UserID) async throws {
+        try await database.writer.write { db in
+            try db.execute(
+                sql: "UPDATE lift_history_workout SET imported_at = ? WHERE user_id = ? AND workout_id = ?",
+                arguments: [date.timeIntervalSince1970, user.rawValue, workoutID]
+            )
+        }
+    }
+
     public func remove(workoutID: String, for user: UserID) async throws {
         try await database.writer.write { db in
             try Self.delete(workoutID, in: db, for: user)

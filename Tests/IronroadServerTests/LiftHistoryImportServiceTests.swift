@@ -29,13 +29,17 @@ private actor FakeLiftHistoryImportStore: LiftHistoryImportStore {
     private(set) var failureCodes: [String] = []
     private(set) var confirmed: [String] = []
     private(set) var removed: [String] = []
+    private(set) var keptUnchanged: [String] = []
     private var unconfirmed: [String]
     private let cutoffValue: Date?
 
-    init(cutoff: Date? = firstDay, completedAt: Date? = nil, scansCompleted: Int = 1, unconfirmed: [String] = []) {
+    init(
+        cutoff: Date? = firstDay, completedAt: Date? = nil, scansCompleted: Int = 1,
+        unconfirmed: [String] = [], workoutsCounted: Int = 100
+    ) {
         self.cutoffValue = cutoff
         self.current = LiftHistoryImportState(
-            completedAt: completedAt, scanCompletedAt: completedAt,
+            completedAt: completedAt, workoutsCounted: workoutsCounted, scanCompletedAt: completedAt,
             scansCompleted: completedAt == nil ? 0 : scansCompleted
         )
         self.unconfirmed = unconfirmed
@@ -88,6 +92,11 @@ private actor FakeLiftHistoryImportStore: LiftHistoryImportStore {
 
     func remove(workoutID: String, for user: UserID) async throws {
         removed.append(workoutID)
+        unconfirmed.removeAll { $0 == workoutID }
+    }
+
+    func keepUnchanged(workoutID: String, at date: Date, for user: UserID) async throws {
+        keptUnchanged.append(workoutID)
         unconfirmed.removeAll { $0 == workoutID }
     }
 
@@ -316,6 +325,63 @@ struct LiftHistoryImportServiceTests {
         #expect(await store.removed == ["gone", "gone-as-bad-request"])
         #expect(await store.confirmed == ["kept"])
         #expect(state.completedAt != nil)
+    }
+
+    @Test("A workout Hevy answers for but that cannot be read is kept as it is, and the scan still completes")
+    func unreadableWorkoutDoesNotBlockTheScan() async throws {
+        let store = FakeLiftHistoryImportStore(unconfirmed: ["broken", "someone-else", "gone"])
+        let source = ScriptedPageSource()
+        await source.set(1, [.success(HevyPage(page: 1, pageCount: 1, items: [hevyWorkout("h1", endedAt: firstDay)]))])
+        let workouts = ScriptedWorkoutSource()
+        await workouts.set("broken", [.failure(.decodingFailed(underlying: "no end_time", body: ""))])
+        await workouts.set("someone-else", [.success(hevyWorkout("different-id", endedAt: firstDay))])
+        let svc = service(store: store, source: source, workouts: workouts)
+
+        let state = try await svc.runOnce()
+        #expect(state.completedAt != nil)
+        #expect(await store.keptUnchanged == ["broken", "someone-else"])
+        #expect(await store.removed == ["gone"])
+        #expect(await store.failureCodes.isEmpty)
+    }
+
+    @Test("When implausibly many counted workouts go unseen, nothing is removed and the failure is recorded")
+    func massRemovalIsRefused() async throws {
+        let unseen = (1...12).map { "w\($0)" }
+        let store = FakeLiftHistoryImportStore(unconfirmed: unseen, workoutsCounted: 20)
+        let source = ScriptedPageSource()
+        await source.set(1, [.success(HevyPage(page: 1, pageCount: 1, items: [hevyWorkout("h1", endedAt: firstDay)]))])
+        let workouts = ScriptedWorkoutSource()
+        let svc = service(store: store, source: source, workouts: workouts)
+
+        let state = try await svc.runOnce()
+        #expect(await workouts.calls.isEmpty)
+        #expect(await store.removed.isEmpty)
+        #expect(state.scanCompletedAt != nil, "the scan ends so the next weekly one can look again")
+        #expect(await store.failureCodes == ["implausible_removals"])
+    }
+
+    @Test("run() backs off by the retry interval, not the page pause, when a due scan has no cutoff")
+    func runBacksOffWithoutACutoff() async throws {
+        let store = FakeLiftHistoryImportStore(cutoff: nil, completedAt: firstDay, scansCompleted: 1)
+        let source = ScriptedPageSource()
+        let recorder = SleepRecorder()
+        let svc = service(
+            store: store, source: source,
+            constants: LiftHistoryImportConstants(
+                pageSize: 10, pagePause: .seconds(0), retryInterval: .seconds(900),
+                idleInterval: .seconds(0), rescanInterval: .seconds(7 * 86_400), maximumPagesPerPass: 60
+            ),
+            sleep: { try await recorder.sleep($0) }
+        )
+
+        let task = Task { try await svc.run() }
+        for _ in 0..<50 {
+            if await recorder.calls.count >= 1 { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(await recorder.calls.first == .seconds(900))
+        task.cancel()
+        try await task.value
     }
 
     @Test("A rate limit while confirming is recorded, and the next pass resumes confirming without re-reading pages")

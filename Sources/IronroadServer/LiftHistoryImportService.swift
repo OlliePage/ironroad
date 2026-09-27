@@ -24,6 +24,13 @@ public struct LiftHistoryImportConstants: Sendable, Equatable {
     /// Hevy requests one pass may make, pages and single-workout
     /// confirmations together.
     public let maximumPagesPerPass: Int
+    /// A scan that leaves more than this share of the counted workouts
+    /// unseen removes none of them: a Hevy key swapped for another
+    /// account's, or an outage answering 404, must not wipe the history.
+    public let removalGuardShare: Double
+    /// …unless no more than this many are unseen, so a small history can
+    /// still lose the few workouts deleted from it.
+    public let removalGuardFloor: Int
 
     public init(
         pageSize: Int = 10,
@@ -31,7 +38,9 @@ public struct LiftHistoryImportConstants: Sendable, Equatable {
         retryInterval: Duration = .seconds(15 * 60),
         idleInterval: Duration = .seconds(24 * 60 * 60),
         rescanInterval: Duration = .seconds(7 * 24 * 60 * 60),
-        maximumPagesPerPass: Int = 60
+        maximumPagesPerPass: Int = 60,
+        removalGuardShare: Double = 0.25,
+        removalGuardFloor: Int = 10
     ) {
         self.pageSize = pageSize
         self.pagePause = pagePause
@@ -39,6 +48,8 @@ public struct LiftHistoryImportConstants: Sendable, Equatable {
         self.idleInterval = idleInterval
         self.rescanInterval = rescanInterval
         self.maximumPagesPerPass = maximumPagesPerPass
+        self.removalGuardShare = removalGuardShare
+        self.removalGuardFloor = removalGuardFloor
     }
 
     public static let `default` = Self()
@@ -58,6 +69,12 @@ public struct LiftHistoryImportConstants: Sendable, Equatable {
 /// `GET /v1/workouts/{id}` and removed only on Hevy's own 404.
 public actor LiftHistoryImportService: Service {
     typealias Sleep = @Sendable (Duration) async throws -> Void
+
+    private enum PassEnd {
+        case budgetSpent
+        case waitingForCutoff
+        case idle
+    }
 
     private let store: any LiftHistoryImportStore
     private let user: UserID
@@ -119,7 +136,11 @@ public actor LiftHistoryImportService: Service {
                     let delay: Duration
                     do {
                         let pass = try await self.performPass()
-                        delay = pass.hitBudget ? self.constants.pagePause : await self.idleDelay(after: pass.state)
+                        switch pass.end {
+                        case .budgetSpent: delay = self.constants.pagePause
+                        case .waitingForCutoff: delay = self.constants.retryInterval
+                        case .idle: delay = await self.idleDelay(after: pass.state)
+                        }
                     } catch is CancellationError {
                         throw CancellationError()
                     } catch {
@@ -143,7 +164,6 @@ public actor LiftHistoryImportService: Service {
     }
 
     private func idleDelay(after state: LiftHistoryImportState) -> Duration {
-        // No scan finished and none ran: there is no cutoff to scan against yet.
         guard let due = nextScanDue(state) else { return constants.retryInterval }
         let wait = due.timeIntervalSince(now())
         guard wait > 0 else { return constants.pagePause }
@@ -155,19 +175,19 @@ public actor LiftHistoryImportService: Service {
         return TimeInterval(parts.seconds) + TimeInterval(parts.attoseconds) / 1e18
     }
 
-    private func performPass() async throws -> (state: LiftHistoryImportState, hitBudget: Bool) {
+    private func performPass() async throws -> (state: LiftHistoryImportState, end: PassEnd) {
         var state = try await store.state(for: user)
-        guard let cutoff = try await store.cutoff(for: user) else { return (state, false) }
+        guard let cutoff = try await store.cutoff(for: user) else { return (state, .waitingForCutoff) }
 
         if state.scanCompletedAt != nil {
-            guard let due = nextScanDue(state), now() >= due else { return (state, false) }
+            guard let due = nextScanDue(state), now() >= due else { return (state, .idle) }
             try await store.beginRescan(at: now(), for: user)
             state = try await store.state(for: user)
         }
 
         var budget = constants.maximumPagesPerPass
         pages: while !Self.pagesRead(state) {
-            guard budget > 0 else { return (state, true) }
+            guard budget > 0 else { return (state, .budgetSpent) }
             budget -= 1
             try Task.checkCancellation()
             let requestedPage = state.nextPage
@@ -248,7 +268,20 @@ public actor LiftHistoryImportService: Service {
     /// Hevy by id, removed on a 404 and refreshed otherwise, and only then is
     /// the scan complete. Shares the pass's request budget with paging, and
     /// resumes here on the next pass once every page has been read.
-    private func confirmUnseen(cutoff: Date, budget: Int) async throws -> (state: LiftHistoryImportState, hitBudget: Bool) {
+    private func confirmUnseen(cutoff: Date, budget: Int) async throws -> (state: LiftHistoryImportState, end: PassEnd) {
+        let counted = try await store.state(for: user).workoutsCounted
+        let unseenCount = try await store.unconfirmedWorkouts(limit: counted + 1, for: user).count
+        let tolerated = max(constants.removalGuardFloor, Int(Double(counted) * constants.removalGuardShare))
+        if unseenCount > tolerated {
+            logger.error("Lift history scan missed implausibly many counted workouts; removing none", metadata: [
+                "unseen": .stringConvertible(unseenCount),
+                "counted": .stringConvertible(counted)
+            ])
+            try await store.complete(at: now(), for: user)
+            try await store.recordFailure("implausible_removals", at: now(), for: user)
+            return (try await store.state(for: user), .idle)
+        }
+
         var budget = budget
         var removed = 0
         var refreshed = 0
@@ -256,25 +289,13 @@ public actor LiftHistoryImportService: Service {
             let unseen = try await store.unconfirmedWorkouts(limit: max(budget, 1), for: user)
             if unseen.isEmpty { break }
             for workoutID in unseen {
-                guard budget > 0 else { return (try await store.state(for: user), true) }
+                guard budget > 0 else { return (try await store.state(for: user), .budgetSpent) }
                 budget -= 1
                 try Task.checkCancellation()
-                do {
-                    let historical = try HistoricalWorkout(try await fetchWorkout(workoutID))
-                    guard historical.workoutID == workoutID else { throw WorkoutImportError.invalidWorkout }
-                    try await store.acceptConfirmed(historical, cutoff: cutoff, at: now(), for: user)
-                    refreshed += 1
-                } catch HevyError.workoutNotFound {
-                    try await store.remove(workoutID: workoutID, for: user)
-                    removed += 1
-                } catch HevyError.badRequest(let status, _) where status == 404 {
-                    try await store.remove(workoutID: workoutID, for: user)
-                    removed += 1
-                } catch is CancellationError {
-                    throw CancellationError()
-                } catch {
-                    try await recordFailure(for: error)
-                    throw error
+                switch try await confirm(workoutID, cutoff: cutoff) {
+                case .removed: removed += 1
+                case .refreshed: refreshed += 1
+                case .keptUnchanged: break
                 }
                 try await sleep(constants.pagePause)
             }
@@ -287,7 +308,54 @@ public actor LiftHistoryImportService: Service {
                 "refreshed": .stringConvertible(refreshed)
             ])
         }
-        return (try await store.state(for: user), false)
+        return (try await store.state(for: user), .idle)
+    }
+
+    private enum Confirmation {
+        case removed, refreshed, keptUnchanged
+    }
+
+    /// A rate limit, a 5xx, a transport fault or a rejected key stops the
+    /// pass to be retried; any other answer that cannot be read keeps the
+    /// counted copy as it is, so one odd workout cannot hold every later
+    /// scan open.
+    private func confirm(_ workoutID: String, cutoff: Date) async throws -> Confirmation {
+        let fetched: HevyWorkout
+        do {
+            fetched = try await fetchWorkout(workoutID)
+        } catch HevyError.workoutNotFound {
+            try await store.remove(workoutID: workoutID, for: user)
+            return .removed
+        } catch HevyError.badRequest(let status, _) where status == 404 {
+            try await store.remove(workoutID: workoutID, for: user)
+            return .removed
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as HevyError where error.isRetryable {
+            try await recordFailure(for: error)
+            throw error
+        } catch HevyError.unauthorised(let status) {
+            let error = HevyError.unauthorised(status: status)
+            try await recordFailure(for: error)
+            throw error
+        } catch {
+            return try await keepUnchanged(workoutID, because: error)
+        }
+
+        guard let historical = try? HistoricalWorkout(fetched), historical.workoutID == workoutID else {
+            return try await keepUnchanged(workoutID, because: WorkoutImportError.invalidWorkout)
+        }
+        try await store.acceptConfirmed(historical, cutoff: cutoff, at: now(), for: user)
+        return .refreshed
+    }
+
+    private func keepUnchanged(_ workoutID: String, because error: any Error) async throws -> Confirmation {
+        logger.warning("Lift history kept a counted workout Hevy returned unreadably", metadata: [
+            "workoutID": .string(workoutID),
+            "error": .string(String(describing: error))
+        ])
+        try await store.keepUnchanged(workoutID: workoutID, at: now(), for: user)
+        return .keptUnchanged
     }
 
     private func recordFailure(for error: any Error) async throws {

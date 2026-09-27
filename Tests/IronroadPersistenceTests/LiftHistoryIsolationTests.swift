@@ -90,6 +90,7 @@ struct LiftHistoryIsolationTests {
         try await store.beginRescan(at: LiftHistoryIsolationFixture.day(40), for: .owner)
         _ = try await store.acceptPage([workouts[0]], page: 1, pageCount: 1, cutoff: cutoff, at: LiftHistoryIsolationFixture.day(40), for: .owner)
         try await store.acceptConfirmed(workouts[1], cutoff: cutoff, at: LiftHistoryIsolationFixture.day(40), for: .owner)
+        try await store.keepUnchanged(workoutID: "history-2", at: LiftHistoryIsolationFixture.day(40), for: .owner)
         try await store.remove(workoutID: "history-3", for: .owner)
         try await store.complete(at: LiftHistoryIsolationFixture.day(40), for: .owner)
 

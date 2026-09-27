@@ -223,6 +223,8 @@ struct SQLiteLiftHistoryImportStoreTests {
         #expect(Set(try await store.unconfirmedWorkouts(limit: 10, for: .owner)) == ["w1", "w3"])
         #expect(try await store.unconfirmedWorkouts(limit: 1, for: .owner).count == 1)
 
+        try await store.keepUnchanged(workoutID: "w1", at: rescanAt, for: .owner)
+        #expect(try await store.unconfirmedWorkouts(limit: 10, for: .owner) == ["w3"])
         try await store.acceptConfirmed(page[0], cutoff: cutoff, at: rescanAt, for: .owner)
         try await store.remove(workoutID: "w3", for: .owner)
         #expect(try await store.unconfirmedWorkouts(limit: 10, for: .owner).isEmpty)

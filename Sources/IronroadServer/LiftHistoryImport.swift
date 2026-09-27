@@ -210,5 +210,10 @@ public protocol LiftHistoryImportStore: Sendable {
     /// Removes a counted workout Hevy answered 404 for, with its sets.
     func remove(workoutID: String, for user: UserID) async throws
 
+    /// Marks a counted workout as seen by the current scan without changing
+    /// it, for one Hevy answered for but in a form that cannot be read: it
+    /// keeps counting as it was rather than holding the scan open forever.
+    func keepUnchanged(workoutID: String, at date: Date, for user: UserID) async throws
+
     func recordFailure(_ code: String, at date: Date, for user: UserID) async throws
 }
