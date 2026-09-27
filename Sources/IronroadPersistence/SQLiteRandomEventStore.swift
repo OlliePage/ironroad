@@ -114,16 +114,38 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                   event.visitorID == .roadwarden, event.params.skill == .endurance,
                   [.distanceOuting, .pacedDistance].contains(event.templateID)
             else { throw RandomEventStoreError.invalidEvidence }
-            guard let proof = try Row.fetchOne(db, sql: """
+            // A legacy Health award proves completion first, exactly as
+            // before; stage 3, Task 4 adds a second, independent proof so a
+            // Health *activity* (no `derived_award` row at all) can complete
+            // the same visit, using the `derived-<uuid>` id the phone's
+            // `RandomEventHealthProof` already sends today.
+            let legacyProof = try Row.fetchOne(db, sql: """
                 SELECT source, skill, occurred_at FROM derived_award
                 WHERE user_id = ? AND award_id = ? AND xp > 0
                   AND NOT EXISTS(SELECT 1 FROM workout_log w WHERE w.user_id = derived_award.user_id
                       AND w.workout_id = derived_award.award_id AND w.deleted_at IS NOT NULL)
-                """, arguments: [user.rawValue, request.awardID]),
-                  (proof["source"] as String) == "healthkit.workout.endurance",
-                  (proof["skill"] as String) == Skill.endurance.rawValue,
-                  abs((proof["occurred_at"] as Double) - request.endedAt.timeIntervalSince1970) < 0.001
-            else { throw RandomEventStoreError.invalidEvidence }
+                """, arguments: [user.rawValue, request.awardID])
+            let legacyProofSatisfies = legacyProof.map {
+                ($0["source"] as String) == "healthkit.workout.endurance"
+                    && ($0["skill"] as String) == Skill.endurance.rawValue
+                    && abs(($0["occurred_at"] as Double) - request.endedAt.timeIntervalSince1970) < 0.001
+            } ?? false
+            if !legacyProofSatisfies {
+                // `DerivedAwards.isDerivedAwardID` above already required the
+                // `derived-` prefix.
+                let recordID = ActivityAwards.healthRecordID(
+                    workoutUUID: String(request.awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count)))
+                guard let activityProof = try Row.fetchOne(db, sql: """
+                    SELECT a.occurred_at, s.base_xp
+                    FROM activity_record r
+                    JOIN activity a ON a.user_id = r.user_id AND a.activity_id = r.activity_id
+                    JOIN activity_award_skill s ON s.user_id = a.user_id AND s.activity_id = a.activity_id AND s.skill = ?
+                    WHERE r.user_id = ? AND r.record_id = ? AND r.link_state IN ('founding', 'linked')
+                    """, arguments: [Skill.endurance.rawValue, user.rawValue, recordID]),
+                      (activityProof["base_xp"] as Double) > 0,
+                      abs((activityProof["occurred_at"] as Double) - request.endedAt.timeIntervalSince1970) < 0.001
+                else { throw RandomEventStoreError.invalidEvidence }
+            }
             // The judgement happened within the visit. A delayed, unchanged offline
             // submission may finish afterwards; it never changes that original window.
             // Another expired visit can complete late after this reward was frozen.

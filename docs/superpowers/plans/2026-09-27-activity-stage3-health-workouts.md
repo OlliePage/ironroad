@@ -427,7 +427,7 @@ git commit -m "persistence: Health activities found awards now and defer one-off
 - Produces: `func issueRoadwardenAfterHealthSession(proofID: String, enduranceBaseXP: Double, occurredAt: Date, receivedAt: Date, rules: RandomEventRules, in db: Database, for user: UserID) throws`, holding today's body of `issueRoadwardenAfterDerivedAward` with the request's fields replaced by these parameters (guard `enduranceBaseXP > 0`). The legacy function becomes a wrapper that calls it with `proofID: request.awardID` when `request.skill == .endurance && request.source == "healthkit.workout.endurance"`. Stage 4's settlement calls it for an activity holding a Health record with Endurance XP, with `proofID: "derived-" + <that record's sourceWorkoutID>` (the id the phone's `RandomEventHealthProof` already sends, so the phone needs no change).
 - Completion: when no `derived_award` row matches `request.awardID`, accept an `activity_record` with `record_id = 'health-' + <uuid after the derived- prefix>`, `link_state IN ('founding', 'linked')`, whose activity has `activity_award_skill` Endurance `> 0` and whose `occurred_at` is within 0.001 s of `request.endedAt`.
 
-- [ ] **Step 1: Write the failing test** — append to `SQLiteHealthActivityStoreTests`. The visit arrives from a legacy award (arrival from an activity is tested at settlement in stage 4); completion comes from a Health activity:
+- [x] **Step 1: Write the failing test** — append to `SQLiteHealthActivityStoreTests`. The visit arrives from a legacy award (arrival from an activity is tested at settlement in stage 4); completion comes from a Health activity:
 
 ```swift
     @Test func roadwardenCompletesFromAHealthActivity() async throws {
@@ -461,13 +461,13 @@ git commit -m "persistence: Health activities found awards now and defer one-off
     }
 ```
 
-- [ ] **Step 2: Run to confirm failure** — `--filter SQLiteHealthActivityStoreTests` → `invalidEvidence` thrown by `complete`.
+- [x] **Step 2: Run to confirm failure** — `--filter SQLiteHealthActivityStoreTests` → `invalidEvidence` thrown by `complete`.
 
-- [ ] **Step 3: Implement** the generalised arrival function (legacy wrapper included) and the completion fallback as specified above.
+- [x] **Step 3: Implement** the generalised arrival function (legacy wrapper included) and the completion fallback as specified above.
 
-- [ ] **Step 4: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteHealthActivityStoreTests|SQLiteRandomEventStore|RandomEvent|SQLiteDerivedAward"` → PASS.
+- [x] **Step 4: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteHealthActivityStoreTests|SQLiteRandomEventStore|RandomEvent|SQLiteDerivedAward"` → PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Sources/IronroadPersistence/SQLiteRandomEventStore.swift Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift

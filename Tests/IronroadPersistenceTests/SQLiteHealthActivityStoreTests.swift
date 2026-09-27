@@ -74,4 +74,34 @@ struct SQLiteHealthActivityStoreTests {
         }
         #expect(counts == [0, 0, 0, 0, 0])
     }
+
+    @Test func roadwardenCompletesFromAHealthActivity() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let start = Date(timeIntervalSince1970: 1_788_270_000)
+        let rules = RandomEventRules(arrivalChancePercent: 100, cosmeticChancePercent: 100)
+        let events = SQLiteRandomEventStore(database: database, enabled: true)
+        try await events.setCapability(.init(roadwardenHealth: true), at: start, for: .owner)
+        let source = DerivedAwardSources.source(id: "healthkit.workout.endurance")!
+        _ = try await SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: rules,
+                                              dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+            .record(DerivedAwardRequest(awardID: "derived-00000000-0000-4000-8000-000000000001", source: source.id,
+                                        skill: .endurance, xp: 1_000, occurredAt: start, formulaVersion: 1),
+                    source: source, receivedAt: start, for: .owner)
+        let event = try #require(try await events.events(at: start, for: .owner).active)
+
+        let second = "00000000-0000-4000-8000-000000000002"
+        let finish = start.addingTimeInterval(3 * 3600)
+        let submission = HealthActivitySubmission(
+            submissionID: "health-\(second)", workoutUUID: second, sourceRevision: 1, activity: .running,
+            startedAt: finish.addingTimeInterval(-3600), endedAt: finish, activeSeconds: 3600, distanceMetres: 10_000,
+            averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+        _ = try await SQLiteHealthActivityStore(database: database, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+            .record(submission, record: try HealthActivities.validate(submission, now: finish), receivedAt: finish, for: .owner)
+        // The phone's RandomEventHealthProof still sends the derived- id.
+        let proof = RandomEventCompletionRequest(awardID: "derived-\(second)", startedAt: finish.addingTimeInterval(-3600),
+                                                 endedAt: finish, formulaVersion: 1, satisfied: true)
+        let receipt = try await events.complete(eventID: event.id, request: proof, at: finish, for: .owner)
+        #expect(receipt.duplicate == false)
+        #expect(try await events.complete(eventID: event.id, request: proof, at: finish, for: .owner).duplicate)
+    }
 }
