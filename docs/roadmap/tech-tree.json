@@ -7540,7 +7540,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight back lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-6 — Generate and review eight back lift pictures; app integration waits for owner approval",
+      "session": "codex/lift-art-batch-6 — Eight candidates reviewed; corrected pending-owner gallery labels; integration still awaits approval",
       "depends": [
         "ch-exercise-pictures"
       ],
