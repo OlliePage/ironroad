@@ -11,6 +11,16 @@
 > towards the upper-right. Superseded and rejected scenes are retired; do not
 > restore them from old branches or use runtime proof captures as design targets.
 
+**OLLIE'S 24 SEPTEMBER ANSWERS RECORDED — 2026-09-24.** Ollie answered a consolidated question
+list across decay warnings, achievement diaries, random events, personal records, items and
+pending art reviews, and skipped the rest for later. The durable record, with his own words
+quoted, what each answer changes and which branch is building it, is
+[`docs/product/2026-09-24-owner-answers.md`](docs/product/2026-09-24-owner-answers.md); the
+still-open Armoury-stats-draft call and the reversal letting monsters and bosses drop XP gear are
+also folded into `docs/product/2026-09-23-item-concepts-and-drop-table.md`'s "Decisions for
+Ollie" section. Nothing in this entry is built here — read the record for where each answer's
+work actually lands, and read it before re-asking any of its "Postponed" questions.
+
 **WORLD GENERATOR IN SWIFT — 2026-09-22.** `Sources/IronroadCore/World/` is a
 port of the Python reference world generator (`tools/world`), so the app can
 build a region from its seed and levels on device. It reproduces the three
@@ -118,13 +128,21 @@ random events: a visitor themed on a skill sets a fitness challenge scaled to
 the player's real level and pays lamps or cosmetics. The design is
 [the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
 ladders, copy and six catalogue cosmetics are built and tested in
-`IronroadCore` under `it-random-events` (PR #93, merged).
-Nothing is on the server or a device beyond what Roadwarden native adds above.
-Every number is an assumption for Ollie to move, and five decisions are listed
-for him at the end of the amendment (departure after fourteen days or never,
-cadence, the ladders, the stretch pitch, the visitor names). Three follow-up
-nodes are filed as designed: `it-random-events-server`, `it-random-events-health`
-and `it-random-events-ui`.
+`IronroadCore` under `it-random-events` (PR #93, merged). The Quarryman and
+the Ironbelly are drawn, judged and paid on the server behind
+`LIFTING_VISITORS_ENABLED` (see "Server side, 2026-09-23" below); the flag
+stays off, so nothing shows on a device beyond what Roadwarden native adds.
+**Ollie accepted the design on 2026-09-24, with two changes** (`it-visitor-rework`,
+PR #168): a visitor that departs unfinished now says a short farewell instead
+of vanishing silently, and the Quarryman's total-weight goal — "dumb and hard
+to deliberately do" — is replaced by `strength_goal`, one working set of a
+target weight for a target rep count. Every other number stands as published;
+one design question stays open in the amendment (whether the strength-goal
+ratio should vary per skill against `StrengthStandardsRegistry` rather than
+use one generic curve), and the five placeholder visitor names are renamed,
+with new art, in a later batch on `it-random-events-ui`. Three follow-up
+nodes are filed as designed: `it-random-events-server` (merged, see below),
+`it-random-events-health` and `it-random-events-ui`.
 Ollie's presentation steer is recorded in the amendment: an arrival plays like
 a short *Dave the Diver* cutscene, then the visit sits as a static notice board
 on a backdrop themed to the skill. He also decided that **clue scrolls live in
@@ -2126,6 +2144,17 @@ public endpoint; a denylist fails open the moment a header is renamed.
 
 Superseded by decision 22 (`wd-move-point-economy`): coins go, Move Points in
 thousandths are the currency, the pile is priced in them.
+
+**Retired 24 Sep 2026, see `it-coins-removed`**: Ollie, "just remove coins
+from the game now ... we use kinetics here." `POST /shop/sell` and
+`/shop/buy` now refuse every request with `409 shop_closed`;
+`SQLiteFightStore.submit` stops crediting a win's coins to the bag or to
+`fight_drop`; a `v54-coins-retired` migration deletes existing coin
+balances without conversion. What follows describes the shop as it was
+built and behaved before that change; see the roadmap node and
+`docs/superpowers/plans/2026-09-24-it-coins-removed.md` for what replaced
+it, and `wd-move-point-economy` for the still-open work of pricing the shop
+in Kinetics.
 
 **Coins and the shop on the server.** `GET /shop`, `POST /shop/sell` and
 `POST /shop/buy` exist: read/app-write keys, 503 when the server is composed

@@ -2,8 +2,8 @@ import IronroadCore
 import SwiftUI
 
 /// Spoils, the knock-out, or the flight, over the stage. The server has
-/// already credited every drop and resolved the pile by the time this shows;
-/// the overlay reveals, it does not decide.
+/// already credited every non-coin drop and resolved the pile by the time
+/// this shows; the overlay reveals, it does not decide.
 struct FightEndingView: View {
     let session: FightSession
     let result: FightResultPayload?
@@ -83,7 +83,11 @@ struct FightEndingView: View {
     private var rows: some View {
         switch session.outcome {
         case .won(let drops)?:
-            stacks(drops, empty: "Nothing fell.")
+            // Coins are retired: `drops` here is the phone's own raw log and
+            // still names a coins stack (`DropRoll` is unchanged, on
+            // purpose — see `FightSpoilsProjection`); filter it before it
+            // ever reaches the player.
+            stacks(FightSpoilsProjection.visible(drops), empty: "Nothing fell.")
         case .knockedOut?:
             if let result {
                 Text("KEPT").font(IronroadStyle.gameFont(size: 11)).foregroundStyle(IronroadStyle.header)

@@ -75,7 +75,7 @@ private struct EmptyWorkoutHistoryStore: WorkoutHistoryStore {
 }
 
 private struct EmptySkillLedgerStore: SkillLedgerStore {
-    func entries(for skill: Skill, awardLimit: Int, user: UserID) async throws -> SkillLedgerPage {
+    func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, user: UserID) async throws -> SkillLedgerPage {
         SkillLedgerPage(entries: [], hasMore: false)
     }
 }

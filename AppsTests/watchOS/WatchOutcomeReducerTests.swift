@@ -1375,7 +1375,8 @@ func watchDecayDigest() throws -> DecayDigestOutcomePayload {
     let at = Date(timeIntervalSince1970: 1_500)
     let skills = [WorkoutOutcomeSkillProgression(skill: .chest, totalXPBefore: 174, totalXPAfter: 83,
         levelBefore: 3, levelAfter: 2)]
+    let forecastAt = at.addingTimeInterval(48 * 60 * 60)
     return try DecayDigestOutcomePayload(id: watchEventID(96), occurredAt: at, finalizedAt: at,
-        forecastAt: at.addingTimeInterval(48 * 60 * 60), skills: skills,
-        presentation: DecayDigestContentV1.make(skills: skills), seenAt: nil).validated()
+        forecastAt: forecastAt, skills: skills,
+        presentation: DecayDigestContentV1.make(skills: skills, forecastAt: forecastAt), seenAt: nil).validated()
 }

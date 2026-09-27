@@ -258,10 +258,10 @@ struct PhoneWorkoutOutcomeScreen: View {
             VStack(spacing: 14) {
                 presentationHeader(.decayDigest(digest))
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(DecayDigestContentV1.forecastAssumption)
+                    Text(DecayDigestContentV1.forecastAssumption(forecastAt: digest.forecastAt))
                         .font(.system(size: 13))
                         .foregroundStyle(IronroadStyle.cream)
-                    progressionFacts(digest.skills, awardedSkills: [], isForecast: true)
+                    progressionFacts(digest.skills, awardedSkills: [], isForecast: true, forecastAt: digest.forecastAt)
                     Text("Snapshot " + digest.occurredAt.formatted(date: .abbreviated, time: .shortened))
                     Text("Forecast for " + digest.forecastAt.formatted(date: .abbreviated, time: .shortened))
                 }
@@ -383,9 +383,14 @@ struct PhoneWorkoutOutcomeScreen: View {
                     HStack(spacing: 10) {
                         SkillIcon(skill: award.skill)
                             .frame(width: 38, height: 38)
-                        Text(award.skill.displayName)
-                            .font(IronroadStyle.gameFont(size: 18))
-                            .foregroundStyle(IronroadStyle.cream)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(award.skill.displayName)
+                                .font(IronroadStyle.gameFont(size: 18))
+                                .foregroundStyle(IronroadStyle.cream)
+                            if award.muscleMemoryBonusXP > 0 {
+                                PhoneMuscleMemoryTag()
+                            }
+                        }
                         Spacer()
                         Text("+\(xp(award.xpAwarded)) XP")
                             .font(IronroadStyle.gameFont(size: 19))
@@ -398,6 +403,9 @@ struct PhoneWorkoutOutcomeScreen: View {
                         cornerRadius: 4,
                         seed: UInt64(9_200 + (Skill.allCases.firstIndex(of: award.skill) ?? 0))
                     )
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Self.skillAwardAccessibilityLabel(award))
+                    .accessibilityIdentifier("phone.outcome.skill-award.\(award.skill.rawValue)")
                 }
             }
         }
@@ -469,10 +477,23 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func progressionFacts(_ skills: [WorkoutOutcomeSkillProgression],
-                                  awardedSkills: Set<Skill>, isForecast: Bool = false) -> some View {
+                                  awardedSkills: Set<Skill>, isForecast: Bool = false,
+                                  forecastAt: Date? = nil) -> some View {
         let rows = skills.filter { $0.xpChange != 0 || $0.levelChange != 0 || awardedSkills.contains($0.skill) }
+        // D1: a definite deadline, not a hedged "projected" — "NOW → FRIDAY"
+        // reads as a fact due by that day, not a maybe. Third review,
+        // should-fix: reading the device's own calendar here (as an earlier
+        // fix did) disagreed with `forecastAssumption` just above it on this
+        // same screen ("Unless you practise, by Saturday:"), which calls
+        // `DecayDigestContentV1.deadlineText`. Calling that same function
+        // here instead means every line on the receipt — this heading, the
+        // assumption line and the Watch's matching heading — always names
+        // the same day, because they all share one Europe/London-anchored
+        // computation instead of three independent readings.
+        let forecastHeading = forecastAt.map { "NOW → \(DecayDigestContentV1.deadlineText($0).uppercased())" }
+            ?? "NOW → SOON"
         return VStack(alignment: .leading, spacing: 10) {
-            Text(isForecast ? "CURRENT → PROJECTED" : "RECORDED SKILL CHANGES")
+            Text(isForecast ? forecastHeading : "RECORDED SKILL CHANGES")
                 .font(.system(size: 10, weight: .bold))
                 .tracking(1.2)
                 .foregroundStyle(IronroadStyle.header)
@@ -486,11 +507,11 @@ struct PhoneWorkoutOutcomeScreen: View {
                     HStack {
                         Text(row.skill.displayName).fontWeight(.semibold)
                         Spacer()
-                        Text(isForecast ? "Level \(row.levelBefore) → projected \(row.levelAfter)" : "Level \(row.levelBefore) → \(row.levelAfter)")
+                        Text("Level \(row.levelBefore) → \(row.levelAfter)")
                             .foregroundStyle(row.levelChange < 0 ? IronroadStyle.decayText : IronroadStyle.cream)
                     }
                     Text(isForecast
-                        ? "XP \(xp(row.totalXPBefore)) → projected \(xp(row.totalXPAfter))"
+                        ? "XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter))"
                         : "Total XP \(xp(row.totalXPBefore)) → \(xp(row.totalXPAfter)) (\(signedXP(row.xpChange)))")
                         .font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.muted)
@@ -572,6 +593,57 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func xp(_ value: Double) -> String {
+        Self.xpText(value)
+    }
+
+    private static func xpText(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0)))
+    }
+
+    /// The VoiceOver label for one skill-award row: a pure function so a
+    /// plain in-process unit test can check it directly (as
+    /// `PhoneBagItemMenuTests` does for menu rows), independent of whether
+    /// this XCTest process ever gets a real accessibility tree for the
+    /// SwiftUI hierarchy it hosts (it does not — see
+    /// `PhoneOutcomePresentationTests.testMuscleMemoryBonusTagsOnlyTheBoostedSkill`'s
+    /// own comment). This is the single source both the row and its test
+    /// read, so the two can't drift apart.
+    static func skillAwardAccessibilityLabel(_ award: WorkoutOutcomeSkillAward) -> String {
+        award.muscleMemoryBonusXP > 0
+            ? "\(award.skill.displayName), plus \(xpText(award.xpAwarded)) XP, boosted by muscle memory, times \(PhoneMuscleMemoryTag.multiplierText)"
+            : "\(award.skill.displayName), plus \(xpText(award.xpAwarded)) XP"
+    }
+}
+
+/// A skill's own row in `skillAwards(_:hasProgression:)` carries this when
+/// that skill's XP this session was priced above 1× under `MuscleMemory`
+/// (`WorkoutOutcomeSkillAward.muscleMemoryBonusXP > 0`) — the level once held
+/// and lost is being regained faster than it was first earned. The
+/// multiplier shown reads `MuscleMemory.Rules.default`, which every current
+/// `ScoringVersion` uses as its own `muscleMemory` rate — the payload itself
+/// does not carry the rate, so a future per-version change would need to put
+/// it on the wire for this to keep matching what actually scored.
+private struct PhoneMuscleMemoryTag: View {
+    var body: some View {
+        Text("MUSCLE MEMORY ×\(Self.multiplierText)")
+            .font(.system(size: 8, weight: .heavy))
+            .tracking(0.6)
+            .foregroundStyle(IronroadStyle.progress)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(IronroadStyle.inset)
+            .clipShape(Capsule())
+            .overlay {
+                Capsule().stroke(IronroadStyle.progress.opacity(0.55), lineWidth: 1)
+            }
+            .accessibilityHidden(true) // the row's own accessibilityLabel already says this
+    }
+
+    static var multiplierText: String {
+        let multiplier = MuscleMemory.Rules.default.multiplier
+        guard multiplier.truncatingRemainder(dividingBy: 1) != 0 else {
+            return String(Int(multiplier))
+        }
+        return multiplier.formatted(.number.precision(.fractionLength(1)))
     }
 }

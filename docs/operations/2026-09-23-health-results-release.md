@@ -224,9 +224,13 @@ a limit of 30 minutes.
    the serving image digest, `predeploy` stops rather than guess whether a
    deploy has happened.
 5. Deploy with the command `predeploy` printed. It has this shape:
-   `fly deploy -a ironroad --image registry.fly.io/ironroad@sha256:<digest> --only-machines <serving Machine ID> --ha=false --strategy immediate`.
+   `fly deploy -a ironroad --image registry.fly.io/ironroad:<boot-check tag> --only-machines <serving Machine ID> --ha=false --strategy immediate`.
    This is the runbook's section 4 command, plus two flags:
-   - `--image` deploys the boot-checked image;
+   - `--image` deploys the boot-checked image. It names the tag the boot check
+     pushed, not the digest: on 25 September flyctl v0.4.107 turned a digest
+     reference into `ironroad@sha256:X@sha256:X` and Fly refused it as an
+     invalid image identifier. Step 6 proves the serving Machine runs the
+     boot-checked digest;
    - `--only-machines` updates only the serving Machine, as the 9 September note
      recommended (`2026-09-09-workout-slice-release.md:351`).
 
@@ -367,3 +371,38 @@ run did not use `fly`, Docker or a real snapshot.
 
 The rehearsal, deployment and device results will be added below as each step
 completes.
+
+### 25 September release receipt
+
+Released from the M5 Mac mini with Ollie's go-ahead, using the SSD checkout
+`Development/Worktrees/ironroad/release-0925` at master `73b5ad28`. The release
+carried every merge since the 19 September release (Fly v11), not only this
+note's Health work: migrations `v41-decay-digest` through `v54-coins-retired`.
+
+| Step | Result |
+|---|---|
+| Rehearsal label | `0925b` (label `2026-09-25` was abandoned: its rehearsal volume `vol_42k5e59peg33z794` sat on a Fly host with no capacity for a Machine) |
+| Rehearsal snapshot | `vs_Dg571lzxDKKgIw31PwDpw`, 07:31 UTC |
+| Rehearsal | attempt 2 passed: applied through `v54-coins-retired`; integrity, foreign keys, protected row counts, XP sum and `game_event` unchanged |
+| Boot check | passed twice on `registry.fly.io/ironroad@sha256:8c3324f434b3da3ace87fb7ccb291a262239c7eb9fd367ba91e843164a3a3cc1` |
+| Pre-deploy snapshot (rollback point) | `vs_91PmAJ0Vz771fzbjRlZz`, 10:20:51 UTC |
+| Deploy | 10:23 UTC, `fly deploy --image registry.fly.io/ironroad:rehearsed-73b5ad285106 --only-machines 7811d23eb2e278 --ha=false --strategy immediate`; release **v12** |
+| Post-deploy `predeploy` | passed: serving Machine runs the boot-checked digest, health checks passing, other Machines unchanged |
+| Public checks | `/health` 200; `/skills` and `/skills/biceps/ledger` without a key 401 |
+| Authenticated baseline | not run: the read key is not on the M5 Mac mini; the rehearsal's XP-sum check stands in, and Ollie confirmed his levels and the exercise pictures on the phone |
+| iPhone | 0.1.0 (2686) installed 10:25 UTC; the updater's version read-back returned no apps, so Ollie's on-device check is the verification |
+| Watch | not installed: not yet paired with the M5 Mac mini |
+
+Three script faults found and fixed on the way:
+[PR #179](https://github.com/OlliePage/ironroad/pull/179) (flyctl v0.4.107
+doubles a digest image reference; the rehearsal Machine and deploy now use the
+tag and verify the digest) and
+[PR #180](https://github.com/OlliePage/ironroad/pull/180) (the migration parser
+missed `v9-user-scoping`, registered across two lines). The third was the
+9 September backup-drill Machine `48e4527f24e328` still carrying
+`fly_process_group`; with Ollie's approval only that metadata key was removed
+through the Machines API, leaving the Machine and its volume intact.
+
+Left for a reviewed cleanup: rehearsal Machine `8d96055fe37578` with volume
+`vol_rnznegykoxglg18r`, the stranded volume `vol_42k5e59peg33z794`, and the
+older stopped Machines.

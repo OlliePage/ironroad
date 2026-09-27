@@ -846,7 +846,8 @@ private struct PhoneExerciseDetailScreen: View {
                             NavigationLink {
                                 PhoneSetDetailScreen(
                                     set: set,
-                                    exerciseTitle: exercise.title
+                                    exerciseTitle: exercise.title,
+                                    exerciseTemplateID: exercise.templateID
                                 )
                                 .phoneShellNavigationDepth(
                                     PhoneShellNavigationDepth.thirdPush
@@ -935,6 +936,7 @@ private struct PhoneSetRow: View {
 struct PhoneSetDetailScreen: View {
     let set: WorkoutSetPayload
     let exerciseTitle: String
+    var exerciseTemplateID: String?
 
     var body: some View {
         ZStack {
@@ -950,7 +952,7 @@ struct PhoneSetDetailScreen: View {
                         xpState: set.isScored
                             ? (set.totalXP > 0 ? .awarded : .noAward)
                             : .notScored,
-                        icon: .pixels(PhoneLogPixelArt.weight),
+                        icon: .exercise(templateID: exerciseTemplateID),
                         seed: UInt64(3_800 + max(0, set.index))
                     )
 

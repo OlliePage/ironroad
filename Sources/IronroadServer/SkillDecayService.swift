@@ -101,7 +101,6 @@ public struct SkillDecayService: Service {
         do {
             try await cancelWhenGracefulShutdown {
                 var lastEvaluatedEpochDay: Int?
-                var lastDigestEpochDay: Int?
                 while true {
                     try Task.checkCancellation()
                     let instant = now()
@@ -133,13 +132,28 @@ public struct SkillDecayService: Service {
                         }
                     }
 
-                    // Retry a failed digest independently of the day's already
-                    // successful decay. The store owns durable weekly idempotency.
+                    // Checked every tick once today's decay has evaluated,
+                    // not once a day (`nt-decay-warning-ux`, answer g: the
+                    // tile's arrow and the push should read as the same
+                    // warning, not one appearing up to a day ahead of the
+                    // other). The tile's forecast is live — a client can see
+                    // the arrow the instant the 48-hour crossing is true —
+                    // while this loop only reached that instant once a day
+                    // before. `evaluateDigest` (`SQLiteDecayDigestStore
+                    // .evaluate`) already owns both the invariants this must
+                    // not break: `.tooSoon` enforces the at-most-weekly
+                    // floor, and an empty forecast returns `.silent`, so
+                    // asking every `interval` (an hour, by default) rather
+                    // than once a day only tightens how soon a genuinely due
+                    // digest is caught — it can never issue an extra one.
+                    // Retried independently of the day's already-successful
+                    // decay, exactly as before: a failed attempt leaves
+                    // nothing to reset, since there is no longer a
+                    // "done for today" flag to have set.
                     let day = Self.epochDay(instant)
-                    if lastEvaluatedEpochDay == day, lastDigestEpochDay != day {
+                    if lastEvaluatedEpochDay == day {
                         do {
                             try await evaluateDigest?(instant)
-                            lastDigestEpochDay = day
                         } catch is CancellationError {
                             throw CancellationError()
                         } catch {

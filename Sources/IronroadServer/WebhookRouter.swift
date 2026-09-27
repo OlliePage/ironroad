@@ -238,9 +238,16 @@ public enum WebhookRouter {
             }
 
             do {
+                // Capability gate (`nt-decay-warning-ux`, blocker fix): the
+                // same opt-in shape as `X-Ironroad-Decay-Forecast` on
+                // `/skills`. Without it, an older client that has never
+                // heard of a `"decay"`-kind row keeps getting exactly the
+                // awards it always did.
+                let includeDecayEvents = request.headers[.init("X-Ironroad-Decay-Ledger")!] == "1"
                 let page = try await skillLedger.entries(
                     for: skill,
                     awardLimit: requestedLimit,
+                    includeDecayEvents: includeDecayEvents,
                     user: try currentUser.user(origin: .apiRequest)
                 )
                 let activeEffects: [SkillActiveEffectPayload]
@@ -2378,6 +2385,8 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
     case .heldForOpenFight:
         return apiError(.conflict, code: "shop_refuses",
             message: "That is packed for the fight still open. Finish it first.", reason: "held_for_open_fight")
+    case .coinsRetired:
+        return shopClosedResponse()
     case .notInStock, .insufficientCoins:
         // Unreachable: `ShopStore.sell` never returns either case. Kept only
         // so the switch stays exhaustive; the reason is neutral rather than
@@ -2385,6 +2394,14 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
         return apiError(.conflict, code: "shop_refuses",
             message: "That item cannot be sold.", reason: "refused")
     }
+}
+
+/// Coins are retired (Ollie, 24 Sep): `SQLiteShopStore.sell`/`.buy` refuse
+/// with `.coinsRetired` before touching the ledger, for both verbs, so both
+/// refusal-response functions share this one wire shape.
+private func shopClosedResponse() -> Response {
+    apiError(.conflict, code: "shop_closed",
+        message: "The shop is closed. Coins are retired.", reason: "coins_retired")
 }
 
 /// Decision 4's two named buy refusals. `.isCoins`, `.worn`,
@@ -2403,6 +2420,8 @@ private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
     case .insufficientCoins:
         return apiError(.conflict, code: "insufficient_coins",
             message: "Not enough coins for that purchase.")
+    case .coinsRetired:
+        return shopClosedResponse()
     case .isCoins, .worn, .ledgerSide, .insufficientHeld, .heldForOpenFight:
         // Unreachable: `ShopStore.buy` never returns any of these
         // sell-only cases. Kept only so the switch stays exhaustive; the

@@ -31,6 +31,96 @@ class FakeState:
         self.values.update(values)
 
 
+SERVING_DIGEST = "sha256:" + "5" * 64
+
+
+class RehearsalMachineImageTests(unittest.TestCase):
+    def setUp(self):
+        self.state = FakeState(Path("/unused"))
+        self.state.update(
+            image_digest_ref=f"registry.fly.io/ironroad@{SERVING_DIGEST}",
+            image_ref={
+                "registry": "registry.fly.io",
+                "repository": "ironroad",
+                "tag": "power-forge-553cb806",
+                "digest": SERVING_DIGEST,
+            },
+            rehearsal_machine="rehearsal01",
+            rehearsal_volume="vol_rehearsal",
+            canonical_volume="vol_canonical",
+        )
+
+    def machine(self, digest):
+        return {
+            "id": "rehearsal01",
+            "state": "started",
+            "image_ref": {"digest": digest},
+            "config": {
+                "mounts": [{"volume": "vol_rehearsal"}],
+                "init": {"cmd": ["sleep", "infinity"]},
+            },
+        }
+
+    def test_machine_run_names_the_tag_so_flyctl_can_append_the_digest(self):
+        # A digest reference came back from flyctl v0.4.107 as
+        # `ironroad@sha256:X@sha256:X` and Fly refused to launch it.
+        self.assertEqual(
+            rehearsal.rehearsal_run_image(self.state),
+            "registry.fly.io/ironroad:power-forge-553cb806",
+        )
+
+    def test_without_a_tag_the_digest_reference_is_used(self):
+        self.state.update(image_ref={"digest": SERVING_DIGEST})
+        self.assertEqual(
+            rehearsal.rehearsal_run_image(self.state),
+            f"registry.fly.io/ironroad@{SERVING_DIGEST}",
+        )
+
+    def test_a_machine_on_the_serving_digest_is_accepted(self):
+        machine = self.machine(SERVING_DIGEST)
+        with redirect_stderr(io.StringIO()), patch("builtins.print"):
+            accepted = rehearsal.verify_rehearsal_machine(
+                self.state, [machine], {"id": "serving01"}
+            )
+        self.assertIs(accepted, machine)
+
+    def test_deploy_names_the_boot_check_tag(self):
+        self.state.update(
+            release_image_tag_ref="registry.fly.io/ironroad:rehearsal-0407b61b",
+            release_image_digest_ref=f"registry.fly.io/ironroad@{SERVING_DIGEST}",
+            serving_machine="serving01",
+        )
+        command = rehearsal.deploy_command(self.state)
+        self.assertIn("--image registry.fly.io/ironroad:rehearsal-0407b61b ", command)
+        self.assertNotIn("@sha256", command)
+
+    def test_a_tag_that_moved_to_another_image_is_refused(self):
+        machine = self.machine("sha256:" + "6" * 64)
+        with patch("builtins.print"), self.assertRaises(rehearsal.RehearsalError) as refused:
+            rehearsal.verify_rehearsal_machine(self.state, [machine], {"id": "serving01"})
+        self.assertIn("not the serving image", str(refused.exception))
+
+
+class RegisteredMigrationTests(unittest.TestCase):
+    def test_a_name_on_the_line_after_register_migration_is_counted(self):
+        text = (
+            'migrator.registerMigration("v8-equipment-drops") { db in }\n'
+            "migrator.registerMigration(\n"
+            '    "v9-user-scoping",\n'
+            "    foreignKeyChecks: .deferred\n"
+            ") { db in }\n"
+            'migrator.registerMigration("v10-workout-outcomes-and-push") { db in }\n'
+        )
+        self.assertEqual(
+            rehearsal.registered_migrations(text),
+            ["v8-equipment-drops", "v9-user-scoping", "v10-workout-outcomes-and-push"],
+        )
+
+    def test_the_real_database_file_matches_the_servers_own_list_length(self):
+        source = (Path(__file__).parents[2] / "Sources/IronroadPersistence/Database.swift").read_text()
+        self.assertIn("v9-user-scoping", rehearsal.registered_migrations(source))
+
+
 class SnapshotRehearsalWorkdirTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="caller contract ")

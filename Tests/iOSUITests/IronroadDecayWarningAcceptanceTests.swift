@@ -16,7 +16,9 @@ import XCTest
 /// IRONROAD_DECAY_ACCEPTANCE_URL, _READ_KEY, _SETUP_CODE and _SKILL.
 @MainActor
 final class IronroadDecayWarningAcceptanceTests: XCTestCase {
-    private static let warning = "Level may fall within 48 hours"
+    // `nt-decay-warning-ux` decision D1: no hedge word — the tile reads as
+    // a fact, not a maybe.
+    private static let warning = "Drops a level within 48 hours unless you practise"
     private var app: XCUIApplication!
     private var configuration: Configuration!
     private var isConfiguringConnection = true

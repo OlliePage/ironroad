@@ -16,7 +16,7 @@ enum WatchComplicationMetric: String, CaseIterable, Codable, Sendable {
         switch self {
         case .fitness: "Your Power level, derived from your trained skills."
         case .energy: "Your latest Energy balance from iPhone, out of 100."
-        case .kinetics: "Your banked Kinetics and progress towards the next coin."
+        case .kinetics: "Your banked Kinetics and progress towards the next one."
         }
     }
     var asset: String {
