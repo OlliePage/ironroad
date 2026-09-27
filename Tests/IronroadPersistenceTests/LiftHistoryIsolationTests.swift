@@ -64,6 +64,40 @@ struct LiftHistoryIsolationTests {
         #expect(before == after, "accepting counting-only history changed a non-history table's row count")
     }
 
+    @Test("A re-scan that refreshes, removes and completes writes nothing outside the history tables")
+    func rescanWritesNothingElse() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await LiftHistoryIsolationFixture.seedScoredWorkout(database: database, workoutID: "scored-3")
+        let store = SQLiteLiftHistoryImportStore(database: database)
+        let cutoff = LiftHistoryIsolationFixture.day(30)
+        let workouts = try (1...3).map { index in
+            try HistoricalWorkout(
+                workoutID: "history-\(index)",
+                endedAt: LiftHistoryIsolationFixture.day(index),
+                exercises: [
+                    HistoricalExercise(
+                        index: 0, title: "Bench Press (Barbell)", templateID: "bench",
+                        sets: [HistoricalSet(index: 0, setType: "normal", weightKilograms: 100, repetitions: 5)]
+                    )
+                ]
+            )
+        }
+        _ = try await store.acceptPage(workouts, page: 1, pageCount: 1, cutoff: cutoff, at: LiftHistoryIsolationFixture.day(0), for: .owner)
+        try await store.complete(at: LiftHistoryIsolationFixture.day(0), for: .owner)
+
+        let before = try await LiftHistoryIsolationTests.tableCounts(database)
+
+        try await store.beginRescan(at: LiftHistoryIsolationFixture.day(40), for: .owner)
+        _ = try await store.acceptPage([workouts[0]], page: 1, pageCount: 1, cutoff: cutoff, at: LiftHistoryIsolationFixture.day(40), for: .owner)
+        try await store.acceptConfirmed(workouts[1], cutoff: cutoff, at: LiftHistoryIsolationFixture.day(40), for: .owner)
+        try await store.keepUnchanged(workoutID: "history-2", at: LiftHistoryIsolationFixture.day(40), for: .owner)
+        try await store.remove(workoutID: "history-3", for: .owner)
+        try await store.complete(at: LiftHistoryIsolationFixture.day(40), for: .owner)
+
+        let after = try await LiftHistoryIsolationTests.tableCounts(database)
+        #expect(before == after, "re-scanning counting-only history changed a non-history table's row count")
+    }
+
     @Test("A projection replay produces the same xp_event totals whether or not history rows exist")
     func projectionReplayIgnoresHistory() async throws {
         let database = try IronroadDatabase.inMemory()
