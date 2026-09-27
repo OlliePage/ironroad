@@ -92,12 +92,12 @@
   {
     "beat": "lamp",
     "file": "narrow-lamp.png",
-    "sha256": "f01327e7abdaa15e93f30922de0011063f765db7e8a766687d5115029fd436c1",
+    "sha256": "bbc97f7e62a6372550a26c06f9429d4967ba17d1099e02224f127fc9f8d91ea2",
     "arguments": [
       "--ironroad-roadwarden-proof",
       "--roadwarden-beat=lamp"
     ],
-    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+    "device": "DB5E7971-C977-4CCB-A11A-FF8A5EAB2FF2"
   },
   {
     "beat": "cosmetic",
@@ -162,46 +162,46 @@
   {
     "beat": "lamp",
     "file": "narrow-lamp-lesser.png",
-    "sha256": "a051a4864214b3547baf334e3a6a3af0feea734836d8c7f3b0cded633d84cb02",
+    "sha256": "f8a323fc8350918e906865d9f8d61073235e26462774edf22206e347b956638a",
     "arguments": [
       "--ironroad-roadwarden-proof",
       "--roadwarden-beat=lamp",
       "--roadwarden-grade=lesser"
     ],
-    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+    "device": "DB5E7971-C977-4CCB-A11A-FF8A5EAB2FF2"
   },
   {
     "beat": "lamp",
     "file": "narrow-lamp-standard.png",
-    "sha256": "ed5f65c80519fa98960982e1205deb9ffc4244644f0d9ead52331f539c956a07",
+    "sha256": "17972f2cac971dbfbc17b41c8b57006bebda5272fa80d840a5c81c91fc7293b8",
     "arguments": [
       "--ironroad-roadwarden-proof",
       "--roadwarden-beat=lamp",
       "--roadwarden-grade=standard"
     ],
-    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+    "device": "DB5E7971-C977-4CCB-A11A-FF8A5EAB2FF2"
   },
   {
     "beat": "lamp",
     "file": "narrow-lamp-greater.png",
-    "sha256": "f01327e7abdaa15e93f30922de0011063f765db7e8a766687d5115029fd436c1",
+    "sha256": "ebe08a82cecead2d9c8f56511a45bd1c9d12860a945f7cf67fc8ced316cdc428",
     "arguments": [
       "--ironroad-roadwarden-proof",
       "--roadwarden-beat=lamp",
       "--roadwarden-grade=greater"
     ],
-    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+    "device": "DB5E7971-C977-4CCB-A11A-FF8A5EAB2FF2"
   },
   {
     "beat": "lamp",
     "file": "narrow-lamp-radiant.png",
-    "sha256": "22f52ce0a13ac2f0b63ad92cd36b6036ea407a0f32a19b684dfdd51661b7eb6d",
+    "sha256": "f63fcbf8a8d7ceb806c493b2ed0a1e8339b95c86e2bca67b2202b48ddaf19223",
     "arguments": [
       "--ironroad-roadwarden-proof",
       "--roadwarden-beat=lamp",
       "--roadwarden-grade=radiant"
     ],
-    "device": "1FC27E2D-2106-497E-A951-2146F0F04FA8"
+    "device": "DB5E7971-C977-4CCB-A11A-FF8A5EAB2FF2"
   },
   {
     "beat": "pending",
