@@ -3712,7 +3712,16 @@
         "ch-lift-art-batch-14",
         "ch-lift-art-batch-15",
         "ch-lift-art-batch-17",
-        "sh-log-lifts"
+        "sh-log-lifts",
+        "ch-lift-art-batch-16",
+        "ch-lift-art-batch-19",
+        "ch-lift-art-batch-18",
+        "ch-lift-art-batch-20",
+        "ch-lift-art-batch-21",
+        "ch-lift-art-batch-22",
+        "ch-lift-art-batch-23",
+        "ch-lift-art-batch-24",
+        "ch-lift-art-batch-25"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7517,7 +7526,6 @@
         "sh-skill-records"
       ],
       "evidence": [
-        "Apps/iOS/PhoneLogLiftsSection.swift",
         "Tests/IronroadAppOrchestrationTests/LogLiftsPresentationTests.swift"
       ],
       "updated": "2026-09-27",
@@ -7713,6 +7721,132 @@
       "size": "M",
       "summary": "Eight chest and glute lift candidates in approved recurring-man pixel style; review before integration",
       "session": "codex/lift-art-batch-17 — Generate eight batch 17 exercise art candidates and review gallery; owner approval before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-16",
+      "area": "character",
+      "title": "Lift art batch 16",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight chest lift art candidates in the approved style",
+      "session": "codex/lift-art-batch-16 — Eight chest candidates and 64px icons reviewed; integration awaits owner approval",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-19",
+      "area": "character",
+      "title": "Lift art batch 19",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight glute and biceps lift candidates in approved recurring-man pixel style; review before integration",
+      "session": "codex/lift-art-batch-19 — Generate eight batch 19 exercise art candidates and review gallery; owner approval before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-18",
+      "area": "character",
+      "title": "Lift artwork batch 18: glute candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight glute lifts pending artwork approval; no runtime integration.",
+      "session": "codex/lift-art-batch-18 — Generate and self-check eight glute lift candidates, reduce to native64, prepare owner approval sheet",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-20",
+      "area": "character",
+      "title": "Lift art batch 20",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight biceps lift art candidates in the approved style",
+      "session": "codex/lift-art-batch-20 — Eight biceps candidates and 64px icons reviewed; integration awaits owner approval",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-21",
+      "area": "character",
+      "title": "Lift art batch 21",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight biceps and triceps lift candidates in approved recurring-man pixel style; review before integration",
+      "session": "codex/lift-art-batch-21 — Generate eight batch 21 exercise art candidates and review gallery; owner approval before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-22",
+      "area": "character",
+      "title": "Lift art batch 22",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight triceps lift art candidates in the approved style",
+      "session": "codex/lift-art-batch-22 — Generate and review eight batch 22 triceps candidates with 64px icons; integration pending owner approval",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-23",
+      "area": "character",
+      "title": "Lift artwork batch 23: shoulder candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight triceps/shoulder candidates awaiting Ollie approval; no runtime integration.",
+      "session": "codex/lift-art-batch-23 — Generate eight triceps and shoulder lift candidates, self-check, reduce to native64 and prepare approval sheet",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-24",
+      "area": "character",
+      "title": "Lift art batch 24",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight shoulder lift candidates in approved recurring-man pixel style; review before integration",
+      "session": "codex/lift-art-batch-24 — Generate eight batch 24 exercise art candidates and review gallery; owner approval before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-25",
+      "area": "character",
+      "title": "Lift artwork batch 25",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight hamstring and forearm candidates with original and 64px review assets.",
+      "session": "codex/lift-art-batch-25 — Generate eight batch 25 hamstring and forearm candidates, self-check and prepare owner review; integration awaits approval.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
