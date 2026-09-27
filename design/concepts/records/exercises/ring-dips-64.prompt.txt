@@ -1,0 +1,7 @@
+Prompt: Deterministic 64x64 transparent reduction using tools/art/clean_exercise_picture.py; no new generation.
+Source: ring-dips.png
+Source SHA-256: 77efe9331d3d2e34c8f7c1a00923efcd586cee99a44e9c95ae83795c170830a7
+prompt: A man doing ring dips at bottom: both hands grip separate gymnastic rings beside hips, rings suspended on two long vertical straps from above, elbows bent 90 degrees, chest leans forward, knees bent with feet crossed behind and suspended. Three-quarter side view. Ring straps end at top edge, no bar or bench. Red: pectoral muscles on chest only. Match reference exactly in style and character: same man with short brown hair, warm tan skin, bare torso, dark grey shorts, black trainers with white soles; chunky retro pixel art, visible square pixels, dark brown 1-2 pixel outline, three-to-four-tone shading, iron-grey equipment. Centered filling most of square canvas, pure black background, no text, border, floor or arrows. Highlight ONLY pectorals in saturated red; back, shoulders, arms, abdomen and legs natural tan with NO RED. Keep shorts entirely dark grey, never red. Equipment must not pass through body. Reference supplies ONLY man and rendering, NEVER its pose or equipment unless specifically requested.
+image 1: design/concepts/records/exercises/bench-press-barbell.png
+tool: Codex desktop built-in image_gen.imagegen (model/version not exposed), 2026-09-27
+purpose: exercise picture for lift ring-dips (batch 16); candidate pending owner approval
