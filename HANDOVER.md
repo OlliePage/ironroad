@@ -1408,6 +1408,8 @@ native integration separately from the accepted concept artefact.
 - **Small, reviewable commits.**
 - **UK English** in user-facing copy.
 - **Test heavily**, especially the XP engines.
+- **Any player-visible change adds a line to the release log in the same PR.** See
+  `CLAUDE.md`, "Release log (What's new)".
 
 ---
 
