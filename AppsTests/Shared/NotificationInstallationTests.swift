@@ -97,6 +97,39 @@ struct NotificationInstallationTests {
             .pendingAction == .none)
     }
 
+    @Test("markRegistered and markDisabled always reset the last-reported time zone")
+    func registrationChangesResetLastReportedTimeZone() async throws {
+        // A new server-side row (created by `markRegistered`) always starts
+        // on the Europe/London default, and a disabled row is gone
+        // server-side, regardless of what this client last told a previous
+        // row. Both must forget `lastReportedTimeZoneIdentifier`, or
+        // `reportTimeZoneIfNeeded` would wrongly skip reporting to a row
+        // that has never actually heard the real zone.
+        let storage = MemoryInstallationStorage()
+        let installation = NotificationInstallation(
+            platform: .ios,
+            storage: storage,
+            makeUUID: fixedUUID
+        )
+        let token = Data([1, 2])
+        _ = try await installation.setNotificationsDesired(true)
+        _ = try await installation.recordAPNSToken(token)
+        _ = try await installation.markRegistered(token: token, revision: 1)
+        #expect(try await installation.recordReportedTimeZone("America/New_York")
+            .lastReportedTimeZoneIdentifier == "America/New_York")
+
+        // Re-registering the same token against a new revision (a 409
+        // conflict resolved, a restore, a different server) forgets it.
+        let reRegistered = try await installation.markRegistered(token: token, revision: 2)
+        #expect(reRegistered.lastReportedTimeZoneIdentifier == nil)
+
+        _ = try await installation.recordReportedTimeZone("Europe/Paris")
+        #expect(try await installation.setNotificationsDesired(false).pendingAction
+            == .disable(token: token, expectedRevision: 2))
+        let disabled = try await installation.markDisabled(token: token, expectedRevision: 2)
+        #expect(disabled.lastReportedTimeZoneIdentifier == nil)
+    }
+
     @Test("A stale callback cannot clear a newer pending token")
     func staleUploadCannotClearRotatedToken() async throws {
         let installation = NotificationInstallation(

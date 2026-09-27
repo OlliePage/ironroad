@@ -47,6 +47,37 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             .didFailToRegisterForRemoteNotifications()
     }
 
+    /// D4 follow-up (Ollie, 25 Sep): "things inside the app ignore quiet
+    /// hours." During quiet hours the server holds the visible alert but
+    /// sends this content-available push immediately, so an open or
+    /// backgrounded Watch app fetches and reacts exactly as it does for a
+    /// foreground alert today — the automatic result sheet and haptic
+    /// (`WatchNotificationCoordinator.receive`), and the automatic
+    /// equipment-find reveal. There is no `UNNotification` for a silent
+    /// push — `willPresent`/`didReceive` above never fire for one — so the
+    /// category (needed to route an equipment find) is read directly from
+    /// `aps.category` here instead of `content.categoryIdentifier`.
+    func didReceiveRemoteNotification(
+        _ userInfo: [AnyHashable: Any]
+    ) async -> WKBackgroundFetchResult {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return .noData }
+        #endif
+        switch RemoteNotificationRouting.route(userInfo: userInfo) {
+        case .ignoredUpdate:
+            return .noData
+        case .equipmentFound(let categoryIdentifier):
+            let handled = EquipmentDiscoveryNotificationSelection.shared.receive(
+                userInfo, categoryIdentifier: categoryIdentifier
+            )
+            return handled ? .newData : .noData
+        case .outcome:
+            let isForeground = WKApplication.shared().applicationState == .active
+            await WatchNotificationCoordinator.shared.receive(userInfo: userInfo, isForeground: isForeground)
+            return .newData
+        }
+    }
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,

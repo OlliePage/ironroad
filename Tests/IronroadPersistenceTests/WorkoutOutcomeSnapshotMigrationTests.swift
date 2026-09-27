@@ -33,12 +33,24 @@ struct WorkoutOutcomeSnapshotMigrationTests {
         let names = try queue.read { db in
             try String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'grdb_migrations' ORDER BY name")
         }
+        // Three columns land on pre-existing tables after this fixture's
+        // `before` snapshot is taken, each from a different branch that
+        // merged around the same time: `v51-device-time-zone` (D4, quiet
+        // hours) adds `device_push_registration.time_zone`;
         // `v52-muscle-memory-bonus-award` (`sh-muscle-memory-tag`) adds
-        // `muscle_memory_bonus_xp` to `game_event_skill_award` after this
-        // fixture's `before` snapshot is taken. Its value on this
-        // pre-existing row is asserted directly, below, rather than folded
-        // into the byte-for-byte comparison every other column still gets.
-        let columnsAddedAfterV35: [String: Set<String>] = ["game_event_skill_award": ["muscle_memory_bonus_xp"]]
+        // `game_event_skill_award.muscle_memory_bonus_xp`; and
+        // `v56-quiet-hours-silent-push` (D4 follow-up, in-app ignores quiet
+        // hours) adds `push_delivery.silent_sent`. All three are excluded
+        // here, from both the "before" and "after" snapshot, so this stays a
+        // like-for-like comparison over every column that existed when the
+        // row was written; each new column's value on this pre-existing row
+        // is asserted directly, below, rather than folded into the
+        // byte-for-byte comparison every other column still gets.
+        let columnsAddedAfterV35: [String: Set<String>] = [
+            "device_push_registration": ["time_zone"],
+            "game_event_skill_award": ["muscle_memory_bonus_xp"],
+            "push_delivery": ["silent_sent"]
+        ]
         func allOldRows() throws -> [String: [SQLiteTestRowSnapshot]] {
             try queue.read { db in
                 try Dictionary(uniqueKeysWithValues: try names.map { table in
@@ -57,6 +69,16 @@ struct WorkoutOutcomeSnapshotMigrationTests {
                 try Double.fetchOne(db, sql: "SELECT muscle_memory_bonus_xp FROM game_event_skill_award WHERE event_id = ?", arguments: [terminalID])
             } == 0)
             try queue.read { db in
+                let timeZone: String? = try String.fetchOne(
+                    db, sql: "SELECT time_zone FROM device_push_registration WHERE installation_id = ?",
+                    arguments: ["33333333-3333-3333-3333-333333333333"]
+                )
+                #expect(timeZone == "Europe/London")
+                let silentSent: Int? = try Int.fetchOne(
+                    db, sql: "SELECT silent_sent FROM push_delivery WHERE delivery_id = ?",
+                    arguments: ["accepted-before-v36"]
+                )
+                #expect(silentSent == 0)
                 #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM workout_level_up_notice") == 0)
                 #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM level_up_push_delivery") == 0)
                 #expect(try Int.fetchOne(db, sql: "PRAGMA foreign_keys") == 1)

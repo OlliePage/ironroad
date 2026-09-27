@@ -1,3 +1,5 @@
+import APNS
+import APNSCore
 import Foundation
 import IronroadCore
 import IronroadServer
@@ -37,6 +39,12 @@ struct APNsPushProviderTests {
             "apns-id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
             "apns-collapse-id": Self.eventID
         ])
+        // The struct field the real transport actually reads (blocker,
+        // review 25 Sep): a visible alert must go out at priority 10.
+        #expect(request.priority == 10)
+        let wireRequest = APNSwiftTransport.makeWireRequest(request)
+        #expect(wireRequest.pushType == .alert)
+        #expect(wireRequest.priority == .immediately)
         #expect(request.body.count <= APNsPushProvider.maximumPayloadBytes)
 
         let root = try #require(
@@ -60,6 +68,53 @@ struct APNsPushProviderTests {
         let description = String(describing: request)
         #expect(!description.contains("01020304"))
         #expect(!description.contains("Level up!"))
+        await pool.shutdown()
+    }
+
+    @Test("A silent quiet-hours claim maps to an invisible, content-available background push")
+    func silentBackgroundRequestMapping() async throws {
+        let sandbox = ScriptedAPNsTransport(steps: [.response(.init(status: 200))])
+        let pool = APNsProviderPool(
+            sandbox: sandbox,
+            production: ScriptedAPNsTransport(),
+            refreshFactory: { _ in ScriptedAPNsTransport() }
+        )
+        let claim = Self.claim(intent: .silentBackground)
+        let result = await APNsPushProvider(pool: pool).send(claim)
+        #expect(result == .accepted)
+
+        let request = try #require(await sandbox.recordedRequests().first)
+        #expect(request.headers == [
+            "apns-topic": "uk.co.ollie.ironroad",
+            "apns-push-type": "background",
+            "apns-priority": "5",
+            "apns-expiration": String(Int(Self.expiration.timeIntervalSince1970)),
+            "apns-id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+            "apns-collapse-id": Self.eventID
+        ])
+        // Blocker (review, 25 Sep): the struct field the real
+        // `APNSwiftTransport` reads had stayed hard-coded to the alert
+        // priority regardless of this header, so every background push went
+        // out at priority 10 — which Apple's own docs call an error for
+        // `apns-push-type: background`. This checks the field the headers
+        // dictionary above cannot stand in for, and the actual `APNSRequest`
+        // the transport builds from it.
+        #expect(request.priority == 5)
+        let wireRequest = APNSwiftTransport.makeWireRequest(request)
+        #expect(wireRequest.pushType == .background)
+        #expect(wireRequest.priority == .consideringDevicePower)
+
+        let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+        // schema_version/event_id/route are exactly what an open or
+        // backgrounded app needs to fetch and react; no alert content ships.
+        #expect(root["schema_version"] as? Int == 1)
+        #expect(root["event_id"] as? String == Self.eventID)
+        #expect(root["route"] as? String == "workout_outcome")
+        let aps = try #require(root["aps"] as? [String: Any])
+        #expect(Set(aps.keys) == ["category", "content-available"])
+        #expect(aps["content-available"] as? Int == 1)
+        #expect(aps["alert"] == nil)
+        #expect(aps["mutable-content"] == nil)
         await pool.shutdown()
     }
 
@@ -467,7 +522,8 @@ struct APNsPushProviderTests {
         collapseID: String = eventID,
         presentation: WorkoutOutcomePresentationPayload = presentation(),
         notice: LevelUpNotificationPreview? = nil,
-        apnsID: UUID = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!
+        apnsID: UUID = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!,
+        intent: PushDeliveryIntent = .alert
     ) -> ClaimedPushDelivery {
         ClaimedPushDelivery(
             deliveryID: "delivery-1",
@@ -485,7 +541,8 @@ struct APNsPushProviderTests {
             expiresAt: expiration,
             leaseID: UUID(uuidString: "11111111-2222-3333-4444-555555555555")!,
             attempt: 1,
-            levelUpNotification: notice
+            levelUpNotification: notice,
+            intent: intent
         )
     }
 

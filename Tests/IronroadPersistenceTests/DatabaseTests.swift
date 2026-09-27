@@ -905,16 +905,17 @@ struct DatabaseTests {
                 "level_ups", "loot_ready", "zero_xp_diagnostics",
                 "decay_warnings", "bonus_events", "revision", "updated_at"
             ],
-            "device_push_registration": ["user_id", 
+            "device_push_registration": ["user_id",
                 "installation_id", "platform", "environment", "topic",
-                "token", "revision", "app_version", "enabled", "updated_at"
+                "token", "revision", "app_version", "enabled", "updated_at",
+                "time_zone"
             ],
-            "push_delivery": ["user_id", 
+            "push_delivery": ["user_id",
                 "delivery_id", "event_id", "installation_id", "platform",
                 "registration_revision", "apns_id", "collapse_id", "state",
                 "attempts", "created_at", "due_at", "expires_at", "lease_id",
                 "lease_expires_at", "completed_at", "provider_status",
-                "failure_kind", "failure_reason"
+                "failure_kind", "failure_reason", "silent_sent"
             ]
         ]
         let expectedTypes: [String: [String]] = [
@@ -936,14 +937,14 @@ struct DatabaseTests {
                 "INTEGER", "INTEGER", "INTEGER", "INTEGER", "INTEGER",
                 "INTEGER", "INTEGER", "INTEGER", "INTEGER", "DOUBLE"
             ],
-            "device_push_registration": ["TEXT", 
+            "device_push_registration": ["TEXT",
                 "TEXT", "TEXT", "TEXT", "TEXT", "BLOB", "INTEGER", "TEXT",
-                "INTEGER", "DOUBLE"
+                "INTEGER", "DOUBLE", "TEXT"
             ],
-            "push_delivery": ["TEXT", 
+            "push_delivery": ["TEXT",
                 "TEXT", "TEXT", "TEXT", "TEXT", "INTEGER", "TEXT", "TEXT",
                 "TEXT", "INTEGER", "DOUBLE", "DOUBLE", "DOUBLE", "TEXT",
-                "DOUBLE", "DOUBLE", "INTEGER", "TEXT", "TEXT"
+                "DOUBLE", "DOUBLE", "INTEGER", "TEXT", "TEXT", "INTEGER"
             ]
         ]
         let nullableColumns: [String: Set<String>] = [
@@ -992,8 +993,17 @@ struct DatabaseTests {
                         expectedDefault = "'owner'"
                     } else if table == "push_delivery" && name == "attempts" {
                         expectedDefault = "0"
+                    } else if table == "push_delivery" && name == "silent_sent" {
+                        // D4 follow-up (quiet hours ignored in-app): additive
+                        // column, no CHECK possible on ADD COLUMN; see
+                        // v56-quiet-hours-silent-push.
+                        expectedDefault = "0"
                     } else if table == "game_event_skill_award" && name == "schema_version" {
                         expectedDefault = "1"
+                    } else if table == "device_push_registration" && name == "time_zone" {
+                        // The fallback until a phone reports a real zone
+                        // (D4, quiet hours); see v51-device-time-zone.
+                        expectedDefault = "'Europe/London'"
                     } else if table == "game_event_skill_award" && name == "muscle_memory_bonus_xp" {
                         expectedDefault = "0"
                     } else {
