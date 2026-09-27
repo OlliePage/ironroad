@@ -7341,16 +7341,18 @@
       "id": "pl-device-updater-locked-readback",
       "area": "platform",
       "title": "Trustworthy iPhone install check when the phone is locked",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "devicectl lists no apps while the iPhone is locked, so every update since 22 September failed with a false version mismatch. The updater now checks the lock, asks for an unlock and waits, and otherwise confirms the install from devicectl's own install record while saying the version read-back was unavailable.",
-      "session": "claude/focused-tesla-900add — fix the iPhone install check that fails when the phone is locked",
       "depends": [
         "pl-device-updater-watch-delivery"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/app-updates.md"
+      ],
       "updated": "2026-09-27",
-      "releaseExemption": "Owner-only updater install route, not a distributed game capability."
+      "releaseExemption": "Owner-only updater install route, not a distributed game capability.",
+      "branch": "claude/focused-tesla-900add"
     }
   ],
   "branches": [
