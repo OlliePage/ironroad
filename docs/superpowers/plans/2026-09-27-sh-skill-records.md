@@ -80,10 +80,10 @@ New Swift files under `Apps/` must be added to the Xcode project: run `scripts/r
 
 **Files:** `docs/roadmap/tech-tree.json`, `docs/roadmap/index.html`, `docs/roadmap/tech-tree.html` (generated).
 
-- [ ] **Step 1:** `cd "$WT" && git fetch origin && git status --short && git log -1 --oneline`. Stop and report if the tree is dirty.
-- [ ] **Step 2:** `cd "$WT" && git merge origin/master` if master moved (roadmap conflicts: `git checkout origin/master -- docs/roadmap/tech-tree.json docs/roadmap/index.html docs/roadmap/tech-tree.html`, then re-claim). Re-check the last migration name per Global Constraints.
-- [ ] **Step 3:** `cd "$WT" && python3 tools/roadmap/claim.py sh-skill-records "building: skill records (plan 2026-09-27)"`, then commit the three roadmap files: `git add docs/roadmap && git commit -m "Roadmap: sh-skill-records building from the 27 Sep plan" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`.
-- [ ] **Step 4:** Baseline: `cd "$WT" && ./scripts/test.sh --scratch-path "$SPM" 2>&1 | tail -5`. Record the final summary line in the PR's QA notes; any failure here predates this work and is reported, not fixed.
+- [x] **Step 1:** `cd "$WT" && git fetch origin && git status --short && git log -1 --oneline`. Stop and report if the tree is dirty.
+- [x] **Step 2:** `cd "$WT" && git merge origin/master` if master moved (roadmap conflicts: `git checkout origin/master -- docs/roadmap/tech-tree.json docs/roadmap/index.html docs/roadmap/tech-tree.html`, then re-claim). Re-check the last migration name per Global Constraints.
+- [x] **Step 3:** `cd "$WT" && python3 tools/roadmap/claim.py sh-skill-records "building: skill records (plan 2026-09-27)"`, then commit the three roadmap files: `git add docs/roadmap && git commit -m "Roadmap: sh-skill-records building from the 27 Sep plan" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`.
+- [x] **Step 4:** Baseline: `cd "$WT" && ./scripts/test.sh --scratch-path "$SPM" 2>&1 | tail -5`. Record the final summary line in the PR's QA notes; any failure here predates this work and is reported, not fixed.
 
 ---
 
@@ -105,7 +105,7 @@ New Swift files under `Apps/` must be added to the Xcode project: run `scripts/r
   }
   ```
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```swift
 import Foundation
@@ -164,9 +164,9 @@ struct LiftMovementTests {
 }
 ```
 
-- [ ] **Step 2: Run:** `./scripts/test.sh --scratch-path "$SPM" --filter LiftMovementTests`. Expected: FAIL, `cannot find 'LiftMovement' in scope`.
+- [x] **Step 2: Run:** `./scripts/test.sh --scratch-path "$SPM" --filter LiftMovementTests`. Expected: FAIL, `cannot find 'LiftMovement' in scope`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```swift
 import Foundation
@@ -216,9 +216,9 @@ public struct LiftMovement: Sendable, Equatable {
 }
 ```
 
-- [ ] **Step 4: Run** the filter again. Expected: PASS (5 tests).
-- [ ] **Step 5: Review listing for Ollie.** Write a one-off script output (not committed code) to `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/skill-records-<MMDD>/movement-groups.txt` listing each movement key with its variant titles, using `python3` over `qa/fixtures/exercise-templates.json` with the same suffix rule. Note its path and the count of movements in the PR QA notes (`QA-NOTES.md` section in the PR body). Do not commit the listing.
-- [ ] **Step 6: Commit:** `git add Sources/IronroadCore/LiftMovement.swift Tests/IronroadCoreTests/LiftMovementTests.swift && git commit -m "Core: group Hevy templates into lifts by equipment suffix" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
+- [x] **Step 4: Run** the filter again. Expected: PASS (5 tests).
+- [x] **Step 5: Review listing for Ollie.** Write a one-off script output (not committed code) to `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/skill-records-<MMDD>/movement-groups.txt` listing each movement key with its variant titles, using `python3` over `qa/fixtures/exercise-templates.json` with the same suffix rule. Note its path and the count of movements in the PR QA notes (`QA-NOTES.md` section in the PR body). Do not commit the listing.
+- [x] **Step 6: Commit:** `git add Sources/IronroadCore/LiftMovement.swift Tests/IronroadCoreTests/LiftMovementTests.swift && git commit -m "Core: group Hevy templates into lifts by equipment suffix" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`
 
 ---
 
