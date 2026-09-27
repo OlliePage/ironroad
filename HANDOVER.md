@@ -41,17 +41,63 @@ record's own activity (link state `separated`, which pays precisely as
 this the hard way, see `docs/retros/`) and never settles either side
 immediately, since a split answer leaves both single-source.
 
-Not built in this stage: the HTTP route for answering a question (`POST
-/activities/questions/:recordID/answer`) and the periodic
-`ActivitySettlementService` sweep — the persistence layer
-(`answerActivityQuestion`, `settleDueActivities`) is complete and tested,
-but nothing yet calls either one from outside a test. Flagged for the next
-short task rather than rushed here.
+**ACTIVITY SCORING, STAGE 4 FINISHED — 2026-09-28.** The two items the first
+stage-4 pass flagged as not built are now wired: `POST
+/activities/questions/:recordID/answer` (`SQLiteActivityAnswerStore`,
+`ActivityAnswerStore` in `Sources/IronroadServer/Stores.swift`,
+`WebhookRouter.swift`) answers "Same activity?" behind
+`ACTIVITY_SCORING_ENABLED`, and `ActivitySettlementService`
+(`Sources/IronroadServer/ActivitySettlementService.swift`) sweeps due
+activities every `ACTIVITY_SETTLEMENT_INTERVAL_SECONDS` (default 300, 0
+disables), built only while `activityScoringEnabled` is also true. Both
+reuse the persistence layer (`answerActivityQuestion`,
+`settleDueActivities`) that was already complete and tested.
+
+Addendum Task A3 (owner decision 1) also landed: a Hevy-founded activity's
+`activity.energy_workout_id` names its founding workout, migration
+`v61-activity-energy` (renumbered from the addendum's own `v58`, since this
+branch's stage-4 migrations moved to `v59`/`v60` across two merges with
+master — see the migration's own comment). `DerivedAwardEntry` gained
+`energyMultiplier`, so `Projection.apply(derivedAward:)` credits a
+Hevy-founded activity at its workout's terminal Energy tier — nil (pending)
+credits zero and no Move Points, exactly as a pending workout does — and a
+Health-founded activity stays at the neutral 1. `kineticsEligibleXP` resolves
+the same indirection before forging. **Also fixed, not in the addendum's own
+file list:** `readTotals` in `Sources/IronroadPersistence/SQLiteStores.swift`
+joins `xp_event`/`muscle_memory_event` against `recovery_energy_xp_outcome`
+by `workout_id` for the read `SQLiteSkillXPStore.totals` reports — an
+activity's own id never matches a row there, so without resolving through
+`energy_workout_id` first (`activityEnergyOutcomeJoinOnSQL`,
+`SQLiteActivityAwards.swift`) a Hevy-founded activity's credited total always
+read as the neutral multiplier regardless of its workout's real tier. **Open,
+still unfixed:** the same gap remains in `SQLiteSkillLedgerStore`,
+`SQLiteSkillDecayStore` and `SQLiteDecayDigestStore` — each joins
+`recovery_energy_xp_outcome` by `event.workout_id`/`workout_id` the same way,
+so an activity's entry in the skill ledger detail view, Atrophy's decay
+evaluation and the decay digest still price it at the neutral multiplier
+rather than its Hevy workout's real tier. This is the same cross-cutting gap
+stage 2's HANDOVER paragraph below already flagged ("eight persistence
+files"); only the `SQLiteSkillXPStore.totals` path (what A3's own acceptance
+test checks) has been fixed here. Not switched on in production regardless —
+see below — so nothing live is affected yet, but a reviewer should decide
+whether the remaining files need the same join before stage 5 turns anything
+on.
+
+Also finished: `roadwardenArrivesAtSettlementWhicheverOrder`
+(`Tests/IronroadPersistenceTests/ActivitySettlementTests.swift`), moved from
+stage 3 as the stage-4 plan named it. Writing it surfaced a real bug in
+`settleActivity`: the Roadwarden's proof id was built from the paying Health
+record's own `recordID` (e.g. `"derived-health-a"`) rather than its
+`sourceWorkoutID` — the Health workout's own UUID the phone's
+`RandomEventHealthProof` already sends (`"derived-<uuid>"`, stage 3 Task 4).
+Fixed in `SQLiteActivitySettlement.swift`.
 
 Still switched off exactly as stages 2–3 left it: `ScoringVersion.current`
-stays `.v5`, `ACTIVITY_SCORING_ENABLED` still defaults false, and v1–v5
-replay is unchanged (existing golden tests still pass byte-identical).
-Plan: `docs/superpowers/plans/2026-09-27-activity-stage4-activity-identity.md`.
+stays `.v5`, `ACTIVITY_SCORING_ENABLED` still defaults false, the settlement
+sweep and the answer route are both gated behind it too, and v1–v5 replay is
+unchanged (existing golden tests still pass byte-identical).
+Plan: `docs/superpowers/plans/2026-09-27-activity-stage4-activity-identity.md`,
+addendum: `docs/superpowers/plans/2026-09-27-activity-owner-decisions-addendum.md`.
 
 **ACTIVITY SCORING, STAGE 3 — 2026-09-27.** `POST /activities/health`
 scores a Health workout summary (D6: type, start, end, active duration,
