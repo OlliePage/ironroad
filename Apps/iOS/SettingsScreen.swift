@@ -205,6 +205,10 @@ struct SettingsScreen: View {
                                 .accessibilityIdentifier("phone.settings.diagnostics.screen")
                             }
                         }
+                        settingsDivider
+                        settingsLink("What's new", detail: whatsNewDetail, icon: "newspaper", id: "whats-new") {
+                            whatsNewPage
+                        }
                     }
                     .settingsSurface()
 
@@ -424,6 +428,40 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("phone.settings.save")
             }.listRowBackground(IronroadStyle.inset)
         }
+    }
+
+    /// The latest release's display date, or a plain fallback for the
+    /// unlikely case the bundled log is empty.
+    private var whatsNewDetail: String {
+        ReleaseLog.current.releases.first?.displayDate ?? "Nothing recorded yet"
+    }
+
+    private var whatsNewPage: some View {
+        PhoneSettingsPage(title: "What's new", identifier: "phone.settings.whats-new.screen") {
+            if ReleaseLog.current.releases.isEmpty {
+                Section {
+                    Text("Nothing recorded yet.")
+                        .foregroundStyle(IronroadStyle.muted)
+                }.listRowBackground(IronroadStyle.inset)
+            } else {
+                // Newest first: the log's own order, unchanged.
+                ForEach(ReleaseLog.current.releases) { release in
+                    Section {
+                        ForEach(release.notes, id: \.self) { note in
+                            Text(note).foregroundStyle(IronroadStyle.cream)
+                        }
+                    } header: {
+                        Text(whatsNewSectionHeader(for: release)).font(IronroadStyle.gameFont(size: 17))
+                    }
+                    .listRowBackground(IronroadStyle.inset)
+                }
+            }
+        }
+    }
+
+    private func whatsNewSectionHeader(for release: ReleaseLog.Release) -> String {
+        guard let label = release.label, !label.isEmpty else { return release.displayDate }
+        return "\(release.displayDate) · \(label)"
     }
 
     private var notificationPage: some View {
