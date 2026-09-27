@@ -3695,7 +3695,8 @@
         "ch-exercise-pictures-routines",
         "ch-exercise-pictures-everywhere",
         "it-roadwarden-live",
-        "ch-lift-art-batch-1"
+        "ch-lift-art-batch-1",
+        "ch-lift-art-batch-2"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7124,6 +7125,20 @@
       "session": "codex/lift-art-batch-1 — Generate and review the first eight core lift pictures; app integration waits for Ollie approval",
       "depends": [
         "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-2",
+      "area": "character",
+      "title": "Lift art batch 2",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight core lift picture candidates, pending owner review before integration",
+      "session": "codex/lift-art-batch-2 — Generate and review eight lift pictures; app integration waits for owner approval",
+      "depends": [
+        "ch-exercise-pictures"
       ],
       "evidence": [],
       "updated": "2026-09-27"
