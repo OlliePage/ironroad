@@ -6296,7 +6296,7 @@
       "id": "it-roadwarden-native-acceptance",
       "area": "items",
       "title": "Roadwarden native acceptance gates",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Finish the native Roadwarden reference slice with the 24 September art: staff stays in the anatomical right hand; farewell waves left. Prove registered motion/casket, all four lamp grades, sRGB exports, thirteen encounter beats and pending/quiet/recovery states, narrow phones, large text, VoiceOver, Reduce Motion and background recovery. Native Xcode is now available; retain physical-device and Linux/Docker gates until measured. Live activation remains off pending acceptance.",
       "depends": [
@@ -7313,7 +7313,7 @@
       "id": "it-roadwarden-live",
       "area": "items",
       "title": "Roadwarden switched on",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "ROADWARDEN_ENABLED=true in fly.toml so the live server sends Roadwarden arrivals and completes their proofs; Ollie asked for it on 27 Sep 2026 after approving the redrawn lamps.",
       "depends": [
@@ -7322,8 +7322,7 @@
       "evidence": [
         "fly.toml"
       ],
-      "updated": "2026-09-27",
-      "branch": "claude/roadwarden-switch-on"
+      "updated": "2026-09-27"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
