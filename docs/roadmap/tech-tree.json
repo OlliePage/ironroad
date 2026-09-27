@@ -7288,7 +7288,7 @@
       "id": "it-armoury-pilot-approval",
       "area": "items",
       "title": "Pilot-style armour approved",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Ollie approved all thirty restyled armour pieces on 27 Sep 2026; recorded as the next AD decision with byte-identical approved masters. Not yet game items.",
       "depends": [
@@ -7298,8 +7298,7 @@
         "design/items/approved/armoury-pilot-style-v1/approval.json"
       ],
       "updated": "2026-09-27",
-      "releaseExemption": "Art approval record only; owner sign-off on the thirty pilot-style armour masters. Game-item registration, statistics, drop tables and native asset exports are separate deliverables.",
-      "branch": "claude/armoury-approval"
+      "releaseExemption": "Art approval record only; owner sign-off on the thirty pilot-style armour masters. Game-item registration, statistics, drop tables and native asset exports are separate deliverables."
     },
     {
       "id": "sh-watch-muscle-memory-tag",
