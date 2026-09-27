@@ -3486,7 +3486,8 @@
         "en-workout-only-xp",
         "pl-rehearsal-image-tag",
         "pl-rehearsal-migration-count",
-        "pl-release-0925"
+        "pl-release-0925",
+        "pl-release-preapproval"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -6871,6 +6872,20 @@
         "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-25"
+    },
+    {
+      "id": "pl-release-preapproval",
+      "area": "platform",
+      "title": "Pre-approved rehearsal steps",
+      "status": "active",
+      "size": "S",
+      "summary": "The owner pre-approves the rehearsal's isolated steps (snapshots, restore to a new volume, the rehearsal Machine, the boot-check image push) once at start; anything touching the serving Machine still asks.",
+      "session": "claude/release-preapproval — Add --preapprove-rehearsal so the rehearsal's isolated-copy steps don't each wait for a typed yes",
+      "depends": [
+        "pl-release-0925"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
     },
     {
       "id": "qa-migration-rehearsal-portability",
