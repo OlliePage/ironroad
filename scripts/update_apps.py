@@ -32,6 +32,13 @@ from update_push import PushError, send as send_update_push
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLES = {"iOS": "uk.co.ollie.ironroad", "watchOS": "uk.co.ollie.ironroad.watch"}
 DEVICE_NAMES = {"iOS": "iPhone", "watchOS": "Apple Watch"}
+VERIFIED = "installed and verified"
+# From 22 Sep 2026 the iPhone (iOS 26.6.2, CoreDevice 518.33) answered every
+# app-list query with no apps at all, Apple's own included, locked or not,
+# while installs still succeeded. The install is then confirmed from the
+# device's own install record instead of a version read-back.
+READBACK_UNAVAILABLE = "installed; version read-back unavailable"
+INSTALLED_STATES = (VERIFIED, READBACK_UNAVAILABLE)
 ACTIVE_PHASES = {"starting", "fetching", "checking", "preparing", "building", "verifying", "installing"}
 PROGRESS_INTERVAL = 20
 ERROR_TAIL_CHARACTERS = 12000
@@ -236,6 +243,8 @@ def show_device_results(status):
               (f" · {value['version']} ({value['build']})" if value.get("build") else ""))
         if value.get("error"):
             print(f"  {value['error']}")
+        if value.get("readback"):
+            print(f"  {value['readback']}")
         if value.get("notice"):
             print(f"  {value['notice']}")
 
@@ -266,6 +275,22 @@ def installed_version(result, bundle_id):
     if len(rows) != 1 or not isinstance(rows[0].get("bundleVersion"), str):
         raise UpdateError("The device returned an invalid installed-app version.")
     return {"version": rows[0].get("version", "Unknown"), "build": rows[0]["bundleVersion"]}
+
+
+def install_record_version(result, bundle_id, product, build_number):
+    """Bind devicectl's install record to the audited product that was installed."""
+    rows = [app for app in result.get("installedApplications", []) if app.get("bundleID") == bundle_id]
+    if len(rows) != 1:
+        raise UpdateError("The device's install record does not name the built app.")
+    location = rows[0].get("installationURL")
+    if not isinstance(location, str) or not location.startswith("file://") \
+            or not location.rstrip("/").endswith("/" + Path(product).name):
+        raise UpdateError("The device's install record has no location for the built app.")
+    info = plistlib.loads((Path(product) / "Info.plist").read_bytes())
+    if info.get("CFBundleIdentifier") != bundle_id or info.get("CFBundleVersion") != build_number:
+        raise UpdateError("The installed product is not the build that was audited.")
+    return {"version": info.get("CFBundleShortVersionString", "Unknown"), "build": build_number,
+            "installationURL": location}
 
 
 def audit_products(app, revision, build_number, watch_only=False):
@@ -348,6 +373,7 @@ class Updater:
         self.root, self.execute = root, execute
         self.clock, self.sleep = clock, sleep
         self.delivery_timeout, self.delivery_interval = 300, 20
+        self.unlock_timeout, self.unlock_interval = 120, 5
 
     def phase(self, value, **fields):
         previous = self.status.get("phase")
@@ -380,6 +406,61 @@ class Updater:
         return installed_version(self.device_result([
             "device", "info", "apps", "--device", identifier, "--bundle-id", BUNDLES[platform]], name),
             BUNDLES[platform])
+
+    def app_list_available(self, platform, identifier, name):
+        """Whether the device lists any app at all; None when it cannot be asked.
+
+        A bundle-filtered query cannot tell "not installed" from "the device
+        listed nothing"; every device has Apple's own apps to list.
+        """
+        try:
+            result = self.device_result(["device", "info", "apps", "--device", identifier, "--include-all-apps"], name)
+        except (UpdateError, OSError, ValueError, subprocess.SubprocessError):
+            return None
+        return bool(result.get("apps"))
+
+    def locked(self, platform, identifier, name):
+        try:
+            result = self.device_result(["device", "info", "lockState", "--device", identifier], name)
+        except (UpdateError, OSError, ValueError, subprocess.SubprocessError):
+            return None
+        state = result.get("passcodeRequired")
+        return state if isinstance(state, bool) else None
+
+    def wait_for_unlock(self, platform, identifier):
+        """Ask for an unlock before installing; install anyway once the wait ends."""
+        label = DEVICE_NAMES[platform]
+        if not self.locked(platform, identifier, f"{platform}-lock"):
+            return
+        if self.unlock_timeout <= 0:
+            logger.warning("%s is locked; installing anyway. Unlock it if the installation fails.", label)
+            return
+        logger.warning("%s is locked. Unlock it and keep it unlocked until the update finishes "
+                       "(waiting up to %ds)…", label, self.unlock_timeout)
+        deadline = self.clock() + self.unlock_timeout
+        attempt = 0
+        while self.clock() < deadline:
+            self.sleep(self.unlock_interval)
+            attempt += 1
+            if self.locked(platform, identifier, f"{platform}-lock-{attempt}") is False:
+                logger.info("%s unlocked; continuing…", label)
+                return
+        logger.warning("%s is still locked; installing anyway.", label)
+
+    def confirm_from_install_record(self, platform, identifier, record, product, build_number):
+        label = DEVICE_NAMES[platform]
+        listing = self.app_list_available(platform, identifier, f"{platform}-all-apps")
+        if listing:
+            # The list works and Ironroad is absent: a real contradiction.
+            raise UpdateError(f"The {label} lists its apps but not Ironroad, although the install reported success.")
+        confirmed = install_record_version(record, BUNDLES[platform], product, build_number)
+        why = ("listed no apps at all, not even Apple's own" if listing is False else "could not be asked for its apps")
+        if self.locked(platform, identifier, f"{platform}-after-lock"):
+            why += " (it was locked)"
+        confirmed["readback"] = (
+            f"Version read-back unavailable: the {label} {why}. The device's install record confirms "
+            f"{BUNDLES[platform]} was installed from this build ({build_number}) at {confirmed['installationURL']}.")
+        return confirmed
 
     def prepare_checkout(self, revision):
         source = self.directory / "source"
@@ -460,14 +541,14 @@ class Updater:
                     before = None
                     logger.warning("%s: version check unavailable; attempting the verified build installation…", label)
                 needs_install = force or before != target
-                delivered, route = None, None
+                delivered, route, record = None, None, None
                 # The phone's package embeds the Watch app; once the phone
                 # install verifies, iOS usually delivers it to the Watch on
                 # its own within a few minutes. Prefer that over the flaky
                 # direct Mac→Watch tunnel install when it is plausible.
                 attempt_wait = (needs_install and platform == "watchOS" and paired and not force
                                and self.delivery_timeout > 0
-                               and self.status["devices"]["iOS"]["state"].startswith("installed and verified"))
+                               and self.status["devices"]["iOS"]["state"] in INSTALLED_STATES)
                 if attempt_wait:
                     delivered = self._wait_for_watch_delivery(identifier, target)
                     if delivered is None:
@@ -478,10 +559,11 @@ class Updater:
                     if needs_install:
                         state["state"] = "installing"
                         self.phase("installing")
+                        self.wait_for_unlock(platform, identifier)
                         logger.info("%s: installing %s (%s)…", label, version, build_number)
                         try:
-                            self.device_result(["device", "install", "app", "--device", identifier, products[platform]],
-                                               f"{platform}-install")
+                            record = self.device_result(["device", "install", "app", "--device", identifier,
+                                                         products[platform]], f"{platform}-install")
                         except UpdateError:
                             # The direct install often fails because the phone
                             # is mid-delivery ("a coordinated install exists")
@@ -511,18 +593,27 @@ class Updater:
                         # No notice or success is recorded without a matching read.
                         logger.warning("%s: connection interrupted; retrying installed-version verification once…", label)
                         after = self.installed(platform, identifier, f"{platform}-after-retry")
-                    if after != target:
+                    if after is None and record is not None:
+                        after = self.confirm_from_install_record(platform, identifier, record, products[platform],
+                                                                 build_number)
+                    elif after is None:
+                        raise UpdateError(f"The {label} did not list Ironroad, so its installed version could not be read back.")
+                    elif after != target:
                         raise UpdateError("Installed version did not match the built product.")
-                state.update(after, state="installed and verified")
+                verdict = READBACK_UNAVAILABLE if "readback" in after else VERIFIED
+                state.update(after, state=verdict)
                 if route:
                     state["route"] = route
                 self.phase("installing")
-                logger.info("%s: installed and verified — %s (%s)%s", label, version, build_number,
-                           ", delivered by iPhone" if route == "delivered by iPhone" else "")
+                if verdict == VERIFIED:
+                    logger.info("%s: installed and verified — %s (%s)%s", label, version, build_number,
+                               ", delivered by iPhone" if route == "delivered by iPhone" else "")
+                else:
+                    logger.warning("%s: installed %s (%s); %s", label, version, build_number, after["readback"])
                 state["notice"] = self.send_notice(platform, identifier, version, build_number)
             except (UpdateError, PushError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 state["error"] = str(error)
-                if not state["state"].startswith("installed and verified"):
+                if state["state"] not in INSTALLED_STATES:
                     state["state"] = "not verified"
                 logger.error("%s: %s — %s", label, state['state'], error)
                 failures.append(platform)
@@ -570,8 +661,13 @@ class Updater:
             for platform, identifier in devices.items():
                 installed = self.installed(platform, identifier, f"{platform}-check")
                 self.status["devices"][platform].update(installed or {})
-                self.status["devices"][platform]["state"] = (
-                    "matches target build" if installed and installed["build"] == build_number else "update available")
+                if installed:
+                    state = "matches target build" if installed["build"] == build_number else "update available"
+                elif self.app_list_available(platform, identifier, f"{platform}-check-all-apps") is False:
+                    state = "installed version unknown: the device listed no apps"
+                else:
+                    state = "update available"
+                self.status["devices"][platform]["state"] = state
             self.phase("checked")
             return
         self.phase("preparing")

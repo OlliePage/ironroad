@@ -44,12 +44,15 @@ class UpdateTests(unittest.TestCase):
         self.capture.__enter__()
         self.addCleanup(self.capture.__exit__, None, None, None)
 
-    def updater(self, real_notices=False, **kwargs):
+    def updater(self, real_notices=False, real_locks=False, **kwargs):
         status = {"phase": "starting", "revision": REVISION, "log": str(self.run_directory / "update.log"), "devices": {
             platform: {"state": "pending"} for platform in up.BUNDLES}}
         updater = up.Updater(self.directory, self.run_directory, status, root=self.root, **kwargs)
         if not real_notices:
             updater.send_notice = Mock(return_value="update notice accepted by Apple")
+        if not real_locks:
+            # Lock state unknown: no unlock wait, no extra device queries.
+            updater.locked = Mock(return_value=None)
         return updater
 
     def test_status_finds_relocated_run_without_changing_historical_bytes(self):
@@ -628,6 +631,169 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(read.call_count, 3)
         self.assertEqual(read.call_args.args[-1], "watchOS-after-retry")
         updater.send_notice.assert_called_once()
+
+    def install_record(self, bundle=up.BUNDLES["iOS"], location="file:///private/var/containers/Bundle/Application/B9D1/Ironroad.app/"):
+        # Shape of devicectl 518.33's `device install app` JSON result, 27 Sep 2026.
+        return {"deviceIdentifier": "phone", "installedApplications": [
+            {"bundleID": bundle, "installationURL": location, "databaseSequenceNumber": 5116,
+             "databaseUUID": "93FF", "launchServicesIdentifier": "unknown", "options": {}}]}
+
+    def empty_listing_updater(self, record, all_apps=(), lock=(True,)):
+        """The iPhone installs but lists no apps, as on the M5 Mac from 22 Sep 2026."""
+        updater = self.updater(real_locks=True)
+        names = []
+        locks = iter(lock)
+
+        def result(arguments, name):
+            names.append(name)
+            if "install" in arguments:
+                return record
+            if "lockState" in arguments:
+                return {"passcodeRequired": next(locks)}
+            if "--include-all-apps" in arguments:
+                return {"apps": list(all_apps)}
+            return {"apps": []}
+        updater.unlock_timeout = 0
+        return updater, names, result
+
+    def test_empty_listing_after_install_is_confirmed_from_install_record_not_called_a_mismatch(self):
+        phone = self.products()
+        updater, names, result = self.empty_listing_updater(self.install_record(), lock=(True, True))
+        with patch.object(updater, "device_result", side_effect=result):
+            updater.install_pair({"iOS": "phone"}, {"iOS": phone}, "0.1.0", "100")
+        state = updater.status["devices"]["iOS"]
+        self.assertEqual(state["state"], up.READBACK_UNAVAILABLE)
+        self.assertEqual((state["version"], state["build"]), ("0.1.0", "100"))
+        self.assertIn("listed no apps at all", state["readback"])
+        self.assertIn("(it was locked)", state["readback"])
+        self.assertIn("B9D1/Ironroad.app", state["readback"])
+        self.assertIn("iOS-install", names)
+        updater.send_notice.assert_called_once_with("iOS", "phone", "0.1.0", "100")
+        self.assertNotIn("did not match", self.output.getvalue())
+
+    def test_install_record_must_name_the_built_app_and_build(self):
+        cases = {
+            "another app": (self.install_record(bundle="uk.co.other"), "100"),
+            "no location": (self.install_record(location=None), "100"),
+            "another product": (self.install_record(location="file:///private/var/Other.app/"), "100"),
+            "built product is another build": (self.install_record(), "101"),
+        }
+        for case, (record, build_number) in cases.items():
+            with self.subTest(case=case):
+                shutil.rmtree(self.root / "Ironroad.app", ignore_errors=True)
+                phone = self.products()
+                updater, _, result = self.empty_listing_updater(record, lock=(False, False))
+                with patch.object(updater, "device_result", side_effect=result):
+                    with self.assertRaises(up.UpdateError):
+                        updater.install_pair({"iOS": "phone"}, {"iOS": phone}, "0.1.0", build_number)
+                self.assertEqual(updater.status["devices"]["iOS"]["state"], "not verified")
+                updater.send_notice.assert_not_called()
+
+    def test_working_listing_without_the_app_is_not_excused_by_the_install_record(self):
+        phone = self.products()
+        updater, _, result = self.empty_listing_updater(
+            self.install_record(), all_apps=[{"bundleIdentifier": "com.apple.mobilesafari"}], lock=(False,))
+        with patch.object(updater, "device_result", side_effect=result):
+            with self.assertRaises(up.UpdateError):
+                updater.install_pair({"iOS": "phone"}, {"iOS": phone}, "0.1.0", "100")
+        self.assertIn("lists its apps but not Ironroad", updater.status["devices"]["iOS"]["error"])
+        updater.send_notice.assert_not_called()
+
+    def test_already_current_empty_read_without_install_is_unconfirmed_not_mismatched(self):
+        updater = self.updater()
+        with patch.object(updater, "installed", side_effect=[{"version": "0.1.0", "build": "100"}, None]), \
+                patch.object(updater, "device_result") as action:
+            with self.assertRaises(up.UpdateError):
+                updater.install_pair({"iOS": "phone"}, {"iOS": "Phone.app"}, "0.1.0", "100")
+        self.assertFalse(action.called)
+        self.assertIn("could not be read back", updater.status["devices"]["iOS"]["error"])
+
+    def test_locked_phone_is_asked_to_unlock_before_installing(self):
+        phone = self.products()
+        updater, names, result = self.empty_listing_updater(self.install_record(), lock=(True, True, False, False))
+        updater.unlock_timeout, updater.unlock_interval = 60, 5
+        now = [0]
+        updater.clock = lambda: now[0]
+        updater.sleep = Mock(side_effect=lambda seconds: now.__setitem__(0, now[0] + seconds))
+        with patch.object(updater, "device_result", side_effect=result):
+            updater.install_pair({"iOS": "phone"}, {"iOS": phone}, "0.1.0", "100")
+        self.assertEqual(names[:4], ["iOS-before", "iOS-lock", "iOS-lock-1", "iOS-lock-2"])
+        self.assertLess(names.index("iOS-lock-2"), names.index("iOS-install"))
+        self.assertIn("iPhone is locked. Unlock it", self.output.getvalue())
+        self.assertIn("iPhone unlocked; continuing", self.output.getvalue())
+        self.assertNotIn("(it was locked)", updater.status["devices"]["iOS"]["readback"])
+
+    def test_phone_that_stays_locked_is_installed_after_bounded_wait(self):
+        phone = self.products()
+        updater, names, result = self.empty_listing_updater(self.install_record(), lock=[True] * 20)
+        updater.unlock_timeout, updater.unlock_interval = 10, 5
+        now = [0]
+        updater.clock = lambda: now[0]
+        updater.sleep = Mock(side_effect=lambda seconds: now.__setitem__(0, now[0] + seconds))
+        with patch.object(updater, "device_result", side_effect=result):
+            updater.install_pair({"iOS": "phone"}, {"iOS": phone}, "0.1.0", "100")
+        self.assertEqual(updater.sleep.call_count, 2)
+        self.assertIn("iOS-install", names)
+        self.assertIn("still locked; installing anyway", self.output.getvalue())
+
+    def test_confirmed_phone_install_still_lets_the_watch_wait_for_delivery(self):
+        phone = self.products()
+        updater, _, result = self.empty_listing_updater(self.install_record(), lock=[False] * 5)
+        target = {"version": "0.1.0", "build": "100"}
+        watch_reads = iter([None, target])
+
+        def installed(platform, identifier, name):
+            return None if platform == "iOS" else next(watch_reads)
+        updater.delivery_interval = 0
+        updater.sleep = Mock()
+        with patch.object(updater, "installed", side_effect=installed), \
+                patch.object(updater, "device_result", side_effect=result):
+            updater.install_pair({"iOS": "phone", "watchOS": "watch"},
+                                 {"iOS": phone, "watchOS": phone / "Watch/Ironroad.app"}, "0.1.0", "100")
+        self.assertEqual(updater.status["devices"]["iOS"]["state"], up.READBACK_UNAVAILABLE)
+        self.assertEqual(updater.status["devices"]["watchOS"]["state"], up.VERIFIED)
+        self.assertEqual(updater.status["devices"]["watchOS"]["route"], "delivered by iPhone")
+
+    def test_summary_reports_unavailable_readback_and_succeeds(self):
+        phone = self.products()
+        updater, _, result = self.empty_listing_updater(self.install_record(), lock=(False, False))
+
+        def run(_):
+            updater.install_pair({"iOS": "phone"}, {"iOS": phone}, "0.1.0", "100")
+            updater.phase("complete")
+        with patch.object(up, "Updater", return_value=updater), \
+                patch.object(updater, "device_result", side_effect=result), \
+                patch.object(updater, "run", side_effect=run):
+            outcome = up.foreground(self.directory, self.run_directory, updater.status, Namespace())
+        self.assertEqual(outcome, 0)
+        summary = self.output.getvalue().split("Update result: ")[-1]
+        self.assertIn("iPhone: installed; version read-back unavailable · 0.1.0 (100)", summary)
+        self.assertIn("Version read-back unavailable: the iPhone listed no apps at all", summary)
+
+    def test_lock_state_reads_devicectl_and_tolerates_failure(self):
+        payloads = iter([{"passcodeRequired": True}, {"passcodeRequired": False}, {}])
+
+        def execute(arguments, **kwargs):
+            Path(arguments[arguments.index("--json-output") + 1]).write_text(
+                json.dumps({"info": {"outcome": "success"}, "result": next(payloads)}))
+        updater = self.updater(real_locks=True, execute=execute)
+        self.assertIs(updater.locked("iOS", "phone", "lock-a"), True)
+        self.assertIs(updater.locked("iOS", "phone", "lock-b"), False)
+        self.assertIsNone(updater.locked("iOS", "phone", "lock-c"))
+        updater.execute = Mock(side_effect=up.UpdateError("Could not allocate a resource"))
+        self.assertIsNone(updater.locked("iOS", "phone", "lock-d"))
+
+    def test_check_reports_unknown_version_when_the_device_lists_no_apps(self):
+        updater = self.updater(execute=Mock(side_effect=["", REVISION, "false", "100"]))
+        args = Namespace(revision=None, phone=None, watch=None, only="phone", check=True, build_only=False)
+
+        def result(arguments, name):
+            return {"devices": [device("iOS", "iOS")]} if name == "devices" else {"apps": []}
+        with patch.object(updater, "device_result", side_effect=result), \
+                patch.object(updater, "installed", return_value=None):
+            updater.run(args)
+        self.assertEqual(updater.status["devices"]["iOS"]["state"],
+                         "installed version unknown: the device listed no apps")
 
     def test_successful_notice_is_deduplicated_and_failed_notice_retries_same_identity(self):
         updater = self.updater(real_notices=True)

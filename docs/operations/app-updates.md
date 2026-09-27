@@ -69,8 +69,28 @@ profile even when code-signature verification passes. Paired updates build the
 phone package once, including its embedded Watch app.
 The preliminary installed-version query only avoids redundant installs: if the
 connection interrupts that query, the updater still attempts the audited build.
-After installation, a matching independent version read remains mandatory. One
-interrupted verification read is retried once; installation itself is not retried.
+After installation, a matching independent version read is required whenever
+the device can list its apps. One interrupted verification read is retried once;
+installation itself is not retried.
+
+From 22 September 2026 the iPhone (iOS 26.6.2 with Xcode's CoreDevice 518.33 on
+the M5 Mac mini) has answered every app-list query with no apps at all, Apple's
+own included, whether locked or unlocked, while installs kept succeeding. When
+the read-back comes back empty after an install, the updater asks the device for
+its full app list. If that list is empty too, it confirms the install from the
+device's own install record: the record must name `uk.co.ollie.ironroad` (or the
+Watch bundle) at an installation location for the built `Ironroad.app`, and the
+audited product must carry the build number being installed. The device result
+then reads "installed; version read-back unavailable", with a line giving the
+reason and the installation location; the update still completes and sends its
+notice. If the device lists apps but not Ironroad, or the record names anything
+else, the device is reported as not verified. A different listed version is
+still reported as "Installed version did not match the built product."
+
+Before a direct install the updater checks whether the device is locked. If it
+is, the updater asks for it to be unlocked, waits up to 2 minutes, and then
+installs anyway. `make update-check` reports "installed version unknown" when
+the device lists no apps, rather than "update available".
 It queries each physical device afterwards to confirm the installed build, then
 sends that device an ordinary push: “Ironroad updated — Version … is installed
 on your iPhone/Apple Watch.” It never launches or activates either app. Tapping
