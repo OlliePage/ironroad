@@ -6531,7 +6531,7 @@
       "status": "active",
       "size": "M",
       "summary": "Tapping a skill opens its lifts: sessions, best e1RM, lifetime volume, first-logged date and the lifts never tried. Each lift carries lifetime counts of sessions, sets and reps, a count line after each workout in the way OSRS reports a boss kill count, and milestone notices at round numbers (100th session, 10,000th rep). The server adds set and rep totals to the existing per-lift read. Question 2 of the 2026-09-22 collections record.",
-      "session": "claude/skill-records — writing the implementation plan",
+      "session": "claude/skill-records — building: skill records (plan 2026-09-27)",
       "depends": [
         "it-collection-log-server",
         "sh-iphone"
@@ -7253,7 +7253,7 @@
       "id": "it-armoury-pilot-style",
       "area": "items",
       "title": "Thirty outfit pieces in the pilot art style",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Preserve the approved Armoury originals; create separately tracked style revisions for six five-piece outfits using the merged simplified pilot as visual authority, then publish large and small-size comparisons in the existing private gallery. Art-only work; no gameplay or wearable-model readiness claim.",
       "depends": [
@@ -7262,11 +7262,11 @@
       ],
       "evidence": [
         "design/items/candidates/armoury-pilot-style-v1/README.md",
+        "design/items/candidates/armoury-pilot-style-v1/manifest.json",
         "docs/art/2026-09-24-armoury-pilot-style-handover.md"
       ],
-      "updated": "2026-09-24",
-      "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images.",
-      "branch": "codex/equipment-armoury-style"
+      "updated": "2026-09-27",
+      "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images."
     },
     {
       "id": "it-pilot-art-test-fix",
@@ -7283,6 +7283,22 @@
       ],
       "updated": "2026-09-27",
       "branch": "claude/fix-stale-artwork-test"
+    },
+    {
+      "id": "it-armoury-pilot-approval",
+      "area": "items",
+      "title": "Pilot-style armour approved",
+      "status": "merged",
+      "size": "S",
+      "summary": "Ollie approved all thirty restyled armour pieces on 27 Sep 2026; recorded as the next AD decision with byte-identical approved masters. Not yet game items.",
+      "depends": [
+        "it-armoury-pilot-style"
+      ],
+      "evidence": [
+        "design/items/approved/armoury-pilot-style-v1/approval.json"
+      ],
+      "updated": "2026-09-27",
+      "releaseExemption": "Art approval record only; owner sign-off on the thirty pilot-style armour masters. Game-item registration, statistics, drop tables and native asset exports are separate deliverables."
     },
     {
       "id": "sh-watch-muscle-memory-tag",

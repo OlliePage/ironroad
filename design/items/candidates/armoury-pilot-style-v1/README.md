@@ -1,11 +1,20 @@
 # Thirty outfit pieces in the pilot style
 
+27 September 2026 · **All thirty approved by Ollie under AD-035: "Use all 30 new versions"**
+
 [Open the phone gallery](https://ironroad-equipment-concepts.olliepage.chatgpt.site/armoury/).
 
 Ollie requested the thirty existing outfit pieces in the gallery, aligned with
 the six merged pilot items. This pack contains thirty individual transparent
 PNG revisions, exact edit prompts, source hashes and generation receipts.
 The approved `armoury-v1` originals remain byte-for-byte unchanged.
+
+Ollie has since approved all thirty as artwork (Ironroad Crossroads decisions
+page, 27 September 2026, 17:06 UTC). The unchanged approved masters, exact
+approval and updated per-asset status are saved in
+[the approved armour pack](../../approved/armoury-pilot-style-v1/README.md).
+This candidate pack remains the historical review record; the manifest below
+now also carries `user_approved: true` and each asset's `approval_id`.
 
 | Outfit | Reviewed pieces |
 |---|---|
@@ -18,9 +27,9 @@ The approved `armoury-v1` originals remain byte-for-byte unchanged.
 
 Each set covers head, body, legs, hands and feet. This is artwork delivery,
 not a complete eleven-slot character loadout or an implementation of wearable
-models, item stats or drop-table entries. The revised files remain review
-candidates (`user_approved: false`, `runtime_ready: false`). The manifest's
-`style_review_passed` records the agent review below, not a new user approval.
+models, item stats or drop-table entries. The `style_review_passed` status
+below records the agent review, not the later user approval; `user_approved`
+is now `true` on every asset (AD-035) and `runtime_ready` stays `false`.
 
 ## Rendering and preservation
 
