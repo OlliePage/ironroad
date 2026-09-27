@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+import uuid
 
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
@@ -1054,6 +1055,101 @@ class UpdateTests(unittest.TestCase):
         up.atomic_json(self.directory / "status.json", {"phase": "building", "log": "example.log"})
         up.show_status(self.directory)
         self.assertIn("interrupted", self.output.getvalue())
+
+
+class ReleaseLogNoticeTests(unittest.TestCase):
+    """`Updater.release_log_notice`: a non-blocking warning when app-visible
+
+    commits landed since `Apps/Shared/releases.json` was last touched, plus
+    a log line naming the newest release the build ships. Real Git, like
+    `GitIsolationTests` below, because the pathspec/range semantics this
+    relies on are exactly the kind of thing a stubbed `execute` would fake
+    past.
+    """
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name) / "repo"
+        self.root.mkdir()
+        self.output = io.StringIO()
+        self.capture = redirect_stdout(self.output)
+        self.capture.__enter__()
+        self.addCleanup(self.capture.__exit__, None, None, None)
+        (self.root / "Apps" / "Shared").mkdir(parents=True)
+        (self.root / "Sources").mkdir()
+        (self.root / "Docs").mkdir()
+        self.write_releases([{"date": "2026-09-10", "label": None, "notes": ["First."]}])
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "test@example.invalid")
+        self.git("config", "user.name", "Updater test")
+        self.commit_all("initial")
+
+    def git(self, *arguments):
+        return subprocess.check_output(["git", "-C", str(self.root), *arguments],
+                                       stderr=subprocess.DEVNULL, text=True).strip()
+
+    def commit_all(self, message):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+        return self.git("rev-parse", "HEAD")
+
+    def write_releases(self, releases):
+        (self.root / "Apps" / "Shared" / "releases.json").write_text(
+            json.dumps({"version": 1, "releases": releases}))
+
+    def updater(self):
+        directory = up.state_directory(self.root)
+        run_directory = directory / "runs" / ("test-" + uuid.uuid4().hex[:8])
+        run_directory.mkdir(parents=True)
+        return up.Updater(directory, run_directory, {}, root=self.root)
+
+    def test_warns_with_the_count_of_app_and_server_commits_since_the_last_update(self):
+        (self.root / "Apps" / "Feature.swift").write_text("first")
+        self.commit_all("add a phone feature")
+        (self.root / "Sources" / "Server.swift").write_text("second")
+        self.commit_all("add a server change")
+        (self.root / "Docs" / "notes.md").write_text("third")
+        revision = self.commit_all("docs only, should not count")
+        self.updater().release_log_notice(self.root, revision)
+        output = self.output.getvalue()
+        self.assertIn(
+            "What's new: 2 commit(s) changed the apps since Apps/Shared/releases.json "
+            "was last updated — check Settings → What's new covers them.", output)
+        self.assertIn("What's new: newest release shipped is 2026-09-10.", output)
+
+    def test_silent_and_reports_the_new_date_once_releases_json_is_current(self):
+        self.write_releases([{"date": "2026-09-20", "label": None, "notes": ["Second."]}])
+        revision = self.commit_all("update release log")
+        self.updater().release_log_notice(self.root, revision)
+        output = self.output.getvalue()
+        self.assertNotIn("commit(s) changed the apps", output)
+        self.assertIn("What's new: newest release shipped is 2026-09-20.", output)
+
+    def test_merge_commits_are_excluded_from_the_count(self):
+        # A real conflict, resolved inside the merge commit itself: without
+        # --no-merges this merge commit would show up a third time in the
+        # pathspec-filtered log, since it carries a real diff of its own.
+        self.git("checkout", "-q", "-b", "topic")
+        (self.root / "Apps" / "Feature.swift").write_text("topic change")
+        self.commit_all("topic edits feature")
+        self.git("checkout", "-q", "main")
+        (self.root / "Apps" / "Feature.swift").write_text("main change")
+        self.commit_all("main edits feature")
+        subprocess.run(["git", "-C", str(self.root), "merge", "--no-ff", "-q", "-m", "merge topic", "topic"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        (self.root / "Apps" / "Feature.swift").write_text("resolved")
+        revision = self.commit_all("merge topic")
+        self.updater().release_log_notice(self.root, revision)
+        self.assertIn("What's new: 2 commit(s) changed the apps", self.output.getvalue())
+
+    def test_never_raises_when_the_checkout_or_file_is_missing(self):
+        revision = self.git("rev-parse", "HEAD")
+        missing = self.root.parent / "no-such-checkout"
+        self.updater().release_log_notice(missing, revision)
+        output = self.output.getvalue()
+        self.assertNotIn("commit(s) changed the apps", output)
+        self.assertIn("What's new: newest release shipped is none recorded.", output)
 
 
 class GitIsolationTests(unittest.TestCase):

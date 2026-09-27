@@ -139,6 +139,7 @@ struct WatchCanonicalPresentation: Identifiable, Sendable, Equatable {
 enum WatchOutcomeDestination: Hashable {
     case tab(ShellDestination), connection, results, energy, resources, recovery, journey, workout(String)
     case discovery(workoutID: String?, findID: String?)
+    case whatsNew
     #if DEBUG
     case proof(String)
     #endif

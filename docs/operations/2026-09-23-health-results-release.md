@@ -321,8 +321,16 @@ result. Section 7 prefers a forward fix.
 
 ## 3. Update the phone and Watch
 
+Before running `make update`, compare the PRs merged since the previous release receipt
+against `Apps/Shared/releases.json` and add any missing "What's new" lines (see
+`CLAUDE.md`, "Release log (What's new)"); if this release includes the Fly deploy above,
+set that day's entry's `"label"` to `"Server vN"`.
+
 Run `make update`. The phone gets the new history naming and the corrected
 Adventure Log panel. The Watch gets the corrected text for a Health session.
+`make update` itself also warns, without failing, if it finds app commits since
+`releases.json` was last touched — treat that as a prompt to double-check the line above,
+not as a substitute for it.
 
 ## 4. Acceptance on your devices
 

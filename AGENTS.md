@@ -97,3 +97,22 @@ around the guard for one session, `export IRONROAD_ROADMAP_GUARD=off` and say wh
 
 Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, this file and
 `AGENTS.md` is exempt, so tending the roadmap itself never needs a claim.
+
+## Release log (What's new)
+
+`Apps/Shared/releases.json` is what players read in Settings → What's new on iPhone and
+Watch. **Every PR that changes something a player can see or feel adds one line to it in
+the same PR:** add it to the entry dated today (London date), creating that entry at the
+top if it does not exist yet; newest first. One plain-English sentence, UK English, 100
+characters or fewer, saying what the player will notice — not the implementation. No PR
+numbers, node ids or jargon. Skip chores, refactors, tests, docs, CI, tooling, roadmap
+moves, and anything still behind an off flag (the PR that turns the flag on adds the
+line). Never rewrite a past entry except to fix a mistake in it.
+
+**At release** (the receipt step, before `make update`): compare the PRs merged since the
+previous release receipt against `releases.json` and add any lines that are missing. When
+the release includes a Fly deploy, set that day's entry's `"label"` to `"Server vN"`.
+
+`./scripts/test.sh` validates the file's shape and content (version, non-empty, dates
+unique and newest-first, notes short and PR/node-reference-free). `make update` warns,
+without failing, when app commits have landed since `releases.json` was last touched.
