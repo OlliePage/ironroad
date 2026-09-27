@@ -771,7 +771,7 @@ struct LiftHistoryMigrationTests {
   ```
   `HistoricalWorkout.init(_ HevyWorkout)`: exercise index is `Int(exercise.index ?? position)`, set index `Int(set.index ?? position)`, set type `set.type?.rawValue ?? "normal"`, title `exercise.title ?? exercise.exerciseTemplateID ?? "Exercise"`.
 
-- [ ] **Step 1: Write the failing tests.** Persistence tests (reuse the `seedWorkout` helper shape from `SQLiteCollectionLogStoreTests.swift`, copied into this file as a `private func`):
+- [x] **Step 1: Write the failing tests.** Persistence tests (reuse the `seedWorkout` helper shape from `SQLiteCollectionLogStoreTests.swift`, copied into this file as a `private func`):
   1. `acceptsOnlyWorkoutsBeforeTheCutoff`: cutoff day 10; page with workouts ending day 5 and day 12 → one `lift_history_workout` row (day 5); state `nextPage == 2`, `pageCount == 27`, `workoutsCounted == 1`.
   2. `skipsWorkoutsAlreadyScored`: seed a scored workout `boot` in `workout_log` ending day 9; a page containing `boot` → no history row for `boot`.
   3. `acceptingTheSameWorkoutTwiceIsHarmless`: accept page 1 containing `w1` (2 sets), `restartScan`, accept page 1 again with `w1` now carrying 3 sets → exactly one workout row and 3 set rows.
@@ -782,10 +782,10 @@ struct LiftHistoryMigrationTests {
 
   Server test (`HistoricalWorkoutTests`): decode an inline JSON literal in the style `Tests/HevyKitTests/HevyDecodingTests.swift` uses (one workout, two exercises, one `"type": "warmup"` set, one `"type": "normal"` set with `weight_kg` and `reps`) into `HevyWorkout`, build `HistoricalWorkout`, assert exercise count, that the warm-up set keeps `setType == "warmup"`, and that the same literal without `end_time` throws `WorkoutImportError.invalidWorkout`. `qa/fixtures/full-body-a.json` is a real-shaped workout to copy field names from.
 
-- [ ] **Step 2: Run** `--filter "SQLiteLiftHistoryImportStoreTests|HistoricalWorkoutTests"`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `SQLiteLiftHistoryImportStore(database: IronroadDatabase, now: @Sendable () -> Date = Date.init)`. `acceptPage` in one `database.writer.write`: insert the import row if missing (`INSERT OR IGNORE`, `started_at = date`); read `next_page`, compare; for each eligible workout `DELETE FROM lift_history_workout WHERE user_id = ? AND workout_id = ?` (cascade clears children) then insert workout, exercises, sets; update `next_page`, `page_count`, `last_attempt_at`, `failure_code = NULL`. Eligibility SQL: `NOT EXISTS (SELECT 1 FROM workout_log WHERE user_id = ? AND workout_id = ?)` and `endedAt < cutoff`.
-- [ ] **Step 4: Run.** Expected: PASS.
-- [ ] **Step 5: Commit** `Persistence: resumable, idempotent store for counting-only Hevy history`.
+- [x] **Step 2: Run** `--filter "SQLiteLiftHistoryImportStoreTests|HistoricalWorkoutTests"`. Expected: FAIL.
+- [x] **Step 3: Implement.** `SQLiteLiftHistoryImportStore(database: IronroadDatabase, now: @Sendable () -> Date = Date.init)`. `acceptPage` in one `database.writer.write`: insert the import row if missing (`INSERT OR IGNORE`, `started_at = date`); read `next_page`, compare; for each eligible workout `DELETE FROM lift_history_workout WHERE user_id = ? AND workout_id = ?` (cascade clears children) then insert workout, exercises, sets; update `next_page`, `page_count`, `last_attempt_at`, `failure_code = NULL`. Eligibility SQL: `NOT EXISTS (SELECT 1 FROM workout_log WHERE user_id = ? AND workout_id = ?)` and `endedAt < cutoff`.
+- [x] **Step 4: Run.** Expected: PASS.
+- [x] **Step 5: Commit** `Persistence: resumable, idempotent store for counting-only Hevy history`.
 
 ---
 
