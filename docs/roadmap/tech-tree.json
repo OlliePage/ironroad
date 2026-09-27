@@ -7422,15 +7422,19 @@
       "id": "sh-release-log",
       "area": "shell",
       "title": "What's new: an in-app release log",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Settings on iPhone and Watch show a dated release log of user-visible changes, bundled as releases.json; agents add a line with every user-visible PR and the release checklist confirms coverage.",
-      "session": "claude/release-log — Add What's new to both Settings screens, backfill 13–27 Sep, bind agents to update it",
       "depends": [
         "sh-iphone"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "Apps/Shared/releases.json",
+        "AppsTests/Shared/ReleaseLogTests.swift",
+        "Tests/IronroadCoreTests/ReleaseLogFileTests.swift"
+      ],
+      "updated": "2026-09-27",
+      "branch": "claude/release-log"
     }
   ],
   "branches": [
