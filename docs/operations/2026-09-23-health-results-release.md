@@ -50,6 +50,24 @@ use its external checkout and the verified SSD build root. Both the snapshot
 workflow and migration helper accept checkout and build paths containing spaces;
 paths are passed as individual process arguments.
 
+Add `--preapprove-rehearsal` to answer up front, as "yes", every one of the
+script's confirmation prompts that acts only on a snapshot, a newly created
+rehearsal volume or Machine, or a boot-check image push to the registry —
+instead of stopping for each in turn. Each such prompt still prints its usual
+warning line, followed by a line saying it was pre-approved, and the action
+plus a timestamp is recorded in that rehearsal's `state.json` so the run stays
+auditable after the fact. Anything that could change the serving Machine, its
+volume, its image, or deploy metadata still asks, and this script has no such
+prompts today — the flag only ever answers on isolated, reversible steps.
+Every automated safety check (the predeploy checks, the snapshot age limit,
+the digest checks, the Docker checks) still runs and can still stop the run on
+its own, and the handful of identifier prompts the script reads back from you
+are not confirmations, so they still ask regardless of the flag. The flag
+applies only to the run it is given on — it is never saved, so resuming a
+rehearsal later needs it again — and the `fly deploy` command itself is still
+only ever printed at the end, for you to run yourself; the script does not run
+it. Without `--preapprove-rehearsal`, nothing about the prompts changes.
+
 `--build-work-root` says where the rehearse step's Swift builds and caches go.
 Without it the script uses its default on the 2 TB SSD, which the laptop does
 not have, and it stops at the local checks rather than build on the internal
