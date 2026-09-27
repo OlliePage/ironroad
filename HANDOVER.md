@@ -1,5 +1,20 @@
 # Ironroad — handover
 
+**ACTIVITY SCORING, STAGE 2 — 2026-09-27.** Hevy cardio exercises (rowing,
+running, walking, hiking, swimming, cycling, elliptical, stairs, HIIT, skipping,
+yoga, Pilates, plus 14 previously-unmapped templates now scored as general
+cardio per the owner's 27 Sep answer; table in
+`Sources/HevyKit/HevyActivityAdapter.swift`) found their own activity award
+inside the Hevy score commit, but only under a scoring version with activity
+rules. `ScoringVersion.current` is still v5, so live ingest is unchanged.
+Replay grades stored base XP and never re-scores evidence. One owner
+question (Energy tier multiplier for a Hevy-founded activity) is flagged
+open rather than implemented — see the plan's owner-answers note and this
+session's report; it needs a cross-cutting change to eight persistence
+files that currently key Energy's read-time projection off a workout's own
+id, not an activity's founding-record id.
+Plan: `docs/superpowers/plans/2026-09-27-activity-stage2-hevy-rows.md`.
+
 **ARMOURY GALLERY — 2026-09-24.** Thirty outfit illustrations now match the
 simplified pilot and are published in the phone gallery, with originals and
 small-size comparisons. They remain candidates; no new runtime items were

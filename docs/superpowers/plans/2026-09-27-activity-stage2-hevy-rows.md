@@ -1411,7 +1411,7 @@ git commit -m "server: Hevy cardio rows found activity awards in the score commi
 - Modify: `HANDOVER.md` (one dated paragraph)
 - Modify: `docs/roadmap/*` via `tools/roadmap/claim.py` only
 
-- [ ] **Step 1: Full suite and compile gates**
+- [x] **Step 1: Full suite and compile gates**
 
 ```bash
 ./scripts/test.sh --scratch-path "$SPM"
@@ -1421,7 +1421,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -destination 'generic/pl
 
 Expected: suite green; `BUILD SUCCEEDED`. (The app compiles against the new Core types even though it does not use them yet.)
 
-- [ ] **Step 2: Handover paragraph** at the top of `HANDOVER.md`'s dated entries:
+- [x] **Step 2: Handover paragraph** at the top of `HANDOVER.md`'s dated entries:
 
 ```markdown
 **ACTIVITY SCORING, STAGE 2 — 2026-09-27.** Hevy cardio exercises (rowing,
@@ -1433,11 +1433,11 @@ ingest is unchanged. Replay grades stored base XP and never re-scores evidence.
 Plan: `docs/superpowers/plans/2026-09-27-activity-stage2-hevy-rows.md`.
 ```
 
-- [ ] **Step 3: Release**
+- [x] **Step 3: Release**
 
 Run: `python3 tools/roadmap/claim.py in-hevy-activity --release branch --evidence Tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift`
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add HANDOVER.md docs/roadmap
