@@ -1,0 +1,839 @@
+{
+  "worker": "armoury_iron_styles",
+  "results": [
+    {
+      "asset_id": "ironbound_headguard",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-40ec2434-d339-4585-b607-858abd53ede3.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/ironbound_headguard.png",
+      "output_bytes": 1210663,
+      "sha256": "8bcd82edb2210bbc144542491b939cb07c95abbc1c468353fccd1570b39c7efe",
+      "relocated_at": "2026-09-24T10:41:37.978043+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/ironbound_headguard.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/ironbound_headguard.png",
+          "sha256": "520a6bf466af89f31742b1b87d0932f294728b738d201afe0c3a479b03c4abdc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "identity_finding": "Preserved brown domed leather cap, central crown strip, riveted iron brow, oxblood side straps and silver-edged cheek flaps; no body present.",
+      "style_finding": "Smooth continuous edges and broad shading match pilot references; restrained fine leather texture remains like the pilot.",
+      "transparency_finding": "Genuine RGBA with transparent exterior; full bounds include very faint alpha fringe. Visible bounds at alpha >=8 and >=128 recorded separately.",
+      "runtime_ready": false,
+      "approved": false,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          0,
+          19,
+          1198,
+          1254
+        ],
+        "8": [
+          200,
+          131,
+          1080,
+          1109
+        ],
+        "128": [
+          202,
+          132,
+          1079,
+          1108
+        ],
+        "255": [
+          210,
+          133,
+          1077,
+          1107
+        ]
+      },
+      "transparent_pixel_fraction": 0.6085337128525242,
+      "prompt_sha256": "0bc9cb1896b62b0ec10b79467166ba62a9a9e6141e30d7ac4fec98dea8764848",
+      "source_original_unchanged": true,
+      "status": "candidate_style_aligned",
+      "padding_note": "Main silhouette complete and centred; some assets have 6-9 percent visible margin rather than target 10 percent. Parent accepted uncut optical framing; faint low-alpha fringe preserved."
+    },
+    {
+      "asset_id": "strongmans_harness",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-cb4509f6-e235-4aca-8ac4-b41ee8bd7caf.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/strongmans_harness.png",
+      "output_bytes": 1441150,
+      "sha256": "f9c24c1ffdbaf888492bd594faf8c181e4e50134e18c7e9c998e1b2a128c3e40",
+      "relocated_at": "2026-09-24T10:45:43.518603+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/strongmans_harness.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/strongmans_harness.png",
+          "sha256": "9bf90822bcb78380ba3debd81b328d6dfb16ac46df9fa1d439b86b2cd6d38985"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          0,
+          15,
+          1226,
+          1254
+        ],
+        "8": [
+          155,
+          87,
+          1122,
+          1169
+        ],
+        "128": [
+          156,
+          88,
+          1121,
+          1168
+        ],
+        "255": [
+          160,
+          89,
+          1119,
+          1166
+        ]
+      },
+      "identity_finding": "Preserved two padded straps, open torso, metal rings, joined chest strap, broad belt and oxblood accents.",
+      "style_finding": "Pilot-like continuous edges and rounded material planes. Clear belt; previous corruption absent. Sparse leather wear and stitches.",
+      "transparency_finding": "Genuine RGBA with transparent exterior; full bounds include very faint alpha fringe. Visible bounds at alpha >=8 and >=128 recorded separately.",
+      "runtime_ready": false,
+      "approved": false,
+      "status": "candidate_style_aligned",
+      "transparent_pixel_fraction": 0.5355061570120749,
+      "prompt_sha256": "7e1445320c1b0efb15237311b560b3fd82aca8c48a9a76c13be9c5650dbe677e",
+      "source_original_unchanged": true,
+      "padding_note": "Main silhouette complete and centred; some assets have 6-9 percent visible margin rather than target 10 percent. Parent accepted uncut optical framing; faint low-alpha fringe preserved."
+    },
+    {
+      "asset_id": "quilted_knee_wraps",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-0273af81-b0ee-4386-bf9d-03da6197afda.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/quilted_knee_wraps.png",
+      "output_bytes": 1276370,
+      "sha256": "57ddcd91916ab3cdb177ecfbab58cb03baeb069f050c25c524abf1bc5d513383",
+      "relocated_at": "2026-09-24T10:47:39.686286+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/quilted_knee_wraps.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/quilted_knee_wraps.png",
+          "sha256": "c5db13164d739d08193a05de5ff6389926bf9c862aff2f30dd60027f139c94c8"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          218,
+          21,
+          1192,
+          1254
+        ],
+        "8": [
+          250,
+          87,
+          1038,
+          1173
+        ],
+        "128": [
+          251,
+          87,
+          1038,
+          1171
+        ],
+        "255": [
+          255,
+          89,
+          1027,
+          1170
+        ]
+      },
+      "identity_finding": "Preserved joined stone cloth breeches, two quilted knee pads, crossed cream and oxblood straps, brown belt and silver buckle.",
+      "style_finding": "Smooth cloth silhouette, broad softly painted folds and large calm quilt cells; no pixel clusters or dense weave.",
+      "transparency_finding": "Genuine RGBA with transparent exterior; full bounds include very faint alpha fringe. Visible bounds at alpha >=8 and >=128 recorded separately.",
+      "runtime_ready": false,
+      "approved": false,
+      "status": "candidate_style_aligned",
+      "transparent_pixel_fraction": 0.5836837272243971,
+      "prompt_sha256": "173583d91ae6f4e03cf0f490dfb1e4d15d0faa0348e51a88fc5e6ff1767b1447",
+      "source_original_unchanged": true,
+      "padding_note": "Main silhouette complete and centred; some assets have 6-9 percent visible margin rather than target 10 percent. Parent accepted uncut optical framing; faint low-alpha fringe preserved."
+    },
+    {
+      "asset_id": "knurled_gauntlets",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-20333a65-12d3-4134-9cb3-81a145c2ead1.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/knurled_gauntlets.png",
+      "output_bytes": 1571311,
+      "sha256": "2f0fb9f076492ca0ec7f3530fe5715c51889779add71021b961108563eb1b9cc",
+      "relocated_at": "2026-09-24T10:49:22.084512+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/knurled_gauntlets.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/knurled_gauntlets.png",
+          "sha256": "4b7e9f7673d23f1302fb990a287b51b9206305fe23e1e414335bfb5613fd1d12"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          0,
+          28,
+          1224,
+          1254
+        ],
+        "8": [
+          107,
+          96,
+          1177,
+          1183
+        ],
+        "128": [
+          107,
+          97,
+          1176,
+          1182
+        ],
+        "255": [
+          108,
+          98,
+          1175,
+          1181
+        ]
+      },
+      "identity_finding": "Preserved two gloves and staggered palm/back arrangement, quilted grey palm, brown leather fingers, dull silver bands/backplate, open cuffs and oxblood tabs.",
+      "style_finding": "Clean smooth edges with broad leather and metal lighting; large quilt cells stay legible and surfaces are calm.",
+      "transparency_finding": "Genuine RGBA with transparent exterior; full bounds include very faint alpha fringe. Visible bounds at alpha >=8 and >=128 recorded separately.",
+      "runtime_ready": false,
+      "approved": false,
+      "status": "candidate_style_aligned",
+      "transparent_pixel_fraction": 0.5301752096640034,
+      "prompt_sha256": "5e235581d5a7d9f46058b8405ce76e15ebe54b22097f617b84199542471c0d0b",
+      "source_original_unchanged": true,
+      "padding_note": "Main silhouette complete and centred; some assets have 6-9 percent visible margin rather than target 10 percent. Parent accepted uncut optical framing; faint low-alpha fringe preserved."
+    },
+    {
+      "asset_id": "wooden_heeled_boots",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-8d543e93-4c4a-4a24-8a89-4f0c3851d3a8.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/wooden_heeled_boots.png",
+      "output_bytes": 1240913,
+      "sha256": "9c2fd1c651dbfa611c8e97ef0d648eb779af0ede42b08d663ec023d76d6479c7",
+      "relocated_at": "2026-09-24T10:50:52.406804+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/wooden_heeled_boots.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/wooden_heeled_boots.png",
+          "sha256": "85c4f44b8aad729c6726b14801c12bc895adedef7d5f2be4c7b7d41949962e58"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          0,
+          17,
+          1218,
+          1254
+        ],
+        "8": [
+          186,
+          145,
+          1127,
+          1124
+        ],
+        "128": [
+          187,
+          146,
+          1126,
+          1123
+        ],
+        "255": [
+          194,
+          148,
+          1126,
+          1122
+        ]
+      },
+      "identity_finding": "Two staggered brown calf boots retain rounded reinforced toes, broad buckle straps, oxblood tabs, hollow cuffs, thick soles and distinct stacked heels.",
+      "style_finding": "Smooth curved silhouettes, broad warm leather highlights and deliberate seams, restrained tactile texture matching pilot.",
+      "transparency_finding": "Genuine RGBA with transparent exterior; full bounds include very faint alpha fringe. Visible bounds at alpha >=8 and >=128 recorded separately.",
+      "runtime_ready": false,
+      "approved": false,
+      "status": "candidate_style_aligned",
+      "transparent_pixel_fraction": 0.5976549682165396,
+      "prompt_sha256": "1519ad8b3d8326c2bbd1d45ce2f0e010693272355a736067056e25cd56363d82",
+      "source_original_unchanged": true,
+      "padding_note": "Main silhouette complete and centred; some assets have 6-9 percent visible margin rather than target 10 percent. Parent accepted uncut optical framing; faint low-alpha fringe preserved."
+    },
+    {
+      "asset_id": "blackiron_helm",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-68d66ca3-aa5d-4117-8d22-ba42cab72767.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/blackiron_helm.png",
+      "output_bytes": 1119997,
+      "sha256": "941da2cf32c9b530c16924cd4eb5eaa1696d056d3fc115ebb9b36d0c76684bf2",
+      "relocated_at": "2026-09-24T10:52:16.616973+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/blackiron_helm.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/blackiron_helm.png",
+          "sha256": "1ebc1fdac45e5efe878dcc9f3cd8ab99ba45ce355062eb79d4a03887c41decbc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          97,
+          39,
+          1142,
+          1200
+        ],
+        "8": [
+          216,
+          131,
+          1040,
+          1139
+        ],
+        "128": [
+          217,
+          132,
+          1039,
+          1138
+        ],
+        "255": [
+          226,
+          133,
+          1026,
+          1138
+        ]
+      },
+      "identity_finding": "Preserved blue-black steel helm, bronze reinforced crown/brow and edging, dark eye slit, nose ridge, paired vents and three-quarter angle.",
+      "style_finding": "Smooth broad curved metal lighting replaces pixel clusters; warm bronze and dark steel stay distinct. Sparse broad original wear remains.",
+      "transparency_finding": "Genuine RGBA with transparent exterior; full bounds include very faint alpha fringe. Visible bounds at alpha >=8 and >=128 recorded separately.",
+      "runtime_ready": false,
+      "approved": false,
+      "status": "candidate_style_aligned",
+      "transparent_pixel_fraction": 0.6122595890916214,
+      "prompt_sha256": "7895a7c5f6ff191b6f35be0623aaae86438f1d00c8772f1de37b6abec891ffbd",
+      "source_original_unchanged": true,
+      "padding_note": "Main silhouette complete and centred; some assets have 6-9 percent visible margin rather than target 10 percent. Parent accepted uncut optical framing; faint low-alpha fringe preserved."
+    },
+    {
+      "asset_id": "blackiron_cuirass",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-291e0624-270b-4078-8b75-570b1b49d6a8.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/blackiron_cuirass.png",
+      "output_bytes": 1448088,
+      "sha256": "7b5e5016fba778b96916bf7eee1cd21e147151f27c3913e3a0b2ffd8eccf2dad",
+      "relocated_at": "2026-09-24T10:53:29.840492+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/blackiron_cuirass.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/blackiron_cuirass.png",
+          "sha256": "4bfe4e684b3c0fd0a3f3c7d3a6931957fd7fbf23f5a4afeda322432cf5bf581b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          84,
+          21,
+          1200,
+          1254
+        ],
+        "8": [
+          87,
+          112,
+          1174,
+          1165
+        ],
+        "128": [
+          88,
+          113,
+          1173,
+          1164
+        ],
+        "255": [
+          89,
+          114,
+          1172,
+          1163
+        ]
+      },
+      "identity_finding": "Preserved angular dark steel breastplate, bronze trim/rivets, layered pauldrons, padded empty collar, buckled side straps and three skirt plates.",
+      "style_finding": "Pilot-like continuous edges and broad metal planes; distinct black steel/bronze palette. Broad wear retained with no dense scratch network.",
+      "transparency_finding": "Genuine RGBA with transparent exterior; full bounds include very faint alpha fringe. Visible bounds at alpha >=8 and >=128 recorded separately.",
+      "runtime_ready": false,
+      "approved": false,
+      "status": "candidate_style_aligned",
+      "transparent_pixel_fraction": 0.5251278842313846,
+      "prompt_sha256": "afd59f27a60d45060c3e016fc335bda4348e33b84ba0fe984932658d2a0841e8",
+      "source_original_unchanged": true,
+      "padding_note": "Main silhouette complete and centred; some assets have 6-9 percent visible margin rather than target 10 percent. Parent accepted uncut optical framing; faint low-alpha fringe preserved."
+    },
+    {
+      "asset_id": "blackiron_greaves",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-d73bf520-bf5b-40b6-ba28-e216cee2be48.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/blackiron_greaves.png",
+      "output_bytes": 1134266,
+      "sha256": "33f5e9e8e6da7f66d40b38f7e770193bdaf320e13ef97ec904d7cca8187e9d70",
+      "relocated_at": "2026-09-24T10:55:03.772047+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/blackiron_greaves.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/blackiron_greaves.png",
+          "sha256": "ec610f50d98cde4abe3fe41e78285607551c56ebb6a9dff7574d18e128777c65"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          59,
+          21,
+          1199,
+          1230
+        ],
+        "8": [
+          280,
+          88,
+          984,
+          1161
+        ],
+        "128": [
+          281,
+          89,
+          984,
+          1160
+        ],
+        "255": [
+          282,
+          90,
+          982,
+          1159
+        ]
+      },
+      "identity_finding": "Preserved joined dark padded leggings with belt, layered hip plates, thigh protection, faceted kneecaps, tapered open-bottom shin guards and side straps.",
+      "style_finding": "Dark steel/bronze family identity retained with smooth contours and broad planes; quilted underlayer simplified. Wear remains broad and sparse.",
+      "transparency_finding": "Genuine RGBA with transparent exterior; full bounds include very faint alpha fringe. Visible bounds at alpha >=8 and >=128 recorded separately.",
+      "runtime_ready": false,
+      "approved": false,
+      "status": "candidate_style_aligned",
+      "transparent_pixel_fraction": 0.6592696036161159,
+      "prompt_sha256": "716ece45afce960817683123bbdb4284c899f0bf4ce9e0d0bd1ad9d51e399414",
+      "source_original_unchanged": true,
+      "padding_note": "Main silhouette complete and centred; some assets have 6-9 percent visible margin rather than target 10 percent. Parent accepted uncut optical framing; faint low-alpha fringe preserved."
+    },
+    {
+      "asset_id": "blackiron_gauntlets",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-cc4e0eda-5745-4e5a-9c92-faee16fb3e58.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/blackiron_gauntlets.png",
+      "output_bytes": 1503587,
+      "sha256": "cf94c09f689a2bb8f35ef2bea2e8df68fcf67221b7477aa694dee20c8732e5fe",
+      "relocated_at": "2026-09-24T10:56:41.850877+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/blackiron_gauntlets.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/blackiron_gauntlets.png",
+          "sha256": "4330f1763c826209860dfa50d2431cecd41ffabf30caffc542c55322eaeba367"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          0,
+          23,
+          1230,
+          1254
+        ],
+        "8": [
+          98,
+          144,
+          1174,
+          1131
+        ],
+        "128": [
+          98,
+          145,
+          1173,
+          1130
+        ],
+        "255": [
+          101,
+          148,
+          1172,
+          1129
+        ]
+      },
+      "identity_finding": "Preserved two articulated gauntlets, left foreground back view and right raised palm view, flared cuffs, bronze rivets/borders and charcoal padded palm.",
+      "style_finding": "Smooth rounded plate contours and wide controlled metallic highlights; restrained wear and clear finger separation. Bronze slightly brighter than original but family identity retained.",
+      "transparency_finding": "Genuine RGBA with transparent exterior; full bounds include very faint alpha fringe. Visible bounds at alpha >=8 and >=128 recorded separately.",
+      "runtime_ready": false,
+      "approved": false,
+      "status": "candidate_style_aligned",
+      "transparent_pixel_fraction": 0.5346107766153094,
+      "prompt_sha256": "29d38d4cd60969a1ba7c17952ea53f2a4a50c69b0f75f09d0a1f4ef43d3c2a01",
+      "source_original_unchanged": true,
+      "padding_note": "Main silhouette complete and centred; some assets have 6-9 percent visible margin rather than target 10 percent. Parent accepted uncut optical framing; faint low-alpha fringe preserved."
+    },
+    {
+      "asset_id": "blackiron_sabatons",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-d1e9dbe9-d42a-4a59-930f-45ff5d5e9ce6.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/blackiron_sabatons.png",
+      "output_bytes": 1378151,
+      "sha256": "9f6987beffb64e56c487ccab91df093361d04db9bf5eeeb44aeefaabb3b48999",
+      "relocated_at": "2026-09-24T10:58:24.951100+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/blackiron_sabatons.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/blackiron_sabatons.png",
+          "sha256": "a8636d42f67e7cac98c280ab6544475c89b69ea44b472f35089dc333cd120878"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          0,
+          45,
+          1183,
+          1232
+        ],
+        "8": [
+          81,
+          135,
+          1181,
+          1129
+        ],
+        "128": [
+          81,
+          136,
+          1179,
+          1128
+        ],
+        "255": [
+          83,
+          144,
+          1178,
+          1126
+        ]
+      },
+      "identity_finding": "Preserved two staggered dark steel boots with toes toward lower-left, padded open cuffs, bronze trim and hardware, overlapping instep plates, faceted toes and dark low-heeled soles.",
+      "style_finding": "Smooth continuous contours and broad plate highlights; clear material separation and sparse linear wear. Pair complete and optically centred.",
+      "transparency_finding": "Genuine RGBA with transparent exterior; full bounds include very faint alpha fringe. Visible bounds at alpha >=8 and >=128 recorded separately.",
+      "runtime_ready": false,
+      "approved": false,
+      "status": "candidate_style_aligned",
+      "transparent_pixel_fraction": 0.533827954691717,
+      "prompt_sha256": "0324a96e23600c1d9c4eeb89b031723dc926707ca096c3cf16eede48abe9aa9c",
+      "source_original_unchanged": true,
+      "padding_note": "Main silhouette complete and centred; some assets have 6-9 percent visible margin rather than target 10 percent. Parent accepted uncut optical framing; faint low-alpha fringe preserved."
+    }
+  ],
+  "rejected_attempts": [
+    {
+      "asset_id": "strongmans_harness",
+      "tool": "built-in image_gen edit",
+      "source_output": "/Users/olliepage/.codex/generated_images/01a0d2ff-83a7-7403-bb44-5a634e62faa1/exec-ffc13e9b-574e-4092-a733-8e2514816806.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-armoury-style/rejected/strongmans_harness-attempt-1.png",
+      "output_bytes": 1472037,
+      "sha256": "05a7385153aed197c389d566578067bc5c4804cff8b43c29092dc418f65c5c39",
+      "relocated_at": "2026-09-24T10:44:02.406869+00:00",
+      "source_removed": true,
+      "prompt": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/strongmans_harness.prompt.txt",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/strongmans_harness.png",
+          "sha256": "9bf90822bcb78380ba3debd81b328d6dfb16ac46df9fa1d439b86b2cd6d38985"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "png_color_type": 6,
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": {
+        "1": [
+          0,
+          21,
+          1238,
+          1254
+        ],
+        "8": [
+          0,
+          85,
+          1124,
+          1191
+        ],
+        "128": [
+          152,
+          86,
+          1123,
+          1190
+        ],
+        "255": [
+          156,
+          87,
+          1122,
+          1188
+        ]
+      },
+      "identity_finding": "Harness design and open torso preserved.",
+      "style_finding": "Clear image corruption: horizontal noisy stripe through lower belt and background. Regenerate required.",
+      "transparency_finding": "Genuine alpha with transparent exterior and opaque item interior.",
+      "runtime_ready": false,
+      "approved": false,
+      "status": "rejected",
+      "retention": "Rejected corrupt first attempt, retained in task scratch for review; root owns cleanup."
+    }
+  ],
+  "completed_at": "2026-09-24T10:58:25.341881+00:00",
+  "summary": {
+    "accepted_candidate_count": 10,
+    "rejected_attempts": 1,
+    "runtime_ready": false,
+    "human_approval_claimed": false,
+    "all_originals_unchanged": true,
+    "all_output_pngs_square_rgba": true,
+    "image_edit_method": "built-in image_gen only; no programmatic image edits",
+    "accepted_output_bytes": 13324496,
+    "largest_single_internal_output_bytes": 1571311,
+    "remaining_internal_generated_outputs": [],
+    "storage_external_free_bytes": 405898711040,
+    "storage_internal_free_bytes": 26431315968,
+    "critical_visual_findings": [],
+    "limitations": [
+      "Inspection at native size confirms subject and style; runtime raster sizes and device presentation are integration work.",
+      "Low-alpha fringes remain native to tool output; no cleanup or thresholding performed.",
+      "Several visible margins are below requested 10 percent; accepted as uncut and optically centred by root."
+    ]
+  }
+}

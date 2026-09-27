@@ -39,7 +39,10 @@ enum ItemArtworkAsset {
         case "ironbound_barbell": name = "EquipmentIronboundBarbell"
         case "roadwarden_boots": name = "RoadwardenBoots"
         case "road_amulet": name = EquipmentArtAsset.roadAmulet.assetName
-        case let id where id.hasPrefix("lamp_"): name = "RoadwardenLamp"
+        case "lamp_lesser": name = "RoadwardenLampLesser"
+        case "lamp_standard": name = "RoadwardenLampStandard"
+        case "lamp_greater": name = "RoadwardenLampGreater"
+        case "lamp_radiant": name = "RoadwardenLampRadiant"
         default:
             name = ItemCatalog.item(itemID)?.assetName
                 ?? EquipmentArtAsset(rawValue: itemID.rawValue)?.assetName
