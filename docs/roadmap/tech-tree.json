@@ -7770,7 +7770,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight biceps lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-20 — Generate eight batch 20 biceps lift pictures for owner review; no integration",
+      "session": "codex/lift-art-batch-20 — Eight biceps candidates and 64px icons reviewed; integration awaits owner approval",
       "depends": [
         "ch-exercise-pictures"
       ],
