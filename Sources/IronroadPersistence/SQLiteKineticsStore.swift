@@ -63,9 +63,12 @@ func kineticsEligibleXP(workoutID: String, in db: Database, for user: UserID) th
 
 /// Replays may correct eligible earnings, but never create eligibility or rewrite the original celebration.
 /// No Kinetics spending is enabled in this release; future spending must use a debit ledger.
+/// An activity's forge was priced once, at settlement, and stands (D5): a
+/// later revision moves XP but never reconciles Kinetics already forged.
 func reconcileKinetics(in db: Database, for user: UserID) throws {
-    let ids = try String.fetchAll(db, sql: "SELECT workout_id FROM kinetics_forge WHERE user_id = ?",
-                                 arguments: [user.rawValue])
+    let ids = try String.fetchAll(db, sql: """
+        SELECT workout_id FROM kinetics_forge WHERE user_id = ? AND workout_id NOT LIKE '\(ActivityAwards.idPrefix)%'
+        """, arguments: [user.rawValue])
     for id in ids {
         let units = try Kinetics.units(forXP: kineticsEligibleXP(workoutID: id, in: db, for: user))
         try db.execute(sql: "UPDATE kinetics_forge SET current_units = ? WHERE user_id = ? AND workout_id = ?",

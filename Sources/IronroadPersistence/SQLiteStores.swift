@@ -736,12 +736,29 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             // `activityReplayAnchor` (stage 4: a sure link to an earlier
             // activity replays from that activity's own time, not this
             // workout's, or its revised XP never reaches `xp_event`).
+            // Settlement is deferred (`settleImmediately: false`): this
+            // workout's own `workout_scoring_input` row (below) does not
+            // exist yet, and a settling activity's nested replay would
+            // otherwise fold this workout without it, refused as missing
+            // verified historical input. Collected ids settle once this
+            // workout's own causal-suffix replay has landed, further down.
             var activityReplayAnchor: Date?
+            var activityIDsToSettle: [String] = []
             for request in activities {
                 let resolution = try resolveActivity(request, causeKey: "hevy-import:\(workoutID):\(request.record.recordID)",
-                                                     recordedAt: committedAt, in: db, for: user)
+                                                     recordedAt: committedAt,
+                                                     settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
+                                                         randomEventsEnabled: liftingVisitorsEnabled, randomEventRules: randomEventRules),
+                                                     settlementFinalizer: outcomeFinalizer, settlementEventID: eventIDGenerator,
+                                                     settleImmediately: false,
+                                                     in: db, for: user)
                 if let anchor = resolution.replayAnchor {
                     activityReplayAnchor = activityReplayAnchor.map { min($0, anchor) } ?? anchor
+                }
+                switch resolution.kind {
+                case .founded: activityIDsToSettle.append(request.activityID)
+                case .linked(let activityID, _): activityIDsToSettle.append(activityID)
+                case .pending, .duplicate: break
                 }
             }
             if let scoringInput, let scoringResult {
@@ -796,6 +813,16 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     guard let skill = Skill(rawValue: row["skill"]) else { throw WorkoutScoring.Error.invalidProgression }
                     return (skill, row["xp"] as Double)
                 })
+            }
+            // Deferred from the loop above: this workout's own historical
+            // input now exists, so a settling activity's nested replay can
+            // fold it. Settlement is otherwise a no-op here for any activity
+            // this workout does not complete or make due.
+            for activityID in activityIDsToSettle {
+                try settleActivity(activityID, now: committedAt,
+                                   rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
+                                       randomEventsEnabled: liftingVisitorsEnabled, randomEventRules: randomEventRules),
+                                   finalizer: outcomeFinalizer, eventIDGenerator: eventIDGenerator, in: db, for: user)
             }
             for equipmentDrop in equipmentDrops {
                 try writeEquipmentDrop(

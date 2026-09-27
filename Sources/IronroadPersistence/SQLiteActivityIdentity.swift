@@ -35,6 +35,10 @@ struct ActivityResolution: Equatable {
 @discardableResult
 func resolveActivity(_ request: ActivityAwardRequest, causeKey: String, recordedAt: Date,
                      rules: ActivityMatching.Rules = .v1, failpoint: ActivityRevisionFailpoint = .none,
+                     settlementRules: HealthSessionRewardRules = HealthSessionRewardRules(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
+                     settlementFinalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
+                     settlementEventID: @escaping @Sendable () -> String = makeWorkoutOutcomeEventID,
+                     settleImmediately: Bool = true,
                      in db: Database, for user: UserID) throws -> ActivityResolution {
     let record = request.record
     if let existingActivityID = try String.fetchOne(
@@ -50,12 +54,19 @@ func resolveActivity(_ request: ActivityAwardRequest, causeKey: String, recorded
             // Ruled out by the duplicate lookup above, inside this same transaction.
             throw SQLiteActivityAwardError.unknownStoredActivity(record.recordID)
         }
+        if settleImmediately {
+            try settleActivity(request.activityID, now: recordedAt, rules: settlementRules, finalizer: settlementFinalizer,
+                               eventIDGenerator: settlementEventID, in: db, for: user)
+        }
         return ActivityResolution(kind: .founded(score), replayAnchor: record.occurredAt)
     case .sure(let candidate):
         let (revision, anchor) = try linkRecord(
             record, rulesVersion: request.rulesVersion, toActivity: candidate.activityID,
             cause: .linked, causeKey: causeKey, existingPendingRecord: false,
-            recordedAt: recordedAt, failpoint: failpoint, in: db, for: user
+            recordedAt: recordedAt, failpoint: failpoint,
+            settlementRules: settlementRules, settlementFinalizer: settlementFinalizer, settlementEventID: settlementEventID,
+            settleImmediately: settleImmediately,
+            in: db, for: user
         )
         return ActivityResolution(kind: .linked(activityID: candidate.activityID, revision: revision), replayAnchor: anchor)
     case .doubtful(let candidate):
@@ -135,6 +146,10 @@ private func decodeActivityRecord(_ row: Row) throws -> ActivityRecord {
 func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activityID: String,
                 cause: ActivityRevisionCause, causeKey: String, existingPendingRecord: Bool,
                 recordedAt: Date, failpoint: ActivityRevisionFailpoint = .none,
+                settlementRules: HealthSessionRewardRules = HealthSessionRewardRules(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
+                settlementFinalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
+                settlementEventID: @escaping @Sendable () -> String = makeWorkoutOutcomeEventID,
+                settleImmediately: Bool = true,
                 in db: Database, for user: UserID) throws -> (revision: Int, anchor: Date) {
     if existingPendingRecord {
         try db.execute(sql: "UPDATE activity_record SET link_state = 'linked' WHERE user_id = ? AND record_id = ?",
@@ -174,5 +189,9 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
     try insertActivityRevision(activityID: activityID, revision: nextRevision, cause: cause, causeKey: causeKey,
                               scoredRecordID: newPayer.recordID, score: score, recordedAt: recordedAt, in: db, for: user)
     if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
+    if settleImmediately {
+        try settleActivity(activityID, now: recordedAt, rules: settlementRules, finalizer: settlementFinalizer,
+                           eventIDGenerator: settlementEventID, in: db, for: user)
+    }
     return (nextRevision, occurredAt)
 }

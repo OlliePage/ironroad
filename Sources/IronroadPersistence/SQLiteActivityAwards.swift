@@ -62,11 +62,12 @@ func writeFoundingActivity(_ request: ActivityAwardRequest, cause: ActivityRevis
         scoringVersion: version.id, to: db, for: user)
     try db.execute(sql: """
         INSERT INTO activity (user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
-            revision, scored_record_id, method, explanation, speed_factor, founding_base_xp)
-        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)
+            revision, scored_record_id, method, explanation, speed_factor, founding_base_xp, settle_after)
+        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
         """, arguments: [user.rawValue, activityID, record.activity.rawValue, record.occurredAt.timeIntervalSince1970,
                          version.id, version.id, record.recordID, score.method.rawValue,
-                         score.explanation.rawValue, score.speedFactor, score.baseXP])
+                         score.explanation.rawValue, score.speedFactor, score.baseXP,
+                         record.occurredAt.addingTimeInterval(ActivitySettlement.windowSeconds).timeIntervalSince1970])
     try insertActivitySkills(score.skillShares, activityID: activityID, in: db, for: user)
     try insertActivityRecord(record, activityID: activityID, rulesVersion: version.id,
                              linkState: .founding, heartRateBaseXP: record.heartRateBaseXP,

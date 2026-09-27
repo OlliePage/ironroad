@@ -1,0 +1,137 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+import Testing
+@testable import IronroadPersistence
+
+/// Loot of one activity with every id stripped, so two databases whose
+/// activities were founded by different records can be compared.
+private func loot(_ database: IronroadDatabase) throws -> [String] {
+    try database.writer.read { db in
+        let id = try String.fetchOne(db, sql: "SELECT activity_id FROM activity_settlement") ?? ""
+        return try Row.fetchAll(db, sql: "SELECT entry_index, roll FROM session_drop_roll WHERE workout_id = ? ORDER BY entry_index", arguments: [id]).map(\.description)
+            + Row.fetchAll(db, sql: "SELECT item_id, quantity, roll, chance FROM session_drop WHERE workout_id = ? ORDER BY item_id", arguments: [id]).map(\.description)
+            + Row.fetchAll(db, sql: "SELECT skill, roll, chance FROM skill_pet ORDER BY skill").map(\.description)
+            + Row.fetchAll(db, sql: "SELECT current_units, eligible_units, forged FROM kinetics_forge WHERE workout_id = ?", arguments: [id]).map(\.description)
+            + Row.fetchAll(db, sql: "SELECT item_id, base_workout_xp FROM equipment_pilot_roll WHERE workout_id = ? ORDER BY item_id", arguments: [id]).map(\.description)
+            + Row.fetchAll(db, sql: "SELECT template FROM clue_scroll WHERE source_ref = ?", arguments: [id]).map(\.description)
+            + Row.fetchAll(db, sql: "SELECT seed_key, loot_base_xp, cause FROM activity_settlement").map(\.description)
+    }
+}
+
+private func settleDue(_ database: IronroadDatabase, at now: Date) throws -> Int {
+    try database.writer.write { db in
+        try settleDueActivities(now: now, rules: .init(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
+                                finalizer: SQLiteWorkoutOutcomeFinalizer(content: EnglishWorkoutOutcomeContentV1(), deliveryCreationEnabled: false),
+                                in: db, for: .owner)
+    }
+}
+
+private func seedPendingEnergy(workoutID: String, in db: Database) throws {
+    // The debit's FK needs its own `workout_log` row (which itself needs an
+    // `xp_award` marker); the activity fixtures in this file never commit a
+    // real Hevy workout for "w".
+    try claimAward(workoutID: workoutID, kind: .earned, occurredAt: t0.addingTimeInterval(5400), in: db, for: .owner)
+    try writeWorkoutHistory(
+        WorkoutDetailPayload(id: workoutID, title: "w", startedAt: t0, endedAt: t0.addingTimeInterval(5400),
+                             attributions: [], exercises: [], detailsAvailable: true, detailMessage: nil),
+        scoringVersion: 6, to: db, for: .owner
+    )
+    try writeRecoveryEnergyWorkoutDebit(
+        RecoveryEnergyWorkoutDebit(workoutID: workoutID, occurredAt: t0.addingTimeInterval(5400), title: "w", cost: 10, formulaVersion: 1),
+        pendingXPDeadlineAt: t0.addingTimeInterval(999_999_999), finalizationPolicy: .immediateNeutral, to: db, for: .owner
+    )
+}
+
+private func finalizeEnergy(workoutID: String, numerator: Int, denominator: Int, in db: Database) throws {
+    _ = try finalizeNeutralUnavailable(workoutID: workoutID, finalizedAt: t0.addingTimeInterval(999_999_999), for: .owner, in: db)
+}
+
+@Suite("Activity settlement: one loot roll per activity")
+struct ActivitySettlementTests {
+
+    @Test func seedDependsOnlyOnTheSettledRecordSet() {
+        let a = ActivitySettlement.seed(user: .owner, recordIDs: ["hevy-w-4", "health-a"])
+        let b = ActivitySettlement.seed(user: .owner, recordIDs: ["health-a", "hevy-w-4"])
+        #expect(a == b)
+        #expect(a != ActivitySettlement.seed(user: .owner, recordIDs: ["hevy-w-4"]))
+    }
+
+    @Test func nothingIsRolledBeforeSettlement() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        #expect(try loot(database).isEmpty)
+        #expect(try settleDue(database, at: t0.addingTimeInterval(5400 + 6 * 3600 - 1)) == 0)
+    }
+
+    @Test func lootIsIdenticalWhicheverRecordArrivesFirst() throws {
+        let hevyFirst = try IronroadDatabase.inMemory(), healthFirst = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), hevyFirst); try arrive(healthRow(watts: 110), hevyFirst)
+        try arrive(healthRow(watts: 110), healthFirst); try arrive(hevyRow(), healthFirst)
+        let snapshot = try loot(hevyFirst)
+        #expect(!snapshot.isEmpty)
+        #expect(snapshot == (try loot(healthFirst)))
+    }
+
+    @Test func aCompleteActivitySettlesInTheLinkingTransaction() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database); try arrive(healthRow(), database)
+        #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT cause FROM activity_settlement") } == "complete")
+    }
+
+    @Test func aSingleSourceActivitySettlesOnceAtTheDeadline() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        let due = t0.addingTimeInterval(5400 + 6 * 3600)
+        #expect(try loot(database).isEmpty)
+        #expect(try settleDue(database, at: due) == 1)
+        let first = try loot(database)
+        #expect(!first.isEmpty)
+        #expect(try settleDue(database, at: due.addingTimeInterval(3600)) == 0)
+        try database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: due.addingTimeInterval(7200), in: db, for: .owner)
+        }
+        #expect(try loot(database) == first)
+        #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT cause FROM activity_settlement") } == "deadline")
+    }
+
+    @Test func pendingQuestionHoldsSettlementUntilAnsweredOrDue() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database); try arrive(healthRow(metres: 800), database)
+        #expect(try loot(database).isEmpty)
+        #expect(try settleDue(database, at: t0.addingTimeInterval(5400 + 6 * 3600)) == 1)
+    }
+
+    @Test func lateLinkAfterSettlementLeavesLootStanding() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(active: 300, metres: nil), database)
+        _ = try settleDue(database, at: t0.addingTimeInterval(5400 + 6 * 3600))
+        let settled = try loot(database)
+        let baseBefore = try state(database).base
+        try arrive(healthRow(), database)                          // arrives a day late
+        #expect(try state(database).base != baseBefore)            // XP still follows D5
+        #expect(try loot(database) == settled)                     // loot does not
+    }
+
+    @Test func hevyActivityWaitsForItsWorkoutsEnergy() throws {
+        let database = try IronroadDatabase.inMemory()
+        try database.writer.write { db in try seedPendingEnergy(workoutID: "w", in: db) }
+        try arrive(hevyRow(), database); try arrive(healthRow(), database)
+        #expect(try loot(database).isEmpty)
+        try database.writer.write { db in try finalizeEnergy(workoutID: "w", numerator: 1, denominator: 1, in: db) }
+        #expect(try settleDue(database, at: t0.addingTimeInterval(9000)) == 1)
+    }
+
+    @Test func hevyHeldActivityOpensNoOutcomeOfItsOwnButHealthOnlyDoes() throws {
+        let hevyHeld = try IronroadDatabase.inMemory(), healthOnly = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), hevyHeld); try arrive(healthRow(), hevyHeld)
+        try arrive(healthRow(), healthOnly)
+        _ = try settleDue(healthOnly, at: t0.addingTimeInterval(86_400))
+        func outcomes(_ database: IronroadDatabase) throws -> Int {
+            try database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM game_event WHERE workout_id LIKE 'activity-%'")! }
+        }
+        #expect(try outcomes(hevyHeld) == 0)
+        #expect(try outcomes(healthOnly) == 1)
+    }
+}

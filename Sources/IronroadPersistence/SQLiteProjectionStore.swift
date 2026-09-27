@@ -241,8 +241,20 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
         WHERE roll.user_id = ?
         """, arguments: [user.rawValue]))
     for id in ids where !context.derivedAwardIDs.contains(id) || rolledDerivedIDs.contains(id) {
+        // Stage 4: an activity's loot is rolled once, at settlement, from
+        // `activity_settlement.loot_base_xp` — never from its (possibly
+        // since-revised) `unmodified_base_xp`, and never before it has
+        // settled at all (owner decision 2: order-independent loot).
+        let baseWorkoutXP: Double?
+        if ActivityAwards.isActivityAwardID(id) {
+            baseWorkoutXP = context.deletedWorkoutIDs.contains(id) ? 0 : try Double.fetchOne(db, sql: """
+                SELECT loot_base_xp FROM activity_settlement WHERE user_id = ? AND activity_id = ?
+                """, arguments: [user.rawValue, id])
+        } else {
+            baseWorkoutXP = context.deletedWorkoutIDs.contains(id) ? 0 : bases[id]?.unmodifiedBaseXP
+        }
         try reconcileUnopenedSessionDrops(workoutID: id,
-            baseWorkoutXP: context.deletedWorkoutIDs.contains(id) ? 0 : bases[id]?.unmodifiedBaseXP,
+            baseWorkoutXP: baseWorkoutXP,
             occurredAt: context.occurredAtByWorkoutID[id]!, in: db, for: user)
     }
     _ = try materializeProjectedDecay(state.decayEvents, in: db, for: user)

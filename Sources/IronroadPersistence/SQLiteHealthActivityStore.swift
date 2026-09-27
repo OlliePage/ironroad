@@ -82,7 +82,11 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             }
             let resolution = try resolveActivity(
                 ActivityAwardRequest(record: record, rulesVersion: submission.formulaVersion),
-                causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt, in: db, for: user
+                causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt,
+                settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
+                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
+                in: db, for: user
             )
             if let anchor = resolution.replayAnchor {
                 try performReplay(anchor: anchor, reason: .derivedAward, now: receivedAt,
