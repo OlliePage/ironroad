@@ -5509,7 +5509,8 @@
       "depends": [
         "in-equipment-xp-loot",
         "sh-phone-progression-items",
-        "sh-watch-progression-items"
+        "sh-watch-progression-items",
+        "it-pilot-art-test-fix"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
@@ -7260,6 +7261,22 @@
       "updated": "2026-09-24",
       "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images.",
       "branch": "codex/equipment-armoury-style"
+    },
+    {
+      "id": "it-pilot-art-test-fix",
+      "area": "items",
+      "title": "Bag artwork test matches the equipment pilot",
+      "status": "branch",
+      "size": "S",
+      "summary": "The iPhone bag-artwork test still asserted Wayfarer's Boots were art-only; since the equipment pilot made them a real item on 24 Sep it failed on master. Assert the catalogue's asset name instead.",
+      "depends": [
+        "it-equipment-pilot-gameplay"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift"
+      ],
+      "updated": "2026-09-27",
+      "branch": "claude/fix-stale-artwork-test"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
