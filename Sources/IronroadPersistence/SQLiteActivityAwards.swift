@@ -20,6 +20,24 @@ enum SQLiteActivityAwardError: Error, Equatable {
     case unknownStoredActivity(String)
 }
 
+/// Addendum Task A3: an activity's `xp_event` and `muscle_memory_event` rows
+/// are keyed by its own id, which never appears in
+/// `recovery_energy_xp_outcome` (that table is keyed by real Hevy workout
+/// ids). Every live read of "current totals" joins against that table by
+/// `workout_id` (`readTotals` in `SQLiteStores.swift`); this fragment
+/// resolves the join key through `activity.energy_workout_id` first, so a
+/// Hevy-founded activity's Energy status and multiplier read exactly like its
+/// founding workout's. A Health-founded activity (that column NULL) and every
+/// ordinary, non-activity workout id fall back to matching on the event's own
+/// `workout_id`, unchanged from before this addendum.
+let activityEnergyOutcomeJoinOnSQL = """
+    outcome.user_id = event.user_id
+    AND outcome.workout_id = COALESCE(
+        (SELECT a.energy_workout_id FROM activity a WHERE a.user_id = event.user_id AND a.activity_id = event.workout_id),
+        event.workout_id
+    )
+    """
+
 func flexibilityMinutesEarlier(than occurredAt: Date, excludingActivityID: String?,
                                in db: Database, for user: UserID) throws -> Double {
     let day = ActivityDay.bounds(containing: occurredAt)
@@ -60,14 +78,19 @@ func writeFoundingActivity(_ request: ActivityAwardRequest, cause: ActivityRevis
                              endedAt: record.occurredAt, attributions: [], exercises: [],
                              detailsAvailable: true, detailMessage: nil),
         scoringVersion: version.id, to: db, for: user)
+    // Addendum Task A3, owner decision 1: a Hevy-founded activity takes its
+    // workout's Energy tier and keeps it through every later link (D5); a
+    // Health-founded activity never gets one, and stays at the neutral 1.
+    let energyWorkoutID: String? = record.source == .hevy ? record.sourceWorkoutID : nil
     try db.execute(sql: """
         INSERT INTO activity (user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
-            revision, scored_record_id, method, explanation, speed_factor, founding_base_xp, settle_after)
-        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
+            revision, scored_record_id, method, explanation, speed_factor, founding_base_xp, settle_after, energy_workout_id)
+        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
         """, arguments: [user.rawValue, activityID, record.activity.rawValue, record.occurredAt.timeIntervalSince1970,
                          version.id, version.id, record.recordID, score.method.rawValue,
                          score.explanation.rawValue, score.speedFactor, score.baseXP,
-                         record.occurredAt.addingTimeInterval(ActivitySettlement.windowSeconds).timeIntervalSince1970])
+                         record.occurredAt.addingTimeInterval(ActivitySettlement.windowSeconds).timeIntervalSince1970,
+                         energyWorkoutID])
     try insertActivitySkills(score.skillShares, activityID: activityID, in: db, for: user)
     try insertActivityRecord(record, activityID: activityID, rulesVersion: version.id,
                              linkState: .founding, heartRateBaseXP: record.heartRateBaseXP,
@@ -114,7 +137,7 @@ func insertActivityRevision(activityID: String, revision: Int, cause: ActivityRe
 }
 
 func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAwardEntry] {
-    let rows = try Row.fetchAll(db, sql: "SELECT activity_id, occurred_at, scoring_version FROM activity WHERE user_id = ?",
+    let rows = try Row.fetchAll(db, sql: "SELECT activity_id, occurred_at, scoring_version, energy_workout_id FROM activity WHERE user_id = ?",
                                 arguments: [user.rawValue])
     return try rows.map { row in
         let id: String = row["activity_id"]
@@ -125,7 +148,19 @@ func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAw
             guard let skill = Skill(rawValue: skillRow["skill"]) else { throw SQLiteActivityAwardError.unknownStoredActivity(id) }
             xp[skill] = skillRow["base_xp"]
         }
+        // Addendum Task A3, owner decision 1: a Hevy-founded activity takes
+        // its workout's Energy tier and keeps it through links; a
+        // Health-founded activity (`energy_workout_id` NULL) stays at the
+        // neutral 1. A link never updates this column (D5).
+        let energyWorkoutID: String? = row["energy_workout_id"]
+        let energyMultiplier: Double?
+        if let energyWorkoutID {
+            energyMultiplier = try terminalEnergy(workoutID: energyWorkoutID, db: db, user: user)
+        } else {
+            energyMultiplier = 1
+        }
         return DerivedAwardEntry(id: id, occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
-                                 scoringVersion: row["scoring_version"], xpBySkill: xp, source: "activity")
+                                 scoringVersion: row["scoring_version"], xpBySkill: xp, source: "activity",
+                                 energyMultiplier: energyMultiplier)
     }
 }

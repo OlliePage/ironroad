@@ -2263,6 +2263,19 @@ public struct IronroadDatabase: Sendable {
                 )
                 """)
         }
+
+        // Addendum Task A3, owner decision 1 (27 September 2026): a
+        // Hevy-founded activity takes its workout's Energy tier and keeps it
+        // through every later link (D5); a Health-founded activity never
+        // gets one, and reads as the neutral multiplier 1
+        // (`readActivityEntries`). Additive column, no CHECK — see
+        // `MigrationPortabilityTests`. Numbered v61, not v58 as the addendum
+        // itself says: this branch's own v58/v59 migrations were renumbered
+        // to v59/v60 across two merges with master, so this one moves to the
+        // next free number after them.
+        migrator.registerMigration("v61-activity-energy") { db in
+            try db.execute(sql: "ALTER TABLE activity ADD COLUMN energy_workout_id TEXT")
+        }
         return migrator
     }
 }

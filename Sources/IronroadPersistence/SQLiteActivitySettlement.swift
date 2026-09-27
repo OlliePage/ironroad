@@ -37,12 +37,12 @@ func settleActivity(
         throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
     }
 
-    struct RecordRow { let recordID: String; let source: String; let linkState: String }
+    struct RecordRow { let recordID: String; let source: String; let sourceWorkoutID: String; let linkState: String }
     let parsed = try Row.fetchAll(db, sql: """
         SELECT record_id, source, source_workout_id, link_state FROM activity_record
         WHERE user_id = ? AND activity_id = ?
         """, arguments: [user.rawValue, activityID]).map {
-        RecordRow(recordID: $0["record_id"], source: $0["source"], linkState: $0["link_state"])
+        RecordRow(recordID: $0["record_id"], source: $0["source"], sourceWorkoutID: $0["source_workout_id"], linkState: $0["link_state"])
     }
     // A record pays its activity as 'founding', 'linked' or (after a
     // Separate answer) 'separated' — that record is the sole reason its own
@@ -100,10 +100,13 @@ func settleActivity(
     // A Hevy-held activity opens no outcome of its own (owner decision 6):
     // it is shown inside its workout's entry (stage 5).
     let opensOutcome = hevyWorkoutID == nil
-    let healthRecordID = parsed.first { $0.source == "health" && pays($0.linkState) }?.recordID
+    // The phone's `RandomEventHealthProof` already sends `"derived-" + <the
+    // Health workout's own UUID>` (`sourceWorkoutID`, not `recordID` — see
+    // stage 3 Task 4), so completion needs no phone change.
+    let healthSourceWorkoutID = parsed.first { $0.source == "health" && pays($0.linkState) }?.sourceWorkoutID
     var roadwarden: (proofID: String, enduranceBaseXP: Double)?
-    if let healthRecordID, let enduranceBase = baseXPBySkill[.endurance], enduranceBase > 0 {
-        roadwarden = (proofID: "derived-" + healthRecordID, enduranceBaseXP: enduranceBase)
+    if let healthSourceWorkoutID, let enduranceBase = baseXPBySkill[.endurance], enduranceBase > 0 {
+        roadwarden = (proofID: "derived-" + healthSourceWorkoutID, enduranceBaseXP: enduranceBase)
     }
     let context = SessionRewardContext(
         awardID: activityID, title: ActivityDisplayCopy.title(for: activityType),
@@ -148,6 +151,48 @@ func settleDueActivities(
         }
     }
     return settled
+}
+
+/// `ActivitySettlementService`'s store (stage 4 Task 5): wraps
+/// `settleDueActivities` in its own write transaction, in
+/// `SQLiteHealthActivityStore`'s style — the same construction parameters, so
+/// `SQLiteStoreSet` can build every activity-related store from one set of
+/// arguments.
+public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
+    private let database: IronroadDatabase
+    private let randomEventsEnabled: Bool
+    private let randomEventRules: RandomEventRules
+    private let content: any WorkoutOutcomeContentProviding
+    private let deliveryCreationEnabled: Bool
+    private let clueScrollRules: ClueScrollRules
+
+    public init(
+        database: IronroadDatabase,
+        randomEventsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        clueScrollRules: ClueScrollRules = .default
+    ) {
+        self.database = database
+        self.randomEventsEnabled = randomEventsEnabled
+        self.randomEventRules = randomEventRules
+        self.content = content
+        self.deliveryCreationEnabled = deliveryCreationEnabled
+        self.clueScrollRules = clueScrollRules
+    }
+
+    public func settleDue(now: Date, for user: UserID) async throws -> Int {
+        try await database.writer.write { db in
+            try settleDueActivities(
+                now: now,
+                rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
+                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                finalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
+                in: db, for: user
+            )
+        }
+    }
 }
 
 /// A named stream, seeded once by the settled record set, that draws every

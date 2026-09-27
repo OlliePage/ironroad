@@ -264,14 +264,20 @@ func answerActivityQuestion(
                                  detailsAvailable: true, detailMessage: nil),
             scoringVersion: version.id, to: db, for: user
         )
+        // Addendum Task A3, owner decision 1: the "founding record" rule
+        // applies exactly the same to a Separate answer's own new activity —
+        // its founding record is `record` here, whichever source it came
+        // from — as it does to any other founding.
+        let energyWorkoutID: String? = record.source == .hevy ? record.sourceWorkoutID : nil
         try db.execute(sql: """
             INSERT INTO activity (user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
-                revision, scored_record_id, method, explanation, speed_factor, founding_base_xp, settle_after)
-            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
+                revision, scored_record_id, method, explanation, speed_factor, founding_base_xp, settle_after, energy_workout_id)
+            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
             """, arguments: [user.rawValue, newActivityID, record.activity.rawValue, record.occurredAt.timeIntervalSince1970,
                              version.id, version.id, recordID, score.method.rawValue, score.explanation.rawValue,
                              score.speedFactor, score.baseXP,
-                             record.occurredAt.addingTimeInterval(ActivitySettlement.windowSeconds).timeIntervalSince1970])
+                             record.occurredAt.addingTimeInterval(ActivitySettlement.windowSeconds).timeIntervalSince1970,
+                             energyWorkoutID])
         try insertActivitySkills(score.skillShares, activityID: newActivityID, in: db, for: user)
         // The record moves from pending-on-the-original to founding its own;
         // one row, never duplicated (`record_id` is its primary key).
@@ -287,5 +293,53 @@ func answerActivityQuestion(
         // their own deadline, exactly as a single-source activity always does.
         return .answered(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer,
                                                        activityIDs: [pendingActivityID, newActivityID], duplicate: false))
+    }
+}
+
+/// `POST /activities/questions/{recordID}/answer`'s store (stage 4 Task 7):
+/// wraps `answerActivityQuestion` in its own write transaction and translates
+/// its internal outcome into `IronroadServer`'s public one.
+public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
+    private let database: IronroadDatabase
+    private let randomEventsEnabled: Bool
+    private let randomEventRules: RandomEventRules
+    private let content: any WorkoutOutcomeContentProviding
+    private let deliveryCreationEnabled: Bool
+    private let clueScrollRules: ClueScrollRules
+
+    public init(
+        database: IronroadDatabase,
+        randomEventsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        clueScrollRules: ClueScrollRules = .default
+    ) {
+        self.database = database
+        self.randomEventsEnabled = randomEventsEnabled
+        self.randomEventRules = randomEventRules
+        self.content = content
+        self.deliveryCreationEnabled = deliveryCreationEnabled
+        self.clueScrollRules = clueScrollRules
+    }
+
+    public func answer(
+        recordID: String, _ request: ActivityAnswerRequest, answeredAt: Date, for user: UserID
+    ) async throws -> IronroadServer.ActivityAnswerOutcome {
+        try await database.writer.write { db in
+            let outcome = try answerActivityQuestion(
+                recordID: recordID, answer: request.answer, answeredAt: answeredAt,
+                settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
+                    randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules),
+                settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
+                in: db, for: user
+            )
+            switch outcome {
+            case .answered(let receipt): return .answered(receipt)
+            case .duplicate(let receipt): return .duplicate(receipt)
+            case .conflict: return .conflict
+            case .notFound: return .notFound
+            }
+        }
     }
 }

@@ -61,6 +61,12 @@ public struct ServerSettings: Sendable, Equatable {
     /// Stage 3: `POST /activities/health` answers 503 unless this is true.
     /// Independent of the phone's own gate (`ScoringVersion.current.activity`).
     public let activityScoringEnabled: Bool
+    /// Cadence for `ActivitySettlementService` (stage 4, Task 5). Zero (or
+    /// below) leaves the service unbuilt, exactly as
+    /// `workoutReconciliationInterval` does for its own service; the service
+    /// is also built only while `activityScoringEnabled` is true, since
+    /// nothing can be settled while no activity can ever be founded.
+    public let activitySettlementInterval: Duration
     /// `IRONROAD_LIFT_HISTORY_IMPORT` (plan 2026-09-27). Unlike every flag
     /// above, unset means **on** — Ollie's 27 Sep decision is the full Hevy
     /// history with no setting. Gates both `LiftHistoryImportService` and
@@ -88,6 +94,9 @@ public struct ServerSettings: Sendable, Equatable {
         clueScrollRules: ClueScrollRules = .default,
         monitoringThresholds: MonitoringThresholds = .default,
         activityScoringEnabled: Bool = false,
+        activitySettlementInterval: Duration = .seconds(
+            ServerConfiguration.Constants.default.defaultActivitySettlementIntervalSeconds
+        ),
         liftHistoryImportEnabled: Bool = true
     ) {
         self.webhookSecret = webhookSecret
@@ -107,6 +116,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.clueScrollRules = clueScrollRules
         self.monitoringThresholds = monitoringThresholds
         self.activityScoringEnabled = activityScoringEnabled
+        self.activitySettlementInterval = activitySettlementInterval
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
     }
 }
@@ -301,6 +311,7 @@ public struct ServerComposition {
             derivedAwards: stores.derivedAwards,
             healthActivities: stores.healthActivities,
             activityScoringEnabled: settings.activityScoringEnabled,
+            activityAnswers: stores.activityAnswers,
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,
             currentUser: currentUser,
@@ -391,6 +402,25 @@ public struct ServerComposition {
                 logger: logger
             )
             services.append(reconciliationService)
+        }
+
+        // Nothing can ever be founded while the flag is off, so the sweep is
+        // built only when both this and the interval are positive — the
+        // sweep would otherwise always find zero due activities, which is
+        // harmless but pointless background traffic. A link or an answer
+        // that completes an activity always settles it inline regardless of
+        // whether this service is built at all.
+        if let activitySettlementStore = stores.activitySettlement,
+           settings.activityScoringEnabled,
+           settings.activitySettlementInterval > .zero {
+            let activitySettlementService = ActivitySettlementService(
+                store: activitySettlementStore,
+                user: try currentUser.user(origin: .backgroundService),
+                interval: settings.activitySettlementInterval,
+                now: now,
+                logger: logger
+            )
+            services.append(activitySettlementService)
         }
 
         return ServerComposition(

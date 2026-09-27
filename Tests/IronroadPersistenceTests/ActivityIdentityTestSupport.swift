@@ -19,19 +19,24 @@ func hevyRow(_ index: Int = 4, activity: ActivityType = .rowing, active: Double?
 }
 
 func healthRow(_ id: String = "health-a", activity: ActivityType = .rowing, start: Double = 3000, active: Double? = 305, metres: Double? = 990,
-              watts: Double? = nil) -> ActivityAwardRequest {
+              watts: Double? = nil, sourceWorkoutID: String? = nil, duration: Double = 320) -> ActivityAwardRequest {
     ActivityAwardRequest(record: ActivityRecord(
-        recordID: id, source: .health, sourceWorkoutID: id, activity: activity,
-        windowStart: t0.addingTimeInterval(start), windowEnd: t0.addingTimeInterval(start + 320), windowIsExact: true,
-        occurredAt: t0.addingTimeInterval(start + 320), activeSeconds: active, elapsedSeconds: 320,
+        recordID: id, source: .health, sourceWorkoutID: sourceWorkoutID ?? id, activity: activity,
+        windowStart: t0.addingTimeInterval(start), windowEnd: t0.addingTimeInterval(start + duration), windowIsExact: true,
+        occurredAt: t0.addingTimeInterval(start + duration), activeSeconds: active, elapsedSeconds: duration,
         distanceMetres: metres, averageWatts: watts), rulesVersion: 6)
 }
 
 @discardableResult
-func arrive(_ request: ActivityAwardRequest, _ database: IronroadDatabase) throws -> ActivityResolution {
-    try database.writer.write { db in
+func arrive(_ request: ActivityAwardRequest, _ database: IronroadDatabase, randomEvents: RandomEventRules? = nil) throws -> ActivityResolution {
+    let settlementRules = HealthSessionRewardRules(
+        clueScrollRules: .default,
+        randomEventsEnabled: randomEvents != nil,
+        randomEventRules: randomEvents ?? .default
+    )
+    return try database.writer.write { db in
         let resolution = try resolveActivity(request, causeKey: "test:\(request.record.recordID)",
-                                             recordedAt: request.record.occurredAt, in: db, for: .owner)
+                                             recordedAt: request.record.occurredAt, settlementRules: settlementRules, in: db, for: .owner)
         if let anchor = resolution.replayAnchor {
             try performReplay(anchor: anchor, reason: .activityRevision, now: t0.addingTimeInterval(86_400), in: db, for: .owner)
         }

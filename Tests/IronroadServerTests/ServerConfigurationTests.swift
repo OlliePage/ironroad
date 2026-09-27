@@ -332,6 +332,32 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("The activity settlement sweep defaults to five minutes and zero disables it")
+    func activitySettlementIntervalDefaultsToFiveMinutesAndZeroDisables() throws {
+        let defaults = try ServerConfiguration.fromEnvironment(environment())
+        #expect(defaults.activitySettlementIntervalSeconds == 300)
+
+        let configured = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": "600"])
+        )
+        #expect(configured.activitySettlementIntervalSeconds == 600)
+
+        // Zero is the documented disable switch, not a value the bounded
+        // range should ever reject.
+        let disabled = try ServerConfiguration.fromEnvironment(
+            environment(extra: ["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": "0"])
+        )
+        #expect(disabled.activitySettlementIntervalSeconds == 0)
+
+        for value in ["", "later", "1", "59", "86401", "-1"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(
+                    environment(extra: ["ACTIVITY_SETTLEMENT_INTERVAL_SECONDS": value])
+                )
+            }
+        }
+    }
+
     @Test("The shop's rotating gear count is configurable and bounded 1...20")
     func shopRotatingGearCountIsConfigurableAndBounded() throws {
         let configured = try ServerConfiguration.fromEnvironment(

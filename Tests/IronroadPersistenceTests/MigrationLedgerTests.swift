@@ -76,7 +76,8 @@ struct MigrationLedgerTests {
         "v57-lift-history",
         "v58-lift-history-rescan",
         "v59-activity-awards",
-        "v60-activity-revision-and-settlement"
+        "v60-activity-revision-and-settlement",
+        "v61-activity-energy"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")

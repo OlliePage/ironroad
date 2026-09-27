@@ -557,6 +557,33 @@ public protocol HealthActivityStore: Sendable {
     ) async throws -> HealthActivityRecordResult
 }
 
+/// `POST /activities/questions/{recordID}/answer` (stage 4 Task 7). Mirrors
+/// persistence's own internal `ActivityAnswerOutcome` one-for-one; kept as a
+/// separate public type here because `IronroadServer` may not depend on
+/// `IronroadPersistence` — the concrete store translates between the two.
+public enum ActivityAnswerOutcome: Sendable, Equatable {
+    case answered(ActivityAnswerReceiptPayload)
+    case duplicate(ActivityAnswerReceiptPayload)
+    case conflict
+    case notFound
+}
+
+public protocol ActivityAnswerStore: Sendable {
+    func answer(
+        recordID: String,
+        _ request: ActivityAnswerRequest,
+        answeredAt: Date,
+        for user: UserID
+    ) async throws -> ActivityAnswerOutcome
+}
+
+/// The settlement sweep's store seam (stage 4 Task 5): periodically settles
+/// every activity that has become complete or reached its own deadline and
+/// that no in-transaction link or answer has already settled inline.
+public protocol ActivitySettlementStore: Sendable {
+    func settleDue(now: Date, for user: UserID) async throws -> Int
+}
+
 /// Read-only skill-pet projection: `GET /pets`. A pet is won by the roll
 /// `WorkoutScoreStore`'s pet-rolling `commit` overload persists beside a
 /// scored workout's award; nothing behind this protocol is ever written, and

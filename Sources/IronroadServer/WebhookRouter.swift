@@ -59,6 +59,11 @@ public enum WebhookRouter {
         // route off without rebuilding the store graph.
         healthActivities: (any HealthActivityStore)? = nil,
         activityScoringEnabled: Bool = false,
+        // `POST /activities/questions/{recordID}/answer` (stage 4 Task 7).
+        // Optional for the same reason `healthActivities` above is: a router
+        // built without it serves the route as 503, gated by the same
+        // `activityScoringEnabled` flag.
+        activityAnswers: (any ActivityAnswerStore)? = nil,
         skillPets: (any SkillPetStore)? = nil,
         // `GET /drops` and `POST /drops/{workoutID}/open`. Optional for the
         // same reason every other read/write pair here is: a router built
@@ -2336,6 +2341,53 @@ public enum WebhookRouter {
             } catch {
                 logger.error("Could not record a Health activity", metadata: ["error": .string(String(describing: error))])
                 return healthActivityUnavailable()
+            }
+        }
+
+        @Sendable func activityAnswerUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Activity questions are temporarily unavailable.")
+        }
+
+        // Stage 4 (D4 Task 7): answers "Same activity?" for a doubtful
+        // candidate. Off unless both `ACTIVITY_SCORING_ENABLED` and the store
+        // are present, exactly like `/activities/health` above.
+        router.post("/activities/questions/:recordID/answer") { request, context -> Response in
+            guard activityScoringEnabled, let activityAnswers, appWriteAPIKey != nil else {
+                return activityAnswerUnavailable()
+            }
+            guard appAuthenticator.verify(
+                scope: .appWrite, header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let recordID = context.parameters.get("recordID"), !recordID.isEmpty else {
+                return apiError(.notFound, code: "activity_question_not_found", message: "No such activity question.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let answerRequest = try decodeExactJSON(ActivityAnswerRequest.self, from: data, keys: ["answer"])
+                let user = try currentUser.user(origin: .apiRequest)
+                switch try await activityAnswers.answer(recordID: recordID, answerRequest, answeredAt: now(), for: user) {
+                case .answered(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .duplicate(let receipt):
+                    return try apiJSONResponse(.ok, receipt)
+                case .conflict:
+                    return apiError(.conflict, code: "activity_answer_conflict",
+                        message: "This activity question already has a different answer.")
+                case .notFound:
+                    return apiError(.notFound, code: "activity_question_not_found", message: "No such activity question.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request body is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the activity answer contract.")
+            } catch {
+                logger.error("Could not record an activity answer", metadata: ["error": .string(String(describing: error))])
+                return activityAnswerUnavailable()
             }
         }
 

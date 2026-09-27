@@ -113,6 +113,19 @@ struct ActivityIdentityTests {
         #expect(abs((paid ?? 0) - expectedBase * p) < 1e-6)
     }
 
+    // Owner decision 1 (addendum Task A3): the Energy tier follows the
+    // founding record and a link never moves it, whichever record founded.
+    @Test func linkNeverChangesTheEnergyTier() throws {
+        let hevyFirst = try IronroadDatabase.inMemory(), healthFirst = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), hevyFirst); try arrive(healthRow(), hevyFirst)
+        try arrive(healthRow(), healthFirst); try arrive(hevyRow(), healthFirst)
+        func tier(_ database: IronroadDatabase) throws -> String? {
+            try database.writer.read { db in try String.fetchOne(db, sql: "SELECT energy_workout_id FROM activity") as String? }
+        }
+        #expect(try tier(hevyFirst) == "w")
+        #expect(try tier(healthFirst) == nil)
+    }
+
     // MARK: Task 6 — D5: what a revision moves, what stands, atomicity
 
     @Test func revisionLeavesKineticsAndDropsStanding() async throws {
@@ -244,7 +257,7 @@ struct ActivityIdentityTests {
         let database = try IronroadDatabase.inMemory()
         try arrive(hevyRow(), database)
         try arrive(healthRow(metres: 800), database)
-        func answer(_ a: ActivityAnswer) throws -> ActivityAnswerOutcome {
+        func answer(_ a: ActivityAnswer) throws -> IronroadPersistence.ActivityAnswerOutcome {
             try database.writer.write { db in
                 try answerActivityQuestion(recordID: "health-a", answer: a, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
             }

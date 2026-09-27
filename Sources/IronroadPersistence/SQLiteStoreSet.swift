@@ -38,6 +38,8 @@ public struct SQLiteStoreSet: Sendable {
     public let strengthStandards: SQLiteStrengthStandardsStore
     public let derivedAwards: SQLiteDerivedAwardStore
     public let healthActivities: SQLiteHealthActivityStore
+    public let activityAnswers: SQLiteActivityAnswerStore
+    public let activitySettlement: SQLiteActivitySettlementStore
     public let skillPets: SQLiteSkillPetStore
     public let sessionDrops: SQLiteSessionDropStore
     public let equipmentDiscoveries: SQLiteEquipmentDiscoveryStore
@@ -205,6 +207,17 @@ public struct SQLiteStoreSet: Sendable {
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules)
+        // Stage 4: built unconditionally, exactly like `healthActivities`
+        // above; `ACTIVITY_SCORING_ENABLED` gates the answer route and the
+        // settlement service, not construction.
+        self.activityAnswers = SQLiteActivityAnswerStore(database: database,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules)
+        self.activitySettlement = SQLiteActivitySettlementStore(database: database,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
@@ -254,6 +267,8 @@ public struct SQLiteStoreSet: Sendable {
             strengthStandards: strengthStandards,
             derivedAwards: derivedAwards,
             healthActivities: healthActivities,
+            activityAnswers: activityAnswers,
+            activitySettlement: activitySettlement,
             skillPets: skillPets,
             sessionDrops: sessionDrops,
             equipmentDiscoveries: equipmentDiscoveries,

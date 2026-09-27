@@ -164,4 +164,102 @@ struct SQLiteActivityAwardTests {
         #expect((after.1["scoring_version"] as Int) == 5 && (after.1["rules_version"] as Int) == 6)
         #expect(after.2 == 1)
     }
+
+    // MARK: - Addendum Task A3: a Hevy-founded activity's Energy tier
+
+    private static func healthRow(_ id: String = "health-a", metres: Double? = 990, seconds: Double? = 305, at: Date = end) -> ActivityAwardRequest {
+        ActivityAwardRequest(record: ActivityRecord(
+            recordID: id, source: .health, sourceWorkoutID: id, activity: .rowing,
+            windowStart: at.addingTimeInterval(-320), windowEnd: at, windowIsExact: true, occurredAt: at,
+            activeSeconds: seconds, elapsedSeconds: 320, distanceMetres: metres, averageWatts: nil
+        ), rulesVersion: 6)
+    }
+
+    private static func seedPendingEnergyOutcome(workoutID: String, in db: Database) throws {
+        try claimAward(workoutID: workoutID, kind: .earned, occurredAt: Self.end, in: db, for: .owner)
+        try writeWorkoutHistory(
+            WorkoutDetailPayload(id: workoutID, title: workoutID, startedAt: Self.end.addingTimeInterval(-5400), endedAt: Self.end,
+                                 attributions: [], exercises: [], detailsAvailable: true, detailMessage: nil),
+            scoringVersion: 6, to: db, for: .owner
+        )
+        try writeRecoveryEnergyWorkoutDebit(
+            RecoveryEnergyWorkoutDebit(workoutID: workoutID, occurredAt: Self.end, title: workoutID, cost: 10, formulaVersion: 1),
+            pendingXPDeadlineAt: Self.end.addingTimeInterval(999_999_999), finalizationPolicy: .immediateNeutral, to: db, for: .owner
+        )
+    }
+
+    private static func applyEnergy(workoutID: String, numerator: Int, denominator: Int, in db: Database) throws {
+        try db.execute(sql: """
+            UPDATE recovery_energy_xp_outcome
+            SET status = 'applied', pre_workout_balance = 100, tier = 'freshLegs',
+                multiplier_numerator = ?, multiplier_denominator = ?, energy_rules_version = 1,
+                store_instance_id = 'a3-test', ledger_revision = 1, workout_cursor = 1,
+                computed_at = ?, evidence_status = 'complete', finalized_at = ?
+            WHERE user_id = ? AND workout_id = ?
+            """, arguments: [numerator, denominator, Self.end.timeIntervalSince1970, Self.end.timeIntervalSince1970,
+                             UserID.owner.rawValue, workoutID])
+    }
+
+    private static func creditedTotal(_ skill: Skill, _ database: IronroadDatabase) throws -> Double {
+        try database.writer.read { db in try readTotals(in: db, for: .owner) }
+            .first { $0.skill == skill }?.total ?? 0
+    }
+
+    @Test func hevyFoundedActivityTakesItsWorkoutsEnergyTier() throws {
+        let database = try IronroadDatabase.inMemory()
+        try database.writer.write { db in try Self.seedPendingEnergyOutcome(workoutID: "w", in: db) }
+        _ = try Self.found(Self.row(), in: database)
+        try database.writer.write { db in try Self.applyEnergy(workoutID: "w", numerator: 3, denominator: 4, in: db) }
+        try database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: Self.end.addingTimeInterval(3600), in: db, for: .owner)
+        }
+        let p = ScoringVersion.v6.levelMultiplier(forLevel: 1)
+        let credited = try Self.creditedTotal(.conditioning, database)
+        #expect(abs(credited - 700 * 0.75 * p) < 1e-6)
+        // Its xp_event row stays pre-Energy, exactly as a workout's does.
+        let stored = try Self.earned("activity-hevy-w-4", database)[.conditioning] ?? 0
+        #expect(abs(stored - 700 * p) < 1e-6)
+    }
+
+    @Test func healthFoundedActivityStaysAtOne() throws {
+        let database = try IronroadDatabase.inMemory()
+        try database.writer.write { db in
+            let resolution = try resolveActivity(Self.healthRow(), causeKey: "test:health-a", recordedAt: Self.end, in: db, for: .owner)
+            if let anchor = resolution.replayAnchor {
+                try performReplay(anchor: anchor, reason: .hevyImport, now: Self.end, in: db, for: .owner)
+            }
+        }
+        let energyWorkoutID = try database.writer.read { db in
+            try String.fetchOne(db, sql: "SELECT energy_workout_id FROM activity WHERE activity_id = 'activity-health-a'") as String?
+        }
+        #expect(energyWorkoutID == nil)
+        // No `energy_workout_id` means the neutral multiplier 1: the totals
+        // read must equal the stored (always pre-Energy) xp_event value.
+        let stored = try Self.earned("activity-health-a", database)[.conditioning] ?? 0
+        #expect(stored > 0)
+        let credited = try Self.creditedTotal(.conditioning, database)
+        #expect(abs(credited - stored) < 1e-6)
+    }
+
+    @Test func pendingEnergyCountsAsZeroUntilFinalised() throws {
+        let database = try IronroadDatabase.inMemory()
+        try database.writer.write { db in try Self.seedPendingEnergyOutcome(workoutID: "w", in: db) }
+        _ = try Self.found(Self.row(), in: database)
+        #expect(try Self.creditedTotal(.conditioning, database) == 0)
+        let eligible = try database.writer.read { db in
+            try kineticsEligibleXP(workoutID: "activity-hevy-w-4", in: db, for: .owner)
+        }
+        #expect(eligible == 0)
+
+        try database.writer.write { db in try Self.applyEnergy(workoutID: "w", numerator: 1, denominator: 1, in: db) }
+        try database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: Self.end.addingTimeInterval(3600), in: db, for: .owner)
+        }
+        let p = ScoringVersion.v6.levelMultiplier(forLevel: 1)
+        #expect(abs(try Self.creditedTotal(.conditioning, database) - 700 * p) < 1e-6)
+        let eligibleAfter = try database.writer.read { db in
+            try kineticsEligibleXP(workoutID: "activity-hevy-w-4", in: db, for: .owner)
+        }
+        #expect(eligibleAfter > 0)
+    }
 }

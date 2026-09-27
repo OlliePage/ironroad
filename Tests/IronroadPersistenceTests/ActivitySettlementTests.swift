@@ -148,6 +148,24 @@ struct ActivitySettlementTests {
         #expect(try settleDue(database, at: t0.addingTimeInterval(9000)) == 1)
     }
 
+    @Test func roadwardenArrivesAtSettlementWhicheverOrder() async throws {
+        let rules = RandomEventRules(arrivalChancePercent: 100, cosmeticChancePercent: 100)
+        let workoutUUID = "c9a1b2d3-0000-4000-8000-000000000001"
+        func sourceRef(_ order: [ActivityAwardRequest]) async throws -> String? {
+            let database = try IronroadDatabase.inMemory()
+            try await SQLiteRandomEventStore(database: database, enabled: true)
+                .setCapability(.init(roadwardenHealth: true), at: t0, for: .owner)
+            for request in order { try arrive(request, database, randomEvents: rules) }
+            return try await database.writer.read { db in try String.fetchOne(db, sql: "SELECT source_ref FROM random_event") }
+        }
+        let run = (
+            hevyRow(activity: .running, active: 1800, metres: 5000),
+            healthRow(activity: .running, active: 1805, metres: 4990, sourceWorkoutID: workoutUUID, duration: 1805)
+        )
+        let a = try await sourceRef([run.0, run.1]), b = try await sourceRef([run.1, run.0])
+        #expect(a == "derived-\(workoutUUID)" && a == b)
+    }
+
     @Test func hevyHeldActivityOpensNoOutcomeOfItsOwnButHealthOnlyDoes() throws {
         let hevyHeld = try IronroadDatabase.inMemory(), healthOnly = try IronroadDatabase.inMemory()
         try arrive(hevyRow(), hevyHeld); try arrive(healthRow(), hevyHeld)

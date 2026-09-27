@@ -180,6 +180,7 @@ struct Entrypoint {
             clueScrollRules: clueScrollRules,
             monitoringThresholds: monitoringThresholds,
             activityScoringEnabled: configuration.activityScoringEnabled,
+            activitySettlementInterval: .seconds(configuration.activitySettlementIntervalSeconds),
             liftHistoryImportEnabled: configuration.liftHistoryImportEnabled
         )
 

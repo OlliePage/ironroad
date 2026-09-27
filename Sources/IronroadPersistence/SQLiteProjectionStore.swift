@@ -446,7 +446,12 @@ private func recordedAmounts(table: String, column: String, workoutID: String, d
     return result
 }
 
-private func terminalEnergy(workoutID: String, db: Database, user: UserID) throws -> Double? {
+/// Not `private`: stage 4 addendum Task A3's `readActivityEntries`
+/// (`SQLiteActivityAwards.swift`) reads the same terminal Energy for a Hevy
+/// workout an activity's `energy_workout_id` names, so a Hevy-founded
+/// activity's credited XP follows its workout's tier exactly as a workout's
+/// own entry does.
+func terminalEnergy(workoutID: String, db: Database, user: UserID) throws -> Double? {
     guard let row = try Row.fetchOne(db, sql: "SELECT status, multiplier_numerator, multiplier_denominator FROM recovery_energy_xp_outcome WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID]) else { return 1 }
     let status: String = row["status"]
     if status == "pending" { return nil }
