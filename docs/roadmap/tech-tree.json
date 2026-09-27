@@ -7122,15 +7122,17 @@
       "id": "ch-lift-art-batch-1",
       "area": "character",
       "title": "Lift artwork batch 1: core candidates",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Eight core lift pictures following the approved bench-press pixel style, with exact prompts, transparent 64px reductions, review contact sheet and explicit owner verdicts before app wiring.",
-      "session": "codex/lift-art-batch-1 — Generate and review the first eight core lift pictures; app integration waits for Ollie approval",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "design/concepts/records/exercises/lift-art-batch-1.md"
+      ],
+      "updated": "2026-09-27",
+      "branch": "codex/lift-art-batch-1"
     },
     {
       "id": "ch-lift-art-batch-2",
