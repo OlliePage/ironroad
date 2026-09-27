@@ -3708,7 +3708,8 @@
         "ch-lift-art-batch-11",
         "ch-lift-art-batch-12",
         "sh-skill-records-resync",
-        "ch-lift-art-batch-13"
+        "ch-lift-art-batch-13",
+        "ch-lift-art-batch-14"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7647,6 +7648,20 @@
       "size": "M",
       "summary": "Eight quad lift candidates in brief priority order, pending artwork approval.",
       "session": "codex/lift-art-batch-13 — Generate and review batch 13 quad artwork, native 64px previews and approval sheet; hold runtime integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-14",
+      "area": "character",
+      "title": "Lift art batch 14",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight quad and chest lift candidates in approved recurring-man pixel style; review before integration",
+      "session": "codex/lift-art-batch-14 — Generate eight batch 14 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
