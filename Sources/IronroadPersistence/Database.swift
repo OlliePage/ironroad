@@ -2052,7 +2052,11 @@ public struct IronroadDatabase: Sendable {
         // priced the base and is never moved by `rescore`; `scoring_version`
         // grades P and may be. `founding_base_xp` is what one-off rewards
         // were rolled against and never changes.
-        migrator.registerMigration("v57-activity-awards") { db in
+        // Renumbered v57 -> v58 on merge with master (2026-09-27): master
+        // registered its own unrelated `v57-lift-history` while this branch
+        // was open, so this migration moves to the next free number after
+        // master's actual highest at merge time.
+        migrator.registerMigration("v58-activity-awards") { db in
             let skills = Skill.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
             try db.execute(sql: """
                 CREATE TABLE activity (
