@@ -7633,7 +7633,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight quad lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-12 — Generate and review eight quad lift pictures; app integration waits for owner approval",
+      "session": "codex/lift-art-batch-12 — Eight candidates and 64px icons reviewed; integration awaits owner approval",
       "depends": [
         "ch-exercise-pictures"
       ],
