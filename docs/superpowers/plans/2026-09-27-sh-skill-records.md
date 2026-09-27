@@ -564,7 +564,7 @@ struct LiftRecordsTests {
   ```
   Number formatting inside copy uses a fixed `en_GB` grouping formatter (`1,000`), never the device locale, so registered samples are stable. Ordinals: 1st, 2nd, 3rd, 4th … 11th, 12th, 13th, 21st, 100th, 1,000th (write a small `ordinal(_:)` helper and test it).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```swift
 import Foundation
@@ -610,10 +610,10 @@ struct LiftRecordCopyTests {
 
   And add `"skillRecords"` to `requiredContexts` in `DisplayCopyRegistryTests.everyRegisteredStringPasses`.
 
-- [ ] **Step 2: Run** `--filter "LiftRecordCopyTests|DisplayCopyRegistryTests"`. Expected: FAIL.
-- [ ] **Step 3: Implement** `LiftRecordCopy`, add `"skillRecords"` to `DisplayCopyPolicy.Contexts.record` with a doc-comment paragraph re-justifying the tier as the policy asks: the lift page, list and count lines only name what the player already did (a movement, a load, a count), never what to do next; they still may not name a frequency or a session, which is why the unit is "times". In `registerCoreTables()` add `registerLocked(context: "skillRecords") { LiftRecordCopy.sampleStrings() }`, and add `skillRecords` to that function's doc comment list.
-- [ ] **Step 4: Run.** Expected: PASS. Then run `--filter DisplayCopyPolicyTests` to confirm nothing else moved.
-- [ ] **Step 5: Commit** `Core: registered copy for lift records and count lines`.
+- [x] **Step 2: Run** `--filter "LiftRecordCopyTests|DisplayCopyRegistryTests"`. Expected: FAIL.
+- [x] **Step 3: Implement** `LiftRecordCopy`, add `"skillRecords"` to `DisplayCopyPolicy.Contexts.record` with a doc-comment paragraph re-justifying the tier as the policy asks: the lift page, list and count lines only name what the player already did (a movement, a load, a count), never what to do next; they still may not name a frequency or a session, which is why the unit is "times". In `registerCoreTables()` add `registerLocked(context: "skillRecords") { LiftRecordCopy.sampleStrings() }`, and add `skillRecords` to that function's doc comment list.
+- [x] **Step 4: Run.** Expected: PASS. Then run `--filter DisplayCopyPolicyTests` to confirm nothing else moved.
+- [x] **Step 5: Commit** `Core: registered copy for lift records and count lines`.
 
 ---
 
