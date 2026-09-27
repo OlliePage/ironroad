@@ -246,8 +246,20 @@ public enum DisplayCopyPolicy {
         /// exemption for that surface specifically — it must not be
         /// assumed to follow silently from the name already sitting in
         /// this set.
+        ///
+        /// `skillRecords` (plan 2026-09-27, `LiftRecordCopy`): a lift's
+        /// page, its list row and the OSRS-style count line after a
+        /// workout. Re-justified here as the doc comment above demands:
+        /// every string in this context names only what the player already
+        /// did — a movement, a load, a lifetime count, a milestone reached
+        /// — never what to do next, and it still may not name a training
+        /// frequency or a session (`Banned.schedules` still applies at
+        /// every tier). That is why the unit these screens print is
+        /// "times" rather than "sessions": the record vocabulary they are
+        /// exempt from is `exercises`, `loads` and `counts`, not
+        /// `schedules`.
         public static let record: Set<String> = [
-            "collectionLog", "strengthStandards", "movementTable",
+            "collectionLog", "strengthStandards", "movementTable", "skillRecords",
         ]
         /// Generated quests: clue scroll condition text, and a random-event
         /// visitor's challenge text (`it-random-events`), which is the same

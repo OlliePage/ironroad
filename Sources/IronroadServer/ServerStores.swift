@@ -48,6 +48,14 @@ public struct ServerStores: Sendable {
     /// The collection log's read projection. Optional so a router built for
     /// tests or an older composition still serves; the route answers 503.
     public let collectionLog: (any CollectionLogStore)?
+    /// `GET /skills/{skill}/lifts` and `GET /workouts/{workoutID}/counts`
+    /// (plan 2026-09-27). Same reason again: optional so a router built
+    /// without it serves both routes as 503.
+    public let liftRecords: (any LiftRecordsStore)?
+    /// The counting-only Hevy history importer's durable state, so
+    /// `ServerComposition` can build `LiftHistoryImportService` alongside
+    /// `workoutImport` when it exists.
+    public let liftHistoryImport: (any LiftHistoryImportStore)?
     /// The strength standards read projection. Same reason: optional so an
     /// older composition still serves, with the route answering 503.
     public let strengthStandards: (any StrengthStandardsStore)?
@@ -114,6 +122,8 @@ public struct ServerStores: Sendable {
         decayDigest: (any DecayDigestStore)? = nil,
         journey: (any JourneyStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
+        liftRecords: (any LiftRecordsStore)? = nil,
+        liftHistoryImport: (any LiftHistoryImportStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
         skillPets: (any SkillPetStore)? = nil,
@@ -137,6 +147,8 @@ public struct ServerStores: Sendable {
         self.decayPause = decayPause
         self.lamps = lamps
         self.collectionLog = collectionLog
+        self.liftRecords = liftRecords
+        self.liftHistoryImport = liftHistoryImport
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards
         self.skillPets = skillPets

@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// Every place the phone shell can show.
 ///
@@ -24,7 +25,12 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .home: "Home"
         case .skills: "Skills"
         case .adventureLog: "Adventure Log"
-        case .quests: "Quests"
+        // Renamed from "Quests" 27 Sep 2026 (decision record
+        // docs/product/2026-09-22-collections-achievements-and-quests.md):
+        // the word "quest" is kept free for a later storyline. The
+        // identifiers below (`.quests`, `NavQuests`, `accessibilityIDComponent`)
+        // are unchanged.
+        case .quests: "Notice Board"
         case .inventory: "Inventory"
         case .wornEquipment: "Worn Equipment"
         case .bag: "Bag"
@@ -36,6 +42,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     public var compactTitle: String {
         switch self {
         case .adventureLog: "LOG"
+        case .quests: "NOTICE BOARD"
         case .wornEquipment: "EQUIPMENT"
         default: title.uppercased()
         }
@@ -98,5 +105,15 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     /// the player reaches for, so the Map tile becomes the Bag tile.
     public static func bottomRow(inFight: Bool) -> [ShellDestination] {
         inFight ? [.bag, .home, .adventureLog, .settings] : bottomRow
+    }
+
+    /// Registers every tab and hint's title under `shellDestinations`, the
+    /// same way `FightCopy.registerDisplayStrings()` registers the fight's
+    /// lines, so `DisplayCopyRegistryTests`-style coverage can check the
+    /// Notice Board rename against the app-wide speech rule.
+    public static func registerDisplayStrings() {
+        DisplayCopyRegistry.register(context: "shellDestinations") {
+            allCases.map(\.title) + allCases.map(\.compactTitle)
+        }
     }
 }
