@@ -182,7 +182,7 @@ public struct HealthActivityReceiptPayload: Codable, Sendable, Equatable {
 }
 ```
 
-- [ ] **Step 1: Write the failing tests** — create `Tests/IronroadCoreTests/HealthActivitiesTests.swift`:
+- [x] **Step 1: Write the failing tests** — create `Tests/IronroadCoreTests/HealthActivitiesTests.swift`:
 
 ```swift
 import Foundation
@@ -240,12 +240,12 @@ struct HealthActivitiesTests {
 
   Check `APIJSONCoding.encode`'s exact name in `Sources/IronroadCore/APIJSONCoding.swift` before running; it is the encoder the phone uses for queued bodies. Optional keys encode as absent when nil; `HealthActivities.keys` lists all twelve and the route's exact-key decoder must accept a subset (see Task 5).
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter HealthActivitiesTests`
 Expected: compile failure, `cannot find 'HealthActivitySubmission' in scope`.
 
-- [ ] **Step 3: Implement `Sources/IronroadCore/HealthActivities.swift`** with the types above and:
+- [x] **Step 3: Implement `Sources/IronroadCore/HealthActivities.swift`** with the types above and:
 
 ```swift
     public static func validate(_ s: HealthActivitySubmission, now: Date,
@@ -274,9 +274,9 @@ Expected: compile failure, `cannot find 'HealthActivitySubmission' in scope`.
     }
 ```
 
-- [ ] **Step 4: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter HealthActivitiesTests` → PASS.
+- [x] **Step 4: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter HealthActivitiesTests` → PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Sources/IronroadCore/HealthActivities.swift Tests/IronroadCoreTests/HealthActivitiesTests.swift
