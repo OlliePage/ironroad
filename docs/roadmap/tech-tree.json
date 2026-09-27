@@ -3709,7 +3709,8 @@
         "ch-lift-art-batch-12",
         "sh-skill-records-resync",
         "ch-lift-art-batch-13",
-        "ch-lift-art-batch-14"
+        "ch-lift-art-batch-14",
+        "ch-lift-art-batch-17"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7664,6 +7665,20 @@
       "size": "M",
       "summary": "Eight quad and chest lift candidates in approved recurring-man pixel style; review before integration",
       "session": "codex/lift-art-batch-14 — Generate eight batch 14 exercise art candidates and review gallery; owner approval before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-17",
+      "area": "character",
+      "title": "Lift art batch 17",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight chest and glute lift candidates in approved recurring-man pixel style; review before integration",
+      "session": "codex/lift-art-batch-17 — Generate eight batch 17 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
