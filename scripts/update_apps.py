@@ -590,9 +590,15 @@ class Updater:
                         after = self.installed(platform, identifier, f"{platform}-after")
                     except UpdateError:
                         # Retry the idempotent read once, never the installation.
-                        # No notice or success is recorded without a matching read.
+                        # Without a matching read, only the device's own install
+                        # record of this build can stand in for it.
                         logger.warning("%s: connection interrupted; retrying installed-version verification once…", label)
-                        after = self.installed(platform, identifier, f"{platform}-after-retry")
+                        try:
+                            after = self.installed(platform, identifier, f"{platform}-after-retry")
+                        except UpdateError:
+                            if not (record or {}).get("installedApplications"):
+                                raise
+                            after = None
                     if after is None and record is not None:
                         after = self.confirm_from_install_record(platform, identifier, record, products[platform],
                                                                  build_number)

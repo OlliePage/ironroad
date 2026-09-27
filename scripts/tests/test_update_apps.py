@@ -671,6 +671,16 @@ class UpdateTests(unittest.TestCase):
         updater.send_notice.assert_called_once_with("iOS", "phone", "0.1.0", "100")
         self.assertNotIn("did not match", self.output.getvalue())
 
+    def test_twice_interrupted_read_back_falls_back_to_the_install_record(self):
+        phone = self.products()
+        updater, names, result = self.empty_listing_updater(self.install_record(), lock=(False, False))
+        with patch.object(updater, "device_result", side_effect=result), \
+                patch.object(updater, "installed", side_effect=[None, up.UpdateError("tunnel dropped"),
+                                                                up.UpdateError("tunnel dropped")]):
+            updater.install_pair({"iOS": "phone"}, {"iOS": phone}, "0.1.0", "100")
+        self.assertEqual(updater.status["devices"]["iOS"]["state"], up.READBACK_UNAVAILABLE)
+        self.assertEqual(names.count("iOS-install"), 1)
+
     def test_install_record_must_name_the_built_app_and_build(self):
         cases = {
             "another app": (self.install_record(bundle="uk.co.other"), "100"),
