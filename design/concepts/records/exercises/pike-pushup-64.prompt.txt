@@ -1,0 +1,8 @@
+Status: candidate, awaiting Ollie approval.
+Tool: built-in image_gen, 2026-09-27.
+Reference: design/concepts/records/exercises/bench-press-barbell.png
+Reference role: character and rendering only.
+Processing: canonical clean_exercise_picture.py reduction to 64 px.
+Prompt:
+The man performs a pike push-up at the bottom. Palms and toes on invisible ground, hips raised very high to form an inverted V, legs mostly straight, torso slopes steeply down from hips to head. Both elbows bend90degrees and head hovers just above ground between hands. Side profile clearly shows high hips, unlike a flat regular push-up. No equipment or floor line. Red: deltoids and triceps. Match the reference exactly in style and character: the same man (short brown hair, warm tan skin, bare torso, dark grey shorts, black trainers with white soles), chunky retro pixel art with visible square pixels, a dark brown 1-2 pixel outline, three-to-four-tone shading, iron-grey equipment, side or three-quarter side view, centred and filling most of a square canvas, flat pure black background, no text, no border, no floor. Highlight ONLY the working muscles listed in saturated red. Show the hardest point of the movement. Equipment must never pass through the body.
+The reference supplies character and pixel style ONLY. Replace pose, equipment and red mask with this exercise. Chest, abdomen, back below traps, forearms, biceps and legs stay natural tan. Highlight only named shoulder/triceps/trap regions, unilateral only when specified. Clearly visible large square pixels, no motion trails or labels.

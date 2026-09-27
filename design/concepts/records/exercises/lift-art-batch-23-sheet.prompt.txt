@@ -1,0 +1,3 @@
+Origin: composite
+Purpose: batch 23 candidate review, originals beside canonical 64 px reductions and nearest-neighbour zooms.
+Prompt: No generation prompt for this deterministic contact sheet.
