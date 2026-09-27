@@ -91,6 +91,20 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("The lift history importer defaults to on, unlike every other opt-in flag")
+    func liftHistoryImportGate() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).liftHistoryImportEnabled == true)
+        for value in ["true", "TRUE", "1"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_LIFT_HISTORY_IMPORT": value])).liftHistoryImportEnabled)
+        }
+        for value in ["false", "0"] {
+            #expect(try !ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_LIFT_HISTORY_IMPORT": value])).liftHistoryImportEnabled)
+        }
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_LIFT_HISTORY_IMPORT": "maybe"]))
+        }
+    }
+
 
     @Test("Source discovery defaults to five minutes and accepts its disable and bound values")
     func workoutImportCadence() throws {

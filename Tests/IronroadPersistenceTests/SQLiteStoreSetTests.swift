@@ -64,6 +64,8 @@ struct SQLiteStoreSetTests {
         #expect(stores.fights is SQLiteFightStore)
         #expect(stores.bag is SQLiteFightStore)
         #expect(stores.collectionLog is SQLiteCollectionLogStore)
+        #expect(stores.liftRecords is SQLiteLiftRecordsStore)
+        #expect(stores.liftHistoryImport is SQLiteLiftHistoryImportStore)
         #expect(set.stores.strengthStandards is SQLiteStrengthStandardsStore)
     }
 

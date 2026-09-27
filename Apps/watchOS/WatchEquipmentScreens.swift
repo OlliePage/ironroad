@@ -131,17 +131,18 @@ struct WatchInventoryScreen: View {
             }
         if isClue && movingID == nil {
             // Not draggable yet (it never joins `availableIDs` above). With
-            // no move pending, the slot opens Quests, which already has the
-            // scroll's full detail, instead of the dead tap a plain
-            // "reserved" slot would give it. Gating the `NavigationLink` on
-            // `movingID == nil` (rather than a gesture mask on top of it)
-            // means no Button sits in the view tree at all while a move is
-            // pending, so there is nothing for a pending tap to race against.
+            // no move pending, the slot opens the Notice Board, which
+            // already has the scroll's full detail, instead of the dead tap
+            // a plain "reserved" slot would give it. Gating the
+            // `NavigationLink` on `movingID == nil` (rather than a gesture
+            // mask on top of it) means no Button sits in the view tree at
+            // all while a move is pending, so there is nothing for a
+            // pending tap to race against.
             NavigationLink(value: WatchOutcomeDestination.tab(.quests)) { framed }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Slot \(index + 1), \(label)")
-                .accessibilityHint("Open Quests")
+                .accessibilityHint("Open Notice Board")
                 .accessibilityIdentifier("watch.inventory.slot.\(index)")
         } else if isClue {
             // A move is pending: place the moved item here, the same swap
@@ -269,8 +270,8 @@ enum WatchBagArt {
 
     static func entry(forUnownedBagID id: String) -> Entry? {
         guard ClueScrollBag.isClueID(id) else { return nil }
-        // Both the open scroll and its unopened casket reuse the Quests
-        // glyph on the Watch's small grid, exactly as the phone's own bag
+        // Both the open scroll and its unopened casket reuse the Notice
+        // Board glyph on the Watch's small grid, exactly as the phone's own bag
         // reuses it for the scroll (`PhoneClueScrollArt`); the phone's
         // richer casket art (`RoadwardenCasketBase`/`Lid`) is iOS-only and
         // has no Watch catalogue entry yet. The label says "Clue" rather
