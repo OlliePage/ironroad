@@ -6593,17 +6593,18 @@
       "id": "pr-activity-scorer",
       "area": "progression",
       "title": "Shared activity scorer and scoring version 6",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Stage 1: the signed-off rules in IronroadCore as ActivityScoring, carried by scoring version 6, registered but not current, with a test pinning Core to the signed-off calibration report. No live effect.",
       "depends": [
         "pr-activity-calibration"
       ],
       "evidence": [
+        "Tests/IronroadCalibrationTests/ActivityScoringMatchesSignOffTests.swift",
         "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
       ],
-      "updated": "2026-09-22",
-      "session": "claude/activity-scoring-build — Stage 1: port the signed-off activity rules into IronroadCore as a shared scorer and scoring version 6, registered but not current"
+      "updated": "2026-09-27",
+      "branch": "claude/activity-scoring-build"
     },
     {
       "id": "in-hevy-activity",
