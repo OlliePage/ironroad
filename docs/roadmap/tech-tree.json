@@ -6301,6 +6301,7 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
+        "design/concepts/random-events/roadwarden-2026-09-24/README.md",
         "design/reviews/2026-09-24-roadwarden-native/README.md",
         "docs/operations/2026-09-15-roadwarden-native.md",
         "docs/operations/2026-09-24-roadwarden-completion-handover.md"
