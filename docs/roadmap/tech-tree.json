@@ -7724,7 +7724,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight chest lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-16 — Generate eight batch 16 chest lift pictures for owner review; no integration",
+      "session": "codex/lift-art-batch-16 — Eight chest candidates and 64px icons reviewed; integration awaits owner approval",
       "depends": [
         "ch-exercise-pictures"
       ],
