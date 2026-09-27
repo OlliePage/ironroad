@@ -7,11 +7,11 @@ import Foundation
 /// `Apps/Shared/releases.json`, bundled into both apps the same way
 /// `SkillAssets.manifest.json` is; see `CLAUDE.md`'s "Release log (What's
 /// new)" section for who updates it and when.
-public struct ReleaseLog: Decodable, Equatable {
+public struct ReleaseLog: Decodable, Equatable, Sendable {
     public let version: Int
     public let releases: [Release]
 
-    public struct Release: Decodable, Equatable, Identifiable {
+    public struct Release: Decodable, Equatable, Identifiable, Sendable {
         public let date: String
         public let label: String?
         public let notes: [String]
