@@ -7141,7 +7141,7 @@
       "id": "ch-lift-art-batch-2",
       "area": "character",
       "title": "Lift art batch 2",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Eight owner-approved core lift pictures, nine Hevy template mappings and shared 64px assets. Qualified on merged skill-records source: 2,846 Swift tests, iOS simulator compile, project regeneration and art validation pass. Includes truthful provenance sidecars for four historical concept-canvas exports exposed by the concurrent merge.",
       "depends": [
@@ -7151,8 +7151,7 @@
         "design/concepts/records/exercises/lift-art-batch-2.md",
         "https://github.com/OlliePage/ironroad/pull/192"
       ],
-      "updated": "2026-09-27",
-      "branch": "codex/lift-art-batch-2"
+      "updated": "2026-09-27"
     },
     {
       "id": "qa-ui-suite-green",
