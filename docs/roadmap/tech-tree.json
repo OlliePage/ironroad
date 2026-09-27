@@ -7326,7 +7326,7 @@
       "id": "pl-release-preapproval",
       "area": "platform",
       "title": "Pre-approved rehearsal steps",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The owner pre-approves the rehearsal's isolated steps (snapshots, restore to a new volume, the rehearsal Machine, the boot-check image push) once at start; anything touching the serving Machine still asks.",
       "depends": [
@@ -7335,8 +7335,7 @@
       "evidence": [
         "scripts/tests/test_snapshot_rehearsal_workdir.py"
       ],
-      "updated": "2026-09-27",
-      "branch": "claude/release-preapproval"
+      "updated": "2026-09-27"
     }
   ],
   "branches": [
