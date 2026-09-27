@@ -1,5 +1,6 @@
 """Caller contracts and synthetic SQLite reads; no network, Swift, or live copies."""
-from contextlib import redirect_stderr
+
+from contextlib import redirect_stderr, redirect_stdout
 import io
 from pathlib import Path
 import plistlib
@@ -19,7 +20,11 @@ import snapshot_rehearsal as rehearsal
 class FakeState:
     def __init__(self, directory):
         self.directory = directory
-        self.values = {"label": "test", "downloaded": True, "download_dir": str(directory)}
+        self.values = {
+            "label": "test",
+            "downloaded": True,
+            "download_dir": str(directory),
+        }
 
     def __getitem__(self, key):
         return self.values.get(key)
@@ -96,8 +101,13 @@ class RehearsalMachineImageTests(unittest.TestCase):
 
     def test_a_tag_that_moved_to_another_image_is_refused(self):
         machine = self.machine("sha256:" + "6" * 64)
-        with patch("builtins.print"), self.assertRaises(rehearsal.RehearsalError) as refused:
-            rehearsal.verify_rehearsal_machine(self.state, [machine], {"id": "serving01"})
+        with (
+            patch("builtins.print"),
+            self.assertRaises(rehearsal.RehearsalError) as refused,
+        ):
+            rehearsal.verify_rehearsal_machine(
+                self.state, [machine], {"id": "serving01"}
+            )
         self.assertIn("not the serving image", str(refused.exception))
 
 
@@ -117,7 +127,9 @@ class RegisteredMigrationTests(unittest.TestCase):
         )
 
     def test_the_real_database_file_matches_the_servers_own_list_length(self):
-        source = (Path(__file__).parents[2] / "Sources/IronroadPersistence/Database.swift").read_text()
+        source = (
+            Path(__file__).parents[2] / "Sources/IronroadPersistence/Database.swift"
+        ).read_text()
         self.assertIn("v9-user-scoping", rehearsal.registered_migrations(source))
 
 
@@ -133,10 +145,16 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
 
     def test_rehearse_passes_per_attempt_workdir_and_records_it(self):
         build_root = self.root / "build root with spaces"
-        with patch.object(rehearsal, "select_build_work_root", return_value=build_root), \
-             patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
-             patch.object(rehearsal, "ledger", return_value=["v1"]), \
-             patch.object(rehearsal, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
+        with (
+            patch.object(rehearsal, "select_build_work_root", return_value=build_root),
+            patch.object(
+                rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])
+            ),
+            patch.object(rehearsal, "ledger", return_value=["v1"]),
+            patch.object(
+                rehearsal, "run", return_value=subprocess.CompletedProcess([], 0)
+            ) as run,
+        ):
             rehearsal.rehearse(self.state, self.options)
         command = run.call_args_list[-1].args[0]
         work = build_root / "test" / "attempt-1"
@@ -145,10 +163,16 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
 
     def test_explicit_prompted_local_root_is_persisted_and_reused(self):
         local = self.root / "laptop build root"
-        with patch.object(rehearsal, "answer", return_value=str(local)), \
-             patch.object(rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")), \
-             patch.object(rehearsal, "run") as run:
-            selected = rehearsal.select_build_work_root(self.state, SimpleNamespace(build_work_root=True))
+        with (
+            patch.object(rehearsal, "answer", return_value=str(local)),
+            patch.object(
+                rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")
+            ),
+            patch.object(rehearsal, "run") as run,
+        ):
+            selected = rehearsal.select_build_work_root(
+                self.state, SimpleNamespace(build_work_root=True)
+            )
             reused = rehearsal.select_build_work_root(self.state, self.options)
         self.assertEqual(selected, local)
         self.assertEqual(reused, local)
@@ -157,11 +181,16 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
 
     def test_path_value_is_used_without_prompt_then_persisted_and_reused(self):
         local = self.root / "laptop build root"
-        with patch.object(rehearsal, "answer") as answer, \
-             patch.object(rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")), \
-             patch.object(rehearsal, "run") as run:
+        with (
+            patch.object(rehearsal, "answer") as answer,
+            patch.object(
+                rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")
+            ),
+            patch.object(rehearsal, "run") as run,
+        ):
             selected = rehearsal.select_build_work_root(
-                self.state, SimpleNamespace(build_work_root=str(local)))
+                self.state, SimpleNamespace(build_work_root=str(local))
+            )
             reused = rehearsal.select_build_work_root(self.state, self.options)
         self.assertEqual(selected, local)
         self.assertEqual(reused, local)
@@ -170,30 +199,50 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
         run.assert_not_called()
 
     def test_path_value_gets_the_same_ssd_and_space_checks(self):
-        on_ssd = SimpleNamespace(build_work_root=str(rehearsal.BUILD_SSD / "Scratch/rehearsal"))
-        with patch.object(rehearsal, "run", side_effect=rehearsal.RehearsalError("missing disk")):
+        on_ssd = SimpleNamespace(
+            build_work_root=str(rehearsal.BUILD_SSD / "Scratch/rehearsal")
+        )
+        with patch.object(
+            rehearsal, "run", side_effect=rehearsal.RehearsalError("missing disk")
+        ):
             with self.assertRaises(rehearsal.RehearsalError):
                 rehearsal.select_build_work_root(self.state, on_ssd)
         local = SimpleNamespace(build_work_root=str(self.root / "laptop"))
-        with patch.object(rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")), \
-             patch.object(rehearsal.shutil, "disk_usage", return_value=SimpleNamespace(free=1024)):
+        with (
+            patch.object(
+                rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")
+            ),
+            patch.object(
+                rehearsal.shutil, "disk_usage", return_value=SimpleNamespace(free=1024)
+            ),
+        ):
             with self.assertRaises(rehearsal.RehearsalError):
                 rehearsal.select_build_work_root(self.state, local)
         self.assertIsNone(self.state["build_work_root"])
 
     def test_build_work_root_takes_a_path_a_bare_prompt_or_nothing(self):
-        _, given = rehearsal.parse_arguments(["all", "--build-work-root", "/abs/path with space"])
+        _, given = rehearsal.parse_arguments(
+            ["all", "--build-work-root", "/abs/path with space"]
+        )
         _, bare = rehearsal.parse_arguments(["all", "--build-work-root"])
         _, absent = rehearsal.parse_arguments(["all"])
-        self.assertEqual((given.step, given.build_work_root), ("all", "/abs/path with space"))
+        self.assertEqual(
+            (given.step, given.build_work_root), ("all", "/abs/path with space")
+        )
         self.assertEqual(bare.step, "all")
         self.assertIs(bare.build_work_root, True)
         self.assertIs(absent.build_work_root, False)
         # A relative path, or a step name swallowed as the path, stops at parsing.
-        for argv in (["all", "--build-work-root", "relative"], ["--build-work-root", "all"],
-                     ["all", "--build-work-root", ""]):
-            with self.subTest(argv=argv), redirect_stderr(io.StringIO()), \
-                 self.assertRaises(SystemExit) as stop:
+        for argv in (
+            ["all", "--build-work-root", "relative"],
+            ["--build-work-root", "all"],
+            ["all", "--build-work-root", ""],
+        ):
+            with (
+                self.subTest(argv=argv),
+                redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit) as stop,
+            ):
                 rehearsal.parse_arguments(argv)
             self.assertEqual(stop.exception.code, 2)
 
@@ -225,20 +274,38 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
     def test_preflight_accepts_an_ssd_checkout_path_with_spaces(self):
         checkout = self.root / "repository with spaces"
         build_root = self.root / "build root with spaces"
-        with patch.object(rehearsal, "ROOT", checkout), \
-             patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
-             patch.object(rehearsal, "select_build_work_root", return_value=build_root) as select, \
-             patch.object(rehearsal, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
+        with (
+            patch.object(rehearsal, "ROOT", checkout),
+            patch.object(
+                rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])
+            ),
+            patch.object(
+                rehearsal, "select_build_work_root", return_value=build_root
+            ) as select,
+            patch.object(
+                rehearsal, "run", return_value=subprocess.CompletedProcess([], 0)
+            ) as run,
+        ):
             rehearsal.preflight(self.state, self.options, docker=False)
         select.assert_called_once_with(self.state, self.options)
-        self.assertEqual([call.args[0] for call in run.call_args_list],
-                         [["swift", "--version"], ["sqlite3", "--version"]])
+        self.assertEqual(
+            [call.args[0] for call in run.call_args_list],
+            [["swift", "--version"], ["sqlite3", "--version"]],
+        )
 
     def test_preflight_stops_on_a_missing_ssd_before_anything_reaches_fly(self):
         ok = subprocess.CompletedProcess([], 0, "")
-        with patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
-             patch.object(rehearsal, "check_docker") as docker, \
-             patch.object(rehearsal, "run", side_effect=[ok, ok, rehearsal.RehearsalError("missing disk")]):
+        with (
+            patch.object(
+                rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])
+            ),
+            patch.object(rehearsal, "check_docker") as docker,
+            patch.object(
+                rehearsal,
+                "run",
+                side_effect=[ok, ok, rehearsal.RehearsalError("missing disk")],
+            ),
+        ):
             with self.assertRaises(rehearsal.RehearsalError) as stop:
                 rehearsal.preflight(self.state, self.options)
         self.assertIn("--build-work-root /absolute/local/path", str(stop.exception))
@@ -248,28 +315,51 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
     def test_prompt_is_answered_once_in_preflight_and_reused_by_rehearse(self):
         local = self.root / "laptop build root"
         options = SimpleNamespace(build_work_root=True)
-        with patch.object(rehearsal, "answer", return_value=str(local)) as answer, \
-             patch.object(rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")), \
-             patch.object(rehearsal, "check_docker"), \
-             patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
-             patch.object(rehearsal, "ledger", return_value=["v1"]), \
-             patch.object(rehearsal, "run", return_value=subprocess.CompletedProcess([], 0, "")) as run:
+        with (
+            patch.object(rehearsal, "answer", return_value=str(local)) as answer,
+            patch.object(
+                rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")
+            ),
+            patch.object(rehearsal, "check_docker"),
+            patch.object(
+                rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])
+            ),
+            patch.object(rehearsal, "ledger", return_value=["v1"]),
+            patch.object(
+                rehearsal, "run", return_value=subprocess.CompletedProcess([], 0, "")
+            ) as run,
+        ):
             rehearsal.preflight(self.state, options)
             rehearsal.rehearse(self.state, options)
         answer.assert_called_once()
-        self.assertEqual(run.call_args_list[-1].args[0][-2:], ["--work-dir", local / "test" / "attempt-1"])
+        self.assertEqual(
+            run.call_args_list[-1].args[0][-2:],
+            ["--work-dir", local / "test" / "attempt-1"],
+        )
 
     def test_preflight_leaves_storage_alone_once_this_commit_has_passed(self):
         self.state.update(rehearsal_passed_attempt=1, rehearsal_source="head")
-        with patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])), \
-             patch.object(rehearsal, "run", return_value=subprocess.CompletedProcess([], 0, "")), \
-             patch.object(rehearsal, "select_build_work_root") as select:
+        with (
+            patch.object(
+                rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])
+            ),
+            patch.object(
+                rehearsal, "run", return_value=subprocess.CompletedProcess([], 0, "")
+            ),
+            patch.object(rehearsal, "select_build_work_root") as select,
+        ):
             rehearsal.preflight(self.state, self.options, docker=False)
         select.assert_not_called()
 
     def test_missing_ssd_does_not_fall_back_or_create_attempt(self):
-        with patch.object(rehearsal, "run", side_effect=rehearsal.RehearsalError("missing disk")), \
-             patch.object(rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])):
+        with (
+            patch.object(
+                rehearsal, "run", side_effect=rehearsal.RehearsalError("missing disk")
+            ),
+            patch.object(
+                rehearsal, "check_git_tree", return_value=("head", "head", ["v1"])
+            ),
+        ):
             with self.assertRaises(rehearsal.RehearsalError):
                 rehearsal.rehearse(self.state, self.options)
         self.assertFalse((self.root / "attempts").exists())
@@ -277,38 +367,162 @@ class SnapshotRehearsalWorkdirTests(unittest.TestCase):
 
     def test_relative_or_empty_prompt_is_rejected(self):
         for value in ["relative", "", "/"]:
-            with self.subTest(value=value), patch.object(rehearsal, "answer", return_value=value):
+            with (
+                self.subTest(value=value),
+                patch.object(rehearsal, "answer", return_value=value),
+            ):
                 with self.assertRaises(rehearsal.RehearsalError):
-                    rehearsal.select_build_work_root(self.state, SimpleNamespace(build_work_root=True))
+                    rehearsal.select_build_work_root(
+                        self.state, SimpleNamespace(build_work_root=True)
+                    )
 
     def test_ssd_identity_capacity_and_writability_fail_before_saving(self):
-        valid = dict(MountPoint=str(rehearsal.BUILD_SSD), VolumeUUID=rehearsal.BUILD_SSD_UUID,
-                     Writable=True, WritableMedia=True, WritableVolume=True, FreeSpace=7 * 1024**3)
-        for changed in [dict(VolumeUUID="wrong"), dict(MountPoint="/"),
-                        dict(WritableVolume=False), dict(FreeSpace=1024)]:
-            result = subprocess.CompletedProcess([], 0, plistlib.dumps(dict(valid, **changed)).decode())
-            with self.subTest(changed=changed), patch.object(rehearsal, "run", return_value=result), \
-                 patch.object(rehearsal.os.path, "ismount", return_value=True), \
-                 patch.object(rehearsal.os, "access", return_value=True):
+        valid = dict(
+            MountPoint=str(rehearsal.BUILD_SSD),
+            VolumeUUID=rehearsal.BUILD_SSD_UUID,
+            Writable=True,
+            WritableMedia=True,
+            WritableVolume=True,
+            FreeSpace=7 * 1024**3,
+        )
+        for changed in [
+            dict(VolumeUUID="wrong"),
+            dict(MountPoint="/"),
+            dict(WritableVolume=False),
+            dict(FreeSpace=1024),
+        ]:
+            result = subprocess.CompletedProcess(
+                [], 0, plistlib.dumps(dict(valid, **changed)).decode()
+            )
+            with (
+                self.subTest(changed=changed),
+                patch.object(rehearsal, "run", return_value=result),
+                patch.object(rehearsal.os.path, "ismount", return_value=True),
+                patch.object(rehearsal.os, "access", return_value=True),
+            ):
                 with self.assertRaises(rehearsal.RehearsalError):
                     rehearsal.select_build_work_root(self.state, self.options)
                 self.assertIsNone(self.state["build_work_root"])
 
     def test_insufficient_local_space_does_not_save_choice(self):
-        with patch.object(rehearsal, "answer", return_value=str(self.root / "laptop")), \
-             patch.object(rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")), \
-             patch.object(rehearsal.shutil, "disk_usage", return_value=SimpleNamespace(free=1024)):
+        with (
+            patch.object(rehearsal, "answer", return_value=str(self.root / "laptop")),
+            patch.object(
+                rehearsal, "BUILD_SSD", Path("/Volumes/test-only-other-volume")
+            ),
+            patch.object(
+                rehearsal.shutil, "disk_usage", return_value=SimpleNamespace(free=1024)
+            ),
+        ):
             with self.assertRaises(rehearsal.RehearsalError):
-                rehearsal.select_build_work_root(self.state, SimpleNamespace(build_work_root=True))
+                rehearsal.select_build_work_root(
+                    self.state, SimpleNamespace(build_work_root=True)
+                )
         self.assertIsNone(self.state["build_work_root"])
 
     def test_malformed_volume_record_fails_closed(self):
         for value in [[], {"FreeSpace": "many"}]:
             result = subprocess.CompletedProcess([], 0, plistlib.dumps(value).decode())
-            with self.subTest(value=value), patch.object(rehearsal, "run", return_value=result):
+            with (
+                self.subTest(value=value),
+                patch.object(rehearsal, "run", return_value=result),
+            ):
                 with self.assertRaises(rehearsal.RehearsalError):
                     rehearsal.select_build_work_root(self.state, self.options)
             self.assertIsNone(self.state["build_work_root"])
+
+
+class ConfirmPreapproveTests(unittest.TestCase):
+    """--preapprove-rehearsal replaces the typed answer, but only on a call site marked
+    preapprovable=True (the isolated rehearsal steps); anything not so marked — which
+    covers any future confirm() that could touch the serving Machine — still asks."""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.state = FakeState(Path(self.temporary.name))
+
+    def test_without_the_flag_a_preapprovable_confirm_still_reads_input(self):
+        with patch.object(rehearsal, "answer", return_value="yes") as answer:
+            rehearsal.confirm(
+                "do the thing", state=self.state, preapprove=False, preapprovable=True
+            )
+        answer.assert_called_once()
+        self.assertIsNone(self.state["preapproved"])
+
+    def test_with_the_flag_a_preapprovable_confirm_does_not_call_input_and_prints_the_preapproved_line(
+        self,
+    ):
+        out = io.StringIO()
+        with patch.object(rehearsal, "answer") as answer, redirect_stdout(out):
+            rehearsal.confirm(
+                "stop the isolated Machine",
+                kind="PRODUCTION MUTATION",
+                state=self.state,
+                preapprove=True,
+                preapprovable=True,
+            )
+        answer.assert_not_called()
+        printed = out.getvalue()
+        self.assertIn("PRODUCTION MUTATION: stop the isolated Machine", printed)
+        self.assertIn("Pre-approved at start (--preapprove-rehearsal): yes", printed)
+
+    def test_with_the_flag_a_non_preapprovable_confirm_still_reads_input_and_a_non_yes_answer_stops(
+        self,
+    ):
+        with patch.object(rehearsal, "answer", return_value="no") as answer:
+            with self.assertRaises(rehearsal.RehearsalError):
+                rehearsal.confirm(
+                    "deploy to the serving Machine",
+                    state=self.state,
+                    preapprove=True,
+                    preapprovable=False,
+                )
+        answer.assert_called_once()
+        self.assertIsNone(self.state["preapproved"])
+
+    def test_with_the_flag_every_preapproved_kind_is_recorded_in_state_with_a_timestamp(
+        self,
+    ):
+        with (
+            patch.object(rehearsal, "answer") as answer,
+            redirect_stdout(io.StringIO()),
+        ):
+            rehearsal.confirm(
+                "push the boot-check image",
+                kind="REGISTRY PUSH",
+                state=self.state,
+                preapprove=True,
+                preapprovable=True,
+            )
+            rehearsal.confirm(
+                "pull the release image",
+                kind="LOCAL CHANGE",
+                state=self.state,
+                preapprove=True,
+                preapprovable=True,
+            )
+        answer.assert_not_called()
+        recorded = self.state["preapproved"]
+        self.assertEqual(len(recorded), 2)
+        self.assertEqual(recorded[0]["action"], "push the boot-check image")
+        self.assertEqual(recorded[0]["kind"], "REGISTRY PUSH")
+        self.assertTrue(recorded[0]["at"])
+        self.assertEqual(recorded[1]["kind"], "LOCAL CHANGE")
+
+    def test_the_flag_is_not_a_saved_state_field(self):
+        # Unlike --build-work-root, --preapprove-rehearsal must apply only to the
+        # invocation it is given on; state.json never records the flag itself.
+        with (
+            patch.object(rehearsal, "answer") as answer,
+            redirect_stdout(io.StringIO()),
+        ):
+            rehearsal.confirm(
+                "do the thing", state=self.state, preapprove=True, preapprovable=True
+            )
+        answer.assert_not_called()
+        self.assertNotIn("preapprove", self.state.values)
+        self.assertNotIn("preapprove_rehearsal", self.state.values)
 
 
 if __name__ == "__main__":
