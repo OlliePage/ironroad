@@ -161,7 +161,11 @@ final class IronroadUISmokeTests: XCTestCase {
 
     func testSwitchingBetweenOverlaysKeepsOneOpen() {
         app.buttons["phone.navigation.quests"].tap()
-        assertVisible("phone.quests.screen")
+        // The Quests tab shows the visitor's notice board (2026-09-14 amendment,
+        // docs/product/2026-09-14-clue-scrolls-in-the-bag.md; implemented in
+        // 1f3c24a1). With no active visitor its identifier is "event.quiet",
+        // not the old "phone.quests.screen".
+        assertVisible("event.quiet")
 
         app.buttons["phone.navigation.inventory"].tap()
         assertVisible("phone.inventory.screen")
@@ -188,8 +192,8 @@ final class IronroadUISmokeTests: XCTestCase {
         // server answered. Either proves the tap arrived.
         app.terminate()
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world"]
-        app.launchEnvironment["IRONROAD_DEMO_LEG"] = "8"
+        // A local demo journey stands the avatar on the moor den (leg 8).
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-demo-journey-leg=8"]
         app.launch()
 
         let den = element("phone.map.node.moor")

@@ -22,6 +22,12 @@ public enum BagInventoryProjection {
             available[itemID] = count - 1
         }
         return payload.stacks.compactMap { stack -> Row? in
+            // Coins are retired (Ollie, 24 Sep): the Kinetics pouch is
+            // already its own bag slot (`InventoryArrangement.currencyID`),
+            // so a leftover "coins" stack — historical data from before the
+            // migration reaches every environment — must never show up
+            // beside it as a second, dead currency slot.
+            guard stack.itemID != ItemCatalog.coins else { return nil }
             guard let quantity = available[stack.itemID], quantity > 0 else { return nil }
             return Row(stack: .init(itemID: stack.itemID, quantity: quantity))
         }.sorted { $0.id < $1.id }

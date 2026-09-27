@@ -150,7 +150,7 @@ override only the webhook-secret check locally.
 | `LOG_LEVEL` | `info` | |
 | `PUSH_ENABLED` | `false` | Enables delivery-intent creation and the APNs worker; leave false through migration verification |
 | `DECAY_DIGEST_ENABLED` | `false` | Enables durable 48-hour level-drop forecasts after nightly decay, at most one per account per rolling seven days. Push also requires `PUSH_ENABLED` and the decay-warning preference. Keep disabled until compatible phone/Watch clients and migration are qualified; see [digest rollout](docs/operations/2026-09-16-weekly-decay-digest.md). |
-| `LIFTING_VISITORS_ENABLED` | `false` | Lets the Quarryman and the Ironbelly arrive after a scored Hevy workout and be judged from its sets, paying a lamp and sometimes a cosmetic into the bag; arrival pushes also require `PUSH_ENABLED` and the Bonus events preference. Keep disabled until the phone can show these visitors (`it-random-events-ui`): one visit may be live at a time, so a hidden one would also block the Roadwarden. Needs migration `v49-visitor-arrival-push`. See [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md). |
+| `LIFTING_VISITORS_ENABLED` | `false` | Lets the Quarryman and the Ironbelly arrive after a scored Hevy workout and be judged from its sets, paying a lamp and sometimes a cosmetic into the bag; arrival pushes also require `PUSH_ENABLED` and the Bonus events preference. Stays off by Ollie's decision of 2026-09-23 ("keep random events off if it cant be shown") until `it-random-events-ui` ships and the phone can show these visitors: one visit may be live at a time, so a hidden one would also block the Roadwarden. A visitor failure is logged and skipped and never costs the workout its XP. Needs migration `v49-visitor-arrival-push`. See [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md). |
 | `PUSH_BATCH_SIZE` | `20` | Maximum delivery claims per worker pass; accepted range 1–100 |
 | `PUSH_POLL_INTERVAL_SECONDS` | `2` | Idle polling interval; accepted range 0.25–60 seconds |
 | `PUSH_LEASE_TTL_SECONDS` | `30` | Recoverable delivery lease; accepted range 5–300 seconds |
@@ -315,33 +315,56 @@ writes XP. The bag
 The only dev affordance is `POST /dev/fights/replay` on the QA server; there is
 no kill or grant route. On the phone, `--ironroad-demo-fight` opens a local
 fight that records nothing. See `docs/product/2026-09-03-fights-monsters-and-loot.md`
-and `design/fight/`.
+and `docs/art/visual-standard.md`; the approved fight image is `design/style/fight.png`.
 
 ### Coins and the shop
 
-**Superseded by decision 22.** Coins are deleted; everything is priced in Move
-Points in fixed-point thousandths; junk sells for fractional points by rarity;
-buying still costs four times selling; the death pile is priced in Move
-Points. The routes and the daily rotation survive. What follows describes the
-coin economy as built and still on master.
+**Coins are retired (Ollie, 24 Sep 2026 — "just remove coins from the game
+now ... we use kinetics here").** A win's drop table still rolls a coin
+range and the fight's replay fingerprint still includes it — deliberately
+unchanged, so an already-installed client's replay never breaks, see
+`Sources/IronroadCore/DropRoll.swift` — but nothing past that roll ever
+credits it to the bag, records it in `fight_drop`, or shows it to the
+player. `POST /shop/sell` and `POST /shop/buy` both answer `409 shop_closed`
+(reason `coins_retired`) to every request; `GET /shop` stays read-only, and
+the `coins` balance it reports is now always `0`. A `v54-coins-retired`
+migration deleted every existing coin balance from `bag_item` outright, and
+from any still-open `pile_item` row, forward-only and without conversion —
+no coins-to-Kinetics rate is documented anywhere [ASSUMPTION]. A pile that
+was already recovered before the migration ran keeps its coin history, the
+same as `shop_transaction` and `fight_drop`; emptying an open pile's coins
+does mean `PileRot` sheds a real item sooner than it would have while coins
+were still there to go first.
+
+**Superseded by decision 22**, still open as `wd-move-point-economy`:
+repricing the shop in Kinetics — fractional, fixed-point pricing by rarity,
+junk selling for fractional points, buying at four times selling, the death
+pile priced the same way. The routes and the daily rotation survive; only
+the currency and the prices change. Until that lands the shop stays closed
+outright rather than half-priced in a currency it cannot yet charge.
+
+What follows is the coin economy's history, kept for whoever picks
+`wd-move-point-economy` up: it describes what was built and shipped before
+coins retired, not `/shop`'s current behaviour.
 
 The merchant's three verbs, over `bag_item` and its own append-only audit
-table: `GET /shop` reads today's stock and the caller's coins; `POST
-/shop/sell` and `POST /shop/buy` move a bag item and a coin stack in one
-SQLite transaction each. Stock is a pure function of the user and the day
+table: `GET /shop` read today's stock and the caller's coins; `POST
+/shop/sell` and `POST /shop/buy` moved a bag item and a coin stack in one
+SQLite transaction each. Stock was a pure function of the user and the day
 (`ShopStock.stock(userSeed:day:rules:)` in `IronroadCore`): every non-ledger-side
-`food` and `potion` is always stocked, plus `ShopRules.rotatingGearCount`
+`food` and `potion` was always stocked, plus `ShopRules.rotatingGearCount`
 (default 3) distinct weapons and armour drawn without replacement for that
-user and day. Selling pays `sellPrice × quantity`; buying costs `sellPrice ×
+user and day. Selling paid `sellPrice × quantity`; buying cost `sellPrice ×
 ShopRules.buyPriceMultiplier × quantity` (default multiplier 4). A catalogue
-item may be sold unless it is coins, worn, or ledger-side (the Ironbound
-Barbell, lamps, fragments and the ledger potions are never sellable). Both
-routes take `{transactionID, itemID, quantity}`; `transactionID` matches
+item could be sold unless it was coins, worn, or ledger-side (the Ironbound
+Barbell, lamps, fragments and the ledger potions were never sellable). Both
+routes took `{transactionID, itemID, quantity}`; `transactionID` matched
 `ShopConstants.transactionIDPattern` (the derived-award id shape with a
-`shop-` prefix), and a replay of the same id with the same body answers `200`
+`shop-` prefix), and a replay of the same id with the same body answered `200`
 with `"duplicate": true` rather than a second transaction. Reforging is
 **deferred** to `wd-reforge`: gear carries no modifiers to reroll yet. See
-`docs/superpowers/plans/2026-09-06-coins-and-shop.md` and
+`docs/superpowers/plans/2026-09-06-coins-and-shop.md`,
+`docs/superpowers/plans/2026-09-24-it-coins-removed.md` and
 `docs/product/2026-09-02-world-map-and-journey-progression.md`, *Coins and
 the shop*.
 

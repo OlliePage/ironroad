@@ -14,9 +14,14 @@ final class SkillGridViewModel: ObservableObject {
     @Published private(set) var lastSuccessfulUpdate: Date?
     @Published private(set) var lastSuccessfulReadStartedAt: Date?
     @Published private(set) var cacheErrorMessage: String?
+    /// The owned pet the player chose to show, for the account being shown.
+    @Published private(set) var activePet: Skill?
 
     private let settings: ConnectionSettings?
     private var activeIdentity: ReadRequestIdentity?
+    /// Pets come from their own read and are tagged with the account they
+    /// were read for, so a late or early arrival never marks another's tiles.
+    private var pets: (scope: String, owned: Set<Skill>, active: Skill?)?
     private var refreshGeneration = 0
     private var warningExpiryTask: Task<Void, Never>?
     private var warningSleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
@@ -207,7 +212,7 @@ final class SkillGridViewModel: ObservableObject {
                     ? LevelCurve.xpToNextLevel(fromXP: 0)
                     : entry?.xpToNextLevel,
                 decayDaysRemaining: nil,
-                hasPet: false,
+                hasPet: ownedPets.contains($0.skill),
                 isLagging: false,
                 decayWarning: warnedSkills.contains($0.skill) ? forecast.map {
                     SkillDecayWarning(generatedAt: $0.generatedAt, validUntil: $0.validUntil, forecastAt: $0.forecastAt)
@@ -219,6 +224,25 @@ final class SkillGridViewModel: ObservableObject {
         totalLevel = HeadlineNumbers.totalLevel(levelsBySkill: levels)
         fitnessLevel = HeadlineNumbers.powerLevel(levelsBySkill: levels)
         hasLoadedOnce = marksLoaded
+    }
+
+    func setPets(owned: Set<Skill>, active: Skill?, scope: String) {
+        pets = (scope, owned, active)
+        applyPets()
+    }
+
+    private var ownedPets: Set<Skill> {
+        guard let pets, pets.scope == activeIdentity?.scope else { return [] }
+        return pets.owned
+    }
+
+    private func applyPets() {
+        let owned = ownedPets
+        if snapshots.contains(where: { $0.hasPet != owned.contains($0.skill) }) {
+            snapshots = snapshots.map { var snapshot = $0; snapshot.hasPet = owned.contains($0.skill); return snapshot }
+        }
+        let active = pets?.active.flatMap { owned.contains($0) ? $0 : nil }
+        if activePet != active { activePet = active }
     }
 
     private func resetToSeed() {
@@ -233,6 +257,7 @@ final class SkillGridViewModel: ObservableObject {
         lastSuccessfulReadStartedAt = nil
         errorMessage = nil
         cacheErrorMessage = nil
+        applyPets()
     }
 
     private static let seedState: (

@@ -69,7 +69,7 @@ struct SQLiteWorkoutHistoryStoreTests {
     @Test("Detailed history is committed atomically and round-trips")
     func detailedRoundTrip() async throws {
         let database = try IronroadDatabase.inMemory()
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let debit = RecoveryEnergyWorkoutDebit(
             workoutID: "w1",
             startedAt: historyDate.addingTimeInterval(-3_600),
@@ -169,7 +169,7 @@ struct SQLiteWorkoutHistoryStoreTests {
     @Test("Recent workouts are deterministic and reverse chronological")
     func deterministicOrdering() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         for (id, offset) in [("later-b", 60.0), ("earlier", 0.0), ("later-a", 60.0)] {
             let date = historyDate.addingTimeInterval(offset)
             try await store.commit(
@@ -191,7 +191,7 @@ struct SQLiteWorkoutHistoryStoreTests {
     @Test("A mismatched trace is rejected before any immutable row is written")
     func mismatchIsAtomic() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
 
         await #expect(throws: SQLiteWorkoutHistoryError.attributionMismatch(skill: .chest)) {
             try await store.commit(
@@ -222,7 +222,7 @@ struct SQLiteWorkoutHistoryStoreTests {
     )
     func hevyShapedZeroTraceRowsStillThrows() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         try await store.commit(
             workoutID: "w-corrupt",
             xpBySkill: [.chest: 100, .triceps: 33],
@@ -250,7 +250,7 @@ struct SQLiteWorkoutHistoryStoreTests {
     @Test("The history timestamp must equal the immutable award timestamp")
     func timestampMismatchRejected() async {
         let database = try! IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         await #expect(throws: SQLiteWorkoutHistoryError.invalidDate) {
             try await store.commit(
                 workoutID: "w1",

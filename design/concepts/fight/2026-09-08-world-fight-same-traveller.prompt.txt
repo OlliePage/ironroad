@@ -1,8 +1,9 @@
+Provenance note (2026-09-24): referenced retired input images are historical only. Do not restore or reuse them. Current generation inputs are design/style/fight.png and the approved manifest anchors. Exact submitted prompt below is unchanged.
 Tool: built-in image_gen imagegen (imagegen skill)
-Status: Static AI visual proposal; no runtime renderer, gameplay or replacement anchor is approved.
+Status: AD-027 approved character treatment reference; no finished runtime renderer or production mesh is implied.
 Date: 2026-09-08
 Image 1: design/concepts/character/2026-09-08-avatar-move-steps-96pt-iphone17pro-v2.png
-Image 2: design/fight/fight-screen-reference.png
+Retired image 2 (Git b01e73fd; provenance only): design/fight/fight-screen-reference.png
 Image 3: design/concepts/character/2026-09-08-v-rising-a-game-realism.png
 Reference roles: preferred map framing/identity and app shell; historical fight composition only; detailed same-character identity and equipment.
 Prompt encoding: JSON string; decode the following value to recover the exact submitted prompt.

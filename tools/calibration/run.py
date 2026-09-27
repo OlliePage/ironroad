@@ -22,14 +22,14 @@ def check_build_storage(directory):
         print("[WARN] Internal free space is below 30 GiB; the target is 40 GiB.", flush=True)
     elif internal_free < 40 * 1024**3:
         print("[INFO] Internal free space is below the 40 GiB target.", flush=True)
-    volume = Path("/Volumes/2TB SSD_Storage")
+    volume = Path("/Volumes/2TB_SSD_Storage")
     build = directory.resolve()
     if build.is_relative_to(volume):
         scratch_root = volume / "MacOffload/Development/Scratch/ironroad"
         if build == scratch_root or not build.is_relative_to(scratch_root):
             raise SystemExit(
                 "External build directories must be scoped below "
-                "/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad."
+                "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad."
             )
         info = execute(["diskutil", "info", "-plist", str(volume)], capture_output=True, check=True)
         state = plistlib.loads(info.stdout)

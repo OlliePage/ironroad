@@ -258,6 +258,54 @@ struct ScoringReplayAgreementTests {
         #expect(try await immutableScoringSnapshot(database) == immutable)
     }
 
+    @Test("An edit that grows a workout's muscle-memory bonus still leaves its frozen outcome and the inbox readable")
+    func editAfterMuscleMemoryBonusLeavesOutcomeAndInboxReadable() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let oldDate = date.addingTimeInterval(-60 * 86_400)
+        try await SQLiteSkillXPStore(database: database).append(workoutID: "held-peak",
+            xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 50))], kind: .granted,
+            occurredAt: oldDate.addingTimeInterval(-1), for: .owner)
+        try await processor(database: database,
+            workout: fixture(id: "earned-weapon", type: "weight_reps", weight: 80, at: oldDate),
+            type: "weight_reps", version: .v1).process(workoutID: "earned-weapon")
+        let before = try #require(try await SQLiteSkillXPStore(database: database).totals(for: .owner).first { $0.skill == .chest })
+        #expect(before.peakLevel == 50 && before.level < 50 && before.decayed > 0)
+
+        // Immediate (neutral) finalization, same as every other immediate
+        // outcome test: this workout's terminal receipt is readable the
+        // instant it scores.
+        try await processor(database: database,
+            workout: fixture(id: "return-boosted", type: "weight_reps", weight: 80, setCount: 1),
+            type: "weight_reps").process(workoutID: "return-boosted")
+        let original = try await storedOutcome(database, workoutID: "return-boosted")
+        let originalChest = try #require(original.skillAwards.first { $0.skill == .chest })
+        #expect(originalChest.muscleMemoryBonusXP > 0)
+
+        // A Hevy edit that adds sets replays this same workout's own
+        // `xp_event`/`muscle_memory_event` rows (it is the most recent
+        // workout, never frozen), so the log now disagrees with the
+        // already-priced, frozen `xp_awarded` on its terminal receipt.
+        _ = try await processor(database: database,
+            workout: fixture(id: "return-boosted", type: "weight_reps", weight: 80, setCount: 3),
+            type: "weight_reps").reingest(workoutID: "return-boosted", causeKey: "add-sets", at: date)
+        let reworkedBonus = try #require(try await database.writer.read { db in
+            try Double.fetchOne(db, sql: """
+                SELECT xp_bonus FROM muscle_memory_event WHERE workout_id = 'return-boosted' AND skill = 'chest'
+                """)
+        })
+        #expect(reworkedBonus > originalChest.muscleMemoryBonusXP)
+
+        // The terminal receipt itself must stay exactly as it was finalized
+        // ("leaves its original receipt frozen"), and reading it again, and
+        // reading the inbox page that reads through the same path, must not
+        // throw even though the mutable log has since moved past what the
+        // frozen `xp_awarded` allows.
+        let reread = try await storedOutcome(database, workoutID: "return-boosted")
+        #expect(reread == original)
+        let unseen = try await SQLiteGameEventStore(database: database).unseen(limit: 20, for: .owner)
+        #expect(!unseen.items.isEmpty)
+    }
+
     @Test("A stale edit refetches after another processor commits a raw replacement", arguments: [false, true])
     func concurrentReingestRefetchesInsteadOfOverwriting(repsOnly: Bool) async throws {
         let database = try IronroadDatabase.inMemory()
@@ -356,7 +404,7 @@ struct ScoringReplayAgreementTests {
         let raw = 8.0 * 100 * pow(1 / (1 + 8.0 / 30), 2.5)
         let expectedCurrent = raw * pow(0.5, 39.0 / 28)
         let stats = try #require(outcome.progression?.skills.first { $0.skill == .chest })
-        #expect(outcome.schemaVersion == 2 && outcome.presentation.contentVersion == 2)
+        #expect(outcome.schemaVersion == 2 && outcome.presentation.contentVersion == 3)
         #expect(abs(outcome.totalXP - raw) < 1e-9)
         #expect(stats.totalXPBefore == 0)
         #expect(abs(stats.totalXPAfter - expectedCurrent) < 1e-9)
@@ -699,7 +747,7 @@ struct ScoringReplayAgreementTests {
         try await SQLiteSkillXPStore(database: database).append(workoutID: "prior-lamp", xpBySkill: [skill: Double(LevelCurve.xp(forLevel: 50))], kind: .granted, occurredAt: date.addingTimeInterval(-1), for: .owner)
         let source = try #require(DerivedAwardSources.all.first { $0.skills.contains(skill) })
         let request = DerivedAwardRequest(awardID: "derived-test", source: source.id, skill: skill, xp: 100, occurredAt: date, formulaVersion: 1)
-        let store = SQLiteDerivedAwardStore(database: database)
+        let store = SQLiteDerivedAwardStore(database: database, pilotDropRoll: { 0.999 })
         _ = try await store.record(request, source: source, receivedAt: date, scoringVersion: 2, for: .owner)
         let before = try await snapshot(database)
         let expected: Double = 100 * ([Skill.prayer, .flexibility].contains(skill) ? (1 + 9 * pow(50.0 / 99, 2)) : 1)
@@ -905,7 +953,8 @@ struct ScoringReplayAgreementTests {
             )]),
             scoreStore: SQLiteWorkoutScoreStore(
                 database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: policy,
-                now: { committedAt }, user: .owner
+                now: { committedAt }, user: .owner,
+                pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: version,
             dropRoll: { dropRoll }

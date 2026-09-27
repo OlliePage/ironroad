@@ -49,7 +49,7 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
             let skills = try readDecayDigestForecast(at: now, forecastAt: forecastAt, in: db, for: user,
                                                     bodyMassResolver: bodyMassResolver)
             guard !skills.isEmpty else { return .silent }
-            let presentation = try DecayDigestContentV1.make(skills: skills)
+            let presentation = try DecayDigestContentV1.make(skills: skills, forecastAt: forecastAt)
             var eventID: String
             repeat {
                 eventID = "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()

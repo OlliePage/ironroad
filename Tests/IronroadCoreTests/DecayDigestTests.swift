@@ -15,7 +15,7 @@ struct DecayDigestTests {
                          seenAt: Date? = nil) throws -> DecayDigestOutcomePayload {
         DecayDigestOutcomePayload(id: "evt_0123456789abcdef0123456789abcdef",
             occurredAt: occurredAt, finalizedAt: finalizedAt, forecastAt: forecastAt,
-            skills: changes, presentation: try DecayDigestContentV1.make(skills: changes), seenAt: seenAt)
+            skills: changes, presentation: try DecayDigestContentV1.make(skills: changes, forecastAt: forecastAt), seenAt: seenAt)
     }
 
     @Test("Forecast counts distinct drops in Skill order, preserves fractional XP and ignores XP-only losses")
@@ -71,33 +71,104 @@ struct DecayDigestTests {
         }
     }
 
-    @Test("Counted copy handles one, several and every skill without names")
-    func countedCopyAndPolicy() throws {
-        let one = try DecayDigestContentV1.make(skills: Array(changes.prefix(1)))
-        let many = try DecayDigestContentV1.make(skills: changes)
-        #expect(one.body == "1 skill may drop a level in the next two days.")
-        #expect(many.body == "2 skills may drop a level in the next two days.")
+    @Test("Named, definite copy for one, two and several skills, with no hedge word (nt-decay-warning-ux, D1/D2)")
+    func namedDefiniteCopyAndPolicy() throws {
+        // 1970-01-03T00:01:40Z: a Saturday, so the deadline text is stable
+        // and distinct from any of the fixture's other fixed instants.
+        let forecastAt = Date(timeIntervalSince1970: 172_900)
+        let one = try DecayDigestContentV1.make(skills: Array(changes.prefix(1)), forecastAt: forecastAt)
+        let many = try DecayDigestContentV1.make(skills: changes, forecastAt: forecastAt)
+        #expect(one.title == "Chest is fading")
+        #expect(one.body == "Level 3 drops to 1 by Saturday. Any effort that earns Chest XP holds it.")
+        #expect(many.title == "Chest and Back are fading")
+        // Never "a level": a held skill can be set to drop more than one
+        // (should-fix, second review), so the two/several-skill bodies never
+        // claim a magnitude the digest hasn't checked.
+        #expect(many.body == "Both are due to drop by Saturday unless you practise them.")
+        #expect(one.iconToken == .skill(.chest))
+        #expect(many.iconToken == .skill(.chest))
+
         let all = Skill.allCases.map {
             WorkoutOutcomeSkillProgression(skill: $0, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
         }
-        for content in [one, many, try DecayDigestContentV1.make(skills: all)] {
-            #expect(content.title == "Your skills")
+        let everyone = try DecayDigestContentV1.make(skills: all, forecastAt: forecastAt)
+        #expect(everyone.title == "Chest, Back and \(all.count - 2) more are fading")
+        #expect(everyone.body == "All \(all.count) are due to drop by Saturday unless you practise them.")
+
+        for content in [one, many, everyone] {
             #expect(content.actionTitle == "View skills")
             #expect(content.categoryIdentifier == .decayWarning)
             #expect(content.actionIdentifier == .viewSkill)
-            #expect(content.iconToken == .adventureLog)
             for text in [content.title, content.body, content.actionTitle] {
                 #expect(DisplayCopyPolicy.violations(in: text).isEmpty)
-                for skill in Skill.allCases { #expect(!text.lowercased().contains(skill.displayName.lowercased())) }
+                // D1: no hedge word, ever — the drop is a fact, not a maybe.
+                #expect(CopyTokeniser.violations(in: text, bannedWords: ["may", "might", "could"]).isEmpty)
             }
         }
-        #expect(throws: (any Error).self) { try DecayDigestContentV1.make(skills: []) }
+        // D2 reverses decision 23 and "counting rather than naming": the
+        // push and receipt now name the skill(s) at risk.
+        #expect(one.title.contains("Chest"))
+        #expect(many.title.contains("Chest") && many.title.contains("Back"))
+
+        #expect(throws: (any Error).self) { try DecayDigestContentV1.make(skills: [], forecastAt: forecastAt) }
+        // The registry samples its own fixed instant (never the wall clock),
+        // so its registered strings are compared by shape, not by literal
+        // equality with this test's own `forecastAt`.
         let registered = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "decayDigestContent" }
         #expect(!registered.isEmpty)
-        #expect(registered.contains { $0.text == one.body })
-        #expect(registered.contains { $0.text == many.body })
-        #expect(registered.contains { $0.text == DecayDigestContentV1.forecastAssumption })
-        #expect(DisplayCopyPolicy.violations(in: DecayDigestContentV1.forecastAssumption).isEmpty)
+        #expect(registered.contains { $0.text.hasSuffix("is fading") })
+        #expect(registered.contains { $0.text.hasSuffix("are fading") })
+        for (_, text) in registered {
+            #expect(DisplayCopyPolicy.violations(in: text).isEmpty)
+            #expect(CopyTokeniser.violations(in: text, bannedWords: ["may", "might", "could"]).isEmpty)
+        }
+        let assumption = DecayDigestContentV1.forecastAssumption(forecastAt: forecastAt)
+        #expect(assumption == "Unless you practise, by Saturday:")
+        #expect(DisplayCopyPolicy.violations(in: assumption).isEmpty)
+        #expect(CopyTokeniser.violations(in: assumption, bannedWords: ["may", "might", "could"]).isEmpty)
+    }
+
+    @Test("The deadline weekday is Europe/London-anchored, so a late-night digest under British Summer Time already names the next local day (nt-decay-warning-ux, should-fix, third review)")
+    func deadlineTextIsAnchoredToLondonNotUTC() {
+        // 2026-09-26T23:30:00Z is a Saturday in UTC, but London is on
+        // British Summer Time (UTC+1) in September, so it is already
+        // 2026-09-27 00:30 local — Sunday. This is the exact scenario the
+        // second review's finding described: a digest made late at night
+        // during BST must not tell a London reader "by Saturday" about a
+        // drop that, for them, lands on Sunday.
+        let duringBST = Date(timeIntervalSince1970: 1_790_465_400)
+        #expect(DecayDigestContentV1.deadlineText(duringBST) == "Sunday")
+
+        // 2026-01-03T23:30:00Z is also a Saturday in UTC, and London is on
+        // plain GMT (UTC+0) in January, so local time stays 23:30 the same
+        // Saturday. Pairing this with the BST case above proves the
+        // function reads the real Europe/London IANA rules — DST-aware,
+        // not a year-round "+1 hour" that would wrongly roll this one over
+        // to Sunday too.
+        let duringGMT = Date(timeIntervalSince1970: 1_767_483_000)
+        #expect(DecayDigestContentV1.deadlineText(duringGMT) == "Saturday")
+    }
+
+    @Test("Every skill's single-skill body is definite, named, exact and policy-clean (nt-decay-warning-ux, D1/D2, should-fix)")
+    func everySingleSkillBodyIsClean() throws {
+        let forecastAt = Date(timeIntervalSince1970: 172_900)
+        for skill in Skill.allCases {
+            let row = WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
+            let content = try DecayDigestContentV1.make(skills: [row], forecastAt: forecastAt)
+            #expect(content.title == "\(skill.displayName) is fading")
+            // Exact, not `hasPrefix`: the second review found the fallback
+            // clause broken for Flexibility ("...Saturday. unless you
+            // practise.", a lower-case clause after a full stop) precisely
+            // because only the prefix was ever checked. Every skill,
+            // Flexibility included, must produce one well-formed sentence.
+            let expectedHint = skill == .prayer
+                ? "A few mindful minutes holds it."
+                : "Any effort that earns \(skill.displayName) XP holds it."
+            #expect(content.body == "Level 2 drops to 1 by Saturday. \(expectedHint)")
+            #expect(content.iconToken == .skill(skill))
+            #expect(DisplayCopyPolicy.violations(in: content.body).isEmpty)
+            #expect(CopyTokeniser.violations(in: content.body, bannedWords: ["may", "might", "could"]).isEmpty)
+        }
     }
 
     @Test("Digest roundtrips through tagged inbox and keeps forecast detail")
@@ -136,7 +207,7 @@ struct DecayDigestTests {
 
     @Test("Nonfinite, negative or oversized XP cannot validate even before encoding")
     func invalidPayloadXP() throws {
-        let presentation = try DecayDigestContentV1.make(skills: changes)
+        let presentation = try DecayDigestContentV1.make(skills: changes, forecastAt: Date(timeIntervalSince1970: 172900))
         for xp in [Double.nan, .infinity, -.infinity, -1, Double(Int.max)] {
             for row in [
                 WorkoutOutcomeSkillProgression(skill: .chest, totalXPBefore: xp, totalXPAfter: 0, levelBefore: 2, levelAfter: 1),

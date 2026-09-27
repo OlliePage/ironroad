@@ -71,7 +71,8 @@ let package = Package(
                 "IronroadCore",
                 "IronroadServer",
                 "HevyKit",
-                .product(name: "GRDB", package: "GRDB.swift")
+                .product(name: "GRDB", package: "GRDB.swift"),
+                .product(name: "Logging", package: "swift-log")
             ]
         ),
 
@@ -179,7 +180,8 @@ let package = Package(
             dependencies: [
                 "IronroadPersistence",
                 .product(name: "HummingbirdTesting", package: "hummingbird"),
-                .product(name: "GRDB", package: "GRDB.swift")
+                .product(name: "GRDB", package: "GRDB.swift"),
+                .product(name: "Logging", package: "swift-log")
             ]
         ),
         .testTarget(

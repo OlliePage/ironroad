@@ -28,11 +28,14 @@ struct SQLiteDerivedAwardOutcomeTests {
     /// Hevy path.
     private func store(
         _ database: IronroadDatabase, delivery: Bool = false,
-        failpoint: SQLiteTerminalOutcomeFailpoint = .none
+        failpoint: SQLiteTerminalOutcomeFailpoint = .none,
+        dropRoll: (@Sendable () -> Double)? = nil
     ) -> SQLiteDerivedAwardStore {
         let counter = HealthSessionTestSupport.Counter()
         return SQLiteDerivedAwardStore(
             database: database, deliveryCreationEnabled: delivery,
+            dropRoll: dropRoll ?? { Double.random(in: 0..<1) },
+            pilotDropRoll: { 0.999 },
             eventIDGenerator: { HealthSessionTestSupport.eventID(1) },
             deliveryIDGenerator: { "delivery_\(counter.take())" },
             apnsIDGenerator: { HealthSessionTestSupport.uuid(counter.take()) },
@@ -117,11 +120,14 @@ struct SQLiteDerivedAwardOutcomeTests {
                            arguments: [levelUps ? 1 : 0, summaries ? 1 : 0])
         }
         let req = request()
-        let result = try await store(database, delivery: true).record(
+        // Every roll loses, so no drop is sealed and the loot rung, which
+        // outranks the summary, never takes part (`nt-reward-reveal`).
+        let result = try await store(database, delivery: true, dropRoll: { 0.999 }).record(
             req, source: HealthSessionTestSupport.mindful, receivedAt: occurredAt, for: .owner
         )
         guard case .recorded = result else { Issue.record("Expected .recorded, got \(result)"); return }
         let outcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: req.awardID))
+        #expect(outcome.reward == nil)
         let expected = try LevelUpNotificationContent.notices(for: outcome)
         let counts = try await HealthSessionTestSupport.counts(database, tables: [
             "workout_level_up_notice", "level_up_push_delivery", "push_delivery"
@@ -134,6 +140,25 @@ struct SQLiteDerivedAwardOutcomeTests {
         #expect(counts[0] == expected.count)
         #expect(counts[1] == (levelUps ? expected.count * 2 : 0))
         #expect(counts[2] == (!levelUps && summaries ? 2 : 0))
+    }
+
+    @Test("A Health result that leaves a drop pushes the loot headline when level-ups are off")
+    func sealedDropPushesLootHeadline() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try HealthSessionTestSupport.registerDevices(db, at: occurredAt)
+            try db.execute(sql: "UPDATE notification_preference SET level_ups = 0, workout_summaries = 0 WHERE user_id = 'owner'")
+        }
+        let req = request()
+        let result = try await store(database, delivery: true, dropRoll: { 0 }).record(
+            req, source: HealthSessionTestSupport.mindful, receivedAt: occurredAt, for: .owner
+        )
+        guard case .recorded = result else { Issue.record("Expected .recorded, got \(result)"); return }
+        let outcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: req.awardID))
+        let counts = try await HealthSessionTestSupport.counts(database, tables: ["level_up_push_delivery", "push_delivery"])
+        #expect(outcome.reward == .sealed(dropID: req.awardID, clueCasket: false))
+        #expect(outcome.presentation.category == .rewardReady)
+        #expect(counts == [0, 2])
     }
 
     @Test("A retried request answers .duplicate and writes nothing new")

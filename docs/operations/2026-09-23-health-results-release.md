@@ -31,32 +31,61 @@ and nothing is deployed until it passes.
 ## 1. Rehearse on a snapshot (your laptop, allow about an hour and a half)
 
 The script and the migration-helper changes it relies on are on
-[PR #128](https://github.com/OlliePage/ironroad/pull/128). They reach master
-only when that PR merges, so the order is:
+[PR #128](https://github.com/OlliePage/ironroad/pull/128), merged on 23
+September. The build/cache switch in the command below comes from
+[PR #145](https://github.com/OlliePage/ironroad/pull/145), so the order is:
 
-1. Merge PR #128.
+1. Merge PR #145.
 2. On the laptop (the Mac that has `fly` signed in to the ironroad app), in
    `~/Developer/ironroad` with master checked out, run `git pull`.
 3. Start Docker, then run:
 
 ```sh
-python3 scripts/snapshot_rehearsal.py all
+cd ~/Developer/ironroad
+python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"
 ```
 
-Run it from `~/Developer/ironroad`, not from a checkout on the "2TB
-SSD_Storage" drive. The local step imports the server's database code through
-the Swift REPL, which cannot handle a folder path containing a space.
+That command selects the laptop’s local-storage exception. On the SSD machine,
+use its external checkout and the verified SSD build root. Both the snapshot
+workflow and migration helper accept checkout and build paths containing spaces;
+paths are passed as individual process arguments.
 
-Before it creates anything on Fly, the script checks four things on the
+`--build-work-root` says where the rehearse step's Swift builds and caches go.
+Without it the script uses its default on the 2 TB SSD, which the laptop does
+not have, and it stops at the local checks rather than build on the internal
+drive unasked. The path above was chosen because it is:
+
+- absolute and on the laptop's own disk, which the laptop exception allows;
+- inside the repository, next to `.git/ironroad-rehearsals/`, where the
+  database copies and receipt already live, so one place holds the whole
+  rehearsal;
+- outside the working tree, so the clean-checkout check and `git status` never
+  see it;
+- not under `/tmp`, so a failed attempt's build survives a restart for
+  inspection, like its copy and log.
+
+Each attempt builds into its own folder there: allow about 6 GiB free (the
+script refuses less) and expect about 4 GiB per attempt, as measured on the
+laptop on 23 September. The script saves the path, so resumed and later
+attempts reuse it without the switch. After a release is accepted, review only
+that accepted attempt’s recorded `work_dir` for cleanup. First confirm no process
+or other attempt uses its resolved path and preserve any unique evidence.
+Keep unresolved attempts and every other release label. Retain small logs and
+receipts for at least 90 days; do not delete the shared build root.
+
+Before it creates anything on Fly, the script checks these local requirements on the
 laptop:
 
-- the folder path has no spaces;
 - `swift` and `sqlite3` run;
 - the checkout is clean and on `origin/master`:
   - no uncommitted changes to tracked files;
   - no untracked or git-ignored files among the build inputs (`Sources`,
     `Tests`, `scripts` and the like), except tool caches such as
     `scripts/__pycache__/`, which nothing builds or copies;
+- the build/cache root is absolute, writable and has at least 6 GiB free (a
+  root on the 2 TB SSD must also pass that drive's mount, identity and
+  writability checks); it is not checked again once this commit's rehearsal
+  has passed;
 - Docker is running.
 
 It checks the git tree again right after you answer the registry-push prompt,
@@ -195,9 +224,13 @@ a limit of 30 minutes.
    the serving image digest, `predeploy` stops rather than guess whether a
    deploy has happened.
 5. Deploy with the command `predeploy` printed. It has this shape:
-   `fly deploy -a ironroad --image registry.fly.io/ironroad@sha256:<digest> --only-machines <serving Machine ID> --ha=false --strategy immediate`.
+   `fly deploy -a ironroad --image registry.fly.io/ironroad:<boot-check tag> --only-machines <serving Machine ID> --ha=false --strategy immediate`.
    This is the runbook's section 4 command, plus two flags:
-   - `--image` deploys the boot-checked image;
+   - `--image` deploys the boot-checked image. It names the tag the boot check
+     pushed, not the digest: on 25 September flyctl v0.4.107 turned a digest
+     reference into `ironroad@sha256:X@sha256:X` and Fly refused it as an
+     invalid image identifier. Step 6 proves the serving Machine runs the
+     boot-checked digest;
    - `--only-machines` updates only the serving Machine, as the 9 September note
      recommended (`2026-09-09-workout-slice-release.md:351`).
 
@@ -322,7 +355,54 @@ running and its own checkout path has a space in it. The helper's new
 hash check was tested directly with sqlite3. The earlier dry run on the same
 day did pass the helper's 22 database tests on the merged code.
 
+Later on 23 September the migration helper from PR #145 ran for real on the
+laptop, with Swift 6.4 and the build/cache root on local disk. It applied the
+migrations to synthetic databases: a fresh one, a v40 one upgraded to
+`v48-lamp-spend`, and a closed-WAL repeat. Every seeded row was unchanged.
+Before two fixes, every laptop rehearsal would have stopped at the rehearse
+step: the laptop's Swift needed the native build system, and master's tests did
+not compile there. The test fix is
+[PR #159](https://github.com/OlliePage/ironroad/pull/159)'s; PR #145 carries
+byte-identical copies of its two test files, so either can merge first. See
+[the portability record](2026-09-23-migration-rehearsal-portability.md). That
+run did not use `fly`, Docker or a real snapshot.
+
 ## Receipts
 
 The rehearsal, deployment and device results will be added below as each step
 completes.
+
+### 25 September release receipt
+
+Released from the M5 Mac mini with Ollie's go-ahead, using the SSD checkout
+`Development/Worktrees/ironroad/release-0925` at master `73b5ad28`. The release
+carried every merge since the 19 September release (Fly v11), not only this
+note's Health work: migrations `v41-decay-digest` through `v54-coins-retired`.
+
+| Step | Result |
+|---|---|
+| Rehearsal label | `0925b` (label `2026-09-25` was abandoned: its rehearsal volume `vol_42k5e59peg33z794` sat on a Fly host with no capacity for a Machine) |
+| Rehearsal snapshot | `vs_Dg571lzxDKKgIw31PwDpw`, 07:31 UTC |
+| Rehearsal | attempt 2 passed: applied through `v54-coins-retired`; integrity, foreign keys, protected row counts, XP sum and `game_event` unchanged |
+| Boot check | passed twice on `registry.fly.io/ironroad@sha256:8c3324f434b3da3ace87fb7ccb291a262239c7eb9fd367ba91e843164a3a3cc1` |
+| Pre-deploy snapshot (rollback point) | `vs_91PmAJ0Vz771fzbjRlZz`, 10:20:51 UTC |
+| Deploy | 10:23 UTC, `fly deploy --image registry.fly.io/ironroad:rehearsed-73b5ad285106 --only-machines 7811d23eb2e278 --ha=false --strategy immediate`; release **v12** |
+| Post-deploy `predeploy` | passed: serving Machine runs the boot-checked digest, health checks passing, other Machines unchanged |
+| Public checks | `/health` 200; `/skills` and `/skills/biceps/ledger` without a key 401 |
+| Authenticated baseline | not run: the read key is not on the M5 Mac mini; the rehearsal's XP-sum check stands in, and Ollie confirmed his levels and the exercise pictures on the phone |
+| iPhone | 0.1.0 (2686) installed 10:25 UTC; the updater's version read-back returned no apps, so Ollie's on-device check is the verification |
+| Watch | not installed: not yet paired with the M5 Mac mini |
+
+Three script faults found and fixed on the way:
+[PR #179](https://github.com/OlliePage/ironroad/pull/179) (flyctl v0.4.107
+doubles a digest image reference; the rehearsal Machine and deploy now use the
+tag and verify the digest) and
+[PR #180](https://github.com/OlliePage/ironroad/pull/180) (the migration parser
+missed `v9-user-scoping`, registered across two lines). The third was the
+9 September backup-drill Machine `48e4527f24e328` still carrying
+`fly_process_group`; with Ollie's approval only that metadata key was removed
+through the Machines API, leaving the Machine and its volume intact.
+
+Left for a reviewed cleanup: rehearsal Machine `8d96055fe37578` with volume
+`vol_rnznegykoxglg18r`, the stranded volume `vol_42k5e59peg33z794`, and the
+older stopped Machines.

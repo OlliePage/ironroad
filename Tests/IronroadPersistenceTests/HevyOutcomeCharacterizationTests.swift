@@ -21,7 +21,7 @@ struct HevyOutcomeCharacterizationTests {
         "recovery_energy_workout_debit", "recovery_energy_xp_outcome", "session_drop_roll", "session_drop",
         "equipment_drop", "skill_pet", "clue_scroll", "rolling_best", "skill_decay_event", "projection_run",
         "kinetics_forge", "game_event", "game_event_skill_award", "game_event_progression",
-        "game_event_presentation", "event_receipt", "push_delivery", "workout_level_up_notice",
+        "game_event_presentation", "game_event_reward", "event_receipt", "push_delivery", "workout_level_up_notice",
         "level_up_push_delivery"
     ]
 
@@ -45,7 +45,8 @@ struct HevyOutcomeCharacterizationTests {
             eventIDGenerator: { "evt_0123456789abcdef0123456789abcdef" },
             deliveryCreationEnabled: true,
             deliveryIDGenerator: { "delivery_\(ids.take())" },
-            apnsIDGenerator: { UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", ids.take()))! }
+            apnsIDGenerator: { UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", ids.take()))! },
+            pilotDropRoll: { 0.999 }
         )
         let template = HevyExerciseTemplate(id: "bench-template", title: "Barbell Bench Press", type: "weight_reps",
             primaryMuscleGroup: .chest, secondaryMuscleGroups: [.triceps], isCustom: false)

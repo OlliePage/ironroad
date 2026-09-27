@@ -766,7 +766,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             adapted: adapted,
             result: result,
             title: workoutTitle,
-            recoveryEnergyDebit: recoveryEnergyDebit
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            templatesByID: templatesByID
         )
         if let revision {
             return try await scoreStore.replaceWorkout(workoutHistory, scoringVersion: stampedScoringVersion.id,
@@ -926,7 +927,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         adapted: AdaptedWorkout,
         result: LiftingXP.Result,
         title: String,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
+        templatesByID: [String: HevyExerciseTemplate]
     ) throws -> WorkoutDetailPayload {
         struct SourceKey: Hashable {
             let exerciseIndex: Int
@@ -1004,11 +1006,22 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
 
             let title = exercise.title?
                 .trimmingCharacters(in: .whitespacesAndNewlines)
+            // The exercise's own tagged primary muscle and lifting type,
+            // read once here from the already-fetched template cache, never
+            // from scored XP (PR #168 review, 2026-09-24). Custom templates
+            // are excluded, matching `WorkoutAdapter`'s own rule that
+            // attribution comes entirely from Hevy's standard library.
+            let template = exercise.exerciseTemplateID.flatMap { templatesByID[$0] }
+            let standardTemplate = (template?.isCustom == false) ? template : nil
+            let primarySkill = standardTemplate?.primaryMuscleGroup.flatMap(MuscleGroupAttribution.skill(for:))
+            let isWeightAndReps = HevyExerciseType(rawValue: standardTemplate?.type) == .weightAndReps
             return WorkoutExercisePayload(
                 index: sourceExerciseIndex,
                 title: title?.isEmpty == false ? title! : "Untitled exercise",
                 templateID: exercise.exerciseTemplateID,
-                sets: sets
+                sets: sets,
+                primarySkill: primarySkill,
+                isWeightAndReps: isWeightAndReps
             )
         }
 

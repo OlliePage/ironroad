@@ -119,8 +119,60 @@ public struct LevelUpNotificationPreview: Sendable, Equatable {
     }
 
     private static func integer(_ value: Any?, in range: ClosedRange<Int>) -> Int? {
-        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
-              let integer = value as? Int, range.contains(integer) else { return nil }
-        return integer
+        pushUserInfoInteger(value, in: range)
     }
+}
+
+/// Whether a push carries bundled skill/Fitness art at all — the schema and
+/// route a level-up notice and an Atrophy warning both share (`schema_version`,
+/// `route`, `icon_token`), without the level-up-only fields
+/// (`final_level`, `notification_id`, `level_up_version`) or a rich,
+/// expandable layout.
+///
+/// Used only to decide whether the notification service extension should
+/// attach `LevelUpNotificationThumbnail`'s bundled pixel art to the banner
+/// (`nt-decay-warning-ux`, D2: the push names the skill(s) at risk "with
+/// their pixel art" — Ollie, 22 and 24 September 2026). The rich, expandable
+/// congratulations layout (`LevelUpNotificationContentController`) is
+/// level-up-only and keeps using the stricter `LevelUpNotificationPreview
+/// .parse`; a decay push's rich content extension remains out of scope for
+/// this pass (item (d), deferred) — only its banner thumbnail is in scope.
+public struct NotificationArtworkPreview: Sendable, Equatable {
+    public let subject: LevelUpSubject
+
+    /// Categories whose push both carries a skill/Fitness icon token and has
+    /// been reviewed to be safe to show as bundled art without interpreting
+    /// notification copy. Adding a category here is a deliberate decision,
+    /// not a default: `parse` fails closed for everything else.
+    static let artworkCategories: Set<WorkoutOutcomeCategoryIdentifier> = [.levelUp, .decayWarning]
+
+    public static func parse(userInfo: [AnyHashable: Any], categoryIdentifier: String) -> Self? {
+        guard pushUserInfoInteger(userInfo["schema_version"], in: 1...1) != nil,
+              userInfo["route"] as? String == WorkoutOutcomePresentationRouteToken.workoutOutcome.rawValue,
+              let category = WorkoutOutcomeCategoryIdentifier(rawValue: categoryIdentifier),
+              artworkCategories.contains(category),
+              let rawIcon = userInfo["icon_token"] as? String,
+              let icon = try? WorkoutOutcomeIconToken(rawValue: rawIcon),
+              let subject = LevelUpSubject(iconToken: icon)
+        else { return nil }
+        // A level-up push predates this per-skill schema — the old aggregate
+        // alert covered several skills in one notice with no single subject
+        // — exactly when it carries no `level_up_version`; that legacy shape
+        // must keep its ordinary text, not borrow the first skill's art.
+        // `.decayWarning` never carries this field and always names exactly
+        // the one subject in `icon_token`, so it skips this check entirely.
+        if category == .levelUp {
+            guard pushUserInfoInteger(userInfo["level_up_version"], in: 1...1) != nil else { return nil }
+        }
+        return Self(subject: subject)
+    }
+}
+
+/// Shared with `NotificationArtworkPreview`. Foundation bridges JSON `true`
+/// to `NSNumber`, which can also cast to `Int(1)`; a boolean must never opt a
+/// notification into either schema.
+private func pushUserInfoInteger(_ value: Any?, in range: ClosedRange<Int>) -> Int? {
+    guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+          let integer = value as? Int, range.contains(integer) else { return nil }
+    return integer
 }

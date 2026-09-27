@@ -9,8 +9,10 @@ import SwiftUI
 struct WorldMapNodeMarker: View {
     let node: WorldMapNode
     let isReached: Bool
-    /// Present only when the node can be fought from where the avatar stands.
+    /// Present only when the node can be fought from where the avatar
+    /// stands, or walked to.
     let onTap: (() -> Void)?
+    var tapHint = "Opens the encounter"
 
     private enum Metrics {
         static let waypointDiameter: CGFloat = 14
@@ -38,7 +40,7 @@ struct WorldMapNodeMarker: View {
             if let onTap {
                 Button(action: onTap) { marker }
                     .buttonStyle(.plain)
-                    .accessibilityHint("Opens the encounter")
+                    .accessibilityHint(tapHint)
             } else {
                 marker
             }

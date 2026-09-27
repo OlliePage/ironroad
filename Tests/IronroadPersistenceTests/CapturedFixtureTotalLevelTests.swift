@@ -57,7 +57,8 @@ struct CapturedFixtureTotalLevelTests {
             templates: FixtureTemplates(values: byID),
             scoreStore: SQLiteWorkoutScoreStore(
                 database: database, bodyMassResolver: { _, _, _ in 80 },
-                workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner
+                workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, user: .owner,
+                pilotDropRoll: { 0.999 }
             ),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             dropRoll: { 0.999 }

@@ -73,9 +73,10 @@ struct OutcomeRouteTests {
         let at = Date(timeIntervalSince1970: 2_000)
         let skills = [WorkoutOutcomeSkillProgression(skill: .chest, totalXPBefore: 174, totalXPAfter: 83,
             levelBefore: 3, levelAfter: 2)]
+        let forecastAt = at.addingTimeInterval(DecayDigestConstants.warningSeconds)
         return try DecayDigestOutcomePayload(id: eventID, occurredAt: at, finalizedAt: at,
-            forecastAt: at.addingTimeInterval(DecayDigestConstants.warningSeconds), skills: skills,
-            presentation: DecayDigestContentV1.make(skills: skills), seenAt: nil).validated()
+            forecastAt: forecastAt, skills: skills,
+            presentation: DecayDigestContentV1.make(skills: skills, forecastAt: forecastAt), seenAt: nil).validated()
     }
 
     @Test("Kinetics is opt-in on list, detail and acknowledgement for installed legacy clients")
