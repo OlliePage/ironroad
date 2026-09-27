@@ -33,7 +33,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SSD_ROOT = Path("/Volumes/2TB SSD_Storage/MacOffload")
+SSD_ROOT = Path("/Volumes/2TB_SSD_Storage/MacOffload")
 DEVELOPER_DIR = Path("/Applications/Xcode.app/Contents/Developer")
 QA_CERTIFICATE = ROOT / "qa" / "certs" / "localhost.crt"
 
