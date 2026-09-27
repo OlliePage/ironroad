@@ -28,6 +28,39 @@ private func environment(
 
 @Suite("Server configuration")
 struct ServerConfigurationTests {
+    @Test("Roadwarden requires a valid explicit opt-in independent of lifting visitors")
+    func roadwardenGate() throws {
+        let defaults = try ServerConfiguration.fromEnvironment(environment())
+        #expect(!defaults.roadwardenEnabled)
+        #expect(!defaults.liftingVisitorsEnabled)
+        for (raw, expected) in [("true", true), ("TRUE", true), ("1", true), ("false", false), ("FALSE", false), ("0", false)] {
+            let configuration = try ServerConfiguration.fromEnvironment(environment(extra: ["ROADWARDEN_ENABLED": raw]))
+            #expect(configuration.roadwardenEnabled == expected)
+            #expect(!configuration.liftingVisitorsEnabled)
+        }
+        let liftingOnly = try ServerConfiguration.fromEnvironment(environment(extra: ["LIFTING_VISITORS_ENABLED": "true"]))
+        #expect(liftingOnly.liftingVisitorsEnabled)
+        #expect(!liftingOnly.roadwardenEnabled)
+        let both = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "ROADWARDEN_ENABLED": "true", "LIFTING_VISITORS_ENABLED": "true"
+        ]))
+        #expect(both.roadwardenEnabled)
+        #expect(both.liftingVisitorsEnabled)
+    }
+
+
+    @Test("Roadwarden rejects ambiguous activation values", arguments: ["", "yes", "2", " true "])
+    func invalidRoadwardenGate(_ raw: String) {
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["ROADWARDEN_ENABLED": raw]))
+        }
+        guard case .invalid(let variable, _) = error else {
+            Issue.record("Expected an invalid Roadwarden activation value")
+            return
+        }
+        #expect(variable == "ROADWARDEN_ENABLED")
+    }
+
     @Test("Decay digest emission requires an explicit valid opt-in")
     func decayDigestGate() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).decayDigestEnabled == false)

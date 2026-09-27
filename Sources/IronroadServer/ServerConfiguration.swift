@@ -177,6 +177,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// the counting-only importer runs by default rather than needing to be
     /// opted into like the other flags on this type.
     public let liftHistoryImportEnabled: Bool
+    /// Roadwarden arrivals and proof completion require explicit server opt-in.
+    /// The phone capability gate still applies independently.
+    public let roadwardenEnabled: Bool
     public let apnsTeamID: String?
     public let apnsKeyID: String?
     /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
@@ -236,6 +239,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         decayDigestEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         liftHistoryImportEnabled: Bool = true,
+        roadwardenEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
         apnsPrivateKeyPEM: String?,
@@ -268,6 +272,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.decayDigestEnabled = decayDigestEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
+        self.roadwardenEnabled = roadwardenEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
         self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
@@ -424,6 +429,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": decayDigestEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "DECAY_DIGEST_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let roadwardenEnabled: Bool
+        switch environment["ROADWARDEN_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": roadwardenEnabled = true
+        case "false", "0": roadwardenEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "ROADWARDEN_ENABLED", reason: "Use true, false, 1 or 0.")
         }
         let liftingVisitorsEnabled: Bool
         switch environment["LIFTING_VISITORS_ENABLED"]?.lowercased() ?? "false" {
@@ -679,6 +691,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             decayDigestEnabled: decayDigestEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             liftHistoryImportEnabled: liftHistoryImportEnabled,
+            roadwardenEnabled: roadwardenEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
             apnsPrivateKeyPEM: apnsPrivateKeyPEM,
