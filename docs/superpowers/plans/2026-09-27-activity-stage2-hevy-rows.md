@@ -610,7 +610,7 @@ git commit -m "hevykit: map standard cardio templates to activity records"
 - Consumes: Task 1's `IngestCopy.scoredAsSeparateActivity`.
 - Produces: `WorkoutAdapter.adapt(workout:templates:configuration:attributionConstants:lifting:activityExerciseIndices: Set<Int> = [])`. For a source exercise index in the set, the exercise-level skip reason is `scoredAsSeparateActivity` wherever it would otherwise be `timedOrMeasuredNotScored` or `noMuscleGroupMapping`. Nothing else changes; lifting results are identical.
 
-- [ ] **Step 1: Write the failing tests** — append to the existing suite in `Tests/HevyKitTests/WorkoutAdapterTests.swift`:
+- [x] **Step 1: Write the failing tests** — append to the existing suite in `Tests/HevyKitTests/WorkoutAdapterTests.swift`:
 
 ```swift
     @Test("A row that became an activity says so; the default keeps today's message")
@@ -639,12 +639,12 @@ git commit -m "hevykit: map standard cardio templates to activity records"
     }
 ```
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter WorkoutAdapterTests`
 Expected: compile failure, `extra argument 'activityExerciseIndices' in call`.
 
-- [ ] **Step 3: Implement** — add the parameter `activityExerciseIndices: Set<Int> = []` as the last argument of `adapt`. At the three places that append a `SkippedExercise` with `timedOrMeasuredNotScored` (the `.timeOrDistance` branch and the `.timed` without-tempo branch) or `noMuscleGroupMapping`, compute the reason as:
+- [x] **Step 3: Implement** — add the parameter `activityExerciseIndices: Set<Int> = []` as the last argument of `adapt`. At the three places that append a `SkippedExercise` with `timedOrMeasuredNotScored` (the `.timeOrDistance` branch and the `.timed` without-tempo branch) or `noMuscleGroupMapping`, compute the reason as:
 
 ```swift
 activityExerciseIndices.contains(sourceExerciseIndex)
@@ -654,12 +654,12 @@ activityExerciseIndices.contains(sourceExerciseIndex)
 
 Do not move any `continue`; a labelled exercise still never reaches lifting.
 
-- [ ] **Step 4: Run the HevyKit tests, including the incident fixture**
+- [x] **Step 4: Run the HevyKit tests, including the incident fixture**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter "WorkoutAdapterTests|RowingFixtureTests"`
 Expected: PASS. `rowingFixtureIsSkippedAsTimedWorkToday` must still pass untouched.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Sources/HevyKit/WorkoutAdapter.swift Tests/HevyKitTests/WorkoutAdapterTests.swift
