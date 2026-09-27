@@ -5290,6 +5290,7 @@
         "Apps/watchOS/IronroadWatchAppDelegate.swift",
         "Apps/watchOS/WatchNotificationCoordinator.swift",
         "AppsTests/Shared/RemoteNotificationRoutingTests.swift",
+        "AppsTests/iOS/PhoneNotificationCoordinatorTests.swift",
         "Sources/APNsKit/APNsPushProvider.swift",
         "Sources/IronroadPersistence/Database.swift",
         "Sources/IronroadPersistence/SQLiteDevicePushRegistrationStore.swift",
@@ -5302,7 +5303,7 @@
         "https://github.com/OlliePage/ironroad/pull/127",
         "https://github.com/OlliePage/ironroad/pull/165"
       ],
-      "updated": "2026-09-25",
+      "updated": "2026-09-27",
       "branch": "claude/nt-quiet-hours"
     },
     {
