@@ -3718,7 +3718,8 @@
         "ch-lift-art-batch-18",
         "ch-lift-art-batch-20",
         "ch-lift-art-batch-21",
-        "ch-lift-art-batch-22"
+        "ch-lift-art-batch-22",
+        "ch-lift-art-batch-24"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7802,6 +7803,20 @@
       "session": "codex/lift-art-batch-22 — Generate and review eight batch 22 triceps candidates with 64px icons; integration pending owner approval",
       "depends": [
         "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-24",
+      "area": "character",
+      "title": "Lift art batch 24",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight shoulder lift candidates in approved recurring-man pixel style; review before integration",
+      "session": "codex/lift-art-batch-24 — Generate eight batch 24 exercise art candidates and review gallery; owner approval before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
       ],
       "evidence": [],
       "updated": "2026-09-27"
