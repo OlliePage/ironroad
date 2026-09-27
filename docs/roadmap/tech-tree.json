@@ -3711,7 +3711,8 @@
         "ch-lift-art-batch-13",
         "ch-lift-art-batch-14",
         "ch-lift-art-batch-15",
-        "ch-lift-art-batch-17"
+        "ch-lift-art-batch-17",
+        "sh-log-lifts"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7503,6 +7504,20 @@
         "Tests/IronroadServerTests/LiftHistoryImportServiceTests.swift",
         "master 19e7cf3 (PR #205)"
       ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "sh-log-lifts",
+      "area": "shell",
+      "title": "Lifts in the Log tab",
+      "status": "active",
+      "size": "M",
+      "summary": "The phone's Log tab gains a Lifts view: every lift the player has done, most-done first, with search; tapping one opens its lift record.",
+      "session": "claude/log-lifts — building the Lifts view in the Log tab",
+      "depends": [
+        "sh-skill-records"
+      ],
+      "evidence": [],
       "updated": "2026-09-27"
     },
     {
