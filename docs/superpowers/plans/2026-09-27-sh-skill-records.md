@@ -851,12 +851,12 @@ struct LiftHistoryMigrationTests {
 **Files:**
 - Test: `Tests/IronroadPersistenceTests/LiftHistoryIsolationTests.swift`
 
-- [ ] **Step 1: Write the tests**
+- [x] **Step 1: Write the tests**
   1. `onlyTheLiftStoresNameTheHistoryTables`: walk every `.swift` file under `Sources/` (path from `#filePath`, as `LiftMovementTests.fixtureCoverage` does) and assert the string `lift_history_` appears only in `Sources/IronroadPersistence/Database.swift`, `SQLiteLiftHistoryImportStore.swift` and `SQLiteLiftRecordsStore.swift`.
   2. `acceptingHistoryWritesNothingElse`: in an in-memory database seed one scored workout (the `seedWorkout` helper), snapshot `SELECT COUNT(*)` of every table in `sqlite_master` whose name does not start with `lift_history_` or `grdb_`, accept a 3-workout history page through `SQLiteLiftHistoryImportStore`, and assert every one of those counts is unchanged.
   3. `projectionReplayIgnoresHistory`: with history rows present, call `SQLiteProjectionStore.replay(fromDate: nil, reason: .devReplay, now:, for: .owner)` (`Sources/IronroadPersistence/SQLiteProjectionStore.swift:46`; copy the store's construction from `Tests/IronroadPersistenceTests/SQLiteProjectionStoreTests.swift`, and check the `ProjectionReason` case name there) and assert `xp_event` totals per skill equal the totals from the same replay on a database without history rows.
-- [ ] **Step 2: Run** `--filter LiftHistoryIsolationTests`. Expected: PASS. These are guard tests over code already written in Tasks 5–6, so they pass on arrival; to prove each can fail, temporarily add `-- lift_history_workout` as a comment in `Sources/IronroadPersistence/SQLiteCollectionLogStore.swift`, see test 1 fail, and revert. If test 2 or 3 fails, the isolation is broken: stop and report rather than loosening the test.
-- [ ] **Step 3: Commit** `Tests: counting-only history never reaches scoring, drops or decay`.
+- [x] **Step 2: Run** `--filter LiftHistoryIsolationTests`. Expected: PASS. These are guard tests over code already written in Tasks 5–6, so they pass on arrival; to prove each can fail, temporarily add `-- lift_history_workout` as a comment in `Sources/IronroadPersistence/SQLiteCollectionLogStore.swift`, see test 1 fail, and revert. If test 2 or 3 fails, the isolation is broken: stop and report rather than loosening the test.
+- [x] **Step 3: Commit** `Tests: counting-only history never reaches scoring, drops or decay`.
 
 ---
 
