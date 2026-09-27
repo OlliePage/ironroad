@@ -2563,7 +2563,7 @@
       "id": "fi-damage-skills",
       "area": "fights",
       "title": "Damage from the weapon's lifting skills",
-      "status": "paused",
+      "status": "branch",
       "size": "M",
       "summary": "Each weapon names the lifting skills it reads (a maul back and shoulders, a bow back and forearms, a blade forearms and triceps, a shield core); max hit is the mean of the worn weapon's skills. The naked hand: Punch reads chest and triceps, Kick quads and glutes (Assumption A6). Decision 18.",
       "depends": [
@@ -2571,11 +2571,11 @@
         "it-catalogue"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteFightStoreTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#18-damage-comes-from-the-weapons-named-lifting-skills"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/fi-damage-skills",
-      "pauseReason": "PR 150 reviewed MERGE; WIP e1c347bf adds weapon-required projection and uneven-level tests; next: write FightOpenError and refuse unplayable snapshots at open, then merge after PR 157, full suite, compile gates"
+      "updated": "2026-09-27",
+      "branch": "claude/fi-damage-skills"
     },
     {
       "id": "fi-hit-points",
