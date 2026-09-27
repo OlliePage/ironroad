@@ -17,6 +17,7 @@ struct PhoneRootScreen: View {
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
+    @StateObject private var petStore: PhonePetStore
     @StateObject private var lampSpends = PhoneLampSpendBook()
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @State private var presentsRandomEvent = false
@@ -102,6 +103,7 @@ struct PhoneRootScreen: View {
         _decayPause = StateObject(wrappedValue: PhoneDecayPauseStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
+        _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
@@ -443,6 +445,7 @@ struct PhoneRootScreen: View {
             _ = await (energy, equipment, cardio, prayer)
             await randomEvents.refresh()
             await bagStore.refresh()
+            await petStore.refresh()
             await clueScrolls.refresh()
             if Self.previewsWorld { await journey.refresh() }
         }
@@ -450,6 +453,7 @@ struct PhoneRootScreen: View {
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            petStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
             decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
         }
@@ -457,6 +461,7 @@ struct PhoneRootScreen: View {
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive(runsLiveRefreshes && phase == .active)
+            petStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsLiveRefreshes && phase == .active)
             sceneRefreshTask?.cancel()
@@ -471,6 +476,7 @@ struct PhoneRootScreen: View {
                     _ = await (energy, equipment, cardio, prayer, notifications)
                     await randomEvents.refresh()
                     await bagStore.refresh()
+                    await petStore.refresh()
                     await clueScrolls.refresh()
                     if Self.previewsWorld { await journey.refresh() }
                 }
@@ -770,18 +776,20 @@ struct PhoneRootScreen: View {
                 }
         case .inventory:
             NavigationStack {
-                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                    lampSpends: lampSpends, clueScrolls: clueScrolls,
-                    isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
-                    bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
-                    // Rubbing a lamp or opening a clue casket changes the bag
-                    // on the server.
-                    onBagChanged: {
-                        async let bag: Void = bagStore.refresh()
-                        async let skills: Void = viewModel.refresh()
-                        _ = await (bag, skills)
-                    })
-                    .toolbar(.hidden, for: .navigationBar)
+                PhoneBagTabs(pets: petStore) {
+                    PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
+                        lampSpends: lampSpends, clueScrolls: clueScrolls,
+                        isActive: shell.openDestination == .inventory, bagItems: bagStore.items,
+                        bagReady: bagStore.ready, bagIsLoading: bagStore.isLoading,
+                        // Rubbing a lamp or opening a clue casket changes the bag
+                        // on the server.
+                        onBagChanged: {
+                            async let bag: Void = bagStore.refresh()
+                            async let skills: Void = viewModel.refresh()
+                            _ = await (bag, skills)
+                        })
+                }
+                .toolbar(.hidden, for: .navigationBar)
             }
         case .wiki:
             PhoneWikiScreen(skills: viewModel, topic: $wikiTopic)
