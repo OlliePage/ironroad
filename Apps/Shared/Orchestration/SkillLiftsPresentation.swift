@@ -2,7 +2,7 @@ import Foundation
 import IronroadCore
 
 /// Which lifts `SkillLiftsPresentation.rows(_:filter:)` keeps.
-public enum SkillLiftsFilter: CaseIterable, Sendable {
+public enum SkillLiftsFilter: CaseIterable, Sendable, Equatable, Hashable {
     case all
     case logged
     case never
