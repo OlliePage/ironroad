@@ -507,8 +507,7 @@ private func readWorkoutAttributions(
                    SUM(event.xp * (\(recoveryEnergyXPProjectionSQL))) AS xp
             FROM xp_event event
             LEFT JOIN recovery_energy_xp_outcome outcome
-              ON outcome.workout_id = event.workout_id
-             AND outcome.user_id = event.user_id
+              ON \(activityAwareEnergyOutcomeJoinSQL())
             WHERE event.kind = 'earned' AND event.user_id = ?
               AND event.workout_id IN (\(placeholders))
             GROUP BY event.workout_id, event.skill

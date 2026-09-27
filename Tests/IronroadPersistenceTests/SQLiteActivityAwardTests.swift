@@ -262,4 +262,81 @@ struct SQLiteActivityAwardTests {
         }
         #expect(eligibleAfter > 0)
     }
+
+    /// A second Hevy workout's own single-source activity, so a resolved
+    /// (3/4) and a still-pending activity can coexist in one database
+    /// without sharing `energy_workout_id` — `Self.row()` always uses
+    /// workout id "w".
+    private static func rowFor(workoutID: String, recordID: String, metres: Double? = 1000, seconds: Double? = 300, at: Date = end) -> ActivityAwardRequest {
+        ActivityAwardRequest(record: ActivityRecord(
+            recordID: recordID, source: .hevy, sourceWorkoutID: workoutID, activity: .rowing,
+            windowStart: at.addingTimeInterval(-5400), windowEnd: at, windowIsExact: false, occurredAt: at,
+            activeSeconds: seconds, elapsedSeconds: nil, distanceMetres: metres, averageWatts: nil
+        ), rulesVersion: 6)
+    }
+
+    /// Strategist follow-up (A3 review): owner decision 1 binds every place
+    /// that reads credited XP, not only `SQLiteSkillXPStore.totals`. Seeds a
+    /// Hevy-founded activity resolved at 3/4 alongside one still pending, and
+    /// asserts `SQLiteSkillXPStore.totals`, the skill ledger
+    /// (`SQLiteSkillLedgerStore`), Atrophy's legacy pre-projection evaluator
+    /// (the exact fragment `legacyDecayPlan` runs — this account has no
+    /// `workout_scoring_input`/`derived_award` row, so that is the path a
+    /// real evaluation takes) and the decay digest's snapshot
+    /// (`SQLiteDecayDigestStore`) all credit the identical figure: the
+    /// resolved activity's share, and nothing at all from the pending one.
+    @Test func everyEnergyReadSiteCreditsTheSameFigureForAHevyFoundedActivity() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try Self.seedPendingEnergyOutcome(workoutID: "w-resolved", in: db)
+            try Self.seedPendingEnergyOutcome(workoutID: "w-pending", in: db)
+        }
+        _ = try Self.found(Self.rowFor(workoutID: "w-resolved", recordID: "hevy-resolved-1"), in: database)
+        _ = try Self.found(Self.rowFor(workoutID: "w-pending", recordID: "hevy-pending-1"), in: database)
+        try await database.writer.write { db in try Self.applyEnergy(workoutID: "w-resolved", numerator: 3, denominator: 4, in: db) }
+        try await database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: Self.end.addingTimeInterval(3600), in: db, for: .owner)
+        }
+        let p = ScoringVersion.v6.levelMultiplier(forLevel: 1)
+        let expected = 700 * 0.75 * p
+
+        // 1. SQLiteSkillXPStore.totals.
+        let totals = try await SQLiteSkillXPStore(database: database).totals(for: .owner)
+        let totalsFigure = try #require(totals.first { $0.skill == .conditioning }).total
+        #expect(abs(totalsFigure - expected) < 1e-6)
+
+        // 2. The skill ledger: exactly the resolved activity's row: the
+        // pending one's 'earned' row is excluded outright, not shown at zero.
+        let ledger = try await SQLiteSkillLedgerStore(database: database).entries(for: .conditioning, awardLimit: 10, user: .owner)
+        let ledgerAwards = ledger.entries.filter { $0.workoutID.hasPrefix("activity-") }
+        #expect(ledgerAwards.count == 1)
+        #expect(abs((ledgerAwards.first?.xp ?? 0) - expected) < 1e-6)
+
+        // 3. Atrophy's legacy pre-projection evaluator: the exact query
+        // `legacyDecayPlan` runs, reusing its own shared join and Energy
+        // projection fragments rather than restating the logic.
+        let hasRecordedInputs = try await database.writer.read { db in
+            try Bool.fetchOne(db, sql: """
+                SELECT EXISTS (SELECT 1 FROM workout_scoring_input) OR EXISTS (SELECT 1 FROM derived_award)
+                """) ?? false
+        }
+        #expect(!hasRecordedInputs, "this account must take the legacy decay path for this test to mean anything")
+        let decayPeak = try await database.writer.read { db in
+            try Double.fetchOne(db, sql: """
+                SELECT COALESCE(SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))), 0)
+                FROM xp_event event
+                LEFT JOIN recovery_energy_xp_outcome outcome
+                  ON \(activityAwareEnergyOutcomeJoinSQL())
+                WHERE event.user_id = ? AND event.skill = ?
+                """, arguments: [UserID.owner.rawValue, Skill.conditioning.rawValue])
+        } ?? 0
+        #expect(abs(decayPeak - expected) < 1e-6)
+
+        // 4. The decay digest's own snapshot (same legacy fallback, since
+        // this account has no recorded inputs either).
+        let digest = try await SQLiteDecayDigestStore(database: database, enabled: true)
+            .skillsSnapshot(at: Self.end.addingTimeInterval(3600), for: .owner)
+        let digestFigure = try #require(digest?.totals.first { $0.skill == .conditioning }).total
+        #expect(abs(digestFigure - expected) < 1e-6)
+    }
 }

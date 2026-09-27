@@ -144,14 +144,14 @@ private func readLegacyDigestTotals(in db: Database, for user: UserID) throws ->
     let amounts = try Row.fetchAll(db, sql: """
         SELECT event.skill, event.kind, SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
         FROM xp_event event LEFT JOIN recovery_energy_xp_outcome outcome
-            ON outcome.workout_id = event.workout_id AND outcome.user_id = event.user_id
+            ON \(activityAwareEnergyOutcomeJoinSQL())
         WHERE event.user_id = ? GROUP BY event.skill, event.kind
         """, arguments: [user.rawValue])
     let bonuses = try Row.fetchAll(db, sql: """
         SELECT event.skill, SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
         FROM (SELECT user_id, workout_id, skill, xp_bonus AS xp, 'earned' AS kind FROM muscle_memory_event WHERE user_id = ?) event
         LEFT JOIN recovery_energy_xp_outcome outcome
-            ON outcome.workout_id = event.workout_id AND outcome.user_id = event.user_id
+            ON \(activityAwareEnergyOutcomeJoinSQL())
         GROUP BY event.skill
         """, arguments: [user.rawValue])
     let removals = try Row.fetchAll(db, sql: "SELECT skill, SUM(xp_removed) AS total FROM skill_decay_event WHERE user_id = ? GROUP BY skill", arguments: [user.rawValue])

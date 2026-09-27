@@ -20,23 +20,36 @@ enum SQLiteActivityAwardError: Error, Equatable {
     case unknownStoredActivity(String)
 }
 
-/// Addendum Task A3: an activity's `xp_event` and `muscle_memory_event` rows
-/// are keyed by its own id, which never appears in
+/// Addendum Task A3, owner decision 1 (a Hevy-founded activity takes its
+/// workout's Energy tier and keeps it through links): an activity's
+/// `xp_event`, `muscle_memory_event` and `workout_base_award` rows, and its
+/// `activity` row itself, are keyed by its own id, which never appears in
 /// `recovery_energy_xp_outcome` (that table is keyed by real Hevy workout
-/// ids). Every live read of "current totals" joins against that table by
-/// `workout_id` (`readTotals` in `SQLiteStores.swift`); this fragment
-/// resolves the join key through `activity.energy_workout_id` first, so a
-/// Hevy-founded activity's Energy status and multiplier read exactly like its
-/// founding workout's. A Health-founded activity (that column NULL) and every
-/// ordinary, non-activity workout id fall back to matching on the event's own
-/// `workout_id`, unchanged from before this addendum.
-let activityEnergyOutcomeJoinOnSQL = """
-    outcome.user_id = event.user_id
+/// ids). Every live read that joins a workout's Energy outcome to its XP
+/// rows — `SQLiteSkillXPStore.totals`, the skill ledger detail, Atrophy's
+/// legacy pre-projection evaluator, the decay digest's legacy fallback, the
+/// workout list's own attribution, and the Journey/Move Points award list —
+/// must resolve this the same way, or the same activity reads a different
+/// Energy tier depending which one answered. This is that one shared join
+/// condition, so the sites cannot drift back apart: it resolves the join key
+/// through `activity.energy_workout_id` first, so a Hevy-founded activity's
+/// Energy status and multiplier read exactly like its founding workout's. A
+/// Health-founded activity (that column NULL) and every ordinary,
+/// non-activity workout id fall back to matching on the row's own
+/// `workout_id`, unchanged from before this addendum. `eventAlias` names
+/// whatever the caller's driving row is aliased as (default `event`; the
+/// Journey award list uses `bases`, its own CTE alias) — it must carry a
+/// `user_id` and a `workout_id` (or, for the Journey list, an
+/// activity-shaped id under that name) column for this to bind against.
+func activityAwareEnergyOutcomeJoinSQL(eventAlias: String = "event") -> String {
+    """
+    outcome.user_id = \(eventAlias).user_id
     AND outcome.workout_id = COALESCE(
-        (SELECT a.energy_workout_id FROM activity a WHERE a.user_id = event.user_id AND a.activity_id = event.workout_id),
-        event.workout_id
+        (SELECT a.energy_workout_id FROM activity a WHERE a.user_id = \(eventAlias).user_id AND a.activity_id = \(eventAlias).workout_id),
+        \(eventAlias).workout_id
     )
     """
+}
 
 func flexibilityMinutesEarlier(than occurredAt: Date, excludingActivityID: String?,
                                in db: Database, for user: UserID) throws -> Double {

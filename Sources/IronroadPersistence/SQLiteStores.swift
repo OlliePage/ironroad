@@ -1055,7 +1055,7 @@ func readTotals(
                            SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
                     FROM xp_event event
                     LEFT JOIN recovery_energy_xp_outcome outcome
-                      ON \(activityEnergyOutcomeJoinOnSQL)
+                      ON \(activityAwareEnergyOutcomeJoinSQL())
                     WHERE event.user_id = ?
                       AND (? IS NULL OR event.kind <> 'earned' OR event.workout_id <> ?)
                     GROUP BY event.skill, event.kind
@@ -1106,7 +1106,7 @@ func readTotals(
                           AND (? IS NULL OR workout_id <> ?)
                     ) event
                     LEFT JOIN recovery_energy_xp_outcome outcome
-                      ON \(activityEnergyOutcomeJoinOnSQL)
+                      ON \(activityAwareEnergyOutcomeJoinSQL())
                     GROUP BY event.skill
                     """,
                 arguments: [user.rawValue, excludingEarnedWorkoutID, excludingEarnedWorkoutID]
