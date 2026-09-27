@@ -6635,7 +6635,7 @@
       "id": "pr-health-activity",
       "area": "progression",
       "title": "Score Health workouts through the shared scorer",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Stage 3: phone Health workouts scored through the shared scorer, awards that credit several skills, and the D6 workout summary on the wire; old clients keep working. Absorbs decision 17's muscle map from pr-cardio-attribution. Off until linking exists.",
       "depends": [
@@ -6645,7 +6645,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-27",
+      "session": "claude/activity-stages — activity stage 3: Health workouts, per the amended plan (owner decisions 27 Sep)"
     },
     {
       "id": "pr-deadlift-standard-matcher",
