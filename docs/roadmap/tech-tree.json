@@ -2817,7 +2817,7 @@
       "id": "sh-accessibility",
       "area": "shell",
       "title": "Accessibility",
-      "status": "paused",
+      "status": "branch",
       "size": "M",
       "summary": "Reduce Motion (static motes, no walk cycle), VoiceOver equivalents for the grid, Energy, fights and the road, and never colour alone, as a checked rule rather than a sentence.",
       "depends": [
@@ -2834,9 +2834,8 @@
         "docs/superpowers/plans/2026-09-23-sh-accessibility.md",
         "docs/superpowers/specs/2026-09-23-accessibility-design.md"
       ],
-      "updated": "2026-09-24",
-      "branch": "claude/sh-accessibility",
-      "pauseReason": "PR #157 open, all work committed at 33012720 (Energy text reworded per Ollie; four cues approved). Head passed the Energy copy, Energy and motion-gate suites; full suite, iOS and Watch gates passed at 6ad238bc. Next: merge after PR #155, merge master (regenerate the project), full suite and both compile gates, then merge; audit UI test on the new Mac."
+      "updated": "2026-09-27",
+      "branch": "claude/sh-accessibility"
     },
     {
       "id": "sh-prologue",
