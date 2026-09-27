@@ -11,6 +11,13 @@
 > towards the upper-right. Superseded and rejected scenes are retired; do not
 > restore them from old branches or use runtime proof captures as design targets.
 
+**ACTIVITY SCORING, STAGE 1 — 2026-09-22.** `IronroadCore` now carries the
+signed-off activity rules as `ActivityScoring` and scoring version 6, which
+is registered but not current: nothing ingests under it until stage 5 of
+`docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md`
+switches it on. `ActivityScoringMatchesSignOffTests` fails if Core ever
+drifts from `qa/calibration/activity-scoring/report.md`.
+
 **OLLIE'S 24 SEPTEMBER ANSWERS RECORDED — 2026-09-24.** Ollie answered a consolidated question
 list across decay warnings, achievement diaries, random events, personal records, items and
 pending art reviews, and skipped the rest for later. The durable record, with his own words
