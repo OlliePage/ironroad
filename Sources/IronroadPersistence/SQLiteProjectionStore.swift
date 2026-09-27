@@ -105,6 +105,7 @@ struct ProjectionStreamContext {
     var omittedSetsByWorkoutID: [String: [WorkoutSetCoordinate: String]] = [:]
     var deletedWorkoutIDs: Set<String> = []
     var derivedAwardIDs: Set<String> = []
+    var activityAwardIDs: Set<String> = []
 }
 
 func projectionState(before entry: ProjectionEntry, at date: Date, in db: Database, for user: UserID,
@@ -342,6 +343,13 @@ func readProjectionStream(from db: Database, for user: UserID,
         entries.append(.derivedAward(.init(id: id, occurredAt: date, scoringVersion: row["scoring_version"],
                                           xpBySkill: [try storedSkill(row["skill"]): row["xp"]], source: row["source"])))
         context.occurredAtByWorkoutID[id] = date
+    }
+    for entry in try readActivityEntries(in: db, for: user) {
+        derivedIDs.insert(entry.id)
+        context.derivedAwardIDs.insert(entry.id)
+        context.activityAwardIDs.insert(entry.id)
+        context.occurredAtByWorkoutID[entry.id] = entry.occurredAt
+        entries.append(.derivedAward(entry))
     }
     let workouts = try Row.fetchAll(db, sql: """
         SELECT workout_id, ended_at, scoring_version, deleted_at FROM workout_log WHERE user_id = ?

@@ -1,0 +1,129 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+
+public enum ActivityDay {
+    /// [ASSUMPTION] The flexibility day curve resets at local midnight in
+    /// this zone for every source until a per-user zone is decided.
+    public static let timeZoneIdentifier = "Europe/London"
+
+    static func bounds(containing date: Date) -> (start: Date, end: Date) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: timeZoneIdentifier)!
+        let start = calendar.startOfDay(for: date)
+        return (start, calendar.date(byAdding: .day, value: 1, to: start)!)
+    }
+}
+
+enum SQLiteActivityAwardError: Error, Equatable {
+    case unknownStoredActivity(String)
+}
+
+func flexibilityMinutesEarlier(than occurredAt: Date, excludingRecordID: String?,
+                               in db: Database, for user: UserID) throws -> Double {
+    let day = ActivityDay.bounds(containing: occurredAt)
+    let seconds = try Double.fetchOne(db, sql: """
+        SELECT COALESCE(SUM(COALESCE(r.active_seconds, r.elapsed_seconds, 0)), 0)
+        FROM activity a JOIN activity_record r
+          ON r.user_id = a.user_id AND r.record_id = a.scored_record_id
+        WHERE a.user_id = ? AND a.method = 'flexibilityMinutes'
+          AND a.occurred_at >= ? AND a.occurred_at < ?
+          AND (? IS NULL OR r.record_id != ?)
+        """, arguments: [user.rawValue, day.start.timeIntervalSince1970, occurredAt.timeIntervalSince1970,
+                         excludingRecordID, excludingRecordID]) ?? 0
+    return seconds / 60
+}
+
+@discardableResult
+func writeFoundingActivity(_ request: ActivityAwardRequest, cause: ActivityRevisionCause = .initial,
+                           causeKey: String, recordedAt: Date,
+                           in db: Database, for user: UserID) throws -> ActivityScore? {
+    let record = request.record
+    if try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM activity_record WHERE user_id = ? AND record_id = ?)",
+                         arguments: [user.rawValue, record.recordID]) == true {
+        return nil
+    }
+    let version = ScoringVersion.supported(id: request.rulesVersion)
+    guard let version, version.activity != nil else {
+        throw ActivityScoring.Error.versionHasNoActivityRules(versionID: request.rulesVersion)
+    }
+    let earlier = (record.activity == .yoga || record.activity == .pilates)
+        ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingRecordID: record.recordID, in: db, for: user)
+        : 0
+    let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
+    let activityID = request.activityID
+    try claimAward(workoutID: activityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
+    try writeWorkoutHistory(
+        WorkoutDetailPayload(id: activityID, title: request.title,
+                             startedAt: record.windowIsExact ? record.windowStart : nil,
+                             endedAt: record.occurredAt, attributions: [], exercises: [],
+                             detailsAvailable: true, detailMessage: nil),
+        scoringVersion: version.id, to: db, for: user)
+    try db.execute(sql: """
+        INSERT INTO activity (user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
+            revision, scored_record_id, method, explanation, speed_factor, founding_base_xp)
+        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)
+        """, arguments: [user.rawValue, activityID, record.activity.rawValue, record.occurredAt.timeIntervalSince1970,
+                         version.id, version.id, record.recordID, score.method.rawValue,
+                         score.explanation.rawValue, score.speedFactor, score.baseXP])
+    try insertActivitySkills(score.skillShares, activityID: activityID, in: db, for: user)
+    try insertActivityRecord(record, activityID: activityID, rulesVersion: version.id,
+                             linkState: .founding, recordedAt: recordedAt, in: db, for: user)
+    try insertActivityRevision(activityID: activityID, revision: 1, cause: cause, causeKey: causeKey,
+                               scoredRecordID: record.recordID, score: score, recordedAt: recordedAt, in: db, for: user)
+    return score
+}
+
+func insertActivitySkills(_ shares: [Skill: Double], activityID: String, in db: Database, for user: UserID) throws {
+    for (skill, base) in shares.sorted(by: { $0.key.rawValue < $1.key.rawValue }) where base > 0 {
+        try db.execute(sql: "INSERT INTO activity_award_skill (user_id, activity_id, skill, base_xp) VALUES (?, ?, ?, ?)",
+                       arguments: [user.rawValue, activityID, skill.rawValue, base])
+    }
+}
+
+func insertActivityRecord(_ record: ActivityRecord, activityID: String, rulesVersion: Int,
+                          linkState: ActivityLinkState, heartRateBaseXP: Double? = nil,
+                          recordedAt: Date, in db: Database, for user: UserID) throws {
+    try db.execute(sql: """
+        INSERT INTO activity_record (user_id, record_id, activity_id, source, source_workout_id, activity_type,
+            window_start, window_end, window_is_exact, occurred_at, active_seconds, elapsed_seconds,
+            distance_metres, average_watts, heart_rate_base_xp, rules_version, link_state, recorded_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, arguments: [user.rawValue, record.recordID, activityID, record.source.rawValue, record.sourceWorkoutID,
+                         record.activity.rawValue, record.windowStart.timeIntervalSince1970,
+                         record.windowEnd.timeIntervalSince1970, record.windowIsExact,
+                         record.occurredAt.timeIntervalSince1970, record.activeSeconds, record.elapsedSeconds,
+                         record.distanceMetres, record.averageWatts, heartRateBaseXP, rulesVersion,
+                         linkState.rawValue, recordedAt.timeIntervalSince1970])
+}
+
+func insertActivityRevision(activityID: String, revision: Int, cause: ActivityRevisionCause, causeKey: String,
+                            scoredRecordID: String, score: ActivityScore, recordedAt: Date,
+                            in db: Database, for user: UserID) throws {
+    let sorted = score.skillShares.filter { $0.value > 0 }
+        .sorted { $0.key.rawValue < $1.key.rawValue }
+        .map { "\"\($0.key.rawValue)\":\($0.value)" }.joined(separator: ",")
+    try db.execute(sql: """
+        INSERT INTO activity_revision (user_id, activity_id, revision, cause, cause_key, scored_record_id,
+            method, base_xp_json, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, arguments: [user.rawValue, activityID, revision, cause.rawValue, causeKey, scoredRecordID,
+                         score.method.rawValue, "{\(sorted)}", recordedAt.timeIntervalSince1970])
+}
+
+func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAwardEntry] {
+    let rows = try Row.fetchAll(db, sql: "SELECT activity_id, occurred_at, scoring_version FROM activity WHERE user_id = ?",
+                                arguments: [user.rawValue])
+    return try rows.map { row in
+        let id: String = row["activity_id"]
+        let skills = try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
+                                      arguments: [user.rawValue, id])
+        var xp: [Skill: Double] = [:]
+        for skillRow in skills {
+            guard let skill = Skill(rawValue: skillRow["skill"]) else { throw SQLiteActivityAwardError.unknownStoredActivity(id) }
+            xp[skill] = skillRow["base_xp"]
+        }
+        return DerivedAwardEntry(id: id, occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
+                                 scoringVersion: row["scoring_version"], xpBySkill: xp, source: "activity")
+    }
+}

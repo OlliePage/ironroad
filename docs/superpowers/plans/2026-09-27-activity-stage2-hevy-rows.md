@@ -836,7 +836,7 @@ git commit -m "persistence: activity award tables (v57)"
   - `func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAwardEntry]` — source `"activity"`, `xpBySkill` from `activity_award_skill`.
   - `ProjectionStreamContext.activityAwardIDs: Set<String>`.
 
-- [ ] **Step 1: Write the failing tests** — append to `SQLiteActivityAwardTests`:
+- [x] **Step 1: Write the failing tests** — append to `SQLiteActivityAwardTests`:
 
 ```swift
     private static let end = Date(timeIntervalSince1970: 86_400 * 20_350 + 11 * 3600)
@@ -947,12 +947,12 @@ git commit -m "persistence: activity award tables (v57)"
     }
 ```
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter SQLiteActivityAwardTests`
 Expected: compile failure, `cannot find 'writeFoundingActivity' in scope`.
 
-- [ ] **Step 3: Create `Sources/IronroadPersistence/SQLiteActivityAwards.swift`**
+- [x] **Step 3: Create `Sources/IronroadPersistence/SQLiteActivityAwards.swift`**
 
 ```swift
 import Foundation
@@ -1088,7 +1088,7 @@ func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAw
 
   A `WorkoutDetailPayload` with no attributions is what `SQLiteDerivedAwardStore.record` writes for a Health award; follow it. If the JSON string building above trips `DisplayCopyPolicy` or linting, replace it with `JSONEncoder` over a `[String: Double]` with `.sortedKeys`; the stored text must be deterministic.
 
-- [ ] **Step 4: Fold activities in replay** — in `SQLiteProjectionStore.swift`:
+- [x] **Step 4: Fold activities in replay** — in `SQLiteProjectionStore.swift`:
   - add `var activityAwardIDs: Set<String> = []` to `ProjectionStreamContext`;
   - in `readProjectionStream`, after the `derived` loop:
 
@@ -1104,12 +1104,12 @@ func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAw
 
   The existing `guard !derivedIDs.contains(id) else { continue }` in the workout loop then skips each activity's `workout_log` row.
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteActivityAwardTests|SQLiteProjectionStoreTests|ProjectionMutationTests"`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add Sources/IronroadPersistence/SQLiteActivityAwards.swift Sources/IronroadPersistence/SQLiteProjectionStore.swift Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift
