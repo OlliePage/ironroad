@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-27",
+    "asOf": "2026-09-28",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -1209,7 +1209,7 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
@@ -1220,8 +1220,9 @@
         "Tests/IronroadServerTests/DiaryRouteTests.swift",
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-09-27",
-      "branch": "claude/tech-tree-ambitious-task-0d0f3b"
+      "updated": "2026-09-28",
+      "branch": "claude/tech-tree-ambitious-task-0d0f3b",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — phone screens as drawn, with swipe to untick"
     },
     {
       "id": "it-collection-log-server",
