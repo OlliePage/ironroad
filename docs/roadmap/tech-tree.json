@@ -3714,7 +3714,8 @@
         "ch-lift-art-batch-17",
         "sh-log-lifts",
         "ch-lift-art-batch-16",
-        "ch-lift-art-batch-19"
+        "ch-lift-art-batch-19",
+        "ch-lift-art-batch-18"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7740,6 +7741,20 @@
       "size": "M",
       "summary": "Eight glute and biceps lift candidates in approved recurring-man pixel style; review before integration",
       "session": "codex/lift-art-batch-19 — Generate eight batch 19 exercise art candidates and review gallery; owner approval before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-18",
+      "area": "character",
+      "title": "Lift artwork batch 18: glute candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight glute lifts pending artwork approval; no runtime integration.",
+      "session": "codex/lift-art-batch-18 — Generate and self-check eight glute lift candidates, reduce to native64, prepare owner approval sheet",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
