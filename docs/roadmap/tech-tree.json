@@ -1217,10 +1217,11 @@
         "pl-content-pipeline"
       ],
       "evidence": [
+        "Tests/IronroadAppOrchestrationTests/DiariesPresentationTests.swift",
         "Tests/IronroadServerTests/DiaryRouteTests.swift",
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-09-27",
+      "updated": "2026-09-28",
       "branch": "claude/tech-tree-ambitious-task-0d0f3b"
     },
     {
