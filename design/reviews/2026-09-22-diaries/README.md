@@ -38,3 +38,42 @@ Checked by hand against the rules:
 
 Storage: QA data 2.1 MB and the fresh build directory 2.8 GB, both on the external SSD; the internal disk was
 unchanged at 29 GiB free.
+
+## Server acceptance of published lists, strikes and live unticking (27 September 2026)
+
+Run against the merged head (`origin/master` merged in, migration renumbered to `v57-diaries`), on
+`ironroad-qa-server` built from this branch, listening on `https://localhost:8544` with a fresh data
+directory at `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/diaries-qa-0927` on the
+external SSD. A hand-written `qa.env` (test-only values, never real credentials) gave the server every
+credential including `CONTENT_PUBLISH_API_KEY`; `ironroad-qa reset` was not used, for the same reason as
+23 September — another session had a Simulator booted, and `reset` clears its Energy documents.
+
+| Step | Request | Result |
+|---|---|---|
+| Replay a real workout | `ironroad-qa send full-body-a` | completed as workout `6394d58e-2ef6-4ab3-86e5-c4e6639cc0b5` |
+| What it ticked | `GET /diaries` | exactly one task, `dumbbell.easy.bench-press`, evidence "Bench Press (Dumbbell), 68 kg × 5" — matches the 23 September run exactly |
+| Add a task and publish | scratch copy of `content/ironroad-content.sqlite` gains a `goblet-squat` movement (`all_of` "goblet squat") and `dumbbell.easy.goblet-squat` ("Log a goblet squat."); `swift run ironroad-content export-json --file <scratch copy>`, `POST /content` with the test publish key | receipt: `{"version":1,"added":["dumbbell.easy.goblet-squat"],"changed":[],"removed":[],"diaries":7,"tasks":126}` |
+| The new task ticks immediately | `GET /diaries` | `catalogueVersion: 1`; `dumbbell.easy.goblet-squat` ticked, dated to the same replayed workout; a notice raised for it |
+| Strike the bench-press tick | `POST /diaries/tasks/dumbbell.easy.bench-press/strike` | 200; task shows no `completedAt`, `strike.evidence` "Bench Press (Dumbbell), 68 kg × 5" |
+| Restore it | `POST /diaries/tasks/dumbbell.easy.bench-press/restore` | 200; task ticked again, `completedAt` back, no `strike` |
+| Delete the workout | `POST /dev/projection/revision` (Hevy webhook secret; `kind: "deleted"`, the workout's real id) with `--delete`-equivalent semantics | `{"applied":true,...}`; both `dumbbell.easy.bench-press` and `dumbbell.easy.goblet-squat` read back unticked, no `strike` in view |
+| Restart the server | kill and relaunch against the same data directory | boots with no fallback log line (the published list decoded cleanly); `GET /diaries` still shows `catalogueVersion: 1` and the goblet-squat task |
+
+Note on `ironroad-qa revise`: its `<fixture-name> --revision <id> --delete` form reads the *original*
+workout id baked into the committed fixture file (`65141a93-…`), while `ironroad-qa send` mints a fresh
+random id on every replay (`FixtureReplay.mintID()`, so repeats don't collide) — the two ids differ, so
+`revise` against the fixture name is a no-op after a `send` (`{"applied":false,"run":null}`, confirmed).
+The dev route it calls, `POST /dev/projection/revision`, takes the workout id directly in its JSON body,
+authenticated the same way the Hevy webhook is (`HEVY_WEBHOOK_SECRET`, not any app credential) rather than
+any of the four app-facing scopes — confirmed by a 401 against the app-write key first. Calling that route
+directly with the id `send` actually produced is what deleted the right workout above.
+
+Checked by hand:
+- No real `CONTENT_PUBLISH_API_KEY`, or any other credential, was created, set or stored anywhere — the
+  server, the client and the scratch content file all used placeholder test values.
+- The real, committed `content/ironroad-content.sqlite` and `Sources/IronroadCore/Content/BuiltInContent.swift`
+  are untouched (`git status` clean for both): the new task existed only in a scratch copy, exported with
+  `ironroad-content export-json` (which never rewrites `BuiltInContent.swift`, unlike `check`).
+- The server log shows no errors for the whole run.
+
+Storage: QA data 1.4 MB on the external SSD; the internal disk was unaffected (252 GiB free throughout).

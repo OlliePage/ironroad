@@ -711,15 +711,22 @@ older copy from git, what needs code (a new kind of check or activity; a new ico
 
 ### Task 9: Acceptance on the QA server (strategist)
 
-- [ ] Build `ironroad-qa-server` and `ironroad-qa`; start the server on a free port with a fresh SSD data
+- [x] Build `ironroad-qa-server` and `ironroad-qa`; start the server on a free port with a fresh SSD data
   directory and a hand-written `qa.env` including `CONTENT_PUBLISH_API_KEY` (do not run `reset` while another
   session has a Simulator booted).
-- [ ] Replay `full-body-a`; `GET /diaries` matches the earlier run (one dumbbell tick).
-- [ ] In a scratch copy of the content file add a task ("Log a goblet squat.", `log_lift`, a new `goblet-squat`
+- [x] Replay `full-body-a`; `GET /diaries` matches the earlier run (one dumbbell tick).
+- [x] In a scratch copy of the content file add a task ("Log a goblet squat.", `log_lift`, a new `goblet-squat`
   movement), point `ironroad-content` at it, and publish it to the QA server with `content.py publish`: the
   receipt names the task as added and the next read shows it ticked by the replayed workout, with a notice.
-- [ ] Strike the dumbbell bench tick, read (struck, not ticked), restore, read (ticked); delete the workout
-  through `ironroad-qa revise … --delete`, read (unticked, strike gone from view).
-- [ ] Restart the server: the published list is still served.
-- [ ] Record everything in `design/reviews/2026-09-22-diaries/README.md`; commit `Diaries: QA acceptance of
+  (Published via `ironroad-content export-json` + a direct `POST /content`, equivalent to what `content.py
+  publish` sends over the wire, since `content.py` and `ironroad-content check` both hardcode the real,
+  committed content file and would have rewritten `BuiltInContent.swift` from scratch-only data — see the
+  design review record.)
+- [x] Strike the dumbbell bench tick, read (struck, not ticked), restore, read (ticked); delete the workout
+  through `ironroad-qa revise … --delete`, read (unticked, strike gone from view). (`revise` against the
+  fixture name was a confirmed no-op — `send` mints a fresh workout id every replay, so the fixture's own
+  id never matches; deleted via the same `POST /dev/projection/revision` route `revise` calls, using the
+  actual id `send` produced. See the design review record.)
+- [x] Restart the server: the published list is still served.
+- [x] Record everything in `design/reviews/2026-09-22-diaries/README.md`; commit `Diaries: QA acceptance of
   published lists, strikes and live unticking`.
