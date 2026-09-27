@@ -929,11 +929,11 @@ struct LiftHistoryMigrationTests {
 
 **Configuration:** `IRONROAD_LIFT_HISTORY_IMPORT` accepts `1`/`true` (on) and `0`/`false` (off); unset means **on** (Ollie's 27 Sep decision: full history, no setting); any other value throws `ConfigurationError.invalid`. The service is built only when the flag is on, the store exists and `fetchWorkouts` is non-nil; its `user` comes from `currentUser.user(origin: .backgroundService)`. Append it to `services` after `workoutImport`. The router's `liftHistoryEnabled` is the same flag, so a disabled import also hides any rows left from an earlier run.
 
-- [ ] **Step 1: Write the failing tests:** route tests with a fake `LiftRecordsStore` (as `CollectionLogRouteTests` does): 401 without the read key; 503 without a store; 404 for `endurance` and for `nonsense`; 200 decodes `SkillLiftsPayload` for `chest`; counts 404 when the fake returns nil, 200 otherwise; configuration: unset → true, `0` → false, `maybe` → throws; store set exposes `liftRecords is SQLiteLiftRecordsStore`.
-- [ ] **Step 2: Run** `--filter "LiftRecordsRouteTests|SQLiteStoreSetTests|ServerConfiguration"`. Expected: FAIL.
-- [ ] **Step 3: Implement** and wire. Both entrypoints already pass `fetchWorkouts`; the QA server's comes from its fixture stash, so the QA rig counts its stash history without touching Hevy.
-- [ ] **Step 4: Run** the filters, then the full suite `./scripts/test.sh --scratch-path "$SPM" 2>&1 | tail -5`. Expected: all pass.
-- [ ] **Step 5: Commit** `Server: lift records routes and the history importer wired in`. Then the milestone push (see Global Constraints: re-claim with a progress note, commit roadmap files, push, `push_roadmap_to_master.sh`).
+- [x] **Step 1: Write the failing tests:** route tests with a fake `LiftRecordsStore` (as `CollectionLogRouteTests` does): 401 without the read key; 503 without a store; 404 for `endurance` and for `nonsense`; 200 decodes `SkillLiftsPayload` for `chest`; counts 404 when the fake returns nil, 200 otherwise; configuration: unset → true, `0` → false, `maybe` → throws; store set exposes `liftRecords is SQLiteLiftRecordsStore`.
+- [x] **Step 2: Run** `--filter "LiftRecordsRouteTests|SQLiteStoreSetTests|ServerConfiguration"`. Expected: FAIL.
+- [x] **Step 3: Implement** and wire. Both entrypoints already pass `fetchWorkouts`; the QA server's comes from its fixture stash, so the QA rig counts its stash history without touching Hevy.
+- [x] **Step 4: Run** the filters, then the full suite `./scripts/test.sh --scratch-path "$SPM" 2>&1 | tail -5`. Expected: all pass.
+- [x] **Step 5: Commit** `Server: lift records routes and the history importer wired in`. Then the milestone push (see Global Constraints: re-claim with a progress note, commit roadmap files, push, `push_roadmap_to_master.sh`).
 
 ---
 

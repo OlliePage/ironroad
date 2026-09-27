@@ -172,6 +172,11 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// the phone can show them: one visit may be live at a time, so a hidden
     /// lifting visitor would also block the Roadwarden.
     public let liftingVisitorsEnabled: Bool
+    /// `IRONROAD_LIFT_HISTORY_IMPORT` (plan 2026-09-27). Unset means **on**:
+    /// Ollie's 27 Sep decision is the full Hevy history with no setting, so
+    /// the counting-only importer runs by default rather than needing to be
+    /// opted into like the other flags on this type.
+    public let liftHistoryImportEnabled: Bool
     public let apnsTeamID: String?
     public let apnsKeyID: String?
     /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
@@ -230,6 +235,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         pushEnabled: Bool,
         decayDigestEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
+        liftHistoryImportEnabled: Bool = true,
         apnsTeamID: String?,
         apnsKeyID: String?,
         apnsPrivateKeyPEM: String?,
@@ -261,6 +267,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.pushEnabled = pushEnabled
         self.decayDigestEnabled = decayDigestEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.liftHistoryImportEnabled = liftHistoryImportEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
         self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
@@ -424,6 +431,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": liftingVisitorsEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "LIFTING_VISITORS_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let liftHistoryImportEnabled: Bool
+        switch environment["IRONROAD_LIFT_HISTORY_IMPORT"]?.lowercased() ?? "true" {
+        case "true", "1": liftHistoryImportEnabled = true
+        case "false", "0": liftHistoryImportEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "IRONROAD_LIFT_HISTORY_IMPORT", reason: "Use true, false, 1 or 0.")
         }
         let pushEnabled: Bool
         switch environment["PUSH_ENABLED"]?.lowercased() ?? "false" {
@@ -664,6 +678,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             pushEnabled: pushEnabled,
             decayDigestEnabled: decayDigestEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
+            liftHistoryImportEnabled: liftHistoryImportEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
             apnsPrivateKeyPEM: apnsPrivateKeyPEM,
