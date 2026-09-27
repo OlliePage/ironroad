@@ -1,0 +1,1 @@
+Prompt: Deterministic review contact sheet of eight batch 3 exercise candidates with labelled originals, native 64px reductions, pixel zooms and pending owner verdicts. Built by SSD scratch build_sheet.py.
