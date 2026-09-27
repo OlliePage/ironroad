@@ -3699,7 +3699,8 @@
         "ch-lift-art-batch-2",
         "ch-lift-art-batch-3",
         "ch-lift-art-batch-4",
-        "ch-lift-art-batch-5"
+        "ch-lift-art-batch-5",
+        "ch-lift-art-batch-6"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7511,6 +7512,20 @@
       "session": "codex/lift-art-batch-5 — Generate batch 5 candidates; hold unknown custom Barista pose pending owner definition",
       "depends": [
         "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-6",
+      "area": "character",
+      "title": "Lift art batch 6",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight back lift picture candidates, pending owner review before integration",
+      "session": "codex/lift-art-batch-6 — Generate and review eight back lift pictures; app integration waits for owner approval",
+      "depends": [
+        "ch-exercise-pictures"
       ],
       "evidence": [],
       "updated": "2026-09-27"
