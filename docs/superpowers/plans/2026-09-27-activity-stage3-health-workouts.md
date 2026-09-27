@@ -303,7 +303,7 @@ Owner decision 2 (27 September 2026) requires loot to be the same whichever app'
   - `public protocol HealthActivityStore: Sendable { func record(_ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date, for user: UserID) async throws -> HealthActivityRecordResult }` with `public enum HealthActivityRecordResult: Sendable, Equatable { case recorded(HealthActivityReceiptPayload), duplicate(HealthActivityReceiptPayload), conflict }` in `Stores.swift`.
   - `public struct SQLiteHealthActivityStore: HealthActivityStore` with the same initialiser parameters as `SQLiteDerivedAwardStore` (its roll closures are unused until stage 4 replaces them with seeded ones; keep the parameters so construction sites do not change twice).
 
-- [ ] **Step 1: Write the failing tests** — create `Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift`:
+- [x] **Step 1: Write the failing tests** — create `Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift`:
 
 ```swift
 import Foundation
@@ -387,28 +387,28 @@ struct SQLiteHealthActivityStoreTests {
 
   Confirm each table name against `Database.swift` before running (`session_drop`, `skill_pet`, `random_event`, `kinetics_forge`); correct the test, not the schema.
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter SQLiteHealthActivityStoreTests`
 Expected: compile failure, `cannot find 'SQLiteHealthActivityStore' in scope`.
 
-- [ ] **Step 3: Extract the shared reward sequence** — in `SQLiteDerivedAwardStore.record`, compute `draws` exactly as today, then call `recordSessionRewards` with `baseXPBySkill: [request.skill: request.xp]`, `roadwarden:` the legacy request's values when its current guard holds (Task 4 generalises the guard), `opensOutcome: true`, and `replay:` the existing `performReplay(anchor: request.occurredAt, reason: .derivedAward, …)` call. Keep `writeEquipmentPilotRolls` and the `derived_award` insert in the legacy store where they are today.
+- [x] **Step 3: Extract the shared reward sequence** — in `SQLiteDerivedAwardStore.record`, compute `draws` exactly as today, then call `recordSessionRewards` with `baseXPBySkill: [request.skill: request.xp]`, `roadwarden:` the legacy request's values when its current guard holds (Task 4 generalises the guard), `opensOutcome: true`, and `replay:` the existing `performReplay(anchor: request.occurredAt, reason: .derivedAward, …)` call. Keep `writeEquipmentPilotRolls` and the `derived_award` insert in the legacy store where they are today.
 
-- [ ] **Step 4: Run the legacy Health suites before going further**
+- [x] **Step 4: Run the legacy Health suites before going further**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteDerivedAward|SQLiteRandomEventStore"`
 Expected: PASS with no test edits. A failure here means the extraction changed behaviour; fix the extraction.
 
-- [ ] **Step 5: Implement `SQLiteHealthActivityStore.record`** in one `database.writer.write`:
+- [x] **Step 5: Implement `SQLiteHealthActivityStore.record`** in one `database.writer.write`:
   1. If `activity_record` holds `record.recordID`: compare `activity_type`, `window_start`, `window_end`, `active_seconds`, `distance_metres`, `average_watts`, `heart_rate_base_xp` and `rules_version` with the new record; equal → `.duplicate(receipt)` built from stored rows; different → `.conflict`.
   2. `let score = try writeFoundingActivity(ActivityAwardRequest(record: record, rulesVersion: submission.formulaVersion), causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt, in: db, for: user)`.
   3. `performReplay(anchor: record.occurredAt, reason: .derivedAward, now: receivedAt, in: db, for: user, bodyMassResolver: bodyMassResolver)`.
   4. Log (not throw) when `submission.method != score.method`, naming both.
   5. Return `.recorded(receipt)`. No reward call: stage 4's settlement is the only caller of `recordSessionRewards` for activities.
 
-- [ ] **Step 6: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteHealthActivityStoreTests|SQLiteDerivedAward|SQLiteActivityAwardTests"` → PASS.
+- [x] **Step 6: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteHealthActivityStoreTests|SQLiteDerivedAward|SQLiteActivityAwardTests"` → PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add Sources/IronroadPersistence/SQLiteDerivedAwardStore.swift Sources/IronroadPersistence/SQLiteHealthActivityStore.swift Sources/IronroadServer/Stores.swift Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift

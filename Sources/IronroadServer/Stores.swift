@@ -526,6 +526,26 @@ public extension DerivedAwardStore {
     }
 }
 
+/// The outcome of one Health activity submission, keyed on its
+/// `submissionID`. Stage 3: founds the activity and credits its XP now, but
+/// rolls no one-off reward — stage 4 settles every activity once, from
+/// order-free inputs, so the loot is the same whichever app's record
+/// arrives first (owner decision 2, 27 September 2026).
+public enum HealthActivityRecordResult: Sendable, Equatable {
+    case recorded(HealthActivityReceiptPayload)
+    case duplicate(HealthActivityReceiptPayload)
+    case conflict
+}
+
+public protocol HealthActivityStore: Sendable {
+    func record(
+        _ submission: HealthActivitySubmission,
+        record: ActivityRecord,
+        receivedAt: Date,
+        for user: UserID
+    ) async throws -> HealthActivityRecordResult
+}
+
 /// Read-only skill-pet projection: `GET /pets`. A pet is won by the roll
 /// `WorkoutScoreStore`'s pet-rolling `commit` overload persists beside a
 /// scored workout's award; nothing behind this protocol is ever written, and
