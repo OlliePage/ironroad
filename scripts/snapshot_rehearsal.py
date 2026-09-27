@@ -526,6 +526,25 @@ def read_topology(state=None):
     return machines, volumes, serving, canonical
 
 
+def rehearsal_run_image(state):
+    """The reference `fly machine run` is given for the rehearsal Machine.
+
+    flyctl appends the digest Fly resolves to whatever reference the API hands
+    back. Since at least flyctl v0.4.107 (25 Sep 2026) that is the reference as
+    given, so a digest reference comes out as `repo@sha256:X@sha256:X`, which
+    Fly rejects as an invalid image identifier. The serving image's tag avoids
+    that; `verify_rehearsal_machine` then proves the Machine got the inventoried
+    digest, so a tag that had moved is refused rather than trusted.
+    """
+    image_ref = state["image_ref"] or {}
+    tag = image_ref.get("tag")
+    if not tag:
+        return state["image_digest_ref"]
+    registry = image_ref.get("registry") or "registry.fly.io"
+    repository = image_ref.get("repository") or APP
+    return f"{registry}/{repository}:{tag}"
+
+
 def verify_rehearsal_machine(state, machines, serving):
     """The rehearsal Machine must be the isolated one this run made or adopted."""
     matches = [m for m in machines if m.get("id") == state["rehearsal_machine"]]
@@ -555,6 +574,11 @@ def verify_rehearsal_machine(state, machines, serving):
             problems.append(
                 f"its metadata has {key}={metadata[key]!r}, so `fly deploy` would manage it"
             )
+    digest = (machine.get("image_ref") or {}).get("digest")
+    if digest != inventory_digest(state):
+        problems.append(
+            f"it runs image {digest or 'with no digest'}, not the serving image {inventory_digest(state)}"
+        )
     command = (config.get("init") or {}).get("cmd")
     if command and list(command) != ["sleep", "infinity"]:
         problems.append(f"its command is {command}, not sleep infinity")
@@ -1147,7 +1171,7 @@ def restore(state, options):
                 )
             confirm(
                 f"start an ISOLATED Machine running only `sleep infinity` from the serving image "
-                f"{state['image_digest_ref']} with volume {state['rehearsal_volume']} at /data: no services, "
+                f"{rehearsal_run_image(state)} (digest {inventory_digest(state)}) with volume {state['rehearsal_volume']} at /data: no services, "
                 "no DNS, restart policy no. A check just now found no Machine on that volume, so this is not a second one."
             )
             state.update(machine_run_requested_at=now())
@@ -1158,7 +1182,7 @@ def restore(state, options):
                         FLY,
                         "machine",
                         "run",
-                        state["image_digest_ref"],
+                        rehearsal_run_image(state),
                         "sleep",
                         "infinity",
                         "-a",
@@ -1310,7 +1334,10 @@ def stop(state, options):
 
 
 def registered_migrations(text):
-    return re.findall(r'registerMigration\("([^"]+)"', text)
+    # `\s*`: v9-user-scoping is registered with its name on the next line, and
+    # a same-line-only pattern dropped it, so the 25 Sep 2026 boot check
+    # refused an image that registered every migration.
+    return re.findall(r'registerMigration\(\s*"([^"]+)"', text)
 
 
 def git(*arguments, check=True, echo=False):
@@ -2067,13 +2094,17 @@ def flyctl_supports_only_machines():
 def deploy_command(state, only_machines=True):
     # --only-machines follows the 9 September precedent: only the serving
     # Machine is updated, so no other Machine can be touched by the deploy.
+    # The tag, not the digest reference: flyctl appends the resolved digest,
+    # and a digest reference comes out doubled and invalid (see
+    # `rehearsal_run_image`). The post-deploy `predeploy` run proves the
+    # serving Machine then runs the boot-checked digest.
     arguments = [
         "fly",
         "deploy",
         "-a",
         APP,
         "--image",
-        state["release_image_digest_ref"],
+        state["release_image_tag_ref"] or state["release_image_digest_ref"],
     ]
     if only_machines:
         arguments += ["--only-machines", state["serving_machine"]]
