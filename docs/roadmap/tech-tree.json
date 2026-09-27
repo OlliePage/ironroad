@@ -3702,7 +3702,8 @@
         "nt-reward-reveal",
         "sh-skill-records",
         "sh-workout-log",
-        "ch-lift-art-batch-9"
+        "ch-lift-art-batch-9",
+        "ch-lift-art-batch-10"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7141,17 +7142,17 @@
       "id": "ch-lift-art-batch-2",
       "area": "character",
       "title": "Lift art batch 2",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight core lift picture candidates, pending owner review before integration",
+      "summary": "Eight owner-approved core lift pictures, nine Hevy template mappings and shared 64px assets. Qualified on merged skill-records source: 2,846 Swift tests, iOS simulator compile, project regeneration and art validation pass. Includes truthful provenance sidecars for four historical concept-canvas exports exposed by the concurrent merge.",
       "depends": [
         "ch-exercise-pictures"
       ],
       "evidence": [
-        "design/concepts/records/exercises/lift-art-batch-2.md"
+        "design/concepts/records/exercises/lift-art-batch-2.md",
+        "https://github.com/OlliePage/ironroad/pull/192"
       ],
-      "updated": "2026-09-27",
-      "branch": "codex/lift-art-batch-2"
+      "updated": "2026-09-27"
     },
     {
       "id": "qa-ui-suite-green",
@@ -7541,7 +7542,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight back lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-6 — Generate and review eight back lift pictures; app integration waits for owner approval",
+      "session": "codex/lift-art-batch-6 — Eight candidates reviewed; corrected pending-owner gallery labels; integration still awaits approval",
       "depends": [
         "ch-exercise-pictures"
       ],
@@ -7558,6 +7559,20 @@
       "session": "codex/lift-art-batch-9 — Generate and review eight back lift pictures; app integration waits for owner approval",
       "depends": [
         "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-10",
+      "area": "character",
+      "title": "Lift artwork batch 10: back and quad candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight lift candidates with full originals, exact prompts, canonical64px icons and owner-review gallery.",
+      "session": "codex/lift-art-batch-10 — Generate eight back and quad lift candidates with matching equipment for owner review",
+      "depends": [
+        "ch-exercise-pictures-routines"
       ],
       "evidence": [],
       "updated": "2026-09-27"
