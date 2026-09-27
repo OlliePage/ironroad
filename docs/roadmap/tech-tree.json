@@ -3528,10 +3528,11 @@
         "sh-watch-skill-grid-align",
         "sh-watch-clue-scroll-art",
         "sh-watch-bag-stack-art",
-        "sh-skill-history-refresh"
+        "sh-skill-history-refresh",
+        "sh-release-log"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-27"
     },
     {
       "id": "go-master-truth",
@@ -6301,6 +6302,7 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
+        "design/concepts/random-events/roadwarden-2026-09-24/README.md",
         "design/reviews/2026-09-24-roadwarden-native/README.md",
         "docs/operations/2026-09-15-roadwarden-native.md",
         "docs/operations/2026-09-24-roadwarden-completion-handover.md"
@@ -7394,6 +7396,20 @@
       "evidence": [
         "docs/operations/2026-09-23-health-results-release.md"
       ],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "sh-release-log",
+      "area": "shell",
+      "title": "What's new: an in-app release log",
+      "status": "active",
+      "size": "S",
+      "summary": "Settings on iPhone and Watch show a dated release log of user-visible changes, bundled as releases.json; agents add a line with every user-visible PR and the release checklist confirms coverage.",
+      "session": "claude/release-log — Add What's new to both Settings screens, backfill 13–27 Sep, bind agents to update it",
+      "depends": [
+        "sh-iphone"
+      ],
+      "evidence": [],
       "updated": "2026-09-27"
     }
   ],
