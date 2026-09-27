@@ -424,3 +424,33 @@ through the Machines API, leaving the Machine and its volume intact.
 Left for a reviewed cleanup: rehearsal Machine `8d96055fe37578` with volume
 `vol_rnznegykoxglg18r`, the stranded volume `vol_42k5e59peg33z794`, and the
 older stopped Machines.
+
+### 27 September release receipt
+
+Released from the M5 Mac mini with Ollie's go-ahead, using the SSD checkout
+`Development/Worktrees/ironroad/release-0927` at master `c75a7479`. It carried
+the day's merges: pets on the phone (PR #155), the sealed reward in the workout
+result (PR #158), quiet hours (PR #165) and damage from the weapon's lifting
+skills, fight rules v3 (PR #150). New migrations since v12:
+`v51-device-time-zone`, `v55-outcome-sealed-reward` and
+`v56-quiet-hours-silent-push`.
+
+| Step | Result |
+|---|---|
+| Rehearsal label | `0927` |
+| Rehearsal snapshot | `vs_5PbmaMzQ1xxPUNY4VzKlQ`, 15:25 UTC |
+| Rehearsal | attempt 1 passed at 15:44 UTC, through `v56-quiet-hours-silent-push` |
+| Boot check | passed on `registry.fly.io/ironroad@sha256:049ddd7cde7f64ffbac4981a4c56799386cae33d6639a05af3cab35fde8fb18c` |
+| Pre-deploy snapshot (rollback point) | `vs_2Y2mL14JwxxYCx1KY8bwx`, 16:08:11 UTC, retained 14 days |
+| Deploy | run by Ollie from the Terminal panel: `fly deploy -a ironroad --image registry.fly.io/ironroad:rehearsed-c75a74794904 --only-machines 7811d23eb2e278 --ha=false --strategy immediate`; release **v13** |
+| Post-deploy `predeploy` | passed at 16:14 UTC: serving Machine runs the boot-checked digest; the other Machines kept their images |
+| Public checks | `/health` 200; `/skills` without a key 401 |
+| iPhone | 0.1.0 (2825) installed 16:41 UTC and confirmed from the device's install record (PR #184): the iPhone's app list comes back empty on this Mac, so the version read-back is unavailable. The "Ironroad updated" notice was not sent: this Mac has no `push-config.json` yet |
+| Watch | not installed: not paired with the M5 Mac mini |
+
+The pre-approval option from PR #183 (`--preapprove-rehearsal`) arrived after
+this rehearsal had started, so each confirmation was typed by hand. Later
+releases can pass it to `all` and `freshsnapshot`.
+
+Left for a reviewed cleanup: rehearsal Machine `845142f2433508` with volume
+`vol_vjy39p9nlqzp0wov`, plus the machines listed on 25 September.

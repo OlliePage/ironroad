@@ -925,7 +925,7 @@
       "id": "nt-reward-reveal",
       "area": "outcomes",
       "title": "Sealed reward in the outcome",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Outcome content version 2: the session's sealed drop and a completed clue scroll travel in the push and the reveal, opened from the row rather than read. Phase 2 of the outcomes design.",
       "depends": [
@@ -938,6 +938,7 @@
         "Tests/IronroadCoreTests/WorkoutOutcomeSealedRewardTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteSealedRewardOutcomeTests.swift",
         "Tests/IronroadPersistenceTests/SealedRewardMigrationTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/superpowers/plans/2026-09-02-live-workout-outcomes-design.md",
         "docs/superpowers/plans/2026-09-23-nt-reward-reveal.md"
       ],
@@ -1170,7 +1171,7 @@
       "id": "it-pets",
       "area": "items",
       "title": "Pets",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Fifteen slots presented like a Pokémon card, one set active in the header and optionally on the complication. Concept art exists.",
       "depends": [
@@ -1180,6 +1181,7 @@
         "AppsTests/iOS/PhonePetStoreTests.swift",
         "Tests/IronroadAppOrchestrationTests/PetCollectionTests.swift",
         "design/research/Pets concept.png",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/superpowers/plans/2026-09-23-it-pets.md",
         "ironroad-app-spec.md#screens"
       ],
@@ -2563,7 +2565,7 @@
       "id": "fi-damage-skills",
       "area": "fights",
       "title": "Damage from the weapon's lifting skills",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Each weapon names the lifting skills it reads (a maul back and shoulders, a bow back and forearms, a blade forearms and triceps, a shield core); max hit is the mean of the worn weapon's skills. The naked hand: Punch reads chest and triceps, Kick quads and glutes (Assumption A6). Decision 18.",
       "depends": [
@@ -2573,6 +2575,7 @@
       "evidence": [
         "Tests/IronroadCoreTests/DamageSkillsTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteFightStoreTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/product/2026-09-06-grill-session-decisions.md#18-damage-comes-from-the-weapons-named-lifting-skills"
       ],
       "updated": "2026-09-27"
@@ -3487,7 +3490,8 @@
         "pl-rehearsal-image-tag",
         "pl-rehearsal-migration-count",
         "pl-release-0925",
-        "pl-release-preapproval"
+        "pl-release-preapproval",
+        "pl-release-0927"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -5277,7 +5281,7 @@
       "id": "nt-quiet-hours",
       "area": "outcomes",
       "title": "Quiet hours: no pop-up notifications 10pm to 6am",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Ollie, 24 Sep answers (a)-(c), and 25 Sep on in-app behaviour (\"things inside the app ignore quiet hours\"): quiet hours hold only the visible pop-up (alert/sound outside the app; the outbox's APNs push), 22:00-06:00 in the device's own time zone (a Europe/London fallback applies until a device reports one). Everything the app shows while it is open -- the Watch's automatic result sheet and haptic, the automatic equipment-find reveal on both devices, the inbox, banners, tile markers -- ignores quiet hours and happens immediately: the server sends one immediate silent (content-available, priority 5) background push per held item the instant it would otherwise fire, so an open or backgrounded app fetches and reacts through the same code path a foreground alert uses today; only the visible alert itself waits and is delivered separately at 06:00, in due order within each kind (workout, correction, level-up, decay digest, visitor arrival, equipment find) -- the six kinds are claimed one at a time, so order is not guaranteed across kinds. Best-effort, not guaranteed: Apple throttles and can drop a background push regardless of priority, and none reaches a force-quit app -- the 06:00 alert is what makes every held item eventually visible either way. A held item already seen overnight still gets its 06:00 alert, not suppressed: an earlier revision dropped it instead on an unconfirmed assumption, found on review (25 Sep) to also starve other due rows, and removed. Open for Ollie: would he rather that one stayed suppressed, and should the operator's manual update-notice push (scripts/SendUpdatePush.swift, outside the outbox) also be held?",
       "depends": [
@@ -5301,6 +5305,7 @@
         "Tests/APNsKitTests/APNsPushProviderTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteNotificationOutboxTests.swift",
         "Tests/IronroadServerTests/DevicePushRouteTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md",
         "https://github.com/OlliePage/ironroad/pull/127",
         "https://github.com/OlliePage/ironroad/pull/165"
       ],
@@ -7353,6 +7358,25 @@
       ],
       "updated": "2026-09-27",
       "releaseExemption": "Owner-only updater install route, not a distributed game capability."
+    },
+    {
+      "id": "pl-release-0927",
+      "area": "platform",
+      "title": "27 September release: server v13 and iPhone",
+      "status": "live",
+      "size": "S",
+      "summary": "Rehearsed on a snapshot (label 0927) through v56-quiet-hours-silent-push, deployed as Fly v13, iPhone 0.1.0 (2825) installed. Carries pets, the sealed-reward reveal, quiet hours and weapon-skill damage (fight rules v3). Watch not installed: not paired with the M5 Mac.",
+      "depends": [
+        "pl-release-0925",
+        "nt-reward-reveal",
+        "it-pets",
+        "nt-quiet-hours",
+        "fi-damage-skills"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-23-health-results-release.md"
+      ],
+      "updated": "2026-09-27"
     }
   ],
   "branches": [
