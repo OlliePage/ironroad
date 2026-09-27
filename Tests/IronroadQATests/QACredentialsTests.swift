@@ -33,7 +33,8 @@ struct QACredentialsTests {
         let values = [
             credentials.readAPIKey,
             credentials.appWriteAPIKey,
-            credentials.notificationWriteAPIKey
+            credentials.notificationWriteAPIKey,
+            credentials.contentPublishAPIKey
         ]
         #expect(Set(values).count == values.count)
     }
@@ -56,6 +57,9 @@ struct QACredentialsTests {
 
         #expect(credentials.notificationWriteAPIKey.count == 48)
         #expect(credentials.notificationWriteAPIKey.allSatisfy { hexCharacters.contains($0) })
+
+        #expect(credentials.contentPublishAPIKey.count == 48)
+        #expect(credentials.contentPublishAPIKey.allSatisfy { hexCharacters.contains($0) })
     }
 
     // The two tests this file used to have here — "the webhook secret
@@ -93,8 +97,8 @@ struct QACredentialsTests {
         #expect(!QACredentials.meetsCredentialFloor(String(repeating: "a", count: 40)))
     }
 
-    @Test("environmentValues carries exactly the five keys reset writes")
-    func environmentValuesHasExactlyFiveKeys() {
+    @Test("environmentValues carries exactly the six keys reset writes")
+    func environmentValuesHasExactlySixKeys() {
         let credentials = QACredentials.generate()
         let values = credentials.environmentValues(bodyMassKilograms: "80")
 
@@ -103,12 +107,14 @@ struct QACredentialsTests {
             "READ_API_KEY",
             "APP_WRITE_API_KEY",
             "NOTIFICATION_WRITE_API_KEY",
+            "CONTENT_PUBLISH_API_KEY",
             "BODY_MASS_KG"
         ])
         #expect(values["HEVY_WEBHOOK_SECRET"] == credentials.webhookSecret)
         #expect(values["READ_API_KEY"] == credentials.readAPIKey)
         #expect(values["APP_WRITE_API_KEY"] == credentials.appWriteAPIKey)
         #expect(values["NOTIFICATION_WRITE_API_KEY"] == credentials.notificationWriteAPIKey)
+        #expect(values["CONTENT_PUBLISH_API_KEY"] == credentials.contentPublishAPIKey)
         #expect(values["BODY_MASS_KG"] == "80")
     }
 
@@ -121,6 +127,7 @@ struct QACredentialsTests {
         #expect(first.readAPIKey != second.readAPIKey)
         #expect(first.appWriteAPIKey != second.appWriteAPIKey)
         #expect(first.notificationWriteAPIKey != second.notificationWriteAPIKey)
+        #expect(first.contentPublishAPIKey != second.contentPublishAPIKey)
     }
 
     @Test("The test that matters: generated credentials pass QAServerConfiguration's own validation")
@@ -139,6 +146,7 @@ struct QACredentialsTests {
         #expect(configuration.readAPIKey == credentials.readAPIKey)
         #expect(configuration.appWriteAPIKey == credentials.appWriteAPIKey)
         #expect(configuration.notificationWriteAPIKey == credentials.notificationWriteAPIKey)
+        #expect(configuration.contentPublishAPIKey == credentials.contentPublishAPIKey)
         #expect(configuration.bodyMassKilograms == 80)
     }
 }

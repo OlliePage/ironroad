@@ -469,6 +469,32 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("The content-publish key is optional, but strong and distinct when set")
+    func contentPublishKeyIsOptionalButProtected() throws {
+        // Absent entirely: boot succeeds, publishing stays unavailable.
+        let withoutKey = try ServerConfiguration.fromEnvironment(environment())
+        #expect(withoutKey.contentPublishAPIKey == nil)
+
+        let strongPublishKey = "publish-key-7c3a92d15e08b46f8ac1de70b95c4f21"
+        let configured = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "CONTENT_PUBLISH_API_KEY": strongPublishKey
+        ]))
+        #expect(configured.contentPublishAPIKey == strongPublishKey)
+
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: [
+                "CONTENT_PUBLISH_API_KEY": "short"
+            ]))
+        }
+        for duplicate in [strongReadKey, strongWriteKey, strongNotificationKey, strongSecret, "hevy-key"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [
+                    "CONTENT_PUBLISH_API_KEY": duplicate
+                ]))
+            }
+        }
+    }
+
     @Test("Push startup obeys the disabled and enabled credential truth table")
     func pushTruthTable() throws {
         let disabled = try ServerConfiguration.fromEnvironment(environment(extra: [

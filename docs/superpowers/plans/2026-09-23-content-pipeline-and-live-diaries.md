@@ -657,15 +657,16 @@ Behaviour:
   400 `invalid_request` for a body that is not a content document; 401 on the wrong scope; 413; 503
   `content_publishing_unavailable` when no publishing key is configured or no content store is wired.
 
-- [ ] **Step 1: Write the failing tests:** each status above; the read, app-write and notification keys all get
+- [x] **Step 1: Write the failing tests:** each status above; the read, app-write and notification keys all get
   401 on `/content`; the publishing key gets 401 on the diary write routes; configuration accepts no key, refuses
   a short one or one equal to another key; the QA configuration passes the key through; `QACredentials`
   generates a distinct key; reset adds a missing key and leaves an existing one untouched.
-- [ ] **Step 2:** Run the suites; they fail.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4:** From the repository root run the full suite once:
-  `DEVELOPER_DIR=… ./scripts/test.sh --scratch-path "<spm-xcode-2>"`; record the count.
-- [ ] **Step 5: Commit** `Diaries server: strike, restore and publish routes; the publishing key`.
+- [x] **Step 2:** Run the suites; they fail.
+- [x] **Step 3: Implement.**
+- [x] **Step 4:** From the repository root run the full suite once:
+  `DEVELOPER_DIR=… ./scripts/test.sh --scratch-path "<spm-xcode-2>"`; record the count. (2,660 tests, 306
+  suites, all green.)
+- [x] **Step 5: Commit** `Diaries server: strike, restore and publish routes; the publishing key`.
 
 ---
 

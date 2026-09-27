@@ -484,4 +484,143 @@ struct DiaryRouteTests {
         #expect(await store.acknowledgements.first?.taskIDs == ["barbell.easy.first"])
         #expect(await store.claims.map(\.diary) == ["barbell", "dumbbell"])
     }
+
+    // MARK: - Strike and restore (Task 7)
+
+    @Test("Strike and restore answer 200 with the store's payload, empty or {} body accepted")
+    func strikeAndRestoreHappyPath() async throws {
+        let store = DiaryStub()
+        await store.setStrikePayload(
+            DiariesPayload(catalogueVersion: 3, evidenceSince: Self.instant, diaries: [], notices: [])
+        )
+        try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/tasks/barbell.easy.lift/strike", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .ok)
+                let payload = try Self.decode(response.body, as: DiariesPayload.self)
+                #expect(payload.catalogueVersion == 3)
+            }
+            try await client.execute(
+                uri: "/diaries/tasks/barbell.easy.lift/restore", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: "{}")
+            ) { response in
+                #expect(response.status == .ok)
+            }
+        }
+        #expect(await store.strikes == ["barbell.easy.lift"])
+        #expect(await store.restores == ["barbell.easy.lift"])
+    }
+
+    @Test("Strike and restore require the app-write scope, not read or notification")
+    func strikeAndRestoreScopes() async throws {
+        let store = DiaryStub()
+        try await application(store: store).test(.router) { client in
+            for uri in ["/diaries/tasks/x/strike", "/diaries/tasks/x/restore"] {
+                try await client.execute(uri: uri, method: .post) { response in
+                    #expect(response.status == .unauthorized, Comment(rawValue: uri))
+                }
+                try await client.execute(
+                    uri: uri, method: .post, headers: [.authorization: Self.readKey]
+                ) { response in
+                    #expect(response.status == .unauthorized, Comment(rawValue: uri))
+                }
+            }
+        }
+        #expect(await store.strikes.isEmpty)
+        #expect(await store.restores.isEmpty)
+    }
+
+    @Test("An unconfigured diary service answers 503 diaries_unavailable on strike and restore too")
+    func strikeAndRestoreUnconfigured() async throws {
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: "secret"), ledger: InMemoryIngestLedger(),
+            processor: NoProcessor(), archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
+        let app = Application(router: WebhookRouter.build(
+            ingest: ingest, webhookPath: "/webhook", xpStore: InMemorySkillXPStore(), readAPIKey: Self.readKey,
+            appWriteAPIKey: Self.writeKey))
+        try await app.test(.router) { client in
+            for uri in ["/diaries/tasks/x/strike", "/diaries/tasks/x/restore"] {
+                try await client.execute(
+                    uri: uri, method: .post, headers: [.authorization: Self.writeKey]
+                ) { response in
+                    #expect(response.status == .serviceUnavailable, Comment(rawValue: uri))
+                    let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                    #expect(envelope.error.code == "diaries_unavailable", Comment(rawValue: uri))
+                }
+            }
+        }
+    }
+
+    @Test("Task-not-found, not-done and not-struck answer 404 and 409 with task-specific codes")
+    func strikeAndRestoreFailures() async throws {
+        let store = DiaryStub()
+        await store.setError(.notFound)
+        try await application(store: store).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/tasks/unknown/strike", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .notFound)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diary_task_not_found")
+                #expect(envelope.error.message == "That task does not exist.")
+            }
+        }
+
+        let notDoneStore = DiaryStub()
+        await notDoneStore.setError(.taskNotDone)
+        try await application(store: notDoneStore).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/tasks/x/strike", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .conflict)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diary_task_not_done")
+            }
+        }
+
+        let notStruckStore = DiaryStub()
+        await notStruckStore.setError(.taskNotStruck)
+        try await application(store: notStruckStore).test(.router) { client in
+            try await client.execute(
+                uri: "/diaries/tasks/x/restore", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"]
+            ) { response in
+                #expect(response.status == .conflict)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "diary_task_not_struck")
+            }
+        }
+    }
+
+    @Test("An oversize or non-empty strike/restore body answers 413 or 400")
+    func strikeAndRestoreBodyLimits() async throws {
+        let store = DiaryStub()
+        try await application(store: store).test(.router) { client in
+            for uri in ["/diaries/tasks/x/strike", "/diaries/tasks/x/restore"] {
+                try await client.execute(
+                    uri: uri, method: .post,
+                    headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                    body: ByteBuffer(data: Data(repeating: 0x20, count: WebhookRouter.maximumDiaryTaskActionBodyBytes + 1))
+                ) { response in
+                    #expect(response.status == .contentTooLarge, Comment(rawValue: uri))
+                }
+                try await client.execute(
+                    uri: uri, method: .post,
+                    headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                    body: ByteBuffer(string: #"{"note":"x"}"#)
+                ) { response in
+                    #expect(response.status == .badRequest, Comment(rawValue: uri))
+                    let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                    #expect(envelope.error.code == "invalid_request", Comment(rawValue: uri))
+                }
+            }
+        }
+        #expect(await store.strikes.isEmpty)
+        #expect(await store.restores.isEmpty)
+    }
 }

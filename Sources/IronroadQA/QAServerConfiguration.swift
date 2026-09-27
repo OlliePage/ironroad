@@ -172,6 +172,10 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// notification receipt and device-registration routes the rig will want
     /// to exercise, so QA holds a genuine value of its own.
     public let notificationWriteAPIKey: String
+    /// `POST /content` (Task 7). Optional, exactly as production's own is:
+    /// `nil` when the operator has not set one, so a QA server can boot
+    /// without it and serve the route as `content_publishing_unavailable`.
+    public let contentPublishAPIKey: String?
     public let bodyMassKilograms: Double
     public let failedIngestRetryIntervalSeconds: Int
     public let workoutImportIntervalSeconds: Int
@@ -198,6 +202,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         readAPIKey: String,
         appWriteAPIKey: String,
         notificationWriteAPIKey: String,
+        contentPublishAPIKey: String?,
         bodyMassKilograms: Double,
         failedIngestRetryIntervalSeconds: Int,
         workoutImportIntervalSeconds: Int,
@@ -217,6 +222,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.contentPublishAPIKey = contentPublishAPIKey
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryIntervalSeconds = failedIngestRetryIntervalSeconds
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
@@ -368,6 +374,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             readAPIKey: base.readAPIKey,
             appWriteAPIKey: base.appWriteAPIKey,
             notificationWriteAPIKey: base.notificationWriteAPIKey,
+            contentPublishAPIKey: base.contentPublishAPIKey,
             bodyMassKilograms: base.bodyMassKilograms,
             failedIngestRetryIntervalSeconds: base.failedIngestRetryIntervalSeconds,
             workoutImportIntervalSeconds: base.workoutImportIntervalSeconds,

@@ -133,6 +133,7 @@ public enum QAEnvironmentFile {
         "READ_API_KEY",
         "APP_WRITE_API_KEY",
         "NOTIFICATION_WRITE_API_KEY",
+        "CONTENT_PUBLISH_API_KEY",
         "BODY_MASS_KG",
         "QA_DATA_DIR",
         "QA_TLS_CERTIFICATE",

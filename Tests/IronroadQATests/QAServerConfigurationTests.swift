@@ -127,6 +127,19 @@ struct QAServerConfigurationTests {
         #expect(configuration.environmentFile.lastPathComponent == "qa.env")
     }
 
+    @Test("CONTENT_PUBLISH_API_KEY passes through when set, and stays nil when absent")
+    func contentPublishKeyPassesThrough() throws {
+        let withoutKey = try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists)
+        #expect(withoutKey.contentPublishAPIKey == nil)
+
+        let strongPublishKey = "publish-key-3f8a61d94e02b57c8fd6a1907e3cb4a5"
+        let withKey = try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["CONTENT_PUBLISH_API_KEY": strongPublishKey]),
+            fileExists: alwaysExists
+        )
+        #expect(withKey.contentPublishAPIKey == strongPublishKey)
+    }
+
     @Test("A Hevy key in the environment is ignored, blank or not")
     func hevyKeyIgnoredBlankOrNot() throws {
         // Production rejects a blank HEVY_API_KEY outright. The QA server

@@ -167,6 +167,11 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// receipts and APNs token registration only.
     public let notificationWriteAPIKey: String
 
+    /// `POST /content` (Task 7). Optional and off by default: publishing
+    /// stays unavailable until Ollie sets it, unlike every other credential
+    /// above, which boot refuses to start without.
+    public let contentPublishAPIKey: String?
+
     public let pushEnabled: Bool
     public let decayDigestEnabled: Bool
     /// Completions are permanent, so this stays off until Ollie has read the
@@ -229,6 +234,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         readAPIKey: String,
         appWriteAPIKey: String,
         notificationWriteAPIKey: String,
+        contentPublishAPIKey: String? = nil,
         pushEnabled: Bool,
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
@@ -260,6 +266,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.contentPublishAPIKey = contentPublishAPIKey
         self.pushEnabled = pushEnabled
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
@@ -396,11 +403,27 @@ public struct ServerConfiguration: Sendable, Equatable {
             )
         }
 
-        let scopedCredentials: [(String, String)] = [
+        // Optional, unlike every credential above: publishing stays
+        // unavailable (`content_publishing_unavailable`) until Ollie sets
+        // it, rather than the server refusing to boot for want of it.
+        let contentPublishKey = environment["CONTENT_PUBLISH_API_KEY"]
+        if let contentPublishKey {
+            guard contentPublishKey.count >= 32, Set(contentPublishKey).count >= 8 else {
+                throw ConfigurationError.invalid(
+                    variable: "CONTENT_PUBLISH_API_KEY",
+                    reason: "must be a random value of at least 32 characters"
+                )
+            }
+        }
+
+        var scopedCredentials: [(String, String)] = [
             ("READ_API_KEY", readKey),
             ("APP_WRITE_API_KEY", writeKey),
             ("NOTIFICATION_WRITE_API_KEY", notificationWriteKey)
         ]
+        if let contentPublishKey {
+            scopedCredentials.append(("CONTENT_PUBLISH_API_KEY", contentPublishKey))
+        }
         for (index, credential) in scopedCredentials.enumerated() {
             let conflicts = scopedCredentials.dropFirst(index + 1).contains {
                 $0.1 == credential.1
@@ -663,6 +686,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             readAPIKey: readKey,
             appWriteAPIKey: writeKey,
             notificationWriteAPIKey: notificationWriteKey,
+            contentPublishAPIKey: contentPublishKey,
             pushEnabled: pushEnabled,
             decayDigestEnabled: decayDigestEnabled,
             diariesEnabled: diariesEnabled,

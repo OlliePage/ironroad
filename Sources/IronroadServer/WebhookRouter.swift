@@ -29,6 +29,12 @@ public enum WebhookRouter {
     public static let maximumDiarySeenBodyBytes = 4 * 1_024
     /// The claim body carries no fields at all — just enough to admit `{}`.
     public static let maximumDiaryClaimBodyBytes = 64
+    /// Strike and restore carry no fields either — same shape as a claim.
+    public static let maximumDiaryTaskActionBodyBytes = 64
+    /// A full published content document (Task 7): generous for Ollie's
+    /// whole diary list, small enough to stay uninteresting as a
+    /// memory-exhaustion target on an authenticated, low-traffic route.
+    public static let maximumContentPublishBodyBytes = 1_024 * 1_024
 
     public static func build(
         ingest: WebhookIngestService,
@@ -37,6 +43,7 @@ public enum WebhookRouter {
         readAPIKey: String,
         appWriteAPIKey: String? = nil,
         notificationWriteAPIKey: String? = nil,
+        contentPublishAPIKey: String? = nil,
         workoutHistory: (any WorkoutHistoryStore)? = nil,
         workoutHistoryConstants: WorkoutHistoryConstants = .default,
         skillLedger: (any SkillLedgerStore)? = nil,
@@ -90,11 +97,15 @@ public enum WebhookRouter {
         clueScrolls: (any ClueScrollStore)? = nil,
         randomEvents: (any RandomEventStore)? = nil,
         // `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and
-        // `POST /diaries/{diary}/{tier}/claim`. Optional for the same reason
-        // every other read/write set here is: a router built without it —
-        // every composition before this workstream — serves all four routes
-        // as 503.
+        // `POST /diaries/{diary}/{tier}/claim`, `POST /diaries/tasks/:taskID
+        // /strike` and `/restore`. Optional for the same reason every other
+        // read/write set here is: a router built without it — every
+        // composition before this workstream — serves every route as 503.
         diaries: (any DiaryStore)? = nil,
+        // `POST /content` (Task 7). Optional so a router built without it,
+        // or with no publishing key configured, serves the route as
+        // `content_publishing_unavailable` rather than crashing.
+        content: (any ContentStore)? = nil,
         // `GET /health/report`. Optional for the same reason every other
         // read projection here is: a router built without it — every
         // composition before `pl-monitoring` — serves the route as 503.
@@ -164,7 +175,8 @@ public enum WebhookRouter {
         let appAuthenticator = AppAuthenticator(
             readAPIKey: readAPIKey,
             appWriteAPIKey: appWriteAPIKey,
-            notificationWriteAPIKey: notificationWriteAPIKey
+            notificationWriteAPIKey: notificationWriteAPIKey,
+            contentPublishAPIKey: contentPublishAPIKey
         )
         router.get("/sync") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
@@ -613,6 +625,15 @@ public enum WebhookRouter {
             }
         }
 
+        // Strike and restore share every failure `diaryFailure` handles
+        // except `.notFound`, which names a task here, not a diary or tier.
+        @Sendable func diaryTaskFailure(_ error: Error) -> Response {
+            if case .notFound = error as? DiaryStoreError {
+                return apiError(.notFound, code: "diary_task_not_found", message: "That task does not exist.")
+            }
+            return diaryFailure(error)
+        }
+
         // `GET /diaries`: read scope only, as `/events` is.
         router.get("/diaries") { request, _ -> Response in
             guard appAuthenticator.verify(scope: .read, header: request.headers[.authorization]) == .authenticated else {
@@ -711,6 +732,89 @@ public enum WebhookRouter {
                 return apiError(.badRequest, code: "invalid_request",
                     message: "The claim body must be empty or {}.")
             } catch { return diaryFailure(error) }
+        }
+
+        router.post("/diaries/tasks/:taskID/strike") { request, context -> Response in
+            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let taskID = context.parameters.get("taskID") else {
+                return diaryTaskFailure(DiaryStoreError.notFound)
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryTaskActionBodyBytes)
+                // Same empty-bodied shape as claim: nothing to decode.
+                guard data.isEmpty || data == Data("{}".utf8) else { throw StrictJSONError.invalid }
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await diaries.strike(taskID: taskID, at: now(), for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumDiaryTaskActionBodyBytes) bytes.")
+            } catch StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The strike body must be empty or {}.")
+            } catch { return diaryTaskFailure(error) }
+        }
+
+        router.post("/diaries/tasks/:taskID/restore") { request, context -> Response in
+            guard appWriteAPIKey != nil, let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
+            guard appAuthenticator.verify(scope: .appWrite, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let taskID = context.parameters.get("taskID") else {
+                return diaryTaskFailure(DiaryStoreError.notFound)
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryTaskActionBodyBytes)
+                guard data.isEmpty || data == Data("{}".utf8) else { throw StrictJSONError.invalid }
+                let user = try currentUser.user(origin: .apiRequest)
+                return try apiJSONResponse(.ok, try await diaries.restore(taskID: taskID, at: now(), for: user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumDiaryTaskActionBodyBytes) bytes.")
+            } catch StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The restore body must be empty or {}.")
+            } catch { return diaryTaskFailure(error) }
+        }
+
+        // `POST /content` (Task 7): Ollie's `content.py publish`, never the
+        // phone. Availability is checked before the credential, same
+        // convention as every diary route above — a caller with no
+        // credential at all learns only that the route exists, exactly as
+        // it would from `diaries_unavailable`.
+        router.post("/content") { request, _ -> Response in
+            guard contentPublishAPIKey != nil, let content else {
+                return apiError(.serviceUnavailable, code: "content_publishing_unavailable",
+                    message: "Publishing is not switched on for this server.")
+            }
+            guard appAuthenticator.verify(scope: .contentPublish, header: request.headers[.authorization]) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            do {
+                let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumContentPublishBodyBytes)
+                let document = try decodeFightJSON(ContentDocument.self, from: data,
+                    keys: ["schemaVersion", "diaries", "movements", "tasks", "rewards"])
+                let receipt = try await content.publish(document, at: now())
+                return try apiJSONResponse(.ok, receipt)
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds \(WebhookRouter.maximumContentPublishBodyBytes) bytes.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the content document contract.")
+            } catch let ContentStoreError.invalid(problems) {
+                return apiError(.badRequest, code: "content_invalid", message: "The content has problems.",
+                    problems: problems.map(\.description))
+            } catch {
+                logger.error("Content publish failed", metadata: ["error": .string(String(describing: error))])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Publishing is temporarily unavailable.")
+            }
         }
 
         @Sendable func clueScrollsUnavailable() -> Response {
@@ -2147,14 +2251,19 @@ private struct APIErrorEnvelope: Encodable {
         /// The one failing field name, present only for `derived_award_invalid`.
         /// `encodeIfPresent` keeps every other route's envelope byte-identical.
         let reason: String?
+        /// The checker's own plain-English problems, present only for
+        /// `content_invalid` (Task 7) — every other route's envelope stays
+        /// byte-identical via `encodeIfPresent`.
+        let problems: [String]?
 
-        private enum CodingKeys: String, CodingKey { case code, message, reason }
+        private enum CodingKeys: String, CodingKey { case code, message, reason, problems }
 
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(code, forKey: .code)
             try container.encode(message, forKey: .message)
             try container.encodeIfPresent(reason, forKey: .reason)
+            try container.encodeIfPresent(problems, forKey: .problems)
         }
     }
 
@@ -2465,9 +2574,10 @@ private func apiError(
     _ status: HTTPResponse.Status,
     code: String,
     message: String,
-    reason: String? = nil
+    reason: String? = nil,
+    problems: [String]? = nil
 ) -> Response {
-    let payload = APIErrorEnvelope(error: .init(code: code, message: message, reason: reason))
+    let payload = APIErrorEnvelope(error: .init(code: code, message: message, reason: reason, problems: problems))
     let data = (try? APIJSONCoding.encode(payload))
         ?? Data(#"{"error":{"code":"internal_error","message":"The service is temporarily unavailable."}}"#.utf8)
     return Response(

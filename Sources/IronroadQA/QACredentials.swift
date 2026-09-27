@@ -1,9 +1,10 @@
 import Foundation
 import IronroadServer
 
-/// Generates the four credentials `ironroad-qa reset` writes to a fresh
-/// `qa.env` — the webhook secret, the read key, the app write key and the
-/// notification write key — so a freshly installed rig never asks the
+/// Generates the five credentials `ironroad-qa reset` writes to a fresh
+/// `qa.env` — the webhook secret, the read key, the app write key, the
+/// notification write key and the content-publish key — so a freshly
+/// installed rig never asks the
 /// operator to invent a "long random value" by hand.
 ///
 /// `NOTIFICATION_WRITE_API_KEY` is generated here, but it is never *rotated*,
@@ -68,17 +69,24 @@ public struct QACredentials: Sendable, Equatable {
     public let readAPIKey: String
     public let appWriteAPIKey: String
     public let notificationWriteAPIKey: String
+    /// `CONTENT_PUBLISH_API_KEY` (Task 7): generated here for the same
+    /// reason `notificationWriteAPIKey` is — production makes it optional,
+    /// but a fresh QA rig should be able to exercise `content.py publish`
+    /// against it without an operator hand-provisioning a key first.
+    public let contentPublishAPIKey: String
 
     private init(
         webhookSecret: String,
         readAPIKey: String,
         appWriteAPIKey: String,
-        notificationWriteAPIKey: String
+        notificationWriteAPIKey: String,
+        contentPublishAPIKey: String
     ) {
         self.webhookSecret = webhookSecret
         self.readAPIKey = readAPIKey
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
+        self.contentPublishAPIKey = contentPublishAPIKey
     }
 
     /// Generates four independent random tokens from `SystemRandomNumberGenerator`
@@ -102,6 +110,7 @@ public struct QACredentials: Sendable, Equatable {
         let readAPIKey = randomHexToken(bytes: constants.tokenBytes, using: &generator)
         let appWriteAPIKey = randomHexToken(bytes: constants.tokenBytes, using: &generator)
         let notificationWriteAPIKey = randomHexToken(bytes: constants.tokenBytes, using: &generator)
+        let contentPublishAPIKey = randomHexToken(bytes: constants.tokenBytes, using: &generator)
 
         let strengthProblems = WebhookAuthenticator.validateSecretStrength(webhookSecret)
         precondition(
@@ -112,7 +121,8 @@ public struct QACredentials: Sendable, Equatable {
         for (name, key) in [
             ("readAPIKey", readAPIKey),
             ("appWriteAPIKey", appWriteAPIKey),
-            ("notificationWriteAPIKey", notificationWriteAPIKey)
+            ("notificationWriteAPIKey", notificationWriteAPIKey),
+            ("contentPublishAPIKey", contentPublishAPIKey)
         ] {
             precondition(
                 meetsCredentialFloor(key),
@@ -126,7 +136,8 @@ public struct QACredentials: Sendable, Equatable {
             webhookSecret: webhookSecret,
             readAPIKey: readAPIKey,
             appWriteAPIKey: appWriteAPIKey,
-            notificationWriteAPIKey: notificationWriteAPIKey
+            notificationWriteAPIKey: notificationWriteAPIKey,
+            contentPublishAPIKey: contentPublishAPIKey
         )
     }
 
@@ -158,6 +169,7 @@ public struct QACredentials: Sendable, Equatable {
             "READ_API_KEY": readAPIKey,
             "APP_WRITE_API_KEY": appWriteAPIKey,
             "NOTIFICATION_WRITE_API_KEY": notificationWriteAPIKey,
+            "CONTENT_PUBLISH_API_KEY": contentPublishAPIKey,
             "BODY_MASS_KG": bodyMassKilograms
         ]
     }

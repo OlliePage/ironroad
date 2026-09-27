@@ -170,6 +170,7 @@ struct Entrypoint {
             readAPIKey: configuration.readAPIKey,
             appWriteAPIKey: configuration.appWriteAPIKey,
             notificationWriteAPIKey: configuration.notificationWriteAPIKey,
+            contentPublishAPIKey: configuration.contentPublishAPIKey,
             bodyMassKilograms: configuration.bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
