@@ -6294,7 +6294,7 @@
       "id": "it-roadwarden-native-acceptance",
       "area": "items",
       "title": "Roadwarden native acceptance gates",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Finish the native Roadwarden reference slice with the 24 September art: staff stays in the anatomical right hand; farewell waves left. Prove registered motion/casket, all four lamp grades, sRGB exports, thirteen encounter beats and pending/quiet/recovery states, narrow phones, large text, VoiceOver, Reduce Motion and background recovery. Native Xcode is now available; retain physical-device and Linux/Docker gates until measured. Live activation remains off pending acceptance.",
       "depends": [
@@ -6307,8 +6307,7 @@
         "docs/operations/2026-09-15-roadwarden-native.md",
         "docs/operations/2026-09-24-roadwarden-completion-handover.md"
       ],
-      "updated": "2026-09-27",
-      "branch": "Codex/roadwarden-completion"
+      "updated": "2026-09-27"
     },
     {
       "id": "qa-presentation-test-waits",
