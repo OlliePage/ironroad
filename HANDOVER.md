@@ -62,26 +62,64 @@ master — see the migration's own comment). `DerivedAwardEntry` gained
 Hevy-founded activity at its workout's terminal Energy tier — nil (pending)
 credits zero and no Move Points, exactly as a pending workout does — and a
 Health-founded activity stays at the neutral 1. `kineticsEligibleXP` resolves
-the same indirection before forging. **Also fixed, not in the addendum's own
-file list:** `readTotals` in `Sources/IronroadPersistence/SQLiteStores.swift`
-joins `xp_event`/`muscle_memory_event` against `recovery_energy_xp_outcome`
-by `workout_id` for the read `SQLiteSkillXPStore.totals` reports — an
-activity's own id never matches a row there, so without resolving through
-`energy_workout_id` first (`activityEnergyOutcomeJoinOnSQL`,
-`SQLiteActivityAwards.swift`) a Hevy-founded activity's credited total always
-read as the neutral multiplier regardless of its workout's real tier. **Open,
-still unfixed:** the same gap remains in `SQLiteSkillLedgerStore`,
-`SQLiteSkillDecayStore` and `SQLiteDecayDigestStore` — each joins
-`recovery_energy_xp_outcome` by `event.workout_id`/`workout_id` the same way,
-so an activity's entry in the skill ledger detail view, Atrophy's decay
-evaluation and the decay digest still price it at the neutral multiplier
-rather than its Hevy workout's real tier. This is the same cross-cutting gap
-stage 2's HANDOVER paragraph below already flagged ("eight persistence
-files"); only the `SQLiteSkillXPStore.totals` path (what A3's own acceptance
-test checks) has been fixed here. Not switched on in production regardless —
-see below — so nothing live is affected yet, but a reviewer should decide
-whether the remaining files need the same join before stage 5 turns anything
-on.
+the same indirection before forging.
+
+**Strategist follow-up, same day: every credited-XP read site now agrees.**
+Owner decision 1 binds every place that joins a workout's Energy outcome to
+its XP rows, not only `SQLiteSkillXPStore.totals`. The join condition is now
+one shared function, `activityAwareEnergyOutcomeJoinSQL(eventAlias:)`
+(`Sources/IronroadPersistence/SQLiteActivityAwards.swift`), used everywhere
+such a join exists, so the sites cannot drift back apart. Audited every
+`recovery_energy_xp_outcome` reference in `Sources/IronroadPersistence`:
+- **Fixed** (previously read a Hevy-founded activity as the neutral
+  multiplier regardless of its workout's real tier): `SQLiteStores.swift`
+  `readTotals` (`SQLiteSkillXPStore.totals`, two joins); `SQLiteSkillLedgerStore.swift`
+  `readAwards` (the skill ledger detail — a pending activity's row was
+  wrongly showing as credited, since no direct match reads as "not pending");
+  `SQLiteSkillDecayStore.swift`'s legacy pre-projection evaluator
+  (`legacyDecayPlan`'s peak-XP query — the path an account with no
+  `workout_scoring_input`/`derived_award` row still takes); `SQLiteDecayDigestStore.swift`'s
+  matching legacy fallback (`readLegacyDigestTotals`, two joins);
+  `SQLiteWorkoutHistoryStore.swift` `readWorkoutAttributions` (a workout
+  list/detail item's own attribution); `SQLiteJourneyStore.swift` `readAwards`
+  (Move Points — a Hevy-founded activity previously earned none at all,
+  resolved or not, since its own id never matched a workout debit or the
+  legacy `derived_award` table either).
+- **Already correct, no change**: the modern Projection-replay path for
+  decay and the digest (`evaluateProjectedDecay`/`readProjectionStream`,
+  used whenever any workout or derived award has ever been recorded) —
+  already went through `apply(derivedAward:)`'s own `energyMultiplier`.
+- **Not applicable** (verified, no code change needed): the equipment
+  drop/discard/list gates, the session-drop open/list gates and the skill
+  pet ownership gate (`SQLiteEquipmentStore.swift`,
+  `SQLiteSessionDropStore.swift`, `SQLiteSkillPetStore.swift`) — each only
+  checks a binary "pending or not" status on rows that `settleActivity`
+  itself never writes until the activity's Energy is already resolved, so
+  the join's absence of a match was always going to read as "terminal"
+  correctly; the skill pet peak-XP curve (`earnedXPEventSumFromSQL`) — never
+  Energy-adjusted for any workout, activities included, by pre-existing
+  design; every read in `SQLiteRecoveryEnergyXPStore.swift` and the
+  `SQLiteWorkoutOutcomeFinalizer.swift`/`SQLiteRecoveryEnergyWorkoutDebitStore.swift`
+  writes — these operate on a real Hevy workout's own id only, never an
+  activity's; `SQLiteWorkoutHistoryStore.swift`'s set-level attribution
+  (`readExercises`) and `SQLiteMonitoringStore.swift`'s pending-outcome
+  count — no `workout_set_xp` row or credited-total concept involved.
+  Task A4 (the workout list's own cross-workout total addition) has not
+  been built on this branch at all, so there is no live "workout list
+  total" computation yet to agree or disagree.
+- Deliberately unchanged: Health-founded activities and legacy derived
+  awards still contribute nothing to Move Points (`SQLiteJourneyStore`'s own
+  `derived_award` special-case only recognises the real table, which
+  activities were never written into) — that is today's existing
+  behaviour for anything with no Energy debit, not something owner decision
+  1 speaks to, and this pass did not extend it.
+
+Pinned by `everyEnergyReadSiteCreditsTheSameFigureForAHevyFoundedActivity`
+(`Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift`): seeds a
+Hevy-founded activity resolved at 3/4 alongside one still pending, and
+asserts `SQLiteSkillXPStore.totals`, the skill ledger, Atrophy's legacy
+evaluator and the decay digest's snapshot all credit the identical figure —
+the resolved activity's share, nothing from the pending one.
 
 Also finished: `roadwardenArrivesAtSettlementWhicheverOrder`
 (`Tests/IronroadPersistenceTests/ActivitySettlementTests.swift`), moved from
