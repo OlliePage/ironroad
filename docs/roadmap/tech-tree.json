@@ -6534,7 +6534,7 @@
       "status": "active",
       "size": "M",
       "summary": "Tapping a skill opens its lifts: sessions, best e1RM, lifetime volume, first-logged date and the lifts never tried. Each lift carries lifetime counts of sessions, sets and reps, a count line after each workout in the way OSRS reports a boss kill count, and milestone notices at round numbers (100th session, 10,000th rep). The server adds set and rep totals to the existing per-lift read. Question 2 of the 2026-09-22 collections record.",
-      "session": "claude/skill-records — merged master (sh-release-log): finishing phone tasks 11-16",
+      "session": "claude/skill-records — progress: pre-merge before final release (pr-health-activity moved)",
       "depends": [
         "it-collection-log-server",
         "sh-iphone"
