@@ -195,3 +195,97 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
     }
     return (nextRevision, occurredAt)
 }
+
+/// Task 7: "Same activity?" — final and idempotent. Same links exactly as a
+/// sure match would (D4); Separate founds the record's own activity and
+/// leaves the original exactly as it was, never re-settling it (a Separate
+/// answer never completes anything: both sides stay single-source).
+enum ActivityAnswerOutcome: Equatable {
+    case answered(ActivityAnswerReceiptPayload)
+    case duplicate(ActivityAnswerReceiptPayload)
+    case conflict
+    case notFound
+}
+
+@discardableResult
+func answerActivityQuestion(
+    recordID: String, answer: ActivityAnswer, answeredAt: Date,
+    settlementRules: HealthSessionRewardRules = HealthSessionRewardRules(clueScrollRules: .default, randomEventsEnabled: false, randomEventRules: .default),
+    settlementFinalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
+    settlementEventID: @escaping @Sendable () -> String = makeWorkoutOutcomeEventID,
+    failpoint: ActivityRevisionFailpoint = .none,
+    in db: Database, for user: UserID
+) throws -> ActivityAnswerOutcome {
+    let causeKey = "answer:\(recordID)"
+    let expectedCause: ActivityRevisionCause = answer == .same ? .confirmedSame : .separated
+    if let existing = try Row.fetchOne(db, sql: """
+        SELECT activity_id, cause FROM activity_revision WHERE user_id = ? AND cause_key = ?
+        """, arguments: [user.rawValue, causeKey]) {
+        guard (existing["cause"] as String) == expectedCause.rawValue else { return .conflict }
+        let activityID: String = existing["activity_id"]
+        return .duplicate(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: [activityID], duplicate: true))
+    }
+    guard let recordRow = try Row.fetchOne(db, sql: """
+        SELECT activity_id, link_state, rules_version FROM activity_record WHERE user_id = ? AND record_id = ?
+        """, arguments: [user.rawValue, recordID]),
+          (recordRow["link_state"] as String) == "pending" else {
+        return .notFound
+    }
+    let pendingActivityID: String = recordRow["activity_id"]
+    let rulesVersion: Int = recordRow["rules_version"]
+    let record = try readActivityRecord(recordID: recordID, in: db, for: user)
+
+    switch answer {
+    case .same:
+        let (_, anchor) = try linkRecord(
+            record, rulesVersion: rulesVersion, toActivity: pendingActivityID,
+            cause: .confirmedSame, causeKey: causeKey, existingPendingRecord: true,
+            recordedAt: answeredAt, failpoint: failpoint,
+            settlementRules: settlementRules, settlementFinalizer: settlementFinalizer, settlementEventID: settlementEventID,
+            in: db, for: user
+        )
+        try performReplay(anchor: anchor, reason: .activityRevision, now: answeredAt, in: db, for: user)
+        return .answered(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer, activityIDs: [pendingActivityID], duplicate: false))
+
+    case .separate:
+        let newActivityID = ActivityAwards.activityID(foundingRecordID: recordID)
+        guard let version = ScoringVersion.supported(id: rulesVersion), version.activity != nil else {
+            throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
+        }
+        let earlier = (record.activity == .yoga || record.activity == .pilates)
+            ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: newActivityID, in: db, for: user)
+            : 0
+        let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
+        try claimAward(workoutID: newActivityID, kind: .earned, occurredAt: record.occurredAt, in: db, for: user)
+        try writeWorkoutHistory(
+            WorkoutDetailPayload(id: newActivityID, title: ActivityDisplayCopy.title(for: record.activity),
+                                 startedAt: record.windowIsExact ? record.windowStart : nil,
+                                 endedAt: record.occurredAt, attributions: [], exercises: [],
+                                 detailsAvailable: true, detailMessage: nil),
+            scoringVersion: version.id, to: db, for: user
+        )
+        try db.execute(sql: """
+            INSERT INTO activity (user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
+                revision, scored_record_id, method, explanation, speed_factor, founding_base_xp, settle_after)
+            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
+            """, arguments: [user.rawValue, newActivityID, record.activity.rawValue, record.occurredAt.timeIntervalSince1970,
+                             version.id, version.id, recordID, score.method.rawValue, score.explanation.rawValue,
+                             score.speedFactor, score.baseXP,
+                             record.occurredAt.addingTimeInterval(ActivitySettlement.windowSeconds).timeIntervalSince1970])
+        try insertActivitySkills(score.skillShares, activityID: newActivityID, in: db, for: user)
+        // The record moves from pending-on-the-original to founding its own;
+        // one row, never duplicated (`record_id` is its primary key).
+        try db.execute(sql: """
+            UPDATE activity_record SET activity_id = ?, link_state = 'separated' WHERE user_id = ? AND record_id = ?
+            """, arguments: [newActivityID, user.rawValue, recordID])
+        try insertActivityRevision(activityID: newActivityID, revision: 1, cause: .separated, causeKey: causeKey,
+                                  scoredRecordID: recordID, score: score, recordedAt: answeredAt, in: db, for: user)
+        if failpoint == .afterRevisionRow { throw ActivityRevisionFailpointError.injected }
+        try performReplay(anchor: record.occurredAt, reason: .activityRevision, now: answeredAt, in: db, for: user)
+        // Neither side is settled here: a Separate answer never completes
+        // anything (both activities stay single-source), so both wait for
+        // their own deadline, exactly as a single-source activity always does.
+        return .answered(ActivityAnswerReceiptPayload(recordID: recordID, answer: answer,
+                                                       activityIDs: [pendingActivityID, newActivityID], duplicate: false))
+    }
+}

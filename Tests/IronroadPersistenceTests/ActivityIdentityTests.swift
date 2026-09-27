@@ -112,4 +112,146 @@ struct ActivityIdentityTests {
         let p = ScoringVersion.v6.levelMultiplier(forLevel: 1)
         #expect(abs((paid ?? 0) - expectedBase * p) < 1e-6)
     }
+
+    // MARK: Task 6 — D5: what a revision moves, what stands, atomicity
+
+    @Test func revisionLeavesKineticsAndDropsStanding() async throws {
+        let database = try IronroadDatabase.inMemory()
+        // `kinetics_policy.enabled_at` is stamped with the real wall clock at
+        // migration time; this fixture's calendar (19 September 2025) predates
+        // that, so Kinetics would never forge without this override.
+        try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
+        // Health founds first with rewards, from duration only: an estimate
+        // of 140 × (320 / 60) × 0.5 ≈ 373 base XP for rowing.
+        let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+        let submission = HealthActivitySubmission(
+            submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .rowing,
+            startedAt: t0.addingTimeInterval(3000), endedAt: t0.addingTimeInterval(3320),
+            activeSeconds: nil, distanceMetres: nil, averageWatts: nil, method: .durationEstimate,
+            heartRateBaseXP: nil, formulaVersion: 6)
+        let record = try HealthActivities.validate(submission, now: t0.addingTimeInterval(3400))
+        _ = try await SQLiteHealthActivityStore(database: database, dropRoll: { 0 }, pilotDropRoll: { 0.999 })
+            .record(submission, record: record, receivedAt: t0.addingTimeInterval(3400), for: .owner)
+        // Settle it at its deadline so there is loot to protect (Task 5).
+        #expect(try await database.writer.write({ db in
+            try settleDueActivities(now: t0.addingTimeInterval(3320 + 6 * 3600), in: db, for: .owner)
+        }) == 1)
+        func rewards() async throws -> [String] {
+            try await database.writer.read { db in
+                try Row.fetchAll(db, sql: "SELECT * FROM kinetics_forge ORDER BY workout_id").map(\.description)
+                    + Row.fetchAll(db, sql: "SELECT * FROM session_drop ORDER BY workout_id, item_id").map(\.description)
+                    + Row.fetchAll(db, sql: "SELECT * FROM skill_pet ORDER BY skill").map(\.description)
+            }
+        }
+        let before = try await rewards()
+        #expect(!before.isEmpty)
+        let baseBefore = try state(database).base["conditioning"]!
+        // A slow Hevy row, 500 m in 5:00 (speed factor 0.5, 175 base XP):
+        // nothing comparable, so it is doubtful; Same makes it pay, because
+        // distance with time outranks duration only. The award falls.
+        try arrive(hevyRow(active: 300, metres: 500), database)
+        _ = try await database.writer.write { db in
+            try answerActivityQuestion(recordID: "hevy-w-4", answer: .same, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+        }
+        try await database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: t0.addingTimeInterval(86_400), in: db, for: .owner)
+        }
+        #expect(try state(database).base["conditioning"]! < baseBefore)
+        #expect(try await rewards() == before)
+    }
+
+    @Test func revisionIsNotANewSession() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(active: 300, metres: nil), database)
+        let before = try database.writer.read { db in
+            (try Double.fetchOne(db, sql: "SELECT occurred_at FROM activity")!,
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM correction_event")!)
+        }
+        try arrive(healthRow(), database)
+        let after = try database.writer.read { db in
+            (try Double.fetchOne(db, sql: "SELECT occurred_at FROM activity")!,
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM correction_event")!)
+        }
+        #expect(after == before)
+    }
+
+    @Test func correctionIsAtomicAndIdempotent() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(active: 300, metres: nil), database)
+        let snapshot = try database.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM xp_event ORDER BY id").map(\.description) }
+        #expect(throws: ActivityRevisionFailpointError.injected) {
+            try database.writer.write { db in
+                _ = try resolveActivity(healthRow(), causeKey: "k", recordedAt: t0, failpoint: .afterRevisionRow, in: db, for: .owner)
+            }
+        }
+        #expect(try database.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM xp_event ORDER BY id").map(\.description) } == snapshot)
+        #expect(try database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_record") } == 1)
+        try arrive(healthRow(), database)
+        try arrive(healthRow(), database)
+        #expect(try database.writer.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_revision") } == 2)
+    }
+
+    @Test func replayFromScratchMatchesIncrementalState() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(3, active: 300, metres: nil), database)
+        try arrive(hevyRow(4), database)
+        try arrive(healthRow(), database)
+        try arrive(healthRow("health-b", start: 3400, metres: 700), database)
+        func projected() throws -> [String] {
+            try database.writer.read { db in
+                try Row.fetchAll(db, sql: "SELECT workout_id, skill, xp FROM xp_event ORDER BY workout_id, skill").map(\.description)
+                    + Row.fetchAll(db, sql: "SELECT workout_id, skill, xp_bonus FROM muscle_memory_event ORDER BY workout_id, skill").map(\.description)
+            }
+        }
+        let incremental = try projected()
+        try database.writer.write { db in
+            try performReplay(anchor: nil, reason: .devReplay, now: t0.addingTimeInterval(86_400), in: db, for: .owner)
+        }
+        #expect(try projected() == incremental)
+    }
+
+    // MARK: Task 7 — "Same activity?" answers
+
+    @Test func sameAnswerLinksAndRevises() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(active: 300, metres: nil), database)
+        try arrive(healthRow(active: 250), database)                     // active 17 % apart: doubtful
+        let outcome = try database.writer.write { db in
+            try answerActivityQuestion(recordID: "health-a", answer: .same, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+        }
+        guard case .answered = outcome else { Issue.record("\(outcome)"); return }
+        #expect(try database.writer.read { db in try String.fetchOne(db, sql: "SELECT link_state FROM activity_record WHERE record_id = 'health-a'") } == "linked")
+        #expect(try state(database).activities == 1)
+    }
+
+    @Test func separateAnswerPaysTheSecondAsItsOwnAward() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        try arrive(healthRow(metres: 800), database)
+        _ = try database.writer.write { db in
+            try answerActivityQuestion(recordID: "health-a", answer: .separate, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+        }
+        let result = try state(database)
+        #expect(result.activities == 2)
+        #expect(result.paidIDs == ["activity-hevy-w-4", "activity-health-a"])
+        let rewards = try database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM session_drop_roll WHERE workout_id = 'activity-health-a'")
+        }
+        #expect(rewards == 0)
+    }
+
+    @Test func answersAreIdempotentAndFinal() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        try arrive(healthRow(metres: 800), database)
+        func answer(_ a: ActivityAnswer) throws -> ActivityAnswerOutcome {
+            try database.writer.write { db in
+                try answerActivityQuestion(recordID: "health-a", answer: a, answeredAt: t0.addingTimeInterval(9000), in: db, for: .owner)
+            }
+        }
+        guard case .answered = try answer(.separate) else { Issue.record("first"); return }
+        guard case .duplicate = try answer(.separate) else { Issue.record("repeat"); return }
+        #expect(try answer(.same) == .conflict)
+        #expect(try state(database).activities == 2)
+    }
 }
