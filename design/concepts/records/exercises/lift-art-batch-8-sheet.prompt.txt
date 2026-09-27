@@ -1,0 +1,4 @@
+Origin: composite
+Purpose: approval contact sheet of eight batch8 generated candidates, native64 and nearest-neighbour zoom.
+Sources: eight named original and 64px PNG pairs listed in lift-art-batch-8.md, each with exact prompt sidecar.
+Prompt: Deterministic contact sheet composition; no image generation prompt used for sheet itself.
