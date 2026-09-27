@@ -1,0 +1,109 @@
+import SwiftUI
+
+/// Both poses retain one source canvas. The shader moves only cloth and the
+/// waving left forearm; the right hand, staff, boots and face stay registered.
+struct RoadwardenCharacterRig: View {
+    var farewell: Bool
+    var animated: Bool
+    var reduceMotion: Bool
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0,
+                                paused: !animated || reduceMotion || scenePhase != .active)) { context in
+            let clock = animated && !reduceMotion && scenePhase == .active
+                ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 120) : 0
+            Image(farewell ? "RoadwardenFarewellCharacter" : "RoadwardenCharacter")
+                .resizable().scaledToFit()
+                .visualEffect { content, proxy in
+                    content.distortionEffect(ShaderLibrary.roadwardenCloth(
+                        .float2(proxy.size), .float(Float(clock)), .float(farewell ? 1 : 0)),
+                        maxSampleOffset: CGSize(width: 8, height: 4),
+                        isEnabled: animated && !reduceMotion)
+                }
+        }.accessibilityHidden(true)
+    }
+}
+
+/// A registered, illustrated hinge transition. The open source's lower body
+/// remains still while its lid unfolds around the photographed rear hinge.
+/// Closed/open plates share a canvas; the front plate covers the closed join.
+struct RoadwardenCasketRig: View, Animatable {
+    nonisolated var progress: Double
+    var reduceMotion: Bool
+    init(isOpen: Bool, reduceMotion: Bool) {
+        self.progress = isOpen ? 1 : 0
+        self.reduceMotion = reduceMotion
+    }
+    nonisolated var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+    private var opening: Double { min(1, max(0, progress)) }
+
+    var body: some View {
+        ZStack {
+            Ellipse().fill(RadialGradient(colors: [IronroadStyle.levelUp.opacity(0.42), .clear],
+                                         center: .center, startRadius: 6, endRadius: 135))
+                .scaleEffect(x: 1, y: 0.70).opacity(opening)
+            Image("RoadwardenCasketOpen").resizable().scaledToFit()
+                .mask(CasketHingeRegion(lid: false))
+                .opacity(opening)
+            Image("RoadwardenCasketOpen").resizable().scaledToFit()
+                .mask(CasketHingeRegion(lid: true))
+                .rotation3DEffect(.degrees(reduceMotion ? 0 : (1 - opening) * 72),
+                                  axis: (x: 1, y: 0.16, z: 0),
+                                  anchor: UnitPoint(x: 0.58, y: 0.45), perspective: 0.12)
+                .opacity(opening)
+            Image("RoadwardenCasketClosed").resizable().scaledToFit()
+                .opacity(1 - opening)
+            if opening > 0 {
+                RoadwardenMotes(reduceMotion: reduceMotion, golden: true)
+                    .opacity(opening * 0.7).allowsHitTesting(false)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+}
+
+private struct CasketHingeRegion: Shape {
+    var lid: Bool
+    func path(in rect: CGRect) -> Path {
+        // Normalized source coordinates; complementary masks share the seam.
+        let left = CGPoint(x: 0, y: rect.height * 0.335)
+        let right = CGPoint(x: rect.width, y: rect.height * 0.535)
+        return Path { path in
+            path.move(to: left); path.addLine(to: right)
+            path.addLine(to: CGPoint(x: rect.maxX, y: lid ? rect.minY : rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: lid ? rect.minY : rect.maxY))
+            path.closeSubpath()
+        }
+    }
+}
+
+/// Stable deterministic particles, never gameplay randomness. Paused when the
+/// app is inactive and absent under Reduce Motion; no timer advances a visit.
+struct RoadwardenMotes: View {
+    var reduceMotion: Bool
+    var golden = false
+    @Environment(\.scenePhase) private var scenePhase
+    var body: some View {
+        if !reduceMotion {
+            TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: scenePhase != .active)) { context in
+                Canvas { canvas, size in
+                    let time = context.date.timeIntervalSinceReferenceDate
+                    for index in 0..<9 {
+                        let seed = Double(index)
+                        let x = size.width * (0.13 + (seed * 0.137).truncatingRemainder(dividingBy: 0.76))
+                        let travel = (time * (golden ? 0.06 : 0.016) + seed * 0.113).truncatingRemainder(dividingBy: 1)
+                        let y = size.height * (1 - travel)
+                        let radius = golden ? 1.7 : 0.8
+                        canvas.opacity = sin(travel * .pi) * (golden ? 0.5 : 0.22)
+                        canvas.fill(Path(ellipseIn: CGRect(x: x, y: y, width: radius * 2, height: radius * 2)),
+                                    with: .color(golden ? IronroadStyle.levelUp : IronroadStyle.cream))
+                    }
+                }
+            }.accessibilityHidden(true).allowsHitTesting(false)
+        }
+    }
+}

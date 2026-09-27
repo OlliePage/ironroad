@@ -70,6 +70,9 @@ struct WatchSettingsScreen: View {
                 WatchMasterRow(icon: "NavSettings", title: "Connection details")
             }.buttonStyle(.plain).accessibilityIdentifier("watch.settings.connection")
             Button("Refresh server status") { Task { await refresh() } }.buttonStyle(WatchWorkoutButtonStyle())
+            NavigationLink(value: WatchOutcomeDestination.whatsNew) {
+                WatchMasterRow(icon: "NavSettings", title: "What's new", value: whatsNewDetail)
+            }.buttonStyle(.plain).accessibilityIdentifier("watch.settings.whats-new")
             WatchMasterPanel {
                 Text("Ironroad").foregroundStyle(WatchMasterStyle.gold)
                 Text(AppBuildInfo.current.versionLabel)
@@ -93,6 +96,9 @@ struct WatchSettingsScreen: View {
         if source.failure == .unauthorized { return "Key rejected" }
         if source.failure != nil { return "Unavailable" }
         return source.lastSuccessfulUpdate == nil ? "Not checked" : "Last read succeeded"
+    }
+    private var whatsNewDetail: String {
+        ReleaseLog.current.releases.first?.displayDate ?? "Nothing yet"
     }
     private func status(_ title: String, value: String, healthy: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {

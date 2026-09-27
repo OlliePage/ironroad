@@ -161,7 +161,7 @@ final class IronroadUISmokeTests: XCTestCase {
 
     func testSwitchingBetweenOverlaysKeepsOneOpen() {
         app.buttons["phone.navigation.quests"].tap()
-        // The Quests tab shows the visitor's notice board (2026-09-14 amendment,
+        // The Notice Board tab (renamed from Quests, 27 Sep 2026) shows the visitor's notice board (2026-09-14 amendment,
         // docs/product/2026-09-14-clue-scrolls-in-the-bag.md; implemented in
         // 1f3c24a1). With no active visitor its identifier is "event.quiet",
         // not the old "phone.quests.screen".

@@ -51,6 +51,12 @@ public enum WebhookRouter {
         equipment: (any EquipmentStore)? = nil,
         equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
+        // `GET /skills/{skill}/lifts` and `GET /workouts/{workoutID}/counts`
+        // (plan 2026-09-27, decision D2). `liftHistoryEnabled` mirrors
+        // `IRONROAD_LIFT_HISTORY_IMPORT`, so a disabled importer also hides
+        // any history rows a previous run left behind.
+        liftRecords: (any LiftRecordsStore)? = nil,
+        liftHistoryEnabled: Bool = false,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         bodyMass: (any BodyMassStore)? = nil,
         // `GET /decay/pause`, `POST /decay/pause` and `POST /decay/pause/end`.
@@ -421,6 +427,87 @@ public enum WebhookRouter {
                 )
             } catch {
                 logger.error("Could not read the collection log", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // Same shape as /collection-log (plan 2026-09-27, decision D2): a
+        // read-only projection over the template cache, the immutable trace
+        // and the counting-only Hevy history, gated by the read key. 404 for
+        // an unknown or non-lifting skill, since only `Skill.lifting` has a
+        // lifts page.
+        router.get("/skills/:skill/lifts") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let rawSkill = context.parameters.get("skill"),
+                  let skill = Skill(rawValue: rawSkill),
+                  Skill.lifting.contains(skill)
+            else {
+                return Response(status: .notFound)
+            }
+            guard let liftRecords else {
+                return Response(status: .serviceUnavailable)
+            }
+            do {
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(
+                    try await liftRecords.skillLifts(
+                        skill, historyEnabled: liftHistoryEnabled,
+                        for: currentUser.user(origin: .apiRequest)
+                    )
+                )
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read skill lifts", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // The OSRS-style count lines for one workout (plan 2026-09-27,
+        // decision D2). Same workout ID validation as `GET /workouts/:workoutID`.
+        router.get("/workouts/:workoutID/counts") { request, context -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let liftRecords else {
+                return Response(status: .serviceUnavailable)
+            }
+            guard let workoutID = context.parameters.get("workoutID"),
+                  !workoutID.isEmpty,
+                  workoutID.utf8.count <= workoutHistoryConstants.maximumWorkoutIDLength
+            else {
+                return Response(status: .badRequest)
+            }
+            do {
+                guard let counts = try await liftRecords.workoutCounts(
+                    workoutID: workoutID, historyEnabled: liftHistoryEnabled, for: currentUser.user(origin: .apiRequest)
+                ) else {
+                    return Response(status: .notFound)
+                }
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(counts)
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read workout counts", metadata: [
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)

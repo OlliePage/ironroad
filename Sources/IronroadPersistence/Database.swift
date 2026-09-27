@@ -2044,16 +2044,99 @@ public struct IronroadDatabase: Sendable {
                 try db.execute(sql: "ALTER TABLE \(table) ADD COLUMN silent_sent INTEGER NOT NULL DEFAULT 0")
             }
         }
+
+        // `sh-skill-records` (plan 2026-09-27, D6): Hevy workouts from before
+        // Ironroad, copied for counting only. Deliberately no foreign key to
+        // `workout_log` or `xp_award` and no `kind` column: nothing here is an
+        // award, and scoring, drops, decay and the projection never read these
+        // tables (`LiftHistoryIsolationTests` enforces that). Unlike the
+        // scoring trace this is a disposable snapshot, so rows cascade.
+        migrator.registerMigration("v57-lift-history") { db in
+            try db.execute(sql: """
+                CREATE TABLE lift_history_import (
+                    user_id TEXT PRIMARY KEY NOT NULL,
+                    next_page INTEGER NOT NULL DEFAULT 1 CHECK (next_page >= 1),
+                    page_count INTEGER CHECK (page_count IS NULL OR page_count >= 0),
+                    started_at DOUBLE,
+                    completed_at DOUBLE,
+                    last_attempt_at DOUBLE,
+                    failure_code TEXT
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE lift_history_workout (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    ended_at DOUBLE NOT NULL,
+                    imported_at DOUBLE NOT NULL,
+                    PRIMARY KEY (user_id, workout_id)
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE lift_history_exercise (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    exercise_index INTEGER NOT NULL CHECK (exercise_index >= 0),
+                    title TEXT NOT NULL,
+                    template_id TEXT,
+                    PRIMARY KEY (user_id, workout_id, exercise_index),
+                    FOREIGN KEY (user_id, workout_id)
+                        REFERENCES lift_history_workout (user_id, workout_id) ON DELETE CASCADE
+                )
+                """)
+            try db.execute(sql: """
+                CREATE TABLE lift_history_set (
+                    user_id TEXT NOT NULL,
+                    workout_id TEXT NOT NULL,
+                    exercise_index INTEGER NOT NULL,
+                    set_index INTEGER NOT NULL CHECK (set_index >= 0),
+                    set_type TEXT NOT NULL,
+                    weight_kg DOUBLE,
+                    repetitions DOUBLE,
+                    PRIMARY KEY (user_id, workout_id, exercise_index, set_index),
+                    FOREIGN KEY (user_id, workout_id, exercise_index)
+                        REFERENCES lift_history_exercise (user_id, workout_id, exercise_index) ON DELETE CASCADE
+                )
+                """)
+            try db.execute(sql: """
+                CREATE INDEX idx_lift_history_exercise_template
+                ON lift_history_exercise (user_id, template_id)
+                """)
+        }
+
+        // `sh-skill-records-resync`: the history is re-scanned (a confirming
+        // scan after the first, then weekly), so the importer needs to know
+        // when the current scan began, whether it has finished, and how many
+        // have. An import that finished before this migration counts as one
+        // completed scan, so its confirming scan runs soon after deploy. A
+        // row first written by a failure has no `started_at`; its oldest
+        // copy bounds when that scan began, so none of it reads as unseen.
+        // Additive columns with no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v58-lift-history-rescan") { db in
+            try db.execute(sql: "ALTER TABLE lift_history_import ADD COLUMN scan_started_at DOUBLE")
+            try db.execute(sql: "ALTER TABLE lift_history_import ADD COLUMN scan_completed_at DOUBLE")
+            try db.execute(sql: "ALTER TABLE lift_history_import ADD COLUMN scans_completed INTEGER NOT NULL DEFAULT 0")
+            try db.execute(sql: """
+                UPDATE lift_history_import
+                SET scan_started_at = COALESCE(started_at, (
+                        SELECT MIN(w.imported_at) FROM lift_history_workout w
+                        WHERE w.user_id = lift_history_import.user_id
+                    )),
+                    scan_completed_at = completed_at,
+                    scans_completed = CASE WHEN completed_at IS NULL THEN 0 ELSE 1 END
+                """)
+        }
+
         // `it-diaries`: seven achievement diaries, ticked live from the Hevy
         // and Health trace, with strikes, notices and published content
-        // versions. Renumbered from v43 to v57 on merge with master
-        // (2026-09-27): master had reserved v42 for another branch by the
-        // time this was first written, and had gone on to register v42
-        // through v56 by the time this merge landed, so this moves to the
-        // next free number after master's actual highest at merge time, to
-        // stay after every migration a production database has already
-        // applied.
-        migrator.registerMigration("v57-diaries") { db in
+        // versions. Renumbered from v43 to v57, then to v59 on merge with
+        // master (2026-09-28): master had reserved v42 for another branch by
+        // the time this was first written, and had gone on to register v42
+        // through v58 (`v58-lift-history-rescan`) by the time this merge
+        // landed, so this moves to the next free number after master's
+        // actual highest at merge time, to stay after every migration a
+        // production database has already applied.
+        migrator.registerMigration("v59-diaries") { db in
             try migrateDiaries(in: db)
         }
         return migrator

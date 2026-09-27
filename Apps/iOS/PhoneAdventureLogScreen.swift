@@ -11,6 +11,7 @@ struct PhoneAdventureLogScreen: View {
     let unseenOutcomeCount: Int
     let openOutcomeInbox: () -> Void
     @StateObject private var viewModel: PhoneAdventureLogViewModel
+    @StateObject private var logLiftsViewModel: PhoneLogLiftsViewModel
     private let managesLifecycle: Bool
     private let outcomeInbox: PhoneOutcomeInbox?
     private let refreshAction: @MainActor () async -> Void
@@ -19,6 +20,7 @@ struct PhoneAdventureLogScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var isMounted = false
     @State private var managedRefreshTask: Task<Void, Never>?
+    @State private var logTab: PhoneLogTab = .workouts
 
     init(
         settings: ConnectionSettings,
@@ -56,6 +58,7 @@ struct PhoneAdventureLogScreen: View {
         self.removalDidComplete = removed ?? refresh ?? { await viewModel.refresh() }
         self.dropDidOpen = dropOpened ?? {}
         _viewModel = StateObject(wrappedValue: viewModel)
+        _logLiftsViewModel = StateObject(wrappedValue: PhoneLogLiftsViewModel(settings: settings))
     }
 
     var body: some View {
@@ -64,15 +67,33 @@ struct PhoneAdventureLogScreen: View {
                 PhoneDestinationBackground()
 
                 List {
-                    content
+                    logTabSwitch
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                        .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 8, trailing: 2))
+
+                    switch logTab {
+                    case .workouts:
+                        content
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                    case .lifts:
+                        PhoneLogLiftsSection(model: logLiftsViewModel)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                    }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
-                .refreshable { await beginRefresh()?.value }
+                .refreshable {
+                    await beginRefresh()?.value
+                    if logLiftsViewModel.hasLoadedOnce {
+                        await logLiftsViewModel.refresh()
+                    }
+                }
                 // Kept off the outer view: a second `.alert` beside the
                 // removal alert on the same view would silence one of them.
                 .alert("Drop not opened", isPresented: Binding(
@@ -106,6 +127,9 @@ struct PhoneAdventureLogScreen: View {
         .onChange(of: settings.configurationVersion) { _, _ in
             guard managesLifecycle else { return }
             _ = beginRefresh()
+            if logLiftsViewModel.hasLoadedOnce {
+                Task { await logLiftsViewModel.refresh() }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             guard managesLifecycle, isMounted else { return }
@@ -126,6 +150,47 @@ struct PhoneAdventureLogScreen: View {
                 Button("OK", role: .cancel) { viewModel.removalErrorMessage = nil }
             } message: { Text(viewModel.removalErrorMessage ?? "") }
         .accessibilityIdentifier("phone.adventure-log.screen")
+    }
+
+    /// Workouts | Lifts, styled like `PhoneSkillLiftsSection`'s own filter
+    /// bar. Workouts stays the default so nothing about the existing timeline
+    /// changes for a player who never opens Lifts.
+    private var logTabSwitch: some View {
+        HStack(spacing: 6) {
+            ForEach(PhoneLogTab.allCases, id: \.self) { tab in
+                Button {
+                    logTab = tab
+                } label: {
+                    Text(logTabLabel(tab))
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(0.4)
+                        .foregroundStyle(logTab == tab ? IronroadStyle.figure : IronroadStyle.muted)
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .stoneSurface(
+                            logTab == tab ? IronroadStyle.phoneSelectedTile : IronroadStyle.phoneRail,
+                            border: IronroadStyle.phoneBronze.opacity(logTab == tab ? 1 : 0.55),
+                            cornerRadius: 3,
+                            seed: 2_900 &+ UInt64(PhoneLogTab.allCases.firstIndex(of: tab) ?? 0)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("phone.adventure-log.tab.\(logTabIdentifier(tab))")
+            }
+        }
+    }
+
+    private func logTabLabel(_ tab: PhoneLogTab) -> String {
+        switch tab {
+        case .workouts: "WORKOUTS"
+        case .lifts: "LIFTS"
+        }
+    }
+
+    private func logTabIdentifier(_ tab: PhoneLogTab) -> String {
+        switch tab {
+        case .workouts: "workouts"
+        case .lifts: "lifts"
+        }
     }
 
     @ViewBuilder
@@ -485,6 +550,8 @@ struct PhoneWorkoutDetailScreen: View {
                         : "No skill XP was awarded for this workout."),
                 seed: 3_402
             )
+
+            PhoneLiftCountsPanel(workoutID: summary.id, settings: settings)
 
             // The server marks every Health award detailsAvailable = false,
             // so it must be recognised before the legacy summary panel, or it

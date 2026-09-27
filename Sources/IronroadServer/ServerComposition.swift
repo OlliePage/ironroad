@@ -63,6 +63,12 @@ public struct ServerSettings: Sendable, Equatable {
     /// deployment flag. Validated in `ServerComposition.build` beside the
     /// three rules above.
     public let monitoringThresholds: MonitoringThresholds
+    /// `IRONROAD_LIFT_HISTORY_IMPORT` (plan 2026-09-27). Unlike every flag
+    /// above, unset means **on** — Ollie's 27 Sep decision is the full Hevy
+    /// history with no setting. Gates both `LiftHistoryImportService` and
+    /// the router's `liftHistoryEnabled`, so a disabled importer also hides
+    /// any rows a previous run left behind.
+    public let liftHistoryImportEnabled: Bool
 
     public init(
         webhookSecret: String,
@@ -83,7 +89,8 @@ public struct ServerSettings: Sendable, Equatable {
         shopRules: ShopRules = .default,
         journeyNodeRules: JourneyNodeRules = .default,
         clueScrollRules: ClueScrollRules = .default,
-        monitoringThresholds: MonitoringThresholds = .default
+        monitoringThresholds: MonitoringThresholds = .default,
+        liftHistoryImportEnabled: Bool = true
     ) {
         self.webhookSecret = webhookSecret
         self.webhookPath = webhookPath
@@ -102,6 +109,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.journeyNodeRules = journeyNodeRules
         self.clueScrollRules = clueScrollRules
         self.monitoringThresholds = monitoringThresholds
+        self.liftHistoryImportEnabled = liftHistoryImportEnabled
     }
 }
 
@@ -258,6 +266,23 @@ public struct ServerComposition {
             workoutImport = nil
         }
 
+        // The counting-only Hevy history importer (plan 2026-09-27). Reuses
+        // `fetchWorkouts` and `fetchWorkout` — the same sources
+        // `workoutImport` reads — so the QA server's fixture stash serves it
+        // too, never Hevy.
+        let liftHistoryImportConfigured = stores.liftHistoryImport != nil && fetchWorkouts != nil
+            && settings.liftHistoryImportEnabled
+        let liftHistoryImport: LiftHistoryImportService?
+        if let liftHistoryImportStore = stores.liftHistoryImport, let fetchWorkouts, liftHistoryImportConfigured {
+            let user = try currentUser.user(origin: .backgroundService)
+            liftHistoryImport = LiftHistoryImportService(
+                store: liftHistoryImportStore, user: user, fetchPage: fetchWorkouts,
+                fetchWorkout: fetchWorkout, now: now, logger: logger
+            )
+        } else {
+            liftHistoryImport = nil
+        }
+
         let router = WebhookRouter.build(
             ingest: ingest,
             webhookPath: settings.webhookPath,
@@ -271,6 +296,8 @@ public struct ServerComposition {
             equipment: stores.equipment,
             equipmentDiscoveries: stores.equipmentDiscoveries,
             collectionLog: stores.collectionLog,
+            liftRecords: stores.liftRecords,
+            liftHistoryEnabled: settings.liftHistoryImportEnabled,
             strengthStandards: stores.strengthStandards,
             bodyMass: stores.bodyMass,
             decayPause: stores.decayPause,
@@ -314,6 +341,9 @@ public struct ServerComposition {
         services.append(energyXPTimeoutService)
         if importConfigured, let workoutImport {
             services.append(workoutImport)
+        }
+        if liftHistoryImportConfigured, let liftHistoryImport {
+            services.append(liftHistoryImport)
         }
 
         // Optional so a router built without a decay store — every

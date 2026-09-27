@@ -145,6 +145,7 @@ struct Entrypoint {
             deliveryCreationEnabled: configuration.pushEnabled,
                 decayDigestEnabled: configuration.decayDigestEnabled,
             clueScrollRules: clueScrollRules,
+            randomEventsEnabled: configuration.roadwardenEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
@@ -183,7 +184,8 @@ struct Entrypoint {
             shopRules: configuration.shopRules,
             journeyNodeRules: configuration.journeyNodeRules,
             clueScrollRules: clueScrollRules,
-            monitoringThresholds: monitoringThresholds
+            monitoringThresholds: monitoringThresholds,
+            liftHistoryImportEnabled: configuration.liftHistoryImportEnabled
         )
 
         // Step 4: build push delivery, if enabled. This stays in the
