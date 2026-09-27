@@ -1398,6 +1398,71 @@ public enum WebhookRouter {
             }
         }
 
+        // D4 (quiet hours): a separate, small route rather than a field on
+        // `/devices/:installationID/push`. That route's `register` bumps
+        // `revision` on every call, and a superseded revision cancels every
+        // queued notification for the device (`registration_superseded` in
+        // `cancelExpiredAndStaleDeliveries`). A phone can report a time-zone
+        // change — travel, or just a clock/region setting — far more often
+        // than it rotates its push token, so folding it into `register`
+        // would cancel in-flight decay warnings and workout results as a
+        // side effect of the phone merely saying where it is.
+        router.put("/devices/:installationID/timezone") { request, context -> Response in
+            guard notificationWriteAPIKey != nil, let devicePushRegistrations else {
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+            guard appAuthenticator.verify(
+                scope: .notificationWrite,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return apiError(.unauthorized, code: "unauthorized",
+                    message: "The supplied credential is not authorised for this route.")
+            }
+            guard let installationID = context.parameters.get("installationID"),
+                  isCanonicalInstallationID(installationID) else {
+                return apiError(.badRequest, code: "invalid_installation_id",
+                    message: "The installation ID is invalid.")
+            }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let update = try decodeExactJSON(
+                    DevicePushTimeZoneRequest.self,
+                    from: data,
+                    keys: ["schemaVersion", "platform", "timeZone"]
+                )
+                guard update.schemaVersion == 1 else { throw StrictJSONError.invalid }
+                switch try await devicePushRegistrations.updateTimeZone(
+                    installationID: installationID,
+                    platform: update.platform,
+                    timeZoneIdentifier: update.timeZone,
+                    at: now(),
+                    for: try currentUser.user(origin: .apiRequest)
+                ) {
+                case .updated:
+                    return Response(status: .noContent)
+                case .notFound:
+                    return apiError(.notFound, code: "registration_not_found",
+                        message: "The device registration was not found.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid,
+                    PushContractError.invalidTimeZone,
+                    PushContractError.invalidDate,
+                    PushContractError.invalidInstallationID {
+                return apiError(.badRequest, code: "invalid_request",
+                    message: "The request does not match the schema-v1 contract.")
+            } catch {
+                logger.error("Could not update device time zone", metadata: [
+                    "installationID": .string(installationID)
+                ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "Device registration is temporarily unavailable.")
+            }
+        }
+
         @Sendable func levels(for user: UserID) async throws -> [Skill: Int] {
             let totals = try await xpStore.totals(for: user)
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
@@ -2288,6 +2353,12 @@ private struct DevicePushDeleteRequest: Decodable {
     let platform: PushPlatform
     let expectedRevision: Int
     let token: String
+}
+
+private struct DevicePushTimeZoneRequest: Decodable {
+    let schemaVersion: Int
+    let platform: PushPlatform
+    let timeZone: String
 }
 
 private struct APIErrorEnvelope: Encodable {

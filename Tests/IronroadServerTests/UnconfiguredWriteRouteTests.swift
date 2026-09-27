@@ -187,6 +187,7 @@ struct UnconfiguredWriteRouteTests {
         (.put, "/notification-preferences", .appWrite),
         (.put, "/devices/x/push", .notificationWrite),
         (.delete, "/devices/x/push", .notificationWrite),
+        (.put, "/devices/x/timezone", .notificationWrite),
         (.post, "/fights", .appWrite),
         (.post, "/fights/1/plays", .appWrite),
         (.get, "/fights/open", .appWrite),
