@@ -220,17 +220,24 @@ public struct SQLiteStoreSet: Sendable {
     /// the latest row no longer builds under the running code's checker —
     /// log-only, never a boot refusal (`ServerConfiguration
     /// .logContentFallback`, called from both entrypoints, is the other
-    /// half of this). A genuine read error is treated the same as "no row
-    /// yet": by the time this runs, `IronroadDatabase(path:)` has already
-    /// confirmed the database opens and migrates, so a plain `SELECT`
-    /// failing here would be a graver problem this fallback cannot usefully
-    /// diagnose anyway.
+    /// half of this). "No row yet" (`fetchOne` returning `nil`) is silent —
+    /// that is the ordinary pre-first-publish state. A genuine read error is
+    /// not the same thing and is never swallowed: it is carried as a
+    /// document-level `ContentProblem` so `logContentFallback` reports it,
+    /// same as a decode or checker failure below.
     private static func loadCatalogueSource(
         database: IronroadDatabase
     ) -> (source: DiaryCatalogueSource, fallback: (version: Int, problems: [ContentProblem])?) {
-        guard let row = try? database.writer.read({ db in
-            try Row.fetchOne(db, sql: "SELECT version, body_json FROM content_version ORDER BY version DESC LIMIT 1")
-        }) else {
+        let row: Row?
+        do {
+            row = try database.writer.read { db in
+                try Row.fetchOne(db, sql: "SELECT version, body_json FROM content_version ORDER BY version DESC LIMIT 1")
+            }
+        } catch {
+            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn),
+                    (0, [ContentProblem(table: "document", row: "", message: "Reading the published content failed: \(error)")]))
+        }
+        guard let row else {
             return (DiaryCatalogueSource(version: 0, catalogue: .builtIn), nil)
         }
         let version: Int = row["version"]
@@ -242,7 +249,8 @@ public struct SQLiteStoreSet: Sendable {
         } catch let failure as ContentCheckFailure {
             return (DiaryCatalogueSource(version: 0, catalogue: .builtIn), (version, failure.problems))
         } catch {
-            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn), (version, []))
+            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn),
+                    (version, [ContentProblem(table: "document", row: "", message: "Decoding the published content failed: \(error)")]))
         }
     }
 

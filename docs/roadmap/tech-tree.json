@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-09-23",
+    "asOf": "2026-09-27",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -1203,8 +1203,8 @@
       "evidence": [
         "ironroad-app-spec.md#diaries"
       ],
-      "updated": "2026-09-22",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — Flesh out and build the diaries: seven domains Easy to Elite, ticked automatically from Hevy and Health, kept on the server, shown on the phone under Achievements"
+      "updated": "2026-09-27",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — review fixes on ef288e1e: real tests for the two rulings and Review Focus 3/5, boot fallback surfaces read/decode errors"
     },
     {
       "id": "it-collection-log-server",
@@ -5962,12 +5962,12 @@
       "status": "active",
       "size": "M",
       "summary": "Ollie, 2026-09-23: game content lives in content/ironroad-content.sqlite, edited in DataGrip; one check refuses bad rows in plain words and writes a compiled copy; one publish command sends it to the server, which re-checks it, keeps numbered versions and switches at once, so the phone picks it up with no app release. Diaries are the first tenant; the item catalogue (it-self-serve-catalogue) adds its tables next. A new kind of check still needs code once.",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — Paused 23 Sept 23:00: the DataGrip file, check tool, live-tick rules and publish command are built and reviewed; server storage built with review fixes pending; publish route and key next (draft PR 125)",
+      "session": "claude/tech-tree-ambitious-task-0d0f3b — same session: finishing steps 6-9 of the plan",
       "depends": [
         "it-catalogue"
       ],
       "evidence": [],
-      "updated": "2026-09-23"
+      "updated": "2026-09-27"
     },
     {
       "id": "it-random-events",

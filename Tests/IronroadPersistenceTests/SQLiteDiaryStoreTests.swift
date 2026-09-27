@@ -618,8 +618,11 @@ struct SQLiteDiaryStoreTests {
         try await seedLibrary(database, pressLibrary)
         try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
         let store = makeStore(database, source: try makeSource())
-        _ = try await store.diaries(at: now, for: .owner)
-        _ = try await store.strike(taskID: "test.easy.lift-a", at: now, for: .owner)
+        let firstTick = try await store.diaries(at: now, for: .owner)
+        #expect(firstTick.notices.contains { $0.taskID == "test.easy.lift-a" })
+        let struck = try await store.strike(taskID: "test.easy.lift-a", at: now, for: .owner)
+        #expect(task(struck, "test.easy.lift-a")?.completedAt == nil)
+        #expect(task(struck, "test.easy.lift-a")?.strike != nil)
 
         try await markDeleted(database, workoutID: "w1", at: now)
         try await seedWorkout(database, id: "w2", endedAt: firstDay.addingTimeInterval(86_400),
@@ -631,6 +634,62 @@ struct SQLiteDiaryStoreTests {
 
         #expect(task(restored, "test.easy.lift-a")?.strike == nil)
         #expect(task(restored, "test.easy.lift-a")?.completedAt == firstDay.addingTimeInterval(86_400))
+        // Ruling, 23 September: a person's own restore never raises a fresh
+        // "Well done!" even though w2 is, from the general judge's
+        // standpoint, genuinely new evidence disjoint from whatever the
+        // task's notice state last held — without the forced-seen write in
+        // `materialise`, this would show up as a brand-new notice.
+        #expect(restored.notices.contains { $0.taskID == "test.easy.lift-a" } == false)
+
+        // Review Focus 5: the first restore must actually have deleted the
+        // strike row(s) — a restore that deletes nothing would leave this
+        // second call free to "succeed" again instead of finding no strike
+        // on record.
+        await #expect(throws: DiaryStoreError.taskNotStruck) {
+            _ = try await store.restore(taskID: "test.easy.lift-a", at: now.addingTimeInterval(240), for: .owner)
+        }
+    }
+
+    @Test("Striking a task ticked by a Health-duplicated activity writes one strike row per linked id; restore removes all of them")
+    func strikeOnDuplicatedActivityWritesOneRowPerLinkedID() async throws {
+        // Ruling: `strike` must insert every id in `completion.linkedRefs`,
+        // not just `completion.evidenceRef` — a task ticked by two Health
+        // copies of one run should strike both ids, so whichever copy wins
+        // a later survivor re-election still reads as struck, and `restore`
+        // must remove every row it wrote, not merely one.
+        let database = try IronroadDatabase.inMemory()
+        for (id, distance) in [("h1", 1_200.0), ("h2", 1_100.0)] {
+            let payload = DiaryOutingPayload(id: id, kind: .running, startedAt: firstDay.addingTimeInterval(-1_800),
+                endedAt: firstDay, durationSeconds: 1_800, distanceMetres: distance, ascentMetres: nil)
+            let json = String(decoding: try APIJSONCoding.encode(payload), as: UTF8.self)
+            try await database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO diary_outing (user_id, outing_id, kind, started_at, ended_at, duration_seconds,
+                        distance_metres, ascent_metres, payload_json, recorded_at)
+                    VALUES ('owner', ?, 'running', ?, ?, ?, ?, NULL, ?, ?)
+                    """, arguments: [id, firstDay.addingTimeInterval(-1_800).timeIntervalSince1970,
+                        firstDay.timeIntervalSince1970, 1_800.0, distance, json, firstDay.timeIntervalSince1970])
+            }
+        }
+        let store = makeStore(database, source: try makeSource())
+        let ticked = try await store.diaries(at: now, for: .owner)
+        #expect(task(ticked, "test.easy.short-run")?.completedAt != nil)
+
+        _ = try await store.strike(taskID: "test.easy.short-run", at: now, for: .owner)
+        let afterStrike = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM diary_strike WHERE user_id = 'owner' AND task_id = 'test.easy.short-run'
+                """) ?? 0
+        }
+        #expect(afterStrike == 2)
+
+        _ = try await store.restore(taskID: "test.easy.short-run", at: now.addingTimeInterval(60), for: .owner)
+        let afterRestore = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM diary_strike WHERE user_id = 'owner' AND task_id = 'test.easy.short-run'
+                """) ?? 0
+        }
+        #expect(afterRestore == 0)
     }
 
     @Test("Striking a task that is not currently ticked throws taskNotDone")

@@ -148,9 +148,36 @@ struct SQLiteContentStoreTests {
         #expect(storeSet.contentFallback == nil)
     }
 
-    @Test("Concurrent reads while publishing only ever see one whole catalogue version")
+    @Test("Concurrent reads while publishing only ever see one whole catalogue version, ticked consistently with it")
     func readDuringPublishSeesOneWholeList() async throws {
         let database = try IronroadDatabase.inMemory()
+        // Both documents describe the same kind of task (a `log_lift` on
+        // "press") under different task ids, and one real workout that
+        // ticks whichever one is current — so a torn read that pairs the
+        // wrong catalogue version with the wrong tick state is caught
+        // (Review Focus 3: the loose `taskIDs == a || taskIDs == b` this
+        // replaces could never fail, since each document names only one
+        // task and a `Snapshot` is always a whole struct copy).
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO exercise_template (id, title, type, primary_muscle_group, secondary_muscle_groups, is_custom, fetched_at)
+                VALUES ('press', 'Press', 'weight_reps', 'chest', '[]', 0, ?)
+                """, arguments: [now.timeIntervalSince1970 - 7_200])
+            try db.execute(sql: "INSERT INTO xp_award (workout_id, kind, occurred_at, user_id) VALUES ('w1', 'earned', ?, 'owner')",
+                arguments: [now.timeIntervalSince1970 - 3_600])
+            try db.execute(sql: """
+                INSERT INTO workout_log (workout_id, kind, title, started_at, ended_at, user_id)
+                VALUES ('w1', 'earned', 'Workout', ?, ?, 'owner')
+                """, arguments: [now.timeIntervalSince1970 - 3_700, now.timeIntervalSince1970 - 3_600])
+            try db.execute(sql: """
+                INSERT INTO workout_exercise (workout_id, exercise_index, title, template_id, user_id)
+                VALUES ('w1', 0, 'Press', 'press', 'owner')
+                """)
+            try db.execute(sql: """
+                INSERT INTO workout_set (workout_id, exercise_index, set_index, set_type, weight_kg, repetitions, is_scored, user_id)
+                VALUES ('w1', 0, 0, 'normal', 100, 5, 1, 'owner')
+                """)
+        }
         let source = DiaryCatalogueSource(version: 0, catalogue: try DiaryCatalogue(document: document(taskID: "gen.easy.a")))
         let diaryStore = SQLiteDiaryStore(database: database, bodyMass: SQLiteBodyMassProvider(database: database),
             source: source, enabled: true)
@@ -162,8 +189,18 @@ struct SQLiteContentStoreTests {
             for _ in 0..<20 {
                 group.addTask {
                     let payload = try await diaryStore.diaries(at: now, for: .owner)
-                    let taskIDs = Set(payload.diaries.flatMap(\.tiers).flatMap(\.tasks).map(\.id))
-                    #expect(taskIDs == ["gen.easy.a"] || taskIDs == ["gen.easy.b"])
+                    let tasks = payload.diaries.flatMap(\.tiers).flatMap(\.tasks)
+                    let taskIDs = Set(tasks.map(\.id))
+                    switch payload.catalogueVersion {
+                    case 0:
+                        #expect(taskIDs == ["gen.easy.a"])
+                        #expect(tasks.first(where: { $0.id == "gen.easy.a" })?.completedAt != nil)
+                    case 1:
+                        #expect(taskIDs == ["gen.easy.b"])
+                        #expect(tasks.first(where: { $0.id == "gen.easy.b" })?.completedAt != nil)
+                    default:
+                        Issue.record("unexpected catalogue version \(payload.catalogueVersion)")
+                    }
                 }
             }
             try await group.waitForAll()
@@ -188,6 +225,27 @@ struct SQLiteContentStoreTests {
         #expect(storeSet.diaryCatalogueSource.current.version == 0)
         #expect(storeSet.diaryCatalogueSource.current.catalogue == DiaryCatalogue.builtIn)
         #expect(storeSet.contentFallback?.version == 1)
+        #expect(storeSet.contentFallback?.problems.isEmpty == false)
+    }
+
+    @Test("Boot falls back to the built-in list when the latest published row fails to decode, and records why")
+    func bootFallsBackWhenLatestPublishedRowFailsToDecode() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO content_version (version, published_at, sha256, body_json) VALUES (?, ?, ?, ?)
+                """, arguments: [1, now.timeIntervalSince1970, "deadbeef", "not valid json at all"])
+        }
+
+        let storeSet = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default,
+            refreshExerciseTemplates: { [] })
+
+        #expect(storeSet.diaryCatalogueSource.current.version == 0)
+        #expect(storeSet.diaryCatalogueSource.current.catalogue == DiaryCatalogue.builtIn)
+        #expect(storeSet.contentFallback?.version == 1)
+        // Before the fix, a decode failure (as opposed to a checker failure)
+        // logged an empty problem list — silently unhelpful. This must carry
+        // a real message.
         #expect(storeSet.contentFallback?.problems.isEmpty == false)
     }
 }
