@@ -831,7 +831,7 @@ struct LiftHistoryMigrationTests {
 
 **`run()`**: loop until cancelled: `runOnce()` (catch and log non-cancellation errors), then sleep `idleInterval` if complete, else `retryInterval`, else `pagePause` if the pass stopped only because it hit `maximumPagesPerPass`. It must never return while not cancelled (Review Focus 1). Wrap with `cancelWhenGracefulShutdown` like `WorkoutImportService.run()`.
 
-- [ ] **Step 1: Write the failing tests** with an in-memory fake store (a small actor implementing `LiftHistoryImportStore` over dictionaries) and a scripted `fetchPage` closure returning `HevyPage(page:pageCount:items:)` built from `HevyWorkout` values decoded from JSON literals (`{"id":"w1","title":"Push","start_time":"2022-03-07T18:00:00Z","end_time":"2022-03-07T19:00:00Z","exercises":[…]}`), and `sleep: { _ in }`:
+- [x] **Step 1: Write the failing tests** with an in-memory fake store (a small actor implementing `LiftHistoryImportStore` over dictionaries) and a scripted `fetchPage` closure returning `HevyPage(page:pageCount:items:)` built from `HevyWorkout` values decoded from JSON literals (`{"id":"w1","title":"Push","start_time":"2022-03-07T18:00:00Z","end_time":"2022-03-07T19:00:00Z","exercises":[…]}`), and `sleep: { _ in }`:
   1. `importsEveryPageThenCompletes`: 3 pages → store saw pages 1, 2, 3 in order; state complete.
   2. `resumesAfterARateLimit`: page 2 throws `HevyError.rateLimited(retryAfter: 30)` → `runOnce` throws, `failureCode == "rate_limited"`, `nextPage == 2`; second `runOnce` fetches 2 then 3 and completes; page 1 was fetched exactly once overall.
   3. `restartsWhenThePageCountChanges`: page 1 says pageCount 3; page 2 says 4 → store restart called, next fetch is page 1.
@@ -839,10 +839,10 @@ struct LiftHistoryMigrationTests {
   5. `completeIsANoOp`: completed state → no fetch.
   6. `emptyAccountCompletes`: page 1 `pageCount 0`, no items → complete.
   7. `runStaysAliveAfterCompletion`: start `run()` in a task with a `sleep` that records calls and suspends on the second call (use an `AsyncStream` continuation); assert the task has not finished after completion and that cancelling it ends it.
-- [ ] **Step 2: Run** `--filter LiftHistoryImportServiceTests`. Expected: FAIL.
-- [ ] **Step 3: Implement** the actor as specified (keep the owned-pass coalescing from `WorkoutImportService` only if a manual trigger is added; this plan adds none, so a plain actor method suffices).
-- [ ] **Step 4: Run.** Expected: PASS.
-- [ ] **Step 5: Commit** `Server: paging service that counts pre-Ironroad Hevy history`.
+- [x] **Step 2: Run** `--filter LiftHistoryImportServiceTests`. Expected: FAIL.
+- [x] **Step 3: Implement** the actor as specified (keep the owned-pass coalescing from `WorkoutImportService` only if a manual trigger is added; this plan adds none, so a plain actor method suffices).
+- [x] **Step 4: Run.** Expected: PASS.
+- [x] **Step 5: Commit** `Server: paging service that counts pre-Ironroad Hevy history`.
 
 ---
 
