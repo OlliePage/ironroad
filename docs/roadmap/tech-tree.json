@@ -3704,6 +3704,7 @@
         "sh-workout-log",
         "ch-lift-art-batch-9",
         "ch-lift-art-batch-10",
+        "ch-lift-art-batch-8",
         "ch-lift-art-batch-11"
       ],
       "evidence": [],
@@ -7572,6 +7573,20 @@
       "size": "M",
       "summary": "Eight lift candidates with full originals, exact prompts, canonical64px icons and owner-review gallery.",
       "session": "codex/lift-art-batch-10 — Generate eight back and quad lift candidates with matching equipment for owner review",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-8",
+      "area": "character",
+      "title": "Lift artwork batch 8: back candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight back lifts in brief priority order, pending Ollie artwork approval.",
+      "session": "codex/lift-art-batch-8 — Generate eight back-lift candidates with approved bench style, reduce to 64px, self-check, and prepare approval sheet; no runtime integration until approval",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
