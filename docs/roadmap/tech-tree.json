@@ -7517,6 +7517,7 @@
         "sh-skill-records"
       ],
       "evidence": [
+        "Apps/iOS/PhoneLogLiftsSection.swift",
         "Tests/IronroadAppOrchestrationTests/LogLiftsPresentationTests.swift"
       ],
       "updated": "2026-09-27",
