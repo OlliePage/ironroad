@@ -1,7 +1,7 @@
 # Collections, records, achievements and quests
 
 **Date:** 2026-09-22. **Status:** Ollie's decision on the split, binding on the
-shape; the open questions at the end are his to settle. **Roadmap:**
+shape; the three open questions were settled on 27 Sep 2026 (see the end). **Roadmap:**
 `it-collection-log` (re-briefed), `sh-skill-records` (new),
 `it-achievements` (new), `it-quests-ui` and `it-random-events-ui` (unchanged).
 
@@ -49,9 +49,9 @@ line per lift trained that session, and marks round numbers with a banner.
 
 - **What is counted.** Sessions (workouts containing the lift), working sets
   and repetitions, all three shown on the lift's page. Warm-up sets count
-  toward none of them. **Assumption**: the milestone banner fires on sessions
-  at 100, 500 and every 1,000, and on repetitions at 1,000 and every 10,000;
-  sets are shown but never celebrated. Ollie may prefer one unit only.
+  toward none of them. **Decided 27 Sep 2026**: the milestone banner fires on
+  sessions at 100, 500 and every 1,000, and on repetitions at 1,000 and every
+  10,000; sets are shown but never celebrated.
 - **A count is a stat, not an achievement.** It keeps rising and never
   completes. An achievement may *read* a count ("Bench press 10,000
   repetitions") and that task lives in `it-achievements`, but the number itself
@@ -74,12 +74,21 @@ achievements are the opposite, a permanent checklist worked through over
 months. The two do different jobs, so quests stay. The word "quest" promises a
 story the tab does not tell, which is the second open question below.
 
-## Open for Ollie
+## Decided by Ollie, 27 Sep 2026
 
-1. The milestone banner: sessions, repetitions or both, and at which round
-   numbers?
-2. The Quests tab: keep the name, rename it (for example, Notice Board), or
-   keep "quest" for a later region storyline such as a boss opening the next
-   region?
-3. Count the full Hevy history for records: yes by default, or behind a
-   setting?
+The three questions left open on 22 Sep are settled.
+
+1. **Milestone banners mark both units.** Sessions are celebrated at 100,
+   500 and then every 1,000 (1,000, 2,000, 3,000 and so on); repetitions at
+   1,000 and then every 10,000 (10,000, 20,000 and so on). Sets are shown on
+   the lift's page but never celebrated. The assumption in *Lifetime counts*
+   above is now the rule.
+2. **Lifetime counts include the full Hevy history, with no setting.** The
+   server reads the older workouts from Hevy for counting only: they never
+   earn XP, never roll drops and never touch decay. Ollie's history starts on
+   7 Mar 2022 with 270 workouts.
+3. **The Quests tab is renamed Notice Board.** The word "quest" is kept free
+   for a later storyline, such as a boss opening the next region.
+
+The implementation plan is
+`docs/superpowers/plans/2026-09-27-sh-skill-records.md`.
