@@ -1,0 +1,85 @@
+xp_award #1
+  workout_id="golden-bench" | kind="earned" | occurred_at=1788259500.0 | user_id="owner"
+xp_event #2
+  id=3 | workout_id="golden-bench" | skill="chest" | xp=2055.4175202182246 | kind="earned" | occurred_at=1788259500.0 | user_id="owner"
+  id=4 | workout_id="golden-bench" | skill="triceps" | xp=678.2877816720141 | kind="earned" | occurred_at=1788259500.0 | user_id="owner"
+muscle_memory_event #0
+workout_log #1
+  workout_id="golden-bench" | kind="earned" | title="Workout" | started_at=1788256800.0 | ended_at=1788259500.0 | user_id="owner" | scoring_version=5 | deleted_at=NULL
+workout_exercise #1
+  workout_id="golden-bench" | exercise_index=0 | title="Barbell Bench Press" | template_id="bench-template" | user_id="owner"
+workout_set #2
+  workout_id="golden-bench" | exercise_index=0 | set_index=0 | set_type="normal" | weight_kg=100.0 | repetitions=5.0 | distance_metres=NULL | duration_seconds=NULL | rpe=NULL | is_scored=1 | message=NULL | user_id="owner"
+  workout_id="golden-bench" | exercise_index=0 | set_index=1 | set_type="normal" | weight_kg=100.0 | repetitions=5.0 | distance_metres=NULL | duration_seconds=NULL | rpe=NULL | is_scored=1 | message=NULL | user_id="owner"
+workout_set_xp #4
+  workout_id="golden-bench" | exercise_index=0 | set_index=0 | skill="chest" | xp=1027.7087601091123 | user_id="owner"
+  workout_id="golden-bench" | exercise_index=0 | set_index=0 | skill="triceps" | xp=339.1438908360071 | user_id="owner"
+  workout_id="golden-bench" | exercise_index=0 | set_index=1 | skill="chest" | xp=1027.7087601091123 | user_id="owner"
+  workout_id="golden-bench" | exercise_index=0 | set_index=1 | skill="triceps" | xp=339.1438908360071 | user_id="owner"
+workout_exercise_attribution #2
+  user_id="owner" | workout_id="golden-bench" | exercise_index=0 | skill="chest" | share=1.0
+  user_id="owner" | workout_id="golden-bench" | exercise_index=0 | skill="triceps" | share=0.33
+workout_scoring_input #1
+  user_id="owner" | workout_id="golden-bench" | input_json={"bodyMassAtIngestKilograms":80,"equipmentBoostsAtIngest":[],"exercises":[{"exerciseType":"weight_reps","modifiersBySkill":[],"sets":[{"effectiveLoadAtIngest":100,"sourceSetIndex":0},{"effectiveLoadAtIngest":100,"sourceSetIndex":1}],"sourceExerciseIndex":0}],"schemaVersion":1} | source_revision=1
+workout_base_award #1
+  user_id="owner" | workout_id="golden-bench" | base_xp_before_p=2731.197315374743 | unmodified_base_xp=2731.197315374743
+recovery_energy_workout_debit #1
+  sequence=1 | workout_id="golden-bench" | occurred_at=1788259500.0 | title="Workout" | cost=17 | formula_version=1 | started_at=1788256800.0 | user_id="owner"
+recovery_energy_xp_outcome #1
+  workout_id="golden-bench" | status="neutralUnavailable" | deadline_at=1788270100.0 | pre_workout_balance=NULL | tier=NULL | multiplier_numerator=1 | multiplier_denominator=1 | formula_version=1 | energy_rules_version=NULL | store_instance_id=NULL | ledger_revision=NULL | workout_cursor=NULL | computed_at=NULL | evidence_status="recoveryUnavailable" | finalized_at=1788270100.0 | evidence_version=1 | issued_energy_rules_version=1 | user_id="owner" | event_schema_version=2 | finalization_policy="immediateNeutral"
+session_drop_roll #9
+  user_id="owner" | workout_id="golden-bench" | entry_index=0 | roll=0.999
+  user_id="owner" | workout_id="golden-bench" | entry_index=1 | roll=0.999
+  user_id="owner" | workout_id="golden-bench" | entry_index=2 | roll=0.999
+  user_id="owner" | workout_id="golden-bench" | entry_index=3 | roll=0.999
+  user_id="owner" | workout_id="golden-bench" | entry_index=4 | roll=0.999
+  user_id="owner" | workout_id="golden-bench" | entry_index=5 | roll=0.999
+  user_id="owner" | workout_id="golden-bench" | entry_index=6 | roll=0.999
+  user_id="owner" | workout_id="golden-bench" | entry_index=7 | roll=0.999
+  user_id="owner" | workout_id="golden-bench" | entry_index=8 | roll=0.999
+session_drop #0
+equipment_drop #0
+skill_pet #0
+clue_scroll #0
+rolling_best #1
+  user_id="owner" | exercise_id="bench-template" | peak=116.66666666666667 | reference_value=116.66666666666667 | last_observation=1788259500.0
+skill_decay_event #0
+projection_run #1
+  id=1 | user_id="owner" | reason="hevy_import" | from_workout_id=NULL | started_at=1788270100.0 | finished_at=1788270100.0 | workouts_replayed=1 | levels_changed_json={"chest":{"after":13,"before":1},"triceps":{"after":7,"before":1}}
+kinetics_forge #1
+  user_id="owner" | workout_id="golden-bench" | current_units=2733705 | eligible_units=2733705 | forged=0 | remainder_before=0 | remainder_after=2733705 | balance_after=0
+game_event #1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | source="hevy" | source_workout_id="golden-bench" | workout_id="golden-bench" | workout_title="Workout" | occurred_at=1788259500.0 | created_at=1788270100.0 | state="terminal" | finalized_at=1788270100.0 | energy_status="neutralUnavailable" | energy_tier=NULL | multiplier_numerator=1 | multiplier_denominator=1 | total_xp=2733.705301890239 | total_level_before=15 | total_level_after=33
+game_event_skill_award #2
+  schema_version=2 | user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | ordinal=0 | skill="chest" | xp_awarded=2055.4175202182246 | total_xp_before=0.0 | total_xp_after=2055.4175202182246 | level_before=1 | level_after=13 | muscle_memory_bonus_xp=0.0
+  schema_version=2 | user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | ordinal=4 | skill="triceps" | xp_awarded=678.2877816720141 | total_xp_before=0.0 | total_xp_after=678.2877816720141 | level_before=1 | level_after=7 | muscle_memory_bonus_xp=0.0
+game_event_progression #15
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=0 | skill="chest" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=2055.4175202182246 | level_before=1 | level_after=13
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=1 | skill="back" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=2 | skill="shoulders" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=3 | skill="biceps" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=4 | skill="triceps" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=678.2877816720141 | level_before=1 | level_after=7
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=5 | skill="forearms" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=6 | skill="quads" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=7 | skill="hamstrings" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=8 | skill="glutes" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=9 | skill="calves" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=10 | skill="core" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=11 | skill="endurance" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=12 | skill="conditioning" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=13 | skill="flexibility" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | schema_version=2 | ordinal=14 | skill="prayer" | as_of=1788270100.0 | total_xp_before=0.0 | total_xp_after=0.0 | level_before=1 | level_after=1
+game_event_presentation #1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | content_version=3 | category="levelUp" | category_identifier="IRONROAD_LEVEL_UP_V1" | title="18 levels gained!" | body="Chest 1 → 13 · Triceps 1 → 7 · 2,733 XP earned. Forged 0 Kinetics." | icon_token="skill.chest" | action_identifier="VIEW_LEVELS" | action_title="View levels" | route="workout_outcome"
+game_event_reward #0
+event_receipt #1
+  user_id="owner" | event_id="evt_0123456789abcdef0123456789abcdef" | created_at=1788270100.0 | seen_at=NULL
+push_delivery #0
+workout_level_up_notice #3
+  user_id="owner" | notification_id="evt_0123456789abcdef0123456789abcdef.level.chest" | event_id="evt_0123456789abcdef0123456789abcdef" | skill="chest" | final_level=13 | content_version=1 | presentation_json={"actionIdentifier":"VIEW_LEVELS","actionTitle":"View levels","body":"Your Chest level is now 13.","category":"levelUp","categoryIdentifier":"IRONROAD_LEVEL_UP_V1","contentVersion":1,"iconToken":"skill.chest","route":"workout_outcome","title":"Congratulations!"}
+  user_id="owner" | notification_id="evt_0123456789abcdef0123456789abcdef.level.triceps" | event_id="evt_0123456789abcdef0123456789abcdef" | skill="triceps" | final_level=7 | content_version=1 | presentation_json={"actionIdentifier":"VIEW_LEVELS","actionTitle":"View levels","body":"Your Triceps level is now 7.","category":"levelUp","categoryIdentifier":"IRONROAD_LEVEL_UP_V1","contentVersion":1,"iconToken":"skill.triceps","route":"workout_outcome","title":"Congratulations!"}
+  user_id="owner" | notification_id="evt_0123456789abcdef0123456789abcdef.level.fitness" | event_id="evt_0123456789abcdef0123456789abcdef" | skill="fitness" | final_level=2 | content_version=1 | presentation_json={"actionIdentifier":"VIEW_LEVELS","actionTitle":"View levels","body":"Your Power level is now 2.","category":"levelUp","categoryIdentifier":"IRONROAD_LEVEL_UP_V1","contentVersion":1,"iconToken":"fitness","route":"workout_outcome","title":"Congratulations!"}
+level_up_push_delivery #3
+  user_id="owner" | delivery_id="delivery_1" | event_id="evt_0123456789abcdef0123456789abcdef" | notification_id="evt_0123456789abcdef0123456789abcdef.level.chest" | installation_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" | platform="ios" | registration_revision=1 | apns_id="00000000-0000-0000-0000-000000000002" | collapse_id="evt_0123456789abcdef0123456789abcdef.level.chest" | state="pending" | attempts=0 | created_at=1788270100.0 | due_at=1788270100.0 | expires_at=1788356500.0 | lease_id=NULL | lease_expires_at=NULL | completed_at=NULL | provider_status=NULL | failure_kind=NULL | failure_reason=NULL | silent_sent=0
+  user_id="owner" | delivery_id="delivery_3" | event_id="evt_0123456789abcdef0123456789abcdef" | notification_id="evt_0123456789abcdef0123456789abcdef.level.triceps" | installation_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" | platform="ios" | registration_revision=1 | apns_id="00000000-0000-0000-0000-000000000004" | collapse_id="evt_0123456789abcdef0123456789abcdef.level.triceps" | state="pending" | attempts=0 | created_at=1788270100.0 | due_at=1788270100.0 | expires_at=1788356500.0 | lease_id=NULL | lease_expires_at=NULL | completed_at=NULL | provider_status=NULL | failure_kind=NULL | failure_reason=NULL | silent_sent=0
+  user_id="owner" | delivery_id="delivery_5" | event_id="evt_0123456789abcdef0123456789abcdef" | notification_id="evt_0123456789abcdef0123456789abcdef.level.fitness" | installation_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" | platform="ios" | registration_revision=1 | apns_id="00000000-0000-0000-0000-000000000006" | collapse_id="evt_0123456789abcdef0123456789abcdef.level.fitness" | state="pending" | attempts=0 | created_at=1788270100.0 | due_at=1788270100.0 | expires_at=1788356500.0 | lease_id=NULL | lease_expires_at=NULL | completed_at=NULL | provider_status=NULL | failure_kind=NULL | failure_reason=NULL | silent_sent=0

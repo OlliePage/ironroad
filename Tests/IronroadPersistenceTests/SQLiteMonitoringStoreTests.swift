@@ -8,7 +8,12 @@ import Testing
 
 @Suite("SQLite monitoring store")
 struct SQLiteMonitoringStoreTests {
-    private static let now = Date(timeIntervalSince1970: 2_000_000_000)
+    // Noon-shifted: every fixture below is `Self.now` plus or minus a whole
+    // number of days, so this only moves the wall-clock hour, never which
+    // day anything lands on. `2_000_000_000` alone is the small hours in
+    // Europe/London (D4's fallback zone), which held every dead-letter push
+    // this suite drives through the real outbox before it ever expected one.
+    private static let now = Date(timeIntervalSince1970: 2_000_000_000 + 12 * 3_600)
 
     private func writeIngest(
         workoutID: String, state: String, since: Date, user: UserID, to db: Database

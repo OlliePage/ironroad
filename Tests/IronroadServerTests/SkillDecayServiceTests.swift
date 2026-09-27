@@ -6,6 +6,44 @@ import Testing
 
 @Suite("Skill decay service")
 struct SkillDecayServiceTests {
+    @Test("A digest is checked every tick once today's decay has run, not once a day (nt-decay-warning-ux, answer g)")
+    func digestChecksEveryTickOnceDecayHasRun() async {
+        // Same instant on every tick, so every tick after the first belongs
+        // to the same day: `evaluateDigest` used to run at most once for
+        // that day (`lastDigestEpochDay`), which is exactly the gap answer g
+        // closes — the tile's live arrow can turn on any time that day, so
+        // the push must be free to catch up on any tick, not just the one
+        // right after decay. A failed attempt is retried on the very next
+        // tick too, since there is no "done for today" flag to have blocked
+        // it either way.
+        let probe = DigestOrderProbe(failDigest: true, sleepsBeforeFinishing: 3)
+        let service = SkillDecayService(interval: .seconds(1), evaluationHourUTC: 0,
+            evaluate: { _ in await probe.decay() },
+            evaluateDigest: { _ in try await probe.digest() },
+            now: { Date(timeIntervalSince1970: 100_000) },
+            sleep: { _ in try await probe.sleep() })
+        await #expect(throws: DigestOrderProbe.Finished.self) { try await service.run() }
+        #expect(await probe.calls == ["decay", "digest", "digest", "digest"])
+    }
+
+    @Test("Digest waits for a successful decay retry")
+    func digestNotRunAfterFailedDecay() async {
+        let probe = DigestOrderProbe(failDigest: false)
+        let decayProbe = SkillDecayServiceProbe(mode: .failOnce)
+        let service = SkillDecayService(interval: .seconds(1), evaluationHourUTC: 0,
+            evaluate: { date in
+                let result = try await decayProbe.evaluate(at: date)
+                _ = await probe.decay()
+                return result
+            },
+            evaluateDigest: { _ in try await probe.digest() },
+            now: { Date(timeIntervalSince1970: 100_000) },
+            sleep: { _ in try await probe.sleep() })
+        await #expect(throws: DigestOrderProbe.Finished.self) { try await service.run() }
+        #expect(await decayProbe.evaluatedInstants.count == 2)
+        #expect(await probe.calls == ["decay", "digest"])
+    }
+
 
     @Test("Default policy scans hourly and evaluates from 03:00 UTC")
     func defaultPolicy() {
@@ -185,5 +223,30 @@ private actor RecordingSkillDecayStore: SkillDecayStore {
     func waitForFirstEvaluation() async {
         guard instants.isEmpty else { return }
         await withCheckedContinuation { waiters.append($0) }
+    }
+}
+
+private actor DigestOrderProbe {
+    struct Finished: Error {}
+    struct DigestFailure: Error {}
+    var digestFailuresRemaining: Int
+    let sleepsBeforeFinishing: Int
+    var calls: [String] = []
+    var sleeps = 0
+    init(failDigest: Bool, sleepsBeforeFinishing: Int = 2) {
+        self.digestFailuresRemaining = failDigest ? 1 : 0
+        self.sleepsBeforeFinishing = sleepsBeforeFinishing
+    }
+    func decay() -> SkillDecayBatch {
+        calls.append("decay")
+        return .init(appendedRowCount: 1, totalXPRemoved: 1)
+    }
+    func digest() throws {
+        calls.append("digest")
+        if digestFailuresRemaining > 0 { digestFailuresRemaining -= 1; throw DigestFailure() }
+    }
+    func sleep() throws {
+        sleeps += 1
+        if sleeps == sleepsBeforeFinishing { throw Finished() }
     }
 }

@@ -5,6 +5,15 @@ import Testing
 
 @Suite("Workout outcome wire contract")
 struct WorkoutOutcomeTests {
+    @Test("A workout inbox item rejects a digest field even when null")
+    func mixedDigestEnvelopeFails() throws {
+        var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(ProgressionInboxItem.outcome(fixture()))) as? [String: Any])
+        json["decayDigest"] = NSNull()
+        #expect(throws: (any Error).self) {
+            try APIJSONCoding.decode(ProgressionInboxItem.self, from: JSONSerialization.data(withJSONObject: json))
+        }
+    }
+
     @Test("A workout receipt cannot masquerade as a correction")
     func correctionPresentationIsNotAWorkout() throws {
         let presentation = try CorrectionContentV1.make(cause: .rescore, skills: [
@@ -159,6 +168,48 @@ struct WorkoutOutcomeTests {
                     with: "\"source\":\"mystery\""
                 ).utf8)
             )
+        }
+    }
+
+    @Test("A muscle-memory bonus is additive: old payloads decode as zero, new ones round-trip")
+    func muscleMemoryBonusIsAdditive() throws {
+        let base = fixture().skillAwards[0]
+        let boosted = WorkoutOutcomeSkillAward(
+            skill: base.skill, xpAwarded: base.xpAwarded, totalXPBefore: base.totalXPBefore,
+            totalXPAfter: base.totalXPAfter, levelBefore: base.levelBefore, levelAfter: base.levelAfter,
+            muscleMemoryBonusXP: 234.5
+        )
+        let outcome = try fixture(skillAwards: [boosted, fixture().skillAwards[1]]).validated()
+
+        // Round-trips with the bonus intact.
+        let data = try APIJSONCoding.encode(outcome)
+        let decoded = try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: data)
+        #expect(decoded.skillAwards.first { $0.skill == .chest }?.muscleMemoryBonusXP == 234.5)
+
+        // A payload written before this field existed has no such key at
+        // all; it must still decode, as zero (no tag), not fail.
+        var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var awards = try #require(json["skillAwards"] as? [[String: Any]])
+        awards[0].removeValue(forKey: "muscleMemoryBonusXP")
+        json["skillAwards"] = awards
+        let stripped = try APIJSONCoding.decode(
+            WorkoutOutcomePayload.self,
+            from: JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
+        )
+        #expect(stripped.skillAwards.first { $0.skill == .chest }?.muscleMemoryBonusXP == 0)
+
+        // A bonus that claims more than the skill's own awarded XP is
+        // rejected: the tag can never be dishonest about how much of the
+        // session's XP it accounts for.
+        #expect(throws: WorkoutOutcomeValidationError.self) {
+            try validateWorkoutOutcome(fixture(skillAwards: [
+                WorkoutOutcomeSkillAward(
+                    skill: base.skill, xpAwarded: base.xpAwarded, totalXPBefore: base.totalXPBefore,
+                    totalXPAfter: base.totalXPAfter, levelBefore: base.levelBefore, levelAfter: base.levelAfter,
+                    muscleMemoryBonusXP: base.xpAwarded + 0.1
+                ),
+                fixture().skillAwards[1]
+            ]))
         }
     }
 }

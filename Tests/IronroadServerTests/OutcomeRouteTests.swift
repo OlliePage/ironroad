@@ -15,6 +15,70 @@ struct OutcomeRouteTests {
     private static let eventID = "evt_0123456789abcdef0123456789abcdef"
     private static let now = Date(timeIntervalSince1970: 3_000)
 
+    @Test("Digest capability gates list counts, detail and seen without changing authentication")
+    func decayDigestWireCompatibility() async throws {
+        let user = try UserID("digest-route-user")
+        for capability: String? in [nil, "0", "true", "2", "1"] {
+            let digest = try Self.digest()
+            let store = DigestRouteStore(digest: digest, user: user)
+            let enabled = capability == "1"
+            try await makeApplication(outcomes: store, user: user).test(.router) { client in
+                var headers: HTTPFields = [.authorization: Self.readKey]
+                if let capability { headers[.init("X-Ironroad-Decay-Digest")!] = capability }
+                try await client.execute(uri: "/outcomes?state=unseen&limit=1", method: .get, headers: headers) { response in
+                    #expect(response.status == .ok)
+                    let page = try APIJSONCoding.decode(WorkoutOutcomeListPayload.self, from: Data(buffer: response.body))
+                    #expect(page.items == (enabled ? [.decayDigest(digest)] : []))
+                    #expect(page.outcomes.isEmpty && page.unseenCount == (enabled ? 1 : 0) && !page.hasMore)
+                }
+                try await client.execute(uri: "/outcomes/\(digest.id)", method: .get, headers: headers) { response in
+                    #expect(response.status == (enabled ? .ok : .notFound))
+                    if enabled {
+                        let decoded = try APIJSONCoding.decode(DecayDigestOutcomePayload.self, from: Data(buffer: response.body))
+                        #expect(decoded == digest)
+                    }
+                }
+                headers[.authorization] = Self.notificationKey
+                headers[.contentType] = "application/json"
+                for _ in 0..<2 {
+                    try await client.execute(uri: "/outcomes/\(digest.id)/seen", method: .post,
+                        headers: headers, body: ByteBuffer(string: #"{"schemaVersion":1}"#)) { response in
+                        #expect(response.status == (enabled ? .ok : .notFound))
+                        if enabled {
+                            let seen = try APIJSONCoding.decode(DecayDigestOutcomePayload.self, from: Data(buffer: response.body))
+                            #expect(seen.seenAt == Self.now && seen.skills == digest.skills)
+                        }
+                    }
+                }
+                headers[.authorization] = Self.appWriteKey
+                for uri in ["/outcomes?state=unseen", "/outcomes/\(digest.id)"] {
+                    try await client.execute(uri: uri, method: .get, headers: headers) { response in
+                        #expect(response.status == .unauthorized)
+                    }
+                }
+                try await client.execute(uri: "/outcomes/\(digest.id)/seen", method: .post,
+                    headers: headers, body: ByteBuffer(string: #"{"schemaVersion":1}"#)) { response in
+                    #expect(response.status == .unauthorized)
+                }
+            }
+            let calls = await store.calls()
+            #expect(calls.include == [enabled])
+            #expect(calls.reads == (enabled ? 1 : 0))
+            #expect(calls.seen == (enabled ? 2 : 0))
+            #expect(calls.users.allSatisfy { $0 == user })
+        }
+    }
+
+    private static func digest() throws -> DecayDigestOutcomePayload {
+        let at = Date(timeIntervalSince1970: 2_000)
+        let skills = [WorkoutOutcomeSkillProgression(skill: .chest, totalXPBefore: 174, totalXPAfter: 83,
+            levelBefore: 3, levelAfter: 2)]
+        let forecastAt = at.addingTimeInterval(DecayDigestConstants.warningSeconds)
+        return try DecayDigestOutcomePayload(id: eventID, occurredAt: at, finalizedAt: at,
+            forecastAt: forecastAt, skills: skills,
+            presentation: DecayDigestContentV1.make(skills: skills, forecastAt: forecastAt), seenAt: nil).validated()
+    }
+
     @Test("Kinetics is opt-in on list, detail and acknowledgement for installed legacy clients")
     func kineticsWireCompatibility() async throws {
         let forge = try Kinetics.forge(xp: Self.outcome().totalXP, bankedUnits: 3_600_000)
@@ -207,7 +271,7 @@ struct OutcomeRouteTests {
     }
 
     private func makeApplication(
-        outcomes: any WorkoutOutcomeStore
+        outcomes: any WorkoutOutcomeStore, user: UserID = .owner
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -223,6 +287,7 @@ struct OutcomeRouteTests {
             readAPIKey: Self.readKey,
             appWriteAPIKey: Self.appWriteKey,
             notificationWriteAPIKey: Self.notificationKey,
+            currentUser: DigestRouteUserResolver(id: user),
             workoutOutcomes: outcomes,
             now: { Self.now }
         ))
@@ -289,4 +354,44 @@ private struct UnavailableOutcomeStore: WorkoutOutcomeStore {
 
 private struct FixtureError: Error {
     let message: String
+}
+
+private struct DigestRouteUserResolver: CurrentUserResolving {
+    let id: UserID
+    func user(origin: CurrentUserOrigin) throws -> UserID { id }
+}
+
+private actor DigestRouteStore: WorkoutOutcomeStore {
+    private var digest: DecayDigestOutcomePayload
+    private let user: UserID
+    private var included: [Bool] = []
+    private var users: [UserID] = []
+    private var reads = 0
+    private var seen = 0
+
+    init(digest: DecayDigestOutcomePayload, user: UserID) { self.digest = digest; self.user = user }
+    func calls() -> (include: [Bool], reads: Int, seen: Int, users: [UserID]) { (included, reads, seen, users) }
+    func unseen(limit: Int, for user: UserID) throws -> WorkoutOutcomePage {
+        throw WorkoutOutcomeStoreError.validation
+    }
+    func unseen(limit: Int, includeDecayDigests: Bool, for user: UserID) -> WorkoutOutcomePage {
+        included.append(includeDecayDigests); users.append(user)
+        let items: [ProgressionInboxItem] = includeDecayDigests && user == self.user && digest.seenAt == nil ? [.decayDigest(digest)] : []
+        return .init(items: Array(items.prefix(limit)), unseenCount: items.count, hasMore: items.count > limit)
+    }
+    func outcome(eventID: String, for user: UserID) -> WorkoutOutcomePayload? { users.append(user); return nil }
+    func markSeen(eventID: String, at: Date, for user: UserID) -> WorkoutOutcomePayload? { users.append(user); return nil }
+    func decayDigest(eventID: String, for user: UserID) -> DecayDigestOutcomePayload? {
+        reads += 1; users.append(user)
+        return user == self.user && eventID == digest.id ? digest : nil
+    }
+    func markDecayDigestSeen(eventID: String, at: Date, for user: UserID) -> DecayDigestOutcomePayload? {
+        seen += 1; users.append(user)
+        guard user == self.user && eventID == digest.id else { return nil }
+        if digest.seenAt == nil {
+            digest = .init(id: digest.id, occurredAt: digest.occurredAt, finalizedAt: digest.finalizedAt,
+                forecastAt: digest.forecastAt, skills: digest.skills, presentation: digest.presentation, seenAt: at)
+        }
+        return digest
+    }
 }

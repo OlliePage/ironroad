@@ -37,18 +37,81 @@ public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
         self.reward = reward
         self.rewardWorkoutID = rewardWorkoutID
     }
+
+    /// True once `now` has reached `departsAt` with no completion — the same
+    /// rule `RandomEventRecord.hasDeparted(at:)` states for the model this
+    /// payload is read from; kept here too so a reader of the wire payload
+    /// (the store's `events(at:for:)`, building the `departed` bucket) need
+    /// not re-derive it inline. Never true for a `departsAt` of `nil`.
+    public func hasDeparted(at now: Date) -> Bool {
+        guard completedAt == nil, let departsAt else { return false }
+        return now >= departsAt
+    }
 }
 
 public struct RandomEventsPayload: Codable, Equatable, Sendable {
     public let enabled: Bool
     public let active: RandomEventPayload?
     public let completed: [RandomEventPayload]
+    /// Visits that reached their departure window with no completion (Ollie,
+    /// 2026-09-24), filtered by `SQLiteRandomEventStore.events` to the same
+    /// path/flag visibility `active` already applies — a visit hidden behind
+    /// a switched-off capability never surfaces later as a farewell either.
+    /// Departure stays otherwise silent — no failure notice, no streak — but
+    /// it is no longer invisible: a departed visit is exposed here so the
+    /// notice board can show the visitor's farewell line
+    /// (`RandomEventVisitors.visitor(for:).farewellLine`, looked up by
+    /// `visitorID`, the same way an arrival's content is). This bucket is
+    /// listed on *every* `GET /events` for as long as the visit stays
+    /// departed-and-unfinished (there is no server-side "seen" state); a
+    /// consumer that must show the farewell only once — `it-random-events-ui`
+    /// — needs to remember which farewells it has already shown, the same
+    /// way `PhoneRandomEventDocument`'s per-event presentations already
+    /// track what has been presented. Defaults to `[]` on the memberwise
+    /// init AND when decoding a document written before this field existed
+    /// (the phone's on-disk cache and any pre-upgrade server row), via the
+    /// custom `init(from:)` below — a missing key must not throw, or every
+    /// existing cached document fails to load.
+    public let departed: [RandomEventPayload]
     public let serverNow: Date?
-    public init(enabled: Bool, active: RandomEventPayload?, completed: [RandomEventPayload], serverNow: Date? = nil) {
+    public init(
+        enabled: Bool, active: RandomEventPayload?, completed: [RandomEventPayload],
+        departed: [RandomEventPayload] = [], serverNow: Date? = nil
+    ) {
         self.serverNow = serverNow
         self.enabled = enabled
         self.active = active
         self.completed = completed
+        self.departed = departed
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case enabled, active, completed, departed, serverNow
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decode(Bool.self, forKey: .enabled)
+        active = try c.decodeIfPresent(RandomEventPayload.self, forKey: .active)
+        completed = try c.decode([RandomEventPayload].self, forKey: .completed)
+        departed = try c.decodeIfPresent([RandomEventPayload].self, forKey: .departed) ?? []
+        serverNow = try c.decodeIfPresent(Date.self, forKey: .serverNow)
+    }
+}
+
+/// The arrival notification: the visitor's name over its arrival line. A lock
+/// screen is an instruction-tier surface, so it carries only those two lines,
+/// which are already scanned at that tier; the challenge is quest-tier copy
+/// and waits on the board.
+public enum RandomEventArrivalContentV1 {
+    public static let actionTitle = "View visitor"
+
+    public static func make(visitorID: RandomEventVisitorID) throws -> WorkoutOutcomePresentationPayload {
+        let visitor = RandomEventVisitors.visitor(for: visitorID)
+        return try WorkoutOutcomePresentationPayload(contentVersion: 1, category: .visitorArrival,
+            categoryIdentifier: .visitorArrival, title: visitor.name, body: visitor.arrivalLine,
+            iconToken: .adventureLog, actionIdentifier: .viewVisitor, actionTitle: actionTitle,
+            route: .workoutOutcome).validated()
     }
 }
 

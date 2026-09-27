@@ -138,6 +138,7 @@ struct WatchCanonicalPresentation: Identifiable, Sendable, Equatable {
 
 enum WatchOutcomeDestination: Hashable {
     case tab(ShellDestination), connection, results, energy, resources, recovery, journey, workout(String)
+    case discovery(workoutID: String?, findID: String?)
     #if DEBUG
     case proof(String)
     #endif
@@ -239,6 +240,11 @@ protocol WatchWorkoutOutcomeAPI: Sendable {
         token: Data,
         expectedRevision: Int
     ) async throws -> DevicePushDisableResult
+    func updateTimeZone(
+        installationID: String,
+        platform: NotificationPushPlatform,
+        timeZone: String
+    ) async throws -> Bool
 }
 
 extension WorkoutOutcomeClient: WatchWorkoutOutcomeAPI {}
@@ -271,6 +277,7 @@ enum WatchNotificationCategories {
         .init(identifier: .workoutSummary, actionIdentifier: .viewWorkout, actionTitle: "View"),
         .init(identifier: .levelUp, actionIdentifier: nil, actionTitle: ""),
         .init(identifier: .rewardReady, actionIdentifier: .openLoot, actionTitle: "View"),
+        .init(identifier: .equipmentFound, actionIdentifier: .viewEquipment, actionTitle: "View item"),
         .init(identifier: .decayWarning, actionIdentifier: .viewSkill, actionTitle: "Open"),
         .init(identifier: .correction, actionIdentifier: .viewLevels, actionTitle: "View levels")
     ]
@@ -791,6 +798,7 @@ final class WatchNotificationCoordinator: ObservableObject {
         switch item {
         case .outcome(let outcome): try outcome.validated()
         case .correction(let correction): try correction.validated()
+        case .decayDigest(let digest): try digest.validated()
         }
     }
 
@@ -803,8 +811,38 @@ final class WatchNotificationCoordinator: ObservableObject {
         repeat {
             synchronizationRequested = false
             await synchronizeInstallationPass(conflictRetries: 1)
+            await reportTimeZoneIfNeeded()
         } while synchronizationRequested
         isSynchronizing = false
+    }
+
+    /// D4 (quiet hours): see `PhoneNotificationCoordinator.reportTimeZoneIfNeeded`,
+    /// which this mirrors — retried by leaving
+    /// `lastReportedTimeZoneIdentifier` unchanged on any failure rather than
+    /// `try?`-ing the call away permanently, run after every pass inside
+    /// `synchronizeInstallation`'s loop (not once after it) so a
+    /// `synchronizeInstallation()` call that arrives while this report is in
+    /// flight loops back instead of being dropped until the next foreground,
+    /// and only sent once the post-pass snapshot is settled, registered and
+    /// enabled (see the phone's doc comment for why).
+    private func reportTimeZoneIfNeeded() async {
+        guard let client = clientProvider() else { return }
+        let identifier = TimeZone.current.identifier
+        do {
+            let snapshot = try await installation.snapshot()
+            guard snapshot.registeredRevision != nil,
+                  snapshot.notificationsDesired,
+                  snapshot.pendingAction == .none else { return }
+            guard snapshot.lastReportedTimeZoneIdentifier != identifier else { return }
+            guard try await client.updateTimeZone(
+                installationID: snapshot.installationID,
+                platform: .watchos,
+                timeZone: identifier
+            ) else { return }
+            try await installation.recordReportedTimeZone(identifier)
+        } catch {
+            // Best-effort and silent by design; see the doc comment above.
+        }
     }
 
     private func synchronizeInstallationPass(conflictRetries: Int) async {
@@ -847,6 +885,12 @@ final class WatchNotificationCoordinator: ObservableObject {
                     )
                     registrationState = .registered
                     statusMessage = nil
+                    // D4 (quiet hours): the zone itself is reported by
+                    // `reportTimeZoneIfNeeded`, run after every pass inside
+                    // `synchronizeInstallation`'s loop (see there) — an
+                    // already-registered Watch never revisits this
+                    // `.register` branch again, so folding the report in
+                    // here would mean travel is never reported afterwards.
                 case .conflict(let current):
                     _ = try await installation.adoptServerRevision(
                         current.revision,

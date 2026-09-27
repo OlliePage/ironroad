@@ -1,3 +1,5 @@
+import APNS
+import APNSCore
 import Foundation
 import IronroadCore
 import IronroadServer
@@ -37,6 +39,12 @@ struct APNsPushProviderTests {
             "apns-id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
             "apns-collapse-id": Self.eventID
         ])
+        // The struct field the real transport actually reads (blocker,
+        // review 25 Sep): a visible alert must go out at priority 10.
+        #expect(request.priority == 10)
+        let wireRequest = APNSwiftTransport.makeWireRequest(request)
+        #expect(wireRequest.pushType == .alert)
+        #expect(wireRequest.priority == .immediately)
         #expect(request.body.count <= APNsPushProvider.maximumPayloadBytes)
 
         let root = try #require(
@@ -60,6 +68,53 @@ struct APNsPushProviderTests {
         let description = String(describing: request)
         #expect(!description.contains("01020304"))
         #expect(!description.contains("Level up!"))
+        await pool.shutdown()
+    }
+
+    @Test("A silent quiet-hours claim maps to an invisible, content-available background push")
+    func silentBackgroundRequestMapping() async throws {
+        let sandbox = ScriptedAPNsTransport(steps: [.response(.init(status: 200))])
+        let pool = APNsProviderPool(
+            sandbox: sandbox,
+            production: ScriptedAPNsTransport(),
+            refreshFactory: { _ in ScriptedAPNsTransport() }
+        )
+        let claim = Self.claim(intent: .silentBackground)
+        let result = await APNsPushProvider(pool: pool).send(claim)
+        #expect(result == .accepted)
+
+        let request = try #require(await sandbox.recordedRequests().first)
+        #expect(request.headers == [
+            "apns-topic": "uk.co.ollie.ironroad",
+            "apns-push-type": "background",
+            "apns-priority": "5",
+            "apns-expiration": String(Int(Self.expiration.timeIntervalSince1970)),
+            "apns-id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+            "apns-collapse-id": Self.eventID
+        ])
+        // Blocker (review, 25 Sep): the struct field the real
+        // `APNSwiftTransport` reads had stayed hard-coded to the alert
+        // priority regardless of this header, so every background push went
+        // out at priority 10 — which Apple's own docs call an error for
+        // `apns-push-type: background`. This checks the field the headers
+        // dictionary above cannot stand in for, and the actual `APNSRequest`
+        // the transport builds from it.
+        #expect(request.priority == 5)
+        let wireRequest = APNSwiftTransport.makeWireRequest(request)
+        #expect(wireRequest.pushType == .background)
+        #expect(wireRequest.priority == .consideringDevicePower)
+
+        let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+        // schema_version/event_id/route are exactly what an open or
+        // backgrounded app needs to fetch and react; no alert content ships.
+        #expect(root["schema_version"] as? Int == 1)
+        #expect(root["event_id"] as? String == Self.eventID)
+        #expect(root["route"] as? String == "workout_outcome")
+        let aps = try #require(root["aps"] as? [String: Any])
+        #expect(Set(aps.keys) == ["category", "content-available"])
+        #expect(aps["content-available"] as? Int == 1)
+        #expect(aps["alert"] == nil)
+        #expect(aps["mutable-content"] == nil)
         await pool.shutdown()
     }
 
@@ -177,9 +232,13 @@ struct APNsPushProviderTests {
 
     @Test("Other categories keep their original wire without celebration art", arguments: PushPlatform.allCases)
     func noArtworkForOtherCategories(_ platform: PushPlatform) throws {
+        // Decay warning is deliberately absent here: it carries bundled art
+        // too now (`nt-decay-warning-ux`, D2), covered by
+        // `decayWarningCarriesBundledArtworkWithoutLevelUpFields` below.
         let categories: [(WorkoutOutcomePresentationCategory, WorkoutOutcomeCategoryIdentifier, WorkoutOutcomeActionIdentifier)] = [
             (.workoutSummary, .workoutSummary, .viewWorkout), (.correction, .correction, .viewLevels),
-            (.rewardReady, .rewardReady, .openLoot), (.decayWarning, .decayWarning, .viewSkill)
+            (.rewardReady, .rewardReady, .openLoot),
+            (.visitorArrival, .visitorArrival, .viewVisitor)
         ]
         for (category, identifier, action) in categories {
             let presentation = WorkoutOutcomePresentationPayload(contentVersion: 2, category: category,
@@ -197,6 +256,37 @@ struct APNsPushProviderTests {
             #expect(LevelUpNotificationPreview.parse(userInfo: root, title: presentation.title,
                 body: presentation.body, categoryIdentifier: identifier.rawValue) == nil)
         }
+    }
+
+    @Test("Decay warning carries bundled artwork but none of the level-up-only fields (nt-decay-warning-ux, D2)", arguments: PushPlatform.allCases)
+    func decayWarningCarriesBundledArtworkWithoutLevelUpFields(_ platform: PushPlatform) throws {
+        let presentation = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .decayWarning,
+            categoryIdentifier: .decayWarning, title: "Chest is fading",
+            body: "Level 5 drops to 4 by Friday. Any effort that earns Chest XP holds it.",
+            iconToken: .skill(.chest), actionIdentifier: .viewSkill, actionTitle: "View skills",
+            route: .workoutOutcome)
+        let request = try APNsPushProvider.makeRequest(Self.claim(platform: platform, presentation: presentation))
+        let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+        #expect(Set(root.keys) == ["aps", "schema_version", "event_id", "route", "icon_token"])
+        #expect(root["icon_token"] as? String == "skill.chest")
+        #expect(root["level_up_version"] == nil)
+        #expect(root["notification_id"] == nil)
+        #expect(root["final_level"] == nil)
+        let aps = try #require(root["aps"] as? [String: Any])
+        #expect(aps["category"] as? String == "IRONROAD_DECAY_WARNING_V1")
+        #expect(aps["mutable-content"] as? Int == (platform == .ios ? 1 : nil))
+        let alert = try #require(aps["alert"] as? [String: String])
+        #expect(alert == ["title": presentation.title, "body": presentation.body])
+
+        // The strict level-up preview (final_level, notification_id) never
+        // matches a decay push — the rich congratulations layout stays
+        // level-up-only.
+        #expect(LevelUpNotificationPreview.parse(userInfo: root, title: presentation.title,
+            body: presentation.body, categoryIdentifier: "IRONROAD_DECAY_WARNING_V1") == nil)
+        // The lighter artwork-only preview the notification service
+        // extension actually uses does match, and picks the right subject.
+        let artwork = NotificationArtworkPreview.parse(userInfo: root, categoryIdentifier: "IRONROAD_DECAY_WARNING_V1")
+        #expect(artwork?.subject == .skill(.chest))
     }
 
     @Test("Invalid level-up presentation never reaches the provider")
@@ -432,7 +522,8 @@ struct APNsPushProviderTests {
         collapseID: String = eventID,
         presentation: WorkoutOutcomePresentationPayload = presentation(),
         notice: LevelUpNotificationPreview? = nil,
-        apnsID: UUID = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!
+        apnsID: UUID = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!,
+        intent: PushDeliveryIntent = .alert
     ) -> ClaimedPushDelivery {
         ClaimedPushDelivery(
             deliveryID: "delivery-1",
@@ -450,7 +541,8 @@ struct APNsPushProviderTests {
             expiresAt: expiration,
             leaseID: UUID(uuidString: "11111111-2222-3333-4444-555555555555")!,
             attempt: 1,
-            levelUpNotification: notice
+            levelUpNotification: notice,
+            intent: intent
         )
     }
 

@@ -383,6 +383,7 @@ struct PrayerAwardStoreTests {
         let request = try APIJSONCoding.decode(
             DerivedAwardRequest.self, from: try #require(harness.submissions.bodies.last)
         )
-        #expect(request.xp == (10 + 0.5 * 10) * 136)
+        let expectedXP: Double = (10 + 0.5 * 10) * 136
+        #expect(request.xp == expectedXP)
     }
 }

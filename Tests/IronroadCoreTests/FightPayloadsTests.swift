@@ -86,12 +86,14 @@ struct FightPayloadsTests {
         #expect(anvil.revealState == expected)
     }
 
-    @Test("SpeciesCardPayload round-trips with its one optional populated and empty")
+    @Test("SpeciesCardPayload round-trips with its optionals populated and empty")
     func speciesCardPayloadRoundTrip() throws {
+        let ceiling = MaxHitCeiling(rulesVersion: 2, maximum: 42, withoutCritical: 28)
         let withDropTable = SpeciesCardPayload(
             name: "Anvil", kind: "boss", tier: 5, lean: .maxHit, weakness: .crush,
-            resistances: [.slash], maxHit: 20, accuracy: 80, defence: 40, hitPoints: 200,
-            escapeThreshold: 30, moves: [EnemyMove(name: "Smash", power: 10, tell: "raises its hammer")],
+            resistances: [.slash], accuracy: 80, defence: 40, hitPoints: 200, escapeThreshold: 30,
+            ceiling: ceiling,
+            moves: [BestiaryMovePayload(name: "Smash", tell: "raises its hammer", ceiling: ceiling)],
             dropsSeen: ["coins"], dropTable: SpeciesRegistry.species("anvil")!.drops
         )
         #expect(try APIJSONCoding.decode(
@@ -100,8 +102,8 @@ struct FightPayloadsTests {
 
         let withoutDropTable = SpeciesCardPayload(
             name: "Moor Bandit", kind: "species", tier: 1, lean: .accuracy, weakness: .crush,
-            resistances: [], maxHit: 5, accuracy: 60, defence: 10, hitPoints: 30,
-            escapeThreshold: 5, moves: [EnemyMove(name: "Jab", power: 3, tell: nil)],
+            resistances: [], accuracy: 60, defence: 10, hitPoints: 30, escapeThreshold: 5,
+            ceiling: nil, moves: [BestiaryMovePayload(name: "Jab", tell: nil, ceiling: nil)],
             dropsSeen: [], dropTable: nil
         )
         #expect(try APIJSONCoding.decode(
@@ -109,11 +111,156 @@ struct FightPayloadsTests {
         ) == withoutDropTable)
     }
 
+    static func record(_ state: RevealState, for id: SpeciesID) -> SpeciesRecordPayload {
+        let counts: (fought: Int, killed: Int) = switch state {
+        case .undiscovered: (0, 0)
+        case .encountered: (1, 0)
+        case .killed: (1, 1)
+        case .killedRepeatedly: (9, CombatRules.default.killedRepeatedlyThreshold)
+        }
+        let payload = Compendium.build(records: [
+            SpeciesRecordCounts(speciesID: id, fought: counts.fought, killed: counts.killed, killedYou: 0, dropsSeen: [])
+        ])
+        return payload.records.first { $0.speciesID == id.rawValue }!
+    }
+
+    @Test("The creature's Max Hit shows from the first encounter; each move's once the move is learned")
+    func maxHitRevealGates() throws {
+        for species in SpeciesRegistry.all {
+            let creature = MaxHit.ceiling(of: species)
+            let moves = species.moves.map { MaxHit.ceiling(of: $0, species: species) }
+
+            #expect(Self.record(.undiscovered, for: species.id).card == nil)
+            for state in [RevealState.encountered, .killed] {
+                let card = try #require(Self.record(state, for: species.id).card)
+                #expect(card.ceiling == creature, "\(species.id.rawValue) \(state)")
+                #expect(card.moves.allSatisfy { $0.ceiling == nil }, "\(species.id.rawValue) \(state)")
+            }
+            let learned = try #require(Self.record(.killedRepeatedly, for: species.id).card)
+            #expect(learned.ceiling == creature)
+            #expect(learned.moves.map(\.ceiling) == moves, "\(species.id.rawValue)")
+            #expect(learned.moves.map(\.name) == species.moves.map(\.name))
+        }
+    }
+
+    @Test("The Max Hit reveal gates are rules, not code")
+    func maxHitRevealGatesAreConfigurable() throws {
+        let rules = CombatRules(creatureMaxHitRevealState: .killed, moveMaxHitRevealState: .killed)
+        let anvil = SpeciesRegistry.species("anvil")!
+        func card(fought: Int, killed: Int) -> SpeciesCardPayload? {
+            Compendium.build(
+                records: [SpeciesRecordCounts(speciesID: anvil.id, fought: fought, killed: killed,
+                                              killedYou: 0, dropsSeen: [])],
+                rules: rules
+            ).records.first { $0.speciesID == "anvil" }?.card
+        }
+        let encountered = try #require(card(fought: 1, killed: 0))
+        #expect(encountered.ceiling == nil)
+        let killed = try #require(card(fought: 1, killed: 1))
+        #expect(killed.ceiling == MaxHit.ceiling(of: anvil, rules: rules))
+        #expect(killed.moves.allSatisfy { $0.ceiling != nil })
+    }
+
+    /// The compendium exactly as phone builds before 2026-09-23 decode it,
+    /// frozen here. Those builds require the card's `maxHit` and every move's
+    /// `power`; while one may still be installed, the server must satisfy this.
+    private struct PreCeilingCompendium: Codable {
+        struct Move: Codable {
+            let name: String
+            let power: Int
+            let tell: String?
+        }
+        struct Card: Codable {
+            let name: String
+            let kind: String
+            let tier: Int
+            let lean: Lean
+            let weakness: DamageType
+            let resistances: [DamageType]
+            let maxHit: Int
+            let accuracy: Int
+            let defence: Int
+            let hitPoints: Int
+            let escapeThreshold: Int
+            let moves: [Move]
+            let dropsSeen: [ItemID]
+            let dropTable: DropTable?
+        }
+        struct Record: Codable {
+            let speciesID: String
+            let art: String
+            let isBoss: Bool
+            let revealState: RevealState
+            let fought: Int
+            let killed: Int
+            let killedYou: Int
+            let card: Card?
+        }
+        let records: [Record]
+        let speciesCount: Int
+        let encounteredCount: Int
+        let killedCount: Int
+        let killedRepeatedlyThreshold: Int
+    }
+
+    @Test("A phone build from before the ceilings still decodes the compendium the server now sends")
+    func installedPhoneStillDecodes() throws {
+        let current = Compendium.build(records: [
+            SpeciesRecordCounts(speciesID: "moor_bandit", fought: 2, killed: 0, killedYou: 2, dropsSeen: []),
+            SpeciesRecordCounts(speciesID: "bog_zombie", fought: 3, killed: 1, killedYou: 0, dropsSeen: ["bread"]),
+            SpeciesRecordCounts(speciesID: "anvil", fought: 9, killed: CombatRules.default.killedRepeatedlyThreshold,
+                                killedYou: 1, dropsSeen: ["stew"])
+        ])
+        let decoded = try APIJSONCoding.decode(PreCeilingCompendium.self, from: try APIJSONCoding.encode(current))
+        #expect(decoded.records.map(\.revealState) == current.records.map(\.revealState))
+        #expect(decoded.records.map(\.speciesID) == current.records.map(\.speciesID))
+    }
+
+    @Test("The current decoder reads an old server's compendium, and one without the retired keys")
+    func currentPhoneDecodesEitherServer() throws {
+        let anvil = SpeciesRegistry.species("anvil")!
+        let oldServer = PreCeilingCompendium(
+            records: [PreCeilingCompendium.Record(
+                speciesID: "anvil", art: anvil.art, isBoss: true, revealState: .killed,
+                fought: 1, killed: 1, killedYou: 0,
+                card: PreCeilingCompendium.Card(
+                    name: anvil.name, kind: anvil.kind, tier: anvil.tier, lean: anvil.lean,
+                    weakness: anvil.weakness, resistances: anvil.resistances, maxHit: anvil.maxHit,
+                    accuracy: anvil.accuracy, defence: anvil.defence, hitPoints: anvil.hitPoints,
+                    escapeThreshold: anvil.escapeThreshold,
+                    moves: anvil.moves.map { PreCeilingCompendium.Move(name: $0.name, power: $0.power, tell: nil) },
+                    dropsSeen: [], dropTable: nil
+                )
+            )],
+            speciesCount: 1, encounteredCount: 1, killedCount: 1, killedRepeatedlyThreshold: 5
+        )
+        let fromOldServer = try APIJSONCoding.decode(CompendiumPayload.self, from: try APIJSONCoding.encode(oldServer))
+        let card = try #require(fromOldServer.records.first?.card)
+        #expect(fromOldServer.records.first?.revealState == .killed)
+        #expect(card.ceiling == nil)
+        #expect(card.moves.map(\.name) == anvil.moves.map(\.name))
+
+        let withoutRetiredKeys = SpeciesCardPayload(
+            name: anvil.name, kind: anvil.kind, tier: anvil.tier, lean: anvil.lean,
+            weakness: anvil.weakness, resistances: anvil.resistances, accuracy: anvil.accuracy,
+            defence: anvil.defence, hitPoints: anvil.hitPoints, escapeThreshold: anvil.escapeThreshold,
+            ceiling: MaxHit.ceiling(of: anvil),
+            moves: anvil.moves.map { BestiaryMovePayload(name: $0.name, tell: nil, ceiling: nil) },
+            dropsSeen: [], dropTable: nil
+        )
+        let json = try APIJSONCoding.encode(withoutRetiredKeys)
+        let object = try #require(try JSONSerialization.jsonObject(with: json) as? [String: Any])
+        #expect(object["maxHit"] == nil)
+        let firstMove = try #require((object["moves"] as? [[String: Any]])?.first)
+        #expect(firstMove["power"] == nil)
+        #expect(try APIJSONCoding.decode(SpeciesCardPayload.self, from: json) == withoutRetiredKeys)
+    }
+
     @Test("Payloads round-trip through the API coding")
     func roundTrip() throws {
         let species = SpeciesRegistry.species("anvil")!
         let input = FightInput(
-            character: CombatStatistics.project(levelsBySkill: [:]), weapon: nil, armourDefence: 0,
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
             prayersUnlocked: [], bag: [], speciesID: species.id, seed: 7, rulesVersion: CombatRules.default.schemaVersion
         )
         let ticket = FightTicketPayload(fightID: 12, seed: SeedHex.encode(7), input: input, species: species)

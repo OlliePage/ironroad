@@ -167,6 +167,37 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
             return .disabled
         }
     }
+
+    public func updateTimeZone(
+        installationID: String,
+        platform: PushPlatform,
+        timeZoneIdentifier: String,
+        at: Date,
+        for user: UserID
+    ) async throws -> DevicePushTimeZoneUpdateResult {
+        try validateTimeZoneIdentifier(timeZoneIdentifier)
+        guard at.timeIntervalSince1970.isFinite else { throw PushContractError.invalidDate }
+        return try await database.writer.write { db in
+            // Deliberately not CAS'd on `revision`: this never touches it
+            // (see `DevicePushRegistrationStore.updateTimeZone`), so there is
+            // nothing here for an `expectedRevision` to guard against.
+            try db.execute(
+                sql: """
+                    UPDATE device_push_registration
+                    SET time_zone = ?, updated_at = ?
+                    WHERE installation_id = ? AND platform = ? AND user_id = ? AND enabled = 1
+                    """,
+                arguments: [
+                    timeZoneIdentifier,
+                    at.timeIntervalSince1970,
+                    installationID,
+                    platform.rawValue,
+                    user.rawValue
+                ]
+            )
+            return db.changesCount == 1 ? .updated : .notFound
+        }
+    }
 }
 
 func readPushRegistration(
@@ -179,7 +210,7 @@ func readPushRegistration(
         db,
         sql: """
             SELECT installation_id, platform, environment, topic, token,
-                   revision, app_version, enabled, updated_at
+                   revision, app_version, enabled, updated_at, time_zone
             FROM device_push_registration
             WHERE installation_id = ? AND platform = ? AND user_id = ?
             """,
@@ -207,6 +238,7 @@ func readPushRegistration(
         revision: row["revision"],
         enabled: row["enabled"] as Int == 1,
         appVersion: row["app_version"],
-        updatedAt: updatedAt
+        updatedAt: updatedAt,
+        timeZoneIdentifier: row["time_zone"]
     )
 }

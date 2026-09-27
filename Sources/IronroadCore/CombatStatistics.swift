@@ -16,10 +16,17 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
     public let prayer: Int
     /// The Chi pool, full at every fight's start and never refilled during it.
     public let chi: Int
+    /// Rules v3 only: one figure per attack card, in card order, each the mean
+    /// of the lifting skills `DamageSkills` names for that attack. Snapshotted
+    /// when the fight opens, so a later edit to the table never changes a fight
+    /// in progress. Absent under v2, whose attacks all read `maxHit`, which
+    /// keeps every v2 snapshot's JSON byte-identical.
+    public let maxHitByAttack: [Int]?
 
     public init(
         maxHit: Int, accuracy: Int, defence: Int, hitPoints: Int,
-        stamina: Int, staminaRegen: Int, escape: Int, prayer: Int, chi: Int
+        stamina: Int, staminaRegen: Int, escape: Int, prayer: Int, chi: Int,
+        maxHitByAttack: [Int]? = nil
     ) {
         self.maxHit = maxHit
         self.accuracy = accuracy
@@ -30,10 +37,15 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
         self.escape = escape
         self.prayer = prayer
         self.chi = chi
+        self.maxHitByAttack = maxHitByAttack
     }
 
+    /// `weapon` has no default: under v3 it decides every attack's figure, and
+    /// a caller that forgot it would silently get Punch and Kick's. Pass nil
+    /// only for a character who really is bare-handed.
     public static func project(
         levelsBySkill: [Skill: Int],
+        weapon: ItemID?,
         rules: CombatRules = .default
     ) -> CombatStatistics {
         func level(_ skill: Skill) -> Int {
@@ -60,7 +72,9 @@ public struct CombatStatistics: Codable, Sendable, Equatable {
                 + cardio * rules.staminaRegenPerLevelNumerator / rules.staminaRegenPerLevelDenominator,
             escape: cardio,
             prayer: prayer,
-            chi: rules.chiBase + prayer * rules.chiPerLevelNumerator / rules.chiPerLevelDenominator
+            chi: rules.chiBase + prayer * rules.chiPerLevelNumerator / rules.chiPerLevelDenominator,
+            maxHitByAttack: rules.damageFromWeaponSkills
+                ? DamageSkills.forAttacks(weapon: weapon)?.map(mean) : nil
         )
     }
 }

@@ -42,18 +42,21 @@ public struct SkillDecayPolicy: Sendable, Equatable {
 /// evaluates only that account on every tick.
 public struct SkillDecayService: Service {
     public typealias Evaluate = @Sendable (_ now: Date) async throws -> SkillDecayBatch
+    typealias EvaluateDigest = @Sendable (Date) async throws -> Void
     typealias Clock = @Sendable () -> Date
     typealias Sleep = @Sendable (Duration) async throws -> Void
 
     private let interval: Duration
     private let evaluationHourUTC: Int
     private let evaluate: Evaluate
+    private let evaluateDigest: EvaluateDigest?
     private let now: Clock
     private let sleep: Sleep
     private let logger: Logger
 
     public init(
         store: any SkillDecayStore,
+        digest: (any DecayDigestStore)? = nil,
         user: UserID,
         policy: SkillDecayPolicy = .default,
         now: @escaping @Sendable () -> Date = Date.init,
@@ -63,6 +66,9 @@ public struct SkillDecayService: Service {
             interval: policy.scanInterval,
             evaluationHourUTC: policy.evaluationHourUTC,
             evaluate: { instant in try await store.evaluate(at: instant, for: user) },
+            evaluateDigest: { instant in
+                _ = try await digest?.evaluate(at: instant, for: user)
+            },
             now: now,
             sleep: { try await Task.sleep(for: $0) },
             logger: logger
@@ -75,6 +81,7 @@ public struct SkillDecayService: Service {
         interval: Duration,
         evaluationHourUTC: Int,
         evaluate: @escaping Evaluate,
+        evaluateDigest: EvaluateDigest? = nil,
         now: @escaping Clock,
         sleep: @escaping Sleep,
         logger: Logger = Logger(label: "ironroad.skill-decay")
@@ -84,6 +91,7 @@ public struct SkillDecayService: Service {
         self.interval = interval
         self.evaluationHourUTC = evaluationHourUTC
         self.evaluate = evaluate
+        self.evaluateDigest = evaluateDigest
         self.now = now
         self.sleep = sleep
         self.logger = logger
@@ -124,6 +132,36 @@ public struct SkillDecayService: Service {
                         }
                     }
 
+                    // Checked every tick once today's decay has evaluated,
+                    // not once a day (`nt-decay-warning-ux`, answer g: the
+                    // tile's arrow and the push should read as the same
+                    // warning, not one appearing up to a day ahead of the
+                    // other). The tile's forecast is live — a client can see
+                    // the arrow the instant the 48-hour crossing is true —
+                    // while this loop only reached that instant once a day
+                    // before. `evaluateDigest` (`SQLiteDecayDigestStore
+                    // .evaluate`) already owns both the invariants this must
+                    // not break: `.tooSoon` enforces the at-most-weekly
+                    // floor, and an empty forecast returns `.silent`, so
+                    // asking every `interval` (an hour, by default) rather
+                    // than once a day only tightens how soon a genuinely due
+                    // digest is caught — it can never issue an extra one.
+                    // Retried independently of the day's already-successful
+                    // decay, exactly as before: a failed attempt leaves
+                    // nothing to reset, since there is no longer a
+                    // "done for today" flag to have set.
+                    let day = Self.epochDay(instant)
+                    if lastEvaluatedEpochDay == day {
+                        do {
+                            try await evaluateDigest?(instant)
+                        } catch is CancellationError {
+                            throw CancellationError()
+                        } catch {
+                            logger.error("Could not evaluate decay digest", metadata: [
+                                "error": .string(String(describing: error))
+                            ])
+                        }
+                    }
                     try await sleep(interval)
                 }
             }

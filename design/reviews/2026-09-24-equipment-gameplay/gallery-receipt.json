@@ -1,0 +1,318 @@
+{
+  "owner": "/root/equipment_native_gallery",
+  "created_at": "2026-09-24T09:19:53.249944+00:00",
+  "state": "Published successfully",
+  "site_project_id": "appgprj_6aaa6cbbd8b8819190e8f81e6e65de28",
+  "source_commit_before": "16223c10bd6d18fcfa64ce266832e2769b2dbb1a",
+  "source_app_worktree": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-pilot-gameplay",
+  "source_app_commit": "3697618d295a4601127ed7d75b383cd4fd110cad",
+  "volume_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+  "image_upload_budget_bytes": 10000000,
+  "estimated_peak_storage_growth_bytes": 80000000,
+  "copies": [
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/phone-proof-list.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-proof-list.png",
+      "bytes": 364872,
+      "sha256": "372af1ca7f9b8655eb770f3a0a85a85bd9a6197d1f7f1cc026058c069c18fd59",
+      "device": "iPhone17Pro iOS26.5 Simulator",
+      "provenance": "Isolated DEBUG all-six-item fixture; unmodified capture; list appearance unchanged by subsequent action/refresh fixes per root"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/watch-final-choices.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/watch-final-choices.png",
+      "bytes": 46771,
+      "sha256": "7e9f37bab3e63e22c2cc8bcf69754a0edecfca6ee7e2853ef47cdd37534755c5",
+      "device": "Apple Watch Series11(46mm),watchOS26.5 Simulator,416x496",
+      "provenance": "Final supplied capture at app source3697618d295a4601127ed7d75b383cd4fd110cad; isolated deterministic fixture; earlier watch-proof captures superseded."
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/watch-final-equipped.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/watch-final-equipped.png",
+      "bytes": 46253,
+      "sha256": "eb8b99acbfba89856114c843abf55c1d2bf52c6e75e628d7948f1a14b877a799",
+      "device": "Apple Watch Series11(46mm),watchOS26.5 Simulator,416x496",
+      "provenance": "Final supplied capture at app source3697618d295a4601127ed7d75b383cd4fd110cad; isolated deterministic fixture; earlier watch-proof captures superseded."
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/watch-final-kept.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/watch-final-kept.png",
+      "bytes": 44212,
+      "sha256": "38e5282118f2750e08bdc05f7c87d47adf72b94296a64b7d9cf6eb590024568e",
+      "device": "Apple Watch Series11(46mm),watchOS26.5 Simulator,416x496",
+      "provenance": "Final supplied capture at app source3697618d295a4601127ed7d75b383cd4fd110cad; isolated deterministic fixture; earlier watch-proof captures superseded."
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/watch-final-reopened.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/watch-final-reopened.png",
+      "bytes": 43572,
+      "sha256": "817a3b53e67633b860cf8b503046f75d1f2076fc7cb072b01ea26090278e3085",
+      "device": "Apple Watch Series11(46mm),watchOS26.5 Simulator,416x496",
+      "provenance": "Final supplied capture at app source3697618d295a4601127ed7d75b383cd4fd110cad; isolated deterministic fixture; earlier watch-proof captures superseded."
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/watch-final-list.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/watch-final-list.png",
+      "bytes": 44884,
+      "sha256": "6591acfa3c47b24a3e9f10c7760321e8e7dd9188b828061e7c179996e6be5198",
+      "device": "Apple Watch Series11(46mm),watchOS26.5 Simulator,416x496",
+      "provenance": "Final supplied capture at app source3697618d295a4601127ed7d75b383cd4fd110cad; isolated deterministic fixture."
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/watch-final-axe.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/watch-final-axe.png",
+      "bytes": 31676,
+      "sha256": "0d5a76c550d953f216ef932d22c9ea6e9dbbbcd284c58f30a0d8108b93f58eb4",
+      "device": "Apple Watch Series11(46mm),watchOS26.5 Simulator,416x496",
+      "provenance": "Final supplied capture at app source3697618d295a4601127ed7d75b383cd4fd110cad; isolated deterministic fixture."
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-last-source-attachments/AD151BC8-2019-402D-AB83-3F096D271625.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-wood_axe.png",
+      "bytes": 253016,
+      "sha256": "9d96dbbfa054de46178d8ca19f6795fe03a3365f1954d7e4a1c9221637112035",
+      "device": "iPhone17Pro iOS26.5 Simulator,1206x2622",
+      "source_app_commit": "3697618d295a4601127ed7d75b383cd4fd110cad",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "AD151BC8-2019-402D-AB83-3F096D271625.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 1 \u2014 Woodcutter's Axe_0_9735C071-0B1B-4598-9641-EB870CB1F395.png",
+        "timestamp": 1790242537.107
+      }
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-last-source-attachments/BAC5F407-CAFB-4301-9582-C11FF822FB8E.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-leather_hood.png",
+      "bytes": 356007,
+      "sha256": "adc2f20e7d1412f32611e6524601bd8caef204e1a7c9a23d9bd3435aba45daec",
+      "device": "iPhone17Pro iOS26.5 Simulator,1206x2622",
+      "source_app_commit": "3697618d295a4601127ed7d75b383cd4fd110cad",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "BAC5F407-CAFB-4301-9582-C11FF822FB8E.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 2 \u2014 Leather Hood_0_FFAE2978-3EF2-4802-A554-B84869DB0A31.png",
+        "timestamp": 1790242541.086
+      }
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-last-source-attachments/F94FAA83-EFA3-4B6D-8B0E-EED4F12AF356.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-plate_cuirass.png",
+      "bytes": 423008,
+      "sha256": "40b1a7711755984d1d44f9e32fc60d831b5231d35f3d5bf81064b8e24b3c4877",
+      "device": "iPhone17Pro iOS26.5 Simulator,1206x2622",
+      "source_app_commit": "3697618d295a4601127ed7d75b383cd4fd110cad",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "F94FAA83-EFA3-4B6D-8B0E-EED4F12AF356.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 3 \u2014 Plate Cuirass_0_8B241463-A9B0-469D-8C52-6553E9D746E0.png",
+        "timestamp": 1790242543.648
+      }
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-last-source-attachments/19B14DF0-5AC5-46AB-9941-7A6CBC1450FA.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-wayfarer_boots.png",
+      "bytes": 411657,
+      "sha256": "a2019e0d7d7c4703b58ef905c0cf4ab4cba4587c604d91daa31fca1eaa5696d1",
+      "device": "iPhone17Pro iOS26.5 Simulator,1206x2622",
+      "source_app_commit": "3697618d295a4601127ed7d75b383cd4fd110cad",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "19B14DF0-5AC5-46AB-9941-7A6CBC1450FA.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 4 \u2014 Wayfarer's Boots_0_BFD5AF26-2B59-49F9-B538-DB1271926D0F.png",
+        "timestamp": 1790242546.194
+      }
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-last-source-attachments/CDEAE234-10E0-4E8A-8C0A-7D414104A78F.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-wayfarer_shield.png",
+      "bytes": 368090,
+      "sha256": "0092cd33b0f033698c15ec2881d071565011081ea24bc91b4de04e3c8c70a854",
+      "device": "iPhone17Pro iOS26.5 Simulator,1206x2622",
+      "source_app_commit": "3697618d295a4601127ed7d75b383cd4fd110cad",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "CDEAE234-10E0-4E8A-8C0A-7D414104A78F.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 5 \u2014 Wayfarer's Shield_0_35424C09-BA82-4618-A28A-791BDAAEF333.png",
+        "timestamp": 1790242548.755
+      }
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-last-source-attachments/231E0DE8-DE1E-4EF1-966B-CAA240C375F3.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-road_amulet.png",
+      "bytes": 317888,
+      "sha256": "baddb982846fbba7a5448c04a56db2909875996782b1962bd4db781d79b46949",
+      "device": "iPhone17Pro iOS26.5 Simulator,1206x2622",
+      "source_app_commit": "3697618d295a4601127ed7d75b383cd4fd110cad",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "231E0DE8-DE1E-4EF1-966B-CAA240C375F3.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 6 \u2014 Road Amulet_0_EE20268A-6641-453F-9AE6-077D8D01C193.png",
+        "timestamp": 1790242551.375
+      }
+    }
+  ],
+  "review_deadline": "2026-09-26",
+  "retention": "Keep this small receipt and validator for at least90days. Gallery images are durable Site source, not disposable copies. Six superseded unpublished detail copies were replaced in place; original root captures remain preserved. Own upload archive removed and temporary server stopped.",
+  "copies_bytes": 2751906,
+  "iphone_visual_check": "All six current-source final details individually inspected and copied unchanged; axe equipped warning removed and shield warning compact.",
+  "iphone_test_evidence_from_root": "Current-source discovery unit tests7/7,UItest1/1 and Release build pass.",
+  "iphone_manifest": {
+    "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-last-source-attachments/manifest.json",
+    "sha256": "ee4784babf5f029fa8f70d09ccef5c1d78e6296834c88f7b23428e45a17e6355"
+  },
+  "source_app_worktree_state": "App source committed; subsequent docs may update per root",
+  "watch_visual_check": "All six watch-final captures individually inspected: list, reveal, choices, equipped, kept and reopened states.",
+  "watch_device_id": "EB89588C-2721-41B2-AF5B-3C86E89F9B84",
+  "superseded_copies": [
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-proof-final-attachments/E82438D4-53ED-4452-8DF4-B33BA5C6ECEF.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-wood_axe.png",
+      "bytes": 275266,
+      "sha256": "4b7531e1501b70e778da22c21d0a87503ba38e03480bb0a51a87d76a953bc911",
+      "device": "iPhone17Pro iOS26.5 Simulator",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "E82438D4-53ED-4452-8DF4-B33BA5C6ECEF.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 1 \u2014 Woodcutter's Axe_0_4666397D-7155-4883-9D86-5E1C04331B22.png",
+        "timestamp": 1790241742.502
+      },
+      "state": "Replaced with final same-source capture before publication; original source retained by root task"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-proof-final-attachments/3CBF8707-4DBA-4057-89BD-B3200880C68C.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-leather_hood.png",
+      "bytes": 354998,
+      "sha256": "48637d53805f685eb1d433f61dd9a733714c2f80fa715d3af0a9c9a3ab68b021",
+      "device": "iPhone17Pro iOS26.5 Simulator",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "3CBF8707-4DBA-4057-89BD-B3200880C68C.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 2 \u2014 Leather Hood_0_502DBA58-606E-49DB-93D3-D2B09F1AF089.png",
+        "timestamp": 1790241746.65
+      },
+      "state": "Replaced with final same-source capture before publication; original source retained by root task"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-proof-final-attachments/D3D34FA8-A802-4D32-8ED2-37ABDD0741AE.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-plate_cuirass.png",
+      "bytes": 421897,
+      "sha256": "f40eac325682d426eaf83a0f2cbc5ad058ac3485d53f7a27c3a011db3735848e",
+      "device": "iPhone17Pro iOS26.5 Simulator",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "D3D34FA8-A802-4D32-8ED2-37ABDD0741AE.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 3 \u2014 Plate Cuirass_0_7C913A0C-F250-44CD-A3EE-BED520F8AEAC.png",
+        "timestamp": 1790241749.214
+      },
+      "state": "Replaced with final same-source capture before publication; original source retained by root task"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-proof-final-attachments/83617C62-7011-45DE-8190-3134A8D10D10.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-wayfarer_boots.png",
+      "bytes": 410606,
+      "sha256": "2b7e5c8a15ca0c68e21c471f8186edc077a3248cc9b51c9284293937aeb1b5cb",
+      "device": "iPhone17Pro iOS26.5 Simulator",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "83617C62-7011-45DE-8190-3134A8D10D10.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 4 \u2014 Wayfarer's Boots_0_3163A82A-7A57-490F-8865-3C4F339A9823.png",
+        "timestamp": 1790241751.85
+      },
+      "state": "Replaced with final same-source capture before publication; original source retained by root task"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-proof-final-attachments/1F5E2216-901A-460B-B295-3FC6F17A0767.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-wayfarer_shield.png",
+      "bytes": 376029,
+      "sha256": "0e2ce4d8d8a2b61e6185a18bcd0f0a98ce331b5a89a6fc5b65ae8b0d8fac159a",
+      "device": "iPhone17Pro iOS26.5 Simulator",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "1F5E2216-901A-460B-B295-3FC6F17A0767.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 5 \u2014 Wayfarer's Shield_0_9E5AFB75-7352-4A1A-A861-A11AB27C29D0.png",
+        "timestamp": 1790241754.39
+      },
+      "state": "Replaced with final same-source capture before publication; original source retained by root task"
+    },
+    {
+      "source": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-pilot-gameplay/native/ios-proof-final-attachments/C7937C1E-F10F-4A39-A8DB-81F29CE22774.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts/dist/discovery/phone-road_amulet.png",
+      "bytes": 317020,
+      "sha256": "11633edd4db229026e0c1274ab04a6692ad949f4e57c43e7012e6adef684d11c",
+      "device": "iPhone17Pro iOS26.5 Simulator",
+      "provenance": {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+        "deviceName": "iPhone 17 Pro",
+        "exportedFileName": "C7937C1E-F10F-4A39-A8DB-81F29CE22774.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "Equipment find 6 \u2014 Road Amulet_0_13F20501-C748-471C-808D-4E4A2BFD319C.png",
+        "timestamp": 1790241756.933
+      },
+      "state": "Replaced with final same-source capture before publication; original source retained by root task"
+    }
+  ],
+  "copy_check_time": "2026-09-24T09:38:29.970417+00:00",
+  "mobile_layout_verification": {
+    "source_checks": "Existing CSS unchanged; native grids switch to one column at600px; images are fluid-width with intrinsic dimensions and no fixed minimum card width.",
+    "browser_status": "Attempted hidden in-app browser; unavailable. CUA browser inventory empty. Rendered mobile-browser verification not performed.",
+    "local_preview": "http://127.0.0.1:62293/#discovery-flow; temporary verification server, to be stopped after publication.",
+    "temporary_server": "Stopped after deployment"
+  },
+  "completed_at": "2026-09-24T09:42:08.682600+00:00",
+  "site_source_commit": "5dcb51de193dde49af769db1e868f439d23e693a",
+  "deployment": {
+    "id": "appgdep_6ab4f03a85fc8191aa0db09887112477",
+    "version_id": "appgprj_6aaa6cbbd8b8819190e8f81e6e65de28~appgver_27df33d7e7cc81919f6bb1ad29a516bf",
+    "status": "succeeded",
+    "url": "https://ironroad-equipment-concepts.olliepage.chatgpt.site",
+    "discovery_url": "https://ironroad-equipment-concepts.olliepage.chatgpt.site/#discovery-flow",
+    "updated_at": "2026-09-24T09:41:36.139740+00:00"
+  },
+  "audience": "Owner-private preserved; native private deployment returned succeeded",
+  "verification": "13 final discovery images copied byte-for-byte;22 native art images and selected compact amulet retained unchanged. Static links/anchors/alt/dimensions passed, existing responsive CSS unchanged, one column at600px verified from source. No rendered mobile browser available. Native deployment succeeded with production URL.",
+  "archive": {
+    "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/site-native-gallery-2026-09-24/discovery-flow.tar.gz",
+    "bytes": 25169060,
+    "state": "removed after successful upload and deployment",
+    "preservation": "Exact source and screenshots pushed to Sites at recorded sourcecommit; original captures retained by root task"
+  },
+  "git_status_after": "clean",
+  "storage_after": {
+    "df_k": "Filesystem     1024-blocks       Used Available Capacity  iused      ifree %iused  Mounted on\n/dev/disk3s1s1   239362496   12012884  37901400    25%   453127  379014000    0%   /\n/dev/disk8s1    1953512032 1512731924 440780108    78% 20951723 4274015556    0%   /Volumes/2TB_SSD_Storage\n",
+    "du_k": "25684\t/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad-art-site/concepts\n60\t/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/site-native-gallery-2026-09-24\n"
+  }
+}

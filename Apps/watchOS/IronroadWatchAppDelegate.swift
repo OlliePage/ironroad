@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import WatchKit
 @preconcurrency import UserNotifications
 
@@ -7,6 +8,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     @preconcurrency UNUserNotificationCenterDelegate
 {
     func applicationDidFinishLaunching() {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        #endif
         UNUserNotificationCenter.current().delegate = self
         WatchNotificationCoordinator.shared.prepareForLaunch()
         Task { @MainActor in
@@ -16,6 +20,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     }
 
     func applicationDidBecomeActive() {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        #endif
         Task { @MainActor in
             await WatchNotificationCoordinator.shared
                 .refreshAuthorizationAndRegistration()
@@ -23,6 +30,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        #endif
         Task { @MainActor in
             await WatchNotificationCoordinator.shared
                 .didRegisterForRemoteNotifications(deviceToken: deviceToken)
@@ -30,8 +40,42 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     }
 
     func didFailToRegisterForRemoteNotificationsWithError(_ error: any Error) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return }
+        #endif
         WatchNotificationCoordinator.shared
             .didFailToRegisterForRemoteNotifications()
+    }
+
+    /// D4 follow-up (Ollie, 25 Sep): "things inside the app ignore quiet
+    /// hours." During quiet hours the server holds the visible alert but
+    /// sends this content-available push immediately, so an open or
+    /// backgrounded Watch app fetches and reacts exactly as it does for a
+    /// foreground alert today — the automatic result sheet and haptic
+    /// (`WatchNotificationCoordinator.receive`), and the automatic
+    /// equipment-find reveal. There is no `UNNotification` for a silent
+    /// push — `willPresent`/`didReceive` above never fire for one — so the
+    /// category (needed to route an equipment find) is read directly from
+    /// `aps.category` here instead of `content.categoryIdentifier`.
+    func didReceiveRemoteNotification(
+        _ userInfo: [AnyHashable: Any]
+    ) async -> WKBackgroundFetchResult {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { return .noData }
+        #endif
+        switch RemoteNotificationRouting.route(userInfo: userInfo) {
+        case .ignoredUpdate:
+            return .noData
+        case .equipmentFound(let categoryIdentifier):
+            let handled = EquipmentDiscoveryNotificationSelection.shared.receive(
+                userInfo, categoryIdentifier: categoryIdentifier
+            )
+            return handled ? .newData : .noData
+        case .outcome:
+            let isForeground = WKApplication.shared().applicationState == .active
+            await WatchNotificationCoordinator.shared.receive(userInfo: userInfo, isForeground: isForeground)
+            return .newData
+        }
     }
 
     func userNotificationCenter(
@@ -41,11 +85,21 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             UNNotificationPresentationOptions
         ) -> Void
     ) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
+        #endif
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
             completionHandler([.banner, .list])
             return
         }
         let userInfo = notification.request.content.userInfo
+        if notification.request.content.categoryIdentifier
+            == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            completionHandler([])
+            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo,
+                categoryIdentifier: notification.request.content.categoryIdentifier)
+            return
+        }
         completionHandler([])
         Task { @MainActor in
             await WatchNotificationCoordinator.shared.receive(
@@ -60,6 +114,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        #if DEBUG
+        guard !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler(); return }
+        #endif
         guard response.actionIdentifier != UNNotificationDismissActionIdentifier else {
             completionHandler()
             return
@@ -69,6 +126,13 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             return
         }
         let userInfo = response.notification.request.content.userInfo
+        if response.notification.request.content.categoryIdentifier
+            == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            completionHandler()
+            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo,
+                categoryIdentifier: response.notification.request.content.categoryIdentifier)
+            return
+        }
         completionHandler()
         Task { @MainActor in
             await WatchNotificationCoordinator.shared.receive(

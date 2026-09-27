@@ -47,7 +47,7 @@ struct DisplayCopyRegistryTests {
         let requiredContexts: Set<String> = [
             "species", "prayers", "items", "cards", "outcomeContent", "clueScrolls",
             "gatherTables", "fragmentSets", "strengthStandards", "derivedAwards", "ingest",
-            "equipment", "correctionContent", "randomEvents", "randomEventVisitors"
+            "equipment", "correctionContent", "decayDigestContent", "skillDecayForecast", "randomEvents", "randomEventVisitors"
         ]
         let registeredContexts = DisplayCopyRegistry.registeredContexts()
         #expect(
@@ -89,6 +89,22 @@ struct DisplayCopyRegistryTests {
         )
         #expect(!IngestCopy.allCases.isEmpty)
         for copy in IngestCopy.allCases {
+            #expect(
+                ingestStrings.contains(copy.message),
+                "\(copy) (\"\(copy.message)\") is missing from the ingest context"
+            )
+        }
+    }
+
+    @Test("Every ActivityScoreCopy case appears in the ingest context")
+    func activityScoreCopyIsEnumerated() {
+        let ingestStrings = Set(
+            DisplayCopyRegistry.allDisplayStrings()
+                .filter { $0.context == "ingest" }
+                .map(\.text)
+        )
+        #expect(!ActivityScoreCopy.allCases.isEmpty)
+        for copy in ActivityScoreCopy.allCases {
             #expect(
                 ingestStrings.contains(copy.message),
                 "\(copy) (\"\(copy.message)\") is missing from the ingest context"

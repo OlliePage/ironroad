@@ -188,3 +188,28 @@ types from exercise names.
 Review the measured distributions and Kinetics conflicts before E1 selects
 runtime numbers. The experiment does not change `ScoringVersion.current`,
 released constants, the actual catalogue, migrations or saved progress.
+
+## Activity scoring calibration
+
+`ironroad-activity-calibrate` is a separate, unrelated report: it compares the
+Phase 1 candidate scorer for source-agnostic activity XP
+(`Sources/IronroadCalibration/Activity/`) against both of the parent plan's
+disagreeing anchors, for Ollie's sign-off before any production activity-
+scoring change
+(`docs/superpowers/plans/2026-09-22-activity-scoring-phase1-calibration.md`).
+It touches no manifest and no equipment economy; every fixture, invariant,
+parity comparison and weekly schedule it prints is declared inside
+`ActivityCalibrationReport.render()` itself. Regenerate it with, from the
+repository root, after deleting the existing file:
+
+```text
+swift run --cache-path "/Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/swiftpm" \
+  ironroad-activity-calibrate --output qa/calibration/activity-scoring/report.md
+```
+
+The CLI accepts only `--output <new-file>` and `--help`, and refuses to
+overwrite an existing file. `Tests/IronroadCalibrationTests/ActivityCalibrationReportTests.swift`
+fails if the committed `activity-scoring/report.md` drifts from a fresh
+render, if two renders in the same process differ, or if any invariant in
+the report's own table reads `FAIL`. `activity-scoring/sources.md` is the
+research note the report's constants and their citations are drawn from.

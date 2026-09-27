@@ -459,7 +459,13 @@ SQLite transaction as its `bag_item` credit or debit, `UNIQUE (user_id,
 transaction_id)` is what makes a retried `POST /shop/sell` or `POST
 /shop/buy` idempotent, and deleting every row here loses only the sale/purchase
 history, never a skill level or earned XP — the coins it moved already live in
-`bag_item`, exactly as a fight drop's coins do. `v19` adds the append-only
+`bag_item`, exactly as a fight drop's coins did before coins were retired
+(24 Sep 2026, `it-coins-removed`): `/shop/sell` and `/shop/buy` now refuse
+every request outright, and `SQLiteFightStore.submit` no longer credits a
+win's coins to `bag_item`. This row-safety accounting for `v18`'s history
+stays correct either way; it is only the shop's live behaviour, described
+above, that has since changed.
+`v19` adds the append-only
 `workout_revision` log and the
 `reconciliation_cursor` table `WorkoutReconciliationService` uses; neither
 table is ever read by, or feeds, `xp_award`, `xp_event` or `workout_log` —
@@ -475,27 +481,77 @@ The helper then imports the package's production persistence module and asks its
 exact GRDB migrator to open an explicit disposable copy. It does not start the
 HTTP server, retry worker, Energy timeout service or a network client.
 
-```sh
-./scripts/verify-sqlite-backup.sh \
-  /absolute/path/to/source.sqlite \
-  /absolute/path/to/release-2026-09-02.rehearsal.sqlite
+First prepare and verify a disposable backup with the existing backup helper.
+Then run the prompt-based launcher from this checkout:
 
-./scripts/rehearse-sqlite-migrations.sh \
-  /absolute/path/to/release-2026-09-02.rehearsal.sqlite \
-  --confirm-disposable-copy
+```sh
+python3 scripts/rehearse_sqlite.py
 ```
+
+It asks for the absolute disposable database path, an absolute build/cache work
+directory, and confirmation. Paths containing spaces are passed directly to the
+helper without shell interpolation. On the SSD machine, use a task directory
+under `/Volumes/2TB SSD_Storage/MacOffload/Development/Scratch/ironroad` after
+checking its mount, UUID and capacity; the documented laptop exception still
+applies. The helper verifies the designated SSD is mounted with the expected
+UUID before creating any directory there. Allow about 6 GiB for a fresh build
+and dependencies. Exclude the
+rebuildable build/cache/module-cache directories through Time Machine, retaining source and
+qualification evidence.
+
+Automation can call the shell helper with the existing copy and confirmation
+arguments followed by `--work-dir` and an absolute path. Omitting that path is
+an error: there is no implicit cache or temporary-directory fallback. The helper
+prints its effective scratch/cache locations and uses them for every Swift
+invocation. It understands both classic module maps and Xcode's generated
+module-map directory by reading the persistence compiler inputs in SwiftPM’s
+build plan. A missing or unusable plan stops the rehearsal before migration.
+Validation reads use SQLite query-only mode, allowing required WAL bookkeeping
+files to be created for closed copies while refusing SQL writes.
+
+The snapshot workflow passes a separate work directory for each attempt. Its
+default build root is on the designated SSD. On the laptop, name an absolute
+local directory; from `~/Developer/ironroad`:
+
+```sh
+python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"
+```
+
+Given without a path, `--build-work-root` prompts for one instead, so a path
+containing spaces needs no shell escaping. Either way the root passes the same
+checks, including the SSD's mount, UUID and writability when it is on the SSD,
+and is saved in the run state and reused on subsequent attempts. Without the
+switch the saved root or the SSD default is used. The local checks select the
+root before anything is created on Fly, so a missing SSD stops the run there,
+with no internal fallback.
 
 The backup helper uses SQLite's online backup API, incorporates committed WAL
 content, creates mode-`0600` output, and runs `integrity_check` and
 `foreign_key_check`. It refuses an existing destination. The migration helper
 refuses `/data`, symlinks, open files, the `DATABASE_PATH` value, and names
-without `.rehearsal.sqlite`. It preserves append-only row counts and the XP sum
-and never deletes its copy.
+without `.rehearsal.sqlite`. It preserves append-only row counts and the XP sum,
+`game_event`'s row count and content hash, and the row count of every table with a
+foreign key to `game_event`, and never deletes its copy.
 
 ### Rehearsal using the Fly snapshot
 
 A quarterly restore drill, and every high-risk migration, should use the real
 snapshot rather than only a fixture:
+
+`scripts/snapshot_rehearsal.py all` runs sections 2 and 3 end to end from the operator's Mac.
+It prints every command, asks for a typed `yes` before each production mutation, resumes
+where it stopped, and never deletes anything. Before each create it records the intent,
+and on resume it adopts an existing matching snapshot, volume or Machine instead of making
+another. It confirms the isolated Machine's mounts, services and deploy metadata from
+`fly machine list --json` before every use. Every rehearsal attempt uses a fresh copy of
+the download, with its own log. Its `bootcheck` step boots the exact amd64 release image
+twice against a second copy, offline, as 19 September did. Its `predeploy` step is run
+before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
+old (`freshsnapshot` takes a new one each time), and after, it fails unless production
+runs the boot-checked image. The release note
+[2026-09-23-health-results-release.md](2026-09-23-health-results-release.md) describes
+each step and what the first real run has and has not been tested against. The steps
+below are what it does.
 
 1. **PRODUCTION MUTATION:** restore the snapshot into a *new*, explicitly named
    volume. Never overwrite or detach the canonical volume for a rehearsal.

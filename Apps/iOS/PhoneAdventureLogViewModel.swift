@@ -11,12 +11,18 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
     @Published private(set) var cacheErrorMessage: String?
     @Published private(set) var lastSuccessfulUpdate: Date?
+    @Published private(set) var drops: WorkoutLogDrops = .none
+    @Published private(set) var openingDropIDs: Set<String> = []
+    @Published var openedDrop: OpenedWorkoutDrop?
+    @Published var dropErrorMessage: String?
 
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<WorkoutListPayload>
     private let now: @Sendable () -> Date
     private let request: @Sendable (URL, String) async throws -> WorkoutListPayload
     private let removeRequest: @Sendable (URL, String, String, String) async throws -> Void
+    private let dropsRequest: @Sendable (URL, String) async throws -> SessionDropsPayload
+    private let openDropRequest: @Sendable (URL, String, String, String) async throws -> OpenDropsResponse
     private let permitsRefresh: @MainActor () -> Bool
     private var isRefreshSuspended = false
     private var activeIdentity: ReadRequestIdentity?
@@ -32,12 +38,20 @@ final class PhoneAdventureLogViewModel: ObservableObject {
          removeRequest: @escaping @Sendable (URL, String, String, String) async throws -> Void = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1, appWriteKey: $2).removeWorkout(id: $3)
          },
+         dropsRequest: @escaping @Sendable (URL, String) async throws -> SessionDropsPayload = {
+             try await SkillsAPIClient(baseURL: $0, readKey: $1).drops()
+         },
+         openDropRequest: @escaping @Sendable (URL, String, String, String) async throws -> OpenDropsResponse = {
+             try await SkillsAPIClient(baseURL: $0, readKey: $1, appWriteKey: $2).openDrop(workoutID: $3)
+         },
          permitsRefresh: @escaping @MainActor () -> Bool = { true }) {
         self.settings = settings
         self.cache = cache
         self.now = now
         self.request = request
         self.removeRequest = removeRequest
+        self.dropsRequest = dropsRequest
+        self.openDropRequest = openDropRequest
         self.permitsRefresh = permitsRefresh
         configurationDidChange()
         configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
@@ -46,7 +60,8 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     }
 
     func refresh() async {
-        guard !Task.isCancelled, !isRefreshSuspended, permitsRefresh(), removingIDs.isEmpty else { return }
+        guard !Task.isCancelled, !isRefreshSuspended, permitsRefresh(), removingIDs.isEmpty,
+              openingDropIDs.isEmpty else { return }
         configurationDidChange()
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
@@ -60,6 +75,12 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         defer {
             if generation == refreshGeneration { isLoading = false }
         }
+        // Drops ride the same pass and the same guards, but they are extra:
+        // a server without the drop routes, a failed read or a malformed
+        // listing keeps the last known drops and never fails the log itself.
+        let dropsRequest = dropsRequest
+        let (url, key) = configuration
+        async let dropListing = try? dropsRequest(url, key)
         do {
             let payload = try await request(configuration.url, configuration.key)
             guard accepts(generation, identity: identity) else { return }
@@ -78,6 +99,10 @@ final class PhoneAdventureLogViewModel: ObservableObject {
             guard accepts(generation, identity: identity) else { return }
             errorMessage = (error as? SkillsAPIError)?.errorDescription
                 ?? SkillsAPIError.transport.errorDescription
+        }
+        if let listing = await dropListing, accepts(generation, identity: identity),
+           let current = try? WorkoutLogDrops(listing) {
+            drops = current
         }
     }
 
@@ -108,6 +133,45 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         }
     }
 
+    /// Opens one row's drop on the server, which credits the bag. Shaped
+    /// like `removeWorkout`: one request per workout at a time, and any
+    /// listing already in flight is retired, because it was read before this
+    /// open and would put the casket back on the row.
+    @discardableResult
+    func openDrop(workoutID: String) async -> Bool {
+        guard !openingDropIDs.contains(workoutID), drops.unopened(for: workoutID) != nil else { return false }
+        let writeKey = settings.appWriteKey
+        guard let configuration = settings.configuration,
+              !writeKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            dropErrorMessage = WorkoutLogDropCopy.writeKeyMissing
+            return false
+        }
+        let identity = ReadRequestIdentity.current(settings)
+        cancelRefresh()
+        openingDropIDs.insert(workoutID)
+        dropErrorMessage = nil
+        defer { if identity == .current(settings) { openingDropIDs.remove(workoutID) } }
+        do {
+            let response = try await openDropRequest(configuration.url, configuration.key, writeKey, workoutID)
+            guard identity == .current(settings) else { return false }
+            let opened = try WorkoutLogDrops.opened(response, requestedWorkoutID: workoutID)
+            cancelRefresh()
+            drops.markOpened(workoutID)
+            openedDrop = opened
+            return true
+        } catch {
+            guard identity == .current(settings) else { return false }
+            dropErrorMessage = WorkoutLogDropCopy.failure(error)
+            return false
+        }
+    }
+
+    /// The result screen opened this workout's drop through the same route,
+    /// so the row stops offering a casket the bag already holds.
+    func dropWasOpened(workoutID: String) {
+        drops.markOpened(workoutID)
+    }
+
     func cancelRefresh() {
         refreshGeneration &+= 1
         isLoading = false
@@ -130,6 +194,10 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         workouts = []
         removingIDs = []
         removalErrorMessage = nil
+        drops = .none
+        openingDropIDs = []
+        openedDrop = nil
+        dropErrorMessage = nil
         lastSuccessfulUpdate = nil
         errorMessage = nil
         cacheErrorMessage = nil
@@ -153,6 +221,25 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     private func apply(_ payload: WorkoutListPayload) {
         workouts = payload.workouts.sorted {
             $0.endedAt == $1.endedAt ? $0.id > $1.id : $0.endedAt > $1.endedAt
+        }
+    }
+}
+
+enum WorkoutLogDropCopy {
+    static let writeKeyMissing = "Add the app write key in Settings to open drops."
+    static let pending = "This workout's Energy result isn't final yet. Try again in a moment."
+    static let missing = "This workout is no longer on the server, so its drop can't be opened."
+    static let unavailable = "Couldn't open this drop. Please try again."
+
+    static func failure(_ error: Error) -> String {
+        switch error as? SkillsAPIError {
+        case .writeNotConfigured: writeKeyMissing
+        // `409 drops_pending`: the roll exists but its workout's Energy XP
+        // outcome is not terminal, so the server will not credit it yet.
+        case .conflict: pending
+        case .server(status: 404): missing
+        case .unauthorised: SkillsAPIError.unauthorised.errorDescription ?? unavailable
+        default: unavailable
         }
     }
 }

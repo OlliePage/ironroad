@@ -18,7 +18,8 @@ struct ScoringPersistenceIntegrationTests {
             database: database, bodyMassResolver: { _, _, _ in 80 },
             now: { committedAt },
             user: .owner,
-            eventIDGenerator: { eventID }
+            eventIDGenerator: { eventID },
+            pilotDropRoll: { 0.999 }
         )
         let xpStore = SQLiteSkillXPStore(database: database)
         let template = HevyExerciseTemplate(
@@ -376,7 +377,7 @@ struct ScoringPersistenceIntegrationTests {
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),
-            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             dropRoll: { 0 }
         )
@@ -427,7 +428,7 @@ struct ScoringPersistenceIntegrationTests {
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),
-            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80),
             dropRoll: { 0 }
         )
@@ -463,7 +464,8 @@ struct ScoringPersistenceIntegrationTests {
             database: database, bodyMassResolver: { _, _, _ in 80 },
             now: { Date(timeIntervalSince1970: 1_788_270_100) },
             user: .owner,
-            eventIDGenerator: { eventID }
+            eventIDGenerator: { eventID },
+            pilotDropRoll: { 0.999 }
         )
         let workout = Self.singleSkillWorkout(id: "duplicate-workout", at: occurredAt)
 
@@ -537,7 +539,7 @@ struct ScoringPersistenceIntegrationTests {
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: [:]),
-            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner),
+            scoreStore: SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner, pilotDropRoll: { 0.999 }),
             configuration: BodyweightConfiguration(bodyMassKilograms: 80)
         )
 
@@ -585,7 +587,7 @@ struct ScoringPersistenceIntegrationTests {
                 sets: [HevySet(type: .normal, weightKg: 100, reps: 5)]
             )]
         )
-        let scoreStore = SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner)
+        let scoreStore = SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner, pilotDropRoll: { 0.999 })
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),

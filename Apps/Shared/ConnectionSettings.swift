@@ -1822,6 +1822,40 @@ extension ConnectionSettings: WCSessionDelegate {
                              replyHandler: @escaping ([String: Any]) -> Void) {
         #if os(iOS)
             let reply = WatchConfigurationReply(replyHandler)
+            if message.count == 1, let data = message["equipmentDiscoveryAction"] as? Data {
+                Task { @MainActor [weak self] in
+                    guard let self,
+                          let envelope = try? JSONDecoder().decode(EquipmentDiscoveryRelayRequest.self, from: data),
+                          envelope.isValid(expectedScope: ReadRequestIdentity.current(self).scope),
+                          let read = self.configuration,
+                          let write = self.writeConfiguration,
+                          read.url == write.url else {
+                        reply.send(["error": "connectionChanged"])
+                        return
+                    }
+                    let configurationVersion = self.configurationVersion
+                    do {
+                        let find = try await EquipmentDiscoveryClient(baseURL: read.url, readKey: read.key,
+                            appWriteKey: write.key).action(id: envelope.findID, request: envelope.action)
+                        guard envelope.readScope == ReadRequestIdentity.current(self).scope,
+                              configurationVersion == self.configurationVersion,
+                              read.url == self.configuration?.url,
+                              write.url == self.writeConfiguration?.url,
+                              write.key == self.writeConfiguration?.key,
+                              let result = try? APIJSONCoding.encode(find) else {
+                            reply.send(["error": "connectionChanged"])
+                            return
+                        }
+                        EquipmentDiscoveryChangeSignal.shared.publish(.init(findID: find.id,
+                            scope: envelope.readScope, configurationVersion: configurationVersion))
+                        reply.send(["equipmentDiscoveryResult": result])
+                    } catch {
+                        let result = error as? EquipmentDiscoveryClientError
+                        reply.send(["error": result?.relayCode ?? "transport"])
+                    }
+                }
+                return
+            }
             guard message.count == 1,
                   let requestID = message["requestConnectionConfiguration"] as? String,
                   UUID(uuidString: requestID) != nil else { reply.send([:]); return }
@@ -1872,6 +1906,43 @@ extension ConnectionSettings: WCSessionDelegate {
         }
     #endif
 }
+
+#if os(watchOS)
+extension ConnectionSettings {
+    func relayEquipmentDiscoveryAction(id: String,
+                                       request: EquipmentDiscoveryActionRequest) async throws -> EquipmentDiscoveryPayload {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable,
+              configuration != nil else { throw EquipmentDiscoveryClientError.phoneUnavailable }
+        let identity = ReadRequestIdentity.current(self)
+        let envelope = EquipmentDiscoveryRelayRequest(findID: id, readScope: identity.scope, action: request)
+        let encoded = try JSONEncoder().encode(envelope)
+        let result: EquipmentDiscoveryRelayResponse = try await withCheckedThrowingContinuation { continuation in
+            session.sendMessage(["equipmentDiscoveryAction": encoded], replyHandler: { reply in
+                if let data = reply["equipmentDiscoveryResult"] as? Data {
+                    continuation.resume(returning: .payload(data))
+                } else if let error = reply["error"] as? String {
+                    continuation.resume(returning: .error(error))
+                } else {
+                    continuation.resume(returning: .error("malformedResponse"))
+                }
+            }, errorHandler: { _ in
+                continuation.resume(throwing: EquipmentDiscoveryClientError.phoneUnavailable)
+            })
+        }
+        guard identity == ReadRequestIdentity.current(self) else { throw EquipmentDiscoveryClientError.connectionChanged }
+        switch result {
+        case .error(let code): throw EquipmentDiscoveryClientError(relayCode: code)
+        case .payload(let data):
+            guard let find = try? APIJSONCoding.decode(EquipmentDiscoveryPayload.self, from: data),
+                  find.id == id, EquipmentDiscoveryClient.valid(find) else {
+                throw EquipmentDiscoveryClientError.malformedResponse
+            }
+            return find
+        }
+    }
+}
+#endif
 
 // MARK: - Remembered worlds
 

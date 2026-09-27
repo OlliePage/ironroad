@@ -28,6 +28,40 @@ struct PhoneOutcomeInboxTests {
         #expect(await api.markedEventIDs().isEmpty)
     }
 
+    @Test("A Health result enters the inbox like a Hevy workout")
+    func healthResultEntersInbox() async throws {
+        let identity = PhoneOutcomeConnectionIdentity(readScope: "health", configurationVersion: 0)
+        let derivedID = "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+        let base = try phoneOutcomeFixture()
+        let outcome = try WorkoutOutcomePayload(
+            schemaVersion: base.schemaVersion,
+            id: base.id,
+            source: .healthKit,
+            sourceWorkoutID: derivedID,
+            workoutID: derivedID,
+            workoutTitle: "Mindful minutes",
+            occurredAt: base.occurredAt,
+            finalizedAt: base.finalizedAt,
+            energyXP: base.energyXP,
+            totalXP: base.totalXP,
+            totalLevelBefore: base.totalLevelBefore,
+            totalLevelAfter: base.totalLevelAfter,
+            skillAwards: base.skillAwards,
+            reward: base.reward,
+            presentation: base.presentation,
+            seenAt: base.seenAt,
+            progression: base.progression,
+            kinetics: base.kinetics
+        ).validated()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity })
+
+        await inbox.refresh()
+
+        #expect(inbox.canonicalWorkout(for: derivedID, connection: identity) == outcome)
+        #expect(inbox.items.compactMap(\.workoutOutcome) == [outcome])
+    }
+
     @Test("Workout result actions reject replaced scope and generation even before inbox invalidation")
     func workoutResultActionRejectsRetiredIdentity() async throws {
         for changesReadScope in [false, true] {
@@ -481,6 +515,44 @@ struct PhoneOutcomeInboxTests {
             #expect(await api.markedEventIDs().isEmpty)
             await inbox.renderCanonicalForTest(outcome)
             #expect(await api.markedEventIDs() == [outcome.id])
+        }
+    }
+
+    @Test("A silent quiet-hours wake-up that fails to fetch never opens a full-screen detail, unlike an alert delivery")
+    func silentPushFetchFailureNeverOpensDetail() async throws {
+        // Nit (review, 25 Sep): a `.silentBackground` delivery has no
+        // `aps.alert`, so `PhoneNotificationMetadata.alertEnvelope` never
+        // captures one for it, and its origin is always `.foreground` — a
+        // `UNNotificationResponse` (`.response`) requires an actual tap,
+        // which a silent push can never produce. Before the fix this fell
+        // into the same "no envelope, nothing already presented" branch an
+        // ordinary foreground alert failure reaches only when its own
+        // envelope failed to capture, and surfaced a full "connection
+        // required" screen the user never asked to open.
+        let outcome = try phoneOutcomeFixture()
+        let inbox = PhoneOutcomeInbox(clientProvider: { nil }, receiptPersistence: MemoryPhoneOutcomeReceiptPersistence())
+        let silentPayload: [AnyHashable: Any] = [
+            "schema_version": 1,
+            "event_id": outcome.id,
+            "route": "workout_outcome",
+            "aps": ["category": "IRONROAD_LEVEL_UP_V1", "content-available": 1]
+        ]
+
+        await inbox.handle(userInfo: silentPayload, origin: .foreground)
+
+        #expect(inbox.banner == nil)
+        #expect(inbox.presentedDetail == nil)
+
+        // An ordinary alert failing under the exact same conditions (no
+        // client, nothing already presented) is unaffected and still opens
+        // its detail screen — this nit narrows one specific gap, not the
+        // general no-connection behaviour a real alert relies on.
+        let alertPayload = phonePushPayload(eventID: outcome.id, title: "Delivered title", body: "Delivered body")
+        let alertInbox = PhoneOutcomeInbox(clientProvider: { nil }, receiptPersistence: MemoryPhoneOutcomeReceiptPersistence())
+        await alertInbox.handle(userInfo: alertPayload, origin: .response)
+        guard case .connectionRequired? = alertInbox.presentedDetail else {
+            Issue.record("Expected a tap on an undelivered alert to still open its detail")
+            return
         }
     }
 
@@ -1127,6 +1199,12 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         let expectedRevision: Int
     }
 
+    struct TimeZoneCall: Sendable, Equatable {
+        let installationID: String
+        let platform: NotificationPushPlatform
+        let timeZone: String
+    }
+
     private var unseen: WorkoutOutcomeListPayload
     private var outcomes: [String: WorkoutOutcomePayload]
     private var outcomeErrors: [String: WorkoutOutcomeClientError]
@@ -1151,6 +1229,11 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     private var seenWaiter: CheckedContinuation<Void, Never>?
     private var registrationRequests: [RegistrationCall] = []
     private var disableRequests: [DisableCall] = []
+    private var timeZoneRequests: [TimeZoneCall] = []
+    private var timeZoneFailuresRemaining = 0
+    private var holdTimeZone = false
+    private var heldTimeZone: CheckedContinuation<Void, Never>?
+    private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
     private var registerFailuresRemaining = 0
     private var preferencePayload = NotificationPreferencesPayload(
         revision: 1,
@@ -1329,8 +1412,51 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         return .disabled
     }
 
+    func updateTimeZone(
+        installationID: String,
+        platform: NotificationPushPlatform,
+        timeZone: String
+    ) async throws -> Bool {
+        timeZoneRequests.append(.init(
+            installationID: installationID,
+            platform: platform,
+            timeZone: timeZone
+        ))
+        if holdTimeZone {
+            holdTimeZone = false
+            await withCheckedContinuation { continuation in
+                heldTimeZone = continuation
+                timeZoneWaiters.forEach { $0.resume() }
+                timeZoneWaiters.removeAll()
+            }
+        }
+        if timeZoneFailuresRemaining > 0 {
+            timeZoneFailuresRemaining -= 1
+            throw WorkoutOutcomeClientError.transport
+        }
+        return true
+    }
+
     func setRegisterFailures(_ count: Int) {
         registerFailuresRemaining = count
+    }
+
+    func setTimeZoneFailures(_ count: Int) {
+        timeZoneFailuresRemaining = count
+    }
+
+    // Mirrors `holdOutcome`/`waitUntilOutcomeHeld`/`releaseOutcome` above:
+    // suspends the in-flight `updateTimeZone` call so a test can drive a
+    // concurrent event (such as a token finishing registration) while the
+    // report is still awaiting its response, then let it complete.
+    func holdNextTimeZone() { holdTimeZone = true }
+    func waitUntilTimeZoneHeld() async {
+        if heldTimeZone != nil { return }
+        await withCheckedContinuation { timeZoneWaiters.append($0) }
+    }
+    func releaseTimeZone() {
+        heldTimeZone?.resume()
+        heldTimeZone = nil
     }
 
     func setPreferenceConflict(_ payload: NotificationPreferencesPayload) {
@@ -1341,6 +1467,7 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
     func markedEventIDs() -> [String] { marked }
     func registrationCalls() -> [RegistrationCall] { registrationRequests }
     func disableCalls() -> [DisableCall] { disableRequests }
+    func timeZoneCalls() -> [TimeZoneCall] { timeZoneRequests }
 }
 
 func phoneEventID(_ index: Int) -> String {

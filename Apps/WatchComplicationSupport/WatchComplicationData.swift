@@ -16,7 +16,7 @@ enum WatchComplicationMetric: String, CaseIterable, Codable, Sendable {
         switch self {
         case .fitness: "Your Power level, derived from your trained skills."
         case .energy: "Your latest Energy balance from iPhone, out of 100."
-        case .kinetics: "Your banked Kinetics and progress towards the next coin."
+        case .kinetics: "Your banked Kinetics and progress towards the next one."
         }
     }
     var asset: String {
@@ -78,22 +78,30 @@ struct WatchComplicationReading: Codable, Equatable, Sendable {
     }
 }
 
-/// One atomic Keychain item. The extension receives only a read credential and
-/// three small display facts; no app-write key, notification key or sleep data.
+/// One atomic Keychain item. The extension receives only a read credential,
+/// three small display facts and the skill levels; no app-write key,
+/// notification key or sleep data.
 struct WatchComplicationContext: Codable, Equatable, Sendable {
-    var schemaVersion = 1
+    /// Schema 2 adds `skillLevels`. A schema 1 item written before an update
+    /// stays readable; it simply has no skill levels until the app republishes.
+    static let currentSchemaVersion = 2
+    static let readableSchemaVersions = 1...currentSchemaVersion
+
+    var schemaVersion = Self.currentSchemaVersion
     var powerFormulaVersion: Int? = HeadlineNumbers.powerFormulaVersion
     let generation: UUID
     let scope: String
     let serverURL: URL
     let readKey: String
     var readings: [WatchComplicationMetric: WatchComplicationReading]
+    var skillLevels: WatchSkillLevels?
 
     var isValid: Bool {
-        schemaVersion == 1 && !scope.isEmpty && scope != "unconfigured"
+        Self.readableSchemaVersions.contains(schemaVersion) && !scope.isEmpty && scope != "unconfigured"
             && serverURL.scheme == "https" && serverURL.host != nil
             && serverURL.user == nil && serverURL.password == nil && !readKey.isEmpty
             && readings.allSatisfy { $0.value.isValid(for: $0.key) }
+            && skillLevels?.isValid ?? true
     }
 }
 
@@ -110,19 +118,37 @@ struct WatchComplicationReader: Sendable {
         guard let context = load(), context.isValid else { return nil }
         // Energy is owned by iPhone's ledger. Never estimate restoration here.
         if metric == .energy { return context.readings[.energy] }
-        var fallback = metric == .fitness && context.powerFormulaVersion != HeadlineNumbers.powerFormulaVersion ? nil : context.readings[metric]
-        if let record = try? cache.load(scope: context.scope),
-           record.savedAt > (fallback?.updatedAt ?? .distantPast),
-           let cached = try? WatchComplicationReading.stats(record.value, at: record.savedAt) {
-            // Absence in a newer successful response is authoritative too.
-            fallback = cached[metric]
+        let stored = metric == .fitness && context.powerFormulaVersion != HeadlineNumbers.powerFormulaVersion ? nil : context.readings[metric]
+        return await resolve(context, stored: stored, storedAt: stored?.updatedAt, at: date) {
+            try WatchComplicationReading.stats($0, at: $1)[metric]
+        }
+    }
+
+    func skillLevels(at date: Date) async -> WatchSkillLevels? {
+        guard let context = load(), context.isValid else { return nil }
+        return await resolve(context, stored: context.skillLevels, storedAt: context.skillLevels?.updatedAt, at: date) {
+            try WatchSkillLevels(payload: $0, at: $1)
+        }
+    }
+
+    /// The stored reading, replaced by a newer scoped cache, replaced by a fresh
+    /// read. A response held across a connection change is never cached or shown.
+    private func resolve<Value: Sendable>(
+        _ context: WatchComplicationContext, stored: Value?, storedAt: Date?, at date: Date,
+        derive: (SkillsPayload, Date) throws -> Value?
+    ) async -> Value? {
+        var fallback = stored
+        if let record = try? cache.load(scope: context.scope), record.savedAt > (storedAt ?? .distantPast) {
+            // Absence in a newer successful response is authoritative too; an
+            // invalid cached payload leaves the stored reading in place.
+            do { fallback = try derive(record.value, record.savedAt) } catch {}
         }
         do {
             let payload = try await request(context.serverURL, context.readKey)
-            let readings = try WatchComplicationReading.stats(payload, at: date)
+            let value = try derive(payload, date)
             guard !Task.isCancelled, load()?.generation == context.generation else { return nil }
             try? cache.save(payload, at: date, scope: context.scope)
-            return readings[metric]
+            return value
         } catch {
             guard !Task.isCancelled, load()?.generation == context.generation else { return nil }
             return fallback

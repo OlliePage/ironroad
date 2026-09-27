@@ -208,6 +208,13 @@ struct SettingsScreen: View {
                     }
                     .settingsSurface()
 
+                    #if DEBUG
+                    settingsHeading("DEVELOPMENT")
+                    settingsLink("Avatar lab — live 3D proof", detail: "Explore body shape, equipment and motion", icon: "person", id: "avatar-proof") {
+                        AvatarRuntimeProofScreen()
+                    }
+                    #endif
+
                     VStack(alignment: .leading, spacing: 5) {
                         Text("IRONROAD").font(IronroadStyle.gameFont(size: 17))
                         Text(AppBuildInfo.current.versionLabel).font(.system(size: 12))

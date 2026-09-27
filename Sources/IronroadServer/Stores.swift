@@ -7,16 +7,33 @@ public enum EquipmentSlotUpdateResult: Sendable, Equatable {
     case slotMismatch
 }
 
+/// `discard` is world state, not a soft delete: the row survives with
+/// `discardedAt` set (spec: "Ownership and storage"). Discarding an
+/// already-discarded copy is idempotent and still returns `.discarded`.
+public enum EquipmentDiscardResult: Sendable, Equatable {
+    case discarded(EquipmentStatePayload)
+    case notFound
+}
+
 /// Server-authoritative inventory and loadout. The iPhone may request a slot
 /// change, but it never invents ownership or calculates progression effects.
 public protocol EquipmentStore: Sendable {
     func state(for user: UserID) async throws -> EquipmentStatePayload
+    /// `copyID` names which owned copy to equip; `nil` equips the oldest held
+    /// copy of `itemID`, so an older client body without `copyID` still works
+    /// (spec: "Server interface").
     func update(
         slot: EquipmentSlot,
         itemID: EquipmentItemID?,
+        copyID: String?,
         at date: Date,
         for user: UserID
     ) async throws -> EquipmentSlotUpdateResult
+    func discard(
+        copyID: String,
+        at date: Date,
+        for user: UserID
+    ) async throws -> EquipmentDiscardResult
 }
 import HevyKit
 
@@ -323,10 +340,18 @@ public struct SkillLedgerPage: Sendable, Equatable {
 }
 
 /// Read-only skill history, kept separate from the append-only write protocol.
+///
+/// `includeDecayEvents` is the ledger's own capability gate
+/// (`nt-decay-warning-ux`, blocker fix): an older client that has never
+/// heard of a decay row, and never sends the opt-in header, must keep
+/// getting exactly the awards it always got — never a `"decay"`-kind row it
+/// has no rendering for. The route, not the store, decides this from the
+/// request header, the same shape as `X-Ironroad-Decay-Forecast` on `/skills`.
 public protocol SkillLedgerStore: Sendable {
     func entries(
         for skill: Skill,
         awardLimit: Int,
+        includeDecayEvents: Bool,
         user: UserID
     ) async throws -> SkillLedgerPage
 }

@@ -1,0 +1,5 @@
+prompt: the man swimming front crawl, body horizontal and stretched out, one arm reaching forward and the other pulling back, face turned to breathe. No pool, no block of water, no water texture behind or around him: at most a single thin line of small white-and-pale-blue splash pixels just under his body and at his hands, so the figure stands alone on black like the other icons. Barefoot. Red: back (lats), shoulders.
+image 1: design/concepts/records/exercises/bench-press-barbell.png
+tool: Codex CLI 0.154.0 built-in image_gen (signed in with ChatGPT), 2026-09-24 (redrawn after review)
+processing: tools/art/clean_exercise_picture.py from design/concepts/records/exercises/swimming.png (black removed, cropped, 64 x 64, hard alpha)
+purpose: in-app icon; exercise picture for the Adventure Log, from Ollie's Hevy routines, approved 2026-09-24 (ch-exercise-pictures-routines).

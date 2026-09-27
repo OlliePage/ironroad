@@ -167,6 +167,11 @@ public struct ServerConfiguration: Sendable, Equatable {
     public let notificationWriteAPIKey: String
 
     public let pushEnabled: Bool
+    public let decayDigestEnabled: Bool
+    /// The Quarryman and the Ironbelly (`it-random-events-server`). Off until
+    /// the phone can show them: one visit may be live at a time, so a hidden
+    /// lifting visitor would also block the Roadwarden.
+    public let liftingVisitorsEnabled: Bool
     public let apnsTeamID: String?
     public let apnsKeyID: String?
     /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
@@ -223,6 +228,8 @@ public struct ServerConfiguration: Sendable, Equatable {
         appWriteAPIKey: String,
         notificationWriteAPIKey: String,
         pushEnabled: Bool,
+        decayDigestEnabled: Bool = false,
+        liftingVisitorsEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
         apnsPrivateKeyPEM: String?,
@@ -252,6 +259,8 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.appWriteAPIKey = appWriteAPIKey
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.pushEnabled = pushEnabled
+        self.decayDigestEnabled = decayDigestEnabled
+        self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
         self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
@@ -402,6 +411,20 @@ public struct ServerConfiguration: Sendable, Equatable {
             }
         }
 
+        let decayDigestEnabled: Bool
+        switch environment["DECAY_DIGEST_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": decayDigestEnabled = true
+        case "false", "0": decayDigestEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "DECAY_DIGEST_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let liftingVisitorsEnabled: Bool
+        switch environment["LIFTING_VISITORS_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": liftingVisitorsEnabled = true
+        case "false", "0": liftingVisitorsEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "LIFTING_VISITORS_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
         let pushEnabled: Bool
         switch environment["PUSH_ENABLED"]?.lowercased() ?? "false" {
         case "true", "1": pushEnabled = true
@@ -639,6 +662,8 @@ public struct ServerConfiguration: Sendable, Equatable {
             appWriteAPIKey: writeKey,
             notificationWriteAPIKey: notificationWriteKey,
             pushEnabled: pushEnabled,
+            decayDigestEnabled: decayDigestEnabled,
+            liftingVisitorsEnabled: liftingVisitorsEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
             apnsPrivateKeyPEM: apnsPrivateKeyPEM,

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="60" cy="112" rx="30" ry="5" fill="#000" opacity=".28"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M38 56 L 52 44 C 60 50, 68 50, 76 44 L 90 58 L 86 92 C 84 100, 42 100, 40 92 Z" fill="url(#ir-chalk)"/>
+    <!-- marbled streaks of golden resin through the block -->
+    <path d="M42 62 C 52 66, 58 78, 52 90" fill="none" stroke="url(#ir-honey)" stroke-width="4" stroke-opacity=".85"/>
+    <path d="M62 50 C 70 60, 66 74, 76 86" fill="none" stroke="url(#ir-honey)" stroke-width="3.5" stroke-opacity=".8"/>
+    <path d="M80 64 C 84 72, 80 82, 84 90" fill="none" stroke="url(#ir-honey)" stroke-width="3" stroke-opacity=".7"/>
+    <path d="M42 60 L54 50" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity=".6"/>
+  </g>
+  <!-- sticky strings pulling away -->
+  <g fill="none" stroke="#f0ab2e" stroke-width="1.8" stroke-opacity=".75" stroke-linecap="round">
+    <path d="M50 92 C 44 100, 38 104, 30 106"/>
+    <path d="M78 90 C 84 96, 92 98, 100 96"/>
+  </g>
+  <circle cx="28" cy="107" r="2" fill="#f0ab2e" opacity=".8"/>
+  <circle cx="102" cy="95" r="1.8" fill="#f0ab2e" opacity=".75"/>
+</g>
+</svg>

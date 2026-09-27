@@ -93,6 +93,28 @@ struct JourneyRouteTests {
         #expect(calls == [.owner])
     }
 
+    @Test("GET /journey puts lastSpendOrdinal and movePointsPerLeg on the wire, the phone's two spend inputs")
+    func readsCarryTheSpendOrdinalAndLegCost() async throws {
+        let store = RecordingJourneyStore()
+        await store.setStateResult(JourneyStatePayload(
+            balance: 9, position: 3, regionID: "lowlands", spendable: 4,
+            lastSpendOrdinal: 6, movePointsPerLeg: 2
+        ))
+        try await makeApplication(journey: store).test(.router) { client in
+            try await client.execute(
+                uri: "/journey", method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok)
+                let object = try JSONSerialization.jsonObject(
+                    with: Data(response.body.readableBytesView)
+                ) as? [String: Any]
+                #expect((object?["lastSpendOrdinal"] as? NSNumber)?.int64Value == 6)
+                #expect((object?["movePointsPerLeg"] as? NSNumber)?.intValue == 2)
+            }
+        }
+    }
+
     @Test("GET /journey carries recentGathers through to the wire, newest first")
     func readsJourneyStateRecentGathers() async throws {
         let store = RecordingJourneyStore()

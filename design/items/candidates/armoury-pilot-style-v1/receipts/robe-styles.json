@@ -1,0 +1,736 @@
+{
+  "worker": "armoury_robe_styles",
+  "assets": [
+    {
+      "asset_id": "abbey_cowl",
+      "generated_original_path": "/Users/olliepage/.codex/generated_images/01a0d2ff-d249-7a62-8c03-effc0ecf8d1a/exec-98a2fec0-0a55-41d5-89c3-68a593fd3e65.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/abbey_cowl.png",
+      "bytes": 1213202,
+      "sha256": "71c65423047afdcf466cd932c38e84b255c3eb803d3a0d8993f3904ff26f1593",
+      "prompt_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/abbey_cowl.prompt.txt",
+      "prompt_sha256": "bf1a039b507266def8fc10e8e66185d216ea0cc979fc1c97e52e3e5512eebba2",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/abbey_cowl.png",
+          "sha256": "d53e638e9d44f73deacf17f140368d0261db494d43fe9712ccefc4de37878f20"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "moved_off_internal": true,
+      "runtime_ready": false,
+      "user_approved": false,
+      "identity": "Grey-brown cloth cowl, broad cape, empty hood opening, rope closure with two brass tips retained. Continuous hem stitched border added subtly.",
+      "style": "Smooth illustrated cloth, broad folds, restrained soft texture, no pixel clusters or heavy contour.",
+      "transparency": {
+        "dimensions": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_bounds": {
+          "1": [
+            105,
+            54,
+            1158,
+            1254
+          ],
+          "8": [
+            118,
+            94,
+            1155,
+            1167
+          ],
+          "128": [
+            119,
+            95,
+            1152,
+            1166
+          ]
+        },
+        "fully_clear_pixels": 892675,
+        "finding": "Genuine alpha, square RGBA, full visible silhouette. Very low alpha fringe may extend beyond main bounds; see all thresholds. Margins differ from requested 10 percent."
+      },
+      "visual_inspected": true,
+      "original_immutable_verified": true,
+      "generation_method": "built-in image_gen",
+      "exact_prompt": "Use case: style-transfer edit, one Ironroad equipment asset.\n\nImage 1 is the EDIT TARGET. Preserve that item's identity, exact garment type, construction, overall silhouette, natural proportions, family colours, perspective and object count. Images 2 onward are the MERGED PILOT STYLE REFERENCES ONLY. Do not add those reference objects to the output or copy their equipment designs.\n\nRepaint the target in the same mature, gently cartoonish, smooth illustrated style as the approved pilot. Replace the old deliberate pixel clusters, stair-step silhouette edges, dithering and blocky shading with clean continuous contours and broad painted light-and-shadow shapes. Keep readable material separation and restrained tactile depth. Remove dense pores, crackle, fine grain, speckling, tiny scratches and busy fabric weave. Use a few deliberate broad signs of wear and widely spaced construction stitches only. Maintain the target's family palette: do not turn cloth into metal or recolour every family brown just because the references contain leather. Upper-left illumination; soft controlled highlights; no plastic shine, neon effects or aggressive outlines.\n\nDeliver exactly ONE standalone square transparent PNG of this equipment item, complete and centred, with genuine alpha. Main silhouette about 76 percent of the canvas, at least 10 percent fully clear space on each edge, no clipping of tips/straps/openings. A matched pair of gloves, boots or wraps is one item: preserve both pieces and their original arrangement. Preserve empty head/neck/body openings. Make all details legible at 48 and 64 pixel display sizes.\n\nAvoid: pixel-art treatment, voxel/block appearance, chibi/toy proportions, realistic surface noise, heavy black comic outlines, flat vector-symbol rendering, text, letters, digits, labels, borders, scenery, background colour, baked checkerboard, shadow plane, glow, extra equipment, skin, characters, mannequins or body parts. Simplify the surface rendering without redesigning the item. One image, not a sheet or multiple variants.\n\nTarget subject: Abbey Cowl. Preserve soft grey-brown wool hood and short shoulder cape, gently pointed loose crown, deep empty face opening, cream twisted rope fastening under the opening with a central knot and two brass-tipped dangling ends, open split at lower front. Retain original front three-quarter angle, drape and silhouette. Keep this clearly matte cloth, not brown leather; broad simple folds, no fabric microtexture.\n",
+      "status": "style_aligned_candidate_reviewed",
+      "limitations": "No runtime integration, human approval or on-device verification claimed."
+    },
+    {
+      "asset_id": "abbey_handwraps",
+      "generated_original_path": "/Users/olliepage/.codex/generated_images/01a0d2ff-d249-7a62-8c03-effc0ecf8d1a/exec-b23579f6-6321-4a6b-b53f-9f31557a3bfd.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/abbey_handwraps.png",
+      "bytes": 1270921,
+      "sha256": "c9136b5fd96d0986484f3b3127e5d18ca39fe8d50ec1d8d773f0ea8b80146723",
+      "prompt_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/abbey_handwraps.prompt.txt",
+      "prompt_sha256": "12e8c1fff011cc23d0a5a89082a9be5bad58471e395e9e349edb0d0f6691e2ed",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/abbey_handwraps.png",
+          "sha256": "53c1ebe6786353a0685167c4e2de6dafde6a24de29d0fa7385bb175ad0733d79"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "moved_off_internal": true,
+      "runtime_ready": false,
+      "user_approved": false,
+      "identity": "Matched pair retained in original lower-left/upper-right arrangement, open cuffs/finger tubes, grey-beige cloth, dark leather patches and cream crossed ropes; no skin. Slightly lighter cloth than original.",
+      "style": "Continuous smooth illustrated curves, broad wrap highlights, widely spaced patch stitches, no pixel clusters. Mild material texture retained.",
+      "transparency": {
+        "dimensions": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_bounds": {
+          "1": [
+            57,
+            9,
+            1230,
+            1214
+          ],
+          "8": [
+            79,
+            164,
+            1197,
+            1120
+          ],
+          "128": [
+            80,
+            165,
+            1196,
+            1119
+          ]
+        },
+        "fully_clear_pixels": 955460,
+        "finding": "Genuine alpha, square RGBA, full visible silhouette. Very low alpha fringe may extend beyond main bounds; see all thresholds. Margins differ from requested 10 percent."
+      },
+      "visual_inspected": true,
+      "original_immutable_verified": true,
+      "generation_method": "built-in image_gen",
+      "exact_prompt": "Use case: style-transfer edit, one Ironroad equipment asset.\n\nImage 1 is the EDIT TARGET. Preserve that item's identity, exact garment type, construction, overall silhouette, natural proportions, family colours, perspective and object count. Images 2 onward are the MERGED PILOT STYLE REFERENCES ONLY. Do not add those reference objects to the output or copy their equipment designs.\n\nRepaint the target in the same mature, gently cartoonish, smooth illustrated style as the approved pilot. Replace the old deliberate pixel clusters, stair-step silhouette edges, dithering and blocky shading with clean continuous contours and broad painted light-and-shadow shapes. Keep readable material separation and restrained tactile depth. Remove dense pores, crackle, fine grain, speckling, tiny scratches and busy fabric weave. Use a few deliberate broad signs of wear and widely spaced construction stitches only. Maintain the target's family palette: do not turn cloth into metal or recolour every family brown just because the references contain leather. Upper-left illumination; soft controlled highlights; no plastic shine, neon effects or aggressive outlines.\n\nDeliver exactly ONE standalone square transparent PNG of this equipment item, complete and centred, with genuine alpha. Main silhouette about 76 percent of the canvas, at least 10 percent fully clear space on each edge, no clipping of tips/straps/openings. A matched pair of gloves, boots or wraps is one item: preserve both pieces and their original arrangement. Preserve empty head/neck/body openings. Make all details legible at 48 and 64 pixel display sizes.\n\nAvoid: pixel-art treatment, voxel/block appearance, chibi/toy proportions, realistic surface noise, heavy black comic outlines, flat vector-symbol rendering, text, letters, digits, labels, borders, scenery, background colour, baked checkerboard, shadow plane, glow, extra equipment, skin, characters, mannequins or body parts. Simplify the surface rendering without redesigning the item. One image, not a sheet or multiple variants.\n\nTarget subject: Abbey Handwraps, exactly one matched pair of empty fingerless glove wraps. Preserve both grey-beige cloth wrapped gloves, dark brown stitched palm/back patches, cream crossed rope wrist ties and small plain brass riveted leather tabs. Preserve left glove lower-left and right glove upper-right, natural glove proportions, open finger tubes and open cuffs with no skin. Preserve fittings motifs exactly; add no crosses or other symbols. Broad simple cloth shading. Keep entire pair comfortably within 76 percent of square canvas.\n",
+      "status": "style_aligned_candidate_reviewed",
+      "limitations": "No runtime integration, human approval or on-device verification claimed."
+    },
+    {
+      "asset_id": "abbey_robe_skirt",
+      "generated_original_path": "/Users/olliepage/.codex/generated_images/01a0d2ff-d249-7a62-8c03-effc0ecf8d1a/exec-3e575c6f-1f9b-4177-811f-e1dfe20f02f8.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/abbey_robe_skirt.png",
+      "bytes": 1065086,
+      "sha256": "6567a2ccc6062d17a85070a31b54686c8e33503ce765df9a598a431502533b98",
+      "prompt_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/abbey_robe_skirt.prompt.txt",
+      "prompt_sha256": "dc211cc2e55102049ddb00eecc37f9955252c1c0a006d5a2045eb8fa2927110e",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/abbey_robe_skirt.png",
+          "sha256": "bed57265302518048866cc579611addd67274c22c4bf4286f04c6df01bee33e0"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "moved_off_internal": true,
+      "runtime_ready": false,
+      "user_approved": false,
+      "identity": "Grey-brown long flared cloth skirt, empty waist, rope belt with offset knot and two tipped ends preserved; full silhouette intact.",
+      "style": "Smooth broad vertical folds with restrained wool softness and clean curved edges. No deliberate pixel clusters.",
+      "transparency": {
+        "dimensions": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_bounds": {
+          "1": [
+            49,
+            38,
+            1199,
+            1230
+          ],
+          "8": [
+            178,
+            118,
+            1104,
+            1152
+          ],
+          "128": [
+            179,
+            119,
+            1103,
+            1149
+          ]
+        },
+        "fully_clear_pixels": 944507,
+        "finding": "Genuine alpha, square RGBA, full visible silhouette. Very low alpha fringe may extend beyond main bounds; see all thresholds. Margins differ from requested 10 percent."
+      },
+      "visual_inspected": true,
+      "original_immutable_verified": true,
+      "generation_method": "built-in image_gen",
+      "exact_prompt": "Use case: style-transfer edit, one Ironroad equipment asset.\n\nImage 1 is the EDIT TARGET. Preserve that item's identity, exact garment type, construction, overall silhouette, natural proportions, family colours, perspective and object count. Images 2 onward are the MERGED PILOT STYLE REFERENCES ONLY. Do not add those reference objects to the output or copy their equipment designs.\n\nRepaint the target in the same mature, gently cartoonish, smooth illustrated style as the approved pilot. Replace the old deliberate pixel clusters, stair-step silhouette edges, dithering and blocky shading with clean continuous contours and broad painted light-and-shadow shapes. Keep readable material separation and restrained tactile depth. Remove dense pores, crackle, fine grain, speckling, tiny scratches and busy fabric weave. Use a few deliberate broad signs of wear and widely spaced construction stitches only. Maintain the target's family palette: do not turn cloth into metal or recolour every family brown just because the references contain leather. Upper-left illumination; soft controlled highlights; no plastic shine, neon effects or aggressive outlines.\n\nDeliver exactly ONE standalone square transparent PNG of this equipment item, complete and centred, with genuine alpha. Main silhouette about 76 percent of the canvas, at least 10 percent fully clear space on each edge, no clipping of tips/straps/openings. A matched pair of gloves, boots or wraps is one item: preserve both pieces and their original arrangement. Preserve empty head/neck/body openings. Make all details legible at 48 and 64 pixel display sizes.\n\nAvoid: pixel-art treatment, voxel/block appearance, chibi/toy proportions, realistic surface noise, heavy black comic outlines, flat vector-symbol rendering, text, letters, digits, labels, borders, scenery, background colour, baked checkerboard, shadow plane, glow, extra equipment, skin, characters, mannequins or body parts. Simplify the surface rendering without redesigning the item. One image, not a sheet or multiple variants.\n\nTarget subject: Abbey Robe Skirt. Preserve one grey-brown wool long flared robe skirt, open empty waist, cream twisted rope belt with off-centre knot to viewer's right and two brass-tipped hanging rope ends, soft broad vertical folds and plain hem. Keep original natural long skirt proportions and front three-quarter view. Preserve plain fittings, no added symbols, no crosses. Do not convert into trousers or a whole robe. Matte soft cloth with broad painted folds. Place the entire object inside the central 76 percent of canvas, with generously clear margins.\n",
+      "status": "style_aligned_candidate_reviewed",
+      "limitations": "No runtime integration, human approval or on-device verification claimed."
+    },
+    {
+      "asset_id": "rope_sandals",
+      "generated_original_path": "/Users/olliepage/.codex/generated_images/01a0d2ff-d249-7a62-8c03-effc0ecf8d1a/exec-55de30e7-ae39-40f7-b1a0-7ea3f170ab1a.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/rope_sandals.png",
+      "bytes": 1485584,
+      "sha256": "4265ca2c9bc593833b5a89b55af88922eb9114535d1442d44850302f04c7e180",
+      "prompt_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/rope_sandals.prompt.txt",
+      "prompt_sha256": "a3fad4b005bdcdb7229e85a6d86f0d30be430f8ce0c6a422dcd4b297bbd9f08b",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/rope_sandals.png",
+          "sha256": "0c66d579afbde2b45192decd72cef506a164f8b3b7a4b46006c8b7fe731ee86d"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "moved_off_internal": true,
+      "runtime_ready": false,
+      "user_approved": false,
+      "identity": "Exactly two rope sandals retained with golden rope soles and dark Y leather straps, parallel diagonal arrangement and no feet.",
+      "style": "Smooth illustrated contour and broad rope volumes. Leather shows scattered fine crackle plus broader worn marks; somewhat more texture than cloth outputs but far from old pixel treatment.",
+      "transparency": {
+        "dimensions": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_bounds": {
+          "1": [
+            41,
+            65,
+            1224,
+            1206
+          ],
+          "8": [
+            67,
+            124,
+            1211,
+            1182
+          ],
+          "128": [
+            68,
+            125,
+            1209,
+            1182
+          ]
+        },
+        "fully_clear_pixels": 810880,
+        "finding": "Genuine alpha, square RGBA, full visible silhouette. Very low alpha fringe may extend beyond main bounds; see all thresholds. Margins differ from requested 10 percent."
+      },
+      "visual_inspected": true,
+      "original_immutable_verified": true,
+      "generation_method": "built-in image_gen",
+      "exact_prompt": "Use case: style-transfer edit, one Ironroad equipment asset.\n\nImage 1 is the EDIT TARGET. Preserve that item's identity, exact garment type, construction, overall silhouette, natural proportions, family colours, perspective and object count. Images 2 onward are the MERGED PILOT STYLE REFERENCES ONLY. Do not add those reference objects to the output or copy their equipment designs.\n\nRepaint the target in the same mature, gently cartoonish, smooth illustrated style as the approved pilot. Replace the old deliberate pixel clusters, stair-step silhouette edges, dithering and blocky shading with clean continuous contours and broad painted light-and-shadow shapes. Keep readable material separation and restrained tactile depth. Remove dense pores, crackle, fine grain, speckling, tiny scratches and busy fabric weave. Use a few deliberate broad signs of wear and widely spaced construction stitches only. Maintain the target's family palette: do not turn cloth into metal or recolour every family brown just because the references contain leather. Upper-left illumination; soft controlled highlights; no plastic shine, neon effects or aggressive outlines.\n\nDeliver exactly ONE standalone square transparent PNG of this equipment item, complete and centred, with genuine alpha. Main silhouette about 76 percent of the canvas, at least 10 percent fully clear space on each edge, no clipping of tips/straps/openings. A matched pair of gloves, boots or wraps is one item: preserve both pieces and their original arrangement. Preserve empty head/neck/body openings. Make all details legible at 48 and 64 pixel display sizes.\n\nAvoid: pixel-art treatment, voxel/block appearance, chibi/toy proportions, realistic surface noise, heavy black comic outlines, flat vector-symbol rendering, text, letters, digits, labels, borders, scenery, background colour, baked checkerboard, shadow plane, glow, extra equipment, skin, characters, mannequins or body parts. Simplify the surface rendering without redesigning the item. One image, not a sheet or multiple variants.\n\nTarget subject: Rope Sandals. Preserve exactly two sandals in the same parallel diagonal arrangement, left sandal upper-left and right sandal lower-right, toe ends upper-right. Thick natural golden-beige coiled and braided rope footbeds and outer sole rims with simple worn dark-brown leather Y-shaped toe straps; fully empty, no feet. Preserve the plain construction and material separation; no buckle, no new ornament or symbols. Smooth broad illustrated rope strands rather than tiny frayed fibres, matte soft leather. Entire pair centered with generous clear margins.\n",
+      "status": "style_aligned_candidate_reviewed",
+      "limitations": "No runtime integration, human approval or on-device verification claimed."
+    },
+    {
+      "asset_id": "still_hour_cowl",
+      "generated_original_path": "/Users/olliepage/.codex/generated_images/01a0d2ff-d249-7a62-8c03-effc0ecf8d1a/exec-00b6b92c-3f94-400e-acbb-0c1557409c05.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/still_hour_cowl.png",
+      "bytes": 1266673,
+      "sha256": "f9be41a7ba2026f708e5786b5f61e851593fadcc05818cb91aba110fc944182a",
+      "prompt_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/still_hour_cowl.prompt.txt",
+      "prompt_sha256": "e9494479bd4d20fb2cd874625f6d9550ed451322b70347e840dfc92c88d5cd7b",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/still_hour_cowl.png",
+          "sha256": "ab8b7673213a1a3a368ddc9dd49b7f0c1b6eb6f1d39c554c6ccc895b79df6eb9"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "moved_off_internal": true,
+      "runtime_ready": false,
+      "user_approved": false,
+      "identity": "Indigo cowl and cape, cream inner neck cloth, gold geometric trim and eight-spoke wheel clasp preserved; empty opening and cloth material retained.",
+      "style": "Smooth broad painted cloth folds, continuous gold trim and contours. Tiny soft material texture remains, no pixel clusters.",
+      "transparency": {
+        "dimensions": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_bounds": {
+          "1": [
+            35,
+            21,
+            1234,
+            1216
+          ],
+          "8": [
+            115,
+            78,
+            1140,
+            1186
+          ],
+          "128": [
+            116,
+            79,
+            1139,
+            1184
+          ]
+        },
+        "fully_clear_pixels": 886758,
+        "finding": "Genuine alpha, square RGBA, full visible silhouette. Very low alpha fringe may extend beyond main bounds; see all thresholds. Margins differ from requested 10 percent."
+      },
+      "visual_inspected": true,
+      "original_immutable_verified": true,
+      "generation_method": "built-in image_gen",
+      "exact_prompt": "Use case: style-transfer edit, one Ironroad equipment asset.\n\nImage 1 is the EDIT TARGET. Preserve that item's identity, exact garment type, construction, overall silhouette, natural proportions, family colours, perspective and object count. Images 2 onward are the MERGED PILOT STYLE REFERENCES ONLY. Do not add those reference objects to the output or copy their equipment designs.\n\nRepaint the target in the same mature, gently cartoonish, smooth illustrated style as the approved pilot. Replace the old deliberate pixel clusters, stair-step silhouette edges, dithering and blocky shading with clean continuous contours and broad painted light-and-shadow shapes. Keep readable material separation and restrained tactile depth. Remove dense pores, crackle, fine grain, speckling, tiny scratches and busy fabric weave. Use a few deliberate broad signs of wear and widely spaced construction stitches only. Maintain the target's family palette: do not turn cloth into metal or recolour every family brown just because the references contain leather. Upper-left illumination; soft controlled highlights; no plastic shine, neon effects or aggressive outlines.\n\nDeliver exactly ONE standalone square transparent PNG of this equipment item, complete and centred, with genuine alpha. Main silhouette about 76 percent of the canvas, at least 10 percent fully clear space on each edge, no clipping of tips/straps/openings. A matched pair of gloves, boots or wraps is one item: preserve both pieces and their original arrangement. Preserve empty head/neck/body openings. Make all details legible at 48 and 64 pixel display sizes.\n\nAvoid: pixel-art treatment, voxel/block appearance, chibi/toy proportions, realistic surface noise, heavy black comic outlines, flat vector-symbol rendering, text, letters, digits, labels, borders, scenery, background colour, baked checkerboard, shadow plane, glow, extra equipment, skin, characters, mannequins or body parts. Simplify the surface rendering without redesigning the item. One image, not a sheet or multiple variants.\n\nTarget subject: Still-Hour Cowl. Preserve exactly this deep muted navy-indigo (cool blue-violet) wool hood and shoulder cape, cream inner neck cloth, fine muted gold trim following hood edges, centre crown seam and angular cape hem, round gold eight-spoked wheel clasp. Keep original empty opening, no face or head, mature soft cloth silhouette and front three-quarter angle. The wheel clasp must remain a plain eight-spoked wheel, not a cross or flower. Keep cloth indigo and inner cloth cream, not leather or metal. Broad folds, clean painted textile with no dense weave.\n",
+      "status": "style_aligned_candidate_reviewed",
+      "limitations": "No runtime integration, human approval or on-device verification claimed."
+    },
+    {
+      "asset_id": "still_hour_handwraps",
+      "generated_original_path": "/Users/olliepage/.codex/generated_images/01a0d2ff-d249-7a62-8c03-effc0ecf8d1a/exec-70cbb3dc-2620-4cc2-a7b1-9f9bb6013e3d.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/still_hour_handwraps.png",
+      "bytes": 1300008,
+      "sha256": "40a00e0c11835e4d1772afee072f066372d0bded87eea289854328fa926cd404",
+      "prompt_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/still_hour_handwraps.prompt.txt",
+      "prompt_sha256": "b522c788e4e0e72d4cdd64fedbe0a0d87f7b06f384fbce5a89810edf43e1eb91",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/still_hour_handwraps.png",
+          "sha256": "94bc9b53ea022668faea92c5d35d93d4fca6d50d8ee6ddfdae46c1f8cf4491d7"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "moved_off_internal": true,
+      "runtime_ready": false,
+      "user_approved": false,
+      "identity": "Two fingerless cloth handwraps, cream wraps with indigo/gold cuffs and dark patches preserved. Eight-spoked emblem left cuff only. Open finger tubes, cuffs and natural arrangement retained, no skin.",
+      "style": "Smooth illustrated cloth and cuff shading, broad highlights, wide simple stitches; no deliberate pixel clusters.",
+      "transparency": {
+        "dimensions": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_bounds": {
+          "1": [
+            0,
+            21,
+            1174,
+            1198
+          ],
+          "8": [
+            133,
+            119,
+            1170,
+            1134
+          ],
+          "128": [
+            134,
+            120,
+            1170,
+            1133
+          ]
+        },
+        "fully_clear_pixels": 893809,
+        "finding": "Genuine alpha, square RGBA, full visible silhouette. Very low alpha fringe may extend beyond main bounds; see all thresholds. Margins differ from requested 10 percent."
+      },
+      "visual_inspected": true,
+      "original_immutable_verified": true,
+      "generation_method": "built-in image_gen",
+      "exact_prompt": "Use case: style-transfer edit, one Ironroad equipment asset.\n\nImage 1 is the EDIT TARGET. Preserve that item's identity, exact garment type, construction, overall silhouette, natural proportions, family colours, perspective and object count. Images 2 onward are the MERGED PILOT STYLE REFERENCES ONLY. Do not add those reference objects to the output or copy their equipment designs.\n\nRepaint the target in the same mature, gently cartoonish, smooth illustrated style as the approved pilot. Replace the old deliberate pixel clusters, stair-step silhouette edges, dithering and blocky shading with clean continuous contours and broad painted light-and-shadow shapes. Keep readable material separation and restrained tactile depth. Remove dense pores, crackle, fine grain, speckling, tiny scratches and busy fabric weave. Use a few deliberate broad signs of wear and widely spaced construction stitches only. Maintain the target's family palette: do not turn cloth into metal or recolour every family brown just because the references contain leather. Upper-left illumination; soft controlled highlights; no plastic shine, neon effects or aggressive outlines.\n\nDeliver exactly ONE standalone square transparent PNG of this equipment item, complete and centred, with genuine alpha. Main silhouette about 76 percent of the canvas, at least 10 percent fully clear space on each edge, no clipping of tips/straps/openings. A matched pair of gloves, boots or wraps is one item: preserve both pieces and their original arrangement. Preserve empty head/neck/body openings. Make all details legible at 48 and 64 pixel display sizes.\n\nAvoid: pixel-art treatment, voxel/block appearance, chibi/toy proportions, realistic surface noise, heavy black comic outlines, flat vector-symbol rendering, text, letters, digits, labels, borders, scenery, background colour, baked checkerboard, shadow plane, glow, extra equipment, skin, characters, mannequins or body parts. Simplify the surface rendering without redesigning the item. One image, not a sheet or multiple variants.\n\nTarget subject: Still-Hour Handwraps. Preserve exactly this matched pair of empty fingerless handwrap gloves, left lower-left and right upper-right. Cream overlapping cloth finger/palm wraps, dark brown leather reinforcement patches, deep navy-indigo blue-violet wide wrist cuffs bordered with fine muted gold bands. Preserve gold eight-spoked wheel emblem on LEFT visible cuff only; right cuff stays plain apart from its trim. Preserve all open finger tubes and empty cuffs; no hands, skin, extra objects, crosses or new symbols. Soft broad cloth shading, clean smooth contours, restrained widely spaced patch stitches.\n",
+      "status": "style_aligned_candidate_reviewed",
+      "limitations": "No runtime integration, human approval or on-device verification claimed."
+    },
+    {
+      "asset_id": "still_hour_robe",
+      "generated_original_path": "/Users/olliepage/.codex/generated_images/01a0d2ff-d249-7a62-8c03-effc0ecf8d1a/exec-239775dc-a212-4ba5-a70e-ca22b51f8fa6.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/still_hour_robe.png",
+      "bytes": 1282028,
+      "sha256": "294832e2b34179f83500009d7b89c25bcc301b400980d1e39adba1f882c5a9fc",
+      "prompt_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/still_hour_robe.prompt.txt",
+      "prompt_sha256": "a72d9609ab1cfe29d8a00999fbe610f5466749222e81a5ac9b1b9b3e2e312208",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/still_hour_robe.png",
+          "sha256": "39c73d8390c841941b88f41f58515abe93c71156605c2b57814c51466d0d1d90"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "moved_off_internal": true,
+      "runtime_ready": false,
+      "user_approved": false,
+      "identity": "Indigo cloth robe, cream inner collar/cuffs, gold border, dark belt with square buckle and single tail preserved. Eight-spoked chest wheel retained with slightly rounded spoke ends. Empty neck and sleeves.",
+      "style": "Broad soft painted cloth folds with clean gold edges, moderate contrast and restrained texture. No pixel clusters.",
+      "transparency": {
+        "dimensions": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_bounds": {
+          "1": [
+            0,
+            21,
+            1222,
+            1223
+          ],
+          "8": [
+            127,
+            72,
+            1138,
+            1173
+          ],
+          "128": [
+            128,
+            73,
+            1137,
+            1173
+          ]
+        },
+        "fully_clear_pixels": 856869,
+        "finding": "Genuine alpha, square RGBA, full visible silhouette. Very low alpha fringe may extend beyond main bounds; see all thresholds. Margins differ from requested 10 percent."
+      },
+      "visual_inspected": true,
+      "original_immutable_verified": true,
+      "generation_method": "built-in image_gen",
+      "exact_prompt": "Use case: style-transfer edit, one Ironroad equipment asset.\n\nImage 1 is the EDIT TARGET. Preserve that item's identity, exact garment type, construction, overall silhouette, natural proportions, family colours, perspective and object count. Images 2 onward are the MERGED PILOT STYLE REFERENCES ONLY. Do not add those reference objects to the output or copy their equipment designs.\n\nRepaint the target in the same mature, gently cartoonish, smooth illustrated style as the approved pilot. Replace the old deliberate pixel clusters, stair-step silhouette edges, dithering and blocky shading with clean continuous contours and broad painted light-and-shadow shapes. Keep readable material separation and restrained tactile depth. Remove dense pores, crackle, fine grain, speckling, tiny scratches and busy fabric weave. Use a few deliberate broad signs of wear and widely spaced construction stitches only. Maintain the target's family palette: do not turn cloth into metal or recolour every family brown just because the references contain leather. Upper-left illumination; soft controlled highlights; no plastic shine, neon effects or aggressive outlines.\n\nDeliver exactly ONE standalone square transparent PNG of this equipment item, complete and centred, with genuine alpha. Main silhouette about 76 percent of the canvas, at least 10 percent fully clear space on each edge, no clipping of tips/straps/openings. A matched pair of gloves, boots or wraps is one item: preserve both pieces and their original arrangement. Preserve empty head/neck/body openings. Make all details legible at 48 and 64 pixel display sizes.\n\nAvoid: pixel-art treatment, voxel/block appearance, chibi/toy proportions, realistic surface noise, heavy black comic outlines, flat vector-symbol rendering, text, letters, digits, labels, borders, scenery, background colour, baked checkerboard, shadow plane, glow, extra equipment, skin, characters, mannequins or body parts. Simplify the surface rendering without redesigning the item. One image, not a sheet or multiple variants.\n\nTarget subject: Still-Hour Robe. Preserve this deep navy-indigo (cool blue-violet) cloth robe with gold piped collar, front panels, angular hem borders and wide sleeve edges. Cream overlapping inner collar and cream folded inner cuffs; empty open neck and sleeves. Plain dark brown leather belt with rectangular brass buckle and single hanging belt tail to viewer's right. Keep existing eight-spoked gold wheel on viewer's right chest EXACTLY a wheel, no cross or flower. Same garment length, natural proportions and frontal three-quarter pose. Soft matte cloth with broad folds; continuous painted contours, no fabric microtexture.\n",
+      "status": "style_aligned_candidate_reviewed",
+      "limitations": "No runtime integration, human approval or on-device verification claimed."
+    },
+    {
+      "asset_id": "still_hour_skirt",
+      "generated_original_path": "/Users/olliepage/.codex/generated_images/01a0d2ff-d249-7a62-8c03-effc0ecf8d1a/exec-5aad2822-5321-4823-b681-b9693f05c363.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/still_hour_skirt.png",
+      "bytes": 1098685,
+      "sha256": "5ffda58009a5b5d9772e466943d4625f4170aee4656c2e589f0e7406fc0e2105",
+      "prompt_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/still_hour_skirt.prompt.txt",
+      "prompt_sha256": "a196de43ca8c81d2baa7a54a76f1a01b3da9f5ba93b41670652b50fbae38076f",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/still_hour_skirt.png",
+          "sha256": "82d7cf5756da47a72338a9fdb91a5e2e19bfd87ef72fafab1c6350b329785a2f"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "moved_off_internal": true,
+      "runtime_ready": false,
+      "user_approved": false,
+      "identity": "Indigo flared skirt with cream underskirt front split, gold borders, brown cord belt and two gold-tipped ends preserved. Eight-spoke wheel remains lower-left front; empty waist.",
+      "style": "Smooth broad cloth folds and restrained gold highlights, clean mature proportions; no deliberate pixel clusters or busy weave.",
+      "transparency": {
+        "dimensions": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_bounds": {
+          "1": [
+            0,
+            21,
+            1234,
+            1254
+          ],
+          "8": [
+            141,
+            100,
+            1134,
+            1183
+          ],
+          "128": [
+            142,
+            101,
+            1134,
+            1182
+          ]
+        },
+        "fully_clear_pixels": 901659,
+        "finding": "Genuine alpha, square RGBA, full visible silhouette. Very low alpha fringe may extend beyond main bounds; see all thresholds. Margins differ from requested 10 percent."
+      },
+      "visual_inspected": true,
+      "original_immutable_verified": true,
+      "generation_method": "built-in image_gen",
+      "exact_prompt": "Use case: style-transfer edit, one Ironroad equipment asset.\n\nImage 1 is the EDIT TARGET. Preserve that item's identity, exact garment type, construction, overall silhouette, natural proportions, family colours, perspective and object count. Images 2 onward are the MERGED PILOT STYLE REFERENCES ONLY. Do not add those reference objects to the output or copy their equipment designs.\n\nRepaint the target in the same mature, gently cartoonish, smooth illustrated style as the approved pilot. Replace the old deliberate pixel clusters, stair-step silhouette edges, dithering and blocky shading with clean continuous contours and broad painted light-and-shadow shapes. Keep readable material separation and restrained tactile depth. Remove dense pores, crackle, fine grain, speckling, tiny scratches and busy fabric weave. Use a few deliberate broad signs of wear and widely spaced construction stitches only. Maintain the target's family palette: do not turn cloth into metal or recolour every family brown just because the references contain leather. Upper-left illumination; soft controlled highlights; no plastic shine, neon effects or aggressive outlines.\n\nDeliver exactly ONE standalone square transparent PNG of this equipment item, complete and centred, with genuine alpha. Main silhouette about 76 percent of the canvas, at least 10 percent fully clear space on each edge, no clipping of tips/straps/openings. A matched pair of gloves, boots or wraps is one item: preserve both pieces and their original arrangement. Preserve empty head/neck/body openings. Make all details legible at 48 and 64 pixel display sizes.\n\nAvoid: pixel-art treatment, voxel/block appearance, chibi/toy proportions, realistic surface noise, heavy black comic outlines, flat vector-symbol rendering, text, letters, digits, labels, borders, scenery, background colour, baked checkerboard, shadow plane, glow, extra equipment, skin, characters, mannequins or body parts. Simplify the surface rendering without redesigning the item. One image, not a sheet or multiple variants.\n\nTarget subject: Still-Hour Skirt. Preserve one long flared navy-indigo (cool blue-violet) cloth skirt with cream underskirt visible in central front split, gold trim along waist, split and angular hem border. Dark brown wrapped cord belt knotted at viewer's right with two hanging ends and gold tips. Preserve gold eight-spoked wheel emblem on lower-left front panel exactly as a wheel; no cross, no new motifs. Empty open waist, soft deep vertical folds, natural long skirt proportions. Do not add torso or legs. Smooth mature illustrated cloth, clean broad shading, no microtexture.\n",
+      "status": "style_aligned_candidate_reviewed",
+      "limitations": "No runtime integration, human approval or on-device verification claimed."
+    },
+    {
+      "asset_id": "still_hour_slippers",
+      "generated_original_path": "/Users/olliepage/.codex/generated_images/01a0d2ff-d249-7a62-8c03-effc0ecf8d1a/exec-0b00c5c4-4aa7-4ab8-9246-5c6c71fbceee.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/still_hour_slippers.png",
+      "bytes": 1177201,
+      "sha256": "9b1442f62c18d21dce7cd1c011acced1b519deef106a259f9bee278bfeb91c25",
+      "prompt_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/still_hour_slippers.prompt.txt",
+      "prompt_sha256": "aceb2cc80e02ebbd1deddf9f3cf87add0ee22ec8532146857f9ac9aedd66b727",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/still_hour_slippers.png",
+          "sha256": "3b85e6e40100830097e92edc5c803eecd27c6ba9b7b97974641021d836f0e112"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "moved_off_internal": true,
+      "runtime_ready": false,
+      "user_approved": false,
+      "identity": "Two indigo cloth slippers retained, cream instep bands, gold piping and brown layered soles. Eight-spoke wheel on front/right shoe only, empty interiors and original diagonal pairing.",
+      "style": "Smooth illustrated cloth with broad soft highlights. Fine widely spaced sole stitches added; no pixel clusters or heavy outline.",
+      "transparency": {
+        "dimensions": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_bounds": {
+          "1": [
+            57,
+            21,
+            1222,
+            1254
+          ],
+          "8": [
+            63,
+            224,
+            1213,
+            1109
+          ],
+          "128": [
+            63,
+            225,
+            1212,
+            1108
+          ]
+        },
+        "fully_clear_pixels": 928979,
+        "finding": "Genuine alpha, square RGBA, full visible silhouette. Very low alpha fringe may extend beyond main bounds; see all thresholds. Margins differ from requested 10 percent."
+      },
+      "visual_inspected": true,
+      "original_immutable_verified": true,
+      "generation_method": "built-in image_gen",
+      "exact_prompt": "Use case: style-transfer edit, one Ironroad equipment asset.\n\nImage 1 is the EDIT TARGET. Preserve that item's identity, exact garment type, construction, overall silhouette, natural proportions, family colours, perspective and object count. Images 2 onward are the MERGED PILOT STYLE REFERENCES ONLY. Do not add those reference objects to the output or copy their equipment designs.\n\nRepaint the target in the same mature, gently cartoonish, smooth illustrated style as the approved pilot. Replace the old deliberate pixel clusters, stair-step silhouette edges, dithering and blocky shading with clean continuous contours and broad painted light-and-shadow shapes. Keep readable material separation and restrained tactile depth. Remove dense pores, crackle, fine grain, speckling, tiny scratches and busy fabric weave. Use a few deliberate broad signs of wear and widely spaced construction stitches only. Maintain the target's family palette: do not turn cloth into metal or recolour every family brown just because the references contain leather. Upper-left illumination; soft controlled highlights; no plastic shine, neon effects or aggressive outlines.\n\nDeliver exactly ONE standalone square transparent PNG of this equipment item, complete and centred, with genuine alpha. Main silhouette about 76 percent of the canvas, at least 10 percent fully clear space on each edge, no clipping of tips/straps/openings. A matched pair of gloves, boots or wraps is one item: preserve both pieces and their original arrangement. Preserve empty head/neck/body openings. Make all details legible at 48 and 64 pixel display sizes.\n\nAvoid: pixel-art treatment, voxel/block appearance, chibi/toy proportions, realistic surface noise, heavy black comic outlines, flat vector-symbol rendering, text, letters, digits, labels, borders, scenery, background colour, baked checkerboard, shadow plane, glow, extra equipment, skin, characters, mannequins or body parts. Simplify the surface rendering without redesigning the item. One image, not a sheet or multiple variants.\n\nTarget subject: Still-Hour Slippers. Preserve exactly two empty soft low shoes in the same parallel diagonal pair with toes facing lower-left, left shoe upper-left, right shoe lower-right. Deep navy-indigo (cool blue-violet) cloth uppers, cream cloth bands crossing the insteps, gold piping along collar and borders, low dark brown layered soles. Preserve gold eight-spoked wheel emblem on outer side of right/front shoe only. Preserve empty dark openings and natural shoe proportions, no feet. Plain eight-spoked wheel, no crosses or new motifs. Smooth illustrated soft fabric with broad highlights, no dense weave.\n",
+      "status": "style_aligned_candidate_reviewed",
+      "limitations": "No runtime integration, human approval or on-device verification claimed."
+    },
+    {
+      "asset_id": "abbey_robe",
+      "generated_original_path": "/Users/olliepage/.codex/generated_images/01a0d2ff-d249-7a62-8c03-effc0ecf8d1a/exec-7cc6e7ed-c8fd-4815-ad67-4c508a6e49fa.png",
+      "destination": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/abbey_robe.png",
+      "bytes": 1193378,
+      "sha256": "2134e45c9802c7cb218fc80b426d7284a8f37d9d513259344ce05ddac9d2c9c6",
+      "prompt_path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/candidates/armoury-pilot-style-v1/images/abbey_robe.prompt.txt",
+      "prompt_sha256": "416caa466d64ee4169c8d59f0f7f76e84dcfb97a04ac6d22f110a56f48d199e6",
+      "references": [
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-armoury-style/robe-rejected/abbey_robe-first-pass.png",
+          "sha256": "0108064a3f1e644c3494cd9abd7c745b4076b731de17c021daac35022599ff58",
+          "role": "precise edit target; rejected brooch to be corrected"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/armoury-v1/images/abbey_robe.png",
+          "sha256": "8bcecea07a5fcf736356cdf1f619a5a8ab557fe5c1e6ab2444213c2df7c0cd30"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/leather_hood.png",
+          "sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/plate_cuirass.png",
+          "sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b"
+        },
+        {
+          "path": "/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/equipment-armoury-style/design/items/approved/equipment-pilot-v2/images/wood_axe.png",
+          "sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8"
+        }
+      ],
+      "moved_off_internal": true,
+      "runtime_ready": false,
+      "user_approved": false,
+      "identity": "Grey-brown cloth robe, open neck and sleeves, cream rope belt and both bronze-tipped ends retained. Brooch corrected to simple vertical oval bronze loop with raised central oval; cross/quatrefoil removed.",
+      "style": "Smooth illustrated broad cloth folds and continuous contours. The correction introduces slightly more soft marbling than first pass, still far smoother than pixel original.",
+      "transparency": {
+        "dimensions": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_extrema": [
+          0,
+          255
+        ],
+        "alpha_bounds": {
+          "1": [
+            103,
+            21,
+            1139,
+            1202
+          ],
+          "8": [
+            144,
+            82,
+            1134,
+            1185
+          ],
+          "128": [
+            145,
+            83,
+            1133,
+            1184
+          ]
+        },
+        "fully_clear_pixels": 868344,
+        "finding": "Genuine alpha, square RGBA, full visible silhouette. Very low alpha fringe may extend beyond main bounds; see all thresholds. Margins differ from requested 10 percent."
+      },
+      "visual_inspected": true,
+      "original_immutable_verified": true,
+      "generation_method": "built-in image_gen",
+      "exact_prompt": "Use case: precise-object-edit. Asset: Abbey Robe, transparent game equipment icon.\nImage 1 is the EDIT TARGET and its entire smooth illustrated rendering is approved for this style-alignment pass except for one incorrect brooch detail. Image 2 is the ORIGINAL DESIGN reference for the small brooch only, not its pixel style. Images 3 through 5 are pilot rendering references only.\nChange ONLY the tiny round cross/quatrefoil brooch at the upper right of the robe: replace it with a plain slightly vertical oval aged bronze loop fitting matching the original's simple oval appearance, with a small plain raised vertical bar or oval interior and NO cross, NO quatrefoil, NO flower, NO symbol. It should be a small practical oval bronze fastener on the same cloth location.\nPreserve everything else from Image 1: exact grey-brown wool colour, garment silhouette and proportions, smooth painted broad folds, wide empty sleeves and neck opening, all seams, cream rope belt and both bronze-tipped rope ends, pose, framing, dimensions and transparent background. Do not redesign the robe, re-pixelate it, add texture or alter its lighting. Return exactly one square PNG with genuine alpha, no scenery, text, body, skin, shadow plane or backdrop.\n",
+      "status": "style_aligned_candidate_reviewed",
+      "limitations": "No runtime integration, human approval or on-device verification claimed.",
+      "bounded_correction": "One extra imagegen pass authorized by root to restore original brooch motif."
+    }
+  ],
+  "superseded_receipts": [
+    "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/equipment-armoury-style/robe-rejected/receipt.json"
+  ],
+  "storage": {
+    "final_images_bytes": 12352766,
+    "maximum_single_generated_file_bytes": 1485584,
+    "temporary_internal_images_remaining": 0,
+    "rejected_candidate_bytes": 1277207,
+    "ssd_uuid": "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851",
+    "generated_count": 11,
+    "final_count": 10,
+    "notes": "Every image moved immediately before next generation. Original pack unchanged. Rejected robe retained with prompt and receipt in external scratch."
+  },
+  "complete": true,
+  "completed_utc": "2026-09-24T10:58:14.748360+00:00"
+}

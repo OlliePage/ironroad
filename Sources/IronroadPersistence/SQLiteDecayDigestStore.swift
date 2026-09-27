@@ -1,0 +1,179 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+
+/// One account transaction owns the rolling-week receipt and its delivery fan-out.
+/// Forecasts are read-only; they never repair or materialize historical XP.
+public struct SQLiteDecayDigestStore: DecayDigestStore {
+    private let database: IronroadDatabase
+    private let enabled: Bool
+    private let deliveryCreationEnabled: Bool
+    private let bodyMassResolver: ProjectionBodyMassResolver
+
+    public init(database: IronroadDatabase, enabled: Bool = false, deliveryCreationEnabled: Bool = false,
+                bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }) {
+        self.database = database
+        self.enabled = enabled
+        self.deliveryCreationEnabled = deliveryCreationEnabled
+        self.bodyMassResolver = bodyMassResolver
+    }
+
+    /// Current skill totals and their short-lived warning share one read
+    /// transaction and one source history. No forecast state is persisted.
+    public func skillsSnapshot(at now: Date, for user: UserID) async throws -> DecaySkillSnapshot? {
+        guard enabled else { return nil }
+        let forecastAt = now.addingTimeInterval(DecayDigestConstants.warningSeconds)
+        guard now.timeIntervalSince1970.isFinite, now.timeIntervalSince1970 >= -62_135_596_800,
+              forecastAt.timeIntervalSince1970 < 253_402_300_800 else { throw WorkoutOutcomeStoreError.validation }
+        return try await database.writer.read { db in
+            let snapshots = try readDecaySnapshots(at: now, forecastAt: forecastAt, in: db, for: user,
+                                                  bodyMassResolver: bodyMassResolver)
+            let skills = try DecayDigest.forecast(current: snapshots.current, future: snapshots.future)
+            let forecast = try SkillDecayForecastPayload(generatedAt: now, forecastAt: forecastAt,
+                validUntil: now.addingTimeInterval(SkillDecayForecastPayload.freshnessSeconds), skills: skills).validated()
+            return DecaySkillSnapshot(totals: Skill.allCases.compactMap { snapshots.current[$0] }, forecast: forecast)
+        }
+    }
+
+    public func evaluate(at now: Date, for user: UserID) async throws -> DecayDigestEvaluation {
+        guard enabled else { return .silent }
+        let forecastAt = now.addingTimeInterval(DecayDigestConstants.warningSeconds)
+        guard now.timeIntervalSince1970.isFinite, now.timeIntervalSince1970 >= -62_135_596_800,
+              forecastAt.timeIntervalSince1970 < 253_402_300_800 else { throw WorkoutOutcomeStoreError.validation }
+        return try await database.writer.write { db in
+            if let last = try Double.fetchOne(db, sql: "SELECT MAX(occurred_at) FROM decay_digest_event WHERE user_id = ?", arguments: [user.rawValue]),
+               now.timeIntervalSince1970 - last < DecayDigestConstants.minimumIntervalSeconds {
+                return .tooSoon
+            }
+            let skills = try readDecayDigestForecast(at: now, forecastAt: forecastAt, in: db, for: user,
+                                                    bodyMassResolver: bodyMassResolver)
+            guard !skills.isEmpty else { return .silent }
+            let presentation = try DecayDigestContentV1.make(skills: skills, forecastAt: forecastAt)
+            var eventID: String
+            repeat {
+                eventID = "evt_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+            } while try Bool.fetchOne(db, sql: """
+                SELECT EXISTS (SELECT 1 FROM game_event WHERE event_id = ?)
+                    OR EXISTS (SELECT 1 FROM correction_event WHERE event_id = ?)
+                    OR EXISTS (SELECT 1 FROM decay_digest_event WHERE event_id = ?)
+                """, arguments: [eventID, eventID, eventID]) ?? false
+            _ = try DecayDigestOutcomePayload(id: eventID, occurredAt: now, finalizedAt: now,
+                forecastAt: forecastAt, skills: skills, presentation: presentation, seenAt: nil).validated()
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            try db.execute(sql: """
+                INSERT INTO decay_digest_event (user_id, event_id, schema_version, occurred_at, finalized_at,
+                    forecast_at, skills_json, presentation_json) VALUES (?, ?, 1, ?, ?, ?, ?, ?)
+                """, arguments: [user.rawValue, eventID, now.timeIntervalSince1970, now.timeIntervalSince1970,
+                    forecastAt.timeIntervalSince1970, String(decoding: try encoder.encode(skills), as: UTF8.self),
+                    String(decoding: try encoder.encode(presentation), as: UTF8.self)])
+            let preference = try Bool.fetchOne(db, sql: "SELECT decay_warnings FROM notification_preference WHERE user_id = ? AND singleton_id = 1",
+                                               arguments: [user.rawValue]) ?? NotificationPreferenceSet.defaults.decayWarnings
+            guard deliveryCreationEnabled, preference else { return .issued(eventID: eventID, deliveries: 0) }
+            let registrations = try Row.fetchAll(db, sql: """
+                SELECT installation_id, platform, revision FROM device_push_registration
+                WHERE user_id = ? AND enabled = 1 ORDER BY installation_id, platform
+                """, arguments: [user.rawValue])
+            for registration in registrations {
+                try db.execute(sql: """
+                    INSERT INTO decay_digest_push_delivery (user_id, delivery_id, event_id, installation_id, platform,
+                        registration_revision, apns_id, collapse_id, state, attempts, created_at, due_at, expires_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?)
+                    """, arguments: [user.rawValue, UUID().uuidString.lowercased(), eventID,
+                        registration["installation_id"] as String, registration["platform"] as String,
+                        registration["revision"] as Int, UUID().uuidString.lowercased(), eventID,
+                        now.timeIntervalSince1970, now.timeIntervalSince1970,
+                        now.addingTimeInterval(86_400).timeIntervalSince1970])
+            }
+            return .issued(eventID: eventID, deliveries: registrations.count)
+        }
+    }
+}
+
+func readDecayDigestForecast(at now: Date, forecastAt: Date, in db: Database, for user: UserID,
+                            bodyMassResolver: ProjectionBodyMassResolver) throws -> [WorkoutOutcomeSkillProgression] {
+    let snapshots = try readDecaySnapshots(at: now, forecastAt: forecastAt, in: db, for: user,
+                                          bodyMassResolver: bodyMassResolver)
+    return try DecayDigest.forecast(current: snapshots.current, future: snapshots.future)
+}
+
+/// Shared by immutable weekly receipts and live skill responses. Both derive
+/// current/future totals from the caller's transaction without materialization.
+private func readDecaySnapshots(at now: Date, forecastAt: Date, in db: Database, for user: UserID,
+                               bodyMassResolver: ProjectionBodyMassResolver) throws
+    -> (current: [Skill: SkillTotals], future: [Skill: SkillTotals]) {
+    let totals = try readDecayedTotals(at: [now, forecastAt], in: db, for: user, bodyMassResolver: bodyMassResolver)
+    return (current: totals[0], future: totals[1])
+}
+
+/// Totals with decay evaluated up to each of `dates` from the source
+/// history, in the caller's transaction and never materialised: what
+/// `GET /skills` shows while the decay forecast is on. The lamp spend prices
+/// from the same read so it charges the level the phone was shown.
+func readDecayedTotals(at dates: [Date], in db: Database, for user: UserID,
+                       bodyMassResolver: ProjectionBodyMassResolver) throws -> [[Skill: SkillTotals]] {
+    let rawPauses = try rawPauseIntervals(in: db, for: user)
+    // Open intervals continue into the forecast only while annual allowance remains.
+    let pauses = dates.map { SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: $0) }
+    let recorded = try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM workout_scoring_input WHERE user_id = ?)
+            OR EXISTS (SELECT 1 FROM derived_award WHERE user_id = ?)
+        """, arguments: [user.rawValue, user.rawValue]) ?? false
+    if recorded {
+        let (entries, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
+        return try zip(dates, pauses).map { date, pauses in
+            try Projection.replay(stream: entries, versions: ScoringVersion.registry,
+                                  evaluateDecayThrough: date, decayPauses: pauses).totals
+        }
+    }
+    let baseline = try readLegacyDigestTotals(in: db, for: user)
+    return try zip(dates, pauses).map { date, pauses in
+        try Dictionary(uniqueKeysWithValues: baseline.map { row in
+            let planned = try legacyDecayPlan(row.skill, at: date, in: db, for: user,
+                rules: SkillDecay.Rules.default.group(for: row.skill), pausedIntervals: pauses)
+            return (row.skill, SkillTotals(skill: row.skill, earned: row.earned, granted: row.granted,
+                decayed: row.decayed + planned.reduce(0) { $0 + $1.xpRemoved }, muscleMemory: row.muscleMemory))
+        })
+    }
+}
+
+/// Isolated scoped snapshot: legacy Stats/history scoping repairs are separate work.
+/// Both XP and muscle-memory outcomes must match the owning account.
+private func readLegacyDigestTotals(in db: Database, for user: UserID) throws -> [SkillTotals] {
+    let amounts = try Row.fetchAll(db, sql: """
+        SELECT event.skill, event.kind, SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
+        FROM xp_event event LEFT JOIN recovery_energy_xp_outcome outcome
+            ON outcome.workout_id = event.workout_id AND outcome.user_id = event.user_id
+        WHERE event.user_id = ? GROUP BY event.skill, event.kind
+        """, arguments: [user.rawValue])
+    let bonuses = try Row.fetchAll(db, sql: """
+        SELECT event.skill, SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))) AS total
+        FROM (SELECT user_id, workout_id, skill, xp_bonus AS xp, 'earned' AS kind FROM muscle_memory_event WHERE user_id = ?) event
+        LEFT JOIN recovery_energy_xp_outcome outcome
+            ON outcome.workout_id = event.workout_id AND outcome.user_id = event.user_id
+        GROUP BY event.skill
+        """, arguments: [user.rawValue])
+    let removals = try Row.fetchAll(db, sql: "SELECT skill, SUM(xp_removed) AS total FROM skill_decay_event WHERE user_id = ? GROUP BY skill", arguments: [user.rawValue])
+    return Skill.allCases.map { skill in
+        func value(_ rows: [Row], kind: XPKind? = nil) -> Double {
+            rows.first { ($0["skill"] as String) == skill.rawValue && (kind == nil || ($0["kind"] as String) == kind!.rawValue) }?["total"] as Double? ?? 0
+        }
+        return SkillTotals(skill: skill, earned: value(amounts, kind: .earned), granted: value(amounts, kind: .granted),
+                           decayed: value(removals), muscleMemory: value(bonuses))
+    }
+}
+
+func readStoredDecayDigest(eventID: String, for user: UserID, from db: Database) throws -> DecayDigestOutcomePayload? {
+    guard let row = try Row.fetchOne(db, sql: "SELECT * FROM decay_digest_event WHERE user_id = ? AND event_id = ?", arguments: [user.rawValue, eventID]) else { return nil }
+    do {
+        let skills: String = row["skills_json"]
+        let presentation: String = row["presentation_json"]
+        return try DecayDigestOutcomePayload(schemaVersion: row["schema_version"], id: row["event_id"],
+            occurredAt: Date(timeIntervalSince1970: row["occurred_at"]), finalizedAt: Date(timeIntervalSince1970: row["finalized_at"]),
+            forecastAt: Date(timeIntervalSince1970: row["forecast_at"]),
+            skills: JSONDecoder().decode([WorkoutOutcomeSkillProgression].self, from: Data(skills.utf8)),
+            presentation: JSONDecoder().decode(WorkoutOutcomePresentationPayload.self, from: Data(presentation.utf8)),
+            seenAt: (row["seen_at"] as Double?).map(Date.init(timeIntervalSince1970:))).validated()
+    } catch { throw WorkoutOutcomeStoreError.corruption }
+}

@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import UIKit
 @preconcurrency import UserNotifications
 
@@ -13,9 +14,7 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         ]? = nil
     ) -> Bool {
         #if DEBUG
-            guard !ProcessInfo.processInfo.arguments.contains(
-                "--ironroad-ui-smoke"
-            ) else { return true }
+            guard !DeveloperLaunchMode.isIsolated else { return true }
         #endif
 
         UNUserNotificationCenter.current().delegate = self
@@ -34,6 +33,9 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         _ application: UIApplication,
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
+        #if DEBUG
+            guard !DeveloperLaunchMode.isIsolated else { return }
+        #endif
         Task { @MainActor in
             await PhoneNotificationCoordinator.shared
                 .didRegisterForRemoteNotifications(deviceToken: deviceToken)
@@ -44,8 +46,45 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         _ application: UIApplication,
         didFailToRegisterForRemoteNotificationsWithError error: any Error
     ) {
+        #if DEBUG
+            guard !DeveloperLaunchMode.isIsolated else { return }
+        #endif
         PhoneNotificationCoordinator.shared
             .didFailToRegisterForRemoteNotifications()
+    }
+
+    /// D4 follow-up (Ollie, 25 Sep): "things inside the app ignore quiet
+    /// hours." During quiet hours the server holds the visible alert but
+    /// sends this content-available push immediately, so an open or
+    /// backgrounded app fetches and reacts exactly as it does for a
+    /// foreground alert today. There is no `UNNotification` for a silent
+    /// push — `willPresent`/`didReceive` above never fire for one — so the
+    /// category (needed to route an equipment find) is read directly from
+    /// `aps.category` here instead of `content.categoryIdentifier`.
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any]
+    ) async -> UIBackgroundFetchResult {
+        #if DEBUG
+            guard !DeveloperLaunchMode.isIsolated else { return .noData }
+        #endif
+        switch RemoteNotificationRouting.route(userInfo: userInfo) {
+        case .ignoredUpdate:
+            return .noData
+        case .equipmentFound(let categoryIdentifier):
+            let handled = EquipmentDiscoveryNotificationSelection.shared.receive(
+                userInfo, categoryIdentifier: categoryIdentifier
+            )
+            return handled ? .newData : .noData
+        case .outcome:
+            // `.foreground`'s origin never forces navigation to a detail
+            // screen (that is `.response`, reserved for an actual user tap);
+            // it only readies the banner/inbox state, which is exactly right
+            // whether the app is genuinely foreground right now or merely
+            // backgrounded and prefetching for the next time it opens.
+            await PhoneNotificationCoordinator.shared.receive(userInfo: userInfo, origin: .foreground)
+            return .newData
+        }
     }
 
     func userNotificationCenter(
@@ -55,11 +94,21 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             UNNotificationPresentationOptions
         ) -> Void
     ) {
+        #if DEBUG
+            guard !DeveloperLaunchMode.isIsolated else { completionHandler([]); return }
+        #endif
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory {
             completionHandler([.banner, .list])
             return
         }
         let userInfo = notification.request.content.userInfo
+        if notification.request.content.categoryIdentifier
+            == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            completionHandler([])
+            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo,
+                categoryIdentifier: notification.request.content.categoryIdentifier)
+            return
+        }
         // Decide suppression immediately; event fetching must not hold Apple's
         // delegate completion deadline open for a network round trip.
         completionHandler([])
@@ -76,6 +125,9 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        #if DEBUG
+            guard !DeveloperLaunchMode.isIsolated else { completionHandler(); return }
+        #endif
         guard response.actionIdentifier != UNNotificationDismissActionIdentifier else {
             completionHandler()
             return
@@ -87,6 +139,13 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             return
         }
         let userInfo = response.notification.request.content.userInfo
+        if response.notification.request.content.categoryIdentifier
+            == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue {
+            completionHandler()
+            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo,
+                categoryIdentifier: response.notification.request.content.categoryIdentifier)
+            return
+        }
         completionHandler()
         Task { @MainActor in
             await PhoneNotificationCoordinator.shared.receive(

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="118" rx="36" ry="5" fill="#000" opacity=".26"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- towing ring, partly behind the belt -->
+    <circle cx="64" cy="92" r="13" fill="none" stroke="#2b1a0f" stroke-width="7"/>
+    <circle cx="64" cy="92" r="13" fill="none" stroke="url(#ir-iron)" stroke-width="4"/>
+    <!-- crossed shoulder straps -->
+    <path d="M34 18 C46 40 54 58 60 78" fill="none" stroke="#2b1a0f" stroke-width="9"/>
+    <path d="M34 18 C46 40 54 58 60 78" fill="none" stroke="url(#ir-darkleather)" stroke-width="6"/>
+    <path d="M94 18 C82 40 74 58 68 78" fill="none" stroke="#2b1a0f" stroke-width="9"/>
+    <path d="M94 18 C82 40 74 58 68 78" fill="none" stroke="url(#ir-darkleather)" stroke-width="6"/>
+    <path d="M37 22 C46 42 53 58 58 74" fill="none" stroke="#c98f58" stroke-width="1.4" stroke-opacity=".4"/>
+    <g fill="#3b2313" opacity=".85" stroke="none">
+      <circle cx="40" cy="32" r="2"/><circle cx="49" cy="52" r="2"/><circle cx="88" cy="32" r="2"/><circle cx="79" cy="52" r="2"/>
+    </g>
+    <!-- wide belt -->
+    <rect x="22" y="76" width="84" height="22" rx="7" fill="url(#ir-darkleather)"/>
+    <path d="M25 80 H105" fill="none" stroke="#c98f58" stroke-width="1.6" stroke-opacity=".45"/>
+    <g fill="#3b2313" opacity=".85" stroke="none">
+      <circle cx="29" cy="87" r="1.8"/><circle cx="99" cy="87" r="1.8"/>
+    </g>
+    <!-- lever buckle -->
+    <rect x="49" y="79" width="28" height="16" rx="3" fill="url(#ir-iron)"/>
+    <rect x="53" y="82" width="20" height="4" rx="1.5" fill="#2b2f34"/>
+    <path d="M77 83 L90 79 L90 91 L77 91 Z" fill="url(#ir-iron)"/>
+    <path d="M53 81 H69" fill="none" stroke="#e8eef2" stroke-width="1.4" stroke-opacity=".6"/>
+  </g>
+</g>
+</svg>
