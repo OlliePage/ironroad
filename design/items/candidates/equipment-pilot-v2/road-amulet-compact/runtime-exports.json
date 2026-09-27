@@ -1,0 +1,50 @@
+{
+  "exports" : [
+    {
+      "asset_id" : "road_amulet_compact",
+      "bytes" : 47420,
+      "file" : "Item_road_amulet_compact.png",
+      "height" : 256,
+      "scale" : 1,
+      "sha256" : "2a882a115861e54b52429f73d7ae2bbe8b0b64c62b897d70e75ea82ba5e7e785",
+      "visible_bounds" : [
+        59,
+        31,
+        139,
+        195
+      ],
+      "width" : 256
+    },
+    {
+      "asset_id" : "road_amulet_compact",
+      "bytes" : 166751,
+      "file" : "Item_road_amulet_compact@2x.png",
+      "height" : 512,
+      "scale" : 2,
+      "sha256" : "e5e9fc5509931aef5346a6966211f851de883e2e8a95fa7bf87d3bae7024abac",
+      "visible_bounds" : [
+        117,
+        61,
+        278,
+        390
+      ],
+      "width" : 512
+    },
+    {
+      "asset_id" : "road_amulet_compact",
+      "bytes" : 357228,
+      "file" : "Item_road_amulet_compact@3x.png",
+      "height" : 768,
+      "scale" : 3,
+      "sha256" : "34127b53bc6b207f86cb3db508b0be4cbbad63e02c37a738f721aec5047e7e43",
+      "visible_bounds" : [
+        176,
+        92,
+        416,
+        584
+      ],
+      "width" : 768
+    }
+  ],
+  "schema_version" : 1
+}

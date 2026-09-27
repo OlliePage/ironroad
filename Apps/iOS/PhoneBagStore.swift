@@ -11,9 +11,9 @@ final class PhoneBagStore: ObservableObject {
     @Published private var storedSnapshot: BagPayload?
     @Published private var storedItems: [ItemStack] = []
     @Published private var loadedReady = false
-    var snapshot: BagPayload? { scope == currentScope ? storedSnapshot : nil }
-    var items: [ItemStack] { scope == currentScope ? storedItems : [] }
-    var ready: Bool { scope == currentScope && loadedReady }
+    var snapshot: BagPayload? { isPreview || scope == currentScope ? storedSnapshot : nil }
+    var items: [ItemStack] { isPreview || scope == currentScope ? storedItems : [] }
+    var ready: Bool { isPreview || (scope == currentScope && loadedReady) }
     @Published private(set) var isLoading = false
     @Published private(set) var isLastKnown = false
     @Published private(set) var errorMessage: String?
@@ -21,6 +21,7 @@ final class PhoneBagStore: ObservableObject {
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<BagPayload>
     private let fetchBag: FetchBag
+    private let isPreview: Bool
     private var scope: String?
     private var generation = 0
     private var active = true
@@ -28,12 +29,33 @@ final class PhoneBagStore: ObservableObject {
 
     init(settings: ConnectionSettings, cache: ReadSnapshotCache<BagPayload>? = nil, fetchBag: FetchBag? = nil) {
         self.settings = settings
+        self.isPreview = false
         self.cache = cache ?? .init(kind: "bag", validate: { _ = try BagInventoryProjection.rows($0) })
         self.fetchBag = fetchBag ?? { url, key in try await SkillsAPIClient(baseURL: url, readKey: key).bag() }
         loadScopeIfNeeded()
         configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] _ in
             self?.loadScopeIfNeeded()
         }
+    }
+
+    /// A review/demo bag that never reaches a real server, for the same
+    /// isolated `--ironroad-inventory-review` harness `PhoneEquipmentViewModel`
+    /// and `SkillGridViewModel` already support (see their own `.preview`).
+    /// Without this, the inventory screen's reconcile gate -- which rightly
+    /// waits for a real bag read before concluding an item is gone -- waits
+    /// forever in review mode, since there is no server to read from, and no
+    /// item (not even the Kinetics stack) is ever placed into a slot.
+    static func preview(items: [ItemStack] = []) -> PhoneBagStore {
+        PhoneBagStore(previewItems: items)
+    }
+
+    private init(previewItems: [ItemStack]) {
+        settings = .preview()
+        isPreview = true
+        cache = .init(kind: "bag-preview", validate: { _ = try BagInventoryProjection.rows($0) })
+        fetchBag = { _, _ in BagPayload(stacks: [], worn: [], coins: 0) }
+        storedItems = previewItems
+        loadedReady = true
     }
 
     func setActive(_ value: Bool) {

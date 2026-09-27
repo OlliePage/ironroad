@@ -35,6 +35,7 @@ struct SQLiteDerivedAwardOutcomeTests {
         return SQLiteDerivedAwardStore(
             database: database, deliveryCreationEnabled: delivery,
             dropRoll: dropRoll ?? { Double.random(in: 0..<1) },
+            pilotDropRoll: { 0.999 },
             eventIDGenerator: { HealthSessionTestSupport.eventID(1) },
             deliveryIDGenerator: { "delivery_\(counter.take())" },
             apnsIDGenerator: { HealthSessionTestSupport.uuid(counter.take()) },

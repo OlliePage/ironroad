@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "store_id": "equipment-pilot-v2",
+  "approval_id": "AD-033",
+  "approval_status": "approved_artwork",
+  "approval_quote": "thats better. lets go with that",
+  "runtime_export": {
+    "base_points": 256,
+    "scales": [
+      1,
+      2,
+      3
+    ],
+    "visible_content_fraction": 0.76,
+    "bounds_alpha_threshold": 8,
+    "render_source_bounds_alpha_threshold": 1,
+    "colour_space": "sRGB",
+    "resampling": "high_quality",
+    "script": "tools/design/export_equipment_pilot.swift"
+  },
+  "assets": [
+    {
+      "asset_id": "leather_hood",
+      "name": "Leather Hood",
+      "proposed_slot": "head",
+      "game_item_id": "leather_hood",
+      "source": "images/leather_hood.png",
+      "prompt": "images/leather_hood.prompt.txt",
+      "source_sha256": "11e92bb7f57f4766789b1bc048ff73128bbfe765abb060c841008ea7e15c81bc",
+      "source_bytes": 1149536,
+      "asset_name": "Item_leather_hood",
+      "status": "approved_source_native_icon_critique_passed",
+      "generation": {
+        "tool": "built-in imagegen",
+        "operation": "style simplification edit",
+        "original_reference_archive_path": "2026-09-24-equipment-pilot-b/leather_hood__master__v01.png",
+        "original_reference_sha256": "dcdf0dcc4157572e1a0c3e6a3183e1a044b03e418a715d2658019a2bda56ba17",
+        "finish_reference_asset_id": "wood_axe"
+      },
+      "native_review": "design/reviews/2026-09-24-equipment-pilot/native/critique.md"
+    },
+    {
+      "asset_id": "plate_cuirass",
+      "name": "Plate Cuirass",
+      "proposed_slot": "body",
+      "game_item_id": "plate_cuirass",
+      "source": "images/plate_cuirass.png",
+      "prompt": "images/plate_cuirass.prompt.txt",
+      "source_sha256": "dfffa047cf426fbef96bfd97e5488d28d318d26f209e5259aa61c2beb62b9c7b",
+      "source_bytes": 1512256,
+      "asset_name": "Item_plate_cuirass",
+      "status": "approved_source_native_icon_critique_passed",
+      "generation": {
+        "tool": "built-in imagegen",
+        "operation": "style simplification edit",
+        "original_reference_archive_path": "2026-09-24-equipment-pilot-b/plate_cuirass__master__v01.png",
+        "original_reference_sha256": "00736e513783aee3b262d89af7a60b1cab5217e52d0c9a3c55f0a647ce9ddc9f",
+        "finish_reference_asset_id": "wood_axe"
+      },
+      "native_review": "design/reviews/2026-09-24-equipment-pilot/native/critique.md"
+    },
+    {
+      "asset_id": "road_amulet",
+      "name": "Road Amulet",
+      "proposed_slot": "neck",
+      "game_item_id": "road_amulet",
+      "source": "images/road_amulet.png",
+      "prompt": "images/road_amulet.prompt.txt",
+      "source_sha256": "aab5f5b8d3014349399a55f5c50516b2ab258738a1fd07edb188e22c754c585a",
+      "source_bytes": 652274,
+      "asset_name": "Item_road_amulet_compact",
+      "status": "approved_source_compact_revision_required",
+      "generation": {
+        "tool": "built-in imagegen",
+        "operation": "style simplification edit",
+        "original_reference_archive_path": "2026-09-24-equipment-pilot-b/road_amulet__master__v01.png",
+        "original_reference_sha256": "956e24dbc783aa5f9b7431af0a7ae1d060239b563ba1a36c2f7508971118bf3e",
+        "finish_reference_asset_id": "wood_axe"
+      },
+      "native_review": "design/reviews/2026-09-24-equipment-pilot/native/critique.md"
+    },
+    {
+      "asset_id": "wayfarer_boots",
+      "name": "Wayfarer\u2019s Boots",
+      "proposed_slot": "feet",
+      "game_item_id": "wayfarer_boots",
+      "source": "images/wayfarer_boots.png",
+      "prompt": "images/wayfarer_boots.prompt.txt",
+      "source_sha256": "a03cb0a403beb19b85aee43c9d2dc03e0a35772ca62bad202fed45e9709956f9",
+      "source_bytes": 1560637,
+      "asset_name": "Item_wayfarer_boots",
+      "status": "approved_source_native_icon_critique_passed",
+      "generation": {
+        "tool": "built-in imagegen",
+        "operation": "style simplification edit",
+        "original_reference_archive_path": "2026-09-16-equipment-art-brief/generated/wayfarer_boots__b_iron__master__v01.png",
+        "original_reference_sha256": "185789f097da48ebfbac424a0aabb4a34025f098799f81c36b19acba1a24b928",
+        "finish_reference_asset_id": "wood_axe"
+      },
+      "native_review": "design/reviews/2026-09-24-equipment-pilot/native/critique.md"
+    },
+    {
+      "asset_id": "wayfarer_shield",
+      "name": "Wayfarer\u2019s Shield",
+      "proposed_slot": "shield",
+      "game_item_id": "wayfarer_shield",
+      "source": "images/wayfarer_shield.png",
+      "prompt": "images/wayfarer_shield.prompt.txt",
+      "source_sha256": "73e984865f28599c6f0ec3ea264e1b25cfb15d23ce2e095fa61b82bd667a25dc",
+      "source_bytes": 1155784,
+      "asset_name": "Item_wayfarer_shield",
+      "status": "approved_source_native_icon_critique_passed",
+      "generation": {
+        "tool": "built-in imagegen",
+        "operation": "style simplification edit",
+        "original_reference_archive_path": "2026-09-24-equipment-pilot-b/wayfarer_shield__master__v01.png",
+        "original_reference_sha256": "c499ee14de7315ba374674c2d6e8121ed85fe68c547cb649c2c33ac44f83c1a9",
+        "finish_reference_asset_id": "wood_axe"
+      },
+      "native_review": "design/reviews/2026-09-24-equipment-pilot/native/critique.md"
+    },
+    {
+      "asset_id": "wood_axe",
+      "name": "Woodcutter\u2019s Axe",
+      "proposed_slot": "weapon",
+      "game_item_id": "wood_axe",
+      "source": "images/wood_axe.png",
+      "prompt": "images/wood_axe.prompt.txt",
+      "source_sha256": "426a3772a5efb01fc7b6aa84755031bc9e5802bc13c73996b6c42556f1bc2dd8",
+      "source_bytes": 617766,
+      "asset_name": "Item_wood_axe",
+      "status": "approved_source_native_icon_critique_passed",
+      "generation": {
+        "tool": "built-in imagegen",
+        "operation": "style simplification edit",
+        "original_reference_archive_path": "2026-09-24-equipment-pilot-b/wood_axe__master__v01.png",
+        "original_reference_sha256": "0ef1007ee121b7c12e1d824aa57d744d8adc53937470f2aca8291a4e8d3b4813",
+        "finish_reference_asset_id": null
+      },
+      "native_review": "design/reviews/2026-09-24-equipment-pilot/native/critique.md"
+    }
+  ]
+}

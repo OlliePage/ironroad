@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "app_source_commit": "1f73d082d6eaae3b8928306b96841b4b2c84552f",
+  "capture_method": "Unmodified simctl screenshot. Watch -small images capture the native view after scrolling; no crops or composites.",
+  "devices": {
+    "phone": "iPhone 17 Pro, iOS 26.5, 1206x2622, 3x",
+    "watch": "Apple Watch Series 11 (46mm), watchOS 26.5, 416x496, 2x"
+  },
+  "large_text": "phone-wayfarer_boots-large-text.png uses accessibility-extra-extra-extra-large; original large category restored after capture. Watch content_size is unsupported by simctl.",
+  "screenshots": [
+    {
+      "file": "phone-leather_hood.png",
+      "sha256": "a0a0e9b905635ccd5f59e9cc44454b85ff0815a00c325b7782e4d0c41d58636f",
+      "bytes": 493766,
+      "width": 1206,
+      "height": 2622
+    },
+    {
+      "file": "phone-plate_cuirass.png",
+      "sha256": "d8f68e83ffcfc486c24d54e336be7b2084c9e601e86d59f3738e2bfa60050bfb",
+      "bytes": 596493,
+      "width": 1206,
+      "height": 2622
+    },
+    {
+      "file": "phone-road_amulet.png",
+      "sha256": "554d0d03fa629c26c6a359e98e58cb57371b8ba53e180a1e453438c36db95b8e",
+      "bytes": 306602,
+      "width": 1206,
+      "height": 2622
+    },
+    {
+      "file": "phone-wayfarer_boots-large-text.png",
+      "sha256": "8a84896f7f382241034d59faf7145be3d383bafbf84e7d8d39ad4dc055dc954c",
+      "bytes": 649881,
+      "width": 1206,
+      "height": 2622
+    },
+    {
+      "file": "phone-wayfarer_boots.png",
+      "sha256": "5212d842c57c65a4ee7b27b37b37a9ba29f7095d7221e11c99a0891e6daaf043",
+      "bytes": 599139,
+      "width": 1206,
+      "height": 2622
+    },
+    {
+      "file": "phone-wayfarer_shield.png",
+      "sha256": "c4addeed984c42d901fa86d7d8aa3cbaea50fcc73e8bce08afad77fa38476b6c",
+      "bytes": 504110,
+      "width": 1206,
+      "height": 2622
+    },
+    {
+      "file": "phone-wood_axe.png",
+      "sha256": "dd82ae9553820dd3dc68e0ec124fc66ab66aee6529c73c31c22b7db1a4d4f667",
+      "bytes": 289622,
+      "width": 1206,
+      "height": 2622
+    },
+    {
+      "file": "watch-leather_hood-small.png",
+      "sha256": "c87a464f87289413434f2f6268d11553b9a08271fcb0a5b32fdd04ac7c056d0a",
+      "bytes": 47635,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-leather_hood.png",
+      "sha256": "4bb4b0f477c2ccaa274ec2d0701181f9720f45b90d9cca27d8a6db0db3b3c3a9",
+      "bytes": 37589,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-plate_cuirass-small.png",
+      "sha256": "ce9559f5c1a916caf6ff644a87795492a9ede169ed42e02c77b4c1ad2b59fb56",
+      "bytes": 52545,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-plate_cuirass.png",
+      "sha256": "5794872c24f5415b74dcd00cbdc109c089fc7db5612050118fcf7bd74bea7e3d",
+      "bytes": 41588,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-road_amulet-small.png",
+      "sha256": "fa6a5bfea5d394cc8a0c99efd8c7d6e3757edd16210627755f1ed95a41dc9326",
+      "bytes": 34092,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-road_amulet.png",
+      "sha256": "59be6cff091985e0a4301b4162a53edb029c89ce91ce8eb0b393b2f2d1355b9a",
+      "bytes": 27792,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-wayfarer_boots-small.png",
+      "sha256": "2ed7216a3b35700ba25e7a0d0bf670cf241f8deb4a65925303514d590580253d",
+      "bytes": 54923,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-wayfarer_boots.png",
+      "sha256": "a300e454ef4a507b0fbe4314c5769c6a658ae66fd21a7a20fb286d1ce94e9772",
+      "bytes": 44801,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-wayfarer_shield-small.png",
+      "sha256": "e80ab489edf76fa64b799592ab03df8018c956ae35bfccaa3865145611fe08e1",
+      "bytes": 47925,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-wayfarer_shield.png",
+      "sha256": "e39d265b4f8a6509600010a3419f4266c682727ada4ef0b54b26c88ddbd0f4a2",
+      "bytes": 39666,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-wood_axe-small.png",
+      "sha256": "8c058c303a1911a08204795451086334c2f8e2845b8d015de37057af9f3b1cc5",
+      "bytes": 32673,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "watch-wood_axe.png",
+      "sha256": "1bdbca0f911c3e50557b2bb18b149382c9a4590f1cb6c7ba4b5bd883c5b707aa",
+      "bytes": 27528,
+      "width": 416,
+      "height": 496
+    },
+    {
+      "file": "phone-road_amulet_compact.png",
+      "sha256": "086c4acfc34e81c802d5fa876e3284c1fbfbdaba18fdbf39c7baad02016acf4a",
+      "bytes": 445106,
+      "width": 1206,
+      "height": 2622,
+      "app_source_commit": "c31815c7bd88aa7bef51e371ab2f15a3cead8fea",
+      "approval": "proposed compact candidate; user choice pending"
+    },
+    {
+      "file": "watch-road_amulet_compact-small.png",
+      "sha256": "98747e22734526b6d6ecabfff589a1a1b882454f82d735e946da0f7d7009849a",
+      "bytes": 43814,
+      "width": 416,
+      "height": 496,
+      "app_source_commit": "c31815c7bd88aa7bef51e371ab2f15a3cead8fea",
+      "approval": "proposed compact candidate; user choice pending"
+    },
+    {
+      "file": "watch-road_amulet_compact.png",
+      "sha256": "92057e07b96dfb676176d375c4b494b58d3f0b1ca86aeb95faddf8a897883fd3",
+      "bytes": 34889,
+      "width": 416,
+      "height": 496,
+      "app_source_commit": "c31815c7bd88aa7bef51e371ab2f15a3cead8fea",
+      "approval": "proposed compact candidate; user choice pending"
+    }
+  ]
+}

@@ -9,8 +9,11 @@ removed following Ollie's explicit intent-only decision. `map-framing.png`
 is the selected **Closer map** camera balance, not approval of every world asset.
 
 Sources, exact prompt sidecars, USER decisions and SHA-256 hashes are in
-`approved-visuals.json`. Original candidates remain in `design/concepts/`.
+`approved-visuals.json`. Superseded fight candidates and the rejected Moor
+Bandit composition are retired. Use only these approved anchors for new fight
+work. Historical source filenames in exact prompt sidecars record how the
+approved images were made; they are not instructions to retrieve old artwork.
 The fight correction used the imagegen skill in built-in image-edit mode;
 its [exact prompt](../concepts/fight/2026-09-08-approved-fight-intent-only.prompt.txt)
-references the originally approved v3 image. These are concept references,
+records the pre-correction v3 input, now retained only in Git history. These are concept references,
 not production meshes, runtime screenshots or motion evidence.

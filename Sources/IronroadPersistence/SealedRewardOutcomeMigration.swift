@@ -1,7 +1,7 @@
 import GRDB
 import IronroadCore
 
-/// `v53-outcome-sealed-reward` (`nt-reward-reveal`), in two parts.
+/// `v55-outcome-sealed-reward` (`nt-reward-reveal`), in two parts.
 ///
 /// First, `game_event_reward`: an insert-only child of a terminal
 /// `game_event`, one row per outcome whose workout left an unopened drop.
@@ -60,7 +60,7 @@ private func rebuildPresentationForSealedRewards(in db: Database) throws {
         try db.execute(sql: "DROP TRIGGER \(trigger.name)")
     }
     try db.execute(sql: """
-        CREATE TABLE game_event_presentation_v53 (
+        CREATE TABLE game_event_presentation_v55 (
             user_id TEXT NOT NULL DEFAULT 'owner',
             event_id TEXT PRIMARY KEY NOT NULL
                 REFERENCES game_event(event_id)
@@ -97,7 +97,7 @@ private func rebuildPresentationForSealedRewards(in db: Database) throws {
         )
         """)
     try db.execute(sql: """
-        INSERT INTO game_event_presentation_v53 (
+        INSERT INTO game_event_presentation_v55 (
             rowid, user_id, event_id, content_version, category, category_identifier,
             title, body, icon_token, action_identifier, action_title, route
         ) SELECT rowid, user_id, event_id, content_version, category, category_identifier,
@@ -105,7 +105,7 @@ private func rebuildPresentationForSealedRewards(in db: Database) throws {
         FROM game_event_presentation
         """)
     try db.execute(sql: "DROP TABLE game_event_presentation")
-    try db.execute(sql: "ALTER TABLE game_event_presentation_v53 RENAME TO game_event_presentation")
+    try db.execute(sql: "ALTER TABLE game_event_presentation_v55 RENAME TO game_event_presentation")
     for sql in indexes { try db.execute(sql: sql) }
     for trigger in triggers { try db.execute(sql: trigger.sql) }
     try db.checkForeignKeys()

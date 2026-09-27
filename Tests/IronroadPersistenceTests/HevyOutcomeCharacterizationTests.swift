@@ -45,7 +45,8 @@ struct HevyOutcomeCharacterizationTests {
             eventIDGenerator: { "evt_0123456789abcdef0123456789abcdef" },
             deliveryCreationEnabled: true,
             deliveryIDGenerator: { "delivery_\(ids.take())" },
-            apnsIDGenerator: { UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", ids.take()))! }
+            apnsIDGenerator: { UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", ids.take()))! },
+            pilotDropRoll: { 0.999 }
         )
         let template = HevyExerciseTemplate(id: "bench-template", title: "Barbell Bench Press", type: "weight_reps",
             primaryMuscleGroup: .chest, secondaryMuscleGroups: [.triceps], isCustom: false)

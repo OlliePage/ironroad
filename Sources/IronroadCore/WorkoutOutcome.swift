@@ -33,12 +33,25 @@ public struct WorkoutOutcomeEnergyXP: Codable, Sendable, Equatable {
 }
 
 public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case skill, xpAwarded, totalXPBefore, totalXPAfter, levelBefore, levelAfter
+        case muscleMemoryBonusXP
+    }
+
     public let skill: Skill
     public let xpAwarded: Double
     public let totalXPBefore: Double
     public let totalXPAfter: Double
     public let levelBefore: Int
     public let levelAfter: Int
+    /// The share of `xpAwarded` this session paid at `MuscleMemory`'s
+    /// multiplier for this skill, priced by the same Energy multiplier as
+    /// `xpAwarded`. Zero when the skill earned no bonus this session.
+    ///
+    /// Additive: decoded with `decodeIfPresent` so a payload written before
+    /// this field existed still decodes (as zero, i.e. no tag), and an old
+    /// phone build simply ignores the extra key on a new payload.
+    public let muscleMemoryBonusXP: Double
 
     public init(
         skill: Skill,
@@ -46,7 +59,8 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
         totalXPBefore: Double,
         totalXPAfter: Double,
         levelBefore: Int,
-        levelAfter: Int
+        levelAfter: Int,
+        muscleMemoryBonusXP: Double = 0
     ) {
         self.skill = skill
         self.xpAwarded = xpAwarded
@@ -54,6 +68,29 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
         self.totalXPAfter = totalXPAfter
         self.levelBefore = levelBefore
         self.levelAfter = levelAfter
+        self.muscleMemoryBonusXP = muscleMemoryBonusXP
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        skill = try container.decode(Skill.self, forKey: .skill)
+        xpAwarded = try container.decode(Double.self, forKey: .xpAwarded)
+        totalXPBefore = try container.decode(Double.self, forKey: .totalXPBefore)
+        totalXPAfter = try container.decode(Double.self, forKey: .totalXPAfter)
+        levelBefore = try container.decode(Int.self, forKey: .levelBefore)
+        levelAfter = try container.decode(Int.self, forKey: .levelAfter)
+        muscleMemoryBonusXP = try container.decodeIfPresent(Double.self, forKey: .muscleMemoryBonusXP) ?? 0
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(skill, forKey: .skill)
+        try container.encode(xpAwarded, forKey: .xpAwarded)
+        try container.encode(totalXPBefore, forKey: .totalXPBefore)
+        try container.encode(totalXPAfter, forKey: .totalXPAfter)
+        try container.encode(levelBefore, forKey: .levelBefore)
+        try container.encode(levelAfter, forKey: .levelAfter)
+        try container.encode(muscleMemoryBonusXP, forKey: .muscleMemoryBonusXP)
     }
 }
 
@@ -368,7 +405,9 @@ public func validateWorkoutOutcome(_ outcome: WorkoutOutcomePayload) throws {
               award.totalXPBefore.isFinite, award.totalXPBefore >= 0,
               award.totalXPBefore < Double(Int.max),
               award.totalXPAfter.isFinite, award.totalXPAfter >= 0,
-              award.totalXPAfter < Double(Int.max) else {
+              award.totalXPAfter < Double(Int.max),
+              award.muscleMemoryBonusXP.isFinite, award.muscleMemoryBonusXP >= 0,
+              award.muscleMemoryBonusXP <= award.xpAwarded + 1e-8 else {
             throw WorkoutOutcomeValidationError.invalidXP
         }
         guard award.levelBefore == LevelCurve.level(forXP: Int(award.totalXPBefore.rounded(.down))),

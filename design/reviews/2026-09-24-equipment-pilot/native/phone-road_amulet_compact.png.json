@@ -1,0 +1,11 @@
+{
+  "file": "phone-road_amulet_compact.png",
+  "platform": "phone",
+  "item_id": "road_amulet_compact",
+  "device_id": "9A1C3962-D5ED-4091-BB2C-958DD01502E0",
+  "bundle_id": "uk.co.ollie.ironroad",
+  "source_commit": "c31815c7bd88aa7bef51e371ab2f15a3cead8fea",
+  "captured_at": "2026-09-24T08:07:53.332359+00:00",
+  "sha256": "086c4acfc34e81c802d5fa876e3284c1fbfbdaba18fdbf39c7baad02016acf4a",
+  "capture": "Unmodified simctl screenshot; temporary file moved immediately from approved CoreSimulator staging directory to SSD."
+}

@@ -67,7 +67,10 @@ struct MigrationLedgerTests {
         "v45-open-encounters",
         "v48-lamp-spend",
         "v49-visitor-arrival-push",
-        "v53-outcome-sealed-reward"
+        "v50-equipment-pilot-discovery",
+        "v52-muscle-memory-bonus-award",
+        "v54-coins-retired",
+        "v55-outcome-sealed-reward"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")

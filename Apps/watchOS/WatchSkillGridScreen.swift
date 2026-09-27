@@ -488,8 +488,16 @@ struct WatchSkillGridScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 5), count: typeSize > .xLarge || WKInterfaceDevice.current().screenBounds.width < 185 ? 2 : 3)
+    private var columnCount: Int {
+        typeSize > .xLarge || WKInterfaceDevice.current().screenBounds.width < 185 ? 2 : 3
+    }
+
+    // Rows for an eager Grid. Fifteen tiles need no laziness, and an eager grid
+    // lays every tile out once rather than as it scrolls into view.
+    private var rows: [[SkillSnapshot]] {
+        stride(from: 0, to: viewModel.snapshots.count, by: columnCount).map {
+            Array(viewModel.snapshots[$0..<min($0 + columnCount, viewModel.snapshots.count)])
+        }
     }
 
     var body: some View {
@@ -500,20 +508,24 @@ struct WatchSkillGridScreen: View {
                 VStack(spacing: 6) {
                     header
 
-                    LazyVGrid(columns: columns, spacing: 5) {
-                        ForEach(viewModel.snapshots) { snapshot in
-                            NavigationLink {
-                                WatchSkillDetailScreen(snapshot: snapshot)
-                            } label: {
-                                WatchSkillTile(snapshot: snapshot)
+                    Grid(horizontalSpacing: 5, verticalSpacing: 5) {
+                        ForEach(rows, id: \.first?.id) { row in
+                            GridRow {
+                                ForEach(row) { snapshot in
+                                    NavigationLink {
+                                        WatchSkillDetailScreen(snapshot: snapshot)
+                                    } label: {
+                                        WatchSkillTile(snapshot: snapshot)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityHint(
+                                        "Opens \(snapshot.skill.displayName) progress and XP ledger"
+                                    )
+                                    .accessibilityIdentifier(
+                                        "watch.skills.\(snapshot.skill.rawValue)"
+                                    )
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(
-                                "Opens \(snapshot.skill.displayName) progress and XP ledger"
-                            )
-                            .accessibilityIdentifier(
-                                "watch.skills.\(snapshot.skill.rawValue)"
-                            )
                         }
                     }
                     .padding(4)
@@ -626,16 +638,22 @@ struct WatchSkillTile: View {
                            height: WKInterfaceDevice.current().screenBounds.width < 185 ? 36 : 30)
                 Spacer(minLength: 0)
                 Text(String(snapshot.displayedCurrentLevel)).font(IronroadStyle.gameFont(size: 21))
+                    .lineLimit(1).minimumScaleFactor(0.6).layoutPriority(1)
                     .foregroundStyle(WatchMasterStyle.gold).shadow(color: .black, radius: 0, x: 1, y: 1)
             }
             if typeSize > .xLarge {
-                Text(snapshot.skill.displayName).font(.caption2).fixedSize(horizontal: false, vertical: true)
+                // Two lines held for every name, so "Ham-strings" is no taller
+                // than "Quads" and each row's tiles line up.
+                Text(snapshot.skill.displayName).font(.caption2)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2, reservesSpace: true)
+                    .minimumScaleFactor(0.8)
             }
         }
         .padding(5).frame(maxWidth: .infinity, minHeight: 50)
         .background(RoundedRectangle(cornerRadius: 5).fill(LinearGradient(
             colors: [WatchMasterStyle.raised, WatchMasterStyle.panel], startPoint: .topLeading, endPoint: .bottomTrailing)))
-        .overlay(RoundedRectangle(cornerRadius: 5).stroke(WatchMasterStyle.bronze, lineWidth: 0.8))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(WatchMasterStyle.bronze, lineWidth: 1))
         .overlay(alignment: .topTrailing) {
             if snapshot.decayWarning != nil {
                 Image(systemName: "arrow.down")
@@ -645,6 +663,7 @@ struct WatchSkillTile: View {
                     .accessibilityHidden(true)
             }
         }
+        .modifier(WatchPixelSnap())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(snapshot.skill.displayName), current level \(snapshot.displayedCurrentLevel), base level \(snapshot.level) of 99")
         .accessibilityValue(accessibilityValue)
@@ -653,6 +672,23 @@ struct WatchSkillTile: View {
     var accessibilityValue: String {
         ([snapshot.isAtMaximumLevel ? "Mastered" : "\(Int(snapshot.progress * 100)) percent to next level"]
             + [snapshot.decayWarning?.accessibilityText].compactMap { $0 }).joined(separator: ", ")
+    }
+}
+
+/// The crown scrolls in fractions of a pixel. The nearest-neighbour pixel-art
+/// icon and the one-point border then land on different pixel rows from frame
+/// to frame, so a tile's top and bottom edges shimmer while it moves. This
+/// shifts the rendered tile by its sub-pixel remainder (under half a pixel) so
+/// it draws on whole screen pixels; it does not change layout.
+struct WatchPixelSnap: ViewModifier {
+    @Environment(\.displayScale) private var displayScale
+
+    func body(content: Content) -> some View {
+        let scale = max(displayScale, 1)
+        return content.visualEffect { effect, proxy in
+            let y = proxy.frame(in: .global).minY
+            return effect.offset(y: (y * scale).rounded() / scale - y)
+        }
     }
 }
 
@@ -832,6 +868,12 @@ struct WatchWorkoutDetailScreen: View {
                         }
                         .accessibilityIdentifier("watch.workout.view-result")
                     }
+                    if let workoutID = summary?.id ?? viewModel.detail?.id {
+                        NavigationLink("Equipment found", value: WatchOutcomeDestination.discovery(
+                            workoutID: workoutID, findID: nil))
+                            .buttonStyle(WatchWorkoutButtonStyle())
+                            .accessibilityIdentifier("watch.workout.equipment-finds")
+                    }
                     if let date = viewModel.lastSuccessfulUpdate {
                         Text("Saved \(date.formatted(date: .abbreviated, time: .shortened))").font(.footnote)
                     }
@@ -917,7 +959,7 @@ private struct WatchExerciseRow: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            PixelIcon(rows: WatchPixelArt.weight)
+            WatchExerciseIcon(templateID: exercise.templateID)
                 .frame(width: 26, height: 26)
 
             VStack(alignment: .leading, spacing: 1) {
@@ -963,7 +1005,7 @@ private struct WatchExerciseDetailScreen: View {
                         title: exercise.title,
                         metadata: "\(exercise.sets.count) \(exercise.sets.count == 1 ? "SET" : "SETS")",
                         xp: exercise.totalXP,
-                        iconRows: WatchPixelArt.weight,
+                        exerciseTemplateID: exercise.templateID,
                         seed: 2_000
                     )
 
@@ -976,7 +1018,8 @@ private struct WatchExerciseDetailScreen: View {
                         NavigationLink {
                             WatchSetDetailScreen(
                                 set: set,
-                                exerciseTitle: exercise.title
+                                exerciseTitle: exercise.title,
+                                exerciseTemplateID: exercise.templateID
                             )
                         } label: {
                             WatchSetRow(set: set)
@@ -1038,6 +1081,7 @@ private struct WatchSetRow: View {
 private struct WatchSetDetailScreen: View {
     let set: WorkoutSetPayload
     let exerciseTitle: String
+    var exerciseTemplateID: String?
 
     var body: some View {
         ZStack {
@@ -1050,7 +1094,7 @@ private struct WatchSetDetailScreen: View {
                         title: exerciseTitle,
                         metadata: WatchSetFormat.primaryMetric(set),
                         xp: set.totalXP,
-                        iconRows: WatchPixelArt.weight,
+                        exerciseTemplateID: exerciseTemplateID,
                         seed: 2_100
                     )
 
@@ -1152,12 +1196,12 @@ private struct WatchLogHero: View {
     let title: String
     let metadata: String
     let xp: Double
-    let iconRows: [String]
+    let exerciseTemplateID: String?
     let seed: UInt64
 
     var body: some View {
         HStack(spacing: 7) {
-            PixelIcon(rows: iconRows)
+            WatchExerciseIcon(templateID: exerciseTemplateID)
                 .frame(width: 34, height: 34)
 
             VStack(alignment: .leading, spacing: 0) {
@@ -1189,6 +1233,19 @@ private struct WatchLogHero: View {
             shadow: true
         )
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The exercise's picture, or the generic weight for an exercise not drawn yet.
+private struct WatchExerciseIcon: View {
+    let templateID: String?
+
+    var body: some View {
+        if let picture = ExercisePicture.assetName(templateID: templateID) {
+            ExercisePictureImage(assetName: picture)
+        } else {
+            PixelIcon(rows: WatchPixelArt.weight)
+        }
     }
 }
 
@@ -1653,7 +1710,7 @@ enum WatchOSRSStyle {
         static let benchPress = WorkoutExercisePayload(
             index: 0,
             title: "Barbell Bench Press",
-            templateID: "preview-bench",
+            templateID: "79D0BB3A",
             sets: [workingSet, secondSet, warmupSet]
         )
 

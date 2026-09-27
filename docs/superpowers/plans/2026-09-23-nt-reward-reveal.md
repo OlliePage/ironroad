@@ -68,7 +68,7 @@ This is the dispatchable Phase 2 plan the outcomes design asks for
 1. **The sealed reward is the session drop bundle.** `dropID` is the
    workout id the open route already takes. The outcome carries a reference,
    frozen at finalisation, never the contents.
-2. **Frozen, not live.** Migration `v53-outcome-sealed-reward` adds
+2. **Frozen, not live.** Migration `v55-outcome-sealed-reward` adds
    `game_event_reward`, an insert-only child of a terminal `game_event`
    (`drop_id`, `clue_casket`), written only by the finaliser. A new table
    rather than new `game_event` columns, so every existing row stays
@@ -127,7 +127,7 @@ This is the dispatchable Phase 2 plan the outcomes design asks for
   context (additive, for the diaries branch overlap).
 - `Sources/IronroadPersistence/Database.swift`,
   `Sources/IronroadPersistence/SealedRewardOutcomeMigration.swift`:
-  `v53-outcome-sealed-reward`.
+  `v55-outcome-sealed-reward`.
 - `Sources/IronroadPersistence/SQLiteWorkoutOutcomeFinalizer.swift`: read
   the bundle, freeze the reference, accept `rewardReady`, use V3, read it
   back.
@@ -156,7 +156,7 @@ This is the dispatchable Phase 2 plan the outcomes design asks for
   opening twice returns the same items and leaves the stored outcome
   byte-identical; a pre-migration outcome keeps `reward: nil` and its V2
   copy; a loot headline creates the push delivery exactly as a summary did.
-- Migration: v53 run over real-shaped rows of every kind the presentation
+- Migration: v55 run over real-shaped rows of every kind the presentation
   table holds (V1 and V2 copy, every key, both sources and schema
   versions, Kinetics suffix, a 128-byte non-ASCII title, a second account)
   keeps each column's storage class and bytes; the rebuilt table's SQL is

@@ -56,7 +56,8 @@ Basalt Tower Shield is common at Endurance 60 because it is only a very heavy sl
 set is uncommon at levels 75 to 85 so end-game progress never waits on luck alone; the Tin Whistle
 is rare with no requirement at all.
 
-**Fights never pay XP gear.** The fight design forbids a monster from dropping anything that
+**Fights never pay XP gear.** *(Reversed by Ollie on 24 Sep 2026; see "Decisions for Ollie",
+item 11, below.)* The fight design forbids a monster from dropping anything that
 changes real-life XP. Every item with a real-life XP boost therefore comes only from workouts,
 and so does every ingredient of a mix that touches XP: a monster can drop the empty shaker flask
 but never the creatine. This session also proposes that gear boosting a Health-recorded skill
@@ -191,6 +192,47 @@ and a row in a drop table.
    generous starter drop, or accept the wait?
 8. **How cruel legendary should be.** About an 18% chance of any legendary over a thousand
    full-size workouts.
+
+### Ollie's answers, 24 September 2026
+
+Full context and quotes: [`docs/product/2026-09-24-owner-answers.md`](2026-09-24-owner-answers.md).
+Actually adding any of this to the game is separate, later work (`it-item-concepts`,
+`it-equipment-ladder`); this only records the calls.
+
+1. **Which items go in first — answered.** The 38 no-new-rules items plus the Blued-Steel,
+   Star-Iron and Lodestone Barbells.
+2. **Chalk and heavy weapons — answered.** Chalk makes heavy weapons hit harder once equipped, as
+   proposed; no level-requirement bypass.
+3. **Mixing as a system — answered.** Built before the equipment ladder.
+4. **Aura sight — answered.** Yes: a high enough Prayer level reveals a monster's info before the
+   first fight against it. Ollie answered "yes" without choosing between the two scheduling channels
+   the working session's `decisions.json` offered — designed as part of the fight work, or built
+   alongside the items — so that choice (item 4 above: "it belongs with the fight design as much as
+   with items") is left open. *Building:* `fi-aura-sight`
+   (designed).
+5. **Boost gear naming the skill it boosts — answered.** Yes, the Prayer exception is allowed for
+   the Abbey/Still-Hour outfits and the holy books.
+6. **Gear that rolls only on its own kind of day — answered.** Yes, Health-recorded-skill gear
+   drops only from that skill's own kind of workout.
+7. **The first wearable — answered.** Accept the wait; no generous early Barbell odds for
+   newcomers.
+8. **How cruel legendary should be — answered.** Keep the roughly 18% chance over 1,000 full-size
+   workouts.
+9. **The Armoury stats draft — still open.** Ollie's reply was "pass": not approved, not
+   rejected, still undecided. Ask again before building on the draft's numbers; "pass" is not an
+   approval of them as starting numbers for testing, only an unanswered question.
+10. **Level-99 mastery capes — answered.** Awarded automatically on reaching level 99 in that
+    skill, not a random drop.
+11. **Monsters, bosses and XP gear — answered, and it reverses a standing rule.** Monsters and
+    bosses may now drop XP-boosting gear as well as from workouts. This reverses both this
+    document's own "Fights never pay XP gear" rule (above, under "The three rules the catalogue
+    keeps") and the 4 September fight design's rule that every real-life XP boost comes from
+    workouts alone. Whoever builds this needs an amendment pass against
+    `docs/product/2026-09-03-fights-monsters-and-loot.md` before any fight or boss table adds an
+    XP-boosting drop — including how it interacts with answer 6 above (Health-recorded-skill gear
+    drops only from that skill's own kind of workout). The amendment pass must settle, for example,
+    whether a monster can ever drop monk's robes, or whether Health-skill gear stays workout-only
+    even after this reversal for everything else.
 
 ## How this was checked
 

@@ -10,6 +10,10 @@
     claim.py --new <node-id> --area <area-id> --title "..." --size S|M|L \
              [--depends a,b] --summary "..." "what you are doing"
         adds the node (status active, claimed) at the end of its area
+    claim.py --connect <node-id> --into <existing-node-id>
+        adds <node-id> to <existing-node-id>'s depends, so a leaf node (e.g. a
+        just-finished feature) becomes reachable from whatever gate names it
+        as a dependency, without hand-editing the graph JSON
     claim.py --list [ready|active|blocked|<area code>]
 
 Every write runs tools/roadmap/build_tech_tree.py, so the graph is validated
@@ -105,6 +109,44 @@ def main(argv: list[str]) -> int:
             i += 1
 
     br = branch()
+    if "--connect" in opts:
+        if not opts["--connect"]:
+            sys.exit("--connect needs a node id: claim.py --connect <node-id> --into <existing-node-id>")
+        nid = opts["--connect"][0]
+        into = opts.get("--into", [])
+        if not into:
+            sys.exit("--connect needs --into <existing-node-id>")
+        target_id = into[0]
+        node = find(tree, nid)
+        target = find(tree, target_id)
+        if node["id"] == target["id"]:
+            sys.exit(f"{nid} cannot depend on itself")
+        by_id = {n["id"]: n for n in tree["nodes"]}
+        # A cycle would form if `nid` already (transitively) depends on
+        # `target`: connecting it into target's depends would then make
+        # target depend on nid, which depends on target. Walk `nid`'s own
+        # depends closure and refuse before writing anything.
+        seen: set[str] = set()
+        stack = [nid]
+        while stack:
+            cur = stack.pop()
+            for d in by_id.get(cur, {}).get("depends", []):
+                if d == target_id:
+                    sys.exit(f"{nid} already depends on {target_id} (directly or transitively); "
+                             "connecting it in would create a cycle")
+                if d not in seen:
+                    seen.add(d)
+                    stack.append(d)
+        depends = target.setdefault("depends", [])
+        if nid in depends:
+            print(f"{nid} is already in {target_id}.depends")
+            return 0
+        depends.append(nid)
+        target["updated"] = today()
+        save(tree)
+        print(f"connected {nid} into {target_id}.depends")
+        return rebuild()
+
     if "--new" in opts:
         nid = opts["--new"][0]
         if any(n["id"] == nid for n in tree["nodes"]):

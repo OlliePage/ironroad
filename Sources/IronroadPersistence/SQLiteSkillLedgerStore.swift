@@ -36,6 +36,7 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
     public func entries(
         for skill: Skill,
         awardLimit: Int,
+        includeDecayEvents: Bool = true,
         user: UserID
     ) async throws -> SkillLedgerPage {
         guard awardLimit > 0 else {
@@ -50,8 +51,8 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                 limit: boundedLimit + 1,
                 from: db
             )
-            let hasMore = awards.count > boundedLimit
-            if hasMore { awards.removeLast(awards.count - boundedLimit) }
+            let awardsHasMore = awards.count > boundedLimit
+            if awardsHasMore { awards.removeLast(awards.count - boundedLimit) }
 
             let detailedWorkoutIDs = awards.compactMap { award in
                 award.kind == XPKind.earned.rawValue && award.workoutTitle != nil
@@ -107,6 +108,7 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                             occurredAt: occurredAt,
                             exerciseIndex: exercise.index,
                             exerciseTitle: exercise.title,
+                            exerciseTemplateID: exercise.templateID,
                             setCount: exercise.setCount,
                             xp: exercise.xp,
                             kind: award.kind,
@@ -129,7 +131,93 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                 }
             }
 
-            return SkillLedgerPage(entries: entries, hasMore: hasMore)
+            // Atrophy's own event log (`nt-decay-warning-ux`, decision D3):
+            // one row per nightly decay event, merged in by the same
+            // reverse-chronological order as earned/granted awards so a
+            // decay night sits exactly where it happened rather than at the
+            // top or bottom of the page. Paginated by event count, the same
+            // contract `awards` already uses — `boundedLimit` bounds distinct
+            // events, not the exercise-split rows an earned award may expand
+            // into, and decay events never split.
+            //
+            // Gated on `includeDecayEvents` (blocker fix): a client that has
+            // not opted in gets none of this — not read, not merged, not
+            // counted toward `hasMore` — so it sees exactly the ledger it
+            // always did.
+            var decayEvents: [StoredDecayEvent] = []
+            var decayHasMore = false
+            if includeDecayEvents {
+                decayEvents = try readDecayEvents(
+                    user: user,
+                    for: skill,
+                    limit: boundedLimit + 1,
+                    from: db
+                )
+                decayHasMore = decayEvents.count > boundedLimit
+                if decayHasMore { decayEvents.removeLast(decayEvents.count - boundedLimit) }
+            }
+            let decayEntries = decayEvents.map { event in
+                SkillLedgerEntryPayload(
+                    id: "decay-\(event.id)",
+                    workoutID: "decay-\(event.evaluatedDay)",
+                    // Third review, nit: distinct from `entryTitle`'s
+                    // "Atrophy" and `kindLabel`'s "ATROPHY" — a row otherwise
+                    // read the same word three times.
+                    workoutTitle: "Nightly decay",
+                    occurredAt: Date(timeIntervalSince1970: event.occurredAt),
+                    exerciseIndex: nil,
+                    exerciseTitle: nil,
+                    setCount: 0,
+                    xp: -event.xpRemoved,
+                    kind: SkillLedgerEntryKind.decay,
+                    detailsAvailable: false
+                )
+            }
+
+            // A merge, not a full re-sort: `entries` already holds an earned
+            // award's exercise-split rows in ascending exercise-index order
+            // at their shared timestamp (`exactExerciseRows`,
+            // `detailedRowsResolveThroughWorkoutHistory`), and a comparator
+            // keyed only on `occurredAt` would be free to reorder same-
+            // timestamp rows however its tie-break liked. Interleaving two
+            // already-ordered sequences, taking `entries[i]` whenever
+            // `decayEntries[j]` is not strictly newer, keeps that guarantee
+            // intact and only decides where each decay row falls between
+            // award rows.
+            var merged: [SkillLedgerEntryPayload] = []
+            merged.reserveCapacity(entries.count + decayEntries.count)
+            var awardIndex = 0
+            var decayIndex = 0
+            while awardIndex < entries.count, decayIndex < decayEntries.count {
+                if decayEntries[decayIndex].occurredAt > entries[awardIndex].occurredAt {
+                    merged.append(decayEntries[decayIndex])
+                    decayIndex += 1
+                } else {
+                    merged.append(entries[awardIndex])
+                    awardIndex += 1
+                }
+            }
+            merged.append(contentsOf: entries[awardIndex...])
+            merged.append(contentsOf: decayEntries[decayIndex...])
+
+            // Only the awards side needs trimming, not both (should-fix,
+            // second review — corrected after the first attempt trimmed
+            // *awards* whenever decay was the truncated list, which decay
+            // almost always is: nightly, it accumulates far faster than
+            // awards do, so treating its truncation as symmetric silently
+            // dropped real, complete award history that had nothing to do
+            // with the bug). When awards are truncated, the page is only
+            // verified complete down to the oldest award shown; a decay row
+            // older than that is not proof nothing was earned in that
+            // period, since an older award exists but was not fetched — the
+            // gap the finding describes. Decay being truncated is not the
+            // same problem: awards stay exactly as complete as they were
+            // fetched, so no award row needs trimming for it.
+            if awardsHasMore, let awardsCutoff = entries.last?.occurredAt {
+                merged.removeAll { $0.kind == SkillLedgerEntryKind.decay && $0.occurredAt < awardsCutoff }
+            }
+
+            return SkillLedgerPage(entries: merged, hasMore: awardsHasMore || decayHasMore)
         }
     }
 }
@@ -146,8 +234,54 @@ private struct StoredSkillAward {
 private struct StoredExerciseContribution {
     let index: Int
     let title: String
+    let templateID: String?
     let setCount: Int
     let xp: Double
+}
+
+private struct StoredDecayEvent {
+    let id: Int64
+    let evaluatedDay: String
+    let occurredAt: Double
+    let xpRemoved: Double
+}
+
+/// One row per past-grace night `SQLiteSkillDecayStore.evaluate` already
+/// wrote to `skill_decay_event` (`UNIQUE (user_id, skill, evaluated_day)`),
+/// most recent first — the same table `decayedBySkill` sums, so summing
+/// these `xpRemoved` values reconciles with `SkillTotals.decayed` exactly.
+private func readDecayEvents(
+    user: UserID,
+    for skill: Skill,
+    limit: Int,
+    from db: Database
+) throws -> [StoredDecayEvent] {
+    // A night that is past grace but paused (`nt-decay-pause`) still gets a
+    // `skill_decay_event` row so `lastEvaluatedDay` advances past it, but
+    // `xp_removed` is 0 — nothing actually left the skill that night. Such a
+    // row must never surface as an Atrophy history entry (it would read
+    // "−0 XP · Removed by a night without practice" for a night that was, in
+    // fact, an approved pause). Excluding it here costs nothing toward
+    // reconciliation, because a zero-XP row never contributed to the sum
+    // `decayedBySkill` already computes over the same table.
+    try Row.fetchAll(
+        db,
+        sql: """
+            SELECT id, evaluated_day, occurred_at, xp_removed
+            FROM skill_decay_event
+            WHERE user_id = ? AND skill = ? AND xp_removed > 0
+            ORDER BY occurred_at DESC, id DESC
+            LIMIT ?
+            """,
+        arguments: [user.rawValue, skill.rawValue, limit]
+    ).map { row in
+        StoredDecayEvent(
+            id: row["id"],
+            evaluatedDay: row["evaluated_day"],
+            occurredAt: row["occurred_at"],
+            xpRemoved: row["xp_removed"]
+        )
+    }
 }
 
 private func readAwards(
@@ -206,7 +340,7 @@ private func readExerciseContributions(
         db,
         sql: """
             SELECT set_xp.workout_id, exercise.exercise_index, exercise.title,
-                   COUNT(*) AS set_count,
+                   exercise.template_id, COUNT(*) AS set_count,
                    SUM(set_xp.xp * (\(recoveryEnergyXPMultiplierSQL))) AS xp
             FROM workout_set_xp set_xp
             JOIN workout_exercise exercise
@@ -218,7 +352,8 @@ private func readExerciseContributions(
              AND outcome.user_id = set_xp.user_id
             WHERE set_xp.user_id = ? AND set_xp.skill = ?
               AND set_xp.workout_id IN (\(placeholders))
-            GROUP BY set_xp.workout_id, exercise.exercise_index, exercise.title
+            GROUP BY set_xp.workout_id, exercise.exercise_index, exercise.title,
+                     exercise.template_id
             HAVING SUM(set_xp.xp) > 0
             ORDER BY exercise.exercise_index ASC
             """,
@@ -231,6 +366,7 @@ private func readExerciseContributions(
         let contribution = StoredExerciseContribution(
             index: row["exercise_index"],
             title: row["title"],
+            templateID: row["template_id"],
             setCount: row["set_count"],
             xp: row["xp"]
         )

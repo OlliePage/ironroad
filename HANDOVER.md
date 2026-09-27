@@ -6,6 +6,20 @@
 > makes intent-only binding. These supersede conflicting presentation guidance
 > below, not mesh/generator schemas or combat balance. Read them before visual
 > work; run `python3 tools/art/validate_art.py` before handing it off.
+> **Fight reference cleanup (2026-09-24):** use only `design/style/fight.png`
+> and manifest-approved sources: traveller bottom-left, opponent further away
+> towards the upper-right. Superseded and rejected scenes are retired; do not
+> restore them from old branches or use runtime proof captures as design targets.
+
+**OLLIE'S 24 SEPTEMBER ANSWERS RECORDED — 2026-09-24.** Ollie answered a consolidated question
+list across decay warnings, achievement diaries, random events, personal records, items and
+pending art reviews, and skipped the rest for later. The durable record, with his own words
+quoted, what each answer changes and which branch is building it, is
+[`docs/product/2026-09-24-owner-answers.md`](docs/product/2026-09-24-owner-answers.md); the
+still-open Armoury-stats-draft call and the reversal letting monsters and bosses drop XP gear are
+also folded into `docs/product/2026-09-23-item-concepts-and-drop-table.md`'s "Decisions for
+Ollie" section. Nothing in this entry is built here — read the record for where each answer's
+work actually lands, and read it before re-asking any of its "Postponed" questions.
 
 **WORLD GENERATOR IN SWIFT — 2026-09-22.** `Sources/IronroadCore/World/` is a
 port of the Python reference world generator (`tools/world`), so the app can
@@ -56,6 +70,41 @@ You are continuing work on **Ironroad**: a personal iOS + watchOS app that turns
 logged training into RuneScape-style skill levels. Single user, no accounts, no
 sharing, not shipping to the App Store.
 
+**MIGRATION REHEARSAL PORTABILITY — 2026-09-23.** [PR #145](https://github.com/OlliePage/ironroad/pull/145), branch
+`Codex/migration-rehearsal-portability`, node `qa-migration-rehearsal-portability`,
+repairs explicit external build/cache paths, compiler module-map discovery,
+closed-WAL validation and fail-closed migration execution. The snapshot caller
+forwards the new required work directory; `scripts/rehearse_sqlite.py` prompts
+for paths safely. Local evidence: 13 command tests, 7 caller tests, 6 ledger
+tests, 22 database tests, and a synthetic v40-to-v43 upgrade plus repeat with
+all seeded records unchanged. Independent review has no remaining findings.
+Proved on the laptop the same evening (Swift 6.4, local disk): SwiftPM is pinned
+to its native build system, since Swift Build writes no build plan; four
+non-`Sendable` `Row` reads in master's tests, which stopped every laptop
+rehearsal, now read `SQLiteTestRowSnapshot` values; and a synthetic v40
+upgrade to the latest migration, plus a closed-WAL repeat, passed. The `Row`
+fix is [PR #159](https://github.com/OlliePage/ironroad/pull/159)'s (node
+`qa-test-row-sendable`): this branch carries byte-identical copies of its two
+test files, so either PR can merge first and the other still merges cleanly. The laptop command is
+`python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"`,
+run from `~/Developer/ironroad`. Its local checks refuse a missing SSD before
+anything is created on Fly.
+The 24 September SSD follow-up removes the snapshot caller’s obsolete space-in-path
+restriction and repairs its closed-WAL reads. It passes 35 Python checks and
+real v40-to-v49 migration/repeat checks with all five seeded tables unchanged;
+the real caller also reads the closed-WAL ledger. Cleanup guidance now protects
+other release attempts. After merging master at `f8bc9af0`, all 2,618 Swift tests
+and both generic iPhone/Watch simulator compile gates pass; the real rehearsal
+also passes again through v49. Local implementation and verification are complete.
+The morning SSD rename follow-up at `1f9edb4f` updates its guards to
+`/Volumes/2TB_SSD_Storage` and repeats all 2,618 Swift tests plus both native
+compile gates successfully; 29 helper/caller checks and the real storage
+preflight pass. PR #172 carries the general path defaults.
+An unchanged nightly session should select the next ready unclaimed roadmap item.
+Review/merge the PR, then obtain separate authorization for production snapshot
+qualification; no deployment or physical-device acceptance is implied. Read the
+[record and storage receipt](docs/operations/2026-09-23-migration-rehearsal-portability.md).
+
 **WEEKLY DECAY DIGEST — 2026-09-22.** [PR #114](https://github.com/OlliePage/ironroad/pull/114)
 (`Codex/weekly-decay-digest`, node `nt-decay-warnings`) adds counted 48-hour
 level-drop forecasts, durable weekly throttling, scoped inbox detail and shared
@@ -79,13 +128,21 @@ random events: a visitor themed on a skill sets a fitness challenge scaled to
 the player's real level and pays lamps or cosmetics. The design is
 [the amendment](docs/product/2026-09-14-random-events.md); the pure rules,
 ladders, copy and six catalogue cosmetics are built and tested in
-`IronroadCore` under `it-random-events` (PR #93, merged).
-Nothing is on the server or a device beyond what Roadwarden native adds above.
-Every number is an assumption for Ollie to move, and five decisions are listed
-for him at the end of the amendment (departure after fourteen days or never,
-cadence, the ladders, the stretch pitch, the visitor names). Three follow-up
-nodes are filed as designed: `it-random-events-server`, `it-random-events-health`
-and `it-random-events-ui`.
+`IronroadCore` under `it-random-events` (PR #93, merged). The Quarryman and
+the Ironbelly are drawn, judged and paid on the server behind
+`LIFTING_VISITORS_ENABLED` (see "Server side, 2026-09-23" below); the flag
+stays off, so nothing shows on a device beyond what Roadwarden native adds.
+**Ollie accepted the design on 2026-09-24, with two changes** (`it-visitor-rework`,
+PR #168): a visitor that departs unfinished now says a short farewell instead
+of vanishing silently, and the Quarryman's total-weight goal — "dumb and hard
+to deliberately do" — is replaced by `strength_goal`, one working set of a
+target weight for a target rep count. Every other number stands as published;
+one design question stays open in the amendment (whether the strength-goal
+ratio should vary per skill against `StrengthStandardsRegistry` rather than
+use one generic curve), and the five placeholder visitor names are renamed,
+with new art, in a later batch on `it-random-events-ui`. Three follow-up
+nodes are filed as designed: `it-random-events-server` (merged, see below),
+`it-random-events-health` and `it-random-events-ui`.
 Ollie's presentation steer is recorded in the amendment: an arrival plays like
 a short *Dave the Diver* cutscene, then the visit sits as a static notice board
 on a backdrop themed to the skill. He also decided that **clue scrolls live in
@@ -95,8 +152,12 @@ visitor's board. See [the clue-scroll amendment](docs/product/2026-09-14-clue-sc
 **Server side, 2026-09-23 (`it-random-events-server`):** the Quarryman and the
 Ironbelly are drawn, judged and paid inside the Hevy score commit, with an
 arrival push (category `IRONROAD_VISITOR_ARRIVAL_V1`, migration v49), all behind
-`LIFTING_VISITORS_ENABLED`, which must stay off until `it-random-events-ui`
-lets the phone show them; see [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md).
+`LIFTING_VISITORS_ENABLED`; see [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md).
+Ollie decided on 2026-09-23: "keep random events off if it cant be shown". The
+flag stays off until `it-random-events-ui` ships and the phone can show lifting
+visitors; do not enable it before then. Since `it-random-events-guard` the
+visitor step runs in its own savepoint, so a visit the server cannot read is
+logged and skipped and the workout still scores.
 
 **TIMED HOLDS — 2026-09-14.** Ollie's 41-second plank scored nothing because the
 adapter skipped every Hevy `duration` template before reading a set; that was
@@ -1123,9 +1184,24 @@ wrong ordinal, `400` on an unknown region). `JourneyConstants.movePointsPerLeg`
 (default 1) and `regionLegCounts` (one entry, `lowlands`) are both named,
 configurable fields, per the plan's constant rule.
 
-**Deliberately absent.** The phone: `SkillsAPIClient` is not wired to either
-route, and `IRONROAD_DEMO_LEG` remains the map's only position source until
-that Xcode-gated task. Cardio sessions contribute nothing until cardio XP
+**The phone (`wd-journey-phone`, 2026-09-23).** The map stands the avatar on
+the leg `GET /journey` reports, which now also carries `lastSpendOrdinal` and
+`movePointsPerLeg`. Tapping a revealed node ahead asks "Walk to …?" with the
+legs and Move Points; the spend goes out under one past the server's last
+ordinal, and an unanswered spend's ordinal is kept in `UserDefaults` and
+reused until a read shows it landed, so a lost answer can never pay twice.
+The avatar then steps through every node walked through, in leg order: a den
+or boss opens its encounter card (no seed until Fight), every other outcome
+shows a notice, and the walk carries on after each. Too few Move Points, or a
+negative balance, is a refusal with no walk. `IRONROAD_DEMO_LEG` is retired;
+UI tests without a journey server launch with
+`--ironroad-demo-journey-leg=<n>`, a DEBUG-only local journey that records
+nothing. The map itself is still reached only in a DEBUG
+`--ironroad-demo-world` launch. The decisions live in
+`Apps/Shared/Orchestration/JourneyWalk.swift` and are tested by
+`JourneyWalkTests`.
+
+**Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg
 gated behind a skill level) and wild encounters on the walk (`WildEncounter`
 already takes a spend ordinal; nothing yet calls it from a route) are both
@@ -2049,6 +2125,17 @@ public endpoint; a denylist fails open the moment a header is renamed.
 
 Superseded by decision 22 (`wd-move-point-economy`): coins go, Move Points in
 thousandths are the currency, the pile is priced in them.
+
+**Retired 24 Sep 2026, see `it-coins-removed`**: Ollie, "just remove coins
+from the game now ... we use kinetics here." `POST /shop/sell` and
+`/shop/buy` now refuse every request with `409 shop_closed`;
+`SQLiteFightStore.submit` stops crediting a win's coins to the bag or to
+`fight_drop`; a `v54-coins-retired` migration deletes existing coin
+balances without conversion. What follows describes the shop as it was
+built and behaved before that change; see the roadmap node and
+`docs/superpowers/plans/2026-09-24-it-coins-removed.md` for what replaced
+it, and `wd-move-point-economy` for the still-open work of pricing the shop
+in Kinetics.
 
 **Coins and the shop on the server.** `GET /shop`, `POST /shop/sell` and
 `POST /shop/buy` exist: read/app-write keys, 503 when the server is composed

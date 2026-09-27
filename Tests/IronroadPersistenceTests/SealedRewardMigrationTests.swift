@@ -5,12 +5,12 @@ import Testing
 
 @testable import IronroadPersistence
 
-/// `v53-outcome-sealed-reward` adds `game_event_reward`, the frozen reward
+/// `v55-outcome-sealed-reward` adds `game_event_reward`, the frozen reward
 /// reference, and rebuilds `game_event_presentation` on the production
 /// database so a stored presentation may be the loot headline. Every earlier
 /// row must survive byte-for-byte, every v10 constraint must survive, and no
 /// earlier outcome may gain a reward.
-@Suite("Sealed reward migration (v53)")
+@Suite("Sealed reward migration (v55)")
 struct SealedRewardMigrationTests {
     private static let before = "v49-visitor-arrival-push"
     private static let presentationColumns = [
@@ -186,7 +186,7 @@ struct SealedRewardMigrationTests {
         try queue.write { try insertReward(terminal, clueCasket: 1, in: $0) }
     }
 
-    @Test("v53's SQL uses none of the constructs the container's older SQLite rejects")
+    @Test("v55's SQL uses none of the constructs the container's older SQLite rejects")
     func portableSQL() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -200,7 +200,7 @@ struct SealedRewardMigrationTests {
         // SQL is guarded here: constraints live in CREATE TABLE, never on an
         // added column, and nothing newer than production's SQLite 3.37.
         for construct in ["ADD COLUMN", "DROP COLUMN", "RENAME COLUMN", "RETURNING", ") STRICT", "GENERATED ALWAYS"] {
-            #expect(!literals.contains { $0.contains(construct) }, "\(construct) in the v53 migration")
+            #expect(!literals.contains { $0.contains(construct) }, "\(construct) in the v55 migration")
         }
     }
 

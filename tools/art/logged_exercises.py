@@ -22,7 +22,7 @@ import urllib.request
 
 SETUP_PREFIX = "IRONROAD1."
 WORLDS = {"prod": "https://ironroad.fly.dev", "dev": "https://ironroad-dev.fly.dev"}
-SSD = pathlib.Path("/Volumes/2TB SSD_Storage")
+SSD = pathlib.Path("/Volumes/2TB_SSD_Storage")
 OUT = SSD / "MacOffload/Development/Scratch/ironroad/movement-art/logged-exercises.json"
 
 

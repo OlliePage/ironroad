@@ -37,6 +37,7 @@ public struct SQLiteStoreSet: Sendable {
     public let derivedAwards: SQLiteDerivedAwardStore
     public let skillPets: SQLiteSkillPetStore
     public let sessionDrops: SQLiteSessionDropStore
+    public let equipmentDiscoveries: SQLiteEquipmentDiscoveryStore
     public let shop: SQLiteShopStore
     public let reconciliation: SQLiteReconciliationStore
     public let clueScrolls: SQLiteClueScrollStore
@@ -195,6 +196,7 @@ public struct SQLiteStoreSet: Sendable {
             liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
+        self.equipmentDiscoveries = SQLiteEquipmentDiscoveryStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules)
         self.reconciliation = SQLiteReconciliationStore(database: database)
         self.clueScrolls = SQLiteClueScrollStore(database: database, rules: clueScrollRules)
@@ -238,6 +240,7 @@ public struct SQLiteStoreSet: Sendable {
             derivedAwards: derivedAwards,
             skillPets: skillPets,
             sessionDrops: sessionDrops,
+            equipmentDiscoveries: equipmentDiscoveries,
             shop: shop,
             reconciliation: reconciliation,
             clueScrolls: clueScrolls,

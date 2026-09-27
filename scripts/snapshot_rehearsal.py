@@ -22,6 +22,11 @@ own numbered folder, copy and log; an earlier attempt's copy is never reused.
                                                          # bootcheck | report
     python3 scripts/snapshot_rehearsal.py predeploy      # before AND after `fly deploy`
     python3 scripts/snapshot_rehearsal.py freshsnapshot  # a new snapshot just before deploy
+
+The rehearse step's Swift builds default to the 2 TB SSD. On the laptop, name a
+local build/cache root once, from ~/Developer/ironroad; it is saved and reused:
+
+    python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"
 """
 
 import argparse
@@ -29,9 +34,11 @@ import datetime
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import secrets
 import shlex
+import shutil
 import subprocess
 import sys
 import threading
@@ -39,6 +46,9 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
+BUILD_SSD = Path("/Volumes/2TB_SSD_Storage")
+BUILD_SSD_UUID = "74D12A56-7E2E-3D69-8DC7-16D8FA0AA851"
+DEFAULT_BUILD_ROOT = BUILD_SSD / "MacOffload/Development/Scratch/ironroad/snapshot-rehearsal"
 APP = "ironroad"
 REGION = "lhr"
 CANONICAL_VOLUME_NAME = "ironroad_data"
@@ -516,6 +526,25 @@ def read_topology(state=None):
     return machines, volumes, serving, canonical
 
 
+def rehearsal_run_image(state):
+    """The reference `fly machine run` is given for the rehearsal Machine.
+
+    flyctl appends the digest Fly resolves to whatever reference the API hands
+    back. Since at least flyctl v0.4.107 (25 Sep 2026) that is the reference as
+    given, so a digest reference comes out as `repo@sha256:X@sha256:X`, which
+    Fly rejects as an invalid image identifier. The serving image's tag avoids
+    that; `verify_rehearsal_machine` then proves the Machine got the inventoried
+    digest, so a tag that had moved is refused rather than trusted.
+    """
+    image_ref = state["image_ref"] or {}
+    tag = image_ref.get("tag")
+    if not tag:
+        return state["image_digest_ref"]
+    registry = image_ref.get("registry") or "registry.fly.io"
+    repository = image_ref.get("repository") or APP
+    return f"{registry}/{repository}:{tag}"
+
+
 def verify_rehearsal_machine(state, machines, serving):
     """The rehearsal Machine must be the isolated one this run made or adopted."""
     matches = [m for m in machines if m.get("id") == state["rehearsal_machine"]]
@@ -545,6 +574,11 @@ def verify_rehearsal_machine(state, machines, serving):
             problems.append(
                 f"its metadata has {key}={metadata[key]!r}, so `fly deploy` would manage it"
             )
+    digest = (machine.get("image_ref") or {}).get("digest")
+    if digest != inventory_digest(state):
+        problems.append(
+            f"it runs image {digest or 'with no digest'}, not the serving image {inventory_digest(state)}"
+        )
     command = (config.get("init") or {}).get("cmd")
     if command and list(command) != ["sleep", "infinity"]:
         problems.append(f"its command is {command}, not sleep infinity")
@@ -1137,7 +1171,7 @@ def restore(state, options):
                 )
             confirm(
                 f"start an ISOLATED Machine running only `sleep infinity` from the serving image "
-                f"{state['image_digest_ref']} with volume {state['rehearsal_volume']} at /data: no services, "
+                f"{rehearsal_run_image(state)} (digest {inventory_digest(state)}) with volume {state['rehearsal_volume']} at /data: no services, "
                 "no DNS, restart policy no. A check just now found no Machine on that volume, so this is not a second one."
             )
             state.update(machine_run_requested_at=now())
@@ -1148,7 +1182,7 @@ def restore(state, options):
                         FLY,
                         "machine",
                         "run",
-                        state["image_digest_ref"],
+                        rehearsal_run_image(state),
                         "sleep",
                         "infinity",
                         "-a",
@@ -1300,7 +1334,10 @@ def stop(state, options):
 
 
 def registered_migrations(text):
-    return re.findall(r'registerMigration\("([^"]+)"', text)
+    # `\s*`: v9-user-scoping is registered with its name on the next line, and
+    # a same-line-only pattern dropped it, so the 25 Sep 2026 boot check
+    # refused an image that registered every migration.
+    return re.findall(r'registerMigration\(\s*"([^"]+)"', text)
 
 
 def git(*arguments, check=True, echo=False):
@@ -1390,8 +1427,13 @@ def check_git_tree():
 
 
 def sqlite(database, *commands, check=True):
+    # Closed WAL copies may need SQLite to recreate -wal/-shm bookkeeping.
+    # Query-only forbids SQL writes; mode=rw preserves the old no-create rule.
+    # Encode the path so spaces, '?' and '#' remain literal filename characters.
+    database_uri = Path(database).resolve().as_uri() + "?mode=rw"
     return run(
-        ["sqlite3", "-readonly", database, *commands], echo=False, check=check
+        ["sqlite3", "-cmd", "PRAGMA query_only=ON;", database_uri, *commands],
+        echo=False, check=check,
     ).stdout
 
 
@@ -1404,16 +1446,6 @@ def ledger(database):
         return []
     rows = sqlite(database, "SELECT identifier FROM grdb_migrations ORDER BY rowid;")
     return [line for line in rows.splitlines() if line]
-
-
-def check_path():
-    if " " in str(ROOT):
-        # The migration helper imports the persistence module through the Swift
-        # REPL, which splits a checkout path at its spaces ("2TB SSD_Storage").
-        raise RehearsalError(
-            f"Run this from a checkout whose path has no spaces; {ROOT} has one. "
-            "The laptop's ~/Developer/ironroad works."
-        )
 
 
 def docker_disk_location():
@@ -1484,10 +1516,11 @@ def check_docker(options):
 
 def preflight(state, options, docker=True):
     """Everything local that could stop a later step, checked before any Fly
-    resource is created: the path, the git tree and Docker. Docker is not
-    checked once the boot check is behind this rehearsal."""
+    resource is created: the path, the git tree, the rehearse step's
+    build/cache root and Docker. The build root is not checked once this
+    commit's rehearsal has passed, nor Docker once the boot check is behind
+    this rehearsal."""
     print("Checking this Mac before anything is created on Fly:")
-    check_path()
     for tool, purpose in (
         ("swift", "the rehearse step builds and runs the migrations with it"),
         ("sqlite3", "every copy is made and checked with it"),
@@ -1496,25 +1529,84 @@ def preflight(state, options, docker=True):
             run([tool, "--version"], timeout=120)
         except RehearsalError as error:
             raise RehearsalError(f"{error} It is needed because {purpose}.") from error
-    check_git_tree()
+    head, _, _ = check_git_tree()
+    if not (state["rehearsal_passed_attempt"] and state["rehearsal_source"] == head):
+        # A laptop without the SSD must stop here, not after the snapshot,
+        # volume and Machine exist. rehearse() checks the saved root again.
+        print(f"Build/cache root for the rehearse step: {select_build_work_root(state, options)}")
     if docker:
         check_docker(options)
     print("Local checks passed.")
 
 
+def select_build_work_root(state, options):
+    """Choose storage explicitly; a missing SSD never means this is a laptop.
+
+    `--build-work-root PATH` names the root, a bare `--build-work-root`
+    prompts for it, and without the switch the saved root or the SSD default
+    is used. Whatever is chosen passes the same checks before it is saved."""
+    given = getattr(options, "build_work_root", False)
+    if given is True:
+        value = answer("Absolute build/cache root (local storage only for the laptop exception): ")
+    elif given:
+        value = given
+    else:
+        value = state["build_work_root"] or str(DEFAULT_BUILD_ROOT)
+    requested = Path(value)
+    if not requested.is_absolute() or requested.resolve() == Path("/"):
+        raise RehearsalError("Build/cache root must be an absolute directory other than /. Nothing was created.")
+    root = requested.resolve()
+    if requested.is_relative_to(BUILD_SSD) or root.is_relative_to(BUILD_SSD):
+        try:
+            result = run(["diskutil", "info", "-plist", BUILD_SSD], echo=False, timeout=30)
+            info = plistlib.loads(result.stdout.encode())
+            if not isinstance(info, dict):
+                raise ValueError("diskutil did not return a volume record")
+            valid = (
+                info.get("MountPoint") == str(BUILD_SSD)
+                and info.get("VolumeUUID") == BUILD_SSD_UUID
+                and os.path.ismount(BUILD_SSD)
+                and os.access(BUILD_SSD, os.W_OK)
+                and root.is_relative_to(BUILD_SSD)
+                and all(info.get(key) is True for key in ("Writable", "WritableMedia", "WritableVolume"))
+                and info.get("FreeSpace", 0) >= 6 * 1024**3
+            )
+            if not valid:
+                raise ValueError("mount, UUID, or writable volume does not match")
+        except (RehearsalError, OSError, ValueError, TypeError, plistlib.InvalidFileException) as error:
+            raise RehearsalError(
+                "The required build SSD is unavailable or incorrect; no internal fallback. "
+                "On the laptop, pass --build-work-root /absolute/local/path "
+                "(or --build-work-root alone to be asked for one)."
+            ) from error
+    existing = root
+    while not existing.exists():
+        existing = existing.parent
+    if not existing.is_dir() or not os.access(existing, os.W_OK):
+        raise RehearsalError(f"Build/cache root is not writable: {root}")
+    if shutil.disk_usage(existing).free < 6 * 1024**3:
+        raise RehearsalError(f"Build/cache root needs at least 6 GiB free: {root}")
+    state.update(build_work_root=str(root))
+    if given:
+        # preflight and rehearse both select in one run; answer the prompt once.
+        options.build_work_root = str(root)
+    return root
+
+
 def rehearse(state, options):
     """LOCAL: a fresh copy of the download per attempt, migrated by this checkout."""
     state.require("downloaded", "download_dir")
-    check_path()
     head, origin, registered = check_git_tree()
     if state["rehearsal_passed_attempt"] and state["rehearsal_source"] == head:
         print(
             f"Attempt {state['rehearsal_passed_attempt']} already passed from {head[:12]}; skipping."
         )
         return
+    build_root = select_build_work_root(state, options)
     attempts_root = state.directory / "attempts"
     attempts_root.mkdir(mode=0o700, exist_ok=True)
     number = next_numbered(attempts_root, "attempt")
+    work_dir = build_root / state["label"] / f"attempt-{number}"
     directory = private_directory(attempts_root / f"attempt-{number}")
     copy = directory / f"ironroad-{state['label']}.attempt-{number}.rehearsal.sqlite"
     log_path = directory / "rehearsal.log"
@@ -1525,6 +1617,7 @@ def rehearse(state, options):
         "head_equals_origin_master": head == origin,
         "download": state["download_dir"],
         "copy": str(copy),
+        "work_dir": str(work_dir),
         "log": str(log_path),
         "started_at": now(),
         "exit": None,
@@ -1557,6 +1650,8 @@ def rehearse(state, options):
                 ROOT / "scripts/rehearse-sqlite-migrations.sh",
                 copy,
                 "--confirm-disposable-copy",
+                "--work-dir",
+                work_dir,
             ],
             check=False,
             timeout=3600,
@@ -1999,13 +2094,17 @@ def flyctl_supports_only_machines():
 def deploy_command(state, only_machines=True):
     # --only-machines follows the 9 September precedent: only the serving
     # Machine is updated, so no other Machine can be touched by the deploy.
+    # The tag, not the digest reference: flyctl appends the resolved digest,
+    # and a digest reference comes out doubled and invalid (see
+    # `rehearsal_run_image`). The post-deploy `predeploy` run proves the
+    # serving Machine then runs the boot-checked digest.
     arguments = [
         "fly",
         "deploy",
         "-a",
         APP,
         "--image",
-        state["release_image_digest_ref"],
+        state["release_image_tag_ref"] or state["release_image_digest_ref"],
     ]
     if only_machines:
         arguments += ["--only-machines", state["serving_machine"]]
@@ -2362,7 +2461,7 @@ def status(state, options):
     print(f"Receipt: {state.path}")
 
 
-def main(argv):
+def parse_arguments(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
         "step", nargs="?", default="status", choices=(*STEPS, "all", *EXTRA_STEPS)
@@ -2373,11 +2472,32 @@ def main(argv):
         "used rehearsal not yet verified after deploy, otherwise today's date",
     )
     parser.add_argument(
+        "--build-work-root",
+        nargs="?",
+        const=True,
+        default=False,
+        metavar="ABSOLUTE_PATH",
+        help="absolute build/cache root for the rehearse step's Swift builds, such as an explicit "
+        "local path on the laptop; given without a path, it prompts for one. Saved for this "
+        "rehearsal. Otherwise reuse the saved root or the verified 2 TB SSD default",
+    )
+    parser.add_argument(
         "--skip-bootcheck",
         action="store_true",
         help="record the exact-image boot check as NOT RUN instead of running it",
     )
     options = parser.parse_args(argv)
+    if isinstance(options.build_work_root, str) and not Path(options.build_work_root).is_absolute():
+        # Also catches `--build-work-root all`, which would take the step name as the path.
+        parser.error(
+            "--build-work-root takes an absolute path, after the step: "
+            'all --build-work-root "/absolute/path"'
+        )
+    return parser, options
+
+
+def main(argv):
+    parser, options = parse_arguments(argv)
     base = rehearsal_base()
     unfinished = unfinished_labels(base)
     if options.label is None:

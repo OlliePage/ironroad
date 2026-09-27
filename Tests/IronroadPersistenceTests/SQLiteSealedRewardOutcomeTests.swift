@@ -117,7 +117,7 @@ struct SQLiteSealedRewardOutcomeTests {
         let database = try IronroadDatabase.inMemory()
         try await seedChestWithinOneLevel(database)
         try await score(database, id: "legs", sessionDrops: [Self.lamp])
-        // The state `v53` leaves an earlier outcome in: no reward row, and the
+        // The state `v55` leaves an earlier outcome in: no reward row, and the
         // version-two copy it was frozen with, although its bundle is unopened.
         try await database.writer.write { db in
             try db.execute(sql: "DELETE FROM game_event_reward")

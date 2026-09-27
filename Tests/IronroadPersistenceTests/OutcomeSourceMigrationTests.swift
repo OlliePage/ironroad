@@ -26,10 +26,18 @@ struct OutcomeSourceMigrationTests {
         #expect(after.schema == before.schema)
         #expect(after.table == before.table.replacingOccurrences(of: oldCheck, with: newCheck))
         #expect(after.table != before.table)
-        let checks = try queue.read { db -> (Int?, String?, [[String]]) in
+        // The structural comparison above is scoped to v42 alone. What
+        // follows exercises the shared, current `readStoredWorkoutOutcome`,
+        // which (since `v52-muscle-memory-bonus-award`) expects a fully
+        // migrated database — exactly what production always runs against —
+        // so the database is carried the rest of the way to head first.
+        try IronroadDatabase.migrator.migrate(queue)
+        let checks = try queue.read { db -> (Int?, String?, [String], [[String]]) in
             try db.checkForeignKeys()
+            let receipt = try readStoredWorkoutOutcome(eventID: terminalID, for: .owner, from: db)
             return (try Int.fetchOne(db, sql: "PRAGMA foreign_keys"),
                     try String.fetchOne(db, sql: "PRAGMA integrity_check"),
+                    [receipt?.presentation.body ?? "missing"],
                     try ["game_event_skill_award", "game_event_presentation", "event_receipt", "push_delivery",
                          "game_event_progression", "workout_level_up_notice"].map { child in
                         try Row.fetchAll(db, sql: "PRAGMA foreign_key_list(\(child))").map { $0["table"] as String }
@@ -37,15 +45,11 @@ struct OutcomeSourceMigrationTests {
         }
         #expect(checks.0 == 1)
         #expect(checks.1 == "ok")
-        for targets in checks.2 {
+        #expect(checks.2 == ["Chest is now level 3."])
+        for targets in checks.3 {
             #expect(targets.contains("game_event"))
             #expect(!targets.contains { $0.contains("_v42") })
         }
-        // The current reader needs the current schema, so the frozen copy is
-        // read back once every later migration has also run over it.
-        try IronroadDatabase.migrator.migrate(queue)
-        let receipt = try queue.read { try readStoredWorkoutOutcome(eventID: terminalID, for: .owner, from: $0) }
-        #expect(receipt?.presentation.body == "Chest is now level 3.")
     }
 
     @Test("After the upgrade a result may come from Apple Health, and from no unknown source")
