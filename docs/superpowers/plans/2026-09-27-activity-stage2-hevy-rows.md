@@ -1198,7 +1198,7 @@ git commit -m "persistence: history, ledger and rescore understand activity awar
   - In `processSerially`, non-revision path only: `let activityRows = stampedScoringVersion.activity == nil ? [] : HevyActivityAdapter.rows(workout:workoutID:occurredAt:templates:)`; `activityExerciseIndices` passed to `WorkoutAdapter.adapt` is `Set(activityRows.map(\.sourceExerciseIndex))`. The revision (`reingest`) path passes the indices of records that already exist for this workout, read through a new `WorkoutScoreStore.activityExerciseIndices(workoutID:) async throws -> Set<Int>` (default `[]`), and never founds activities (D4: Hevy edits stay detection-only).
   - `SQLiteWorkoutScoreStore.commitScore` calls `writeFoundingActivity` for each request, with `causeKey: "hevy-import:\(workoutID):\(record.recordID)"`, after `writeWorkoutHistory` and **before** its `performReplay(anchor: occurredAt, …)`.
 
-- [ ] **Step 1: Write the failing tests** — create `Tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift`:
+- [x] **Step 1: Write the failing tests** — create `Tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift`:
 
 ```swift
 import Foundation
@@ -1334,12 +1334,12 @@ struct ActivityIngestIntegrationTests {
 
   Check `RecordingWorkoutScoreStore`'s initialiser in `Tests/IronroadServerTests/` before running and match it.
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter "ActivityIngestIntegrationTests|ScoringWorkoutProcessorTests"`
 Expected: `theNineteenSeptemberRowScoresUnderV6` fails (no activity rows) and the refusal test fails to compile (`ActivityAwardStoreError`).
 
-- [ ] **Step 3: Add the protocol overload** — in `ScoringWorkoutProcessor.swift`:
+- [x] **Step 3: Add the protocol overload** — in `ScoringWorkoutProcessor.swift`:
 
 ```swift
 public enum ActivityAwardStoreError: Error, Sendable, Equatable {
@@ -1367,7 +1367,7 @@ public enum ActivityAwardStoreError: Error, Sendable, Equatable {
 
   and to the `public extension WorkoutScoreStore`: the activity overload throws `.storeCannotRecordActivities` when `activities` is non-empty, else calls the `scoringInput:scoringResult:` overload; `activityExerciseIndices` returns `[]`.
 
-- [ ] **Step 4: Wire the processor** — in `processSerially`, compute the records before `WorkoutAdapter.adapt`, only when `revision == nil`:
+- [x] **Step 4: Wire the processor** — in `processSerially`, compute the records before `WorkoutAdapter.adapt`, only when `revision == nil`:
 
 ```swift
         let activityRows: [HevyActivityRow] = (revision == nil && stampedScoringVersion.activity != nil)
@@ -1380,7 +1380,7 @@ public enum ActivityAwardStoreError: Error, Sendable, Equatable {
 
   pass `activityExerciseIndices: activityIndices` to `WorkoutAdapter.adapt`, and call the new `commit(…, activities: activityRows.map { ActivityAwardRequest(record: $0.record, rulesVersion: stampedScoringVersion.id) })`.
 
-- [ ] **Step 5: Implement the SQLite side** — add the public overload to `SQLiteWorkoutScoreStore` forwarding `activities` into `commitScore` (new trailing parameter `activities: [ActivityAwardRequest] = []`). In `commitScore`, validate up front that every request's `record.sourceWorkoutID == workoutID` and `record.occurredAt == occurredAt` (throw `SQLiteStoreValidationError.invalidOccurrenceDate` otherwise), then inside the write, after `writeWorkoutExerciseAttribution`:
+- [x] **Step 5: Implement the SQLite side** — add the public overload to `SQLiteWorkoutScoreStore` forwarding `activities` into `commitScore` (new trailing parameter `activities: [ActivityAwardRequest] = []`). In `commitScore`, validate up front that every request's `record.sourceWorkoutID == workoutID` and `record.occurredAt == occurredAt` (throw `SQLiteStoreValidationError.invalidOccurrenceDate` otherwise), then inside the write, after `writeWorkoutExerciseAttribution`:
 
 ```swift
             for request in activities {
@@ -1391,12 +1391,12 @@ public enum ActivityAwardStoreError: Error, Sendable, Equatable {
 
   Implement `activityExerciseIndices(workoutID:)` by reading `record_id` from `activity_record WHERE source = 'hevy' AND source_workout_id = ?` and parsing the trailing index after the last `-`.
 
-- [ ] **Step 6: Run the tests**
+- [x] **Step 6: Run the tests**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter "ActivityIngestIntegrationTests|ScoringWorkoutProcessorTests|ScoringPersistenceIntegrationTests|RowingFixtureTests"`
 Expected: PASS, including the unchanged `#expect(ScoringVersion.current == .v5)` at `ScoringWorkoutProcessorTests.swift:155`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add Sources/IronroadServer/ScoringWorkoutProcessor.swift Sources/IronroadPersistence/SQLiteStores.swift Tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift Tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift

@@ -602,6 +602,32 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls, scoringInput: scoringInput, scoringResult: scoringResult)
     }
 
+    public func commit(
+        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
+        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
+        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
+        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
+        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
+        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
+        activities: [ActivityAwardRequest]
+    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        try await commitScore(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
+            rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
+            equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
+            clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
+            scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
+            scoringInput: scoringInput, scoringResult: scoringResult, activities: activities)
+    }
+
+    public func activityExerciseIndices(workoutID: String) async throws -> Set<Int> {
+        try await database.writer.read { db in
+            let recordIDs = try String.fetchAll(db, sql: """
+                SELECT record_id FROM activity_record WHERE user_id = ? AND source = 'hevy' AND source_workout_id = ?
+                """, arguments: [user.rawValue, workoutID])
+            return Set(recordIDs.compactMap { id in id.split(separator: "-").last.flatMap { Int($0) } })
+        }
+    }
+
     private func commitScore(
         workoutID: String,
         xpBySkill: [Skill: Double],
@@ -619,8 +645,14 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         attribution: [Int: [Skill: Double]],
         unitRolls: [Double],
         scoringInput: WorkoutScoringInput?,
-        scoringResult: WorkoutScoring.Result?
+        scoringResult: WorkoutScoring.Result?,
+        activities: [ActivityAwardRequest] = []
     ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
+        for request in activities {
+            guard request.record.sourceWorkoutID == workoutID, request.record.occurredAt == occurredAt else {
+                throw SQLiteStoreValidationError.invalidOccurrenceDate
+            }
+        }
         try validateXPForAppend(xpBySkill)
         try validate(occurredAt: occurredAt)
         try validate(bests: rollingBests)
@@ -697,6 +729,15 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 to: db,
                 for: user
             )
+            // Activity scoring stage 2: founds each row's own activity award
+            // in this same transaction, before the causal-suffix replay
+            // below folds it. Writes no `xp_event` of its own — the
+            // `performReplay(anchor: occurredAt, …)` call further down does,
+            // since `occurredAt` here is the founding record's own instant.
+            for request in activities {
+                try writeFoundingActivity(request, causeKey: "hevy-import:\(workoutID):\(request.record.recordID)",
+                                          recordedAt: committedAt, in: db, for: user)
+            }
             if let scoringInput, let scoringResult {
                 try validateScoringInput(scoringInput, workoutID: workoutID)
                 let json = String(decoding: try JSONEncoder().encode(scoringInput), as: UTF8.self)

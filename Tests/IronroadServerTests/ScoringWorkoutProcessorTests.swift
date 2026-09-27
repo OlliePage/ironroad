@@ -1017,6 +1017,21 @@ struct ScoringWorkoutProcessorTests {
         #expect(committedWorkoutIDs == ["w1", "w2"]
             || committedWorkoutIDs == ["w2", "w1"])
     }
+
+    @Test("A store that cannot record activities refuses them instead of dropping them")
+    func storeWithoutActivitySupportRefuses() async throws {
+        let rowing = HevyExerciseTemplate(id: "0222DB42", title: "Rowing Machine", type: "distance_duration",
+                                          primaryMuscleGroup: .cardio, secondaryMuscleGroups: [], isCustom: false)
+        let workout = HevyWorkout(id: "w9", startTime: "2026-09-19T09:30:00Z", exercises: [
+            HevyExercise(title: "Rowing Machine", exerciseTemplateID: "0222DB42",
+                         sets: [HevySet(type: .normal, distanceMeters: 1000, durationSeconds: 300)])])
+        let processor = ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout }, templates: StubTemplates(values: ["0222DB42": rowing]),
+            scoreStore: RecordingWorkoutScoreStore(), configuration: scoringConfiguration, scoringVersion: .v6)
+        await #expect(throws: ActivityAwardStoreError.storeCannotRecordActivities) {
+            try await processor.process(workoutID: "w9")
+        }
+    }
 }
 
 private struct RecordedWorkoutScore: Sendable {
