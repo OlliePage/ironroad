@@ -3719,7 +3719,8 @@
         "ch-lift-art-batch-20",
         "ch-lift-art-batch-21",
         "ch-lift-art-batch-22",
-        "ch-lift-art-batch-23"
+        "ch-lift-art-batch-23",
+        "ch-lift-art-batch-24"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7815,6 +7816,20 @@
       "size": "M",
       "summary": "Eight triceps/shoulder candidates awaiting Ollie approval; no runtime integration.",
       "session": "codex/lift-art-batch-23 — Generate eight triceps and shoulder lift candidates, self-check, reduce to native64 and prepare approval sheet",
+      "depends": [
+        "ch-exercise-pictures-routines"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-24",
+      "area": "character",
+      "title": "Lift art batch 24",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight shoulder lift candidates in approved recurring-man pixel style; review before integration",
+      "session": "codex/lift-art-batch-24 — Generate eight batch 24 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
