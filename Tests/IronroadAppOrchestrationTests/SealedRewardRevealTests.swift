@@ -1,0 +1,86 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import IronroadAppOrchestration
+
+/// The fourth beat of a workout result (`nt-reward-reveal`): a sealed casket
+/// the player opens, once, through the same idempotent route as the log row.
+struct SealedRewardRevealTests {
+    private let lamp = SessionDropItemPayload(itemID: "lamp_lesser", quantity: 1)
+
+    @Test func onlyASealedRewardHasABeat() {
+        #expect(SealedRewardReveal(reward: nil) == nil)
+        let loot = SealedRewardReveal(reward: .sealed(dropID: "w1"))
+        #expect(loot?.dropID == "w1")
+        #expect(loot?.casket == .loot)
+        #expect(loot?.state == .sealed)
+        #expect(SealedRewardReveal(reward: .sealed(dropID: "w1", clueCasket: true))?.casket == .clue)
+    }
+
+    @Test func oneOpenRequestAtATimeAndARetryAfterFailure() throws {
+        var reveal = try #require(SealedRewardReveal(reward: .sealed(dropID: "w1")))
+        let first = reveal.beginOpening()
+        #expect(first)
+        #expect(reveal.state == .opening)
+        let whileInFlight = reveal.beginOpening()
+        #expect(!whileInFlight)
+        reveal.fail(message: "Couldn't open this drop. Please try again.")
+        #expect(reveal.state == .failed("Couldn't open this drop. Please try again."))
+        let retry = reveal.beginOpening()
+        #expect(retry)
+        reveal.finish(.init(workoutID: "w1", items: [lamp], opened: true, duplicate: false))
+        let afterOpening = reveal.beginOpening()
+        #expect(!afterOpening)
+    }
+
+    @Test func aResponseForAnotherWorkoutIsNeverShownAsThisOne() throws {
+        var reveal = try #require(SealedRewardReveal(reward: .sealed(dropID: "w1")))
+        _ = reveal.beginOpening()
+        reveal.finish(.init(workoutID: "w2", items: [lamp], opened: true, duplicate: false))
+        #expect(reveal.state == .failed(SealedRewardRevealCopy.unreadable))
+
+        var notOpened = try #require(SealedRewardReveal(reward: .sealed(dropID: "w1")))
+        _ = notOpened.beginOpening()
+        notOpened.finish(.init(workoutID: "w1", items: [lamp], opened: false, duplicate: false))
+        #expect(notOpened.state == .failed(SealedRewardRevealCopy.unreadable))
+    }
+
+    @Test func aLateAnswerAfterNoRequestChangesNothing() throws {
+        var reveal = try #require(SealedRewardReveal(reward: .sealed(dropID: "w1")))
+        reveal.finish(.init(workoutID: "w1", items: [lamp], opened: true, duplicate: false))
+        #expect(reveal.state == .sealed)
+    }
+
+    @Test func theResultLineSaysWhetherTheBagGainedAnything() throws {
+        var fresh = try #require(SealedRewardReveal(reward: .sealed(dropID: "w1")))
+        _ = fresh.beginOpening()
+        fresh.finish(.init(workoutID: "w1", items: [lamp], opened: true, duplicate: false))
+        let opened = OpenedWorkoutDrop(workoutID: "w1", items: [ItemStack(itemID: "lamp_lesser", quantity: 1)],
+                                       alreadyOpened: false)
+        #expect(fresh.state == .opened(opened))
+        #expect(SealedRewardRevealCopy.result(for: opened) == "Added to your bag.")
+
+        var repeated = try #require(SealedRewardReveal(reward: .sealed(dropID: "w1")))
+        _ = repeated.beginOpening()
+        repeated.finish(.init(workoutID: "w1", items: [lamp], opened: true, duplicate: true))
+        guard case .opened(let again) = repeated.state else {
+            Issue.record("A repeat open is still an opened drop"); return
+        }
+        #expect(again.alreadyOpened)
+        #expect(SealedRewardRevealCopy.result(for: again) == "Already opened. These items are in your bag.")
+
+        let empty = OpenedWorkoutDrop(workoutID: "w1", items: [], alreadyOpened: false)
+        #expect(SealedRewardRevealCopy.result(for: empty) == "Nothing inside.")
+    }
+
+    @Test func theRevealCopyIsRegisteredAndPassesTheSpeechRule() {
+        SealedRewardRevealCopy.registerDisplayStrings()
+        let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "sealedRewardReveal" }.map(\.text)
+        for expected in ["LOOT BOX", "CLUE CASKET", SealedRewardRevealCopy.openOnPhone, SealedRewardRevealCopy.unreadable] {
+            #expect(entries.contains(expected), "\(expected) is not registered")
+        }
+        for text in entries {
+            #expect(DisplayCopyPolicy.violations(in: text).isEmpty, "\(text)")
+        }
+    }
+}

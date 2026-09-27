@@ -253,7 +253,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             totalLevelBefore: totalLevelBefore,
             totalLevelAfter: totalLevelAfter,
             skillAwards: awards,
-            reward: nil
+            reward: try readSealedDropReward(workoutID: workoutID, for: user, in: db)
         )
         let preferences = try readNotificationPreferences(for: user, from: db)
         let presented = try WorkoutOutcomePresenter.make(
@@ -266,10 +266,11 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             ),
             preferences: preferences,
             content: schemaVersion == 2 && content is EnglishWorkoutOutcomeContentV1
-                ? EnglishWorkoutOutcomeContentV2() : content
+                ? EnglishWorkoutOutcomeContentV3() : content
         )
         guard presented.presentation.category == .workoutSummary
-                || presented.presentation.category == .levelUp else {
+                || presented.presentation.category == .levelUp
+                || (presented.presentation.category == .rewardReady && facts.reward != nil) else {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidPresentation(
                 workoutID: workoutID
             )
@@ -301,6 +302,12 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidEvent(
                 workoutID: workoutID
             )
+        }
+        if case .sealed(let dropID, let clueCasket)? = facts.reward {
+            try db.execute(sql: """
+                INSERT INTO game_event_reward (user_id, event_id, drop_id, clue_casket)
+                VALUES (?, ?, ?, ?)
+                """, arguments: [user.rawValue, shell.eventID, dropID, clueCasket ? 1 : 0])
         }
         let newlyFinalizedDiscoveries = try finalizeEquipmentDiscoveries(
             workoutID: workoutID, finalizedAt: finalizedAt, in: db, for: user
@@ -468,6 +475,29 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
     }
 }
 
+/// The workout's drop as its outcome may reference it: sealed while its
+/// `session_drop` bundle is unopened. The bundle is stamped opened all at
+/// once, and the open route refuses a workout whose Energy is still pending,
+/// so at finalisation a bundle is always whole and shut. `clueCasket` when a
+/// clue scroll this workout completed paid into it (`judgeClueScrolls`).
+/// Equipment finds and pets have no open step and are never sealed here.
+private func readSealedDropReward(
+    workoutID: String,
+    for user: UserID,
+    in db: Database
+) throws -> WorkoutOutcomeReward? {
+    let sealed = try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM session_drop
+                       WHERE user_id = ? AND workout_id = ? AND opened_at IS NULL)
+        """, arguments: [user.rawValue, workoutID]) ?? false
+    guard sealed else { return nil }
+    let clueCasket = try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM clue_scroll
+                       WHERE user_id = ? AND completed_workout_id = ? AND completed_at IS NOT NULL)
+        """, arguments: [user.rawValue, workoutID]) ?? false
+    return .sealed(dropID: workoutID, clueCasket: clueCasket)
+}
+
 private func readStoredMuscleMemoryXP(
     workoutID: String,
     for user: UserID,
@@ -572,6 +602,7 @@ func readStoredWorkoutOutcome(
                    event.energy_tier, event.multiplier_numerator,
                    event.multiplier_denominator, event.total_xp,
                    event.total_level_before, event.total_level_after,
+                   reward.drop_id AS reward_drop_id, reward.clue_casket AS reward_clue_casket,
                    presentation.content_version, presentation.category,
                    presentation.category_identifier, presentation.title,
                    presentation.body, presentation.icon_token,
@@ -582,6 +613,8 @@ func readStoredWorkoutOutcome(
             JOIN game_event_presentation presentation
               ON presentation.event_id = event.event_id
             JOIN event_receipt receipt ON receipt.event_id = event.event_id
+            LEFT JOIN game_event_reward reward
+              ON reward.event_id = event.event_id AND reward.user_id = event.user_id
             WHERE event.event_id = ? AND event.user_id = ? AND event.state = 'terminal'
             """,
         arguments: [eventID, user.rawValue]
@@ -667,6 +700,8 @@ func readStoredWorkoutOutcome(
     }
     let finalizedAt: Double = row["finalized_at"]
     let seenAt: Double? = row["seen_at"]
+    let rewardDropID: String? = row["reward_drop_id"]
+    let rewardClueCasket: Int? = row["reward_clue_casket"]
     let snapshotRows = try Row.fetchAll(db, sql: """
         SELECT skill, as_of, total_xp_before, total_xp_after, level_before, level_after
         FROM game_event_progression WHERE event_id = ? AND user_id = ? ORDER BY ordinal
@@ -699,7 +734,7 @@ func readStoredWorkoutOutcome(
         totalLevelBefore: row["total_level_before"],
         totalLevelAfter: row["total_level_after"],
         skillAwards: awards,
-        reward: nil,
+        reward: rewardDropID.map { .sealed(dropID: $0, clueCasket: rewardClueCasket == 1) },
         presentation: WorkoutOutcomePresentationPayload(
             contentVersion: row["content_version"],
             category: category,

@@ -2004,6 +2004,22 @@ public struct IronroadDatabase: Sendable {
             try db.execute(sql: "DELETE FROM bag_item WHERE item_id = 'coins'")
             try db.execute(sql: "DELETE FROM pile_item WHERE item_id = 'coins' AND recovered_at IS NULL")
         }
+        // `nt-reward-reveal`: a finished workout's result may carry a frozen
+        // reference to its unopened drop bundle, in a new insert-only child
+        // of `game_event` written by the terminal writer. Outcomes finalised
+        // earlier have no row and read as "no reward" for ever, whatever their
+        // workout holds. The presentation table is rebuilt because its v10
+        // CHECKs admit only the summary and level-up headlines.
+        // Renumbered from v53 to v55 on merge with master (2026-09-27):
+        // master had already registered v50, v52 and v54 (its v51 and v53
+        // are reserved for the still-open #165 and were skipped here), so a
+        // production database has already applied migrations through
+        // v54-coins-retired. Registering this one earlier in the list than
+        // v54 would put it out of order against an already-migrated
+        // database; it must come after every migration already live.
+        migrator.registerMigration("v55-outcome-sealed-reward", foreignKeyChecks: .deferred) { db in
+            try migrateSealedRewardOutcomes(in: db)
+        }
         // `nt-quiet-hours` follow-up (Ollie, 25 Sep): "things inside the app
         // ignore quiet hours." Only the visible alert waits for 06:00; a
         // silent, content-available push fires immediately so an open or
@@ -2013,13 +2029,13 @@ public struct IronroadDatabase: Sendable {
         // the row stays exactly as pending, so its own visible alert still
         // releases at 06:00 unchanged. Additive column, no CHECK — see
         // `MigrationPortabilityTests`; only ever written 0 or 1 in Swift.
-        // Numbered v55, not v52 (this branch's own next number before
-        // merging master): v52 merged as `v52-muscle-memory-bonus-award`
-        // (#167) and v54 as `v54-coins-retired` (#170) while this PR was
-        // still open, and v53 is reserved by another in-flight branch (#158,
-        // `v53-outcome-sealed-reward`) — see that migration's own comment.
-        // v55 is the next number after master's actual highest at merge time.
-        migrator.registerMigration("v55-quiet-hours-silent-push") { db in
+        // Renumbered v55 -> v56 on the second merge with master (2026-09-27):
+        // #158 landed on master as `v55-outcome-sealed-reward` (renumbered
+        // from its own reserved v53) while this PR was still open, so this
+        // branch's migration moves to the next free number after master's
+        // actual highest at merge time, to stay after every migration a
+        // production database has already applied.
+        migrator.registerMigration("v56-quiet-hours-silent-push") { db in
             for table in [
                 "push_delivery", "correction_push_delivery", "level_up_push_delivery",
                 "decay_digest_push_delivery", "random_event_push_delivery",

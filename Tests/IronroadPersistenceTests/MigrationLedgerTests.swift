@@ -71,7 +71,8 @@ struct MigrationLedgerTests {
         "v51-device-time-zone",
         "v52-muscle-memory-bonus-award",
         "v54-coins-retired",
-        "v55-quiet-hours-silent-push"
+        "v55-outcome-sealed-reward",
+        "v56-quiet-hours-silent-push"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")
