@@ -22,12 +22,28 @@ dull iron-grey with a weak dim flame and no glow; standard is mid-size warm
 bronze with a steady orange flame and no glow; greater is larger, cool
 silver-blue with a bright blue-white flame and a soft halo; radiant is
 largest, gilded gold with a brilliant flame, a strong halo and radiating light
-rays. Durable sources and the full derivation manifest (script, master hash,
-per-grade source/export hashes) are at
+rays. Durable sources and the full derivation manifest (script, per-grade
+master hash, per-grade source/export hashes) are at
 `/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-27-roadwarden-lamp-distinct/`.
 `design/concepts/random-events/roadwarden-2026-09-24/exports.json`'s four
-lamp entries were updated in place to the new source/export hashes. Awaiting
-Ollie's visual approval; the roadmap node stays at `branch` until then.
+lamp entries were updated in place to the new source/export hashes.
+
+**Revision — 27 Sep 2026, 17:45 UTC:** Ollie reviewed the first distinctness
+pass and asked to "keep fancier shapes for the top two": lesser and standard
+are unchanged from the pass above, but greater and radiant are no longer
+recoloured copies of the standard master's plain silhouette. They are now
+derived from their own original ornate masters instead — greater from the
+domed teardrop-finial lamp, radiant from the fluted tall-finial lamp, both
+recovered (sha256-verified) from
+`/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art/`
+and from git commit `6a6f2702` (the last commit before the first
+distinctness pass) — with the same greater/radiant recolour, scale and
+halo/ray treatment applied on top. `tools/art/roadwarden/make_lamps.py` now
+takes a per-grade master (`GRADE_MASTERS`) and a `--only` flag so a single
+grade can be regenerated without touching the others; the manifest
+(`lamp-distinct-manifest.json`, version 2) records each grade's own master
+path and hash. Awaiting Ollie's visual approval; the roadmap node stays at
+`branch` until then.
 
 ## Native composition and motion
 

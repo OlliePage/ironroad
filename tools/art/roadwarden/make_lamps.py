@@ -1,17 +1,26 @@
 #!/usr/bin/env python3
-"""Deterministic derivation of four visually-distinct lamp grades from one master.
+"""Deterministic derivation of four visually-distinct lamp grades.
 
-Master: RoadwardenLampStandard.png (existing approved lamp silhouette/pose).
-Each grade gets an independent recolour (body + flame via separate HSV targets),
-a non-uniform scale/aspect change (silhouette shape, not just tint), and a
-grade-specific light treatment (halo glow, radiating rays). Output goes to a
-new dated durable source folder plus straight into the xcasset imagesets and
-regenerated 48/96/144 icons, mirroring tools/art/roadwarden/export.py's own
-icon convention (alpha bbox crop, 84% content fraction).
+Lesser and standard are derived from RoadwardenLampStandard.png (existing
+approved lamp silhouette/pose). Greater and radiant are derived from their
+OWN original ornate masters (domed teardrop-finial / fluted tall-finial
+lids) recovered from the durable library and from git history at commit
+6a6f2702 (the last commit before the first lamp-distinctness pass), per
+Ollie's 27 Sep 17:45 UTC review: "Keep fancier shapes for the top two" — a
+recolour of one shared silhouette is not acceptable for those two grades.
 
-Usage: python3 tools/art/roadwarden/make_lamps.py [durable-library-output-dir]
+Each grade gets an independent recolour (body + flame via separate HSV
+targets), a non-uniform scale/aspect change (silhouette size/proportion, not
+just tint), and a grade-specific light treatment (halo glow, radiating rays).
+Output goes to a dated durable source folder plus straight into the xcasset
+imagesets and regenerated 48/96/144 icons, mirroring
+tools/art/roadwarden/export.py's own icon convention (alpha bbox crop, 84%
+content fraction).
+
+Usage: python3 tools/art/roadwarden/make_lamps.py [durable-library-output-dir] [--only grade,grade,...]
 Defaults the durable output to
 /Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-27-roadwarden-lamp-distinct/art
+--only restricts which grades are (re)generated, e.g. --only=greater,radiant
 """
 
 import hashlib
@@ -23,15 +32,35 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[3]
-MASTER = (
+STANDARD_MASTER = (
     ROOT
     / "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenLampStandard.imageset/RoadwardenLampStandard.png"
 )
+# The original (pre-distinctness-pass) ornate greater/radiant masters, kept
+# by Ollie's 27 Sep decision instead of the shared-silhouette standard master.
+# Verified by sha256 against both the durable generation library and the
+# xcasset blob at git commit 6a6f2702 (see README/manifest for both hashes).
+ORIGINAL_MASTERS_DIR = Path(
+    "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-24-roadwarden-finish/art"
+)
+GRADE_MASTERS = {
+    "lesser": STANDARD_MASTER,
+    "standard": STANDARD_MASTER,
+    "greater": ORIGINAL_MASTERS_DIR / "lamp-greater.png",
+    "radiant": ORIGINAL_MASTERS_DIR / "lamp-radiant.png",
+}
 CATALOG = ROOT / "Apps/iOS/RoadwardenAssets.xcassets"
 DEFAULT_LIBRARY_OUT = Path(
     "/Volumes/2TB_SSD_Storage/MacOffload/Libraries/Ironroad/Art/2026-09-27-roadwarden-lamp-distinct/art"
 )
-LIBRARY_OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_LIBRARY_OUT
+_positional = [a for a in sys.argv[1:] if not a.startswith("--")]
+LIBRARY_OUT = Path(_positional[0]) if _positional else DEFAULT_LIBRARY_OUT
+_only_arg = next((a for a in sys.argv[1:] if a.startswith("--only")), None)
+ONLY_GRADES = (
+    set(_only_arg.split("=", 1)[1].split(","))
+    if _only_arg and "=" in _only_arg
+    else None
+)
 CANVAS = 1254
 
 # Flame region in the 1254px master, hand-located from a crop inspection
@@ -320,12 +349,22 @@ def write_icon(catalog, name, im):
 
 def main():
     LIBRARY_OUT.mkdir(parents=True, exist_ok=True)
-    master_rgba = Image.open(MASTER).convert("RGBA")
-    master_bytes = MASTER.read_bytes()
-    master_sha = sha256_bytes(master_bytes)
+    manifest_path = LIBRARY_OUT.parent / "lamp-distinct-manifest.json"
+    existing = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
+    entries_by_asset = {e["asset"]: e for e in existing["entries"]} if existing else {}
 
-    entries = []
+    master_cache = {}
     for grade, params in GRADES.items():
+        if ONLY_GRADES is not None and grade not in ONLY_GRADES:
+            continue
+        master_path = GRADE_MASTERS[grade]
+        if master_path not in master_cache:
+            master_cache[master_path] = (
+                Image.open(master_path).convert("RGBA"),
+                sha256_bytes(master_path.read_bytes()),
+            )
+        master_rgba, master_sha = master_cache[master_path]
+
         result = make_grade(grade, params, master_rgba)
 
         source_path = LIBRARY_OUT / f"lamp-{grade}.png"
@@ -351,35 +390,44 @@ def main():
 
         icon_entry = write_icon(CATALOG, asset_name, result)
 
-        entries.append(
-            {
-                "asset": asset_name,
-                "source": str(source_path),
-                "source_sha256": source_sha,
-                "derived_from_master": str(MASTER),
-                "master_sha256": master_sha,
-                "pixels": list(result.size),
-                "color_space": "sRGB",
-                "profile_rule": "Derived deterministically from the approved standard-grade lamp master by tools/art/roadwarden/make_lamps.py (recolour + non-uniform scale + glow/rays); no new illustration",
-                "export_sha256": export_sha,
-                "icon": icon_entry,
-            }
-        )
+        is_original_ornate = master_path != STANDARD_MASTER
+        entries_by_asset[asset_name] = {
+            "asset": asset_name,
+            "source": str(source_path),
+            "source_sha256": source_sha,
+            "derived_from_master": str(master_path),
+            "master_sha256": master_sha,
+            "pixels": list(result.size),
+            "color_space": "sRGB",
+            "profile_rule": (
+                "Derived deterministically from the grade's own original ornate"
+                " lamp master (kept per Ollie's 27 Sep 2026 review) by"
+                " tools/art/roadwarden/make_lamps.py (recolour + non-uniform"
+                " scale + glow/rays); no new illustration"
+                if is_original_ornate
+                else "Derived deterministically from the approved standard-grade lamp master by tools/art/roadwarden/make_lamps.py (recolour + non-uniform scale + glow/rays); no new illustration"
+            ),
+            "export_sha256": export_sha,
+            "icon": icon_entry,
+        }
         print(
-            f"{grade}: {result.size} source={source_path} export_sha256={export_sha[:16]}..."
+            f"{grade}: {result.size} master={master_path} source={source_path} export_sha256={export_sha[:16]}..."
         )
 
-    manifest_path = LIBRARY_OUT.parent / "lamp-distinct-manifest.json"
     manifest_path.write_text(
         json.dumps(
             {
-                "version": 1,
+                "version": 2,
                 "date": "2026-09-27",
-                "reason": "Owner review 27 Sep 2026: lamps too similar to each other, need to be visually more distinct at phone size",
+                "reason": (
+                    "Owner review 27 Sep 2026 17:45 UTC: lamps too similar to"
+                    " each other; keep fancier shapes for greater/radiant"
+                    " (their own original ornate masters), lesser/standard"
+                    " unchanged from the first pass"
+                ),
                 "script": "tools/art/roadwarden/make_lamps.py",
-                "master": str(MASTER),
-                "master_sha256": master_sha,
-                "entries": entries,
+                "grade_masters": {g: str(p) for g, p in GRADE_MASTERS.items()},
+                "entries": list(entries_by_asset.values()),
             },
             indent=2,
         )
