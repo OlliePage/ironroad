@@ -1,0 +1,1 @@
+Prompt: Derived from 21s-bicep-curl.png using tools/art/clean_exercise_picture.py: black removal, square crop and padding, BOX resize64, hard alpha. Exact generation prompt: 21s-bicep-curl.prompt.txt
