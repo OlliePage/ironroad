@@ -1,5 +1,58 @@
 # Ironroad — handover
 
+**ACTIVITY SCORING, STAGE 4 — 2026-09-27.** A Hevy row and a Health workout
+that are the same effort now settle as one activity, one award, whichever
+app's record arrives first. `ActivityMatching.decide`
+(`Sources/IronroadCore/ActivityMatching.swift`) is the pure D4 rule: same
+`ActivityType`, the Health window inside the enclosing Hevy window widened
+by a five-minute grace (owner decision, 27 Sep), and — when at least one of
+distance or active duration is present on both sides and every present
+figure agrees within 5 per cent — a *sure* link; otherwise, if timing and
+type still match, a *doubtful* one that asks "Same activity?" and pays
+nothing until answered. The richer record pays: power beats distance beats
+heart rate beats duration-only, ties going to Health (owner decision 5).
+`resolveActivity` and `linkRecord`
+(`Sources/IronroadPersistence/SQLiteActivityIdentity.swift`) found, link or
+hold a newcomer pending inside the ingest's own write transaction; a link
+re-prices the activity under its originally stamped rules version and
+writes an audited `activity_revision` row even when the figure does not
+change, so the receipt can name both sources. D5 holds: a revision moves
+XP only — Kinetics, drops, pets and the Energy debit, once forged, never
+move again (`reconcileKinetics` now skips every `activity-` id).
+
+Loot (owner decision 2) is the hard part that isn't Task 3/4: nothing is
+rolled at founding or at a link. Each activity **settles once**
+(`Sources/IronroadPersistence/SQLiteActivitySettlement.swift`,
+`settleActivity`/`settleDueActivities`) — when it holds a paying record
+from both sources with no record still pending, or six hours after it
+began [ASSUMPTION — owner question 10, the settlement window is not yet
+confirmed; the default lives as the one named constant
+`ActivitySettlement.windowSeconds`] — and its drops, pets, clue scroll,
+Kinetics forge and possible Roadwarden arrival are drawn from a stream
+seeded only by the sorted ids of its settled records, so two arrival
+orders that reach the same set produce byte-identical loot. Settlement
+never runs while its Hevy workout's Energy outcome is still pending. A
+Hevy-held activity opens no outcome of its own (owner decision 6; it will
+show inside its workout's entry from stage 5). "Same activity?" answers
+(`answerActivityQuestion`, same file) are final: *Same* links exactly as a
+sure match would and is idempotent; *Separate* founds the doubtful
+record's own activity (link state `separated`, which pays precisely as
+`founding`/`linked` do — settlement's own paying-state check had to learn
+this the hard way, see `docs/retros/`) and never settles either side
+immediately, since a split answer leaves both single-source.
+
+Not built in this stage: the HTTP route for answering a question (`POST
+/activities/questions/:recordID/answer`) and the periodic
+`ActivitySettlementService` sweep — the persistence layer
+(`answerActivityQuestion`, `settleDueActivities`) is complete and tested,
+but nothing yet calls either one from outside a test. Flagged for the next
+short task rather than rushed here.
+
+Still switched off exactly as stages 2–3 left it: `ScoringVersion.current`
+stays `.v5`, `ACTIVITY_SCORING_ENABLED` still defaults false, and v1–v5
+replay is unchanged (existing golden tests still pass byte-identical).
+Plan: `docs/superpowers/plans/2026-09-27-activity-stage4-activity-identity.md`.
+
 **ACTIVITY SCORING, STAGE 3 — 2026-09-27.** `POST /activities/health`
 scores a Health workout summary (D6: type, start, end, active duration,
 distance, average power, the phone's own scoring method, the Health workout
