@@ -1,0 +1,4 @@
+Prompt: Deterministic 64x64 RGBA reduction with tools/art/clean_exercise_picture.py. No new generation.
+Source: bear-crawl.png
+Source SHA-256: f702c9bd80818b8e88de7422ad38f5033e871a0cff7f484bd4a56492635ab3f8
+QA HOLD; visual review unfinished; no owner approval.

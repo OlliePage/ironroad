@@ -1,0 +1,4 @@
+Prompt: Deterministic 64x64 RGBA reduction with tools/art/clean_exercise_picture.py. No new generation.
+Source: ball-slams.png
+Source SHA-256: 791c235c52cb38eddb3f9a0f2058aa7fa6c40f27970e216f64b2552ac82395bd
+QA HOLD; visual review unfinished; no owner approval.
