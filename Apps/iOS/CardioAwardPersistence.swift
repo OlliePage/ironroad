@@ -236,6 +236,11 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
     var restingHeartRateOverride: Double? = nil
     var workoutsByID: [String: CardioAwardWorkoutRecord]
     var outboxByAwardID: [String: CardioAwardOutboxRequest]
+    /// Stage 3: queued `POST /activities/health` submissions, keyed by
+    /// `submissionID` ("health-<uuid>"). Decoded as empty when the key is
+    /// absent (`init(from:)` below), so a document saved before this stage
+    /// still loads: `queuedLegacyAwardStillSendsIdenticalBytesAfterUpgrade`.
+    var activityOutboxBySubmissionID: [String: HealthActivityOutboxRequest]
     var recordedAwardCount: Int
     var lastRecordedAward: CardioAwardRecordedSummary?
 
@@ -254,8 +259,46 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
         maximumHeartRateReadAt = nil
         workoutsByID = [:]
         outboxByAwardID = [:]
+        activityOutboxBySubmissionID = [:]
         recordedAwardCount = 0
         lastRecordedAward = nil
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, storeInstanceID, revision, activationAt, enabled, presentationState,
+             healthKitAnchor, lastRefreshFailed, bodyMassKilograms, bodyMassReadAt,
+             maximumHeartRate, maximumHeartRateReadAt, maximumHeartRateSource, maximumHeartRateOverride,
+             restingHeartRate, restingHeartRateReadAt, restingHeartRateSource, restingHeartRateOverride,
+             workoutsByID, outboxByAwardID, activityOutboxBySubmissionID, recordedAwardCount, lastRecordedAward
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        storeInstanceID = try container.decode(String.self, forKey: .storeInstanceID)
+        revision = try container.decode(Int64.self, forKey: .revision)
+        activationAt = try container.decode(Date.self, forKey: .activationAt)
+        enabled = try container.decode(Bool.self, forKey: .enabled)
+        presentationState = try container.decode(CardioAwardConnectionState.self, forKey: .presentationState)
+        healthKitAnchor = try container.decodeIfPresent(Data.self, forKey: .healthKitAnchor)
+        lastRefreshFailed = try container.decode(Bool.self, forKey: .lastRefreshFailed)
+        bodyMassKilograms = try container.decodeIfPresent(Double.self, forKey: .bodyMassKilograms)
+        bodyMassReadAt = try container.decodeIfPresent(Date.self, forKey: .bodyMassReadAt)
+        maximumHeartRate = try container.decodeIfPresent(Double.self, forKey: .maximumHeartRate)
+        maximumHeartRateReadAt = try container.decodeIfPresent(Date.self, forKey: .maximumHeartRateReadAt)
+        maximumHeartRateSource = try container.decodeIfPresent(CardioMaximumHeartRateSource.self, forKey: .maximumHeartRateSource)
+        maximumHeartRateOverride = try container.decodeIfPresent(Double.self, forKey: .maximumHeartRateOverride)
+        restingHeartRate = try container.decodeIfPresent(Double.self, forKey: .restingHeartRate)
+        restingHeartRateReadAt = try container.decodeIfPresent(Date.self, forKey: .restingHeartRateReadAt)
+        restingHeartRateSource = try container.decodeIfPresent(CardioRestingHeartRateSource.self, forKey: .restingHeartRateSource)
+        restingHeartRateOverride = try container.decodeIfPresent(Double.self, forKey: .restingHeartRateOverride)
+        workoutsByID = try container.decode([String: CardioAwardWorkoutRecord].self, forKey: .workoutsByID)
+        outboxByAwardID = try container.decode([String: CardioAwardOutboxRequest].self, forKey: .outboxByAwardID)
+        activityOutboxBySubmissionID = try container.decodeIfPresent(
+            [String: HealthActivityOutboxRequest].self, forKey: .activityOutboxBySubmissionID
+        ) ?? [:]
+        recordedAwardCount = try container.decode(Int.self, forKey: .recordedAwardCount)
+        lastRecordedAward = try container.decodeIfPresent(CardioAwardRecordedSummary.self, forKey: .lastRecordedAward)
     }
 
     func validated() throws -> Self {
@@ -269,6 +312,7 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
               }) ?? true),
               workoutsByID.count <= 10_000,
               outboxByAwardID.count <= 1_000,
+              activityOutboxBySubmissionID.count <= 1_000,
               maximumHeartRateOverride.map({
                   $0.isFinite && CardioAwardLocalDocument.manualMaximumRange.contains($0)
               }) ?? true
@@ -281,6 +325,12 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
             }
             _ = try queued.validated()
         }
+        for (submissionID, queued) in activityOutboxBySubmissionID {
+            guard submissionID == queued.request.submissionID else {
+                throw CardioAwardPersistenceError.invalidDocument
+            }
+            _ = try queued.validated()
+        }
         for (workoutID, record) in workoutsByID {
             guard CardioWorkoutScoring.isValidWorkoutID(workoutID),
                   record.start.timeIntervalSince1970.isFinite,
@@ -288,6 +338,36 @@ struct CardioAwardLocalDocument: Codable, Sendable, Equatable {
             else {
                 throw CardioAwardPersistenceError.invalidDocument
             }
+        }
+        return self
+    }
+}
+
+/// Stage 3's counterpart to `CardioAwardOutboxRequest`: a queued `POST
+/// /activities/health`, with the exact bytes that will be sent. Its
+/// encoder always writes all twelve `HealthActivities.keys` (explicit
+/// `null` for an absent optional — see `HealthActivitySubmission`'s own
+/// `Codable`), so `requiredKeys` is an exact set, not a subset.
+struct HealthActivityOutboxRequest: Codable, Sendable, Equatable {
+    let body: Data
+    let request: HealthActivitySubmission
+
+    init(request: HealthActivitySubmission) throws {
+        let body = try APIJSONCoding.encode(request)
+        self.body = body
+        self.request = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
+        _ = try validated()
+    }
+
+    func validated() throws -> Self {
+        guard body.count <= HealthActivities.maximumBodyBytes,
+              let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+              Set(object.keys) == Set(HealthActivities.keys),
+              let decoded = try? APIJSONCoding.decode(HealthActivitySubmission.self, from: body),
+              decoded == request,
+              request.submissionID == ActivityAwards.healthRecordID(workoutUUID: request.workoutUUID)
+        else {
+            throw CardioAwardPersistenceError.invalidDocument
         }
         return self
     }

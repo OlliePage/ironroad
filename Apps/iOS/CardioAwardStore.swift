@@ -70,6 +70,11 @@ final class CardioAwardStore: ObservableObject {
     typealias AwardSubmitter = @Sendable (
         _ baseURL: URL, _ readKey: String, _ appWriteKey: String, _ body: Data
     ) async throws -> DerivedAwardReceiptPayload
+    /// Stage 3: `POST /activities/health`'s submitter, the same shape as
+    /// `AwardSubmitter` beside it.
+    typealias HealthActivitySubmitter = @Sendable (
+        _ baseURL: URL, _ readKey: String, _ appWriteKey: String, _ body: Data
+    ) async throws -> HealthActivityReceiptPayload
 
     @Published private(set) var enabled = false
     @Published private(set) var state: CardioAwardConnectionState = .notEnabled
@@ -98,9 +103,16 @@ final class CardioAwardStore: ObservableObject {
     private let healthKit: any CardioHealthReading
     private let readBodyMass: BodyMassReader
     private let submitAward: AwardSubmitter
+    private let submitHealthActivity: HealthActivitySubmitter
     private let now: @Sendable () -> Date
     private let permitsRefresh: @MainActor () -> Bool
     private let constants: Constants
+    /// Stage 3: the activity path (`ActivityScoring`, `POST
+    /// /activities/health`) runs only when `version.activity != nil`.
+    /// `ScoringVersion.current` stays `.v5` in production, so this is
+    /// switched off; `queuedLegacyAwardStillSendsIdenticalBytesAfterUpgrade`
+    /// pins that a legacy queued award is unaffected by this value.
+    private let version: ScoringVersion
     private var isSuspended = false
 
     private var document: CardioAwardLocalDocument
@@ -119,9 +131,11 @@ final class CardioAwardStore: ObservableObject {
         healthKit: any CardioHealthReading = HealthKitWorkoutClient.shared,
         readBodyMass: BodyMassReader? = nil,
         submitAward: AwardSubmitter? = nil,
+        submitHealthActivity: HealthActivitySubmitter? = nil,
         now: @escaping @Sendable () -> Date = Date.init,
         permitsRefresh: @escaping @MainActor () -> Bool = { true },
-        constants: Constants = .default
+        constants: Constants = .default,
+        version: ScoringVersion = .current
     ) {
         self.settings = settings
         self.persistence = persistence
@@ -133,9 +147,14 @@ final class CardioAwardStore: ObservableObject {
             try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: appWriteKey)
                 .submitDerivedAward(body: body)
         }
+        self.submitHealthActivity = submitHealthActivity ?? { url, readKey, appWriteKey, body in
+            try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: appWriteKey)
+                .submitHealthActivity(body: body)
+        }
         self.now = now
         self.permitsRefresh = permitsRefresh
         self.constants = constants
+        self.version = version
         document = CardioAwardLocalDocument(activationAt: now())
 
         healthKit.changeHandler = { [weak self] in
@@ -396,6 +415,14 @@ final class CardioAwardStore: ObservableObject {
             var candidate = document
             for workout in changes.addedWorkouts {
                 guard workout.end >= candidate.activationAt else { continue }
+                // Stage 3: `HealthKitWorkoutClient.stub` now also admits a
+                // workout of one of five types (yoga, Pilates, golf, tennis,
+                // badminton) the legacy `CardioActivity` table maps to
+                // nothing (`.other`), so its D6 `activityType` can be read.
+                // Neither path can score it while the activity path is off,
+                // so it must never even become a tracked, eventually-skipped
+                // record: switched off means invisible, not "skipped".
+                if workout.activity == .other, version.activity == nil { continue }
                 if let existing = candidate.workoutsByID[workout.id],
                    existing.state != .awaitingEvidence {
                     // Already scored, queued or skipped: a re-read (an
@@ -511,36 +538,83 @@ final class CardioAwardStore: ObservableObject {
                 // the scorer would refuse it, so fall to the version's
                 // assumption rather than skip the workout.
                 let resting = restingHeartRate.flatMap { $0 < maximumHeartRate ? $0 : nil }
-                let score = try CardioWorkoutScoring.score(
-                    workout,
-                    bodyMassKilograms: bodyMass,
-                    maximumHeartRate: maximumHeartRate,
-                    restingHeartRate: resting
-                )
-                let award = try CardioWorkoutScoring.award(
-                    for: workout,
-                    bodyMassKilograms: bodyMass,
-                    maximumHeartRate: maximumHeartRate,
-                    restingHeartRate: resting
-                )
-                _ = try DerivedAwards.validate(award, now: instant)
-                let queued = try CardioAwardOutboxRequest(request: award)
-                if candidate.outboxByAwardID[award.awardID] == nil {
-                    // Never replace queued bytes: a retry must be identical.
-                    candidate.outboxByAwardID[award.awardID] = queued
+                // Stage 3: the activity path is a single, global switch — it
+                // never runs per workout type. `version.activity != nil` is
+                // still false in production (`ScoringVersion.current` is
+                // `.v5`), so this branch is dead code there today.
+                if let activityType = workout.activityType, version.activity != nil {
+                    let reference = CardioXP.HeartRateReference(
+                        maximumHeartRate: maximumHeartRate, restingHeartRate: resting
+                    )
+                    let segments = CardioWorkoutScoring.segments(for: workout)
+                    let evidence = ActivityEvidence(
+                        activity: activityType, source: .health,
+                        activeSeconds: workout.activeSeconds, elapsedSeconds: workout.duration,
+                        distanceMetres: workout.distanceMetres, averageWatts: workout.averageWatts,
+                        heartRateSegments: segments, heartRateReference: reference
+                    )
+                    let activityScore = try ActivityScoring.score(evidence, version: version)
+                    guard activityScore.method != .invalid, activityScore.method != .insufficientEvidence else {
+                        // The same "wait, then let go" policy as the
+                        // kilocalorie fallback's missing evidence: caught
+                        // below.
+                        throw CardioXP.Error.noEvidence
+                    }
+                    let submission = HealthActivitySubmission(
+                        submissionID: ActivityAwards.healthRecordID(workoutUUID: workout.id),
+                        workoutUUID: workout.id, sourceRevision: 1, activity: activityType,
+                        startedAt: workout.start, endedAt: workout.end,
+                        activeSeconds: workout.activeSeconds, distanceMetres: workout.distanceMetres,
+                        averageWatts: workout.averageWatts, method: activityScore.method,
+                        heartRateBaseXP: isHeartRateFallbackMethod(activityScore.method) ? activityScore.baseXP : nil,
+                        formulaVersion: version.id
+                    )
+                    let queued = try HealthActivityOutboxRequest(request: submission)
+                    if candidate.activityOutboxBySubmissionID[submission.submissionID] == nil {
+                        // Never replace queued bytes: a retry must be identical.
+                        candidate.activityOutboxBySubmissionID[submission.submissionID] = queued
+                    }
+                    record.state = .queued
+                    record.awardID = submission.submissionID
+                    record.skill = activityScore.skillShares.max(by: { $0.value < $1.value })?.key
+                    record.xp = activityScore.baseXP
+                    record.note = nil
+                    record.maximumHeartRate = maximumHeartRate
+                    record.restingHeartRate = resting
+                } else {
+                    let score = try CardioWorkoutScoring.score(
+                        workout,
+                        bodyMassKilograms: bodyMass,
+                        maximumHeartRate: maximumHeartRate,
+                        restingHeartRate: resting,
+                        version: version
+                    )
+                    let award = try CardioWorkoutScoring.award(
+                        for: workout,
+                        bodyMassKilograms: bodyMass,
+                        maximumHeartRate: maximumHeartRate,
+                        restingHeartRate: resting,
+                        version: version
+                    )
+                    _ = try DerivedAwards.validate(award, now: instant)
+                    let queued = try CardioAwardOutboxRequest(request: award)
+                    if candidate.outboxByAwardID[award.awardID] == nil {
+                        // Never replace queued bytes: a retry must be identical.
+                        candidate.outboxByAwardID[award.awardID] = queued
+                    }
+                    record.state = .queued
+                    record.awardID = award.awardID
+                    record.skill = award.skill
+                    record.xp = award.xp
+                    record.note = nil
+                    record.points = score.award.mepTotal
+                    record.scoredMinutes = score.scoredMinutes
+                    record.medianIntensityPercent = score.medianIntensityPercent
+                    record.maximumHeartRate = maximumHeartRate
+                    record.bandMinutes = score.bandMinutes
+                    record.intensityBasis = score.award.basis
+                    record.restingHeartRate = score.restingHeartRate
                 }
-                record.state = .queued
-                record.awardID = award.awardID
-                record.skill = award.skill
-                record.xp = award.xp
-                record.note = nil
-                record.points = score.award.mepTotal
-                record.scoredMinutes = score.scoredMinutes
-                record.medianIntensityPercent = score.medianIntensityPercent
-                record.maximumHeartRate = maximumHeartRate
-                record.bandMinutes = score.bandMinutes
-                record.intensityBasis = score.award.basis
-                record.restingHeartRate = score.restingHeartRate
             } catch CardioXP.Error.noEvidence, CardioXP.Error.invalidBodyMass {
                 if instant.timeIntervalSince(workout.end) > constants.evidenceDeadlineHours * 3_600 {
                     record.state = .skipped
@@ -682,8 +756,11 @@ final class CardioAwardStore: ObservableObject {
     }
 
     /// Submit queued requests, oldest first, byte-identical every time.
+    /// Every legacy entry is sent first, unchanged; only then do activity
+    /// entries go to `/activities/health` (stage 3) — a version upgrade
+    /// must never reorder or touch a legacy body already queued.
     private func submitOutbox() async {
-        guard !document.outboxByAwardID.isEmpty else { return }
+        guard !document.outboxByAwardID.isEmpty || !document.activityOutboxBySubmissionID.isEmpty else { return }
         guard let read = settings.configuration,
               let write = settings.writeConfiguration,
               read.url == write.url
@@ -692,10 +769,11 @@ final class CardioAwardStore: ObservableObject {
             return
         }
 
+        var encounteredFailure = false
+
         let ordered = document.outboxByAwardID.values
             .sorted { $0.request.occurredAt < $1.request.occurredAt }
             .prefix(constants.maximumSubmissionsPerPass)
-        var encounteredFailure = false
         for queued in ordered {
             guard permitsWork else { return }
             let awardID = queued.request.awardID
@@ -731,6 +809,48 @@ final class CardioAwardStore: ObservableObject {
                 setError("Cardio XP is waiting to reach the server.")
             }
         }
+
+        let orderedActivities = document.activityOutboxBySubmissionID.values
+            .sorted { $0.request.startedAt < $1.request.startedAt }
+            .prefix(constants.maximumSubmissionsPerPass)
+        for queued in orderedActivities {
+            guard permitsWork else { return }
+            let submissionID = queued.request.submissionID
+            do {
+                let receipt = try await submitHealthActivity(read.url, read.key, write.key, queued.body)
+                guard permitsWork else { return }
+                guard receipt.submissionID == submissionID else { throw SkillsAPIError.malformedResponse }
+                try await markActivityRecorded(submissionID: submissionID, note: nil)
+            } catch let error as SkillsAPIError {
+                guard permitsWork else { return }
+                switch error {
+                case .conflict:
+                    try? await markActivityRecorded(
+                        submissionID: submissionID,
+                        note: "Already recorded by the server with a different figure."
+                    )
+                case .invalidRequest:
+                    try? await dropActivityFromOutbox(
+                        submissionID: submissionID, note: "The server rejected this workout's XP claim."
+                    )
+                case .notConfigured, .writeNotConfigured, .unauthorised:
+                    setError("Cardio XP couldn't authenticate: \(error.errorDescription ?? "check Settings")")
+                    return
+                case .stale, .server, .transport, .malformedResponse, .replayMismatch, .fightRetired:
+                    // Covers a 404 (an older server, no route yet) and a 503
+                    // (`ACTIVITY_SCORING_ENABLED` off): the submission stays
+                    // queued, byte-identical, for a later retry rather than
+                    // being dropped as invalid.
+                    encounteredFailure = true
+                    setError("Cardio XP is waiting to reach the server: \(error.errorDescription ?? "temporary server error")")
+                }
+            } catch {
+                guard permitsWork else { return }
+                encounteredFailure = true
+                setError("Cardio XP is waiting to reach the server.")
+            }
+        }
+
         if !encounteredFailure {
             clearError(prefix: "Cardio XP")
         }
@@ -781,6 +901,40 @@ final class CardioAwardStore: ObservableObject {
         var candidate = document
         guard candidate.outboxByAwardID.removeValue(forKey: awardID) != nil else { return }
         let workoutID = String(awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count))
+        if var record = candidate.workoutsByID[workoutID] {
+            record.state = .skipped
+            record.note = note
+            record.updatedAt = now()
+            candidate.workoutsByID[workoutID] = record
+        }
+        try await commit(candidate)
+    }
+
+    /// Stage 3's counterpart to `markRecorded`, for a `health-<uuid>`
+    /// submission id rather than a `derived-<uuid>` award id. No
+    /// `lastRecordedAward`/`recordedAwardCount` bump: those surface the
+    /// legacy award's own receipt fields (skill, xp) on the Settings page,
+    /// which an activity receipt does not carry in the same shape; the
+    /// workout record itself still moves to `.recorded`.
+    private func markActivityRecorded(submissionID: String, note: String?) async throws {
+        var candidate = document
+        guard candidate.activityOutboxBySubmissionID.removeValue(forKey: submissionID) != nil else { return }
+        let instant = now()
+        let workoutID = String(submissionID.dropFirst("health-".count))
+        if var record = candidate.workoutsByID[workoutID] {
+            record.state = .recorded
+            record.note = note
+            record.updatedAt = instant
+            candidate.workoutsByID[workoutID] = record
+        }
+        try await commit(candidate)
+        awardRevision &+= 1
+    }
+
+    private func dropActivityFromOutbox(submissionID: String, note: String) async throws {
+        var candidate = document
+        guard candidate.activityOutboxBySubmissionID.removeValue(forKey: submissionID) != nil else { return }
+        let workoutID = String(submissionID.dropFirst("health-".count))
         if var record = candidate.workoutsByID[workoutID] {
             record.state = .skipped
             record.note = note

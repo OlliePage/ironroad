@@ -552,7 +552,7 @@ git commit -m "server: POST /activities/health, off unless ACTIVITY_SCORING_ENAB
 - `CardioAwardStore(version: ScoringVersion = .current, …)`; the activity path runs only when `version.activity != nil`. Under it, a new workout is scored locally with `ActivityScoring.score` (heart-rate segments and reference built exactly as the legacy path builds them), and a `HealthActivitySubmission` is queued in `activityOutboxBySubmissionID` with its exact encoded bytes; `heartRateBaseXP` is `score.baseXP` only when `score.method == .heartRateFallback`. Workouts whose legacy `CardioActivity` is nil but `activityType` maps (yoga, Pilates, golf, tennis, badminton) are read only under the activity path.
 - `submitOutbox` sends every legacy entry first, unchanged, then activity entries to `submitHealthActivity`. Error handling mirrors the legacy loop: `.conflict` → recorded with a note; `.invalidRequest` → dropped with a note; `.server`, `.transport`, `.stale`, `.malformedResponse` (including 404 and 503) → kept, same bytes.
 
-- [ ] **Step 1: Write the failing tests** in `CardioAwardStoreTests` (use the suite's existing fake reader, transport and document helpers):
+- [x] **Step 1: Write the failing tests** in `CardioAwardStoreTests` (use the suite's existing fake reader, transport and document helpers):
   - `currentVersionNeverUsesTheActivityRoute` — with the default version, a new run queues a `DerivedAwardRequest` and nothing in `activityOutboxBySubmissionID`; `#expect(ScoringVersion.current.activity == nil)`.
   - `activityVersionQueuesTheD6SummaryOnly` — with `version: .v6`, a run with distance queues one submission whose decoded JSON keys are a subset of `HealthActivities.keys`, method `performanceDistance`, no `heartRateBaseXP`.
   - `heartRateFigureTravelsOnlyForHeartRateMethod` — a tennis workout with heart-rate samples and no distance queues `method: heartRateFallback` and a `heartRateBaseXP` equal to the local score; no key contains "sample" or "segment".
@@ -560,7 +560,7 @@ git commit -m "server: POST /activities/health, off unless ACTIVITY_SCORING_ENAB
   - `queuedLegacyAwardStillSendsIdenticalBytesAfterUpgrade` — a document saved with one legacy outbox entry and no `activityOutboxBySubmissionID` key decodes, and the store sends exactly those bytes to the legacy submitter under `version: .v6`.
   - In `HealthKitWorkoutClientTests`: `activityTypeTableCoversTheRegistry` — every `ActivityType` except none is reachable from at least one `HKWorkoutActivityType`, and `.flexibility`, `.mindAndBody`, `.cooldown`, `.traditionalStrengthTraining` map to nil. `noUnscopedHeartRateQueryExists` stays green.
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 ```bash
 xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:IronroadTests/CardioAwardStoreTests -derivedDataPath /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage3-$(date +%m%d)/dd -clonedSourcePackagesDirPath /Volumes/2TB_SSD_Storage/MacOffload/Development/Cache/ironroad-spm-packages | grep -E "error:|Test Suite|Executed|TEST"
@@ -568,11 +568,11 @@ xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad -destination 'platf
 
   (List simulators with `xcrun simctl list devices available` if that name is missing; check the test target name in `project.yml`.) Expected: compile failures for the new API.
 
-- [ ] **Step 3: Implement** the reader fields (`workout.duration` → `activeSeconds`; `workout.statistics(for: HKQuantityType(.cyclingPower))?.averageQuantity()?.doubleValue(for: .watt())` → `averageWatts`, cycling only; add `HKQuantityType(.cyclingPower)` to the read set), the mapping, the document field with a decode default, the store path and the client method (`baseURL/activities/health`, same headers and timeout as `submitDerivedAward`, decoding `HealthActivityReceiptPayload`). Run `scripts/regenerate-project.sh` if a file was added.
+- [x] **Step 3: Implement** the reader fields (`workout.duration` → `activeSeconds`; `workout.statistics(for: HKQuantityType(.cyclingPower))?.averageQuantity()?.doubleValue(for: .watt())` → `averageWatts`, cycling only; add `HKQuantityType(.cyclingPower)` to the read set), the mapping, the document field with a decode default, the store path and the client method (`baseURL/activities/health`, same headers and timeout as `submitDerivedAward`, decoding `HealthActivityReceiptPayload`). Run `scripts/regenerate-project.sh` if a file was added.
 
-- [ ] **Step 4: Run** the same `xcodebuild test` command → the new and existing `CardioAwardStoreTests` pass; then the Watch compile gate: `xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO <dd flags> build | grep -E "error:|BUILD"` → `BUILD SUCCEEDED`.
+- [x] **Step 4: Run** the same `xcodebuild test` command → the new and existing `CardioAwardStoreTests` pass; then the Watch compile gate: `xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO <dd flags> build | grep -E "error:|BUILD"` → `BUILD SUCCEEDED`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Sources/IronroadCore/CardioWorkoutScoring.swift Apps/iOS Apps/Shared/SkillsAPIClient.swift AppsTests/iOS/CardioAwardStoreTests.swift Ironroad.xcodeproj
