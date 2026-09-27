@@ -7488,15 +7488,17 @@
       "id": "sh-skill-records-resync",
       "area": "shell",
       "title": "Lifetime counts stay true to Hevy",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The counting-only Hevy history importer re-scans the account weekly, confirms each vanished workout with Hevy before removing it, refreshes edited ones and fills any a mid-scan shift skipped, so lifetime counts follow deletions and edits in Hevy.",
-      "session": "claude/lift-history-resync — Test-first: periodic re-scan of pre-Ironroad Hevy history that removes deleted workouts, updates edited ones and fills missed ones",
       "depends": [
         "sh-skill-records"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "Tests/IronroadServerTests/LiftHistoryImportServiceTests.swift"
+      ],
+      "updated": "2026-09-27",
+      "branch": "claude/lift-history-resync"
     },
     {
       "id": "ch-lift-art-batch-3",
