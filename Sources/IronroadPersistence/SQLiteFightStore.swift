@@ -59,6 +59,9 @@ public struct SQLiteFightStore: FightStore, Sendable {
             }
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
                                           barbellEquipped: barbellEquipped, seed: seed, rules: rules, for: user)
+            if let reason = Self.unplayableReason(weapon: input.weapon, character: input.character, rules: rules) {
+                throw FightOpenError.unplayable(reason)
+            }
             try db.execute(
                 sql: """
                     INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at)
@@ -129,6 +132,27 @@ public struct SQLiteFightStore: FightStore, Sendable {
             seed: seed,
             rulesVersion: rules.schemaVersion
         )
+    }
+
+    /// Nil when `character`'s snapshot is one the engine can actually score.
+    /// Under v2 (`rules.damageFromWeaponSkills == false`) every attack still
+    /// reads the single `maxHit`, so there is nothing to check. Under v3 the
+    /// engine needs one `maxHitByAttack` figure per attack card, snapshotted
+    /// from `DamageSkills.forAttacks(weapon:)`; a worn weapon this bag holds
+    /// but the catalogue or the damage table no longer names comes back nil,
+    /// and would otherwise open a fight the engine could not price a single
+    /// attack for.
+    static func unplayableReason(
+        weapon: ItemID?, character: CombatStatistics, rules: CombatRules
+    ) -> FightOpenError.UnplayableReason? {
+        guard rules.damageFromWeaponSkills else { return nil }
+        let expected = DamageSkills.forAttacks(weapon: weapon)?.count
+        guard let figures = character.maxHitByAttack, let expected, !figures.isEmpty, figures.count == expected
+        else {
+            if let weapon { return .unknownWeapon(weapon) }
+            return .missingMaxHitByAttack
+        }
+        return nil
     }
 
     /// An open row that cannot be resumed (its rules retired, or its stored

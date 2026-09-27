@@ -1475,6 +1475,11 @@ public enum WebhookRouter {
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request",
                     message: "The request does not match the fight contract.")
+            } catch let error as FightOpenError {
+                logger.error("Refused to open an unplayable fight",
+                    metadata: ["error": .string(String(describing: error))])
+                return apiError(.internalServerError, code: "fight_unplayable",
+                    message: "This fight cannot be scored under the current rules.")
             } catch {
                 logger.error("Could not open a fight", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",

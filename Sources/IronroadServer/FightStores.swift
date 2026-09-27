@@ -39,6 +39,24 @@ public enum FightSubmission: Sendable, Equatable {
     case rejected(FightRejection)
 }
 
+/// Thrown by `FightStore.open` instead of returning `.opened`: decision 18
+/// reads v3 damage from the wielded weapon's lifting skills
+/// (`CombatStatistics.maxHitByAttack`), so a snapshot the engine could not
+/// score for a single attack must never open, or it would sit as the one
+/// open encounter and block every fight after it.
+public enum FightOpenError: Error, Equatable, Sendable {
+    case unplayable(UnplayableReason)
+
+    public enum UnplayableReason: Equatable, Sendable {
+        /// v3 needs one maxHit figure per attack card and the snapshot has
+        /// none, with no specific weapon to blame.
+        case missingMaxHitByAttack
+        /// The worn weapon has no row in `DamageSkills.byWeapon`, or no
+        /// `ItemCatalog` entry, so v3 has nothing to price its attacks with.
+        case unknownWeapon(ItemID)
+    }
+}
+
 /// Opens a fight by snapshotting its inputs against a server-issued seed,
 /// replays a submission through the engine, and records what happened.
 public protocol FightStore: Sendable {
