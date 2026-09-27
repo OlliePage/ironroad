@@ -6615,7 +6615,7 @@
       "id": "in-hevy-activity",
       "area": "ingest",
       "title": "Score Hevy distance and duration rows",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Stage 2: Hevy cardio rows (distance/duration sets, skipped today) scored on the server through the shared scorer and kept in the replayable workout record, behind ACTIVITY_SCORING_ENABLED, off until linking exists.",
       "depends": [
@@ -6624,7 +6624,8 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-27",
+      "session": "claude/activity-stages — writing the stage 2-5 implementation plans"
     },
     {
       "id": "pr-health-activity",
