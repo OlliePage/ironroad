@@ -3692,7 +3692,8 @@
         "it-achievements",
         "ch-exercise-pictures",
         "ch-exercise-pictures-routines",
-        "ch-exercise-pictures-everywhere"
+        "ch-exercise-pictures-everywhere",
+        "it-roadwarden-live"
       ],
       "evidence": [],
       "updated": "2026-09-06"
@@ -7302,6 +7303,22 @@
       ],
       "updated": "2026-09-27",
       "releaseExemption": "Art approval record only; owner sign-off on the thirty pilot-style armour masters. Game-item registration, statistics, drop tables and native asset exports are separate deliverables."
+    },
+    {
+      "id": "it-roadwarden-live",
+      "area": "items",
+      "title": "Roadwarden switched on",
+      "status": "branch",
+      "size": "S",
+      "summary": "ROADWARDEN_ENABLED=true in fly.toml so the live server sends Roadwarden arrivals and completes their proofs; Ollie asked for it on 27 Sep 2026 after approving the redrawn lamps.",
+      "depends": [
+        "it-roadwarden-native-acceptance"
+      ],
+      "evidence": [
+        "fly.toml"
+      ],
+      "updated": "2026-09-27",
+      "branch": "claude/roadwarden-switch-on"
     },
     {
       "id": "sh-watch-muscle-memory-tag",

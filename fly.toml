@@ -26,6 +26,9 @@ kill_timeout = 300
   PUSH_MAX_CONCURRENCY = "4"
   PUSH_MAX_ATTEMPTS = "20"
   PUSH_SHUTDOWN_TIMEOUT_SECONDS = "10"
+  # Ollie switched the Roadwarden on on 27 September 2026, after approving the
+  # redrawn lamp grades (PR #176). The phone's own capability gate still applies.
+  ROADWARDEN_ENABLED = "true"
 
 [http_service]
   internal_port = 8080
