@@ -7253,7 +7253,7 @@
       "id": "it-armoury-pilot-style",
       "area": "items",
       "title": "Thirty outfit pieces in the pilot art style",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Preserve the approved Armoury originals; create separately tracked style revisions for six five-piece outfits using the merged simplified pilot as visual authority, then publish large and small-size comparisons in the existing private gallery. Art-only work; no gameplay or wearable-model readiness claim.",
       "depends": [
@@ -7262,11 +7262,11 @@
       ],
       "evidence": [
         "design/items/candidates/armoury-pilot-style-v1/README.md",
+        "design/items/candidates/armoury-pilot-style-v1/manifest.json",
         "docs/art/2026-09-24-armoury-pilot-style-handover.md"
       ],
-      "updated": "2026-09-24",
-      "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images.",
-      "branch": "codex/equipment-armoury-style"
+      "updated": "2026-09-27",
+      "releaseExemption": "Art gallery and style-review delivery only; no runtime item activation, balance, wearable-model or production release gate is completed by publishing these images."
     },
     {
       "id": "it-pilot-art-test-fix",
