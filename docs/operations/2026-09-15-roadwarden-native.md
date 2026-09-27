@@ -2,6 +2,8 @@
 
 ## Status
 
+**24 September continuation:** the native implementation merged in PR #101. Xcode and iOS/watchOS simulator runtimes are now available; the earlier toolchain blocker below is historical. The new finish/acceptance pass is on `Codex/roadwarden-completion`; see [its current evidence](../../design/reviews/2026-09-24-roadwarden-native/README.md). Staff continuity is now explicitly RIGHT hand throughout, LEFT farewell wave; the old transfer requirement is superseded. Live activation remains off.
+
 The server, on-device proof coordinator, native encounter views and bag read path are implemented on `Codex/roadwarden-native`. **This is an unfinished, gated implementation checkpoint, not a production release.** Live activation remains off. Nothing was deployed or installed on a device.
 
 The [implementation brief](../product/2026-09-15-roadwarden-implementation-brief.md) is preserved verbatim. The original art pack remains unchanged in the primary checkout. PR #93 remains open; its core rules were integrated locally at `fee550b` as this work's prerequisite. The remote PR was not merged.

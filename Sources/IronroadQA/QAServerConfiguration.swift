@@ -179,6 +179,9 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy
     public let decayDigestEnabled: Bool
     public let liftingVisitorsEnabled: Bool
+    /// Roadwarden arrivals and proof completion require explicit server opt-in.
+    /// The phone capability gate still applies independently.
+    public let roadwardenEnabled: Bool
     public let host: String
     public let port: Int
     public let webhookPath: String
@@ -202,6 +205,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy,
         decayDigestEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
+        roadwardenEnabled: Bool = false,
         host: String,
         port: Int,
         webhookPath: String,
@@ -221,6 +225,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.workoutXPFinalizationPolicy = workoutXPFinalizationPolicy
         self.decayDigestEnabled = decayDigestEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.roadwardenEnabled = roadwardenEnabled
         self.host = host
         self.port = port
         self.webhookPath = webhookPath
@@ -366,6 +371,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             workoutXPFinalizationPolicy: base.workoutXPFinalizationPolicy,
             decayDigestEnabled: base.decayDigestEnabled,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
+            roadwardenEnabled: base.roadwardenEnabled,
             host: base.host,
             port: base.port,
             webhookPath: base.webhookPath,

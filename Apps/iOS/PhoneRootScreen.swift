@@ -376,7 +376,7 @@ struct PhoneRootScreen: View {
         }
         .modifier(PhoneDiscoveryNoticeModifier(settings: settings))
         .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
-            guard action.matches(settings) else { return }
+            guard runsLiveRefreshes, action.matches(settings) else { return }
             Task {
                 guard action.matches(settings) else { return }
                 async let equipment: Void = equipmentModel.refresh()
@@ -395,12 +395,7 @@ struct PhoneRootScreen: View {
         }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(RandomEventPresentationCopy.arrival).font(.headline)
-                    Text(RandomEventPresentationCopy.visitor).font(.subheadline)
-                }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                    .foregroundStyle(IronroadStyle.darkLabel).background(IronroadStyle.cream)
-                    .padding(16).accessibilityIdentifier("event.arrival-banner")
+                PhoneRandomEventArrivalBanner()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -425,6 +420,7 @@ struct PhoneRootScreen: View {
             if id == nil { presentsRandomEvent = false }
         }
         .onChange(of: randomEvents.completionRevision) { _, _ in
+            guard runsLiveRefreshes else { return }
             Task { await equipmentModel.refresh(); await bagStore.refresh() }
         }
         .onChange(of: cardioStore.pendingWorkoutCount) { _, _ in
@@ -564,7 +560,7 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentRandomEvent: Bool {
-        guard randomEvents.currentEvent != nil, !presentsRandomEvent else { return false }
+        guard runsLiveRefreshes, randomEvents.currentEvent != nil, !presentsRandomEvent else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox

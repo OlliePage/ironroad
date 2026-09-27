@@ -172,6 +172,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// the phone can show them: one visit may be live at a time, so a hidden
     /// lifting visitor would also block the Roadwarden.
     public let liftingVisitorsEnabled: Bool
+    /// Roadwarden arrivals and proof completion require explicit server opt-in.
+    /// The phone capability gate still applies independently.
+    public let roadwardenEnabled: Bool
     public let apnsTeamID: String?
     public let apnsKeyID: String?
     /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
@@ -230,6 +233,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         pushEnabled: Bool,
         decayDigestEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
+        roadwardenEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
         apnsPrivateKeyPEM: String?,
@@ -261,6 +265,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.pushEnabled = pushEnabled
         self.decayDigestEnabled = decayDigestEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.roadwardenEnabled = roadwardenEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
         self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
@@ -417,6 +422,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": decayDigestEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "DECAY_DIGEST_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let roadwardenEnabled: Bool
+        switch environment["ROADWARDEN_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": roadwardenEnabled = true
+        case "false", "0": roadwardenEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "ROADWARDEN_ENABLED", reason: "Use true, false, 1 or 0.")
         }
         let liftingVisitorsEnabled: Bool
         switch environment["LIFTING_VISITORS_ENABLED"]?.lowercased() ?? "false" {
@@ -664,6 +676,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             pushEnabled: pushEnabled,
             decayDigestEnabled: decayDigestEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
+            roadwardenEnabled: roadwardenEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
             apnsPrivateKeyPEM: apnsPrivateKeyPEM,
