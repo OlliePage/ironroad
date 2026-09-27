@@ -254,6 +254,28 @@ struct SQLiteLiftRecordsStoreTests {
         #expect(lineWithHistoryOn.sessions == 2)
     }
 
+    @Test("A huge stored repetition value cannot trap the read path (review fix)")
+    func hugeStoredRepetitionsAnswerSuccessfully() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, [("BB", "Bench Press (Barbell)", "chest", "weight_reps")])
+        // Seeded directly, bypassing HistoricalWorkout's own import-time
+        // bound check, to prove the read side alone cannot trap on
+        // whatever is already stored (defence in depth).
+        try await seedHistoryWorkout(database, id: "h1", endedAt: firstDay.addingTimeInterval(1 * day), templateID: "BB", reps: 1.0e30)
+        try await seedWorkout(
+            database, id: "w1", endedAt: firstDay.addingTimeInterval(2 * day),
+            exercises: [(templateID: "BB", sets: [("normal", 100, 5)])]
+        )
+
+        let store = SQLiteLiftRecordsStore(database: database)
+        let payload = try await store.skillLifts(.chest, historyEnabled: true, for: .owner)
+        let bench = payload.lifts.first { $0.key == "bench press" }
+        #expect(bench?.sessions == 2)
+
+        let counts = try await store.workoutCounts(workoutID: "w1", historyEnabled: true, for: .owner)
+        #expect(counts?.lines.first?.key == "bench press")
+    }
+
     @Test("Users are separate")
     func usersAreSeparate() async throws {
         let database = try IronroadDatabase.inMemory()

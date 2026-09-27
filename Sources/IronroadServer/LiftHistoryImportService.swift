@@ -172,6 +172,23 @@ public actor LiftHistoryImportService: Service {
                 throw error
             }
 
+            // `HistoricalWorkout.init(_:)` silently drops a set whose reps,
+            // weight or index falls outside a sane bound (review fix ahead
+            // of merge, 27 Sep 2026); this is the one place with enough
+            // context — the raw page — to log that it happened.
+            let rawSetCount = response.items.reduce(0) { total, workout in
+                total + (workout.exercises ?? []).reduce(0) { $0 + ($1.sets?.count ?? 0) }
+            }
+            let keptSetCount = historical.reduce(0) { total, workout in
+                total + workout.exercises.reduce(0) { $0 + $1.sets.count }
+            }
+            if keptSetCount < rawSetCount {
+                logger.warning("Lift history import skipped sets with insane values", metadata: [
+                    "page": .stringConvertible(requestedPage),
+                    "skippedSets": .stringConvertible(rawSetCount - keptSetCount)
+                ])
+            }
+
             do {
                 state = try await store.acceptPage(
                     historical, page: requestedPage, pageCount: response.pageCount,

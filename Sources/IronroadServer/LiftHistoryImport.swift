@@ -58,10 +58,11 @@ public struct HistoricalWorkout: Sendable, Equatable {
             throw WorkoutImportError.invalidWorkout
         }
         let exercises = (workout.exercises ?? []).enumerated().map { position, exercise -> HistoricalExercise in
-            let exerciseIndex = exercise.index.map(Int.init) ?? position
-            let sets = (exercise.sets ?? []).enumerated().map { setPosition, set -> HistoricalSet in
-                HistoricalSet(
-                    index: set.index.map(Int.init) ?? setPosition,
+            let exerciseIndex = Self.safeIndex(exercise.index) ?? position
+            let sets = (exercise.sets ?? []).enumerated().compactMap { setPosition, set -> HistoricalSet? in
+                guard Self.isSane(set) else { return nil }
+                return HistoricalSet(
+                    index: Self.safeIndex(set.index) ?? setPosition,
                     setType: set.type?.rawValue ?? "normal",
                     weightKilograms: set.weightKg,
                     repetitions: set.reps
@@ -75,6 +76,41 @@ public struct HistoricalWorkout: Sendable, Equatable {
             )
         }
         try self.init(workoutID: id, endedAt: endedAt, exercises: exercises)
+    }
+
+    /// Every bound a historical set's own numbers must fall within to be
+    /// counted at all (review fix ahead of merge, 27 Sep 2026): generous
+    /// enough for any real lift, but finite, so nothing downstream can ever
+    /// see a value `Int.init(Double)` would trap converting.
+    private enum Bounds {
+        static let maximumRepetitions = 10_000.0
+        static let maximumWeightKilograms = 2_000.0
+        static let maximumIndex = Double(Int32.max)
+    }
+
+    /// Whether a set's reps, weight and index (when present) are each
+    /// finite, non-negative, and within `Bounds` — the set is skipped
+    /// outright otherwise, rather than storing a value nothing downstream
+    /// validated.
+    private static func isSane(_ set: HevySet) -> Bool {
+        if let reps = set.reps, !(reps.isFinite && reps >= 0 && reps <= Bounds.maximumRepetitions) {
+            return false
+        }
+        if let weight = set.weightKg, !(weight.isFinite && weight >= 0 && weight <= Bounds.maximumWeightKilograms) {
+            return false
+        }
+        if let index = set.index, !(index.isFinite && index >= 0 && index <= Bounds.maximumIndex) {
+            return false
+        }
+        return true
+    }
+
+    /// A finite, non-negative index within `Bounds`, or nil to fall back to
+    /// the set or exercise's position in its array — never traps on a
+    /// value `Int.init(Double)` cannot represent.
+    private static func safeIndex(_ value: Double?) -> Int? {
+        guard let value, value.isFinite, value >= 0, value <= Bounds.maximumIndex else { return nil }
+        return Int(value)
     }
 }
 

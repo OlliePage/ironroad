@@ -50,6 +50,20 @@ public enum LiftRecords {
     }
 }
 
+/// A safe `Int` from a repetitions accumulator that cannot trap: a
+/// negative or non-finite value clamps to zero, and anything absurdly
+/// large clamps to a bound comfortably below what `LiftMilestones`' own
+/// arithmetic (which multiplies by a step) can still represent without
+/// overflowing (review fix ahead of merge, 27 Sep 2026). Defence in depth
+/// alongside the import-time bounds `HistoricalWorkout.init(_:)` enforces —
+/// nothing here can otherwise prove a stored total stays representable,
+/// since this same accumulator also folds in the scored trace.
+private func saturatingRepetitions(_ value: Double) -> Int {
+    let bound = 1_000_000_000.0
+    guard value.isFinite, value > 0 else { return 0 }
+    return value >= bound ? Int(bound) : Int(value)
+}
+
 /// Groups valid observations into lifts (decisions D3/D4), walks each
 /// lift's sessions in `(endedAt, workoutID)` order to stamp milestones
 /// (rule 5) and answers both read paths from the same grouping, so a
@@ -187,11 +201,11 @@ private struct LiftAggregation {
 
             for entry in ordered {
                 let sessionsBefore = cumulativeSessions
-                let repetitionsBefore = Int(cumulativeRepetitions)
+                let repetitionsBefore = saturatingRepetitions(cumulativeRepetitions)
                 cumulativeSessions += 1
                 cumulativeRepetitions += entry.accumulator.workingRepsSum
                 workingSetsTotal += entry.accumulator.workingSetCount
-                let repetitionsAfter = Int(cumulativeRepetitions)
+                let repetitionsAfter = saturatingRepetitions(cumulativeRepetitions)
 
                 var milestones: [LiftMilestonePayload] = []
                 for threshold in LiftMilestones.crossed(.sessions, from: sessionsBefore, to: cumulativeSessions) {

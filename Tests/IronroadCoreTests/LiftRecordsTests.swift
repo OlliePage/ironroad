@@ -62,6 +62,25 @@ struct LiftRecordsTests {
         #expect(dip?.lifetimeVolumeKilograms == 0)
     }
 
+    @Test("A huge stored repetition total cannot trap the read-side arithmetic (review fix)")
+    func hugeStoredRepetitionsDoNotTrap() {
+        // Larger than any real total could be, but still a finite Double
+        // (e.g. a row an older, unvalidated import store accepted).
+        // `Int(cumulativeRepetitions)` traps on a bare, un-clamped
+        // conversion once this exceeds what Int can represent.
+        let observations = [
+            set("w1", 1, "BB", 0, 0, kg: 100, reps: 1),
+            set("w2", 2, "BB", 0, 0, kg: 100, reps: 1.0e30),
+        ]
+        let skillPayload = LiftRecords.skillLifts(skill: .chest, templates: templates, observations: observations, history: noHistory)
+        let bench = skillPayload.lifts.first { $0.key == "bench press" }
+        #expect(bench?.sessions == 2)
+        #expect((bench?.repetitions ?? 0) > 0)
+
+        let counts = LiftRecords.workoutCounts(workoutID: "w2", templates: templates, observations: observations)
+        #expect(counts != nil)
+    }
+
     @Test("Never-tried lifts are listed after tried ones; other skills and unmapped templates are absent")
     func neverTried() {
         let observations = [set("w1", 1, "BB", 0, 0), set("w1", 1, "RUN", 1, 0), set("w1", 1, "ROW", 2, 0)]
