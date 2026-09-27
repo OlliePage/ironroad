@@ -5,7 +5,7 @@ struct WatchQuestsScreen: View {
     @ObservedObject var model: WatchScopedRead<QuestsPayload>
     let refresh: () async -> Void
     var body: some View {
-        WatchMasterScreen(title: "Quests") {
+        WatchMasterScreen(title: "Notice Board") {
             WatchMasterIcon(name: "NavQuests", size: 56).frame(maxWidth: .infinity).padding(.vertical, 4)
             if let value = model.value {
                 if value.active.isEmpty {

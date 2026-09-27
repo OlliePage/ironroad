@@ -25,6 +25,9 @@ struct PhoneWorkoutOutcomeScreen: View {
     private let historyActionLabel: String
     private let renderIdentity: PhoneOutcomePresentationIdentity
     private let reduceMotionOverride: Bool?
+    /// Nil in previews/tests that construct the screen without a live
+    /// connection; the counts panel (Task 14) simply has nothing to load.
+    private let settings: ConnectionSettings?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -43,7 +46,8 @@ struct PhoneWorkoutOutcomeScreen: View {
         openSealedReward: SealedRewardOpener? = nil,
         historyActionLabel: String = "Adventure Log",
         reduceMotionOverride: Bool? = nil,
-        detailsExpandedInitially: Bool = false
+        detailsExpandedInitially: Bool = false,
+        settings: ConnectionSettings? = nil
     ) {
         self.detail = detail
         self.inbox = inbox
@@ -56,6 +60,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         renderIdentity = inbox.presentationIdentity
         self.reduceMotionOverride = reduceMotionOverride
         _detailsExpanded = State(initialValue: detailsExpandedInitially)
+        self.settings = settings
     }
 
     private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
@@ -214,6 +219,11 @@ struct PhoneWorkoutOutcomeScreen: View {
                 if displayedPhase >= 1 {
                     outcomeTotals(outcome)
                         .transition(.scale.combined(with: .opacity))
+
+                    if let settings, outcome.source == .hevy, let workoutID = outcome.workoutID {
+                        PhoneLiftCountsPanel(workoutID: workoutID, settings: settings)
+                            .transition(.opacity)
+                    }
                 }
 
                 if displayedPhase >= 2 {

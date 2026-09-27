@@ -371,7 +371,8 @@ struct PhoneRootScreen: View {
                 inbox: outcomeInbox,
                 performStoredAction: routeStoredAction,
                 openAdventureLog: { openDestination(.adventureLog) },
-                openSealedReward: openSealedReward
+                openSealedReward: openSealedReward,
+                settings: settings
             )
         }
         .modifier(PhoneDiscoveryNoticeModifier(settings: settings))
