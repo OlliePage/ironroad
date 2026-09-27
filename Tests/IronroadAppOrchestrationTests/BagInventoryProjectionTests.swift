@@ -14,6 +14,20 @@ struct BagInventoryProjectionTests {
         #expect(try BagInventoryProjection.rows(.empty).isEmpty)
     }
 
+    /// Coins are retired (Ollie, 24 Sep): the Kinetics wallet is already its
+    /// own bag slot, so a leftover "coins" stack (historical data, still
+    /// possible until every environment has run the removal migration)
+    /// must never appear as a second, dead currency slot beside it.
+    @Test func coinsAreNeverShownAsABagStackEvenWhenHeld() throws {
+        let payload = BagPayload(stacks: [
+            .init(itemID: ItemCatalog.coins, quantity: 250),
+            .init(itemID: "roadwarden_boots", quantity: 1)
+        ], worn: [], coins: 250)
+        let rows = try BagInventoryProjection.rows(payload)
+        #expect(rows.map(\.id) == ["bag:roadwarden_boots"])
+        #expect(!rows.contains { $0.stack.itemID == ItemCatalog.coins })
+    }
+
     @Test func malformedCountsAndDuplicateStacksCannotBecomeInventory() {
         for payload in [
             BagPayload(stacks: [.init(itemID: "lamp_lesser", quantity: -1)], worn: [], coins: 0),

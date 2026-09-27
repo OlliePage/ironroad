@@ -468,6 +468,51 @@ struct WorkoutOutcomeClient: Sendable {
         }
     }
 
+    /// D4 (quiet hours): reports the phone's current IANA time zone. Never
+    /// folded into `registerPush`: that route's `expectedRevision` bumps on
+    /// every call, and a superseded revision cancels every notification
+    /// still queued for the device server-side. A zone can change (travel, a
+    /// region setting) far more often than a token rotates, so this is a
+    /// dedicated route that never touches revision. Returns `false` rather
+    /// than throwing when there is no registration yet to attach it to
+    /// (`registerPush` has not completed) — callers are expected to call
+    /// this best-effort on every synchronization pass (launch, foreground,
+    /// and after registration or a manual retry), not only right after a
+    /// successful registration, so an already-registered device keeps
+    /// reporting travel or a region change for the rest of its life; see
+    /// `PhoneNotificationCoordinator.reportTimeZoneIfNeeded`.
+    func updateTimeZone(
+        installationID: String,
+        platform: NotificationPushPlatform,
+        timeZone: String
+    ) async throws -> Bool {
+        guard DevicePushRegistrationPayload.isCanonicalInstallationID(installationID),
+              Self.isValidTimeZoneIdentifier(timeZone) else {
+            throw WorkoutOutcomeClientError.invalidRequest
+        }
+        let request = try mutationRequest(
+            method: "PUT",
+            path: "devices/\(installationID)/timezone",
+            key: try requiredNotificationWriteKey(),
+            body: TimeZoneRequest(schemaVersion: 1, platform: platform, timeZone: timeZone)
+        )
+        let (data, response) = try await self.response(for: request)
+        switch response.statusCode {
+        case 204:
+            guard data.isEmpty else { throw WorkoutOutcomeClientError.malformedResponse }
+            return true
+        case 404:
+            return false
+        default:
+            throw map(response.statusCode)
+        }
+    }
+
+    static func isValidTimeZoneIdentifier(_ value: String) -> Bool {
+        (1...64).contains(value.utf8.count)
+            && value.unicodeScalars.allSatisfy { (0x20...0x7e).contains($0.value) }
+    }
+
     func redactedDescription(for request: URLRequest) -> String {
         let method = request.httpMethod ?? "GET"
         let path = request.url?.path.isEmpty == false ? request.url!.path : "/"
@@ -490,6 +535,7 @@ struct WorkoutOutcomeClient: Sendable {
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Digest")
         return request
     }
 
@@ -514,6 +560,7 @@ struct WorkoutOutcomeClient: Sendable {
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Digest")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
         return request
@@ -670,15 +717,19 @@ struct WorkoutOutcomeClient: Sendable {
 /// The Core payload validates receipt facts. This boundary also rejects fields
 /// outside the supported wire versions on detail, seen and nested list reads.
 /// The detail/seen routes deliberately preserve their raw document shape.
-/// Only correction documents have a kind field; unknown kinds cannot fall
-/// through to the workout decoder.
+/// Typed receipts dispatch by kind; unknown kinds cannot fall through to
+/// the workout decoder.
 private struct StrictRawInboxItem: Decodable, Sendable {
     let value: ProgressionInboxItem
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: Keys.self)
         if container.contains(.kind) {
-            value = .correction(try StrictCorrectionOutcome(from: decoder).value)
+            switch try container.decode(ProgressionInboxKind.self, forKey: .kind) {
+            case .correction: value = .correction(try StrictCorrectionOutcome(from: decoder).value)
+            case .decayDigest: value = .decayDigest(try StrictDecayDigestOutcome(from: decoder).value)
+            case .outcome: throw WorkoutOutcomeClientError.malformedResponse
+            }
         } else {
             value = .outcome(try StrictWorkoutOutcome(from: decoder).value)
         }
@@ -698,9 +749,27 @@ private struct StrictProgressionInboxItem: Decodable, Sendable {
         case .correction:
             try requireExactOutcomeKeys(decoder, keys: ["kind", "correction"])
             value = .correction(try container.decode(StrictCorrectionOutcome.self, forKey: .correction).value)
+        case .decayDigest:
+            try requireExactOutcomeKeys(decoder, keys: ["kind", "decayDigest"])
+            value = .decayDigest(try container.decode(StrictDecayDigestOutcome.self, forKey: .decayDigest).value)
         }
     }
-    private enum Keys: String, CodingKey { case kind, outcome, correction }
+    private enum Keys: String, CodingKey { case kind, outcome, correction, decayDigest }
+}
+
+private struct StrictDecayDigestOutcome: Decodable, Sendable {
+    let value: DecayDigestOutcomePayload
+
+    init(from decoder: Decoder) throws {
+        try requireExactOutcomeKeys(decoder, keys: [
+            "schemaVersion", "kind", "id", "occurredAt", "finalizedAt",
+            "forecastAt", "skills", "presentation", "seenAt"
+        ])
+        let container = try decoder.container(keyedBy: Keys.self)
+        _ = try container.decode([StrictProgressionSkill].self, forKey: .skills)
+        value = try DecayDigestOutcomePayload(from: decoder)
+    }
+    private enum Keys: String, CodingKey { case skills }
 }
 
 private struct StrictCorrectionOutcome: Decodable, Sendable {
@@ -826,6 +895,12 @@ private struct DisableRequest: Encodable {
     let platform: NotificationPushPlatform
     let expectedRevision: Int
     let token: String
+}
+
+private struct TimeZoneRequest: Encodable {
+    let schemaVersion: Int
+    let platform: NotificationPushPlatform
+    let timeZone: String
 }
 
 private struct OutcomeClientCodingKey: CodingKey {

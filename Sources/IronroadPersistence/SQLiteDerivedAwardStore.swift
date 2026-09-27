@@ -11,7 +11,10 @@ import IronroadServer
 /// 1). The one genuinely new state is `derived_award` (migration
 /// `v15-derived-awards`), which exists solely to answer the idempotency
 /// question a retried `POST /awards/derived` asks: same body, or a changed
-/// one under the same id.
+/// one under the same id. Decision B (stage 1): a new, non-duplicate post
+/// also opens and finishes that award's result in the same transaction —
+/// the same per-skill level-up congratulations and pushes a Hevy workout
+/// gets, under the same preference switches (`openAndFinishHealthOutcome`).
 public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     private let database: IronroadDatabase
     private let randomEventsEnabled: Bool
@@ -20,19 +23,70 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     /// The muscle-memory rule an earned append pays under, exactly as
     /// `SQLiteSkillXPStore` and `SQLiteWorkoutScoreStore` take it.
     private let muscleMemoryRules: MuscleMemory.Rules
+    private let outcomeFinalizer: SQLiteWorkoutOutcomeFinalizer
+    private let eventIDGenerator: @Sendable () -> String
+    /// Decision A (22 September 2026): a Health session rolls every reward a
+    /// Hevy workout rolls, on the same odds — `clueScrollRules` is the same
+    /// value `SQLiteStoreSet` threads into `workoutScores` and `clueScrolls`,
+    /// so the cap and generation numbers never diverge by source; `dropRoll`
+    /// is the same shape `ScoringWorkoutProcessor` promises every roll.
+    private let clueScrollRules: ClueScrollRules
+    private let dropRoll: @Sendable () -> Double
+    private let pilotDropRoll: @Sendable () -> Double
 
     public init(
         database: IronroadDatabase,
         bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
         muscleMemoryRules: MuscleMemory.Rules = .default,
         randomEventsEnabled: Bool = false,
-        randomEventRules: RandomEventRules = .default
+        randomEventRules: RandomEventRules = .default,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        clueScrollRules: ClueScrollRules = .default,
+        dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
+        pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
+    ) {
+        self.init(
+            database: database, bodyMassResolver: bodyMassResolver, muscleMemoryRules: muscleMemoryRules,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: content, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules, dropRoll: dropRoll, pilotDropRoll: pilotDropRoll,
+            eventIDGenerator: makeWorkoutOutcomeEventID
+        )
+    }
+
+    init(
+        database: IronroadDatabase,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
+        muscleMemoryRules: MuscleMemory.Rules = .default,
+        randomEventsEnabled: Bool = false,
+        randomEventRules: RandomEventRules = .default,
+        content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
+        deliveryCreationEnabled: Bool = false,
+        clueScrollRules: ClueScrollRules = .default,
+        dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
+        pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
+        eventIDGenerator: @escaping @Sendable () -> String,
+        deliveryIDGenerator: @escaping @Sendable () -> String = {
+            "delivery_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        },
+        apnsIDGenerator: @escaping @Sendable () -> UUID = UUID.init,
+        terminalOutcomeFailpoint: SQLiteTerminalOutcomeFailpoint = .none
     ) {
         self.database = database
         self.randomEventsEnabled = randomEventsEnabled
         self.randomEventRules = randomEventRules
         self.bodyMassResolver = bodyMassResolver
         self.muscleMemoryRules = muscleMemoryRules
+        self.clueScrollRules = clueScrollRules
+        self.dropRoll = dropRoll
+        self.pilotDropRoll = pilotDropRoll
+        self.eventIDGenerator = eventIDGenerator
+        self.outcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(
+            content: content, deliveryCreationEnabled: deliveryCreationEnabled,
+            deliveryIDGenerator: deliveryIDGenerator, apnsIDGenerator: apnsIDGenerator,
+            failpoint: terminalOutcomeFailpoint
+        )
     }
 
     /// Source-compatible shim for every caller predating
@@ -90,6 +144,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 guard sameBody else { return .conflict }
                 return .duplicate(try totals(for: request.skill, in: db, for: user))
             }
+            let beforeTotals = try readTotals(in: db, for: user)
 
             let entry = ProjectionEntry.derivedAward(DerivedAwardEntry(id: request.awardID,
                 occurredAt: request.occurredAt, scoringVersion: scoringVersion,
@@ -127,6 +182,9 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 to: db,
                 for: user
             )
+            try writeEquipmentPilotRolls(workoutID: request.awardID,
+                baseWorkoutXP: request.xp, acquiredAt: request.occurredAt,
+                pilotDropRoll: pilotDropRoll, in: db, for: user)
             try writeAward(
                 xpBySkill: graded.progressionBeforeEnergy,
                 workoutID: request.awardID,
@@ -156,15 +214,55 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                     scoringVersion
                 ]
             )
+            // Decision A: the workout's draws, order and odds. Base is the
+            // award as scored on the phone, before P: the unmodified figure
+            // every Hevy roll reads.
+            let draws = SessionRewardDraws.draw(
+                baseXPBySkill: [request.skill: request.xp],
+                occurredAt: request.occurredAt, clueScrollRules: clueScrollRules, dropRoll: dropRoll
+            )
+            try validate(unitRolls: draws.unitRolls)
+            try validate(petRolls: draws.petRolls)
+            try validate(sessionDrops: draws.sessionDrops)
+            try validate(clueScrollRoll: draws.clueScrollRoll, clueScrollChance: draws.clueScrollChance)
+            // Replay (below) materialises unopened drops from these exact rolls.
+            try writeSessionDropRolls(draws.unitRolls, workoutID: request.awardID, to: db, for: user)
             try performReplay(anchor: request.occurredAt, reason: .derivedAward, now: receivedAt,
                               in: db, for: user, bodyMassResolver: bodyMassResolver)
             try forgeKinetics(workoutID: request.awardID,
                 xp: kineticsEligibleXP(workoutID: request.awardID, in: db, for: user),
                 occurredAt: request.occurredAt, in: db, for: user)
+            let committedXP: [Skill: Double] = try Row.fetchAll(db, sql: """
+                SELECT skill, xp FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned'
+                """, arguments: [user.rawValue, request.awardID]).reduce(into: [:]) { result, row in
+                guard let skill = Skill(rawValue: row["skill"] as String) else { throw WorkoutScoring.Error.invalidProgression }
+                result[skill] = row["xp"] as Double
+            }
+            for drop in draws.equipmentDrops {
+                try writeEquipmentDrop(drop, workoutID: request.awardID, to: db, for: user)
+            }
+            _ = try writeSkillPetDrops(draws.petRolls, xpBySkill: committedXP, workoutID: request.awardID,
+                                       acquiredAt: request.occurredAt, to: db, for: user)
+            // Scrolls ask for evidence, never for the source: no scored sets, so
+            // set and volume scrolls find nothing; it is still a sitting.
+            try judgeClueScrolls(db: db, workoutID: request.awardID, occurredAt: request.occurredAt,
+                                 session: ClueScrollSession(scoredSetCountBySkill: [:], volumeBySkill: [:]), for: user)
+            if let roll = draws.clueScrollRoll {
+                _ = try issueClueScroll(db: db, user: user, at: request.occurredAt, source: .session,
+                                        sourceRef: request.awardID, rules: clueScrollRules,
+                                        roll: roll, chance: draws.clueScrollChance)
+            }
             if randomEventsEnabled {
                 try issueRoadwardenAfterDerivedAward(request, receivedAt: receivedAt,
                     rules: randomEventRules, in: db, for: user)
             }
+            // Decision B: the same result, congratulations and pushes as a
+            // workout, in this same transaction; a retry above never reaches here.
+            try openAndFinishHealthOutcome(
+                awardID: request.awardID, title: DerivedAwards.sessionTitle(for: source),
+                occurredAt: request.occurredAt, receivedAt: receivedAt, beforeTotals: beforeTotals,
+                eventID: eventIDGenerator(), finalizer: outcomeFinalizer, in: db, for: user
+            )
             return .recorded(try totals(for: request.skill, in: db, for: user))
         }
     }

@@ -18,24 +18,24 @@ struct SkillLedgerRouteTests {
 
     private actor RecordingLedger: SkillLedgerStore {
         let page: SkillLedgerPage
-        private var calls: [(skill: Skill, limit: Int)] = []
+        private var calls: [(skill: Skill, limit: Int, includeDecayEvents: Bool)] = []
 
         init(page: SkillLedgerPage) {
             self.page = page
         }
 
-        func entries(for skill: Skill, awardLimit: Int, user: UserID) -> SkillLedgerPage {
-            calls.append((skill, awardLimit))
+        func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, user: UserID) -> SkillLedgerPage {
+            calls.append((skill, awardLimit, includeDecayEvents))
             return page
         }
 
-        func lastCall() -> (skill: Skill, limit: Int)? { calls.last }
+        func lastCall() -> (skill: Skill, limit: Int, includeDecayEvents: Bool)? { calls.last }
     }
 
     private struct UnavailableLedger: SkillLedgerStore {
         struct Unavailable: Error {}
 
-        func entries(for skill: Skill, awardLimit: Int, user: UserID) async throws -> SkillLedgerPage {
+        func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, user: UserID) async throws -> SkillLedgerPage {
             throw Unavailable()
         }
     }
@@ -106,6 +106,47 @@ struct SkillLedgerRouteTests {
         let call = try #require(await ledger.lastCall())
         #expect(call.skill == .biceps)
         #expect(call.limit == SkillLedgerConstants.default.defaultAwardLimit)
+    }
+
+    @Test("Atrophy rows are gated behind the opt-in capability header (nt-decay-warning-ux, blocker fix)")
+    func decayEventsRequireCapabilityHeader() async throws {
+        let ledger = RecordingLedger(page: SkillLedgerPage(entries: [], hasMore: false))
+
+        try await makeApplication(ledger: ledger).test(.router) { client in
+            // No header at all: an older client that has never heard of a
+            // decay row must not receive one.
+            try await client.execute(
+                uri: "/skills/biceps/ledger",
+                method: .get,
+                headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok)
+            }
+            var withoutHeader = try #require(await ledger.lastCall())
+            #expect(withoutHeader.includeDecayEvents == false)
+
+            // A value other than "1" is the same as absent, never a soft "on".
+            try await client.execute(
+                uri: "/skills/biceps/ledger",
+                method: .get,
+                headers: [.authorization: Self.readKey, .init("X-Ironroad-Decay-Ledger")!: "true"]
+            ) { response in
+                #expect(response.status == .ok)
+            }
+            withoutHeader = try #require(await ledger.lastCall())
+            #expect(withoutHeader.includeDecayEvents == false)
+
+            // The opt-in header requests decay rows.
+            try await client.execute(
+                uri: "/skills/biceps/ledger",
+                method: .get,
+                headers: [.authorization: Self.readKey, .init("X-Ironroad-Decay-Ledger")!: "1"]
+            ) { response in
+                #expect(response.status == .ok)
+            }
+            let withHeader = try #require(await ledger.lastCall())
+            #expect(withHeader.includeDecayEvents == true)
+        }
     }
 
     @Test("A requested limit is capped at the public maximum")

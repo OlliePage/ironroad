@@ -211,6 +211,86 @@ def test_blend_files_in_untracked_tree(tmp_path):
     assert any("scene.blend" in b for b in va.check_no_blend_files(root))
 
 
+def _raw(root: Path, name: str = "warden.glb") -> Path:
+    raw = root / "assets" / "world" / "bosses" / "warden" / "raw"
+    raw.mkdir(parents=True, exist_ok=True)
+    mesh = raw / name
+    mesh.write_bytes(b"glTF stub")
+    return mesh
+
+
+def _script(root: Path, body: str, name: str = "warden.py") -> Path:
+    b = root / "tools" / "world" / "blender"
+    b.mkdir(parents=True, exist_ok=True)
+    script = b / name
+    script.write_text(body)
+    return script
+
+
+PROV_OK = "tool: Meshy 5\nsource: design/concepts/warden/a.png\nlicence: Meshy Pro, commercial\ndate: 2026-09-07\n"
+
+
+def test_raw_input_without_provenance_is_a_breach(tmp_path):
+    root = make_tree(tmp_path)
+    _raw(root)
+    breaches = va.check_raw_inputs(root)
+    assert len(breaches) == 1
+    assert "no warden.glb.provenance.txt sidecar" in breaches[0]
+
+
+def test_provenance_needs_tool_licence_and_date(tmp_path):
+    root = make_tree(tmp_path)
+    mesh = _raw(root)
+    _script(root, "# in: assets/world/bosses/warden/raw/warden.glb\n# out: x\n")
+    mesh.with_name(mesh.name + ".provenance.txt").write_text("source: a.png\n")
+    breaches = va.check_raw_inputs(root)
+    assert any("no 'tool:' line" in b for b in breaches)
+    assert any("no 'licence:' line" in b for b in breaches)
+    assert any("no 'date:' line" in b for b in breaches)
+
+
+def test_raw_input_no_script_consumes_it_is_a_breach(tmp_path):
+    root = make_tree(tmp_path)
+    mesh = _raw(root)
+    mesh.with_name(mesh.name + ".provenance.txt").write_text(PROV_OK)
+    breaches = va.check_raw_inputs(root)
+    assert len(breaches) == 1
+    assert "no script declares it with '# in:'" in breaches[0]
+
+
+def test_declared_raw_input_with_provenance_passes(tmp_path):
+    root = make_tree(tmp_path)
+    mesh = _raw(root)
+    mesh.with_name(mesh.name + ".provenance.txt").write_text(PROV_OK)
+    _script(root, "# in: assets/world/bosses/warden/raw/warden.glb\n# out: x\nimport bpy\n")
+    assert va.check_raw_inputs(root) == []
+
+
+def test_in_header_naming_a_missing_input_is_a_breach(tmp_path):
+    root = make_tree(tmp_path)
+    _script(root, "# in: assets/world/bosses/ghost/raw/ghost.glb\n# out: x\n")
+    breaches = va.check_raw_inputs(root)
+    assert len(breaches) == 1
+    assert "declared input" in breaches[0] and "does not exist" in breaches[0]
+
+
+def test_provenance_sidecar_is_not_itself_a_raw_input(tmp_path):
+    root = make_tree(tmp_path)
+    mesh = _raw(root)
+    mesh.with_name(mesh.name + ".provenance.txt").write_text(PROV_OK)
+    _script(root, "# in: assets/world/bosses/warden/raw/warden.glb\n# out: x\n")
+    assert va.check_raw_inputs(root) == []
+
+
+def test_hidden_file_in_raw_directory_is_ignored(tmp_path):
+    root = make_tree(tmp_path)
+    _raw(root)
+    (root / "assets" / "world" / "bosses" / "warden" / "raw" / ".DS_Store").write_bytes(b"junk")
+    (root / "assets" / "world" / "bosses" / "warden" / "raw" / "warden.glb.provenance.txt").write_text(PROV_OK)
+    _script(root, "# in: assets/world/bosses/warden/raw/warden.glb\n# out: x\n")
+    assert va.check_raw_inputs(root) == []
+
+
 def test_real_repository_passes():
     assert va.validate(REPO) == []
 

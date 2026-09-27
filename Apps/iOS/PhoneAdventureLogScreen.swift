@@ -15,6 +15,7 @@ struct PhoneAdventureLogScreen: View {
     private let outcomeInbox: PhoneOutcomeInbox?
     private let refreshAction: @MainActor () async -> Void
     private let removalDidComplete: @MainActor () async -> Void
+    private let dropDidOpen: @MainActor () async -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var isMounted = false
     @State private var managedRefreshTask: Task<Void, Never>?
@@ -42,6 +43,7 @@ struct PhoneAdventureLogScreen: View {
         managesLifecycle: Bool = false,
         refresh: (@MainActor () async -> Void)? = nil,
         removed: (@MainActor () async -> Void)? = nil,
+        dropOpened: (@MainActor () async -> Void)? = nil,
         outcomeInbox: PhoneOutcomeInbox? = nil
     ) {
         self.settings = settings
@@ -52,6 +54,7 @@ struct PhoneAdventureLogScreen: View {
         self.outcomeInbox = outcomeInbox
         self.refreshAction = refresh ?? { await viewModel.refresh() }
         self.removalDidComplete = removed ?? refresh ?? { await viewModel.refresh() }
+        self.dropDidOpen = dropOpened ?? {}
         _viewModel = StateObject(wrappedValue: viewModel)
     }
 
@@ -70,12 +73,25 @@ struct PhoneAdventureLogScreen: View {
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.hidden)
                 .refreshable { await beginRefresh()?.value }
+                // Kept off the outer view: a second `.alert` beside the
+                // removal alert on the same view would silence one of them.
+                .alert("Drop not opened", isPresented: Binding(
+                    get: { viewModel.dropErrorMessage != nil },
+                    set: { if !$0 { viewModel.dropErrorMessage = nil } })) {
+                        Button("OK", role: .cancel) { viewModel.dropErrorMessage = nil }
+                    } message: { Text(viewModel.dropErrorMessage ?? "") }
             }
             .tint(IronroadStyle.figure)
             .containerBackground(.clear, for: .navigation)
         }
         .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
+        .sheet(item: $viewModel.openedDrop) { opened in
+            PhoneWorkoutDropResultSheet(
+                opened: opened,
+                workoutTitle: viewModel.workouts.first { $0.id == opened.workoutID }?.title ?? "Workout"
+            )
+        }
         .onAppear {
             guard managesLifecycle else { return }
             isMounted = true
@@ -147,21 +163,45 @@ struct PhoneAdventureLogScreen: View {
             }
 
             ForEach(viewModel.workouts) { workout in
-                NavigationLink {
-                    PhoneWorkoutDetailScreen(
-                        summary: workout,
-                        settings: settings,
-                        xpFinalizationRevision: xpFinalizationRevision,
-                        outcomeInbox: outcomeInbox
-                    )
-                    .phoneShellNavigationDepth(
-                        PhoneShellNavigationDepth.firstPush
-                    )
-                } label: {
-                    PhoneWorkoutRow(workout: workout)
+                // The card is drawn here rather than by the row so a drop's
+                // button can sit inside it as the link's sibling: a button
+                // nested in a navigation link's label does not reliably get
+                // its own taps.
+                VStack(alignment: .leading, spacing: 10) {
+                    NavigationLink {
+                        PhoneWorkoutDetailScreen(
+                            summary: workout,
+                            settings: settings,
+                            xpFinalizationRevision: xpFinalizationRevision,
+                            outcomeInbox: outcomeInbox
+                        )
+                        .phoneShellNavigationDepth(
+                            PhoneShellNavigationDepth.firstPush
+                        )
+                    } label: {
+                        PhoneWorkoutRow(workout: workout)
+                    }
+                    .buttonStyle(.plain)
+                    .navigationLinkIndicatorVisibility(.hidden)
+
+                    if viewModel.drops.unopened(for: workout.id) != nil {
+                        PhoneWorkoutDropButton(
+                            workoutID: workout.id,
+                            isOpening: viewModel.openingDropIDs.contains(workout.id)
+                        ) {
+                            Task {
+                                if await viewModel.openDrop(workoutID: workout.id) { await dropDidOpen() }
+                            }
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
-                .navigationLinkIndicatorVisibility(.hidden)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .phoneLogSurface(
+                    colour: IronroadStyle.phoneRail,
+                    border: IronroadStyle.phoneBronze.opacity(0.82),
+                    seed: PhoneLogSeed.value(for: workout.id, base: 3_100)
+                )
                 .disabled(viewModel.removingIDs.contains(workout.id))
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button(role: .destructive) {
@@ -288,7 +328,9 @@ private struct PhoneWorkoutRow: View {
                     .padding(.top, 15)
             }
 
-            if !workout.detailsAvailable {
+            // A Health award never had exercises to record; "summary only"
+            // would suggest something is missing.
+            if !workout.detailsAvailable, !DerivedAwards.isDerivedAwardID(workout.id) {
                 PhoneLogRecordFlag(
                     title: "SUMMARY ONLY",
                     colour: IronroadStyle.lagging
@@ -306,13 +348,7 @@ private struct PhoneWorkoutRow: View {
                         : "No skill XP was awarded.")
             )
         }
-        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .phoneLogSurface(
-            colour: IronroadStyle.phoneRail,
-            border: IronroadStyle.phoneBronze.opacity(0.82),
-            seed: PhoneLogSeed.value(for: workout.id, base: 3_100)
-        )
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
@@ -396,6 +432,12 @@ struct PhoneWorkoutDetailScreen: View {
                         PhoneWorkoutResultButton(workoutID: summary.id,
                             settings: settings, inbox: outcomeInbox)
                     }
+                    NavigationLink {
+                        PhoneEquipmentDiscoveryDestination(settings: settings, workoutID: summary.id)
+                    } label: {
+                        Text("Equipment found in this workout")
+                    }
+                    .accessibilityIdentifier("phone.workout.equipment-finds")
                     detailContent
                 }
                 .frame(maxWidth: 700)
@@ -444,16 +486,21 @@ struct PhoneWorkoutDetailScreen: View {
                 seed: 3_402
             )
 
-            if !detail.detailsAvailable {
-                legacySummaryPanel(message: detail.detailMessage)
-            } else if DerivedAwards.isDerivedAwardID(detail.id) {
+            // The server marks every Health award detailsAvailable = false,
+            // so it must be recognised before the legacy summary panel, or it
+            // is described as predating detailed history.
+            if let kind = DerivedAwards.healthAwardKind(
+                awardID: detail.id,
+                skills: detail.attributions.compactMap { Skill(rawValue: $0.skill) }
+            ) {
                 PhoneLogMessagePanel(
                     title: "RECORDED IN APPLE HEALTH",
-                    message: detail.detailMessage
-                        ?? "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone.",
+                    message: detail.detailMessage ?? healthAwardMessage(kind),
                     icon: .pixels(PhoneLogPixelArt.scroll),
                     seed: 3_403
                 )
+            } else if !detail.detailsAvailable {
+                legacySummaryPanel(message: detail.detailMessage)
             } else if detail.exercises.isEmpty {
                 PhoneLogMessagePanel(
                     title: detail.totalXP > 0 ? "NO EXERCISE DETAIL" : "NO XP AWARDED",
@@ -505,6 +552,17 @@ struct PhoneWorkoutDetailScreen: View {
             ) {
                 Task { await viewModel.refresh() }
             }
+        }
+    }
+
+    private func healthAwardMessage(_ kind: HealthAwardKind) -> String {
+        switch kind {
+        case .mindfulSession:
+            "Credited on this iPhone from a mindful session recorded in Apple Health. The session's details stayed on the phone."
+        case .mobilitySession:
+            "Credited on this iPhone from a mobility session recorded in Apple Health. The session's details stayed on the phone."
+        case .recordedWorkout:
+            "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone."
         }
     }
 
@@ -702,7 +760,7 @@ private struct PhoneExerciseRow: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            PixelIcon(rows: PhoneLogPixelArt.weight)
+            PhoneLogIcon.exercise(templateID: exercise.templateID)
                 .frame(width: 42, height: 42)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -758,7 +816,7 @@ private struct PhoneExerciseDetailScreen: View {
                         title: exercise.title,
                         metadata: "\(exercise.sets.count) \(exercise.sets.count == 1 ? "SET" : "SETS")",
                         xp: exercise.totalXP,
-                        icon: .pixels(PhoneLogPixelArt.weight),
+                        icon: .exercise(templateID: exercise.templateID),
                         seed: UInt64(3_600 + max(0, exercise.index))
                     )
 
@@ -788,7 +846,8 @@ private struct PhoneExerciseDetailScreen: View {
                             NavigationLink {
                                 PhoneSetDetailScreen(
                                     set: set,
-                                    exerciseTitle: exercise.title
+                                    exerciseTitle: exercise.title,
+                                    exerciseTemplateID: exercise.templateID
                                 )
                                 .phoneShellNavigationDepth(
                                     PhoneShellNavigationDepth.thirdPush
@@ -877,6 +936,7 @@ private struct PhoneSetRow: View {
 struct PhoneSetDetailScreen: View {
     let set: WorkoutSetPayload
     let exerciseTitle: String
+    var exerciseTemplateID: String?
 
     var body: some View {
         ZStack {
@@ -892,7 +952,7 @@ struct PhoneSetDetailScreen: View {
                         xpState: set.isScored
                             ? (set.totalXP > 0 ? .awarded : .noAward)
                             : .notScored,
-                        icon: .pixels(PhoneLogPixelArt.weight),
+                        icon: .exercise(templateID: exerciseTemplateID),
                         seed: UInt64(3_800 + max(0, set.index))
                     )
 
@@ -1003,6 +1063,12 @@ private struct PhoneLogMetric: Identifiable {
 private enum PhoneLogIcon: View {
     case journal
     case pixels([String])
+    case asset(String)
+
+    static func exercise(templateID: String?) -> PhoneLogIcon {
+        ExercisePicture.assetName(templateID: templateID).map(PhoneLogIcon.asset)
+            ?? .pixels(PhoneLogPixelArt.weight)
+    }
 
     @ViewBuilder
     var body: some View {
@@ -1015,6 +1081,12 @@ private enum PhoneLogIcon: View {
                 .accessibilityHidden(true)
         case .pixels(let rows):
             PixelIcon(rows: rows)
+        case .asset(let name):
+            Image(name)
+                .resizable()
+                .interpolation(.none)
+                .scaledToFit()
+                .accessibilityHidden(true)
         }
     }
 }
@@ -1508,3 +1580,286 @@ private enum PhoneLogPixelArt {
         "..kkkkkkkkkkkk..", "................", "................", "................"
     ]
 }
+
+/// A session's drop, still shut, drawn in the Energy strip's language. It
+/// never names what is inside: the spec's drops are opened, not revealed, and
+/// the tap is the reason to come back to the app after training.
+private struct PhoneWorkoutDropButton: View {
+    let workoutID: String
+    let isOpening: Bool
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 9) {
+                PhoneDropCasketIcon(isOpen: false)
+                    .frame(width: 29, height: 29)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("SESSION DROP")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(0.8)
+                        .foregroundStyle(IronroadStyle.header)
+                    Text("Unopened")
+                        .font(IronroadStyle.gameFont(size: 15))
+                        .foregroundStyle(IronroadStyle.levelUp)
+                }
+                Spacer(minLength: 4)
+                if isOpening {
+                    ProgressView()
+                        .tint(IronroadStyle.figure)
+                } else {
+                    Text("OPEN")
+                        .font(IronroadStyle.gameFont(size: 16))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 5)
+                        .stoneSurface(
+                            IronroadStyle.phoneSelectedTile,
+                            border: IronroadStyle.phoneBronze,
+                            cornerRadius: 3,
+                            seed: 3_397
+                        )
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .frame(minHeight: 44)
+            .phoneLogSurface(
+                colour: IronroadStyle.well,
+                border: IronroadStyle.phoneBronze.opacity(0.62),
+                seed: 3_398
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isOpening)
+        .accessibilityLabel(isOpening ? "Opening session drop" : "Unopened session drop")
+        .accessibilityHint("Opens this workout's drop and adds it to your bag")
+        .accessibilityIdentifier("phone.workout.drop.\(workoutID)")
+    }
+}
+
+/// The Roadwarden reward casket, reused as the generic session-drop casket
+/// (and the clue scroll's casket in the bag) rather than drawing new art. The
+/// lid sits where the casket reveal puts it (39 of 300 points above the base).
+struct PhoneDropCasketIcon: View {
+    let isOpen: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            ZStack {
+                Image("RoadwardenCasketBase")
+                    .resizable()
+                    .scaledToFit()
+                if !isOpen {
+                    Image("RoadwardenCasketLid")
+                        .resizable()
+                        .scaledToFit()
+                        .offset(y: -side * 39 / 300)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// What a tapped drop held. A plain sheet on purpose: the richer casket
+/// reveal belongs to a later reward-reveal node.
+struct PhoneWorkoutDropResultSheet: View {
+    let opened: OpenedWorkoutDrop
+    let workoutTitle: String
+    /// The bag's clue casket opens the same bundle under its own heading.
+    var eyebrow = "SESSION DROP"
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PhoneDestinationBackground()
+
+                ScrollView {
+                    VStack(spacing: 10) {
+                        header
+
+                        if opened.items.isEmpty {
+                            PhoneLogMessagePanel(
+                                title: "NOTHING INSIDE",
+                                message: "This workout's drop was empty.",
+                                icon: .pixels(PhoneLogPixelArt.scroll),
+                                seed: 3_395
+                            )
+                        } else {
+                            ForEach(opened.items, id: \.itemID) { stack in
+                                PhoneDropItemRow(stack: stack)
+                            }
+                        }
+
+                        Text(opened.alreadyOpened
+                             ? "Already opened. These items are in your bag."
+                             : "Added to your bag.")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(IronroadStyle.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 3)
+                            .padding(.top, 2)
+                    }
+                    .frame(maxWidth: 700)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .navigationTitle("Session drop")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(IronroadStyle.background, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .accessibilityIdentifier("phone.workout.drop.result.done")
+                }
+            }
+        }
+        .tint(IronroadStyle.figure)
+        .preferredColorScheme(.dark)
+        .accessibilityIdentifier("phone.workout.drop.result")
+    }
+
+    private var header: some View {
+        HStack(spacing: 13) {
+            PhoneDropCasketIcon(isOpen: true)
+                .frame(width: 54, height: 54)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(eyebrow)
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(0.65)
+                    .foregroundStyle(IronroadStyle.header)
+                Text(workoutTitle.uppercased())
+                    .font(IronroadStyle.gameFont(size: 22))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
+                    .multilineTextAlignment(.leading)
+                Text(opened.alreadyOpened ? "ALREADY OPENED" : "OPENED")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+
+            Spacer(minLength: 6)
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(
+            colour: IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze,
+            seed: 3_394,
+            shadow: true
+        )
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct PhoneDropItemRow: View {
+    let stack: ItemStack
+
+    private var name: String {
+        ItemCatalog.item(stack.itemID)?.name ?? stack.itemID.rawValue
+    }
+
+    var body: some View {
+        HStack(spacing: 11) {
+            // Quantity is written beside the name, so the art's own stack
+            // badge is suppressed rather than shown twice.
+            PhoneBagItemArt(stack: ItemStack(itemID: stack.itemID, quantity: 1))
+                .frame(width: 42, height: 42)
+
+            Text(name.uppercased())
+                .font(IronroadStyle.gameFont(size: 19))
+                .foregroundStyle(IronroadStyle.figure)
+                .shadow(color: .black, radius: 0, x: 1, y: 1)
+                .multilineTextAlignment(.leading)
+
+            Spacer(minLength: 6)
+
+            Text("× \(stack.quantity)")
+                .font(IronroadStyle.gameFont(size: 19))
+                .foregroundStyle(IronroadStyle.cream)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(
+            colour: IronroadStyle.phoneRail,
+            border: IronroadStyle.phoneBronze.opacity(0.82),
+            seed: PhoneLogSeed.value(for: stack.itemID.rawValue, base: 3_390)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(stack.quantity)")
+    }
+}
+
+#if DEBUG
+/// Developer-only proof of the drop strip on a simulator, with fixed demo
+/// workouts and one unopened drop and no server. Launched with
+/// `--ironroad-demo-drop-log`; release builds contain none of it.
+struct PhoneWorkoutDropDemoScreen: View {
+    @StateObject private var settings: ConnectionSettings
+    private let model: PhoneAdventureLogViewModel
+
+    init() {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://demo.invalid"
+        settings.readKey = "demo-read"
+        settings.appWriteKey = "demo-write"
+        let ended = Date(timeIntervalSince1970: 1_800_000_000)
+        let workouts = WorkoutListPayload(workouts: [
+            .init(id: "demo-legs", title: "Leg day", startedAt: ended.addingTimeInterval(-3_900),
+                  endedAt: ended, exerciseCount: 4,
+                  attributions: [.init(skill: .quads, xp: 412), .init(skill: .glutes, xp: 238)],
+                  detailsAvailable: true),
+            .init(id: "demo-push", title: "Push day", startedAt: ended.addingTimeInterval(-176_400),
+                  endedAt: ended.addingTimeInterval(-172_800), exerciseCount: 3,
+                  attributions: [.init(skill: .chest, xp: 356), .init(skill: .triceps, xp: 121)],
+                  detailsAvailable: true)
+        ])
+        let listing = SessionDropsPayload(bundles: [
+            .init(workoutID: "demo-legs", occurredAt: ended, state: .unopened, items: [
+                .init(itemID: "fragment_iron_frame", quantity: 1), .init(itemID: "lamp_lesser", quantity: 1)
+            ]),
+            .init(workoutID: "demo-push", occurredAt: ended.addingTimeInterval(-172_800), state: .opened,
+                  items: [.init(itemID: "lamp_lesser", quantity: 1)])
+        ], fragmentSets: [])
+        let cache = ReadSnapshotCache<WorkoutListPayload>.history(
+            rootURL: FileManager.default.temporaryDirectory.appendingPathComponent("drop-demo-\(UUID().uuidString)")
+        )
+        _settings = StateObject(wrappedValue: settings)
+        model = PhoneAdventureLogViewModel(
+            settings: settings, cache: cache,
+            request: { _, _ in workouts },
+            removeRequest: { _, _, _, _ in },
+            dropsRequest: { _, _ in listing },
+            openDropRequest: { _, _, _, workoutID in
+                try await Task.sleep(for: .milliseconds(600))
+                let items = listing.bundles.first { $0.workoutID == workoutID }?.items ?? []
+                return OpenDropsResponse(workoutID: workoutID, items: items, opened: true, duplicate: false)
+            }
+        )
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("WORKOUT LOG · DEMO DATA · DEBUG")
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(0.6)
+                .foregroundStyle(IronroadStyle.levelUp)
+                .frame(maxWidth: .infinity, minHeight: 24)
+                .background(IronroadStyle.phoneFrame)
+            PhoneAdventureLogScreen(settings: settings, unseenOutcomeCount: 0, openOutcomeInbox: {},
+                                    viewModel: model, managesLifecycle: true)
+        }
+        .background(IronroadStyle.phoneFrame)
+    }
+}
+#endif

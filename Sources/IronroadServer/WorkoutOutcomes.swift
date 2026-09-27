@@ -141,13 +141,21 @@ public struct WorkoutOutcomeListPayload: Codable, Sendable, Equatable {
 /// Pending shells remain an internal persistence concern.
 public protocol WorkoutOutcomeStore: Sendable {
     func unseen(limit: Int, for user: UserID) async throws -> WorkoutOutcomePage
+    func unseen(limit: Int, includeDecayDigests: Bool, for user: UserID) async throws -> WorkoutOutcomePage
     func outcome(eventID: String, for user: UserID) async throws -> WorkoutOutcomePayload?
     func markSeen(eventID: String, at: Date, for user: UserID) async throws -> WorkoutOutcomePayload?
     func correction(eventID: String, for user: UserID) async throws -> CorrectionOutcomePayload?
     func markCorrectionSeen(eventID: String, at: Date, for user: UserID) async throws -> CorrectionOutcomePayload?
+    func decayDigest(eventID: String, for user: UserID) async throws -> DecayDigestOutcomePayload?
+    func markDecayDigestSeen(eventID: String, at: Date, for user: UserID) async throws -> DecayDigestOutcomePayload?
 }
 
 public extension WorkoutOutcomeStore {
+    func unseen(limit: Int, includeDecayDigests: Bool, for user: UserID) async throws -> WorkoutOutcomePage {
+        try await unseen(limit: limit, for: user)
+    }
+    func decayDigest(eventID: String, for user: UserID) async throws -> DecayDigestOutcomePayload? { nil }
+    func markDecayDigestSeen(eventID: String, at: Date, for user: UserID) async throws -> DecayDigestOutcomePayload? { nil }
     func correction(eventID: String, for user: UserID) async throws -> CorrectionOutcomePayload? { nil }
     func markCorrectionSeen(eventID: String, at: Date, for user: UserID) async throws -> CorrectionOutcomePayload? { nil }
 }

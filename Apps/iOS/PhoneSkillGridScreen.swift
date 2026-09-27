@@ -17,13 +17,16 @@ struct PhoneSkillGridScreen: View {
                 (proxy.size.height - 72 - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
             ScrollView {
                 VStack(spacing: 8) {
-                    Button(action: showFitnessGuide) {
-                        Text("Power level \(viewModel.fitnessLevel)")
-                            .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
-                            .frame(maxWidth: .infinity, minHeight: 32)
-                    }.buttonStyle(.plain).fitnessAnchor("skills")
-                        .accessibilityHint("Shows the levels needed for your next Power level")
-                        .accessibilityIdentifier("phone.skills.fitness")
+                    HStack(spacing: 6) {
+                        if let pet = viewModel.activePet { PhoneActivePetBadge(skill: pet) }
+                        Button(action: showFitnessGuide) {
+                            Text("Power level \(viewModel.fitnessLevel)")
+                                .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
+                                .frame(maxWidth: .infinity, minHeight: 32)
+                        }.buttonStyle(.plain).fitnessAnchor("skills")
+                            .accessibilityHint("Shows the levels needed for your next Power level")
+                            .accessibilityIdentifier("phone.skills.fitness")
+                    }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
                         ForEach(viewModel.snapshots) { snapshot in
                             NavigationLink {
@@ -67,7 +70,7 @@ struct PhoneSkillGridScreen: View {
     }
 }
 
-private struct PhoneSkillTile: View {
+struct PhoneSkillTile: View {
     let snapshot: SkillSnapshot
     let height: CGFloat
     @ScaledMetric(relativeTo: .caption) private var labelSize = 16.0
@@ -106,6 +109,15 @@ private struct PhoneSkillTile: View {
                 PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(5)
             }
         }
+        .overlay(alignment: .topLeading) {
+            if snapshot.decayWarning != nil {
+                Image(systemName: "arrow.down")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(IronroadStyle.decayText)
+                    .padding(4)
+                    .accessibilityHidden(true)
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(snapshot.displayedCurrentLevel == snapshot.level
             ? "\(snapshot.skill.displayName), level \(snapshot.level)"
@@ -113,11 +125,12 @@ private struct PhoneSkillTile: View {
         .accessibilityValue(accessibilityValue)
     }
 
-    private var accessibilityValue: String {
+    var accessibilityValue: String {
         var parts = [snapshot.level >= LevelCurve.maximumLevel
             ? "maximum level" : "\(Int(snapshot.progress * 100)) per cent to next level"]
         if let days = snapshot.decayDaysRemaining { parts.append("decaying in \(days) days") }
         if snapshot.hasPet { parts.append("pet obtained") }
+        if let warning = snapshot.decayWarning { parts.append(warning.accessibilityText) }
         return parts.joined(separator: ", ")
     }
 }

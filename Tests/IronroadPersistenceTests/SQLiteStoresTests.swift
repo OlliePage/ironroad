@@ -162,7 +162,7 @@ struct SQLiteStoresTests {
     @Test("Atomic score commit cannot move bests on a duplicate")
     func scoreCommitIsAtomic() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         try await store.commit(
             workoutID: "w1",
             xpBySkill: [.chest: 100],
@@ -194,7 +194,7 @@ struct SQLiteStoresTests {
     @Test("An invalid Energy debit is rejected before the award key is claimed")
     func invalidEnergyDebitDoesNotConsumeAward() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let validDebit = RecoveryEnergyWorkoutDebit(
             workoutID: "w-energy",
             startedAt: storeDate.addingTimeInterval(-3_600),
@@ -261,7 +261,7 @@ struct SQLiteStoresTests {
             slot: .weapon,
             baseWorkoutXP: 100,
             roll: 0,
-            chance: WorkoutDropTable.ironboundBarbellChance(baseWorkoutXP: 100),
+            chance: EquipmentDropTable.default.chance(for: .ironboundBarbell, baseWorkoutXP: 100),
             acquiredAt: occurredAt
         )
         let firstDatabase = try IronroadDatabase(path: path)
@@ -270,7 +270,8 @@ struct SQLiteStoresTests {
             now: { Date(timeIntervalSince1970: 1_788_270_100) },
             user: .owner,
             eventIDGenerator: { "evt_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
-            initialScoreFailpoint: .afterEventShell
+            initialScoreFailpoint: .afterEventShell,
+            pilotDropRoll: { 0.999 }
         )
 
         await #expect(throws: SQLiteInitialScoreInjectedFailure.afterEventShell) {
@@ -288,7 +289,7 @@ struct SQLiteStoresTests {
                 ],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: drop
+                equipmentDrops: [drop]
             )
         }
 
@@ -308,7 +309,8 @@ struct SQLiteStoresTests {
             database: reopened,
             now: { Date(timeIntervalSince1970: 1_788_270_100) },
             user: .owner,
-            eventIDGenerator: { "evt_cccccccccccccccccccccccccccccccc" }
+            eventIDGenerator: { "evt_cccccccccccccccccccccccccccccccc" },
+            pilotDropRoll: { 0.999 }
         )
         try await retryStore.commit(
             workoutID: workout.id,
@@ -324,7 +326,7 @@ struct SQLiteStoresTests {
             ],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: drop
+            equipmentDrops: [drop]
         )
         try await reopened.writer.read { db in
             for table in [
@@ -346,7 +348,7 @@ struct SQLiteStoresTests {
     @Test("commit stamps workout_log.scoring_version with the version passed, not the column's SQL default")
     func commitStampsTheCurrentVersion() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workoutWithEnergy(id: "w-version", at: storeDate)
 
         // Deliberately v2: `workout_log.scoring_version`'s own SQL
@@ -363,7 +365,7 @@ struct SQLiteStoresTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: [],
             clueScrollRoll: nil,
@@ -386,7 +388,7 @@ struct SQLiteStoresTests {
     @Test("commit writes one workout_exercise_attribution row per exercise-skill share, and nine session_drop_roll rows in entry order")
     func commitWritesAttributionAndRolls() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workoutWithTwoExercises(id: "w-attribution", at: storeDate)
         // Absolute shares, exactly as the adapter computes them — primary
         // 1.0, each secondary 0.33 *on top*, summing above 1 rather than to
@@ -410,7 +412,7 @@ struct SQLiteStoresTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: [],
             clueScrollRoll: nil,

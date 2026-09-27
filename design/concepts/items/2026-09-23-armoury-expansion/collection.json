@@ -1,0 +1,968 @@
+{
+  "version": 1,
+  "date": "2026-09-23",
+  "status": "proposed-art",
+  "requestedSlots": 44,
+  "newImages": 42,
+  "reusedImages": 2,
+  "sets": [
+    {
+      "id": "ironbound",
+      "name": "Ironbound",
+      "theme": "Strength",
+      "palette": "warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings",
+      "material": "hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes",
+      "items": [
+        "ironbound_headguard",
+        "strongmans_harness",
+        "quilted_knee_wraps",
+        "knurled_gauntlets",
+        "wooden_heeled_boots"
+      ]
+    },
+    {
+      "id": "blackiron",
+      "name": "Blackiron",
+      "theme": "Strength",
+      "palette": "blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining",
+      "material": "substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes",
+      "items": [
+        "blackiron_helm",
+        "blackiron_cuirass",
+        "blackiron_greaves",
+        "blackiron_gauntlets",
+        "blackiron_sabatons"
+      ]
+    },
+    {
+      "id": "abbey",
+      "name": "Abbey",
+      "theme": "Prayer",
+      "palette": "undyed grey-brown wool, rope tan, dark leather, tiny aged bronze fittings",
+      "material": "plain humble drowned-abbey monastic clothing, coarse wool, simple rope closures, softly worn broad folds, no fantasy effects",
+      "items": [
+        "abbey_cowl",
+        "abbey_robe",
+        "abbey_robe_skirt",
+        "abbey_handwraps",
+        "rope_sandals"
+      ]
+    },
+    {
+      "id": "still_hour",
+      "name": "Still-Hour",
+      "theme": "Prayer",
+      "palette": "dusty deep indigo, muted old gold piping, cream linen, dark brown leather",
+      "material": "dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes",
+      "items": [
+        "still_hour_cowl",
+        "still_hour_robe",
+        "still_hour_skirt",
+        "still_hour_handwraps",
+        "still_hour_slippers"
+      ]
+    },
+    {
+      "id": "fellrunner",
+      "name": "Fellrunner",
+      "theme": "Endurance",
+      "palette": "muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron",
+      "material": "light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic",
+      "items": [
+        "fellrunners_cap",
+        "fellrunners_vest",
+        "fellrunners_breeches",
+        "fellrunners_gloves",
+        "fellrunners_studs"
+      ]
+    },
+    {
+      "id": "tidewalker",
+      "name": "Tidewalker",
+      "theme": "Endurance",
+      "palette": "weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks",
+      "material": "light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts",
+      "items": [
+        "tidewalker_hood",
+        "tidewalker_coat",
+        "tidewalker_breeches",
+        "tidewalker_gloves",
+        "tidewalker_boots"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "ironbound_headguard",
+      "name": "Ironbound Headguard",
+      "kind": "armour",
+      "slot": "head",
+      "group": "ironbound",
+      "groupName": "Ironbound",
+      "theme": "Strength",
+      "palette": "warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings",
+      "material": "hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes",
+      "subject": "A simple open-faced padded leather headguard, crossed oxhide crown bands, plain steel brow strip, short reinforced cheek guards, empty dark face opening. No face, neck or horns.",
+      "reuse": null,
+      "bodyId": "strongmans_harness",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/strongmans_harness.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Ironbound. Keep ALL matching pieces in warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings. Materials: hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes.\nSubject: A simple open-faced padded leather headguard, crossed oxhide crown bands, plain steel brow strip, short reinforced cheek guards, empty dark face opening. No face, neck or horns.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "strongmans_harness",
+      "name": "Strongman's Harness",
+      "kind": "armour",
+      "slot": "body",
+      "group": "ironbound",
+      "groupName": "Ironbound",
+      "theme": "Strength",
+      "palette": "warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings",
+      "material": "hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes",
+      "subject": "A heavy leather torso harness shown as empty wearable equipment: exceptionally broad waist belt with a single dull steel lever buckle, two stout shoulder straps joining at a compact chest yoke, paired chest rings and neatly aligned rivets. Its open centre is transparent. No undershirt, mannequin or flesh.",
+      "reuse": null,
+      "bodyId": "strongmans_harness",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Ironbound. Keep ALL matching pieces in warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings. Materials: hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes.\nSubject: A heavy leather torso harness shown as empty wearable equipment: exceptionally broad waist belt with a single dull steel lever buckle, two stout shoulder straps joining at a compact chest yoke, paired chest rings and neatly aligned rivets. Its open centre is transparent. No undershirt, mannequin or flesh.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#strongmans_harness"
+    },
+    {
+      "id": "quilted_knee_wraps",
+      "name": "Quilted Knee-Wraps",
+      "kind": "armour",
+      "slot": "legs",
+      "group": "ironbound",
+      "groupName": "Ironbound",
+      "theme": "Strength",
+      "palette": "warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings",
+      "material": "hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes",
+      "subject": "One pair of flax-grey linen breeches from waist to lower calf with thick quilted padding at BOTH knees, crisscross faded oxblood and cream bindings round each knee. Practical straight legs, empty waist. No feet or boots.",
+      "reuse": null,
+      "bodyId": "strongmans_harness",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/strongmans_harness.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Ironbound. Keep ALL matching pieces in warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings. Materials: hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes.\nSubject: One pair of flax-grey linen breeches from waist to lower calf with thick quilted padding at BOTH knees, crisscross faded oxblood and cream bindings round each knee. Practical straight legs, empty waist. No feet or boots.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#quilted_knee_wraps"
+    },
+    {
+      "id": "knurled_gauntlets",
+      "name": "Knurled Gauntlets",
+      "kind": "armour",
+      "slot": "hands",
+      "group": "ironbound",
+      "groupName": "Ironbound",
+      "theme": "Strength",
+      "palette": "warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings",
+      "material": "hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes",
+      "subject": "Two stout matching steel-and-brown-leather gloves, slightly overlapping, one palm up showing a SIMPLE broad diamond knurl on its dark steel palm plate with pale chalk in the grooves, the other back-of-hand up. Closed fingered gloves, no skin or hands visible.",
+      "reuse": null,
+      "bodyId": "strongmans_harness",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/strongmans_harness.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Ironbound. Keep ALL matching pieces in warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings. Materials: hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes.\nSubject: Two stout matching steel-and-brown-leather gloves, slightly overlapping, one palm up showing a SIMPLE broad diamond knurl on its dark steel palm plate with pale chalk in the grooves, the other back-of-hand up. Closed fingered gloves, no skin or hands visible.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#knurled_gauntlets"
+    },
+    {
+      "id": "wooden_heeled_boots",
+      "name": "Wooden-Heeled Boots",
+      "kind": "armour",
+      "slot": "feet",
+      "group": "ironbound",
+      "groupName": "Ironbound",
+      "theme": "Strength",
+      "palette": "warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings",
+      "material": "hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes",
+      "subject": "Pair of stiff ankle-high brown leather boots, one slightly in front, conspicuously raised stacked hardwood heels and a single wide instep strap with plain steel buckle; broad square toes. No legs.",
+      "reuse": null,
+      "bodyId": "strongmans_harness",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/strongmans_harness.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Ironbound. Keep ALL matching pieces in warm oxhide brown, flax-grey linen, cold dull steel, small oxblood bindings. Materials: hard-used leather load-bearing straps, broad plain steel buckles, padded linen and precise knurled steel; practical quarry kit, stout and heavy without fantasy spikes.\nSubject: Pair of stiff ankle-high brown leather boots, one slightly in front, conspicuously raised stacked hardwood heels and a single wide instep strap with plain steel buckle; broad square toes. No legs.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#wooden_heeled_boots"
+    },
+    {
+      "id": "blackiron_helm",
+      "name": "Blackiron Helm",
+      "kind": "armour",
+      "slot": "head",
+      "group": "blackiron",
+      "groupName": "Blackiron",
+      "theme": "Strength",
+      "palette": "blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining",
+      "material": "substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes",
+      "subject": "A closed blackened-iron great helm with flat brow, single narrow eye slit, riveted brow band and small cheek breathing slits; slight old dent; broad simple silhouette, no horns or crest, empty inside.",
+      "reuse": null,
+      "bodyId": "blackiron_cuirass",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/blackiron_cuirass.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Blackiron. Keep ALL matching pieces in blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining. Materials: substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes.\nSubject: A closed blackened-iron great helm with flat brow, single narrow eye slit, riveted brow band and small cheek breathing slits; slight old dent; broad simple silhouette, no horns or crest, empty inside.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#blackiron_helm"
+    },
+    {
+      "id": "blackiron_cuirass",
+      "name": "Blackiron Cuirass",
+      "kind": "armour",
+      "slot": "body",
+      "group": "blackiron",
+      "groupName": "Blackiron",
+      "theme": "Strength",
+      "palette": "blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining",
+      "material": "substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes",
+      "subject": "An empty blackened-iron breastplate and backplate garment with a strong raised central ridge, restrained thin bronze edging, compact overlapping shoulder plates and brown side straps. Ends at waist with a short three-plate fauld. No helmet, limbs, legs, mannequin or body.",
+      "reuse": null,
+      "bodyId": "blackiron_cuirass",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Blackiron. Keep ALL matching pieces in blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining. Materials: substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes.\nSubject: An empty blackened-iron breastplate and backplate garment with a strong raised central ridge, restrained thin bronze edging, compact overlapping shoulder plates and brown side straps. Ends at waist with a short three-plate fauld. No helmet, limbs, legs, mannequin or body.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#blackiron_cuirass"
+    },
+    {
+      "id": "blackiron_greaves",
+      "name": "Blackiron Greaves",
+      "kind": "armour",
+      "slot": "legs",
+      "group": "blackiron",
+      "groupName": "Blackiron",
+      "theme": "Strength",
+      "palette": "blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining",
+      "material": "substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes",
+      "subject": "Matched blackiron leg armour from waist to ankle: a simple waist belt with two articulated thigh plates, knee cops and shin greaves joined over charcoal cloth breeches. Thin bronze rivets, empty waist, both legs visible. No feet/boots, no body.",
+      "reuse": null,
+      "bodyId": "blackiron_cuirass",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/blackiron_cuirass.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Blackiron. Keep ALL matching pieces in blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining. Materials: substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes.\nSubject: Matched blackiron leg armour from waist to ankle: a simple waist belt with two articulated thigh plates, knee cops and shin greaves joined over charcoal cloth breeches. Thin bronze rivets, empty waist, both legs visible. No feet/boots, no body.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#blackiron_greaves"
+    },
+    {
+      "id": "blackiron_gauntlets",
+      "name": "Blackiron Gauntlets",
+      "kind": "armour",
+      "slot": "hands",
+      "group": "blackiron",
+      "groupName": "Blackiron",
+      "theme": "Strength",
+      "palette": "blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining",
+      "material": "substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes",
+      "subject": "Pair of blackened articulated full-finger plate gauntlets over charcoal leather; segmented knuckles and short flared wrist cuffs with restrained bronze rivets. One angled palm inward, one back-of-hand visible. No flesh.",
+      "reuse": null,
+      "bodyId": "blackiron_cuirass",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/blackiron_cuirass.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Blackiron. Keep ALL matching pieces in blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining. Materials: substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes.\nSubject: Pair of blackened articulated full-finger plate gauntlets over charcoal leather; segmented knuckles and short flared wrist cuffs with restrained bronze rivets. One angled palm inward, one back-of-hand visible. No flesh.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "blackiron_sabatons",
+      "name": "Blackiron Sabatons",
+      "kind": "armour",
+      "slot": "feet",
+      "group": "blackiron",
+      "groupName": "Blackiron",
+      "theme": "Strength",
+      "palette": "blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining",
+      "material": "substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes",
+      "subject": "Pair of heavy blackened plate ankle boots with three broad overlapping toe plates, short cuff, thin bronze rim and dark leather soles. Wide functional toes, no spikes or long pointed tips, no legs.",
+      "reuse": null,
+      "bodyId": "blackiron_cuirass",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/blackiron_cuirass.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Blackiron. Keep ALL matching pieces in blue-black iron, restrained old bronze trim, charcoal leather and ash-grey padded lining. Materials: substantial riveted blackened plate armour, broad quiet bevels, sparse bronze fasteners, worn working metal with tiny nicks, no luminous runes or spikes.\nSubject: Pair of heavy blackened plate ankle boots with three broad overlapping toe plates, short cuff, thin bronze rim and dark leather soles. Wide functional toes, no spikes or long pointed tips, no legs.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "abbey_cowl",
+      "name": "Abbey Cowl",
+      "kind": "armour",
+      "slot": "head",
+      "group": "abbey",
+      "groupName": "Abbey",
+      "theme": "Prayer",
+      "palette": "undyed grey-brown wool, rope tan, dark leather, tiny aged bronze fittings",
+      "material": "plain humble drowned-abbey monastic clothing, coarse wool, simple rope closures, softly worn broad folds, no fantasy effects",
+      "subject": "A deep grey-brown wool hood and short shoulder cowl, empty dark face cavity, plain rope tie knotted at throat. No face, head or mannequin. Folded oval opening and rough thick seam.",
+      "reuse": null,
+      "bodyId": "abbey_robe",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/abbey_robe.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Abbey. Keep ALL matching pieces in undyed grey-brown wool, rope tan, dark leather, tiny aged bronze fittings. Materials: plain humble drowned-abbey monastic clothing, coarse wool, simple rope closures, softly worn broad folds, no fantasy effects.\nSubject: A deep grey-brown wool hood and short shoulder cowl, empty dark face cavity, plain rope tie knotted at throat. No face, head or mannequin. Folded oval opening and rough thick seam.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#abbey_cowl"
+    },
+    {
+      "id": "abbey_robe",
+      "name": "Abbey Robe",
+      "kind": "armour",
+      "slot": "body",
+      "group": "abbey",
+      "groupName": "Abbey",
+      "theme": "Prayer",
+      "palette": "undyed grey-brown wool, rope tan, dark leather, tiny aged bronze fittings",
+      "material": "plain humble drowned-abbey monastic clothing, coarse wool, simple rope closures, softly worn broad folds, no fantasy effects",
+      "subject": "An empty grey-brown wool monk's upper robe with wide elbow-length sleeves and knee-length straight hem, knotted rope belt and tiny plain bronze round badge high on chest. Hood separate and not shown; no legs, feet or body. Broad readable robe silhouette.",
+      "reuse": null,
+      "bodyId": "abbey_robe",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Abbey. Keep ALL matching pieces in undyed grey-brown wool, rope tan, dark leather, tiny aged bronze fittings. Materials: plain humble drowned-abbey monastic clothing, coarse wool, simple rope closures, softly worn broad folds, no fantasy effects.\nSubject: An empty grey-brown wool monk's upper robe with wide elbow-length sleeves and knee-length straight hem, knotted rope belt and tiny plain bronze round badge high on chest. Hood separate and not shown; no legs, feet or body. Broad readable robe silhouette.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#abbey_robe"
+    },
+    {
+      "id": "abbey_robe_skirt",
+      "name": "Abbey Robe Skirt",
+      "kind": "armour",
+      "slot": "legs",
+      "group": "abbey",
+      "groupName": "Abbey",
+      "theme": "Prayer",
+      "palette": "undyed grey-brown wool, rope tan, dark leather, tiny aged bronze fittings",
+      "material": "plain humble drowned-abbey monastic clothing, coarse wool, simple rope closures, softly worn broad folds, no fantasy effects",
+      "subject": "A separate long ankle-length grey-brown wool robe skirt, simple rope waist tie with one hanging knot, heavy vertical folds, plain slightly worn hem. The skirt only, no bodice, feet or body.",
+      "reuse": null,
+      "bodyId": "abbey_robe",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/abbey_robe.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Abbey. Keep ALL matching pieces in undyed grey-brown wool, rope tan, dark leather, tiny aged bronze fittings. Materials: plain humble drowned-abbey monastic clothing, coarse wool, simple rope closures, softly worn broad folds, no fantasy effects.\nSubject: A separate long ankle-length grey-brown wool robe skirt, simple rope waist tie with one hanging knot, heavy vertical folds, plain slightly worn hem. The skirt only, no bodice, feet or body.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#abbey_robe_skirt"
+    },
+    {
+      "id": "abbey_handwraps",
+      "name": "Abbey Handwraps",
+      "kind": "armour",
+      "slot": "hands",
+      "group": "abbey",
+      "groupName": "Abbey",
+      "theme": "Prayer",
+      "palette": "undyed grey-brown wool, rope tan, dark leather, tiny aged bronze fittings",
+      "material": "plain humble drowned-abbey monastic clothing, coarse wool, simple rope closures, softly worn broad folds, no fantasy effects",
+      "subject": "Pair of simple coarse flax linen fingerless handwraps laid as two empty glove-like wraps, bindings crossed at palms and wrists, small dark leather palm patches. No exposed human fingers or skin. Both complete shapes shown.",
+      "reuse": null,
+      "bodyId": "abbey_robe",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/abbey_robe.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Abbey. Keep ALL matching pieces in undyed grey-brown wool, rope tan, dark leather, tiny aged bronze fittings. Materials: plain humble drowned-abbey monastic clothing, coarse wool, simple rope closures, softly worn broad folds, no fantasy effects.\nSubject: Pair of simple coarse flax linen fingerless handwraps laid as two empty glove-like wraps, bindings crossed at palms and wrists, small dark leather palm patches. No exposed human fingers or skin. Both complete shapes shown.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "rope_sandals",
+      "name": "Rope Sandals",
+      "kind": "armour",
+      "slot": "feet",
+      "group": "abbey",
+      "groupName": "Abbey",
+      "theme": "Prayer",
+      "palette": "undyed grey-brown wool, rope tan, dark leather, tiny aged bronze fittings",
+      "material": "plain humble drowned-abbey monastic clothing, coarse wool, simple rope closures, softly worn broad folds, no fantasy effects",
+      "subject": "REUSE",
+      "reuse": "../2026-09-23-armoury-imagegen/rope_sandals.png",
+      "bodyId": "abbey_robe",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#rope_sandals"
+    },
+    {
+      "id": "still_hour_cowl",
+      "name": "Still-Hour Cowl",
+      "kind": "armour",
+      "slot": "head",
+      "group": "still_hour",
+      "groupName": "Still-Hour",
+      "theme": "Prayer",
+      "palette": "dusty deep indigo, muted old gold piping, cream linen, dark brown leather",
+      "material": "dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes",
+      "subject": "An empty deep indigo cowl with a tall soft hood, fine tarnished-gold edging around the oval face opening, a small folded cream linen collar and plain bronze throat clasp. No face or head, no crown.",
+      "reuse": null,
+      "bodyId": "still_hour_robe",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/still_hour_robe.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Still-Hour. Keep ALL matching pieces in dusty deep indigo, muted old gold piping, cream linen, dark brown leather. Materials: dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes.\nSubject: An empty deep indigo cowl with a tall soft hood, fine tarnished-gold edging around the oval face opening, a small folded cream linen collar and plain bronze throat clasp. No face or head, no crown.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "still_hour_robe",
+      "name": "Still-Hour Robe",
+      "kind": "armour",
+      "slot": "body",
+      "group": "still_hour",
+      "groupName": "Still-Hour",
+      "theme": "Prayer",
+      "palette": "dusty deep indigo, muted old gold piping, cream linen, dark brown leather",
+      "material": "dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes",
+      "subject": "An empty knee-length indigo vestment with wide sleeves, narrow muted gold edging, overlapping cream linen inner collar, simple dark leather belt and tiny eight-spoked wheel embroidery at the breast. No hood, head, body, skirt, feet or cape; one upper robe only.",
+      "reuse": null,
+      "bodyId": "still_hour_robe",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/book_of_the_dead.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Still-Hour. Keep ALL matching pieces in dusty deep indigo, muted old gold piping, cream linen, dark brown leather. Materials: dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes.\nSubject: An empty knee-length indigo vestment with wide sleeves, narrow muted gold edging, overlapping cream linen inner collar, simple dark leather belt and tiny eight-spoked wheel embroidery at the breast. No hood, head, body, skirt, feet or cape; one upper robe only.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "still_hour_skirt",
+      "name": "Still-Hour Skirt",
+      "kind": "armour",
+      "slot": "legs",
+      "group": "still_hour",
+      "groupName": "Still-Hour",
+      "theme": "Prayer",
+      "palette": "dusty deep indigo, muted old gold piping, cream linen, dark brown leather",
+      "material": "dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes",
+      "subject": "A separate long indigo robe skirt, softly pleated from waist to ankles, narrow muted-gold border at hem, cream inner layer just visible at one opening, dark cord waist. No bodice or feet.",
+      "reuse": null,
+      "bodyId": "still_hour_robe",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/still_hour_robe.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Still-Hour. Keep ALL matching pieces in dusty deep indigo, muted old gold piping, cream linen, dark brown leather. Materials: dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes.\nSubject: A separate long indigo robe skirt, softly pleated from waist to ankles, narrow muted-gold border at hem, cream inner layer just visible at one opening, dark cord waist. No bodice or feet.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "still_hour_handwraps",
+      "name": "Still-Hour Handwraps",
+      "kind": "armour",
+      "slot": "hands",
+      "group": "still_hour",
+      "groupName": "Still-Hour",
+      "theme": "Prayer",
+      "palette": "dusty deep indigo, muted old gold piping, cream linen, dark brown leather",
+      "material": "dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes",
+      "subject": "Two dignified cream linen fingerless handwraps with indigo wrist bands and one narrow faded gold stitched edge on each cuff, soft broad cloth folds and small dark leather palm patches. Empty garments, no flesh.",
+      "reuse": null,
+      "bodyId": "still_hour_robe",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/still_hour_robe.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Still-Hour. Keep ALL matching pieces in dusty deep indigo, muted old gold piping, cream linen, dark brown leather. Materials: dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes.\nSubject: Two dignified cream linen fingerless handwraps with indigo wrist bands and one narrow faded gold stitched edge on each cuff, soft broad cloth folds and small dark leather palm patches. Empty garments, no flesh.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "still_hour_slippers",
+      "name": "Still-Hour Slippers",
+      "kind": "armour",
+      "slot": "feet",
+      "group": "still_hour",
+      "groupName": "Still-Hour",
+      "theme": "Prayer",
+      "palette": "dusty deep indigo, muted old gold piping, cream linen, dark brown leather",
+      "material": "dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes",
+      "subject": "Pair of low soft indigo cloth shoes with dark leather soles, modest overlapping cream bands at the instep and a single faded gold border around the opening. Rounded functional toes, worn but well tended. No feet or jewels.",
+      "reuse": null,
+      "bodyId": "still_hour_robe",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/still_hour_robe.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Still-Hour. Keep ALL matching pieces in dusty deep indigo, muted old gold piping, cream linen, dark brown leather. Materials: dignified finely woven abbey vestments, aged indigo cloth with restrained gold edge stitching, a small closed-eye or eight-spoked wheel symbol only, never writing; quiet senior counterpart to the plain Abbey clothes.\nSubject: Pair of low soft indigo cloth shoes with dark leather soles, modest overlapping cream bands at the instep and a single faded gold border around the opening. Rounded functional toes, worn but well tended. No feet or jewels.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "fellrunners_cap",
+      "name": "Fellrunner's Cap",
+      "kind": "armour",
+      "slot": "head",
+      "group": "fellrunner",
+      "groupName": "Fellrunner",
+      "theme": "Endurance",
+      "palette": "muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron",
+      "material": "light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic",
+      "subject": "A weathered moss-green waxed-linen cap with a short soft brim and a narrow dusty heather-purple band, plain stitched panels, empty inside. No face, head or feathers.",
+      "reuse": null,
+      "bodyId": "fellrunners_vest",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/fellrunners_vest.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Fellrunner. Keep ALL matching pieces in muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron. Materials: light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic.\nSubject: A weathered moss-green waxed-linen cap with a short soft brim and a narrow dusty heather-purple band, plain stitched panels, empty inside. No face, head or feathers.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#fellrunners_cap"
+    },
+    {
+      "id": "fellrunners_vest",
+      "name": "Fellrunner's Vest",
+      "kind": "armour",
+      "slot": "body",
+      "group": "fellrunner",
+      "groupName": "Fellrunner",
+      "theme": "Endurance",
+      "palette": "muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron",
+      "material": "light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic",
+      "subject": "An empty sleeveless moss-green waxed-linen vest, light and close cut, short waist hem, one restrained dusty-purple horizontal chest stripe, plain small brown leather front ties and seams. No printed bib square, logos, numbers, head, arms or trousers.",
+      "reuse": null,
+      "bodyId": "fellrunners_vest",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Fellrunner. Keep ALL matching pieces in muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron. Materials: light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic.\nSubject: An empty sleeveless moss-green waxed-linen vest, light and close cut, short waist hem, one restrained dusty-purple horizontal chest stripe, plain small brown leather front ties and seams. No printed bib square, logos, numbers, head, arms or trousers.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#fellrunners_vest"
+    },
+    {
+      "id": "fellrunners_breeches",
+      "name": "Fellrunner's Breeches",
+      "kind": "armour",
+      "slot": "legs",
+      "group": "fellrunner",
+      "groupName": "Fellrunner",
+      "theme": "Endurance",
+      "palette": "muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron",
+      "material": "light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic",
+      "subject": "A pair of light moss-green linen breeches cut just below both knees, simple drawstring waist and small side seams, subtle dried mud on lower legs, tiny dusty-purple tie ends. No boots or body.",
+      "reuse": null,
+      "bodyId": "fellrunners_vest",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/fellrunners_vest.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Fellrunner. Keep ALL matching pieces in muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron. Materials: light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic.\nSubject: A pair of light moss-green linen breeches cut just below both knees, simple drawstring waist and small side seams, subtle dried mud on lower legs, tiny dusty-purple tie ends. No boots or body.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#fellrunners_breeches"
+    },
+    {
+      "id": "fellrunners_gloves",
+      "name": "Fellrunner's Gloves",
+      "kind": "armour",
+      "slot": "hands",
+      "group": "fellrunner",
+      "groupName": "Fellrunner",
+      "theme": "Endurance",
+      "palette": "muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron",
+      "material": "light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic",
+      "subject": "Pair of lightweight short-cuffed brown leather fingerless gloves with moss-green cloth backs, small dusty-purple wrist cords and simple palm patches. Empty gloves, no exposed flesh, not padded boxing gloves.",
+      "reuse": null,
+      "bodyId": "fellrunners_vest",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/fellrunners_vest.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Fellrunner. Keep ALL matching pieces in muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron. Materials: light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic.\nSubject: Pair of lightweight short-cuffed brown leather fingerless gloves with moss-green cloth backs, small dusty-purple wrist cords and simple palm patches. Empty gloves, no exposed flesh, not padded boxing gloves.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "fellrunners_studs",
+      "name": "Fellrunner's Studs",
+      "kind": "armour",
+      "slot": "feet",
+      "group": "fellrunner",
+      "groupName": "Fellrunner",
+      "theme": "Endurance",
+      "palette": "muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron",
+      "material": "light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic",
+      "subject": "Pair of low weathered brown leather trail shoes with thin soles, prominent few dull iron studs visible on one tilted shoe, moss-green tongue and dusty heather-purple laces. No modern rubber athletic soles, logos or feet.",
+      "reuse": null,
+      "bodyId": "fellrunners_vest",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/fellrunners_vest.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Fellrunner. Keep ALL matching pieces in muted moss-green waxed linen, small dusty heather-purple bands, brown leather, dull iron. Materials: light moorland travelling kit with simple tailoring, mud at edges and robust plain stitching; nimble uncluttered silhouette, no modern sportswear, logos or plastic.\nSubject: Pair of low weathered brown leather trail shoes with thin soles, prominent few dull iron studs visible on one tilted shoe, moss-green tongue and dusty heather-purple laces. No modern rubber athletic soles, logos or feet.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#fellrunners_studs"
+    },
+    {
+      "id": "tidewalker_hood",
+      "name": "Tidewalker Hood",
+      "kind": "armour",
+      "slot": "head",
+      "group": "tidewalker",
+      "groupName": "Tidewalker",
+      "theme": "Endurance",
+      "palette": "weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks",
+      "material": "light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts",
+      "subject": "An empty slate-blue oilcloth hood with a short weather brim, brown leather edge binding and a small dull brass throat toggle. Deep open face cavity, pale salt wear on seams. No face, goggles or helmet.",
+      "reuse": null,
+      "bodyId": "tidewalker_coat",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/tidewalker_coat.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Tidewalker. Keep ALL matching pieces in weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks. Materials: light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts.\nSubject: An empty slate-blue oilcloth hood with a short weather brim, brown leather edge binding and a small dull brass throat toggle. Deep open face cavity, pale salt wear on seams. No face, goggles or helmet.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "tidewalker_coat",
+      "name": "Tidewalker Coat",
+      "kind": "armour",
+      "slot": "body",
+      "group": "tidewalker",
+      "groupName": "Tidewalker",
+      "theme": "Endurance",
+      "palette": "weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks",
+      "material": "light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts",
+      "subject": "An empty hip-length slate-blue waxed-oilcloth coat with cropped practical sleeves, brown leather shoulder reinforcement, a single diagonal chest strap, two plain dull brass toggles, sea-grey rolled collar, pale salt edges. No hood, head, hands, trousers or body.",
+      "reuse": null,
+      "bodyId": "tidewalker_coat",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Tidewalker. Keep ALL matching pieces in weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks. Materials: light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts.\nSubject: An empty hip-length slate-blue waxed-oilcloth coat with cropped practical sleeves, brown leather shoulder reinforcement, a single diagonal chest strap, two plain dull brass toggles, sea-grey rolled collar, pale salt edges. No hood, head, hands, trousers or body.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "tidewalker_breeches",
+      "name": "Tidewalker Breeches",
+      "kind": "armour",
+      "slot": "legs",
+      "group": "tidewalker",
+      "groupName": "Tidewalker",
+      "theme": "Endurance",
+      "palette": "weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks",
+      "material": "light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts",
+      "subject": "Pair of full-length slate-blue oilcloth trousers with broad umber leather knee patches, reinforced grey seams, simple rope waist, straight tapered ankle ends and subtle pale salt tide marks. No boots or body.",
+      "reuse": null,
+      "bodyId": "tidewalker_coat",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/tidewalker_coat.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Tidewalker. Keep ALL matching pieces in weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks. Materials: light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts.\nSubject: Pair of full-length slate-blue oilcloth trousers with broad umber leather knee patches, reinforced grey seams, simple rope waist, straight tapered ankle ends and subtle pale salt tide marks. No boots or body.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "tidewalker_gloves",
+      "name": "Tidewalker Gloves",
+      "kind": "armour",
+      "slot": "hands",
+      "group": "tidewalker",
+      "groupName": "Tidewalker",
+      "theme": "Endurance",
+      "palette": "weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks",
+      "material": "light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts",
+      "subject": "Pair of weathered umber leather full-finger coastal gloves, short slate-blue waxed-cloth cuffs, plain brass wrist toggles and pale salt scuffs. Soft protective leather, no plate metal or skin.",
+      "reuse": null,
+      "bodyId": "tidewalker_coat",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/tidewalker_coat.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Tidewalker. Keep ALL matching pieces in weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks. Materials: light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts.\nSubject: Pair of weathered umber leather full-finger coastal gloves, short slate-blue waxed-cloth cuffs, plain brass wrist toggles and pale salt scuffs. Soft protective leather, no plate metal or skin.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "tidewalker_boots",
+      "name": "Tidewalker Boots",
+      "kind": "armour",
+      "slot": "feet",
+      "group": "tidewalker",
+      "groupName": "Tidewalker",
+      "theme": "Endurance",
+      "palette": "weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks",
+      "material": "light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts",
+      "subject": "Pair of sturdy mid-calf umber leather coastal boots, slate-blue turned-down oilcloth cuffs and a single dull brass side buckle each, thick dark stitched leather soles, pale salt stains at lower edges. No legs.",
+      "reuse": null,
+      "bodyId": "tidewalker_coat",
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-expansion/tidewalker_coat.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nFamily: Tidewalker. Keep ALL matching pieces in weathered slate-blue and sea-grey oilcloth, umber leather reinforcement, sparse old brass, pale salt marks. Materials: light protective coastal travelling clothes for wet paths and long crossings, functional waxed seams and leather bindings, no plate armour, futuristic diving gear or glowing parts.\nSubject: Pair of sturdy mid-calf umber leather coastal boots, slate-blue turned-down oilcloth cuffs and a single dull brass side buckle each, thick dark stitched leather soles, pale salt stains at lower edges. No legs.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "plate_flail",
+      "name": "Plate Flail",
+      "kind": "weapon",
+      "slot": "weapon",
+      "group": "weapons",
+      "groupName": "Weapons",
+      "theme": null,
+      "subject": "Short oak-and-iron flail with a leather grip at lower-left, a heavy chain arcing toward upper-right and exactly two overlapping round iron weight plates with centre holes at its end. Clearly connected chain and handle; weathered dark iron, brown oak and dull bronze endcap. Show the entire single weapon, no detached parts.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: Short oak-and-iron flail with a leather grip at lower-left, a heavy chain arcing toward upper-right and exactly two overlapping round iron weight plates with centre holes at its end. Clearly connected chain and handle; weathered dark iron, brown oak and dull bronze endcap. Show the entire single weapon, no detached parts.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#plate_flail"
+    },
+    {
+      "id": "stack_pin_dirk",
+      "name": "Stack-Pin Dirk",
+      "kind": "weapon",
+      "slot": "weapon",
+      "group": "weapons",
+      "groupName": "Weapons",
+      "theme": null,
+      "subject": "Slim rondel-style dagger on a lower-left grip to upper-right blade diagonal. Blade is a long round sharpened steel pin, small circular disc guard, short brown leather grip, an unmistakable open steel ring as pommel. Weathered narrow functional silhouette, no ornate dagger wings, engraving or red jewels.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: Slim rondel-style dagger on a lower-left grip to upper-right blade diagonal. Blade is a long round sharpened steel pin, small circular disc guard, short brown leather grip, an unmistakable open steel ring as pommel. Weathered narrow functional silhouette, no ornate dagger wings, engraving or red jewels.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#stack_pin_dirk"
+    },
+    {
+      "id": "braemar_hammer",
+      "name": "Braemar Hammer",
+      "kind": "weapon",
+      "slot": "weapon",
+      "group": "weapons",
+      "groupName": "Weapons",
+      "theme": null,
+      "subject": "A Highland throwing hammer on a lower-left to upper-right diagonal: one round dark iron ball at the head of a long thin slightly flexible willow cane, modest brown leather grip at lower-left. The ball is attached DIRECTLY to the cane, no chain, not a sledgehammer. Entire slender cane and ball visible.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: A Highland throwing hammer on a lower-left to upper-right diagonal: one round dark iron ball at the head of a long thin slightly flexible willow cane, modest brown leather grip at lower-left. The ball is attached DIRECTLY to the cane, no chain, not a sledgehammer. Entire slender cane and ball visible.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#braemar_hammer"
+    },
+    {
+      "id": "fellrunners_spear",
+      "name": "Fellrunner's Spear",
+      "kind": "weapon",
+      "slot": "weapon",
+      "group": "weapons",
+      "groupName": "Weapons",
+      "theme": null,
+      "subject": "Long slender ash spear lower-left to upper-right, a single leaf-shaped dull blue-grey steel point, small dusty heather-purple cloth pennant tied immediately below the head, brown leather binding at lower grip. Entire spear in frame with safe margins, no jewels or ornate blades.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: Long slender ash spear lower-left to upper-right, a single leaf-shaped dull blue-grey steel point, small dusty heather-purple cloth pennant tied immediately below the head, brown leather binding at lower grip. Entire spear in frame with safe margins, no jewels or ornate blades.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#fellrunners_spear"
+    },
+    {
+      "id": "tidewrack_greatsword",
+      "name": "Tidewrack Greatsword",
+      "kind": "weapon",
+      "slot": "weapon",
+      "group": "weapons",
+      "groupName": "Weapons",
+      "theme": null,
+      "subject": "Broad heavy two-handed sword lower-left grip to upper-right point; chipped cold grey blade, dark leather grip long enough for two hands, subdued verdigris-green bronze crossguard and pommel, only two or three barnacles and one short strand of dead kelp at crossguard. Ancient sea-worn weapon, no light beams or water splashes.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: Broad heavy two-handed sword lower-left grip to upper-right point; chipped cold grey blade, dark leather grip long enough for two hands, subdued verdigris-green bronze crossguard and pommel, only two or three barnacles and one short strand of dead kelp at crossguard. Ancient sea-worn weapon, no light beams or water splashes.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#tidewrack_greatsword"
+    },
+    {
+      "id": "cape_of_the_iron_bar",
+      "name": "Cape of the Iron Bar",
+      "kind": "cape",
+      "slot": "cape",
+      "group": "capes",
+      "groupName": "Capes",
+      "theme": null,
+      "subject": "ONE complete long iron-grey wool cape shown from BACK with empty shoulders, broad heavy straight folds, narrow tarnished-gold border and simple small stitched one-ended barbell-mace emblem centred high on back. Weathered heavy wool with dark brown neck ties, no armour or person, no glow or oversized emblem.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: ONE complete long iron-grey wool cape shown from BACK with empty shoulders, broad heavy straight folds, narrow tarnished-gold border and simple small stitched one-ended barbell-mace emblem centred high on back. Weathered heavy wool with dark brown neck ties, no armour or person, no glow or oversized emblem.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#cape_of_the_iron_bar"
+    },
+    {
+      "id": "cape_of_the_still_hour",
+      "name": "Cape of the Still Hour",
+      "kind": "cape",
+      "slot": "cape",
+      "group": "capes",
+      "groupName": "Capes",
+      "theme": null,
+      "subject": "ONE complete deep dusty indigo wool cape shown from BACK with empty shoulders, quiet flowing heavy folds, narrow faded gold border and a small closed-eye emblem embroidered high on back using dull gold thread. No person, robe, halo, eye glow, writing or magic.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/book_of_the_dead.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: ONE complete deep dusty indigo wool cape shown from BACK with empty shoulders, quiet flowing heavy folds, narrow faded gold border and a small closed-eye emblem embroidered high on back using dull gold thread. No person, robe, halo, eye glow, writing or magic.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#cape_of_the_still_hour"
+    },
+    {
+      "id": "cape_of_the_long_road",
+      "name": "Cape of the Long Road",
+      "kind": "cape",
+      "slot": "cape",
+      "group": "capes",
+      "groupName": "Capes",
+      "theme": null,
+      "subject": "ONE complete moss-green travel cape shown from BACK with empty shoulders, narrow tarnished-gold border and small gently winding road emblem embroidered high on back. Quiet slightly irregular road-worn hem, a simple dark leather clasp visible at neck. No landscape, person, writing or glow.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: ONE complete moss-green travel cape shown from BACK with empty shoulders, narrow tarnished-gold border and small gently winding road emblem embroidered high on back. Quiet slightly irregular road-worn hem, a simple dark leather clasp visible at neck. No landscape, person, writing or glow.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#cape_of_the_long_road"
+    },
+    {
+      "id": "whey_shake",
+      "name": "Whey Shake",
+      "kind": "supply",
+      "slot": "supply",
+      "group": "provisions",
+      "groupName": "Provisions",
+      "theme": null,
+      "subject": "ONE broad leather-bound dull pewter shaker flask, same basic vessel family as the approved Creatine Shake reference, but fitted with a squat simple cork stopper and a small ivory creamy drip at the mouth. Two broad brown leather belly straps, single iron buckle. A pale bone-coloured cloth tie around neck distinguishes plain whey from the open fortified variant. No printing, straw, plastic, modern brand or measuring marks.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/creatine_shake.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: ONE broad leather-bound dull pewter shaker flask, same basic vessel family as the approved Creatine Shake reference, but fitted with a squat simple cork stopper and a small ivory creamy drip at the mouth. Two broad brown leather belly straps, single iron buckle. A pale bone-coloured cloth tie around neck distinguishes plain whey from the open fortified variant. No printing, straw, plastic, modern brand or measuring marks.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#whey_shake"
+    },
+    {
+      "id": "creatine_shake",
+      "name": "Creatine Shake",
+      "kind": "supply",
+      "slot": "supply",
+      "group": "provisions",
+      "groupName": "Provisions",
+      "theme": null,
+      "subject": "Approved fortified protein shake from the first batch",
+      "reuse": "../2026-09-23-armoury-imagegen/creatine_shake.png",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#creatine_shake"
+    },
+    {
+      "id": "creatine_salts",
+      "name": "Creatine Salts",
+      "kind": "supply",
+      "slot": "supply",
+      "group": "provisions",
+      "groupName": "Provisions",
+      "theme": null,
+      "subject": "ONE small folded parchment packet opened at the top to reveal a compact pile of fine off-white mineral crystals. A tiny carved dark horn scoop nestles against the packet within its silhouette. Broad readable paper folds, subdued cream, warm grey shadows and brown scoop. NO text, label, logo, glitter, glow or sack-sized pile.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: ONE small folded parchment packet opened at the top to reveal a compact pile of fine off-white mineral crystals. A tiny carved dark horn scoop nestles against the packet within its silhouette. Broad readable paper folds, subdued cream, warm grey shadows and brown scoop. NO text, label, logo, glitter, glow or sack-sized pile.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#creatine_salts"
+    },
+    {
+      "id": "whey_lump",
+      "name": "Lump of Whey",
+      "kind": "supply",
+      "slot": "supply",
+      "group": "provisions",
+      "groupName": "Provisions",
+      "theme": null,
+      "subject": "ONE irregular pale ivory lump of dried whey curd resting on a small folded brown parchment wrapper, crumbly slightly chalky texture with a few large readable broken facets, one tiny broken crumb beside it. The curd is a lumpy soft-edged mass, not a tidy rectangular chalk block or a cheese wedge. No milk splash, bowl, spoon, writing or branding.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: ONE irregular pale ivory lump of dried whey curd resting on a small folded brown parchment wrapper, crumbly slightly chalky texture with a few large readable broken facets, one tiny broken crumb beside it. The curd is a lumpy soft-edged mass, not a tidy rectangular chalk block or a cheese wedge. No milk splash, bowl, spoon, writing or branding.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    },
+    {
+      "id": "chalk_block",
+      "name": "Chalk Block",
+      "kind": "supply",
+      "slot": "supply",
+      "group": "provisions",
+      "groupName": "Provisions",
+      "theme": null,
+      "subject": "ONE small roughly rectangular off-white grip-chalk block, a shallow thumb-worn depression in the top and one chipped corner revealing flat powdery facets. Two tiny crumbs at its base but NO flying powder cloud. Strong solid square silhouette, grey chalk grooves, matte pale ivory, no wrapper, writing or extra hand.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: ONE small roughly rectangular off-white grip-chalk block, a shallow thumb-worn depression in the top and one chipped corner revealing flat powdery facets. Two tiny crumbs at its base but NO flying powder cloud. Strong solid square silhouette, grey chalk grooves, matte pale ivory, no wrapper, writing or extra hand.",
+      "sourceStatus": "existing-concept",
+      "sourceConcept": "design/concepts/items/2026-09-23-armoury/items.json#chalk_block"
+    },
+    {
+      "id": "leather_palm_guards",
+      "name": "Leather Palm-Guards",
+      "kind": "supply",
+      "slot": "hands",
+      "group": "provisions",
+      "groupName": "Provisions",
+      "theme": null,
+      "subject": "PAIR of worn brown fingerless leather gripping gloves, separate item from the plate gauntlets and armour gloves. Broad reinforced padded palms, open short finger holes, wide simple dark wrist straps with plain iron fasteners, subtle pale chalk scuffs in palm creases. One palm-up and one back-up, both empty without skin; no modern logo, sport fabric, boxing bulk or spikes.",
+      "reuse": null,
+      "references": [
+        "design/equipment-glyph-contact-sheet.png",
+        "design/concepts/items/2026-09-23-armoury-imagegen/blued_steel_barbell.png"
+      ],
+      "prompt": "Use case: stylized-concept.\nCreate ONE standalone Ironroad inventory icon, genuinely transparent PNG, square canvas. This is an individual game asset, not a sprite sheet, illustration scene or collage.\nReference image 1 is STYLE ONLY: the existing equipment glyph sheet. Keep its mature old-school RuneScape pixel vocabulary with weathered souls-game materials. Reference image 2 (when present) is the item-family colour/material reference, not an extra object to reproduce.\nStyle: deliberate chunky pixel clusters, stepped dark warm-brown silhouette, three or four broad matte shade bands and muted real colour. Readable at 48-56 pixels. Upper-left soft light, very restrained highlights, no shiny plastic. Do not fill surfaces with excessive tiny dots. No text, digits, labels, faces, skin, mannequins, body parts, extra accessories, tile, border, checkerboard baked into image, background scene, cast shadow plane, glowing edges, bloom, sparks or magic effects.\nComposition: the one empty wearable garment, pair of wearables, or object described below, fully visible and centred. Main silhouette fills about 76% of canvas; at least 10% clean transparent padding on every side. No stray background pixels. Pairs count as one inventory item, show both slightly overlapping. Armour front-facing with a slight three-quarter turn, no human. Weapons diagonal grip lower-left to tip upper-right. Capes rear-facing. Match the requested subject exactly.\n\nSubject: PAIR of worn brown fingerless leather gripping gloves, separate item from the plate gauntlets and armour gloves. Broad reinforced padded palms, open short finger holes, wide simple dark wrist straps with plain iron fasteners, subtle pale chalk scuffs in palm creases. One palm-up and one back-up, both empty without skin; no modern logo, sport fabric, boxing bulk or spikes.",
+      "sourceStatus": "new-proposed-art",
+      "sourceConcept": null
+    }
+  ]
+}

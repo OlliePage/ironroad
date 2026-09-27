@@ -26,7 +26,8 @@ struct SQLiteSessionDropTests {
             now: { Date(timeIntervalSince1970: 1_788_270_100) },
             user: .owner,
             eventIDGenerator: { "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
-            initialScoreFailpoint: .afterEventShell
+            initialScoreFailpoint: .afterEventShell,
+            pilotDropRoll: { 0.999 }
         )
 
         await #expect(throws: SQLiteInitialScoreInjectedFailure.afterEventShell) {
@@ -38,7 +39,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: Self.oneDrop
             )
@@ -54,7 +55,8 @@ struct SQLiteSessionDropTests {
             database: reopened,
             now: { Date(timeIntervalSince1970: 1_788_270_100) },
             user: .owner,
-            eventIDGenerator: { "evt_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+            eventIDGenerator: { "evt_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+            pilotDropRoll: { 0.999 }
         )
         _ = try await retryStore.commit(
             workoutID: workout.id,
@@ -64,7 +66,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -78,7 +80,7 @@ struct SQLiteSessionDropTests {
     @Test("A retry of the same workout writes no second row")
     func retrySameWorkoutWritesNoSecondRow() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
         _ = try await store.commit(
             workoutID: workout.id,
@@ -88,7 +90,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -102,7 +104,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: Self.oneDrop
             )
@@ -117,7 +119,7 @@ struct SQLiteSessionDropTests {
     @Test("A pending bundle omits its items entirely")
     func pendingOmitsItems() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
         _ = try await store.commit(
             workoutID: workout.id,
@@ -127,7 +129,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -150,7 +152,7 @@ struct SQLiteSessionDropTests {
     @Test("Opening while pending is refused; opening once terminal credits the bag and is idempotent")
     func openCreditsTheBagAndIsIdempotent() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
         _ = try await store.commit(
             workoutID: workout.id,
@@ -160,7 +162,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -217,7 +219,7 @@ struct SQLiteSessionDropTests {
     @Test("Opening a workout that rolled nothing answers opened with an empty list, not 404")
     func openOnAWorkoutThatRolledNothing() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
         _ = try await store.commit(
             workoutID: workout.id,
@@ -227,7 +229,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: []
         )
@@ -247,7 +249,7 @@ struct SQLiteSessionDropTests {
     @Test("Opening an unknown or another user's workout answers unknownWorkout")
     func unknownOrAnotherUsersWorkoutIsInvisible() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
         _ = try await store.commit(
             workoutID: workout.id,
@@ -257,7 +259,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -292,7 +294,7 @@ struct SQLiteSessionDropTests {
             )
         }
 
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
         _ = try await store.commit(
             workoutID: workout.id,
@@ -302,7 +304,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -327,7 +329,7 @@ struct SQLiteSessionDropTests {
             SessionDropRoll(itemID: "fragment_iron_frame", quantity: 1, roll: 0, chance: 0.5)
         ]
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let dropStore = SQLiteSessionDropStore(database: database)
 
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
@@ -339,7 +341,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: fragmentDrop
         )
@@ -377,7 +379,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: extraWorkout,
                 recoveryEnergyDebit: try #require(extraWorkout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: fragmentDrop
             )
@@ -397,7 +399,7 @@ struct SQLiteSessionDropTests {
     @Test("`list(for:)` never returns more bundles than maximumBundlesListed, keeping the newest")
     func listIsBoundedByMaximumBundlesListed() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let totalWorkouts = SessionDropConstants.maximumBundlesListed + 1
 
         for index in 0..<totalWorkouts {
@@ -412,7 +414,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: Self.oneDrop
             )
@@ -432,7 +434,7 @@ struct SQLiteSessionDropTests {
     @Test("A malformed session drop roll is refused before the transaction; no row is written")
     func invalidSessionDropRollIsRefusedBeforeTransaction() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
         let malformedDrop = [
             SessionDropRoll(itemID: "lamp_lesser", quantity: 1, roll: 1.5, chance: 0.2)
@@ -447,7 +449,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: malformedDrop
             )
@@ -468,7 +470,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )
@@ -477,7 +479,7 @@ struct SQLiteSessionDropTests {
     @Test("A duplicate itemID within one commit is refused before the transaction; no row is written")
     func duplicateItemIDIsRefusedBeforeTransaction() async throws {
         let database = try IronroadDatabase.inMemory()
-        let store = SQLiteWorkoutScoreStore(database: database, user: .owner)
+        let store = SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 })
         let workout = Self.workout(id: "w1", skill: .chest, xp: 500, at: Self.occurredAt)
         // Two winning rolls for the same item in one commit: were this to
         // reach SQL, `UNIQUE (user_id, workout_id, item_id)` would throw
@@ -496,7 +498,7 @@ struct SQLiteSessionDropTests {
                 rollingBests: [:],
                 workout: workout,
                 recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-                equipmentDrop: nil,
+                equipmentDrops: [],
                 petRolls: [:],
                 sessionDrops: duplicateDrops
             )
@@ -518,7 +520,7 @@ struct SQLiteSessionDropTests {
             rollingBests: [:],
             workout: workout,
             recoveryEnergyDebit: try #require(workout.recoveryEnergyDebit),
-            equipmentDrop: nil,
+            equipmentDrops: [],
             petRolls: [:],
             sessionDrops: Self.oneDrop
         )

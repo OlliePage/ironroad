@@ -75,7 +75,7 @@ private struct EmptyWorkoutHistoryStore: WorkoutHistoryStore {
 }
 
 private struct EmptySkillLedgerStore: SkillLedgerStore {
-    func entries(for skill: Skill, awardLimit: Int, user: UserID) async throws -> SkillLedgerPage {
+    func entries(for skill: Skill, awardLimit: Int, includeDecayEvents: Bool, user: UserID) async throws -> SkillLedgerPage {
         SkillLedgerPage(entries: [], hasMore: false)
     }
 }
@@ -88,10 +88,15 @@ private struct EmptyEquipmentStore: EquipmentStore {
     func update(
         slot: EquipmentSlot,
         itemID: EquipmentItemID?,
+        copyID: String?,
         at date: Date,
         for user: UserID
     ) async throws -> EquipmentSlotUpdateResult {
         .itemNotOwned
+    }
+
+    func discard(copyID: String, at date: Date, for user: UserID) async throws -> EquipmentDiscardResult {
+        .notFound
     }
 }
 

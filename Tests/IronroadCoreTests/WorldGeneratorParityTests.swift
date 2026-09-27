@@ -139,19 +139,28 @@ struct WorldGeneratorParityTests {
 
     // MARK: Noise, versions, serialisation
 
+    private struct NoiseGolden: Decodable {
+        struct Corner: Decodable { let i: Int, j: Int, v: Double }
+        struct Sample: Decodable { let x: Double, y: Double, value: Double }
+        let seed: UInt64
+        let lattice: [Corner]
+        let samples: [Sample]
+    }
+
+    /// Read with `JSONDecoder`, never `JSONSerialization`: on Linux,
+    /// swift-corelibs-foundation's `JSONSerialization` rounds a 17-digit
+    /// decimal to a neighbouring `Double` (0.6688792248416876 reads as
+    /// …878), which would fail a generator that is exact on every platform.
     @Test("Noise reproduces the W-NOISE-01 golden lattice and samples")
     func noise() throws {
         let data = try Data(contentsOf: Self.root.appendingPathComponent("assets/world/noise/1.0.0.json"))
-        let golden = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let seed = try #require(golden["seed"] as? Int)
-        for entry in try #require(golden["lattice"] as? [[String: Any]]) {
-            let value = WorldNoise.lattice(WorldStreams(seed: UInt64(seed)), entry["i"] as! Int, entry["j"] as! Int)
-            #expect(value == entry["v"] as? Double)
+        let golden = try JSONDecoder().decode(NoiseGolden.self, from: data)
+        for corner in golden.lattice {
+            #expect(WorldNoise.lattice(WorldStreams(seed: golden.seed), corner.i, corner.j) == corner.v)
         }
-        let streams = WorldStreams(seed: UInt64(seed))
-        for entry in try #require(golden["samples"] as? [[String: Any]]) {
-            let value = WorldNoise.noise2(streams, (entry["x"] as! NSNumber).doubleValue, (entry["y"] as! NSNumber).doubleValue)
-            #expect(value == entry["value"] as? Double)
+        let streams = WorldStreams(seed: golden.seed)
+        for sample in golden.samples {
+            #expect(WorldNoise.noise2(streams, sample.x, sample.y) == sample.value)
         }
     }
 

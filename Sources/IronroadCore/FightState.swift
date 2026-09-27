@@ -16,6 +16,9 @@ public struct FightState: Sendable, Equatable {
     public let rules: CombatRules
     /// Punch and Kick, or the worn weapon's two.
     public let attackMoves: [WeaponMove]
+    /// The max hit each attack card scales by: under v3 the snapshot's
+    /// per-attack figures (decision 18), under v2 the one `maxHit` for all.
+    public let attackMaxHits: [Int]
 
     public private(set) var turn = 0
     public private(set) var characterHitPoints: Int
@@ -45,11 +48,15 @@ public struct FightState: Sendable, Equatable {
     private var stream: SeededStream
     private var cycleIndex = 0
 
-    public init(input: FightInput, rules: CombatRules = .default) throws {
+    /// With no rules given, the fight runs under the rules its input names,
+    /// so a log replays under the version it was opened with whatever the
+    /// current default.
+    public init(input: FightInput, rules: CombatRules? = nil) throws {
         guard let species = SpeciesRegistry.species(input.speciesID) else {
             throw FightError.unknownSpecies(input.speciesID)
         }
-        guard input.rulesVersion == rules.schemaVersion else {
+        guard let rules = rules ?? CombatRules.supported(schemaVersion: input.rulesVersion),
+              input.rulesVersion == rules.schemaVersion else {
             throw FightError.unsupportedRules(input.rulesVersion)
         }
         if let weaponID = input.weapon {
@@ -59,6 +66,14 @@ public struct FightState: Sendable, Equatable {
             }
         }
         attackMoves = FightHand.attackMoves(weapon: input.weapon, rules: rules)
+        if rules.damageFromWeaponSkills {
+            guard let figures = input.character.maxHitByAttack, figures.count == attackMoves.count else {
+                throw FightError.missingMaxHitByAttack
+            }
+            attackMaxHits = figures
+        } else {
+            attackMaxHits = attackMoves.map { _ in input.character.maxHit }
+        }
         self.input = input
         self.species = species
         self.rules = rules
@@ -227,14 +242,14 @@ public struct FightState: Sendable, Equatable {
         )
         let result = resolve(
             power: move.power,
-            attackerMaxHit: input.character.maxHit,
+            attackerMaxHit: attackMaxHits[index],
             attackerAccuracy: input.character.accuracy + activeBuffPercent(.accuracy),
             defenderDefence: species.defence,
             defenderRating: species.defence,
-            multipliersPercent: [
-                TypeChart.multiplierPercent(effectiveness, rules: rules),
-                100 + activeBuffPercent(.strength)
-            ]
+            multipliersPercent: DamageArithmetic(rules: rules).characterMultipliersPercent(
+                effectivenessPercent: TypeChart.multiplierPercent(effectiveness, rules: rules),
+                strengthBuffPercent: activeBuffPercent(.strength)
+            )
         )
         events.append(.attacked(
             actor: .character, move: move.name, hit: result.hit,
@@ -349,21 +364,12 @@ public struct FightState: Sendable, Equatable {
             defer { cycleIndex += 1 }
             return cycleIndex % count
         case .heaviestEvery(let rounds):
-            let heaviest = heaviestMoveIndex
+            let heaviest = species.heaviestMoveIndex
             if turn % rounds == 0 { return heaviest }
             let others = species.moves.indices.filter { $0 != heaviest }
             guard !others.isEmpty else { return heaviest }
             return others[stream.draw(0, others.count - 1)]
         }
-    }
-
-    /// The first move with the greatest power.
-    private var heaviestMoveIndex: Int {
-        var best = 0
-        for index in species.moves.indices where species.moves[index].power > species.moves[best].power {
-            best = index
-        }
-        return best
     }
 
     // MARK: The enemy's turn
@@ -382,7 +388,8 @@ public struct FightState: Sendable, Equatable {
             attackerAccuracy: species.accuracy,
             defenderDefence: input.character.defence,
             defenderRating: input.character.defence + input.armourDefence,
-            multipliersPercent: [max(0, 100 - activeBuffPercent(.defence))]
+            multipliersPercent: DamageArithmetic(rules: rules)
+                .enemyMultipliersPercent(defenceBuffPercent: activeBuffPercent(.defence))
         )
         var damage = result.damage
         var absorbed = 0
@@ -426,6 +433,8 @@ public struct FightState: Sendable, Equatable {
 
     /// Draw order is contract: hit roll, then on a hit the variance draw,
     /// then the crit roll. `FightEngineTests` pins it with a fingerprint.
+    /// The arithmetic between the draws is `DamageArithmetic`, which the
+    /// bestiary's Max Hit shares.
     private mutating func resolve(
         power: Int, attackerMaxHit: Int, attackerAccuracy: Int,
         defenderDefence: Int, defenderRating: Int, multipliersPercent: [Int]
@@ -438,23 +447,14 @@ public struct FightState: Sendable, Equatable {
         guard stream.passes(percent: hitChance) else {
             return AttackResult(hit: false, damage: 0, critical: false)
         }
-        var damage = power * (100 + attackerMaxHit * rules.maxHitScalePercent) / 100
-        for multiplier in multipliersPercent {
-            damage = damage * multiplier / 100
-        }
-        damage = damage * stream.draw(rules.varianceFloorPercent, 100) / 100
-        let critChance = min(
-            rules.maximumCritChancePercent,
-            rules.critBasePercent
-                + attackerAccuracy * rules.critPerAccuracyPointNumerator
-                / rules.critPerAccuracyPointDenominator
+        let arithmetic = DamageArithmetic(rules: rules)
+        let variancePercent = stream.draw(rules.varianceFloorPercent, DamageArithmetic.topVariancePercent)
+        let critical = stream.passes(percent: arithmetic.critChancePercent(attackerAccuracy: attackerAccuracy))
+        let damage = arithmetic.damage(
+            power: power, attackerMaxHit: attackerMaxHit, multipliersPercent: multipliersPercent,
+            variancePercent: variancePercent, critical: critical, defenderRating: defenderRating
         )
-        let critical = stream.passes(percent: critChance)
-        if critical {
-            damage = damage * rules.critMultiplierPercent / 100
-        }
-        damage = damage * 100 / (100 + defenderRating)
-        return AttackResult(hit: true, damage: max(1, damage), critical: critical)
+        return AttackResult(hit: true, damage: damage, critical: critical)
     }
 
     private mutating func end(_ outcome: FightOutcome) {

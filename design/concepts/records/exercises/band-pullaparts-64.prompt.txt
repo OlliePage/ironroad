@@ -1,0 +1,5 @@
+prompt: the man standing, arms straight out in front at shoulder height and pulled wide apart, stretching a thin, flexible, bright green rubber resistance band between his hands; the band must look elastic and taut, curving slightly, clearly not a rigid bar. Black trainers with white soles. Red: rear shoulders, upper back.
+image 1: design/concepts/records/exercises/bench-press-barbell.png
+tool: Codex CLI 0.154.0 built-in image_gen (signed in with ChatGPT), 2026-09-24 (redrawn after review)
+processing: tools/art/clean_exercise_picture.py from design/concepts/records/exercises/band-pullaparts.png (black removed, cropped, 64 x 64, hard alpha)
+purpose: in-app icon; exercise picture for the Adventure Log, from Ollie's Hevy routines, approved 2026-09-24 (ch-exercise-pictures-routines).

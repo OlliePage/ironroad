@@ -4,23 +4,30 @@ public enum WorkoutOutcomePresentationCategory: String, Codable, Sendable, Equat
     case workoutSummary
     case levelUp
     case rewardReady
+    case equipmentFound
     case decayWarning
     case correction
+    /// `it-random-events-server`: a lifting visitor has arrived.
+    case visitorArrival
 }
 
 public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatable {
     case workoutSummary = "IRONROAD_WORKOUT_SUMMARY_V1"
     case levelUp = "IRONROAD_LEVEL_UP_V1"
     case rewardReady = "IRONROAD_REWARD_READY_V1"
+    case equipmentFound = "IRONROAD_EQUIPMENT_FOUND_V1"
     case decayWarning = "IRONROAD_DECAY_WARNING_V1"
     case correction = "IRONROAD_CORRECTION_V1"
+    case visitorArrival = "IRONROAD_VISITOR_ARRIVAL_V1"
 }
 
 public enum WorkoutOutcomeActionIdentifier: String, Codable, Sendable, Equatable {
     case viewWorkout = "VIEW_WORKOUT"
     case viewLevels = "VIEW_LEVELS"
     case openLoot = "OPEN_LOOT"
+    case viewEquipment = "VIEW_EQUIPMENT"
     case viewSkill = "VIEW_SKILL"
+    case viewVisitor = "VIEW_VISITOR"
 }
 
 public enum WorkoutOutcomePresentationRouteToken: String, Codable, Sendable, Equatable {
@@ -130,6 +137,11 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
                   actionIdentifier == .openLoot else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
+        case .equipmentFound:
+            guard categoryIdentifier == .equipmentFound,
+                  actionIdentifier == .viewEquipment else {
+                throw WorkoutOutcomeContentError.inconsistentPresentation
+            }
         case .decayWarning:
             guard categoryIdentifier == .decayWarning,
                   actionIdentifier == .viewSkill else {
@@ -137,6 +149,10 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
             }
         case .correction:
             guard categoryIdentifier == .correction, actionIdentifier == .viewLevels else {
+                throw WorkoutOutcomeContentError.inconsistentPresentation
+            }
+        case .visitorArrival:
+            guard categoryIdentifier == .visitorArrival, actionIdentifier == .viewVisitor else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         }
@@ -155,6 +171,18 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
         actionTitle = try container.decode(String.self, forKey: .actionTitle)
         route = try container.decode(WorkoutOutcomePresentationRouteToken.self, forKey: .route)
         try validated()
+    }
+}
+
+/// APNs is only a route hint. The app fetches the saved find before showing
+/// facts or offering a write. This category must never enter outcome inbox.
+public enum EquipmentDiscoveryNotificationRoute {
+    public static func parse(schemaVersion: Int?, route: String?, category: String?, eventID: String?) -> String? {
+        guard schemaVersion == 1,
+              route == WorkoutOutcomePresentationRouteToken.workoutOutcome.rawValue,
+              category == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue,
+              let eventID, WorkoutOutcomeIdentifiers.isValidEventID(eventID) else { return nil }
+        return eventID
     }
 }
 

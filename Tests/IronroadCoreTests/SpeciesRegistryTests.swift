@@ -25,6 +25,22 @@ struct SpeciesRegistryTests {
         }
     }
 
+    /// W-BOSS-04. `WorldRegistry.bosses` is emitted from the world contract's
+    /// §2.8 table, which the world generator picks each region's boss from;
+    /// the fight reads this registry. A drift between them would put a boss on
+    /// the road that fights as a different creature.
+    @Test("The world contract's bosses are the registry's bosses, field for field")
+    func worldBossesAreRegistryBosses() {
+        #expect(SpeciesRegistry.bosses.map(\.id.rawValue) == WorldRegistry.bosses.map(\.id))
+        for (world, species) in zip(WorldRegistry.bosses, SpeciesRegistry.bosses) {
+            #expect(species.name == world.name, "\(world.id)")
+            #expect(species.tier == world.tier, "\(world.id)")
+            #expect(species.lean.rawValue == world.lean, "\(world.id)")
+            #expect(species.weakness.rawValue == world.weakness, "\(world.id)")
+            #expect(species.art == world.art, "\(world.id)")
+        }
+    }
+
     @Test("Every tier's bosses cover all three leans")
     func tiersCoverLeans() {
         for tier in 1...3 {

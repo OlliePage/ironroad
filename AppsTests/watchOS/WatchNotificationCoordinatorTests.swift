@@ -22,6 +22,13 @@ struct WatchNotificationCoordinatorTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "IronroadAPSEnvironment") as? String
             == apsEnvironment)
         #expect(WatchPushBuildEnvironment.current() == expectedEnvironment)
+        // D4 follow-up (review, 25 Sep should-fix): the silent quiet-hours
+        // wake-up only reaches `didReceiveRemoteNotification(_:)` while
+        // backgrounded if the built Watch app actually declares this
+        // background mode — project.yml and Info.plist can drift from each
+        // other, so this reads the built host, not either source file.
+        let backgroundModes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String]
+        #expect(backgroundModes?.contains("remote-notification") == true)
     }
 
     @Test("Watch launch registers every category and never prompts")
@@ -46,7 +53,7 @@ struct WatchNotificationCoordinatorTests {
             #expect(coordinator.authorizationState == state)
         }
         #expect(WatchNotificationCategories.phaseOne.map(\.identifier) == [
-            .workoutSummary, .levelUp, .rewardReady, .decayWarning, .correction
+            .workoutSummary, .levelUp, .rewardReady, .equipmentFound, .decayWarning, .correction
         ])
     }
 
@@ -137,6 +144,189 @@ struct WatchNotificationCoordinatorTests {
         ])
     }
 
+    @Test("An already-registered Watch reports its time zone on refresh, with no fresh `.register` involved")
+    func alreadyRegisteredWatchReportsTimeZone() async throws {
+        let storage = WatchMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x02, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+        let before = try await setup.snapshot()
+        #expect(before.pendingAction == .none)
+        #expect(before.lastReportedTimeZoneIdentifier == nil)
+
+        let api = WatchOutcomeAPIFake()
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(),
+            installation: NotificationInstallation(
+                platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+
+        #expect(coordinator.registrationState == .registered)
+        let calls = await api.timeZoneCalls()
+        #expect(calls.map(\.installationID) == [before.installationID])
+        #expect(calls.map(\.platform) == [.watchos])
+        #expect(calls.map(\.timeZone) == [TimeZone.current.identifier])
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().count == 1)
+    }
+
+    @Test("A failed Watch time zone report is retried on the next refresh, never silently dropped")
+    func watchTimeZoneReportRetriesAfterFailure() async throws {
+        // Already registered, exactly like `alreadyRegisteredWatchReportsTimeZone`:
+        // this isolates the report's own retry behaviour from a `.register`
+        // pass, which would add a report attempt of its own and make the
+        // call count ambiguous.
+        let storage = WatchMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x02, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+
+        let api = WatchOutcomeAPIFake()
+        await api.setTimeZoneFailures(1)
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(),
+            installation: NotificationInstallation(
+                platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(coordinator.registrationState == .registered)
+        #expect(await api.timeZoneCalls().count == 1)
+        let reread = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        #expect(try await reread.snapshot().lastReportedTimeZoneIdentifier == nil)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        let calls = await api.timeZoneCalls()
+        #expect(calls.count == 2)
+        #expect(calls.allSatisfy { $0.timeZone == TimeZone.current.identifier })
+    }
+
+    @Test("Declined Watch notifications never send a time-zone report, which would only 404")
+    func declinedWatchNotificationsNeverReportTimeZone() async throws {
+        let api = WatchOutcomeAPIFake()
+        let coordinator = makeCoordinator(
+            center: WatchNotificationCenterFake(state: .denied),
+            application: WatchRemoteApplicationFake(),
+            api: api
+        )
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().isEmpty)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().isEmpty)
+    }
+
+    @Test("A Watch row re-registered under a new revision always reports its zone once more, even if unchanged")
+    func watchReRegistrationAlwaysReReportsTimeZone() async throws {
+        // Mirrors `alreadyRegisteredWatchReportsTimeZone`; see
+        // `PhoneNotificationCoordinatorTests.reRegistrationAlwaysReReportsTimeZone`
+        // and `NotificationInstallationTests.registrationChangesResetLastReportedTimeZone`
+        // for the same should-fix pinned on the phone and at the actor level.
+        let storage = WatchMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let token = Data([0x02, 0x02])
+        _ = try await setup.recordAPNSToken(token)
+        _ = try await setup.markRegistered(token: token, revision: 1)
+        _ = try await setup.recordReportedTimeZone(TimeZone.current.identifier)
+        _ = try await setup.markRegistered(token: token, revision: 9)
+        let before = try await setup.snapshot()
+        #expect(before.lastReportedTimeZoneIdentifier == nil)
+
+        let api = WatchOutcomeAPIFake()
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(),
+            installation: NotificationInstallation(
+                platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(await api.timeZoneCalls().count == 1)
+    }
+
+    @Test("A Watch token that finishes registering while the time-zone report is in flight is not dropped")
+    func watchTokenRotationDuringTimeZoneReportIsNotDropped() async throws {
+        // Start already registered, as in `alreadyRegisteredWatchReportsTimeZone`,
+        // so the refresh's first pass is a fast `.none` and moves straight
+        // into `reportTimeZoneIfNeeded` — the call this test suspends.
+        let storage = WatchMemoryInstallationStorage()
+        let setup = NotificationInstallation(
+            platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+        )
+        _ = try await setup.setNotificationsDesired(true)
+        let firstToken = Data([0x02, 0x02])
+        _ = try await setup.recordAPNSToken(firstToken)
+        _ = try await setup.markRegistered(token: firstToken, revision: 1)
+
+        let api = WatchOutcomeAPIFake()
+        await api.holdNextTimeZone()
+        let coordinator = WatchNotificationCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            haptics: WatchHapticFake(),
+            installation: NotificationInstallation(
+                platform: .watchos, storage: storage, makeUUID: fixedWatchUUID
+            ),
+            environmentProvider: { .sandbox },
+            appVersion: "1.0"
+        )
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+
+        let refresh = Task { await coordinator.refreshAuthorizationAndRegistration() }
+        await api.waitUntilTimeZoneHeld()
+
+        // A rotated token finishes registering with Apple while the report
+        // above is still suspended waiting on its HTTP response — the exact
+        // race the regression fixed. `didRegisterForRemoteNotifications`
+        // returns immediately here: `isSynchronizing` is still true, so its
+        // own `synchronizeInstallation()` call only records the request.
+        let rotatedToken = Data([0x03, 0x03])
+        await coordinator.didRegisterForRemoteNotifications(deviceToken: rotatedToken)
+
+        await api.releaseTimeZone()
+        await refresh.value
+
+        // Fixed: the requested pass runs before `isSynchronizing` resets,
+        // so `registerPush` is called with the rotated token in this same
+        // refresh — not dropped until the next foreground.
+        let calls = await api.registrationCalls()
+        #expect(calls.map(\.token) == [rotatedToken])
+        #expect(coordinator.registrationState == .registered)
+    }
+
     @Test("A token waits safely when Watch configuration has not arrived")
     func missingConfiguration() async {
         let coordinator = WatchNotificationCoordinator(
@@ -181,6 +371,32 @@ struct WatchNotificationCoordinatorTests {
         await coordinator.didRenderCanonical(rendered)
         await coordinator.didRenderCanonical(rendered)
         #expect(await api.markedEventIDs() == [outcome.id])
+    }
+
+    @Test("D4 follow-up: a silent, content-available push triggers the same result sheet and haptic as an alert, while the app is open")
+    func silentQuietHoursPushTriggersSameReactionAsAlert() async throws {
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(
+            center: WatchNotificationCenterFake(state: .authorized),
+            application: WatchRemoteApplicationFake(),
+            api: api,
+            haptics: haptics
+        )
+        // Ollie, 25 Sep: "things inside the app ignore quiet hours." During
+        // quiet hours the visible alert is held, so this push carries no
+        // `aps.alert` at all (content-available only) — exactly what the
+        // silent quiet-hours wake-up sends. The app is open
+        // (`isForeground: true`, matching the delegate's background handler
+        // when `WKApplication.shared().applicationState == .active`), the
+        // same code path a foreground alert uses today.
+        let silentPayload = watchSilentPushPayload(eventID: outcome.id)
+        await coordinator.receive(userInfo: silentPayload, isForeground: true)
+
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(haptics.played == [.levelUp])
     }
 
     @Test("Malformed routes fall back without fetch, haptic, or receipt")
@@ -285,6 +501,24 @@ struct WatchNotificationCoordinatorTests {
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(new))
         #expect(haptics.played == [.success])
         #expect(await oldAPI.markedEventIDs().isEmpty)
+    }
+
+    @Test("A digest opens future facts and acknowledges only its rendered receipt")
+    func decayDigestIsNeutralAndSeenAfterRender() async throws {
+        let digest = try watchDecayDigest()
+        let api = WatchOutcomeAPIFake(digests: [digest.id: digest])
+        let haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
+                                          api: api, haptics: haptics)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: digest.id), isForeground: true)
+        let rendered = try #require(coordinator.presentedOutcome?.canonical)
+        #expect(rendered.item == .decayDigest(digest))
+        #expect(coordinator.storedAction(for: rendered) == .viewSkill)
+        #expect(haptics.played.isEmpty)
+        #expect(await api.markedEventIDs().isEmpty)
+        await coordinator.didRenderCanonical(rendered)
+        await coordinator.didRenderCanonical(rendered)
+        #expect(await api.markedEventIDs() == [digest.id])
     }
 
     @Test("A correction opens canonical neutral facts and is seen only after rendering")
@@ -616,11 +850,22 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
         let expectedRevision: Int?
     }
 
+    struct TimeZoneCall: Sendable, Equatable {
+        let installationID: String
+        let platform: NotificationPushPlatform
+        let timeZone: String
+    }
+
     private let items: [String: ProgressionInboxItem]
     private let outcomeErrors: [String: WorkoutOutcomeClientError]
     private var outcomeRequests = 0
     private var marked: [String] = []
     private var registrations: [RegistrationCall] = []
+    private var timeZoneRequests: [TimeZoneCall] = []
+    private var timeZoneFailuresRemaining = 0
+    private var holdTimeZone = false
+    private var heldTimeZone: CheckedContinuation<Void, Never>?
+    private var timeZoneWaiters: [CheckedContinuation<Void, Never>] = []
     private var holdOutcome: Bool
     private var heldOutcome: CheckedContinuation<Void, Never>?
     private var outcomeWaiters: [CheckedContinuation<Void, Never>] = []
@@ -632,12 +877,14 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
     init(
         outcomes: [String: WorkoutOutcomePayload] = [:],
         corrections: [String: CorrectionOutcomePayload] = [:],
+        digests: [String: DecayDigestOutcomePayload] = [:],
         outcomeErrors: [String: WorkoutOutcomeClientError] = [:],
         holdOutcome: Bool = false,
         holdReceipt: Bool = false
     ) {
         self.items = outcomes.mapValues(ProgressionInboxItem.outcome)
             .merging(corrections.mapValues(ProgressionInboxItem.correction)) { _, correction in correction }
+            .merging(digests.mapValues(ProgressionInboxItem.decayDigest)) { _, digest in digest }
         self.outcomeErrors = outcomeErrors
         self.holdOutcome = holdOutcome
         self.holdReceipt = holdReceipt
@@ -681,6 +928,11 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
                 occurredAt: correction.occurredAt, finalizedAt: correction.finalizedAt,
                 skills: correction.skills, presentation: correction.presentation,
                 seenAt: Date(timeIntervalSince1970: 2_000)))
+        case .decayDigest(let digest):
+            return .decayDigest(DecayDigestOutcomePayload(id: digest.id,
+                occurredAt: digest.occurredAt, finalizedAt: digest.finalizedAt, forecastAt: digest.forecastAt,
+                skills: digest.skills, presentation: digest.presentation,
+                seenAt: digest.finalizedAt.addingTimeInterval(10)))
         }
     }
 
@@ -716,9 +968,53 @@ actor WatchOutcomeAPIFake: WatchWorkoutOutcomeAPI {
         .disabled
     }
 
+    func updateTimeZone(
+        installationID: String,
+        platform: NotificationPushPlatform,
+        timeZone: String
+    ) async throws -> Bool {
+        timeZoneRequests.append(.init(
+            installationID: installationID,
+            platform: platform,
+            timeZone: timeZone
+        ))
+        if holdTimeZone {
+            holdTimeZone = false
+            await withCheckedContinuation { continuation in
+                heldTimeZone = continuation
+                timeZoneWaiters.forEach { $0.resume() }
+                timeZoneWaiters.removeAll()
+            }
+        }
+        if timeZoneFailuresRemaining > 0 {
+            timeZoneFailuresRemaining -= 1
+            throw WorkoutOutcomeClientError.transport
+        }
+        return true
+    }
+
+    func setTimeZoneFailures(_ count: Int) {
+        timeZoneFailuresRemaining = count
+    }
+
+    // Mirrors `holdOutcome`/`waitUntilOutcomeHeld`/`releaseOutcome` above:
+    // suspends the in-flight `updateTimeZone` call so a test can drive a
+    // concurrent event (such as a token finishing registration) while the
+    // report is still awaiting its response, then let it complete.
+    func holdNextTimeZone() { holdTimeZone = true }
+    func waitUntilTimeZoneHeld() async {
+        if heldTimeZone != nil { return }
+        await withCheckedContinuation { timeZoneWaiters.append($0) }
+    }
+    func releaseTimeZone() {
+        heldTimeZone?.resume()
+        heldTimeZone = nil
+    }
+
     func outcomeRequestCount() -> Int { outcomeRequests }
     func markedEventIDs() -> [String] { marked }
     func registrationCalls() -> [RegistrationCall] { registrations }
+    func timeZoneCalls() -> [TimeZoneCall] { timeZoneRequests }
     func waitUntilOutcomeHeld() async {
         if heldOutcome != nil { return }
         await withCheckedContinuation { outcomeWaiters.append($0) }
@@ -797,6 +1093,19 @@ private func watchPushPayload(
         "event_id": eventID,
         "route": "workout_outcome",
         "aps": ["alert": ["title": title, "body": body]]
+    ]
+}
+
+/// D4 follow-up (Ollie, 25 Sep): the silent quiet-hours wake-up — exactly
+/// what `APNsPushProvider` sends for a `.silentBackground` claim. No
+/// `alert`/`sound`/`badge`, only `content-available`; `route`/`event_id`/
+/// `schema_version` are what `receive` actually needs to fetch and react.
+private func watchSilentPushPayload(eventID: String) -> [AnyHashable: Any] {
+    [
+        "schema_version": 1,
+        "event_id": eventID,
+        "route": "workout_outcome",
+        "aps": ["category": "IRONROAD_LEVEL_UP_V1", "content-available": 1]
     ]
 }
 

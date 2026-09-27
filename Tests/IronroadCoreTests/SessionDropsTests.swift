@@ -52,7 +52,7 @@ struct SessionDropsTests {
         #expect(drops.isEmpty)
     }
 
-    @Test("A malformed unitRolls array rolls nothing, matching WorkoutDropTable.roll's own recovery")
+    @Test("A malformed unitRolls array rolls nothing, matching EquipmentDropTable.roll's own recovery")
     func malformedUnitRollsRollNothing() {
         let validCount = Self.entries.count + 1
 
@@ -117,7 +117,7 @@ struct SessionDropsTests {
         #expect(!ledgerSideItems.isEmpty)
         let stacks = ledgerSideItems.map { ItemStack(itemID: $0.id, quantity: 1) }
         let input = FightInput(
-            character: CombatStatistics.project(levelsBySkill: [:]),
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil),
             weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: stacks,
             speciesID: SpeciesRegistry.all[0].id, seed: 0,
             rulesVersion: CombatRules.default.schemaVersion

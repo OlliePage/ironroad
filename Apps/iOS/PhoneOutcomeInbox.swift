@@ -26,6 +26,11 @@ protocol PhoneWorkoutOutcomeAPI: Sendable {
         token: Data,
         expectedRevision: Int
     ) async throws -> DevicePushDisableResult
+    func updateTimeZone(
+        installationID: String,
+        platform: NotificationPushPlatform,
+        timeZone: String
+    ) async throws -> Bool
 }
 
 extension PhoneWorkoutOutcomeAPI {
@@ -50,6 +55,7 @@ enum PhoneOutcomeLaunchRule: Sendable, Equatable {
 enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
     case canonical(WorkoutOutcomePayload)
     case correction(CorrectionOutcomePayload)
+    case decayDigest(DecayDigestOutcomePayload)
     case connectionRequired(eventID: String, envelope: CachedNotificationEnvelope?)
     case unavailable(eventID: String, envelope: CachedNotificationEnvelope?)
 
@@ -57,6 +63,7 @@ enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
         switch self {
         case .canonical(let outcome): outcome.id
         case .correction(let correction): correction.id
+        case .decayDigest(let digest): digest.id
         case .connectionRequired(let eventID, _), .unavailable(let eventID, _):
             eventID
         }
@@ -66,6 +73,7 @@ enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
         switch self {
         case .canonical(let outcome): .outcome(outcome)
         case .correction(let correction): .correction(correction)
+        case .decayDigest(let digest): .decayDigest(digest)
         case .connectionRequired, .unavailable: nil
         }
     }
@@ -74,6 +82,7 @@ enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
         switch item {
         case .outcome(let outcome): self = .canonical(outcome)
         case .correction(let correction): self = .correction(correction)
+        case .decayDigest(let digest): self = .decayDigest(digest)
         }
     }
 }
@@ -81,12 +90,14 @@ enum PhoneOutcomeDetail: Identifiable, Sendable, Equatable {
 enum PhoneOutcomeBannerContent: Identifiable, Sendable, Equatable {
     case canonical(WorkoutOutcomePayload)
     case correction(CorrectionOutcomePayload)
+    case decayDigest(DecayDigestOutcomePayload)
     case connectionRequired(eventID: String, envelope: CachedNotificationEnvelope)
 
     var id: String {
         switch self {
         case .canonical(let outcome): outcome.id
         case .correction(let correction): correction.id
+        case .decayDigest(let digest): digest.id
         case .connectionRequired(let eventID, _): eventID
         }
     }
@@ -95,6 +106,7 @@ enum PhoneOutcomeBannerContent: Identifiable, Sendable, Equatable {
         switch self {
         case .canonical(let outcome): .outcome(outcome)
         case .correction(let correction): .correction(correction)
+        case .decayDigest(let digest): .decayDigest(digest)
         case .connectionRequired: nil
         }
     }
@@ -103,6 +115,7 @@ enum PhoneOutcomeBannerContent: Identifiable, Sendable, Equatable {
         switch item {
         case .outcome(let outcome): self = .canonical(outcome)
         case .correction(let correction): self = .correction(correction)
+        case .decayDigest(let digest): self = .decayDigest(digest)
         }
     }
 }
@@ -484,7 +497,7 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     private static func sameKind(_ lhs: ProgressionInboxItem, _ rhs: ProgressionInboxItem) -> Bool {
         switch (lhs, rhs) {
-        case (.outcome, .outcome), (.correction, .correction): true
+        case (.outcome, .outcome), (.correction, .correction), (.decayDigest, .decayDigest): true
         default: false
         }
     }
@@ -496,6 +509,10 @@ final class PhoneOutcomeInbox: ObservableObject {
         case (.correction(let old), .correction(let new)):
             old.cause != new.cause || old.sourceWorkoutID != new.sourceWorkoutID
                 || old.occurredAt != new.occurredAt || old.finalizedAt != new.finalizedAt
+                || old.skills != new.skills || old.presentation != new.presentation
+        case (.decayDigest(let old), .decayDigest(let new)):
+            old.schemaVersion != new.schemaVersion || old.occurredAt != new.occurredAt
+                || old.finalizedAt != new.finalizedAt || old.forecastAt != new.forecastAt
                 || old.skills != new.skills || old.presentation != new.presentation
         default: true
         }
@@ -825,6 +842,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         switch content {
         case .canonical(let outcome): outcome.finalizedAt
         case .correction(let correction): correction.finalizedAt
+        case .decayDigest(let digest): digest.finalizedAt
         case .connectionRequired(_, let envelope): envelope.receivedAt
         }
     }
@@ -871,6 +889,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         switch current {
         case .canonical(let outcome): open(outcome)
         case .correction(let correction): open(.correction(correction))
+        case .decayDigest(let digest): open(.decayDigest(digest))
         case .connectionRequired(let eventID, let envelope):
             presentedDetail = .connectionRequired(eventID: eventID, envelope: envelope)
         }
@@ -880,11 +899,18 @@ final class PhoneOutcomeInbox: ObservableObject {
         let envelope = envelopeStore.envelope(for: eventID)
         if origin == .foreground, let envelope {
             enqueue(.connectionRequired(eventID: eventID, envelope: envelope))
-        } else if origin == .response || presentedDetail == nil {
+        } else if origin == .response || (envelope != nil && presentedDetail == nil) {
             presentedDetail = notFound
                 ? .unavailable(eventID: eventID, envelope: envelope)
                 : .connectionRequired(eventID: eventID, envelope: envelope)
         }
+        // A `.foreground`-origin failure with no captured envelope falls
+        // through here silently (nit, review 25 Sep): a `.silentBackground`
+        // delivery has no `aps.alert`, so it never has one to capture, and a
+        // full-screen "connection required" detail the user never asked to
+        // open is worse than nothing to show for a push nothing was ever
+        // shown for in the first place. `.response` (an actual tap) is
+        // unaffected and always gets feedback.
     }
 
     private static func message(for error: Error) -> String {

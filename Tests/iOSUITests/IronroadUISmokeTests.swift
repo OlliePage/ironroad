@@ -161,7 +161,11 @@ final class IronroadUISmokeTests: XCTestCase {
 
     func testSwitchingBetweenOverlaysKeepsOneOpen() {
         app.buttons["phone.navigation.quests"].tap()
-        assertVisible("phone.quests.screen")
+        // The Quests tab shows the visitor's notice board (2026-09-14 amendment,
+        // docs/product/2026-09-14-clue-scrolls-in-the-bag.md; implemented in
+        // 1f3c24a1). With no active visitor its identifier is "event.quiet",
+        // not the old "phone.quests.screen".
+        assertVisible("event.quiet")
 
         app.buttons["phone.navigation.inventory"].tap()
         assertVisible("phone.inventory.screen")
@@ -188,8 +192,8 @@ final class IronroadUISmokeTests: XCTestCase {
         // server answered. Either proves the tap arrived.
         app.terminate()
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world"]
-        app.launchEnvironment["IRONROAD_DEMO_LEG"] = "8"
+        // A local demo journey stands the avatar on the moor den (leg 8).
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-demo-journey-leg=8"]
         app.launch()
 
         let den = element("phone.map.node.moor")
@@ -412,15 +416,32 @@ final class IronroadUISmokeTests: XCTestCase {
         )
 
         assertLabel("phone.fight.turn", is: "Turn 1")
+        assertIntentIsKindWithoutNumbers()
         element("phone.fight.end-turn").tap()
         let secondTurn = element("phone.fight.turn")
         let advanced = NSPredicate(format: "label == %@", "Turn 2")
         expectation(for: advanced, evaluatedWith: secondTurn)
         waitForExpectations(timeout: 5)
+        assertIntentIsKindWithoutNumbers()
 
         button("phone.navigation.bag").tap()
         assertVisible("phone.fight.bag")
         XCTAssertTrue(element("phone.fight.card.eat-stew").exists)
+    }
+
+    /// Intent only (docs/product/2026-09-08-intent-only-combat.md): the demo
+    /// bandit is only encountered, so VoiceOver hears the attack kind and
+    /// never the move's name or any number.
+    private func assertIntentIsKindWithoutNumbers(file: StaticString = #filePath, line: UInt = #line) {
+        let intent = element("phone.fight.intent")
+        XCTAssertTrue(intent.waitForExistence(timeout: 5), "Missing the intent panel", file: file, line: line)
+        let label = intent.label
+        XCTAssertTrue(
+            label.hasPrefix("Intent: heavy attack.") || label.hasPrefix("Intent: strike."),
+            "the intent names its kind: \(label)", file: file, line: line
+        )
+        XCTAssertTrue(label.contains("Move unknown."), "an encountered move stays unnamed: \(label)", file: file, line: line)
+        XCTAssertNil(label.rangeOfCharacter(from: .decimalDigits), "the intent states a number: \(label)", file: file, line: line)
     }
 
     private func open(navigation: String, screen: String) {

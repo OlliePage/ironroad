@@ -222,6 +222,12 @@ actor MixedInboxHTTPServer {
                     finalizedAt: correction.finalizedAt, skills: correction.skills, presentation: correction.presentation,
                     seenAt: correction.finalizedAt.addingTimeInterval(10)) : correction
                 data = try APIJSONCoding.encode(value)
+            case .decayDigest(let digest):
+                let value = seen ? DecayDigestOutcomePayload(id: digest.id,
+                    occurredAt: digest.occurredAt, finalizedAt: digest.finalizedAt, forecastAt: digest.forecastAt,
+                    skills: digest.skills, presentation: digest.presentation,
+                    seenAt: digest.finalizedAt.addingTimeInterval(10)) : digest
+                data = try APIJSONCoding.encode(value)
             }
         }
         return (data, try #require(HTTPURLResponse(url: url, statusCode: status,

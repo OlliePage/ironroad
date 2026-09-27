@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="116" rx="36" ry="5" fill="#000" opacity=".28"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round">
+    <!-- short wooden peg rail -->
+    <rect x="28" y="24" width="72" height="9" rx="4" fill="url(#ir-wood)"/>
+    <circle cx="28" cy="28.5" r="6.5" fill="url(#ir-wood)"/>
+    <circle cx="100" cy="28.5" r="6.5" fill="url(#ir-wood)"/>
+    <path d="M32 26 H90" fill="none" stroke="#f0dcb4" stroke-width="1.4" stroke-opacity=".5"/>
+    <!-- towel back layer, folded over the rail -->
+    <rect x="38" y="30" width="50" height="66" rx="4" fill="url(#ir-wool)"/>
+    <!-- towel front layer, offset for double thickness -->
+    <rect x="44" y="35" width="50" height="68" rx="4" fill="url(#ir-wool)"/>
+    <!-- fold shading down the front layer -->
+    <g fill="none" stroke="#40372c" stroke-width="1.6" stroke-opacity=".5">
+      <path d="M56 40 C 55 58, 55 78, 56 98"/>
+      <path d="M69 40 C 69 58, 70 78, 71 98"/>
+      <path d="M82 40 C 82 58, 83 78, 84 98"/>
+    </g>
+    <path d="M48 40 C 47 56, 47 72, 48 88" fill="none" stroke="#d8ccb8" stroke-width="1.4" stroke-opacity=".4"/>
+    <!-- fringe along the bottom edge -->
+    <g stroke="#7d6f5e" stroke-width="2" stroke-opacity=".7" stroke-linecap="round">
+      <path d="M49 103 V109"/><path d="M56 103 V109"/><path d="M63 103 V109"/><path d="M70 103 V109"/><path d="M77 103 V109"/><path d="M84 103 V109"/><path d="M91 103 V109"/>
+    </g>
+  </g>
+  <!-- sweat stains, soft irregular blobs -->
+  <ellipse cx="60" cy="54" rx="11" ry="7" fill="#4a4335" opacity=".45" transform="rotate(-10 60 54)"/>
+  <ellipse cx="78" cy="72" rx="9" ry="6" fill="#3f3a2e" opacity=".4" transform="rotate(12 78 72)"/>
+  <ellipse cx="58" cy="86" rx="7" ry="5" fill="#4a4335" opacity=".35" transform="rotate(-6 58 86)"/>
+</g>
+</svg>

@@ -105,6 +105,7 @@ struct Entrypoint {
                 energyXPDeadlinePolicy: energyXPDeadlinePolicy,
                 workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
                 deliveryCreationEnabled: configuration.pushEnabled,
+                decayDigestEnabled: configuration.decayDigestEnabled,
                 projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
                 refreshExerciseTemplates: { [] }
             )
@@ -139,7 +140,9 @@ struct Entrypoint {
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
             now: Date.init,
             deliveryCreationEnabled: configuration.pushEnabled,
+                decayDigestEnabled: configuration.decayDigestEnabled,
             clueScrollRules: clueScrollRules,
+            liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
             nodeRules: configuration.journeyNodeRules,

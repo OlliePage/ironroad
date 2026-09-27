@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="118" rx="34" ry="4" fill="#000" opacity=".25"/>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- body of the robe with wide hanging sleeves -->
+    <path d="M50 14 C 56 18, 72 18, 78 14 L 96 22 C 106 34, 114 58, 120 84 C 112 90, 100 90, 94 86 L 92 54 L 94 112 C 78 117, 50 117, 34 112 L 36 54 L 34 86 C 28 90, 16 90, 8 84 C 14 58, 22 34, 32 22 Z" fill="url(#ir-wool)"/>
+    <!-- the insides of the wide hanging sleeves -->
+    <path d="M94 86 C 100 90, 112 90, 120 84 C 112 80, 100 80, 94 86 Z" fill="#40372c" stroke-width="2"/>
+    <path d="M34 86 C 28 90, 16 90, 8 84 C 16 80, 28 80, 34 86 Z" fill="#40372c" stroke-width="2"/>
+    <g fill="none" stroke="#40372c" stroke-width="1.6" stroke-opacity=".7"><path d="M100 40 C 104 54, 106 68, 106 80"/><path d="M28 40 C 24 54, 22 68, 22 80"/></g>
+    <!-- cowl collar -->
+    <path d="M50 14 C 54 26, 74 26, 78 14 C 72 20, 56 20, 50 14 Z" fill="#554a3d"/>
+    <!-- fold lines -->
+    <g fill="none" stroke="#40372c" stroke-width="1.8" stroke-opacity=".8">
+      <path d="M52 64 C 50 80, 48 96, 46 112"/><path d="M66 64 C 66 82, 67 98, 68 114"/><path d="M80 64 C 82 80, 84 96, 86 112"/>
+    </g>
+    <g fill="none" stroke="#d8ccb8" stroke-width="1.6" stroke-opacity=".45">
+      <path d="M40 30 C 38 40, 38 50, 39 60"/><path d="M58 70 C 57 84, 56 98, 55 110"/>
+    </g>
+    <!-- rope belt, knotted, with hanging ends -->
+    <path d="M36 58 C 50 63, 78 63, 92 58" fill="none" stroke="#2b1a0f" stroke-width="7"/>
+    <path d="M36 58 C 50 63, 78 63, 92 58" fill="none" stroke="#cdb783" stroke-width="3.5"/>
+    <path d="M60 61 C 58 72, 57 82, 55 92" fill="none" stroke="#2b1a0f" stroke-width="6"/>
+    <path d="M60 61 C 58 72, 57 82, 55 92" fill="none" stroke="#cdb783" stroke-width="3"/>
+    <circle cx="60" cy="62" r="4" fill="#cdb783" stroke-width="2.5"/>
+    <circle cx="55" cy="93" r="3" fill="#cdb783" stroke-width="2"/>
+    <!-- abbey badge -->
+    <circle cx="76" cy="38" r="5.5" fill="url(#ir-bronze)" stroke-width="2.2"/>
+    <path d="M76 34.5 V41.5 M72.8 37.5 H79.2" fill="none" stroke="#5a3915" stroke-width="1.5"/>
+  </g>
+</g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="66" cy="112" rx="36" ry="5" fill="#000" opacity=".26"/>
+  <g transform="rotate(-38 64 64)" stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- cord loop at the grip end -->
+    <path d="M18 60 C6 54 -2 64 3 74 C8 84 20 78 21 68" fill="none" stroke="#2b1a0f" stroke-width="7"/>
+    <path d="M18 60 C6 54 -2 64 3 74 C8 84 20 78 21 68" fill="none" stroke="#95602f" stroke-width="3.5"/>
+    <path d="M15 60 C7 58 1 64 4 71" fill="none" stroke="#e0b07a" stroke-width="1.4" stroke-opacity=".6"/>
+    <!-- brass mouthpiece -->
+    <rect x="18" y="57" width="18" height="14" rx="4" fill="url(#ir-honey)"/>
+    <!-- tin body -->
+    <rect x="34" y="59.5" width="66" height="9" rx="3" fill="url(#ir-iron)"/>
+    <path d="M37 61.5 H97" fill="none" stroke="#eef4f7" stroke-width="1.6" stroke-opacity=".6"/>
+    <!-- six finger holes -->
+    <g fill="#2b2f34" stroke="none">
+      <circle cx="44" cy="64" r="2"/><circle cx="52" cy="64" r="2"/><circle cx="60" cy="64" r="2"/>
+      <circle cx="70" cy="64" r="2"/><circle cx="78" cy="64" r="2"/><circle cx="86" cy="64" r="2"/>
+    </g>
+    <!-- end cap -->
+    <rect x="98" y="58.5" width="7" height="11" rx="2" fill="url(#ir-honey)"/>
+  </g>
+</g>
+</svg>

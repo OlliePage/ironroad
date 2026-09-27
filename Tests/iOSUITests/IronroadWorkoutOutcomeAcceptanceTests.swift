@@ -167,6 +167,10 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         let viewResult = button("phone.workout.view-result")
         XCTAssertTrue(viewResult.waitForExistence(timeout: 10))
         XCTAssertTrue(viewResult.isHittable)
+        // The skill-split cards scroll beneath the page's own top edge, which
+        // starts below Back, so they can never be drawn under it.
+        let workoutPage = app.scrollViews.containing(.any, identifier: "phone.workout.view-result").firstMatch
+        XCTAssertGreaterThanOrEqual(workoutPage.frame.minY, button("phone.panel.back").frame.maxY - 1)
         viewResult.tap()
         let reopenedResult = element("phone.outcome.detail")
         XCTAssertTrue(reopenedResult.waitForExistence(timeout: 5))

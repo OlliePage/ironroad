@@ -274,6 +274,8 @@ struct Entrypoint {
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
             now: now,
             exerciseTemplateTimeToLive: 0,
+            decayDigestEnabled: configuration.decayDigestEnabled,
+            liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             refreshExerciseTemplates: stash.refreshExerciseTemplates
         )
@@ -328,6 +330,8 @@ struct Entrypoint {
             projection: storeSet.projection,
             scoringProcessor: composition.scoringProcessor,
             workoutHistory: storeSet.workoutHistory,
+            skillDecay: storeSet.skillDecay,
+            decayDigest: storeSet.decayDigest,
             currentUser: currentUser,
             logger: logger
         )

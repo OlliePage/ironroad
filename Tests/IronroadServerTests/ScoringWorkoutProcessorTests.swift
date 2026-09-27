@@ -225,6 +225,81 @@ struct ScoringWorkoutProcessorTests {
         #expect(debit.formulaVersion == 1)
     }
 
+    // MARK: - `primarySkill` / `isWeightAndReps` (PR #168 review, 2026-09-24)
+
+    @Test("The processor's own history payload tags the exercise's primary skill even though two skills score XP")
+    func workoutHistoryTagsPrimarySkillDespiteTwoScoredSkills() async throws {
+        // Bench Press is chest-primary with triceps secondary, so the set
+        // scores XP for both. Nothing but the template's own tag can say
+        // which one is "primary" once two skills are on the set — the
+        // judge's own sole-skill fallback (`RandomEventSession.Effort`)
+        // cannot recover this once the payload carries more than one skill,
+        // so a regression that stopped threading this field through would
+        // pass every test that uses a single-muscle template (like
+        // `ChestTemplate` in `SQLiteLiftingVisitorTests`) while breaking on
+        // any real compound lift.
+        let store = RecordingWorkoutScoreStore()
+        try await makeProcessor(store: store).process(workoutID: "w1")
+
+        let exercise = try #require(await store.commits.first?.workout?.exercises.first)
+        #expect(Set(exercise.sets.first?.attributions.map(\.skill) ?? []) == ["chest", "triceps"])
+        #expect(exercise.primarySkill == .chest)
+        #expect(exercise.isWeightAndReps)
+    }
+
+    @Test("A custom template's exercise carries no primary skill and no trusted logged weight")
+    func customTemplateExerciseHasNoPrimarySkillOrTrustedWeight() async throws {
+        let customTemplate = HevyExerciseTemplate(
+            id: "custom1", title: "My Own Curl", type: "weight_reps",
+            primaryMuscleGroup: .biceps, secondaryMuscleGroups: [], isCustom: true
+        )
+        let workout = HevyWorkout(
+            id: "w-custom", startTime: "2026-09-01T10:00:00Z",
+            exercises: [HevyExercise(
+                title: "My Own Curl", exerciseTemplateID: "custom1",
+                sets: [HevySet(type: .normal, weightKg: 20, reps: 10)]
+            )]
+        )
+        let store = RecordingWorkoutScoreStore()
+        try await ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout },
+            templates: StubTemplates(values: ["custom1": customTemplate]),
+            scoreStore: store,
+            configuration: scoringConfiguration
+        ).process(workoutID: "w-custom")
+
+        let exercise = try #require(await store.commits.first?.workout?.exercises.first)
+        #expect(exercise.primarySkill == nil)
+        #expect(exercise.isWeightAndReps == false)
+    }
+
+    @Test("An assisted-bodyweight template's exercise is tagged with its primary skill but never a trusted logged weight")
+    func assistedBodyweightExerciseIsNeverWeightAndReps() async throws {
+        let assistedTemplate = HevyExerciseTemplate(
+            id: "assist1", title: "Assisted Pull Up", type: "bodyweight_assisted",
+            primaryMuscleGroup: .lats, secondaryMuscleGroups: [.biceps], isCustom: false
+        )
+        let workout = HevyWorkout(
+            id: "w-assist", startTime: "2026-09-01T10:00:00Z",
+            exercises: [HevyExercise(
+                title: "Assisted Pull Up", exerciseTemplateID: "assist1",
+                sets: [HevySet(type: .normal, weightKg: 20, reps: 10)]
+            )]
+        )
+        let store = RecordingWorkoutScoreStore()
+        try await ScoringWorkoutProcessor(
+            fetchWorkout: { _ in workout },
+            templates: StubTemplates(values: ["assist1": assistedTemplate]),
+            scoreStore: store,
+            configuration: scoringConfiguration
+        ).process(workoutID: "w-assist")
+
+        let exercise = try #require(await store.commits.first?.workout?.exercises.first)
+        // `lats` collapses onto `back` (`MuscleGroupAttribution.skill(for:)`).
+        #expect(exercise.primarySkill == .back)
+        #expect(exercise.isWeightAndReps == false)
+    }
+
     @Test("Repeated templates stay separate in history while sharing scoring state")
     func repeatedTemplateOccurrences() async throws {
         let workout = HevyWorkout(
@@ -586,7 +661,8 @@ struct ScoringWorkoutProcessorTests {
         try await processor.process(workoutID: "w1")
 
         let commit = try #require(await store.commits.first)
-        let drop = try #require(commit.equipmentDrop)
+        let drop = try #require(commit.equipmentDrops.first)
+        #expect(commit.equipmentDrops.count == 1)
         #expect(drop.itemID == .ironboundBarbell)
         #expect(drop.roll == 0)
         #expect(abs(drop.baseWorkoutXP * (1 + 9 / pow(99.0, 2)) - commit.xpBySkill.values.reduce(0, +)) < 1e-9)
@@ -611,7 +687,7 @@ struct ScoringWorkoutProcessorTests {
 
         let commit = try #require(await store.commits.first)
         // The first roll drawn (0.9) was the Barbell's own.
-        #expect(commit.equipmentDrop == nil)
+        #expect(commit.equipmentDrops.isEmpty)
         #expect(commit.petRolls == [.chest: 0.11, .triceps: 0.22])
     }
 
@@ -951,7 +1027,7 @@ private struct RecordedWorkoutScore: Sendable {
     let rollingBests: [String: LiftingXP.RollingBest]
     let workout: WorkoutDetailPayload?
     let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?
-    let equipmentDrop: WorkoutEquipmentDrop?
+    let equipmentDrops: [WorkoutEquipmentDrop]
     let petRolls: [Skill: Double]
     let sessionDrops: [SessionDropRoll]
     let clueScrollRoll: Double?
@@ -1044,7 +1120,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?
+        equipmentDrops: [WorkoutEquipmentDrop]
     ) throws {
         try record(
             workoutID: workoutID,
@@ -1054,7 +1130,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop
+            equipmentDrops: equipmentDrops
         )
     }
 
@@ -1070,7 +1146,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double]
     ) throws -> [Skill] {
         try record(
@@ -1081,7 +1157,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls
         )
         return []
@@ -1098,7 +1174,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll]
     ) throws -> [Skill] {
@@ -1110,7 +1186,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops
         )
@@ -1128,7 +1204,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrop: WorkoutEquipmentDrop?,
+        equipmentDrops: [WorkoutEquipmentDrop],
         petRolls: [Skill: Double],
         sessionDrops: [SessionDropRoll],
         clueScrollRoll: Double?
@@ -1141,7 +1217,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll
@@ -1157,7 +1233,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         rollingBests: [String: LiftingXP.RollingBest],
         workout: WorkoutDetailPayload?,
         recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?,
-        equipmentDrop: WorkoutEquipmentDrop? = nil,
+        equipmentDrops: [WorkoutEquipmentDrop] = [],
         petRolls: [Skill: Double] = [:],
         sessionDrops: [SessionDropRoll] = [],
         clueScrollRoll: Double? = nil
@@ -1175,7 +1251,7 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
             rollingBests: rollingBests,
             workout: workout,
             recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrop: equipmentDrop,
+            equipmentDrops: equipmentDrops,
             petRolls: petRolls,
             sessionDrops: sessionDrops,
             clueScrollRoll: clueScrollRoll

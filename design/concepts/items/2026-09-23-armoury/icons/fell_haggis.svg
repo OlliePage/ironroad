@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g filter="url(#ir-grain)">
+  <ellipse cx="64" cy="116" rx="36" ry="4" fill="#000" opacity=".3"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M56 46 C 50 38, 60 32, 54 22" stroke="#2b1a0f" stroke-width="4" stroke-opacity=".3"/>
+    <path d="M56 46 C 50 38, 60 32, 54 22" stroke="#eaf6f2" stroke-width="2.2" stroke-opacity=".75"/>
+    <path d="M74 44 C 80 36, 70 30, 76 20" stroke="#2b1a0f" stroke-width="4" stroke-opacity=".3"/>
+    <path d="M74 44 C 80 36, 70 30, 76 20" stroke="#eaf6f2" stroke-width="2.2" stroke-opacity=".75"/>
+  </g>
+  <g stroke="#2b1a0f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M14 96 L114 96 L108 112 L20 112 Z" fill="url(#ir-wood)"/>
+    <circle cx="64" cy="70" r="38" fill="url(#ir-darkleather)"/>
+    <path d="M34 60 Q64 44 94 60 Q100 72 94 84 Q64 100 34 84 Q28 72 34 60 Z" fill="#7a4d33" stroke="none" opacity=".5"/>
+    <path d="M64 32 V108" fill="none" stroke="#2b1a0f" stroke-width="6"/>
+    <path d="M64 32 V108" fill="none" stroke="#cdb783" stroke-width="3"/>
+    <path d="M26 70 H102" fill="none" stroke="#2b1a0f" stroke-width="6"/>
+    <path d="M26 70 H102" fill="none" stroke="#cdb783" stroke-width="3"/>
+    <path d="M30 48 H98" fill="none" stroke="#2b1a0f" stroke-width="5"/>
+    <path d="M30 48 H98" fill="none" stroke="#cdb783" stroke-width="2.6"/>
+    <path d="M28 92 H100" fill="none" stroke="#2b1a0f" stroke-width="5"/>
+    <path d="M28 92 H100" fill="none" stroke="#cdb783" stroke-width="2.6"/>
+    <g stroke-width="1.6">
+      <path d="M92 46 Q98 36 96 26" fill="none" stroke="#33461e"/>
+      <g fill="url(#ir-heather)" stroke="#4a2f62" stroke-width="1"><circle cx="96" cy="27" r="2"/><circle cx="93" cy="32" r="2"/><circle cx="98" cy="34" r="2"/><circle cx="94" cy="38" r="1.8"/></g>
+    </g>
+    <path d="M40 54 Q64 42 88 54" fill="none" stroke="#c98f6c" stroke-width="1.8" stroke-opacity=".4"/>
+  </g>
+</g>
+</svg>
