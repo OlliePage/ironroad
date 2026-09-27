@@ -6818,7 +6818,8 @@
         "it-catalogue"
       ],
       "evidence": [
-        "Tests/IronroadServerTests/ContentRouteTests.swift"
+        "Tests/IronroadServerTests/ContentRouteTests.swift",
+        "tools/content/content.py"
       ],
       "updated": "2026-09-27",
       "branch": "claude/tech-tree-ambitious-task-0d0f3b"
