@@ -54,6 +54,10 @@ public struct ServerStores: Sendable {
     /// `POST /awards/derived`'s write store. Same reason again: optional so
     /// a router built without it serves the route as 503.
     public let derivedAwards: (any DerivedAwardStore)?
+    /// `POST /activities/health`'s write store. Same reason again: optional
+    /// so a router built without it serves the route as 503; the route
+    /// itself is also gated by `activityScoringEnabled`.
+    public let healthActivities: (any HealthActivityStore)?
     /// `GET /pets`'s read projection. Same reason again: optional so a
     /// router built without it serves the route as 503.
     public let skillPets: (any SkillPetStore)?
@@ -116,6 +120,7 @@ public struct ServerStores: Sendable {
         collectionLog: (any CollectionLogStore)? = nil,
         strengthStandards: (any StrengthStandardsStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
+        healthActivities: (any HealthActivityStore)? = nil,
         skillPets: (any SkillPetStore)? = nil,
         sessionDrops: (any SessionDropStore)? = nil,
         equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
@@ -139,6 +144,7 @@ public struct ServerStores: Sendable {
         self.collectionLog = collectionLog
         self.strengthStandards = strengthStandards
         self.derivedAwards = derivedAwards
+        self.healthActivities = healthActivities
         self.skillPets = skillPets
         self.sessionDrops = sessionDrops
         self.equipmentDiscoveries = equipmentDiscoveries

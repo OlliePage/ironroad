@@ -175,6 +175,11 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// Stage 3: `POST /activities/health` answers 503 while this is false
+    /// (default). The phone's own gate (`ScoringVersion.current.activity`)
+    /// is independent, so both switches must be on before either side ever
+    /// exercises the route in production.
+    public let activityScoringEnabled: Bool
     public let apnsTeamID: String?
     public let apnsKeyID: String?
     /// UTF-8 PEM bytes decoded from `APNS_PRIVATE_KEY_BASE64` at boot. The
@@ -234,6 +239,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         decayDigestEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        activityScoringEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
         apnsPrivateKeyPEM: String?,
@@ -266,6 +272,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.decayDigestEnabled = decayDigestEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.activityScoringEnabled = activityScoringEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
         self.apnsPrivateKeyPEM = apnsPrivateKeyPEM
@@ -429,6 +436,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": roadwardenEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "ROADWARDEN_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let activityScoringEnabled: Bool
+        switch environment["ACTIVITY_SCORING_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": activityScoringEnabled = true
+        case "false", "0": activityScoringEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "ACTIVITY_SCORING_ENABLED", reason: "Use true, false, 1 or 0.")
         }
         let liftingVisitorsEnabled: Bool
         switch environment["LIFTING_VISITORS_ENABLED"]?.lowercased() ?? "false" {
@@ -677,6 +691,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             decayDigestEnabled: decayDigestEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             roadwardenEnabled: roadwardenEnabled,
+            activityScoringEnabled: activityScoringEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
             apnsPrivateKeyPEM: apnsPrivateKeyPEM,

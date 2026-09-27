@@ -487,7 +487,7 @@ git commit -m "persistence: the Roadwarden accepts a Health activity as proof; a
 - Produces: `ServerConfiguration.activityScoringEnabled: Bool` (env `ACTIVITY_SCORING_ENABLED`, `true|false|1|0`, default false, anything else is a configuration error); `WebhookRouter` parameters `healthActivities: (any HealthActivityStore)? = nil`, `activityScoringEnabled: Bool = false`.
 - Route behaviour, in order: 503 `service_unavailable` when `!activityScoringEnabled || healthActivities == nil || appWriteAPIKey == nil`; 401 unless `appWrite`; 413 over 4,096 bytes; 400 `invalid_request` when the body is not the contract (`decodeExactJSON` must accept any subset of `HealthActivities.keys` that decodes; unknown keys refuse); 400 `health_activity_invalid` with `reason` for each `HealthActivityValidationError`; 200 `HealthActivityReceiptPayload` (`duplicate` true or false); 409 `health_activity_conflict`.
 
-- [ ] **Step 1: Write the failing tests** — `ServerConfigurationTests`: `activityScoringFlagDefaultsOffAndRejectsJunk` (unset → false; `"1"` → true; `"yes"` → `ConfigurationError.invalid(variable: "ACTIVITY_SCORING_ENABLED", …)`). `HealthActivityRouteTests`, built like `DerivedAwardRouteTests` (copy its router and credential helpers): `routeIsUnavailableWhileTheFlagIsOff` (503 with a valid body and key), `validSubmissionIsRecorded` (200, `duplicate == false`, `activityID == "activity-health-<uuid>"`), `retryIsDuplicate`, `changedBodyIsConflict` (409), `unknownKeyIsRefused` (400 `invalid_request`), `heartRateFigureWithoutHeartRateMethodIsRefused` (400 `health_activity_invalid`, `reason == "heart_rate_figure_without_heart_rate_method"`), `legacyDerivedRouteIsUnchanged` (a legacy v5 `DerivedAwardRequest` still answers 200 with the flag on or off).
+- [x] **Step 1: Write the failing tests** — `ServerConfigurationTests`: `activityScoringFlagDefaultsOffAndRejectsJunk` (unset → false; `"1"` → true; `"yes"` → `ConfigurationError.invalid(variable: "ACTIVITY_SCORING_ENABLED", …)`). `HealthActivityRouteTests`, built like `DerivedAwardRouteTests` (copy its router and credential helpers): `routeIsUnavailableWhileTheFlagIsOff` (503 with a valid body and key), `validSubmissionIsRecorded` (200, `duplicate == false`, `activityID == "activity-health-<uuid>"`), `retryIsDuplicate`, `changedBodyIsConflict` (409), `unknownKeyIsRefused` (400 `invalid_request`), `heartRateFigureWithoutHeartRateMethodIsRefused` (400 `health_activity_invalid`, `reason == "heart_rate_figure_without_heart_rate_method"`), `legacyDerivedRouteIsUnchanged` (a legacy v5 `DerivedAwardRequest` still answers 200 with the flag on or off).
 
   The shape of each route test, shown for the switch-off guarantee (copy `makeApplication`, the keys and `ErrorEnvelope` from `DerivedAwardRouteTests`, adding `healthActivities:` and `activityScoringEnabled:` to the `WebhookRouter.build` call):
 
@@ -522,13 +522,13 @@ git commit -m "persistence: the Roadwarden accepts a Health activity as proof; a
 
   where `validSubmission` is a `HealthActivitySubmission` ending at `instant - 600` with `formulaVersion: 6`. Match the envelope's field names to `DerivedAwardRouteTests.ErrorEnvelope` exactly.
 
-- [ ] **Step 2: Run to confirm failure** — `--filter "HealthActivityRouteTests|ServerConfigurationTests"` → compile failure.
+- [x] **Step 2: Run to confirm failure** — `--filter "HealthActivityRouteTests|ServerConfigurationTests"` → compile failure.
 
-- [ ] **Step 3: Implement** the flag, the store wiring and the route. Stamp the activity with `submission.formulaVersion` (validated to carry activity rules), not `ScoringVersion.current`: the phone scored under that version, and D5 revisions re-price under the stamped rules.
+- [x] **Step 3: Implement** the flag, the store wiring and the route. Stamp the activity with `submission.formulaVersion` (validated to carry activity rules), not `ScoringVersion.current`: the phone scored under that version, and D5 revisions re-price under the stamped rules.
 
-- [ ] **Step 4: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter "HealthActivityRouteTests|ServerConfigurationTests|DerivedAwardRouteTests|UnconfiguredWriteRouteTests"` → PASS.
+- [x] **Step 4: Run** — `./scripts/test.sh --scratch-path "$SPM" --filter "HealthActivityRouteTests|ServerConfigurationTests|DerivedAwardRouteTests|UnconfiguredWriteRouteTests"` → PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Sources/IronroadServer Sources/IronroadPersistence/SQLiteStoreSet.swift Tests/IronroadServerTests/HealthActivityRouteTests.swift Tests/IronroadServerTests/ServerConfigurationTests.swift

@@ -178,7 +178,8 @@ struct Entrypoint {
             shopRules: configuration.shopRules,
             journeyNodeRules: configuration.journeyNodeRules,
             clueScrollRules: clueScrollRules,
-            monitoringThresholds: monitoringThresholds
+            monitoringThresholds: monitoringThresholds,
+            activityScoringEnabled: configuration.activityScoringEnabled
         )
 
         // Step 4: build push delivery, if enabled. This stays in the

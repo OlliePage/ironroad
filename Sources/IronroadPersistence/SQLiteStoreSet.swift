@@ -35,6 +35,7 @@ public struct SQLiteStoreSet: Sendable {
     public let collectionLog: SQLiteCollectionLogStore
     public let strengthStandards: SQLiteStrengthStandardsStore
     public let derivedAwards: SQLiteDerivedAwardStore
+    public let healthActivities: SQLiteHealthActivityStore
     public let skillPets: SQLiteSkillPetStore
     public let sessionDrops: SQLiteSessionDropStore
     public let equipmentDiscoveries: SQLiteEquipmentDiscoveryStore
@@ -192,6 +193,14 @@ public struct SQLiteStoreSet: Sendable {
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
             content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules)
+        // Stage 3: built unconditionally, exactly like `derivedAwards` above;
+        // `ACTIVITY_SCORING_ENABLED` gates the route, not construction, so an
+        // operator can flip it without restarting into different store
+        // wiring. Its roll closures go unused until stage 4.
+        self.healthActivities = SQLiteHealthActivityStore(database: database, bodyMassResolver: datedBodyMassResolver,
+            randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
+            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            clueScrollRules: clueScrollRules)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
@@ -238,6 +247,7 @@ public struct SQLiteStoreSet: Sendable {
             collectionLog: collectionLog,
             strengthStandards: strengthStandards,
             derivedAwards: derivedAwards,
+            healthActivities: healthActivities,
             skillPets: skillPets,
             sessionDrops: sessionDrops,
             equipmentDiscoveries: equipmentDiscoveries,

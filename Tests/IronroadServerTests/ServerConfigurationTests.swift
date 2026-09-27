@@ -75,6 +75,25 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("Activity scoring stays off unless explicitly enabled, and rejects junk")
+    func activityScoringFlagDefaultsOffAndRejectsJunk() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).activityScoringEnabled == false)
+        for value in ["true", "TRUE", "1"] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["ACTIVITY_SCORING_ENABLED": value])).activityScoringEnabled)
+        }
+        for value in ["false", "FALSE", "0"] {
+            #expect(try !ServerConfiguration.fromEnvironment(environment(extra: ["ACTIVITY_SCORING_ENABLED": value])).activityScoringEnabled)
+        }
+        let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["ACTIVITY_SCORING_ENABLED": "yes"]))
+        }
+        guard case .invalid(let variable, _) = error else {
+            Issue.record("Expected an invalid activity scoring activation value")
+            return
+        }
+        #expect(variable == "ACTIVITY_SCORING_ENABLED")
+    }
+
     @Test("Lifting visitors stay off until explicitly enabled")
     func liftingVisitorGate() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).liftingVisitorsEnabled == false)

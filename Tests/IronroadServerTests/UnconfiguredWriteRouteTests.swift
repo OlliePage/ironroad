@@ -195,6 +195,7 @@ struct UnconfiguredWriteRouteTests {
         (.post, "/pile/recover", .appWrite),
         (.post, "/journey/spend", .appWrite),
         (.post, "/awards/derived", .appWrite),
+        (.post, "/activities/health", .appWrite),
         (.post, "/body-mass", .appWrite)
     ]
 

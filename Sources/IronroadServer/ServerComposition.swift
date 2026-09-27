@@ -58,6 +58,9 @@ public struct ServerSettings: Sendable, Equatable {
     /// deployment flag. Validated in `ServerComposition.build` beside the
     /// three rules above.
     public let monitoringThresholds: MonitoringThresholds
+    /// Stage 3: `POST /activities/health` answers 503 unless this is true.
+    /// Independent of the phone's own gate (`ScoringVersion.current.activity`).
+    public let activityScoringEnabled: Bool
 
     public init(
         webhookSecret: String,
@@ -77,7 +80,8 @@ public struct ServerSettings: Sendable, Equatable {
         shopRules: ShopRules = .default,
         journeyNodeRules: JourneyNodeRules = .default,
         clueScrollRules: ClueScrollRules = .default,
-        monitoringThresholds: MonitoringThresholds = .default
+        monitoringThresholds: MonitoringThresholds = .default,
+        activityScoringEnabled: Bool = false
     ) {
         self.webhookSecret = webhookSecret
         self.webhookPath = webhookPath
@@ -95,6 +99,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.journeyNodeRules = journeyNodeRules
         self.clueScrollRules = clueScrollRules
         self.monitoringThresholds = monitoringThresholds
+        self.activityScoringEnabled = activityScoringEnabled
     }
 }
 
@@ -267,6 +272,8 @@ public struct ServerComposition {
             bodyMass: stores.bodyMass,
             decayPause: stores.decayPause,
             derivedAwards: stores.derivedAwards,
+            healthActivities: stores.healthActivities,
+            activityScoringEnabled: settings.activityScoringEnabled,
             skillPets: stores.skillPets,
             sessionDrops: stores.sessionDrops,
             currentUser: currentUser,
