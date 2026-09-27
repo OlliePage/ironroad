@@ -3,14 +3,15 @@
   "releases": [
     {
       "date": "2026-09-27",
-      "label": "Server v13",
+      "label": "Server v16",
       "notes": [
         "New: What's new in Settings on iPhone and Watch lists every update to Ironroad.",
         "Loot and clue caskets open straight from the workout reveal.",
         "Pets arrive on the phone: a card grid, an active pet and markers on skill tiles.",
         "Quiet hours: no pop-up notifications between 10pm and 6am.",
         "Fight damage now comes from your wielded weapon's lifting skills.",
-        "After the next server update, the Roadwarden encounter is switched on, with lasting rewards.",
+        "The Roadwarden encounter is switched on, with lasting rewards.",
+        "Lifting skills list every lift you've done, with counts, bests and milestones.",
         "After the next server update, lifetime lift counts follow old workouts you delete or edit in Hevy.",
         "Your Log tab now lists every lift you've done, most-done first, with search."
       ]
