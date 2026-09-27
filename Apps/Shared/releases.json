@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "releases": [
+    {
+      "date": "2026-09-27",
+      "label": "Server v13",
+      "notes": [
+        "New: What's new in Settings on iPhone and Watch lists every update to Ironroad.",
+        "Loot and clue caskets open straight from the workout reveal.",
+        "Pets arrive on the phone: a card grid, an active pet and markers on skill tiles.",
+        "Quiet hours: no pop-up notifications between 10pm and 6am.",
+        "Fight damage now comes from your wielded weapon's lifting skills."
+      ]
+    },
+    {
+      "date": "2026-09-25",
+      "label": "Server v12",
+      "notes": [
+        "Decay warnings name the skill, say exactly when, and explain why.",
+        "Coins are gone: Kinetics is now the one currency.",
+        "Workout summaries mark skills boosted by muscle memory.",
+        "The Watch inventory shows your clue scroll.",
+        "Exercise pictures appear on every screen that names an exercise.",
+        "Pages opened on the phone no longer scroll under the Back button."
+      ]
+    },
+    {
+      "date": "2026-09-24",
+      "notes": [
+        "Exercise pictures in the Adventure Log and for every routine exercise.",
+        "Walk the map on your phone with Move Points.",
+        "Watch skills: aligned tiles, one-line levels and smooth Crown scrolling.",
+        "Equipment you discover in workouts is saved on iPhone and Watch.",
+        "Visitors say farewell, and the Quarryman sets you a goal to aim for.",
+        "A failed visitor encounter never costs you workout XP.",
+        "Fixed a decay pause that could end before it started."
+      ]
+    },
+    {
+      "date": "2026-09-23",
+      "notes": [
+        "Apple Health workouts get notifications, inbox entries and rewards, just like Hevy ones.",
+        "Skill history names awards that came from Apple Health.",
+        "Strength standards retuned: a 2× bodyweight deadlift is now reachable.",
+        "Equipment can drop more than once, and you can drop items from your bag.",
+        "Rub lamps from your bag for XP.",
+        "The bag menu is bigger and opens above or below the item.",
+        "The clue scroll is one item in your bag; tap it to open.",
+        "Open each workout's drop from its row in the workout log.",
+        "New Watch complication for any skill, your total level or your lowest skill.",
+        "Fights stay open until you win, lose or flee.",
+        "Enemies show their attack type and wind-up before they strike.",
+        "The Bestiary shows each monster's Max Hit."
+      ]
+    },
+    {
+      "date": "2026-09-22",
+      "notes": [
+        "Bag items get a menu with tap to unequip; a two-handed weapon greys out the shield slot.",
+        "Workout history and decay stay tied to your own account."
+      ]
+    },
+    {
+      "date": "2026-09-19",
+      "label": "Server v11",
+      "notes": [
+        "Power now reflects your skills, weighted by skill group, with reworked workout rewards."
+      ]
+    },
+    {
+      "date": "2026-09-16",
+      "notes": [
+        "Watch inventory slots line up, and drag and drop syncs with your phone."
+      ]
+    },
+    {
+      "date": "2026-09-15",
+      "notes": [
+        "Cardio is scored from your heart-rate reserve, with the working shown.",
+        "Set your maximum heart rate by hand, or let a hard workout find it.",
+        "Timed holds such as planks score as bodyweight work.",
+        "Level-ups bring a Fitness congratulations instead of a summary.",
+        "Random visitors scaled to your level, with lamp and cosmetic rewards.",
+        "Mindful minutes from Apple Health earn Prayer XP.",
+        "Pause skill decay when you need a break."
+      ]
+    },
+    {
+      "date": "2026-09-14",
+      "notes": [
+        "Cardio workouts recorded in Apple Health now earn XP."
+      ]
+    },
+    {
+      "date": "2026-09-13",
+      "notes": [
+        "Watch complications for Fitness, Energy and Kinetics, drawn as game tokens.",
+        "Refreshed Fitness, Wiki and Settings screens.",
+        "Settings shows the app version and build."
+      ]
+    }
+  ]
+}
