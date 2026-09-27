@@ -827,7 +827,7 @@ The intended capacity rule is that a full bag blocks new drops and something mus
 
 Tabbed alongside the bag: pets, collection log, quests.
 
-**Quests tab.** The random-event visitor's notice board (see *Random events* under *Drops*), and nothing else. The clue scroll lives in the bag and opens from there (Ollie, 2026-09-14, [amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)); decision 20's no-expiry and one-open-at-a-time rules stand, its container clause is withdrawn. Completion of a scroll or a visit is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open.
+**Quests tab (renamed Notice Board, 27 Sep 2026).** The random-event visitor's notice board (see *Random events* under *Drops*), and nothing else. The clue scroll lives in the bag and opens from there (Ollie, 2026-09-14, [amendment](docs/product/2026-09-14-clue-scrolls-in-the-bag.md)); decision 20's no-expiry and one-open-at-a-time rules stand, its container clause is withdrawn. Completion of a scroll or a visit is detected automatically from a qualifying workout and pushes like a level-up; the reward arrives as a casket you open.
 
 **Pets tab.** Fifteen slots, obtained and unobtained. An obtained pet is a piece of art with a border, presented like a Pokémon card — its own creature, not a reskinned skill icon. One can be set active and appears in the header, and optionally on the complication.
 

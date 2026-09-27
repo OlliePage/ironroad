@@ -19,7 +19,8 @@ in [SkillAssets.md](Shared/SkillAssets.md#app-icon).
 
 Open the project in Xcode 26 or later, choose either shared scheme, select a
 matching simulator and press Run. The iPhone shell uses the accepted tab
-panels: Skills, Quests, Inventory and Worn Equipment across the upper rail;
+panels: Skills, Notice Board (renamed 27 Sep 2026, formerly Quests),
+Inventory and Worn Equipment across the upper rail;
 Map, Home, Adventure Log and Settings across the lower rail. Each opens a
 translucent, full-height panel connected to its own tab, revealing over 450 ms
 from the appropriate edge. Tap the same tab or the close button to return to
