@@ -3713,7 +3713,8 @@
         "ch-lift-art-batch-15",
         "ch-lift-art-batch-17",
         "sh-log-lifts",
-        "ch-lift-art-batch-16"
+        "ch-lift-art-batch-16",
+        "ch-lift-art-batch-20"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7725,6 +7726,20 @@
       "size": "M",
       "summary": "Eight chest lift art candidates in the approved style",
       "session": "codex/lift-art-batch-16 — Eight chest candidates and 64px icons reviewed; integration awaits owner approval",
+      "depends": [
+        "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-20",
+      "area": "character",
+      "title": "Lift art batch 20",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight biceps lift art candidates in the approved style",
+      "session": "codex/lift-art-batch-20 — Generate eight batch 20 biceps lift pictures for owner review; no integration",
       "depends": [
         "ch-exercise-pictures"
       ],
