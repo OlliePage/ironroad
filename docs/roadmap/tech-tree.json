@@ -7498,6 +7498,7 @@
         "sh-skill-records"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/LiftHistoryRescanTests.swift",
         "Tests/IronroadServerTests/LiftHistoryImportServiceTests.swift"
       ],
       "updated": "2026-09-27",
