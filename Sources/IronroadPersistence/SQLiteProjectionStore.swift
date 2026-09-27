@@ -72,6 +72,10 @@ public struct SQLiteProjectionStore: ProjectionStore {
             let beforeTotals = try readTotals(in: db, for: user)
             try db.execute(sql: "UPDATE workout_log SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
             try db.execute(sql: "UPDATE derived_award SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
+            // `rules_version` never moves: it is whichever ActivityScoring.Rules
+            // priced the base at founding time, and rescore only ever
+            // restamps grading (`scoring_version`, which prices P).
+            try db.execute(sql: "UPDATE activity SET scoring_version = ? WHERE user_id = ?", arguments: [toScoringVersion, user.rawValue])
             let receipt = try performReplay(anchor: nil, reason: .rescore, now: now, in: db, for: user,
                                             bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
                                             causeKey: "rescore:\(operationID)", deliveryCreationEnabled: deliveryCreationEnabled)

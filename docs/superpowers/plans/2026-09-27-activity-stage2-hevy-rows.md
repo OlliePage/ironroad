@@ -1128,7 +1128,7 @@ git commit -m "persistence: found activity awards and fold them in replay withou
 - Consumes: Task 5's founding writer.
 - Produces: `rescore(toScoringVersion:…)` also runs `UPDATE activity SET scoring_version = ? WHERE user_id = ?` and never touches `rules_version`, `activity_award_skill` or `activity_record`.
 
-- [ ] **Step 1: Write the failing tests** — append:
+- [x] **Step 1: Write the failing tests** — append:
 
 ```swift
     @Test func workoutListShowsTheActivityWithItsTitleAndNoExercises() async throws {
@@ -1163,19 +1163,19 @@ git commit -m "persistence: found activity awards and fold them in replay withou
 
   Before running, open `SQLiteWorkoutHistoryStore` and `SQLiteProjectionStore` and match the exact public read and `rescore` signatures used above (list method name, page type, detail method, the store's initialiser); adjust the test calls, not the production API. If a skill-ledger read test exists in `Tests/IronroadPersistenceTests/` for derived awards, add the same assertion for an activity id beside it.
 
-- [ ] **Step 2: Run to confirm failure**
+- [x] **Step 2: Run to confirm failure**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter SQLiteActivityAwardTests`
 Expected: FAIL — the detail read throws the attribution-mismatch error for an id with no exercise trace, and `scoring_version` is still 6 after rescore.
 
-- [ ] **Step 3: Implement** — at `SQLiteWorkoutHistoryStore.swift:250` change the check to `DerivedAwards.isDerivedAwardID(workoutID) || ActivityAwards.isActivityAwardID(workoutID)`; do the same at `SQLiteSkillLedgerStore.swift:93`; add the `UPDATE activity SET scoring_version` statement to `rescore` beside the existing `UPDATE derived_award` at line 74.
+- [x] **Step 3: Implement** — at `SQLiteWorkoutHistoryStore.swift:250` change the check to `DerivedAwards.isDerivedAwardID(workoutID) || ActivityAwards.isActivityAwardID(workoutID)`; do the same at `SQLiteSkillLedgerStore.swift:93`; add the `UPDATE activity SET scoring_version` statement to `rescore` beside the existing `UPDATE derived_award` at line 74.
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `./scripts/test.sh --scratch-path "$SPM" --filter "SQLiteActivityAwardTests|SQLiteWorkoutHistoryStore|SQLiteSkillLedger|SQLiteProjectionStoreTests"`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add Sources/IronroadPersistence/SQLiteWorkoutHistoryStore.swift Sources/IronroadPersistence/SQLiteSkillLedgerStore.swift Sources/IronroadPersistence/SQLiteProjectionStore.swift Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift

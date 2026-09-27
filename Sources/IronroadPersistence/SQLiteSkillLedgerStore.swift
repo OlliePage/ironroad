@@ -90,7 +90,8 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                 // the traced branch below and throws `attributionMismatch`.
                 if award.kind == XPKind.earned.rawValue,
                    let workoutTitle = award.workoutTitle,
-                   !DerivedAwards.isDerivedAwardID(award.workoutID)
+                   !DerivedAwards.isDerivedAwardID(award.workoutID),
+                   !ActivityAwards.isActivityAwardID(award.workoutID)
                 {
                     let tracedXP = exerciseRows.reduce(0) { $0 + $1.xp }
                     guard historyConstants.reconciles(tracedXP, award.xp) else {

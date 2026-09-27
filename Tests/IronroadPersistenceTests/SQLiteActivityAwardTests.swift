@@ -135,4 +135,33 @@ struct SQLiteActivityAwardTests {
             }
         }
     }
+
+    @Test func workoutListShowsTheActivityWithItsTitleAndNoExercises() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try Self.found(Self.row(), in: database)
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        let recent = try await store.recentWorkouts(limit: 10, for: .owner)
+        let item = try #require(recent.first { $0.id == "activity-hevy-w-4" })
+        #expect(item.title == "Rowing")
+        let detail = try #require(try await store.workout(id: "activity-hevy-w-4", for: .owner))
+        #expect(detail.exercises.isEmpty)
+    }
+
+    @Test func rescoreNeverBackpaysOrRepricesActivities() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try Self.found(Self.row(), in: database)
+        let before = try await database.writer.read { db in
+            try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill ORDER BY skill").map(\.description)
+        }
+        _ = try await SQLiteProjectionStore(database: database)
+            .rescore(toScoringVersion: 5, operationID: "restamp-test", now: Self.end.addingTimeInterval(60), for: .owner)
+        let after = try await database.writer.read { db in
+            (try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill ORDER BY skill").map(\.description),
+             try Row.fetchOne(db, sql: "SELECT scoring_version, rules_version FROM activity")!,
+             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")!)
+        }
+        #expect(after.0 == before)
+        #expect((after.1["scoring_version"] as Int) == 5 && (after.1["rules_version"] as Int) == 6)
+        #expect(after.2 == 1)
+    }
 }

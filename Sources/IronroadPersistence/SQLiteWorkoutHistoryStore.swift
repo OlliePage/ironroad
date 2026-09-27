@@ -247,7 +247,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             // still throw `attributionMismatch` below. `detailsAvailable` is
             // false for a derived award, agreeing with the skill ledger's
             // untraced branch: there is no trace to open.
-            let isDerivedAward = DerivedAwards.isDerivedAwardID(workoutID)
+            let isDerivedAward = DerivedAwards.isDerivedAwardID(workoutID) || ActivityAwards.isActivityAwardID(workoutID)
             let detail = WorkoutDetailPayload(
                 id: workoutID,
                 title: title ?? "Workout",
