@@ -20,7 +20,7 @@ All originals and the sheet were visually inspected. The character, chunky pixel
 ## Verification
 
 - Canonical clean_exercise_picture.py: 8/8 icons 64 × 64 RGBA, alpha only 0/255.
-- Art validator: all rows pass. Roadmap build --check: pages current (402 nodes). git diff --check: passes.
+- Art validator: all rows pass. Roadmap build --check: pages current. git diff --check: passes.
 - Mapping/asset verification failed before wiring and now passes: all nine indexed IDs map to the intended eight images; no duplicate IDs; shipped PNGs equal the approved reductions byte-for-byte.
 - Project regeneration check: current; five checks pass.
 - Parent agent independently reviewed all nine template IDs, shared Decline Crunch mapping, preserved custom UUID and retained batch 1 mappings; no findings.

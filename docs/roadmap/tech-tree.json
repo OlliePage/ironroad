@@ -7143,7 +7143,7 @@
       "title": "Lift art batch 2",
       "status": "branch",
       "size": "M",
-      "summary": "Eight core lift picture candidates, pending owner review before integration",
+      "summary": "Eight owner-approved core lift pictures, nine Hevy template mappings and shared 64px assets. Qualified on merged skill-records source: 2,846 Swift tests, iOS simulator compile, project regeneration and art validation pass. Includes truthful provenance sidecars for four historical concept-canvas exports exposed by the concurrent merge.",
       "depends": [
         "ch-exercise-pictures"
       ],
