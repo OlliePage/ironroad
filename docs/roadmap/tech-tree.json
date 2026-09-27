@@ -6697,7 +6697,7 @@
       "id": "in-activity-identity",
       "area": "ingest",
       "title": "One award per real activity across Hevy and Health",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Stage 4: auto-link sure cross-source matches, 'Same activity?' candidates for doubtful ones, and audited revisions where the final figure wins and one-off rewards stand (decisions D4 and D5).",
       "depends": [
@@ -6705,10 +6705,11 @@
         "pr-health-activity"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/ActivityIdentityTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
       "updated": "2026-09-27",
-      "session": "claude/activity-plan-amend — amending stage 3-5 plans for owner decisions"
+      "branch": "claude/activity-stages"
     },
     {
       "id": "sh-activity-receipts",
