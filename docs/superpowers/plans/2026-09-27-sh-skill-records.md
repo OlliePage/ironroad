@@ -624,7 +624,7 @@ struct LiftRecordCopyTests {
 - Modify: `Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`
 - Test: `Tests/IronroadPersistenceTests/LiftHistoryMigrationTests.swift`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```swift
 import Foundation
@@ -664,8 +664,8 @@ struct LiftHistoryMigrationTests {
 
   Also append the new identifier to `MigrationLedgerTests.expectedIdentifiers`.
 
-- [ ] **Step 2: Run** `--filter "LiftHistoryMigrationTests|MigrationLedgerTests"`. Expected: FAIL.
-- [ ] **Step 3: Implement** (name per Global Constraints; shown as v57):
+- [x] **Step 2: Run** `--filter "LiftHistoryMigrationTests|MigrationLedgerTests"`. Expected: FAIL.
+- [x] **Step 3: Implement** (name per Global Constraints; shown as v57):
 
 ```swift
         // `sh-skill-records` (plan 2026-09-27, D6): Hevy workouts from before
@@ -730,8 +730,8 @@ struct LiftHistoryMigrationTests {
 
   The import state row carries no `workouts_counted` column; the count is `SELECT COUNT(*) FROM lift_history_workout WHERE user_id = ?`.
 
-- [ ] **Step 4: Run** the filter, then `--filter "MigrationPortabilityTests|DatabaseTests"`. Expected: PASS.
-- [ ] **Step 5: Commit** `Persistence: counting-only lift history tables`.
+- [x] **Step 4: Run** the filter, then `--filter "MigrationPortabilityTests|DatabaseTests"`. Expected: PASS.
+- [x] **Step 5: Commit** `Persistence: counting-only lift history tables`.
 
 ---
 
