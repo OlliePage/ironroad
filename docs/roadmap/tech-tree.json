@@ -3706,7 +3706,8 @@
         "ch-lift-art-batch-10",
         "ch-lift-art-batch-8",
         "ch-lift-art-batch-11",
-        "ch-lift-art-batch-12"
+        "ch-lift-art-batch-12",
+        "ch-lift-art-batch-13"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7619,6 +7620,20 @@
       "session": "codex/lift-art-batch-12 — Generate and review eight quad lift pictures; app integration waits for owner approval",
       "depends": [
         "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-13",
+      "area": "character",
+      "title": "Lift artwork batch 13: quad candidates",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight quad lift candidates in brief priority order, pending artwork approval.",
+      "session": "codex/lift-art-batch-13 — Generate and review batch 13 quad artwork, native 64px previews and approval sheet; hold runtime integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
       ],
       "evidence": [],
       "updated": "2026-09-27"
