@@ -7348,7 +7348,8 @@
         "pl-device-updater-watch-delivery"
       ],
       "evidence": [
-        "docs/operations/app-updates.md"
+        "docs/operations/app-updates.md",
+        "scripts/update_apps.py"
       ],
       "updated": "2026-09-27",
       "releaseExemption": "Owner-only updater install route, not a distributed game capability.",
