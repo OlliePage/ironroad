@@ -16,8 +16,8 @@ Review [contact sheet](lift-art-batch-5-sheet.png) or [full-resolution gallery](
 | Toes to Bar | B94E35E1 | Pending | Fixed rack and overhead crossbar; straight feet meet bar. |
 | Torso Rotation | FBB62888 | Pending | Seated rotating torso machine with fixed hips; shoulder rotation subtle at 64px. |
 | V Up | 6BE68B62 | Pending | Narrow straight-leg V with fingertips reaching shoes. |
-| Back Extension | A05C064D | Pending | Seated back-extension machine with pad behind back and lower spinal muscles red. |
 | Weighted Kneeled Barista | a677401e-df94-45f2-a0e1-04ea6e5b9a3b | Skipped by owner | No picture; custom movement undefined. |
+| Back Extension | A05C064D | Pending | Seated back-extension machine with pad behind back and lower spinal muscles red. |
 
 ## Validation and scope
 
