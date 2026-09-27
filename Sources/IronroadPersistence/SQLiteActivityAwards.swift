@@ -69,7 +69,8 @@ func writeFoundingActivity(_ request: ActivityAwardRequest, cause: ActivityRevis
                          score.explanation.rawValue, score.speedFactor, score.baseXP])
     try insertActivitySkills(score.skillShares, activityID: activityID, in: db, for: user)
     try insertActivityRecord(record, activityID: activityID, rulesVersion: version.id,
-                             linkState: .founding, recordedAt: recordedAt, in: db, for: user)
+                             linkState: .founding, heartRateBaseXP: record.heartRateBaseXP,
+                             recordedAt: recordedAt, in: db, for: user)
     try insertActivityRevision(activityID: activityID, revision: 1, cause: cause, causeKey: causeKey,
                                scoredRecordID: record.recordID, score: score, recordedAt: recordedAt, in: db, for: user)
     return score

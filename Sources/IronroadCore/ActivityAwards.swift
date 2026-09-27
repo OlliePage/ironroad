@@ -44,11 +44,15 @@ public struct ActivityRecord: Sendable, Equatable {
     public let elapsedSeconds: Double?
     public let distanceMetres: Double?
     public let averageWatts: Double?
+    /// Stage 3: present only for a Health record scored by heart rate on the
+    /// phone, since the samples behind it never leave it (decision 16).
+    public let heartRateBaseXP: Double?
 
     public init(
         recordID: String, source: ActivitySource, sourceWorkoutID: String, activity: ActivityType,
         windowStart: Date, windowEnd: Date, windowIsExact: Bool, occurredAt: Date,
-        activeSeconds: Double?, elapsedSeconds: Double?, distanceMetres: Double?, averageWatts: Double?
+        activeSeconds: Double?, elapsedSeconds: Double?, distanceMetres: Double?, averageWatts: Double?,
+        heartRateBaseXP: Double? = nil
     ) {
         self.recordID = recordID
         self.source = source
@@ -62,12 +66,14 @@ public struct ActivityRecord: Sendable, Equatable {
         self.elapsedSeconds = elapsedSeconds
         self.distanceMetres = distanceMetres
         self.averageWatts = averageWatts
+        self.heartRateBaseXP = heartRateBaseXP
     }
 
     public func evidence(flexibilityMinutesEarlierToday: Double = 0) -> ActivityEvidence {
         ActivityEvidence(
             activity: activity, source: source, activeSeconds: activeSeconds,
             elapsedSeconds: elapsedSeconds, distanceMetres: distanceMetres, averageWatts: averageWatts,
+            attestedHeartRateBaseXP: heartRateBaseXP,
             flexibilityMinutesEarlierToday: flexibilityMinutesEarlierToday
         )
     }

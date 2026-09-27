@@ -60,7 +60,22 @@ If Energy tiers become live, there is an order-independent alternative: take the
 
 ---
 
-### Task A1: General cardio, registered in v6
+> **Superseded, 27 September 2026 (stage 3 reconciliation).** Stage 2 already
+> mapped the fourteen unmapped Hevy templates to the existing
+> `ActivityType.mixedCardio` (MET 5.0, duration-dependent
+> Conditioning/Endurance, no muscle shares) — see
+> `Sources/HevyKit/HevyActivityAdapter.swift`'s `activityByTemplateID` and its
+> comment at question 3. That already delivers "a moderate flat rate by
+> time" for those templates without a new `ActivityType`, so Tasks A1 and A2
+> below (a new `.generalCardio` case and its v6 registry entry) are
+> **superseded and must not be built**: adding a second type for the same
+> fourteen templates would leave `.mixedCardio`'s existing mapping
+> orphaned and duplicate the registry entry for no behavioural difference.
+> Tasks A3 and A4 are unaffected by this note; stage 3's plan defers them to
+> stages 4 and 5 (Adventure Log placement) and leaves the Energy tier for a
+> Hevy-founded activity to whichever branch implements A3.
+
+### Task A1: General cardio, registered in v6 — SUPERSEDED, see note above
 
 **Decision: amend v6 rather than add a v7.**
 
@@ -204,7 +219,7 @@ git commit -m "core: general cardio at 35 base XP a minute, registered in v6 bef
 
 ---
 
-### Task A2: The fourteen Hevy templates map to general cardio
+### Task A2: The fourteen Hevy templates map to general cardio — SUPERSEDED, see note above Task A1
 
 **Files:**
 - Modify: `Sources/HevyKit/HevyActivityAdapter.swift` (`activityByTemplateID`; distance dropped for general cardio)
