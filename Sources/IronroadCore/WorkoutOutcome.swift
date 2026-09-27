@@ -127,12 +127,20 @@ public struct WorkoutOutcomeProgressionSnapshot: Codable, Sendable, Equatable {
     public var levelIncreases: [WorkoutOutcomeSkillProgression] { skills.filter { $0.levelChange > 0 } }
 }
 
+/// A reference to the workout's unopened drop, never its contents: item,
+/// quantity, rarity and roll appear only once the drop is opened. `dropID` is
+/// the workout id `POST /drops/{workoutID}/open` takes, because a workout's
+/// drop is its one session-drop bundle (`nt-reward-reveal`).
+/// `clueCasket` says the bundle holds a completed clue scroll's casket; it is
+/// encoded only when true, so an ordinary sealed reward keeps the design's
+/// exact `{"state":"sealed","dropID":"…"}` form.
 public enum WorkoutOutcomeReward: Sendable, Equatable, Codable {
-    case sealed(dropID: String)
+    case sealed(dropID: String, clueCasket: Bool = false)
 
     private enum CodingKeys: String, CodingKey {
         case state
         case dropID
+        case clueCasket
     }
 
     private enum State: String, Codable {
@@ -148,15 +156,19 @@ public enum WorkoutOutcomeReward: Sendable, Equatable, Codable {
                 debugDescription: "Unsupported reward state."
             )
         }
-        self = .sealed(dropID: try container.decode(String.self, forKey: .dropID))
+        self = .sealed(
+            dropID: try container.decode(String.self, forKey: .dropID),
+            clueCasket: try container.decodeIfPresent(Bool.self, forKey: .clueCasket) ?? false
+        )
     }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
-        case .sealed(let dropID):
+        case .sealed(let dropID, let clueCasket):
             try container.encode(State.sealed, forKey: .state)
             try container.encode(dropID, forKey: .dropID)
+            if clueCasket { try container.encode(true, forKey: .clueCasket) }
         }
     }
 }
@@ -434,7 +446,7 @@ public func validateWorkoutOutcome(_ outcome: WorkoutOutcomePayload) throws {
     if outcome.presentation.category == .rewardReady, outcome.reward == nil {
         throw WorkoutOutcomeValidationError.inconsistentPresentation
     }
-    if case .sealed(let dropID)? = outcome.reward, !isBoundedIdentifier(dropID) {
+    if case .sealed(let dropID, _)? = outcome.reward, !isBoundedIdentifier(dropID) {
         throw WorkoutOutcomeValidationError.invalidReward
     }
 }

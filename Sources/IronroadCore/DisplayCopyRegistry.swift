@@ -115,6 +115,9 @@ public enum DisplayCopyRegistry {
         registerLocked(context: "outcomeContent") {
             outcomeContentStrings()
         }
+        registerLocked(context: "outcomeContentV3") {
+            outcomeContentV3Strings()
+        }
         registerLocked(context: "correctionContent") {
             let changes = Skill.allCases.map {
                 WorkoutOutcomeSkillProgression(skill: $0, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
@@ -214,6 +217,36 @@ public enum DisplayCopyRegistry {
             guard let content = try? provider.content(for: key, arguments: arguments) else {
                 return []
             }
+            return [content.title, content.body, content.actionTitle]
+        }
+    }
+
+    /// `EnglishWorkoutOutcomeContentV3`, the live catalogue: every content key
+    /// it renders, with both sealed-reward forms at whole and zero XP. Its
+    /// other keys are version two's wording, which was never registered on
+    /// its own, so this context covers both catalogues.
+    private static func outcomeContentV3Strings() -> [String] {
+        let provider = EnglishWorkoutOutcomeContentV3()
+        let award = WorkoutOutcomeSkillAward(
+            skill: .chest, xpAwarded: 100, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2
+        )
+        let second = WorkoutOutcomeSkillAward(
+            skill: .back, xpAwarded: 50, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2
+        )
+        var samples: [(WorkoutOutcomeContentKey, WorkoutOutcomeContentArguments)] = [
+            (.summary, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [])),
+            (.zeroXP, .init(workoutTitle: "Sample", wholeXP: 0, skillAwards: [])),
+            (.singleLevel, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [award])),
+            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [award, second]))
+        ]
+        for clueCasket in [false, true] {
+            for wholeXP in [0, 100] {
+                samples.append((.sealedReward, .init(workoutTitle: "Sample", wholeXP: wholeXP, skillAwards: [],
+                    reward: .sealed(dropID: "sample", clueCasket: clueCasket))))
+            }
+        }
+        return samples.flatMap { key, arguments -> [String] in
+            guard let content = try? provider.content(for: key, arguments: arguments) else { return [] }
             return [content.title, content.body, content.actionTitle]
         }
     }

@@ -21,7 +21,7 @@ struct HevyOutcomeCharacterizationTests {
         "recovery_energy_workout_debit", "recovery_energy_xp_outcome", "session_drop_roll", "session_drop",
         "equipment_drop", "skill_pet", "clue_scroll", "rolling_best", "skill_decay_event", "projection_run",
         "kinetics_forge", "game_event", "game_event_skill_award", "game_event_progression",
-        "game_event_presentation", "event_receipt", "push_delivery", "workout_level_up_notice",
+        "game_event_presentation", "game_event_reward", "event_receipt", "push_delivery", "workout_level_up_notice",
         "level_up_push_delivery"
     ]
 
