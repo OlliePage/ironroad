@@ -20,63 +20,63 @@
     {
       "id": "live",
       "label": "Live",
-      "glyph": "●",
+      "glyph": "\u25cf",
       "progress": 1.0,
       "meaning": "On master and deployed or proven for this node: server behaviour verified on Fly, app behaviour demonstrated on a signed physical device."
     },
     {
       "id": "merged",
       "label": "Merged",
-      "glyph": "◉",
+      "glyph": "\u25c9",
       "progress": 0.85,
       "meaning": "On master with tests; not yet deployed or proven on a device."
     },
     {
       "id": "branch",
       "label": "Branch",
-      "glyph": "◆",
+      "glyph": "\u25c6",
       "progress": 0.6,
       "meaning": "Built and verified on a branch that is not master."
     },
     {
       "id": "active",
       "label": "Active",
-      "glyph": "▶",
+      "glyph": "\u25b6",
       "progress": 0.4,
       "meaning": "Being worked in a session now; partial."
     },
     {
       "id": "paused",
       "label": "Paused",
-      "glyph": "Ⅱ",
+      "glyph": "\u2161",
       "progress": 0.4,
       "meaning": "Partial work preserved on a named branch, with a checkpoint and next step; no current session claim. This is unfinished work, not a completed branch."
     },
     {
       "id": "designed",
       "label": "Designed",
-      "glyph": "◇",
+      "glyph": "\u25c7",
       "progress": 0.15,
       "meaning": "An approved design or plan exists; no code."
     },
     {
       "id": "open",
       "label": "Open",
-      "glyph": "○",
+      "glyph": "\u25cb",
       "progress": 0.0,
       "meaning": "A known gap with no design."
     },
     {
       "id": "blocked",
       "label": "Blocked",
-      "glyph": "■",
+      "glyph": "\u25a0",
       "progress": 0.0,
       "meaning": "Waiting on a named decision or external action."
     },
     {
       "id": "out",
       "label": "Out",
-      "glyph": "—",
+      "glyph": "\u2014",
       "progress": null,
       "meaning": "Deliberately out of scope for production-ready."
     }
@@ -98,7 +98,7 @@
       "id": "energy",
       "code": "EN",
       "name": "Energy & Recovery",
-      "mission": "The 0–100 balance: workout cost, rest, sleep, the XP tier."
+      "mission": "The 0\u2013100 balance: workout cost, rest, sleep, the XP tier."
     },
     {
       "id": "outcomes",
@@ -219,7 +219,7 @@
       "title": "Lifting XP engine",
       "status": "live",
       "size": "L",
-      "summary": "Set XP = reps × base × I^2.5 with rolling e1RM bests (21-day hold, 4 per cent a month decay, floor 15 per cent below peak), primary 100 per cent and secondary 33 per cent attribution, bodyweight loads from body mass. Unknown set types stay visible and score nothing. The base constant and P are pr-level-multiplier; the strength term is in-strength-term; replay is in-projection.",
+      "summary": "Set XP = reps \u00d7 base \u00d7 I^2.5 with rolling e1RM bests (21-day hold, 4 per cent a month decay, floor 15 per cent below peak), primary 100 per cent and secondary 33 per cent attribution, bodyweight loads from body mass. Unknown set types stay visible and score nothing. The base constant and P are pr-level-multiplier; the strength term is in-strength-term; replay is in-projection.",
       "depends": [
         "in-hevy-client"
       ],
@@ -323,7 +323,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#5-every-workout-is-stamped-with-its-formula-version"
       ],
       "updated": "2026-09-09",
-      "session": "codex/scoring-replay-repairs — S1-R and W4: continue preserved S1 implementation, repair ingestion/replay agreement and finish correction triggers before release"
+      "session": "codex/scoring-replay-repairs \u2014 S1-R and W4: continue preserved S1 implementation, repair ingestion/replay agreement and finish correction triggers before release"
     },
     {
       "id": "in-projection",
@@ -342,7 +342,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
       ],
       "updated": "2026-09-09",
-      "session": "codex/scoring-replay-repairs — S1-R: unify raw stream, frozen rows, pending awards and chronological materialization; complete actual correction triggers"
+      "session": "codex/scoring-replay-repairs \u2014 S1-R: unify raw stream, frozen rows, pending awards and chronological materialization; complete actual correction triggers"
     },
     {
       "id": "in-strength-term",
@@ -350,7 +350,7 @@
       "title": "Absolute-strength term",
       "status": "active",
       "size": "M",
-      "summary": "setXP gains × (e1RM / bodyMass)^0.5 under the new scoring version; body mass is the seven-day rolling average of readings, the last known figure as fallback; a reading dated before scored workouts re-scores them, bounded to a week by the average. Decisions 6 and 35. Assumption A1: the term is part of base XP, so Move Points and drop odds read it. A2: bodyweight exercises get no special case.",
+      "summary": "setXP gains \u00d7 (e1RM / bodyMass)^0.5 under the new scoring version; body mass is the seven-day rolling average of readings, the last known figure as fallback; a reading dated before scored workouts re-scores them, bounded to a week by the average. Decisions 6 and 35. Assumption A1: the term is part of base XP, so Move Points and drop odds read it. A2: bodyweight exercises get no special case.",
       "depends": [
         "in-scoring-version",
         "pr-weigh-ins"
@@ -360,7 +360,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-body-mass — Enable and verify the literal strength term with dated provider inputs and honest shared-scorer calibration"
+      "session": "codex/workout-body-mass \u2014 Enable and verify the literal strength term with dated provider inputs and honest shared-scorer calibration"
     },
     {
       "id": "in-backfill",
@@ -407,7 +407,7 @@
       "status": "active",
       "size": "M",
       "summary": "Replay only unopened workout reward bundles using preserved rolls and causal base XP; opened rewards and other world state remain fixed.",
-      "session": "codex/replay-unopened-drops — Implement deterministic unopened workout reward replay helper and direct SQLite regressions; S1 owns scoring call sites.",
+      "session": "codex/replay-unopened-drops \u2014 Implement deterministic unopened workout reward replay helper and direct SQLite regressions; S1 owns scoring call sites.",
       "depends": [
         "in-projection"
       ],
@@ -475,7 +475,7 @@
       "title": "Bonus XP events",
       "status": "designed",
       "size": "M",
-      "summary": "Bonus weekends at 1.5× (never above 2×), roughly monthly, announced Friday. Every session multiplier (Fresh legs, comeback, muscle memory, weekend, gear) multiplies, uncapped. Decisions 1 and 2.",
+      "summary": "Bonus weekends at 1.5\u00d7 (never above 2\u00d7), roughly monthly, announced Friday. Every session multiplier (Fresh legs, comeback, muscle memory, weekend, gear) multiplies, uncapped. Decisions 1 and 2.",
       "depends": [
         "pr-skills"
       ],
@@ -510,7 +510,7 @@
       "title": "Cardio XP from HealthKit",
       "status": "live",
       "size": "L",
-      "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16. Built: CardioWorkoutScoring in IronroadCore turns a recorded workout's bounded heart-rate samples into one DerivedAwardRequest (id derived-<Health UUID>, occurredAt the workout's end); on the phone HealthKitWorkoutClient and CardioAwardStore read the last fortnight of recorded workouts behind Settings › Your preferences › Workouts from Health and post each award once to /awards/derived, and the Adventure Log names them as recorded in Health. The modality map, ascent deletion and widened route stay with pr-cardio-attribution.",
+      "summary": "Endurance and conditioning from MyZone bands over heart-rate minutes inside a recorded Health workout only, ambient heart rate never; the kilocalorie path is the fallback for a session without heart-rate data, not a second method; the median-heart-rate split stands. Computed on device. Decision 16. Built: CardioWorkoutScoring in IronroadCore turns a recorded workout's bounded heart-rate samples into one DerivedAwardRequest (id derived-<Health UUID>, occurredAt the workout's end); on the phone HealthKitWorkoutClient and CardioAwardStore read the last fortnight of recorded workouts behind Settings \u203a Your preferences \u203a Workouts from Health and post each award once to /awards/derived, and the Adventure Log names them as recorded in Health. The modality map, ascent deletion and widened route stay with pr-cardio-attribution.",
       "depends": [
         "pr-derived-awards"
       ],
@@ -582,7 +582,7 @@
       "title": "Comeback and neglect bonuses",
       "status": "designed",
       "size": "M",
-      "summary": "The comeback bonus (2× on the first session after seven idle days) and the neglect bonus (a skill more than ten levels below the lifting average earns at the average's P), both permitted by decision 1 and stacking multiplicatively by decision 2. Neglect needs P.",
+      "summary": "The comeback bonus (2\u00d7 on the first session after seven idle days) and the neglect bonus (a skill more than ten levels below the lifting average earns at the average's P), both permitted by decision 1 and stacking multiplicatively by decision 2. Neglect needs P.",
       "depends": [
         "pr-muscle-memory",
         "pr-bonus-events",
@@ -599,7 +599,7 @@
       "title": "Level multiplier P",
       "status": "active",
       "size": "M",
-      "summary": "P = 1 + 9 × (level/99)², a maximum of ten, with the lifting base constant raised 2.5× (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Ollie retained the current formula on 2026-09-09 and deferred pacing calibration; the older milestone estimates are not first-slice release targets. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
+      "summary": "P = 1 + 9 \u00d7 (level/99)\u00b2, a maximum of ten, with the lifting base constant raised 2.5\u00d7 (100 to 250), under one scoring version; prayer and flexibility take the same P; cardio stays flat. Ollie retained the current formula on 2026-09-09 and deferred pacing calibration; the older milestone estimates are not first-slice release targets. Evaluated at ingest against the level at that moment under the stamped version; Move Points keep reading base XP before it. Decisions 27 and 29.",
       "depends": [
         "in-xp-engine"
       ],
@@ -609,7 +609,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#27-the-earn-rate-is-recalibrated-to-a-five-year-max"
       ],
       "updated": "2026-09-09",
-      "session": "codex/scoring-replay-repairs — S1-R: apply stamped level multiplier consistently at ingestion and replay, preserving pre-P economic awards"
+      "session": "codex/scoring-replay-repairs \u2014 S1-R: apply stamped level multiplier consistently at ingestion and replay, preserving pre-P economic awards"
     },
     {
       "id": "pr-pause",
@@ -660,7 +660,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
       ],
       "updated": "2026-09-09",
-      "session": "codex/workout-body-mass — Build dated body-mass average, atomic reading/replay and authenticated routes alongside S1 receipt repair"
+      "session": "codex/workout-body-mass \u2014 Build dated body-mass average, atomic reading/replay and authenticated routes alongside S1 receipt repair"
     },
     {
       "id": "pr-cardio-attribution",
@@ -686,7 +686,7 @@
       "title": "Energy ledger on the iPhone",
       "status": "merged",
       "size": "L",
-      "summary": "Workout cost clamp(8, 35, 8 + minutes/5), one passive point per three hours, every change clamped to 0–100; the event ledger replays deterministically from IronroadCore.",
+      "summary": "Workout cost clamp(8, 35, 8 + minutes/5), one passive point per three hours, every change clamped to 0\u2013100; the event ledger replays deterministically from IronroadCore.",
       "depends": [
         "in-read-api"
       ],
@@ -718,7 +718,7 @@
       "title": "XP finalisation by tier",
       "status": "merged",
       "size": "M",
-      "summary": "PUT xp-finalisation with the app-write key: Fresh legs 1.10×, Normal 1.00×, Low 0.75×, Exhausted 0.25×. Missing evidence goes neutral after the grace period; it is never read as exhausted.",
+      "summary": "PUT xp-finalisation with the app-write key: Fresh legs 1.10\u00d7, Normal 1.00\u00d7, Low 0.75\u00d7, Exhausted 0.25\u00d7. Missing evidence goes neutral after the grace period; it is never read as exhausted.",
       "depends": [
         "en-ledger",
         "en-debits"
@@ -1173,7 +1173,7 @@
       "title": "Pets",
       "status": "live",
       "size": "M",
-      "summary": "Fifteen slots presented like a Pokémon card, one set active in the header and optionally on the complication. Concept art exists.",
+      "summary": "Fifteen slots presented like a Pok\u00e9mon card, one set active in the header and optionally on the complication. Concept art exists.",
       "depends": [
         "it-drop-table"
       ],
@@ -1440,7 +1440,7 @@
       "title": "Move Points and the spend log",
       "status": "merged",
       "size": "L",
-      "summary": "Journey in IronroadCore: round(baseSessionXP × energyMultiplier / 1,000) into legs, and the append-only spend log (v13) every projection replays from; GET /journey and POST /journey/spend with ordinal idempotency. The phone is wd-journey-phone.",
+      "summary": "Journey in IronroadCore: round(baseSessionXP \u00d7 energyMultiplier / 1,000) into legs, and the append-only spend log (v13) every projection replays from; GET /journey and POST /journey/spend with ordinal idempotency. The phone is wd-journey-phone.",
       "depends": [
         "wd-shell",
         "in-ledger"
@@ -1593,7 +1593,7 @@
       "title": "Skill-gated shortcuts",
       "status": "designed",
       "size": "M",
-      "summary": "A specific level opens a specific route, permanently; the gate may name the skill (Haul · Back 60) since decision 1. Deliberately late: it needs several regions before an unlock feels like anything.",
+      "summary": "A specific level opens a specific route, permanently; the gate may name the skill (Haul \u00b7 Back 60) since decision 1. Deliberately late: it needs several regions before an unlock feels like anything.",
       "depends": [
         "wd-generator-swift"
       ],
@@ -1692,7 +1692,7 @@
       "title": "Campfire services",
       "status": "designed",
       "size": "S",
-      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. Needs it-degradation, since nothing degrades yet.",
+      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, priced in Move Points, so mending competes with walking. It does not restore Energy \u2014 Energy is a real-world cooldown and recovery is not the world's to write. Needs it-degradation, since nothing degrades yet.",
       "depends": [
         "it-degradation",
         "wd-nodes"
@@ -1724,7 +1724,7 @@
       "title": "Move Points as a projection",
       "status": "active",
       "size": "M",
-      "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5× under decision 27 and spans 10× across a career. Decisions 4 and 27.",
+      "summary": "The balance is the replayed award history minus the spend log plus recorded sales; after a correction it may go negative, and walking resumes only when training has brought it back above zero. Income rises 2.5\u00d7 under decision 27 and spans 10\u00d7 across a career. Decisions 4 and 27.",
       "depends": [
         "in-projection",
         "wd-move-points"
@@ -1733,7 +1733,7 @@
         "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
       ],
       "updated": "2026-09-09",
-      "session": "codex/scoring-replay-repairs — S1-R: read replayed base awards before P, preserve world spend and sale history through corrections"
+      "session": "codex/scoring-replay-repairs \u2014 S1-R: read replayed base awards before P, preserve world spend and sale history through corrections"
     },
     {
       "id": "wd-region-tiers",
@@ -1741,7 +1741,7 @@
       "title": "Regions tiered behind bosses",
       "status": "designed",
       "size": "L",
-      "summary": "Defeating a region's boss opens the next terrain, with harder species and a higher Move Point cost per leg; bosses gate the next tier and nothing else; the current region never runs dry. Region progression is world state and never replays. Leg costs must span the 10× career range decision 27 creates (still open). Decisions 9 and 27.",
+      "summary": "Defeating a region's boss opens the next terrain, with harder species and a higher Move Point cost per leg; bosses gate the next tier and nothing else; the current region never runs dry. Region progression is world state and never replays. Leg costs must span the 10\u00d7 career range decision 27 creates (still open). Decisions 9 and 27.",
       "depends": [
         "wd-move-points-projection",
         "wd-nodes",
@@ -1758,7 +1758,7 @@
       "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
       "status": "designed",
       "size": "L",
-      "summary": "Coins are retired on a branch, not yet merged (see it-coins-removed, claude/remove-coins): the server's fight submission stops crediting coin drops to the bag, the shop closes every sell/buy with 409 shop_closed, and a migration deletes existing coin balances. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
+      "summary": "Coins are retired on a branch, not yet merged (see it-coins-removed, claude/remove-coins): the server's fight submission stops crediting coin drops to the bag, the shop closes every sell/buy with 409 shop_closed, and a migration deletes existing coin balances. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over \u2014 common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier \u2014 priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer.",
       "depends": [
         "wd-coins-shop",
         "wd-move-points-projection",
@@ -1795,7 +1795,7 @@
       "title": "Hero world assets by the generated-mesh route",
       "status": "open",
       "size": "L",
-      "summary": "Ruins, stalls, carts, gates and the six boss assets: the complex, one-off, non-repeating world art a script is bad at. Generated mesh in, script decimates to the §11.3 budget and exports. Shape depends on whether props are drawn or modelled.",
+      "summary": "Ruins, stalls, carts, gates and the six boss assets: the complex, one-off, non-repeating world art a script is bad at. Generated mesh in, script decimates to the \u00a711.3 budget and exports. Shape depends on whether props are drawn or modelled.",
       "depends": [
         "wd-props-2d",
         "ch-mesh-inputs"
@@ -1820,10 +1820,10 @@
     {
       "id": "ch-contract",
       "area": "character",
-      "title": "Character contract v1.0.0 (§13.22)",
+      "title": "Character contract v1.0.0 (\u00a713.22)",
       "status": "merged",
       "size": "L",
-      "summary": "26-joint skeleton at registry rest, 17 regions, five growth axes, eleven slots, halo, camp states, pipeline rules. Decide-once; §13 lists what not to reopen.",
+      "summary": "26-joint skeleton at registry rest, 17 regions, five growth axes, eleven slots, halo, camp states, pipeline rules. Decide-once; \u00a713 lists what not to reopen.",
       "depends": [],
       "evidence": [
         "docs/character/character-contract.md",
@@ -1932,7 +1932,7 @@
       "title": "S3 determinism port",
       "status": "merged",
       "size": "M",
-      "summary": "levels → channels → appearance key → bake id, and camp state, in IronroadCore against the Python golden vectors.",
+      "summary": "levels \u2192 channels \u2192 appearance key \u2192 bake id, and camp state, in IronroadCore against the Python golden vectors.",
       "depends": [
         "ch-contract"
       ],
@@ -2195,7 +2195,7 @@
       "title": "Generated meshes as script inputs",
       "status": "merged",
       "size": "M",
-      "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract §6.",
+      "summary": "Meshy, CC0 kits and any generated mesh may be a committed input to a script or a drawing, never an exported source: provenance sidecar, licence in the decision log, a script does every downstream step, the manifest hashes the script's output. Amends art contract \u00a76.",
       "depends": [
         "ch-art-contract"
       ],
@@ -2552,7 +2552,7 @@
       "title": "Flee as an endurance gamble",
       "status": "designed",
       "size": "M",
-      "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
+      "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance \u2212 pursuit) \u00d7 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
       "depends": [
         "fi-core",
         "fi-open-encounter"
@@ -2587,7 +2587,7 @@
       "title": "Hit points from lifting and body mass",
       "status": "designed",
       "size": "S",
-      "summary": "hitPoints = base + perLevel × mean(lifting) × (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
+      "summary": "hitPoints = base + perLevel \u00d7 mean(lifting) \u00d7 (bodyMass / 80 kg)^0.5 (Assumption A7; base 20, perLevel 4, mass clamped 40 to 160 kg), body mass the seven-day average; fitness level reads nothing in combat. Decisions 19 and 35.",
       "depends": [
         "fi-core",
         "pr-weigh-ins"
@@ -2659,7 +2659,7 @@
       "title": "One creature blockout, end to end",
       "status": "open",
       "size": "S",
-      "summary": "The go/no-go spike: one creature through the whole generated-mesh route — image, mesh, decimate, pose to the fight camera, drawn over — scored blind against the rubric before twenty-seven blockouts are commissioned. Decides whether the subscription is bought.",
+      "summary": "The go/no-go spike: one creature through the whole generated-mesh route \u2014 image, mesh, decimate, pose to the fight camera, drawn over \u2014 scored blind against the rubric before twenty-seven blockouts are commissioned. Decides whether the subscription is bought.",
       "depends": [
         "ch-mesh-inputs",
         "ch-style-anchor"
@@ -3035,7 +3035,7 @@
       "title": "Monitoring and alerts",
       "status": "merged",
       "size": "M",
-      "summary": "Runbook §9 states the policy. No alert is wired: a silent Hevy failure would still go a fortnight unnoticed, which is the one failure the spec forbids.",
+      "summary": "Runbook \u00a79 states the policy. No alert is wired: a silent Hevy failure would still go a fortnight unnoticed, which is the one failure the spec forbids.",
       "depends": [
         "pl-fly"
       ],
@@ -3717,6 +3717,7 @@
         "ch-lift-art-batch-19",
         "ch-lift-art-batch-18",
         "ch-lift-art-batch-20",
+        "ch-lift-art-batch-21",
         "ch-lift-art-batch-22"
       ],
       "evidence": [],
@@ -4014,7 +4015,7 @@
       "title": "The speech rule, enforced",
       "status": "merged",
       "size": "S",
-      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief §4. Enforced across every IronroadCore string table, which a registry test requires to be registered and clean; the fight surface has its own stricter rule. Honest limit: the SwiftUI literals under Apps/ were scoped out of this plan and are not scanned, and the whole-branch review found real violations there that no tier exempts (the watch's daily and weekly quest headers, and the Energy spend line). Registration is a convention, not yet a mechanism: nothing forces the next string table to register.",
+      "summary": "The banned-vocabulary scan narrows from muscle groups and modalities to training actions (exercises, loads, rep counts, frequencies, sessions) and widens from fight copy to every display string, the prologue included; skill names and world requirements are allowed. The fight surface additionally speaks only in Hit points, Stamina and Chi by style, naming a skill only on a lock label. Decision 1; the art brief \u00a74. Enforced across every IronroadCore string table, which a registry test requires to be registered and clean; the fight surface has its own stricter rule. Honest limit: the SwiftUI literals under Apps/ were scoped out of this plan and are not scanned, and the whole-branch review found real violations there that no tier exempts (the watch's daily and weekly quest headers, and the Energy spend line). Registration is a convention, not yet a mechanism: nothing forces the next string table to register.",
       "depends": [
         "qa-fight-suite"
       ],
@@ -4136,7 +4137,7 @@
       "title": "Pick a world, not an address",
       "status": "merged",
       "size": "M",
-      "summary": "Settings offers the servers by name — Real and Dev — pre-filling the address and remembering each world's keys in the Keychain, so switching is a tap rather than typing an address and three credentials. Asked for after the placeholder mistake made typing an address the evening's most expensive act.",
+      "summary": "Settings offers the servers by name \u2014 Real and Dev \u2014 pre-filling the address and remembering each world's keys in the Keychain, so switching is a tap rather than typing an address and three credentials. Asked for after the placeholder mistake made typing an address the evening's most expensive act.",
       "depends": [
         "sh-connection-ux"
       ],
@@ -5274,7 +5275,7 @@
       "title": "Decay warnings: named, definite, explained",
       "status": "merged",
       "size": "M",
-      "summary": "Ollie's 22 Sep design review of the built decay warnings, closed out by his 24 Sep answers (qa-owner-answers-0924): no hedged copy (it will drop unless you practise), pushes name the skill(s) with the skill's own pixel art via the shared notification-thumbnail path (reverses decision 23), XP history shows a row for every nightly decay, gated behind a capability header (excluding a paused night's 0-XP rows), and the tile arrow and push appear within the hour of each other, after that day's 03:00 UTC decay run, subject to the at-most-weekly push limit (answer g). Declined: a rich press-and-hold view with a Pause action (answer d); a notice when a level actually drops (answer e) — a drop stays silent, its only trace is the atrophy XP-history row. Muscle memory on the workout result is tracked separately (sh-muscle-memory-tag). Known, documented gap: the ledger's row sum excludes muscle-memory bonus XP. Deadline copy (push, receipt, both on-device headings) is anchored to Europe/London, not the device's own zone. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
+      "summary": "Ollie's 22 Sep design review of the built decay warnings, closed out by his 24 Sep answers (qa-owner-answers-0924): no hedged copy (it will drop unless you practise), pushes name the skill(s) with the skill's own pixel art via the shared notification-thumbnail path (reverses decision 23), XP history shows a row for every nightly decay, gated behind a capability header (excluding a paused night's 0-XP rows), and the tile arrow and push appear within the hour of each other, after that day's 03:00 UTC decay run, subject to the at-most-weekly push limit (answer g). Declined: a rich press-and-hold view with a Pause action (answer d); a notice when a level actually drops (answer e) \u2014 a drop stays silent, its only trace is the atrophy XP-history row. Muscle memory on the workout result is tracked separately (sh-muscle-memory-tag). Known, documented gap: the ledger's row sum excludes muscle-memory bonus XP. Deadline copy (push, receipt, both on-device headings) is anchored to Europe/London, not the device's own zone. Spec: docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md; canvas: https://claude.ai/artifact/E5kE6R7p4uVpmRszsd7GZc.",
       "depends": [
         "nt-decay-warnings",
         "nt-level-up-art-payload"
@@ -5869,7 +5870,7 @@
       "title": "Inventory and notification tray design review",
       "status": "merged",
       "size": "S",
-      "summary": "Interactive review for a 28-slot Inventory with persistent drag-and-drop arrangement, equipped gear outside the bag, and six currency stages. Top-right notification bell appears only on Home and Adventure Log; entries remain until cleared, with separate read/clear actions and Undo. No runtime changes; final styling and detailed drop rules await Ollie’s review.",
+      "summary": "Interactive review for a 28-slot Inventory with persistent drag-and-drop arrangement, equipped gear outside the bag, and six currency stages. Top-right notification bell appears only on Home and Adventure Log; entries remain until cleared, with separate read/clear actions and Undo. No runtime changes; final styling and detailed drop rules await Ollie\u2019s review.",
       "depends": [
         "sh-phone-feedback"
       ],
@@ -5991,7 +5992,7 @@
       "title": "Watch complication token art",
       "status": "merged",
       "size": "M",
-      "summary": "Minted Kinetics coin and larger symbol/value Fitness and Energy complications merged in PR #86 and installed/verified on Watch 1363. Native sizes, tint, Always On and regression checks pass. Physical face appearance awaits Ollie’s review.",
+      "summary": "Minted Kinetics coin and larger symbol/value Fitness and Energy complications merged in PR #86 and installed/verified on Watch 1363. Native sizes, tint, Always On and regression checks pass. Physical face appearance awaits Ollie\u2019s review.",
       "depends": [
         "sh-complication",
         "pl-watch-complication-release"
@@ -6025,7 +6026,7 @@
       "status": "active",
       "size": "M",
       "summary": "Read existing Health workout identities for activity, duration and optional metrics; pair-local Watch summaries preserve XP and server privacy.",
-      "session": "Codex/cardio-workout-details — Restore descriptive cardio history and local Health details on phone and paired Watch",
+      "session": "Codex/cardio-workout-details \u2014 Restore descriptive cardio history and local Health details on phone and paired Watch",
       "depends": [
         "pr-cardio"
       ],
@@ -6357,7 +6358,7 @@
       "title": "Cardio bands on heart-rate reserve",
       "status": "merged",
       "size": "M",
-      "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate − resting) ÷ (maximum − resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
+      "summary": "The five cardio bands are placed on heart-rate reserve, (heart rate \u2212 resting) \u00f7 (maximum \u2212 resting), with the boundaries Fitness uses (60/70/80/90 per cent), a floor below which a minute earns nothing, and a points table that rises through every band including the fifth, all carried as scoring-version constants so the table can be tuned without touching the maths. Resting heart rate is read from Health (the median of the trailing fortnight), a hand-set figure takes precedence, and an assumed figure is the fallback when Health has none; the Settings working shows the basis, the resting figure and its source. Raised by Ollie on 2026-09-15 after the first corrected ride: bands the way Fitness shows them, higher bands paying more, MyZone's effort points as the base to tune from.",
       "depends": [
         "pr-cardio-maximum-heart-rate"
       ],
@@ -6376,7 +6377,7 @@
       "title": "Account-scoped legacy XP decay",
       "status": "merged",
       "size": "S",
-      "summary": "Prevent another account’s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
+      "summary": "Prevent another account\u2019s Recovery Energy outcome from changing legacy skill decay for a matching workout ID; preserve neutral, pending and finalized local outcomes.",
       "depends": [
         "pr-decay"
       ],
@@ -7419,7 +7420,7 @@
       "status": "active",
       "size": "S",
       "summary": "A skill's training history on the iPhone stopped refreshing (Biceps, 25 Sep 2026: 'Training history couldn't be updated'). Find which layer fails - server, wire decode or network - and fix it with a test.",
-      "session": "claude/nervous-galileo-96b646 — Progress: live server is Fly v11 (19 Sep); its logs show no ledger error since 24 Sep 12:10 UTC; probe now times each request to test the app's 15s timeout",
+      "session": "claude/nervous-galileo-96b646 \u2014 Progress: live server is Fly v11 (19 Sep); its logs show no ledger error since 24 Sep 12:10 UTC; probe now times each request to test the app's 15s timeout",
       "depends": [
         "sh-skill-panel"
       ],
@@ -7518,7 +7519,7 @@
       "status": "active",
       "size": "M",
       "summary": "The phone's Log tab gains a Lifts view: every lift the player has done, most-done first, with search; tapping one opens its lift record.",
-      "session": "claude/log-lifts — building the Lifts view in the Log tab",
+      "session": "claude/log-lifts \u2014 building the Lifts view in the Log tab",
       "depends": [
         "sh-skill-records"
       ],
@@ -7532,7 +7533,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight core lift pictures with exact prompts, 64px reductions and review gallery; owner approval required before runtime integration.",
-      "session": "codex/lift-art-batch-3 — Generate eight core lift candidates for owner review before integration",
+      "session": "codex/lift-art-batch-3 \u2014 Generate eight core lift candidates for owner review before integration",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7546,7 +7547,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight core lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-4 — Generate and review eight lift pictures; app integration waits for owner approval",
+      "session": "codex/lift-art-batch-4 \u2014 Generate and review eight lift pictures; app integration waits for owner approval",
       "depends": [
         "ch-exercise-pictures"
       ],
@@ -7560,7 +7561,7 @@
       "status": "active",
       "size": "M",
       "summary": "Core and back candidates with full originals, prompts and 64px review images; approval precedes integration.",
-      "session": "codex/lift-art-batch-5 — Seven candidates ready; preserve brief numbering with owner-skipped Barista at slot 7 and Back Extension at slot 8",
+      "session": "codex/lift-art-batch-5 \u2014 Seven candidates ready; preserve brief numbering with owner-skipped Barista at slot 7 and Back Extension at slot 8",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7574,7 +7575,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight back exercise candidates with exact prompts, full originals, canonical64px icons and owner-review gallery.",
-      "session": "codex/lift-art-batch-7 — Generate eight back lift candidates with equipment-specific poses for owner review",
+      "session": "codex/lift-art-batch-7 \u2014 Generate eight back lift candidates with equipment-specific poses for owner review",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7588,7 +7589,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight back lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-6 — Eight candidates reviewed; corrected pending-owner gallery labels; integration still awaits approval",
+      "session": "codex/lift-art-batch-6 \u2014 Eight candidates reviewed; corrected pending-owner gallery labels; integration still awaits approval",
       "depends": [
         "ch-exercise-pictures"
       ],
@@ -7602,7 +7603,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight back lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-9 — Eight candidates and 64px icons reviewed; wide-grip width and Gironda contact remain owner review points",
+      "session": "codex/lift-art-batch-9 \u2014 Eight candidates and 64px icons reviewed; wide-grip width and Gironda contact remain owner review points",
       "depends": [
         "ch-exercise-pictures"
       ],
@@ -7616,7 +7617,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight lift candidates with full originals, exact prompts, canonical64px icons and owner-review gallery.",
-      "session": "codex/lift-art-batch-10 — Generate eight back and quad lift candidates with matching equipment for owner review",
+      "session": "codex/lift-art-batch-10 \u2014 Generate eight back and quad lift candidates with matching equipment for owner review",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7630,7 +7631,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight back lifts in brief priority order, pending Ollie artwork approval.",
-      "session": "codex/lift-art-batch-8 — Generate eight back-lift candidates with approved bench style, reduce to 64px, self-check, and prepare approval sheet; no runtime integration until approval",
+      "session": "codex/lift-art-batch-8 \u2014 Generate eight back-lift candidates with approved bench style, reduce to 64px, self-check, and prepare approval sheet; no runtime integration until approval",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7644,7 +7645,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight quad lift candidates, exact prompts, full originals, canonical64px reductions and owner-review gallery.",
-      "session": "codex/lift-art-batch-11 — Generate eight quad lift candidates following first-listed equipment variants",
+      "session": "codex/lift-art-batch-11 \u2014 Generate eight quad lift candidates following first-listed equipment variants",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7658,7 +7659,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight quad lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-12 — Eight candidates and 64px icons reviewed; integration awaits owner approval",
+      "session": "codex/lift-art-batch-12 \u2014 Eight candidates and 64px icons reviewed; integration awaits owner approval",
       "depends": [
         "ch-exercise-pictures"
       ],
@@ -7672,7 +7673,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight quad lift candidates in brief priority order, pending artwork approval.",
-      "session": "codex/lift-art-batch-13 — Generate and review batch 13 quad artwork, native 64px previews and approval sheet; hold runtime integration",
+      "session": "codex/lift-art-batch-13 \u2014 Generate and review batch 13 quad artwork, native 64px previews and approval sheet; hold runtime integration",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7686,7 +7687,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight quad and chest lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-14 — Generate eight batch 14 exercise art candidates and review gallery; owner approval before integration",
+      "session": "codex/lift-art-batch-14 \u2014 Generate eight batch 14 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7700,7 +7701,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight chest candidates awaiting Ollie approval; external Git object store.",
-      "session": "codex/lift-art-batch-15 — Generate eight chest lift pictures, self-check and prepare native64 approval sheet; no runtime integration",
+      "session": "codex/lift-art-batch-15 \u2014 Generate eight chest lift pictures, self-check and prepare native64 approval sheet; no runtime integration",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7714,7 +7715,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight chest and glute lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-17 — Generate eight batch 17 exercise art candidates and review gallery; owner approval before integration",
+      "session": "codex/lift-art-batch-17 \u2014 Generate eight batch 17 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7728,7 +7729,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight chest lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-16 — Eight chest candidates and 64px icons reviewed; integration awaits owner approval",
+      "session": "codex/lift-art-batch-16 \u2014 Eight chest candidates and 64px icons reviewed; integration awaits owner approval",
       "depends": [
         "ch-exercise-pictures"
       ],
@@ -7742,7 +7743,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight glute and biceps lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-19 — Generate eight batch 19 exercise art candidates and review gallery; owner approval before integration",
+      "session": "codex/lift-art-batch-19 \u2014 Generate eight batch 19 exercise art candidates and review gallery; owner approval before integration",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7756,7 +7757,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight glute lifts pending artwork approval; no runtime integration.",
-      "session": "codex/lift-art-batch-18 — Generate and self-check eight glute lift candidates, reduce to native64, prepare owner approval sheet",
+      "session": "codex/lift-art-batch-18 \u2014 Generate and self-check eight glute lift candidates, reduce to native64, prepare owner approval sheet",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
@@ -7770,9 +7771,23 @@
       "status": "active",
       "size": "M",
       "summary": "Eight biceps lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-20 — Generate eight batch 20 biceps lift pictures for owner review; no integration",
+      "session": "codex/lift-art-batch-20 \u2014 Eight biceps candidates and 64px icons reviewed; integration awaits owner approval",
       "depends": [
         "ch-exercise-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-09-27"
+    },
+    {
+      "id": "ch-lift-art-batch-21",
+      "area": "character",
+      "title": "Lift art batch 21",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight biceps and triceps lift candidates in approved recurring-man pixel style; review before integration",
+      "session": "codex/lift-art-batch-21 \u2014 Generate eight batch 21 exercise art candidates and review gallery; owner approval before integration",
+      "depends": [
+        "ch-exercise-pictures-routines"
       ],
       "evidence": [],
       "updated": "2026-09-27"
@@ -7784,7 +7799,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight triceps lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-22 — Generate and review eight batch 22 triceps candidates with 64px icons; integration pending owner approval",
+      "session": "codex/lift-art-batch-22 \u2014 Generate and review eight batch 22 triceps candidates with 64px icons; integration pending owner approval",
       "depends": [
         "ch-exercise-pictures"
       ],
