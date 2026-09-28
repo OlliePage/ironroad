@@ -2559,7 +2559,7 @@
       "id": "fi-flee",
       "area": "fights",
       "title": "Flee as an endurance gamble",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
       "depends": [
@@ -2571,7 +2571,7 @@
       ],
       "updated": "2026-09-28",
       "branch": "claude/fi-flee",
-      "pauseReason": "Checkpoint 28 Sep: flee gamble as CombatRules v4 (v3 frozen, golden v3 fixture); 3278 tests passed before the 50/10 change. Unverified: 50/10 change, iOS build-for-testing, regenerate-project --check, validate_art. Open question for Ollie: at Endurance 50 the Stamina pool is 7-10, so a 10-Stamina flee can be unlocked but unaffordable. Next: resolve that, run the checks, release to branch, review, merge."
+      "session": "claude/fi-flee — Resume PR 237: approved Endurance 50 / 5 Stamina, frozen v3 replay, serial qualification"
     },
     {
       "id": "fi-damage-skills",
