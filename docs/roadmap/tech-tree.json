@@ -1219,6 +1219,7 @@
       "evidence": [
         "Apps/iOS/PhoneDiaryViews.swift",
         "Tests/IronroadAppOrchestrationTests/DiariesPresentationTests.swift",
+        "Tests/IronroadPersistenceTests/DiaryMigrationTests.swift",
         "Tests/IronroadServerTests/DiaryRouteTests.swift",
         "ironroad-app-spec.md#diaries"
       ],
