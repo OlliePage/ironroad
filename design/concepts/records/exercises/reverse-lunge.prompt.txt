@@ -1,0 +1,7 @@
+Status: candidate, awaiting Ollie approval.
+Tool: built-in image_gen, 2026-09-27.
+Reference: design/concepts/records/exercises/bench-press-barbell.png
+Reference role: character and rendering only.
+Prompt:
+The man performs an unweighted reverse lunge at the bottom: front foot flat, front knee bent about 90 degrees, other leg stepped BACK with rear knee hovering just above the ground and heel raised. Torso upright, hands on hips, side view. No weights or equipment. Red: quadriceps and gluteus maximus. Match the reference exactly in style and character: the same man (short brown hair, warm tan skin, bare torso, dark grey shorts, black trainers with white soles), chunky retro pixel art with visible square pixels, a dark brown 1-2 pixel outline, three-to-four-tone shading, iron-grey equipment, side or three-quarter side view, centred and filling most of a square canvas, flat pure black background, no text, no border, no floor. Highlight ONLY the working muscles listed in saturated red. Show the hardest point of the movement. Equipment must never pass through the body.
+Reference supplies character and pixel rendering ONLY, not bench pose or its red chest mask. Chest, shoulders, arms, calves and abdomen retain natural skin. Red belongs only to the specified thigh/glute muscles. Keep shorts dark grey; visible front thigh muscles below the shorts are red. For unilateral movements highlight ONLY the working leg. Do not add labels, arrows or motion trails.

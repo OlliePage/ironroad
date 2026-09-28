@@ -1,0 +1,1 @@
+Prompt: Derived from jack-knife.png with canonical tools/art/clean_exercise_picture.py: remove black, crop and pad square, BOX resize to 64x64, hard alpha. Exact source prompt: jack-knife.prompt.txt
