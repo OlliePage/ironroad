@@ -43,10 +43,14 @@ import os
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import storage
+
+NATIVE_TIMEOUT = 120.0  # per directory, for the `find`/`du` calls below
+SWEEP_WORKERS = 8
 
 VOLUME = storage.VOLUME
 VOLUME_UUID = storage.VOLUME_UUID
@@ -82,7 +86,10 @@ def find_build_output(root: Path, max_depth: int) -> list[Path]:
     """Directories named as build output, found at depth 1..max_depth under
     root (root itself is depth 0 and never matched). Does not descend into a
     matched directory looking for more build output inside it, and never
-    follows a symlink."""
+    follows a symlink. Uses os.scandir directly (not Path.iterdir()) so a
+    directory's type comes from the OS's cached readdir entry wherever the
+    filesystem provides it, rather than a fresh stat() per entry — the
+    difference matters once a tree has tens of thousands of directories."""
     found: list[Path] = []
     if not root.is_dir():
         return found
@@ -91,7 +98,7 @@ def find_build_output(root: Path, max_depth: int) -> list[Path]:
         if depth > max_depth:
             return
         try:
-            entries = list(directory.iterdir())
+            entries = list(os.scandir(directory))
         except OSError:
             return
         for entry in entries:
@@ -100,16 +107,17 @@ def find_build_output(root: Path, max_depth: int) -> list[Path]:
                     continue
             except OSError:
                 continue
+            child = Path(entry.path)
             if entry.name in BUILD_OUTPUT_NAMES:
-                found.append(entry)
+                found.append(child)
                 continue
-            walk(entry, depth + 1)
+            walk(child, depth + 1)
 
     walk(root, 1)
     return found
 
 
-def dir_size(path: Path) -> int:
+def _dir_size_python(path: Path) -> int:
     total = 0
     for p in path.rglob("*"):
         try:
@@ -118,6 +126,31 @@ def dir_size(path: Path) -> int:
         except OSError:
             continue
     return total
+
+
+def dir_size(path: Path, *, timeout: float = NATIVE_TIMEOUT) -> int:
+    """Bytes used under path. Shells out to `du`, a native traversal that is
+    far faster than statting every file one at a time from Python once a
+    build-output directory (an Xcode DerivedData or an SPM checkout tree,
+    say) holds tens of thousands of files. A timeout means the tree is too
+    large to size within budget; report 0 rather than fall back to the even
+    slower Python walk — the caller still deletes it, just under-reports the
+    space freed. Any other failure (du missing, bad output) falls back to
+    the Python walk, which is fine for the small trees that case implies."""
+    try:
+        result = subprocess.run(
+            ["du", "-sk", str(path)], capture_output=True, text=True, timeout=timeout
+        )
+    except subprocess.TimeoutExpired:
+        return 0
+    except (OSError, subprocess.SubprocessError):
+        return _dir_size_python(path)
+    if result.returncode != 0:
+        return _dir_size_python(path)
+    try:
+        return int(result.stdout.split()[0]) * 1024
+    except (ValueError, IndexError):
+        return _dir_size_python(path)
 
 
 def newest_mtime(path: Path) -> float:
@@ -133,6 +166,33 @@ def newest_mtime(path: Path) -> float:
         if m > latest:
             latest = m
     return latest
+
+
+def is_stale(path: Path, cutoff: float, *, timeout: float = NATIVE_TIMEOUT) -> bool:
+    """True when nothing under path (including path itself) has an mtime at
+    or after cutoff (a POSIX timestamp). Shells out to `find -newermt`,
+    which short-circuits the moment it meets one fresh file — an
+    actively-touched directory returns almost immediately — and even a
+    genuinely stale directory that needs a full traversal does it natively,
+    far faster than Python restating every entry. A timeout means the tree
+    could not be confirmed stale within budget, so it is treated as not
+    stale (skipped this run; the next sweep tries again) rather than risking
+    a wrong delete. Any other failure falls back to newest_mtime()."""
+    cutoff_str = datetime.fromtimestamp(cutoff).strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        result = subprocess.run(
+            ["find", str(path), "-newermt", cutoff_str, "-print", "-quit"],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return False
+    except (OSError, subprocess.SubprocessError):
+        return newest_mtime(path) < cutoff
+    if result.returncode != 0:
+        return newest_mtime(path) < cutoff
+    return result.stdout.strip() == ""
 
 
 def default_lsof(path: Path) -> bool:
@@ -358,15 +418,33 @@ def sweep(
             for topic_dir in sorted(p for p in repo_dir.iterdir() if p.is_dir()):
                 candidates += find_build_output(topic_dir, max_depth=1)
 
-    stale = [p for p in candidates if newest_mtime(p) < cutoff]
+    # Staleness (native `find`), the open-file check and sizing (native `du`)
+    # are each one slow call per candidate; a real Scratch tree can hold a
+    # hundred of them, some holding hundreds of thousands of files (an Xcode
+    # DerivedData, an SPM checkout). Run them across a small thread pool so
+    # the I/O overlaps instead of serialising a hundred multi-second calls.
+    def evaluate(p: Path) -> tuple[Path, bool, bool, int]:
+        stale = is_stale(p, cutoff)
+        if not stale:
+            return p, False, False, 0
+        open_ = lsof(p)
+        size = 0 if open_ else dir_size(p)
+        return p, True, open_, size
+
+    workers = min(SWEEP_WORKERS, len(candidates)) or 1
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(evaluate, candidates))
 
     deleted: list[tuple[Path, int]] = []
     skipped: list[Path] = []
-    for p in stale:
-        if lsof(p):
+    stale_count = 0
+    for p, stale, open_, size in results:
+        if not stale:
+            continue
+        stale_count += 1
+        if open_:
             skipped.append(p)
             continue
-        size = dir_size(p)
         if not dry_run:
             shutil.rmtree(p)
         deleted.append((p, size))
@@ -380,7 +458,7 @@ def sweep(
         "skipped": skipped,
         "total_bytes": total_bytes,
         "candidates": len(candidates),
-        "stale": len(stale),
+        "stale": stale_count,
     }
 
 
