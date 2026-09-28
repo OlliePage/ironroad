@@ -1344,7 +1344,7 @@ private struct PhoneLockedDestinationScreen: View {
     private var message: String {
         switch destination {
         case .quests:
-            "Quest mechanics are not live yet. When they arrive, progress will be calculated from stored workouts rather than invented activity."
+            "Challenges are not live yet. When they arrive, progress will be calculated from stored workouts rather than invented activity."
         case .inventory:
             "Rewards are locked until server-backed drops and collections ship. Nothing is missing from your account."
         default:
