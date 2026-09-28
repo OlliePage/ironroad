@@ -2825,7 +2825,7 @@
       "id": "sh-widget",
       "area": "shell",
       "title": "iPhone widget",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Medium size: total level plus the five lowest skills. Last in the spec's build order.",
       "depends": [
@@ -2834,7 +2834,8 @@
       "evidence": [
         "ironroad-app-spec.md#build-order"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-28",
+      "session": "Codex/iphone-skills-widget — Implement approved medium iPhone widget: total level and five lowest skills, account-scoped phone snapshot, stale state and Skills link"
     },
     {
       "id": "sh-accessibility",
