@@ -118,6 +118,7 @@
 		4233BFDEC38459BF8ED62501 /* WorldMapCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB43994D6C79D4A86519C351 /* WorldMapCamera.swift */; };
 		42EE0C04C6890AAF20379886 /* PreviewSkillStateGoldenVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BAD5673798C1472071B214F /* PreviewSkillStateGoldenVectorTests.swift */; };
 		430EEADC09A4052F18B37C13 /* PhoneBagItemDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BE4DFF6BC3A5EDC3E313DBE /* PhoneBagItemDetail.swift */; };
+		43B66464E9C48BEF0B2149C6 /* ActivityReceiptLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DA9D394E50A214A2BDC23F /* ActivityReceiptLookup.swift */; };
 		43F2E24CA25FC77689457B80 /* WorkoutOutcomeProgressionClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDB37586C8C4ECDF457BAB45 /* WorkoutOutcomeProgressionClientTests.swift */; };
 		444C60027B359F7A72210349 /* RemoteNotificationRoutingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A29A4FD5EBD8BA31AC610F71 /* RemoteNotificationRoutingTests.swift */; };
 		44802DB873A18F56BDF4F710 /* SkillLiftsPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12ABDDFB6AF268AB8FF0CABB /* SkillLiftsPresentation.swift */; };
@@ -213,6 +214,7 @@
 		70932AAD2C68E2C96DF63C73 /* EquipmentDiscoveryNotificationSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A0A4F0EDAEAED03B00127A /* EquipmentDiscoveryNotificationSelectionTests.swift */; };
 		70E3133972E349FD18DA84DE /* PhonePetStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E555B2A0F4BD8144F227752 /* PhonePetStoreTests.swift */; };
 		711F967488FCF711D1FE2B2A /* JourneyWalk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BA3C4290A25FBC8C56963C5 /* JourneyWalk.swift */; };
+		71C6CD4EDB39AE919AC65911 /* ActivityReceiptLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DA9D394E50A214A2BDC23F /* ActivityReceiptLookup.swift */; };
 		722C0331431C6C4017182B5C /* AvatarRuntimeProofScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEBAE93183B41D410FA5077A /* AvatarRuntimeProofScreen.swift */; };
 		73A9C102358FB5A84DE5B2FA /* ReadSnapshotCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25906001AAF72208C59167A4 /* ReadSnapshotCacheTests.swift */; };
 		73CA72C1C0581C7FCFDEAA6A /* SkillIcons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92C16AFDE3D6B629FDF2F3EC /* SkillIcons.xcassets */; };
@@ -547,6 +549,7 @@
 /* Begin PBXFileReference section */
 		014DF04D1523365ECCD0DA4F /* PhoneBodyMassStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBodyMassStore.swift; sourceTree = "<group>"; };
 		0258C44460E408D445D76997 /* FightHandView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FightHandView.swift; sourceTree = "<group>"; };
+		02DA9D394E50A214A2BDC23F /* ActivityReceiptLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityReceiptLookup.swift; sourceTree = "<group>"; };
 		036E3C85BA6D14D86880A2F0 /* PhoneActivityReceiptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneActivityReceiptView.swift; sourceTree = "<group>"; };
 		0405959FF903EE9CD5C00C0B /* PhoneReadStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneReadStatusView.swift; sourceTree = "<group>"; };
 		0502C865AB2F0BF1E97AE9EB /* NotificationInstallationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationInstallationTests.swift; sourceTree = "<group>"; };
@@ -1176,6 +1179,7 @@
 		78FAA4D17B3EDD2D0828EC80 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				02DA9D394E50A214A2BDC23F /* ActivityReceiptLookup.swift */,
 				E37D0974F5D46FE18111BCDD /* AppBuildInfo.swift */,
 				3EB363450EEB7F64E1A144F5 /* BodyMassClient.swift */,
 				1E0DB249337B9205B285F6F9 /* BundledWorlds.swift */,
@@ -1984,6 +1988,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				43B66464E9C48BEF0B2149C6 /* ActivityReceiptLookup.swift in Sources */,
 				31EC2ACB605E875593214330 /* AppBuildInfo.swift in Sources */,
 				E87289B66DE942E67A99CB17 /* AvatarDirector.swift in Sources */,
 				0FFC7F3131FFE5B1F630863D /* AvatarSpriteView.swift in Sources */,
@@ -2102,6 +2107,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				71C6CD4EDB39AE919AC65911 /* ActivityReceiptLookup.swift in Sources */,
 				B360F53E450176C6E1693634 /* AppBuildInfo.swift in Sources */,
 				5D3C102D1A5E2BA735693023 /* AvatarDirector.swift in Sources */,
 				F38CF34657A4FB73CF5DBEA9 /* AvatarProofConfiguration.swift in Sources */,

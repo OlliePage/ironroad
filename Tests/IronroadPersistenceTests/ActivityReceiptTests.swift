@@ -80,6 +80,56 @@ struct ActivityReceiptTests {
         #expect(ownDetail?.activity == nil, "a Hevy-held activity's own detail carries no receipt of its own")
     }
 
+    /// Review fix (finding 1, PR #187, 28 Sep 2026): a Hevy-held activity's
+    /// credited XP is stored under its own ledger id
+    /// (`SQLiteActivitySettlement`'s `awardID: activityID`), so
+    /// `workout(id:)`'s own wire total deliberately stays the raw,
+    /// activity-excluding figure — both apps fold the matching receipt's
+    /// `credited` XP back in for display instead (`ActivityReceiptLookup`,
+    /// `Apps/Shared/ActivityReceiptLookup.swift`), which is what
+    /// `PhoneActivityReceiptPresentationTests.testHevyRowReceiptSitsUnderItsExercise`
+    /// proves at the view layer. The Adventure Log *list*, which has no
+    /// per-workout receipt to read client side, folds it in here instead —
+    /// this is the test that could fail for that half of the fix: before
+    /// it, a Hevy workout whose only XP came from a held activity listed as
+    /// 0 XP, contradicting what tapping into it showed.
+    @Test func hevyWorkoutListTotalIncludesItsActivityCredit() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try claimAward(workoutID: "w", kind: .earned, occurredAt: t0.addingTimeInterval(5400), in: db, for: .owner)
+            try writeWorkoutHistory(
+                WorkoutDetailPayload(
+                    id: "w", title: "Full body", startedAt: t0, endedAt: t0.addingTimeInterval(5400),
+                    attributions: [], exercises: [
+                        WorkoutExercisePayload(index: 4, title: "Rowing", templateID: nil, sets: [])
+                    ],
+                    detailsAvailable: true, detailMessage: nil
+                ),
+                scoringVersion: 6, to: db, for: .owner
+            )
+        }
+        try arrive(hevyRow(), database)
+        try arrive(healthRow(), database)
+        let store = SQLiteWorkoutHistoryStore(database: database)
+
+        let workoutDetail = try #require(try await store.workout(id: "w", for: .owner))
+        let receipt = try #require(workoutDetail.activities?.first { $0.activityID == "activity-hevy-w-4" })
+        #expect(receipt.settled == true)
+        let creditedTotal = receipt.credited.reduce(0) { $0 + $1.xp }
+        #expect(creditedTotal > 0)
+        // The detail's own wire total is the raw, pre-fold figure — the
+        // fixture's Rowing exercise has no strength sets of its own, so
+        // this workout earned nothing outside its held activity.
+        #expect(workoutDetail.totalXP == 0)
+
+        let summaries = try await store.recentWorkouts(limit: 10, for: .owner)
+        let summary = try #require(summaries.first { $0.id == "w" })
+        #expect(
+            summary.totalXP == workoutDetail.totalXP + creditedTotal,
+            "the Adventure Log list row must include what a Hevy-held activity credited it, not just the workout's own raw XP"
+        )
+    }
+
     @Test func healthOnlyActivityHasItsOwnReceipt() async throws {
         let database = try IronroadDatabase.inMemory()
         try arrive(healthRow(), database)

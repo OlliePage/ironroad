@@ -494,7 +494,7 @@ struct PhoneWorkoutDetailScreen: View {
                         eyebrow: "WORKOUT",
                         title: viewModel.detail?.title ?? summary.title,
                         metadata: workoutMetadata,
-                        xp: viewModel.detail?.totalXP ?? summary.totalXP,
+                        xp: displayTotalXP,
                         icon: .journal,
                         seed: 3_400
                     )
@@ -505,8 +505,21 @@ struct PhoneWorkoutDetailScreen: View {
                     NavigationLink {
                         PhoneEquipmentDiscoveryDestination(settings: settings, workoutID: summary.id)
                     } label: {
-                        Text("Equipment found in this workout")
+                        HStack {
+                            Text("Equipment found in this workout")
+                                .font(IronroadStyle.gameFont(size: 14))
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .bold))
+                                .accessibilityHidden(true)
+                        }
+                        .foregroundStyle(IronroadStyle.figure)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 48)
+                        .phoneLogSurface(colour: IronroadStyle.phoneRail,
+                            border: IronroadStyle.phoneBronze, seed: 3_410)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.workout.equipment-finds")
                     detailContent
                 }
@@ -547,7 +560,7 @@ struct PhoneWorkoutDetailScreen: View {
 
             PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
             PhoneAttributionPanel(
-                attributions: detail.attributions,
+                attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
                 emptyMessage: (detail.recoveryEnergyXP
                     ?? summary.recoveryEnergyXP)?.pendingHistoryExplanation
                     ?? (detail.totalXP > 0
@@ -599,19 +612,25 @@ struct PhoneWorkoutDetailScreen: View {
                     detail: "\(detail.exercises.count) RECORDED"
                 )
 
-                let activitiesByExercise = activityReceipts(byExerciseIndexIn: detail)
+                let activitiesByExercise = ActivityReceiptLookup.byExerciseIndex(in: detail)
                 ForEach(detail.exercises.sorted(by: { $0.index < $1.index })) { exercise in
                     // Owner decision 6: a Hevy row's receipt sits directly
                     // under the exercise it came from, not on an entry of
                     // its own.
                     VStack(alignment: .leading, spacing: 8) {
                         NavigationLink {
-                            PhoneExerciseDetailScreen(exercise: exercise)
-                                .phoneShellNavigationDepth(
-                                    PhoneShellNavigationDepth.secondPush
-                                )
+                            PhoneExerciseDetailScreen(
+                                exercise: exercise,
+                                activityReceipt: activitiesByExercise[exercise.index]
+                            )
+                            .phoneShellNavigationDepth(
+                                PhoneShellNavigationDepth.secondPush
+                            )
                         } label: {
-                            PhoneExerciseRow(exercise: exercise)
+                            PhoneExerciseRow(
+                                exercise: exercise,
+                                activityReceipt: activitiesByExercise[exercise.index]
+                            )
                         }
                         .buttonStyle(.plain)
 
@@ -663,19 +682,6 @@ struct PhoneWorkoutDetailScreen: View {
         }
     }
 
-    /// `detail.activities` keyed by the exercise index embedded in each
-    /// receipt's id, so the exercises `ForEach` can place each receipt under
-    /// its own row without a second lookup (owner decision 6).
-    private func activityReceipts(byExerciseIndexIn detail: WorkoutDetailPayload) -> [Int: ActivityReceiptPayload] {
-        guard let activities = detail.activities else { return [:] }
-        var result: [Int: ActivityReceiptPayload] = [:]
-        for receipt in activities {
-            if let index = ActivityAwards.exerciseIndex(forActivityID: receipt.activityID, hevyWorkoutID: detail.id) {
-                result[index] = receipt
-            }
-        }
-        return result
-    }
 
     private func legacySummaryPanel(message: String?) -> some View {
         PhoneLogMessagePanel(
@@ -685,6 +691,16 @@ struct PhoneWorkoutDetailScreen: View {
             icon: .pixels(PhoneLogPixelArt.scroll),
             seed: 3_405
         )
+    }
+
+    /// The hero card's total, with every Hevy-held activity's credited XP
+    /// folded back in (review fix, finding 1, PR #187) — otherwise the
+    /// workout total contradicts a row that shows its own receipt's figure.
+    private var displayTotalXP: Double {
+        let base = viewModel.detail?.totalXP ?? summary.totalXP
+        return base + (viewModel.detail?.activities ?? []).reduce(0) {
+            $0 + ActivityReceiptLookup.creditedTotalXP($1)
+        }
     }
 
     private var workoutMetadata: String {
@@ -912,6 +928,19 @@ enum PhoneActivityAPI {
 
 private struct PhoneExerciseRow: View {
     let exercise: WorkoutExercisePayload
+    /// The activity receipt sitting under this exercise, if any (owner
+    /// decision 6) — folded into this row's own XP so it never contradicts
+    /// the receipt beneath it (review fix, finding 1, PR #187).
+    var activityReceipt: ActivityReceiptPayload?
+
+    private var displayXP: Double {
+        exercise.totalXP + ActivityReceiptLookup.creditedTotalXP(activityReceipt)
+    }
+
+    private var badgeState: PhoneXPBadge.State {
+        if let activityReceipt, !activityReceipt.settled { return .pending }
+        return displayXP > 0 ? .awarded : .noAward
+    }
 
     var body: some View {
         HStack(spacing: 11) {
@@ -933,10 +962,7 @@ private struct PhoneExerciseRow: View {
             }
 
             Spacer(minLength: 6)
-            PhoneXPBadge(
-                xp: exercise.totalXP,
-                state: exercise.totalXP > 0 ? .awarded : .noAward
-            )
+            PhoneXPBadge(xp: displayXP, state: badgeState)
             Image(systemName: "chevron.right")
                 .font(.system(size: 11, weight: .black))
                 .foregroundStyle(IronroadStyle.header)
@@ -951,7 +977,7 @@ private struct PhoneExerciseRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "\(exercise.title), \(exercise.sets.count) sets, \(PhoneLogFormat.xp(exercise.totalXP)) XP"
+            "\(exercise.title), \(exercise.sets.count) sets, \(PhoneLogFormat.xp(displayXP)) XP"
         )
         .accessibilityHint("Opens set-by-set XP")
     }
@@ -959,6 +985,18 @@ private struct PhoneExerciseRow: View {
 
 private struct PhoneExerciseDetailScreen: View {
     let exercise: WorkoutExercisePayload
+    var activityReceipt: ActivityReceiptPayload?
+
+    private var displayXP: Double {
+        exercise.totalXP + ActivityReceiptLookup.creditedTotalXP(activityReceipt)
+    }
+
+    private var displayAttributions: [WorkoutXPAttributionPayload] {
+        ActivityReceiptLookup.mergedAttributions(
+            exercise.attributions,
+            activities: activityReceipt.map { [$0] }
+        )
+    }
 
     var body: some View {
         ZStack {
@@ -970,15 +1008,15 @@ private struct PhoneExerciseDetailScreen: View {
                         eyebrow: "EXERCISE \(exercise.index + 1)",
                         title: exercise.title,
                         metadata: "\(exercise.sets.count) \(exercise.sets.count == 1 ? "SET" : "SETS")",
-                        xp: exercise.totalXP,
+                        xp: displayXP,
                         icon: .exercise(templateID: exercise.templateID),
                         seed: UInt64(3_600 + max(0, exercise.index))
                     )
 
                     PhoneLogSectionTitle(title: "XP GAINED", detail: "SKILL SPLIT")
                     PhoneAttributionPanel(
-                        attributions: exercise.attributions,
-                        emptyMessage: exercise.totalXP > 0
+                        attributions: displayAttributions,
+                        emptyMessage: displayXP > 0
                             ? "This exercise has no saved per-skill split."
                             : "No skill XP was awarded for this exercise.",
                         seed: UInt64(3_650 + max(0, exercise.index))
@@ -1300,6 +1338,10 @@ private struct PhoneXPBadge: View {
         case awarded
         case noAward
         case notScored
+        /// An activity receipt sits under this row but has not settled yet
+        /// (review fix, finding 1, PR #187) — never "No XP awarded" for a
+        /// row that is genuinely still waiting on a figure.
+        case pending
     }
 
     let xp: Double
@@ -1327,6 +1369,7 @@ private struct PhoneXPBadge: View {
         case .awarded: "+\(PhoneLogFormat.xp(xp))"
         case .noAward: "NO XP"
         case .notScored: "NOT"
+        case .pending: "XP"
         }
     }
 
@@ -1335,6 +1378,7 @@ private struct PhoneXPBadge: View {
         case .awarded: "XP"
         case .noAward: "AWARDED"
         case .notScored: "SCORED"
+        case .pending: "PENDING"
         }
     }
 
@@ -1343,6 +1387,7 @@ private struct PhoneXPBadge: View {
         case .awarded: IronroadStyle.figure
         case .noAward: IronroadStyle.lagging
         case .notScored: IronroadStyle.subdued
+        case .pending: IronroadStyle.subdued
         }
     }
 
@@ -1351,6 +1396,7 @@ private struct PhoneXPBadge: View {
         case .awarded: "\(PhoneLogFormat.xp(xp)) XP gained"
         case .noAward: "No XP awarded"
         case .notScored: "Not scored"
+        case .pending: "XP pending"
         }
     }
 }

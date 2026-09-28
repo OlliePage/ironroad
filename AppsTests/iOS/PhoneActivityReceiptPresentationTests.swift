@@ -122,6 +122,11 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
         // Exactly one receipt renders (under the Rowing exercise, index 1),
         // never a second copy attached to Bench Press (index 0).
         XCTAssertEqual(text.components(separatedBy: "reference pace").count - 1, 1, text)
+        // Review fix (finding 1, PR #187, 28 Sep 2026): the Rowing row's own
+        // badge must show what its receipt credited (701 XP), never "No XP
+        // awarded" beside a receipt that says otherwise.
+        XCTAssertFalse(text.contains("no xp"), text)
+        XCTAssertTrue(text.contains("701"), text)
     }
 
     func testFindsPendingUntilSettled() async throws {
