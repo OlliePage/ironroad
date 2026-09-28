@@ -55,6 +55,19 @@ enum WatchMasterProof {
             .init(items: [.init(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "proof-push",
                 acquiredAt: date, isEquipped: equipped)])
         })
+        // A held lamp stack proves `sh-watch-bag-stack-art`'s Inventory fix
+        // (real Roadwarden art and a count, not the empty reserved box) on a
+        // real review capture rather than only in unit tests.
+        let bag = WatchBagReadModel(settings: settings, rootURL: root, now: { date }, request: { _, _ in
+            .init(stacks: [.init(itemID: "lamp_lesser", quantity: 3)], worn: [], coins: 0)
+        })
+        // Real accounts get a `bag:lamp_lesser` slot from the phone's own
+        // arrangement sync (`PhoneInventoryScreen.availableIDs`); this fixture
+        // has no phone, so it seeds the same slot directly or the fixture bag
+        // above never actually reaches a screen.
+        var arrangement = InventoryArrangement()
+        arrangement.reconcile(availableIDs: [BagInventoryProjection.Row.id(for: "lamp_lesser")])
+        settings.saveInventoryArrangement(arrangement)
         let character = WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<WatchCharacterPayload>.init(kind: "character", rootURL: root, validate: WatchResourceValidation.character),
             validate: WatchResourceValidation.character, now: { date }, request: { _, _ in
@@ -77,7 +90,7 @@ enum WatchMasterProof {
                 from: Data(#"{"schemaVersion":1,"items":[],"outcomes":[],"unseenCount":0,"hasMore":false}"#.utf8))
         })
         return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
-            source: source, results: results, equipment: equipment, character: character, journey: journey, quests: quests)
+            source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests)
     }
     static func detail(settings: ConnectionSettings) -> WatchWorkoutDetailViewModel {
         WatchWorkoutDetailViewModel(workoutID: "proof-push", settings: settings,

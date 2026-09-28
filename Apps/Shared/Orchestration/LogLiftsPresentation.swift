@@ -8,12 +8,18 @@ import IronroadCore
 public struct LogLiftRow: Identifiable, Equatable, Sendable {
     public let lift: LiftRecordPayload
     public let row: SkillLiftRow
+    /// True when doing this lift would tick or advance an unfinished,
+    /// non-struck diary task (owner decision, 28 Sep 2026) — any of the
+    /// row's equipment variants' template ids, trained or not, appears in
+    /// some open task's `advancingTemplateIDs`.
+    public let isDiaryMarked: Bool
     public var id: String { row.id }
     public var skill: Skill { lift.skill }
 
-    public init(lift: LiftRecordPayload, row: SkillLiftRow) {
+    public init(lift: LiftRecordPayload, row: SkillLiftRow, isDiaryMarked: Bool = false) {
         self.lift = lift
         self.row = row
+        self.isDiaryMarked = isDiaryMarked
     }
 }
 
@@ -69,10 +75,32 @@ public enum LogLiftsPresentation {
 
     /// `search(_:query:)` then `sorted(_:)`, mapped to display rows —
     /// the one call the view needs once it already has the merged lifts.
-    public static func rows(_ lifts: [LiftRecordPayload], query: String) -> [LogLiftRow] {
-        sorted(search(lifts, query: query)).map {
-            LogLiftRow(lift: $0, row: SkillLiftsPresentation.row($0))
+    /// `diaries` is the cached book (nil when diaries are off or not yet
+    /// loaded, in which case no row is ever marked and nothing errors).
+    public static func rows(_ lifts: [LiftRecordPayload], query: String, diaries book: DiariesPayload? = nil) -> [LogLiftRow] {
+        let advancing = advancingTemplateIDs(book)
+        return sorted(search(lifts, query: query)).map { lift in
+            let marked = advancing.map { ids in lift.variants.contains { ids.contains($0.templateID) } } ?? false
+            return LogLiftRow(lift: lift, row: SkillLiftsPresentation.row(lift), isDiaryMarked: marked)
         }
+    }
+
+    /// The union of every unfinished, non-struck task's advancing template
+    /// ids across the whole book. Nil (not merely empty) when there is no
+    /// book at all, so `rows(_:query:diaries:)` can tell "diaries off" apart
+    /// from "diaries on, nothing currently advances".
+    static func advancingTemplateIDs(_ book: DiariesPayload?) -> Set<String>? {
+        guard let book else { return nil }
+        var ids = Set<String>()
+        for diary in book.diaries {
+            for tier in diary.tiers {
+                for task in tier.tasks {
+                    guard let advancing = task.advancingTemplateIDs else { continue }
+                    ids.formUnion(advancing)
+                }
+            }
+        }
+        return ids
     }
 
     /// The status line to show above the list, across every loaded skill:

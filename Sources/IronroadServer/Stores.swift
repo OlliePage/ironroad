@@ -139,6 +139,9 @@ public protocol LiftRecordsStore: Sendable {
     /// line can disagree with the lift's lifetime total about whether a
     /// history session counts (review fix ahead of merge, 27 Sep 2026).
     func workoutCounts(workoutID: String, historyEnabled: Bool, for user: UserID) async throws -> WorkoutLiftCountsPayload?
+    /// Nil when the skill has no lift keyed `key`. `historyEnabled` must
+    /// match `skillLifts`'s, so the history holds exactly the counted sessions.
+    func liftSessions(_ skill: Skill, key: String, historyEnabled: Bool, for user: UserID) async throws -> LiftSessionsPayload?
 }
 
 /// Body mass as of a date. Today the configured constant answers every

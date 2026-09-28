@@ -226,70 +226,84 @@ struct PhoneAchievementsScreen: View {
     }
 }
 
-/// One stone row (drawing layout): the icon, name and "N of M tasks" on the
-/// first line; all four tier markers, each labelled with its tier word, in
-/// a row of four equal columns beneath.
+/// One bordered stone row, OSRS achievement-diary style (Ollie, 28 Sep
+/// 2026, from his phone with diaries live, screenshots attached): the diary
+/// name on the left and its compact "done/total" count on the right, game
+/// font, yellow; underneath one bar split into four equal tier segments
+/// with thin dark gaps (`DiaryProgressBarView`). Once every tier is
+/// complete the name and count both turn the same green a finished
+/// segment uses. Compact height, so more diaries fit on screen than the
+/// old "✓ Easy / ◐ Medium 4/5 / ○ Hard" word markers did. The whole row is
+/// one VoiceOver element reading `row.accessibilityLabel`
+/// ("Barbell, 12 of 21 tasks; Easy complete, Medium 3 of 5, …").
 struct DiaryListRowView: View {
     let row: DiaryListRow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
                 Image(systemName: DiarySymbol.name(for: row.icon))
-                    .font(.body)
+                    .font(.system(size: 13))
                     .foregroundStyle(IronroadStyle.phoneBronze)
-                    .frame(width: 20)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(row.name).font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.cream)
-                    Text(row.countText).font(.caption2).foregroundStyle(IronroadStyle.muted)
-                }
-                Spacer(minLength: 0)
+                    .frame(width: 16)
+                Text(row.name)
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .foregroundStyle(row.isComplete ? IronroadStyle.progress : IronroadStyle.cream)
+                    .lineLimit(1)
+                Spacer(minLength: 6)
+                Text(row.fractionText)
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .foregroundStyle(row.isComplete ? IronroadStyle.progress : IronroadStyle.figure)
             }
-            HStack(spacing: 4) {
-                ForEach(row.markers) { marker in
-                    DiaryTierMarkerView(marker: marker)
-                        .frame(maxWidth: .infinity)
-                }
-            }
+            DiaryProgressBarView(markers: row.markers)
         }
-        .padding(8)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
         .background(IronroadStyle.phoneTile)
         .clipShape(RoundedRectangle(cornerRadius: 6))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.accessibilityLabel)
         .accessibilityIdentifier("notice-board.diary-row.\(row.id.rawValue)")
     }
 }
 
-struct DiaryTierMarkerView: View {
-    let marker: DiaryTierMarker
-
-    private var color: Color {
-        switch marker.kind {
-        case .done: IronroadStyle.progress
-        case .partial: IronroadStyle.lagging
-        case .notStarted: IronroadStyle.subdued
-        }
-    }
+/// The four-segment OSRS bar, one segment per `DiaryTier`: a finished tier
+/// is solid green, a started one is dark with an orange fill in proportion
+/// to its own fraction, an untouched one stays dark and empty. Hidden from
+/// VoiceOver — the row above already speaks every tier's standing in its
+/// own accessibility label, so the bar would only repeat it silently (it
+/// carries no text of its own to read).
+struct DiaryProgressBarView: View {
+    let markers: [DiaryTierMarker]
+    var height: CGFloat = 7
 
     var body: some View {
-        VStack(spacing: 1) {
-            switch marker.kind {
-            case .done:
-                Image(systemName: "checkmark.circle.fill")
-            case .partial:
-                Image(systemName: "circle.lefthalf.filled")
-            case .notStarted:
-                Image(systemName: "circle")
+        HStack(spacing: 2) {
+            ForEach(markers) { marker in
+                DiarySegmentView(marker: marker)
             }
-            Text(marker.label)
-                .font(.system(size: 9))
-                .multilineTextAlignment(.center)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
         }
-        .font(.system(size: 15))
-        .foregroundStyle(color)
-        .accessibilityElement(children: .combine)
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct DiarySegmentView: View {
+    let marker: DiaryTierMarker
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(marker.kind == .done ? IronroadStyle.progress : IronroadStyle.diaryBarEmpty)
+                if marker.kind == .partial {
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(IronroadStyle.lagging)
+                        .frame(width: max(0, geometry.size.width * CGFloat(marker.fillFraction)))
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(IronroadStyle.diaryBarEmptyBorder, lineWidth: 0.75))
+        }
     }
 }
 
@@ -483,6 +497,9 @@ private struct DiaryTaskContentView: View {
                 } else if let progressText = task.progressText {
                     ProgressView(value: task.progressFraction ?? 0).tint(IronroadStyle.phoneBronze)
                     Text(progressText).font(.caption).foregroundStyle(ParchmentInk.secondaryText)
+                    if let countedLine = task.countedLine {
+                        Text(countedLine).font(.caption2).foregroundStyle(ParchmentInk.detailText)
+                    }
                 }
             }
             Spacer(minLength: 4)

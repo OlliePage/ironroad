@@ -22,9 +22,9 @@ enum EquipmentDiscoveryPresentation {
     }
 
     static func ownership(_ find: EquipmentDiscoveryPayload) -> String {
-        if find.quantityOwned == 0 { return "No longer in bag · Saved find" }
-        if find.isEquipped { return "Equipped · \(find.quantityOwned) in bag" }
-        return "\(find.quantityOwned) in bag"
+        if find.quantityOwned == 0 { return "No longer in inventory · Saved find" }
+        if find.isEquipped { return "Equipped · \(find.quantityOwned) in inventory" }
+        return "\(find.quantityOwned) in inventory"
     }
 
     static func replacementWarning(_ find: EquipmentDiscoveryPayload) -> String? {

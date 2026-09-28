@@ -35,7 +35,8 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .quests: "Challenges"
         case .inventory: "Inventory"
         case .wornEquipment: "Worn Equipment"
-        case .bag: "Bag"
+        // Player-facing word is "inventory", never "bag" (Ollie, 28 Sep 2026).
+        case .bag: "Inventory"
         case .settings: "Settings"
         case .wiki: "Wiki"
         }

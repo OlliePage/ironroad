@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PhoneBodyMassScreen: View {
     @ObservedObject var store: PhoneBodyMassStore
+    var healthSync: BodyMassHealthSyncStore? = nil
     let refresh: () async -> Void
     @Environment(\.locale) private var locale
     @FocusState private var weightFocused: Bool
@@ -17,6 +18,7 @@ struct PhoneBodyMassScreen: View {
             }
             currentStateSection
             if let state = store.snapshot { latestSection(state) }
+            if let healthSync { SettingsBodyMassHealthSyncSection(store: healthSync) }
             entrySection
             readStatusSection
         }

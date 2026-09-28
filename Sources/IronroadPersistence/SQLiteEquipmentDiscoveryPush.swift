@@ -68,7 +68,7 @@ func queueEquipmentDiscoveryPush(_ discoveries: [EquipmentDiscoveryPayload],
     for discovery in discoveries {
         let presentation = try WorkoutOutcomePresentationPayload(
             contentVersion: 1, category: .equipmentFound, categoryIdentifier: .equipmentFound,
-            title: "Item found", body: discovery.item.name + " is in your bag.",
+            title: "Item found", body: discovery.item.name + " is in your inventory.",
             iconToken: .adventureLog, actionIdentifier: .viewEquipment,
             actionTitle: "View item", route: .workoutOutcome).validated()
         try db.execute(sql: """

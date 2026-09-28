@@ -28,7 +28,7 @@ public enum LampSpendPresentation {
     public static let levelsLoading = "Checking your current levels…"
     public static let levelsUnavailable = "Couldn't read your current levels, so nothing can be rubbed yet. Check the connection and try again."
     public static let retryLevels = "Try again"
-    public static let failureNotApplied = "Nothing was rubbed: the bag or the skill has changed. Check them and choose again."
+    public static let failureNotApplied = "Nothing was rubbed: your inventory or the skill has changed. Check them and choose again."
     public static let failureUnreachable = "Couldn't reach the server. Trying again is safe: the same lamps are never rubbed twice."
     public static let failureWriteKey = "Add the app write key in Settings to rub lamps."
     public static let failureOther = "The server couldn't rub the lamps. Trying again is safe: the same lamps are never rubbed twice."
