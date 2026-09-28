@@ -3746,7 +3746,9 @@
         "sh-inventory-wording",
         "nt-diary-notices",
         "nt-diary-celebration",
-        "sh-lift-row-tap"
+        "sh-lift-row-tap",
+        "it-loot-casket-art",
+        "sh-lift-badges-removed"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -4791,12 +4793,13 @@
         "fi-open-encounter",
         "wd-movement-markers",
         "it-bag-server",
-        "nt-outcomes"
+        "nt-outcomes",
+        "qa-lamp-restart"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-09-28",
       "releaseRequired": true
     },
     {
@@ -6646,12 +6649,13 @@
       "depends": [
         "it-diaries",
         "pr-strength-standards",
-        "sh-skill-records"
+        "sh-skill-records",
+        "it-strength-achievements"
       ],
       "evidence": [
         "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-item-concepts",
@@ -7302,6 +7306,39 @@
       "updated": "2026-09-28"
     },
     {
+      "id": "qa-lamp-restart",
+      "area": "quality",
+      "title": "Lamp spends survive interrupted replies and restart",
+      "status": "active",
+      "size": "S",
+      "summary": "Persist account-scoped unresolved lamp spends before sending; replay the original request after restart so a lost reply never spends again.",
+      "session": "Codex/lamp-restart-recovery — Implement owner-approved durable lamp retry recovery",
+      "depends": [
+        "it-lamps"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "qa-xcode27-test-compile",
+      "area": "quality",
+      "title": "Test suite compiles on Xcode 27",
+      "status": "branch",
+      "size": "S",
+      "summary": "Xcode 27.0 (Swift 6.4) auto-installed on the M5 Mac on 28 Sep. Persistence tests written since 24 Sep again return non-Sendable GRDB Rows from async reads; move them to SQLiteTestRowSnapshot so ./scripts/test.sh compiles and passes on the new toolchain. No behaviour change.",
+      "depends": [
+        "qa-test-row-sendable"
+      ],
+      "evidence": [
+        "Apps/Shared/Orchestration/SkillLiftsPresentation.swift",
+        "HANDOVER.md",
+        "Tests/IronroadAppOrchestrationTests/SkillLiftsPresentationTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/gracious-bun-c4be3d"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -7807,18 +7844,19 @@
         "Apps/iOS/PhonePauseCurtain.swift",
         "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
         "docs/art/pause-curtains/celestial-tapestry.provenance.json",
+        "docs/reviews/2026-09-28-pause-curtains-integration.md",
         "docs/reviews/2026-09-28-pause-curtains.md",
         "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-09-28",
       "branch": "Codex/pause-curtains",
-      "session": "Codex/pause-curtains — Integrate approved celestial curtains with current app and verify complete pause lifecycle"
+      "session": "Codex/pause-curtains — Wait for the world to be fully visible before playing a Settings pause curtain"
     },
     {
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
       "depends": [
@@ -7826,6 +7864,7 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneSkillLiftsSection.swift",
+        "iPhone build 3296 confirmed on device; Ollie confirmed middle-of-row tap opens the lift, 2026-09-28 17:52",
         "iPhone build 3296 installed 2026-09-28",
         "teardown 2026-09-28: freed 2.3 GB; worktree kept (no worktree at that path)"
       ],
@@ -8233,6 +8272,76 @@
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "it-strength-achievements",
+      "area": "items",
+      "title": "Five strength standards in Achievements",
+      "status": "branch",
+      "size": "M",
+      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
+      "depends": [
+        "pr-strength-standards",
+        "it-diaries"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-28-strength-achievements.md"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/strength-achievements"
+    },
+    {
+      "id": "it-loot-casket-art",
+      "area": "items",
+      "title": "Canonical lit loot casket",
+      "status": "branch",
+      "size": "M",
+      "summary": "Integrate Ollie's approved 28 Sep canonical loot casket: the open and lidless lit masters become RoadwardenCasketOpenLit and RoadwardenCasketBaseLit, the Roadwarden reveal and the workout's sealed casket show the lit open art, and the old lid and closed art are measured against the new master so the art chat knows what closed-state and separate-lid art is still needed.",
+      "depends": [
+        "nt-reward-reveal",
+        "it-roadwarden-native-acceptance"
+      ],
+      "evidence": [
+        "design/items/approved/loot-casket-v1/manifest.json",
+        "design/reviews/2026-09-28-loot-casket/README.md",
+        "docs/art/2026-09-28-loot-casket-closed-and-lid-brief.md",
+        "native simulator captures 28 Sep: reveal, Reduce Motion, sealed drop; iOS and Watch compile gates pass; art validator passes; device acceptance and closed/lid art outstanding"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/loot-casket-art"
+    },
+    {
+      "id": "sh-lift-badges-removed",
+      "area": "shell",
+      "title": "No equipment badges on lifts",
+      "status": "branch",
+      "size": "S",
+      "summary": "Lift rows in Skills and the Log tab, and each lift's history, no longer show two-letter equipment badges (BB, DB, MC...); Ollie judged they add no value.",
+      "depends": [
+        "sh-lift-history"
+      ],
+      "evidence": [
+        "Apps/Shared/Orchestration/SkillLiftsPresentation.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/remove-lift-badges"
+    },
+    {
+      "id": "pl-ssd-1tb-paths",
+      "area": "platform",
+      "title": "1 TB SSD path compliance",
+      "status": "branch",
+      "size": "S",
+      "summary": "Point active tools, storage guards, tests and instructions at the replacement 1TB_SSD_Storage volume (UUID F4A058E2) after the 2 TB drive was retired on 25 September 2026.",
+      "depends": [
+        "pl-ssd-mount-rename"
+      ],
+      "evidence": [
+        "tools/roadmap/storage.py"
+      ],
+      "updated": "2026-09-28",
+      "releaseExemption": "Developer storage infrastructure repair requested by Ollie on 28 September after the 2 TB SSD was replaced; no gameplay or production release change.",
+      "branch": "claude/ssd-1tb-paths"
     }
   ],
   "branches": [
