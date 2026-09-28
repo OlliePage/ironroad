@@ -3748,7 +3748,8 @@
         "sh-lift-history",
         "sh-inventory-wording",
         "nt-diary-notices",
-        "nt-diary-celebration"
+        "nt-diary-celebration",
+        "sh-lift-row-tap"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7794,6 +7795,20 @@
       "updated": "2026-09-28",
       "branch": "Codex/pause-curtains",
       "session": "Codex/pause-curtains — Build slower cloth folding animation from a nearly flat closed panel; star direction remains provisional"
+    },
+    {
+      "id": "sh-lift-row-tap",
+      "area": "shell",
+      "title": "Whole lift row opens the lift",
+      "status": "active",
+      "size": "S",
+      "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
+      "session": "claude/lift-row-tap-area — Make the whole lift row tappable, including the empty middle",
+      "depends": [
+        "sh-lift-history"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-3",
