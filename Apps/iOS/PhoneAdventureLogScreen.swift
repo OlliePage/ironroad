@@ -1720,9 +1720,13 @@ struct PhoneDropCasketIcon: View {
                     .scaledToFit()
                 // The gold-light reveal (nt-diary-celebration, 28 Sep): the
                 // interior reads as full of light, never empty, the instant
-                // the lid opens.
+                // the lid opens. Same opening geometry as the full casket
+                // rig (coordinator review 28 Sep, point C) — this icon's
+                // base art shares that art's framing — so the light stays
+                // inside the box at this ~54 pt row size too.
                 if isOpen {
-                    RewardLightView(isOpen: true, reduceMotion: reduceMotion)
+                    RewardLightView(isOpen: true, reduceMotion: reduceMotion,
+                                    openingCenterUnit: RoadwardenCasketGeometry.openingCenterUnit)
                 }
                 if !isOpen {
                     Image("RoadwardenCasketLid")

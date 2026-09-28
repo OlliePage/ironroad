@@ -14,6 +14,9 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     enum PushRouteOutcome: Equatable {
         case openedCelebration
         case openDiary(DiaryID)
+        /// The push's `diary` string failed `DiaryID`'s shape validation —
+        /// malformed wire data. Nothing to open; the caller does nothing.
+        case ignored
     }
 
     @Published private(set) var pages: [DiaryCelebrationPage] = []
@@ -21,6 +24,14 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     @Published private(set) var isPresenting = false
 
     private let diaries: PhoneDiaryStore
+    /// Task ids whose acknowledgement failed to reach the server this
+    /// foreground session (coordinator review 28 Sep, should-fix 4: "offline
+    /// reopen loop"). `close()`/`closeAll()` fire the acknowledgement but do
+    /// not wait for it, so without this, closing offline left the notice
+    /// unseen server-side and the very next safe moment rebuilt the same
+    /// session from it. `presentIfNeeded` excludes these; each safe moment
+    /// also quietly retries them.
+    private var suppressedTaskIDs: Set<String> = []
 
     init(diaries: PhoneDiaryStore) {
         self.diaries = diaries
@@ -40,8 +51,11 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     /// this; it is a no-op with nothing unseen or something already showing.
     func presentIfNeeded(workoutName: String = "Today") {
         guard !isPresenting else { return }
+        retrySuppressedAcknowledgements()
         guard let book = diaries.book, !book.notices.isEmpty else { return }
-        let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
+        let notices = book.notices.filter { !suppressedTaskIDs.contains($0.taskID) }
+        guard !notices.isEmpty else { return }
+        let built = DiaryCelebrationPlan.pages(notices: notices, book: book, workoutName: workoutName)
         guard !built.isEmpty else { return }
         pages = built
         index = 0
@@ -87,7 +101,28 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     private func acknowledge(_ page: DiaryCelebrationPage) {
         let ids = page.acknowledgedTaskIDs
         guard !ids.isEmpty else { return }
-        Task { [diaries] in await diaries.markNoticesSeen(taskIDs: ids) }
+        Task { [weak self, diaries] in
+            let succeeded = await diaries.markNoticesSeen(taskIDs: ids)
+            guard let self else { return }
+            if succeeded {
+                self.suppressedTaskIDs.subtract(ids)
+            } else {
+                self.suppressedTaskIDs.formUnion(ids)
+            }
+        }
+    }
+
+    /// Quietly retries acknowledgements that failed offline, instead of
+    /// looping the same session back open (should-fix 4). Fire-and-forget,
+    /// same as `acknowledge` itself — the next safe moment retries again if
+    /// this one also fails.
+    private func retrySuppressedAcknowledgements() {
+        guard !suppressedTaskIDs.isEmpty else { return }
+        let ids = Array(suppressedTaskIDs)
+        Task { [weak self, diaries] in
+            guard await diaries.markNoticesSeen(taskIDs: ids), let self else { return }
+            self.suppressedTaskIDs.subtract(ids)
+        }
     }
 
     private func close() {
@@ -105,13 +140,18 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     /// page instead").
     func handlePushTap(_ push: DiaryTierPushPayload, workoutName: String = "Today") async -> PushRouteOutcome {
         await diaries.refresh()
-        guard let book = diaries.book else { return .openDiary(push.diary) }
+        guard let diaryID = DiaryID(rawValue: push.diary) else { return .ignored }
+        guard let book = diaries.book else { return .openDiary(diaryID) }
         let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
         guard let matchIndex = built.firstIndex(where: { page in
             guard case .tier(let tierPage) = page else { return false }
-            return tierPage.diaryID == push.diary && tierPage.tier == push.tier
+            // `push.diary`/`push.tier` are the wire's raw strings (Core's
+            // `DiaryTierPushPayload` post-merge, PR #240); compare raw
+            // values rather than the typed `DiaryID`/`DiaryTier` (coordinator
+            // review, 28 Sep).
+            return tierPage.diaryID.rawValue == push.diary && tierPage.tier.rawValue == push.tier
         }) else {
-            return .openDiary(push.diary)
+            return .openDiary(diaryID)
         }
         pages = built
         index = matchIndex

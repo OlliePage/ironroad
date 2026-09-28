@@ -1,6 +1,23 @@
 import Foundation
 import IronroadCore
 
+/// Decodes the custom `"ironroad"` push dictionary (nt-diary-notices' wire
+/// contract) into Core's `DiaryTierPushPayload`. Kept in the app layer
+/// rather than Core (coordinator review, 28 Sep — merging PR #240 kept
+/// master's Core struct, whose memberwise `init` takes typed `DiaryID`/
+/// `DiaryTier` for the server side, not the wire's raw strings), so this
+/// round-trips through `Codable`/`JSONSerialization` instead of a second
+/// initializer Core does not need.
+extension DiaryTierPushPayload {
+    static func from(userInfo: [AnyHashable: Any]) -> Self? {
+        guard let raw = userInfo["ironroad"] as? [String: Any],
+              let data = try? JSONSerialization.data(withJSONObject: raw),
+              let payload = try? JSONDecoder().decode(Self.self, from: data),
+              payload.kind == "diaryTier" else { return nil }
+        return payload
+    }
+}
+
 /// The decision made from a remote notification's payload alone: which of
 /// the three things `IronroadAppDelegate.application(_:didReceiveRemoteNotification:)`
 /// and `IronroadWatchAppDelegate.didReceiveRemoteNotification(_:)` do next.

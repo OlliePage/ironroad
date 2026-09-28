@@ -63,7 +63,14 @@ public enum DiaryCopy {
     public static let skipAll = "Skip all"
     public static let claimAll = "Claim all"
     public static let celebrationSoundsSetting = "Celebration sounds"
+    /// The Settings switch's own subtitle — previously typed directly into
+    /// `SettingsScreen.swift`, outside `DisplayCopyPolicy`'s reach
+    /// (coordinator review 28 Sep, should-fix 11).
+    public static let celebrationSoundsSettingSubtitle = "Firework sound on a diary tick, tier or diary"
     public static let taskCardHint = "Tap anywhere to continue"
+    /// The catch-up page's headline for more than three tiers at once
+    /// (DESIGN.md §2) — same reason as the setting subtitle above.
+    public static let severalDiariesAdvanced = "SEVERAL DIARIES ADVANCED"
 
     /// The checklist card's header names the visit, never the banned word
     /// "workout" or "session" (`DisplayCopyPolicy.Schedules`): "THIS VISIT ·
@@ -101,6 +108,8 @@ public enum DiaryCopy {
 
     public static func claimedAccessibilityLine(rewardNames: [String]) -> String {
         "Claimed. \(rewardNames.joined(separator: ", ")) added to your inventory."
+    }
+
     // MARK: - Push notification copy (nt-diary-notices)
 
     /// "Barbell Diary: Medium complete" — the lock-screen title for a tier

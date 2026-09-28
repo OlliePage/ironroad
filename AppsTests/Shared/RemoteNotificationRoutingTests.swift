@@ -116,4 +116,23 @@ struct RemoteNotificationRoutingTests {
             categoryIdentifier: WorkoutOutcomeCategoryIdentifier.levelUp.rawValue, userInfo: userInfo
         ) == .outcome)
     }
+
+    // MARK: - DiaryTierPushPayload.from(userInfo:) (coordinator review 28
+    // Sep: merging PR #240 kept master's Core struct, whose typed
+    // `DiaryID`/`DiaryTier` init has no room for the wire's raw strings, so
+    // this decoder lives here rather than in IronroadCoreTests. The tests
+    // above already exercise it indirectly through `tapRoute`; these two
+    // close the direct-decode gap the old Core-level suite covered.)
+
+    @Test("Returns nil for a push with no ironroad custom data")
+    func decodeNilWithoutCustomData() {
+        let userInfo: [AnyHashable: Any] = ["aps": ["alert": "Some other push"]]
+        #expect(DiaryTierPushPayload.from(userInfo: userInfo) == nil)
+    }
+
+    @Test("Returns nil for an unrelated ironroad kind, rather than throwing")
+    func decodeNilForOtherKind() {
+        let userInfo: [AnyHashable: Any] = ["ironroad": ["kind": "somethingElse"]]
+        #expect(DiaryTierPushPayload.from(userInfo: userInfo) == nil)
+    }
 }

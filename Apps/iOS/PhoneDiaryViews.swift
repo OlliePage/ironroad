@@ -108,19 +108,13 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
         }
         .background(IronroadStyle.background)
         .task { await diaries.refresh() }
-        // Acknowledges the notices strip a few seconds after Achievements
-        // is opened, not the instant it appears (review finding 3): marking
-        // it seen immediately emptied the "Well done!" lines before they
-        // could be read. `.task(id:)` restarts (so the delay runs again on
-        // a later visit) and cancels this pending sleep the moment `tab`
-        // changes away from `.achievements` or the screen disappears, so
-        // leaving early never fires the acknowledgement mid-read either.
-        .task(id: tab) {
-            guard tab == .achievements else { return }
-            try? await Task.sleep(for: .seconds(4))
-            guard !Task.isCancelled else { return }
-            await diaries.markNoticesSeen()
-        }
+        // The 4-second mark-all-seen on opening Achievements used to live
+        // here (review finding 3, superseded). Now that the diary
+        // celebration (nt-diary-celebration) is the primary moment for a
+        // notice, its own per-task acknowledgement on advance/close is the
+        // only one — a second, timer-based acknowledgement racing it could
+        // mark a notice seen before the celebration ever got to show it
+        // (coordinator review 28 Sep, should-fix 6).
         .onChange(of: diaries.showsAchievementsSwitch) { _, shows in
             if !shows { tab = .board }
         }

@@ -677,7 +677,7 @@ struct CelebrationSoundsRow: View {
                     .foregroundStyle(IronroadStyle.header).frame(width: 29).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(DiaryCopy.celebrationSoundsSetting).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    Text("Firework sound on a diary tick, tier or diary").font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                    Text(DiaryCopy.celebrationSoundsSettingSubtitle).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
                 }
             }
         }

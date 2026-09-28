@@ -57,6 +57,13 @@ struct PhoneDiaryCelebrationView: View {
                 // return the page shows settled and does not replay.
                 if phase != .active { hapticPlayer.stop(); began = .distantPast }
             }
+            // The `phone.root` pattern (PhoneRootScreen.swift): without
+            // `.contain`, XCUITest could not find `phone.diary.celebration
+            // .close`/`.next` by identifier even though the screen rendered
+            // correctly (unresolved at the time, coordinator review 28 Sep
+            // point 10 — since fixed here rather than left as a known
+            // XCUITest-harness quirk).
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("phone.diary.celebration")
             .accessibilityAddTraits(.isModal)
         }
@@ -314,7 +321,7 @@ struct PhoneDiaryCelebrationView: View {
         let glowOn = reduceMotion || elapsed >= 1_010
         return ZStack {
             if glowOn {
-                rays(gold: gold)
+                rays(gold: gold, elapsed: elapsed)
                 Ellipse()
                     .fill(RadialGradient(colors: [IronroadStyle.levelUp.opacity(0.55), .clear],
                                          center: .center, startRadius: 4, endRadius: 62))
@@ -331,21 +338,24 @@ struct PhoneDiaryCelebrationView: View {
     }
 
     /// Slowly turning gold rays behind the coin (DESIGN.md §3, "1010 Glow
-    /// and slowly turning gold rays behind the coin").
-    private func rays(gold: Bool) -> some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion || scenePhase != .active)) { context in
-            let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 24) / 24
-            ZStack {
-                ForEach(0..<8, id: \.self) { index in
-                    Rectangle()
-                        .fill((gold ? IronroadStyle.levelUp : IronroadStyle.phoneBronze).opacity(0.35))
-                        .frame(width: 3, height: 130)
-                        .rotationEffect(.degrees(Double(index) * 45))
-                }
+    /// and slowly turning gold rays behind the coin"). Driven by the same
+    /// `elapsed` the parent's own `TimelineView` already computes, rather
+    /// than owning a second independent one — the celebration screen had
+    /// three running at once (this, the parent, `RewardLightView`'s), which
+    /// was the single biggest avoidable cost once particles were addressed
+    /// (coordinator review 28 Sep, should-fix 9).
+    private func rays(gold: Bool, elapsed: Int) -> some View {
+        let turn = reduceMotion ? 0 : Double(elapsed).truncatingRemainder(dividingBy: 24_000) / 24_000
+        return ZStack {
+            ForEach(0..<8, id: \.self) { index in
+                Rectangle()
+                    .fill((gold ? IronroadStyle.levelUp : IronroadStyle.phoneBronze).opacity(0.35))
+                    .frame(width: 3, height: 130)
+                    .rotationEffect(.degrees(Double(index) * 45))
             }
-            .rotationEffect(.degrees(turn * 360))
-            .blendMode(.plusLighter)
         }
+        .rotationEffect(.degrees(turn * 360))
+        .blendMode(.plusLighter)
     }
 
     /// The diary's own four-segment tier bar, reused from the Achievements
@@ -423,7 +433,7 @@ struct PhoneDiaryCelebrationView: View {
                     .frame(width: size.width, height: size.height)
             }
             VStack(spacing: 14) {
-                Text("SEVERAL DIARIES ADVANCED").font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure)
+                Text(DiaryCopy.severalDiariesAdvanced).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($chatFocused)
                 ForEach(page.items) { item in
@@ -439,7 +449,10 @@ struct PhoneDiaryCelebrationView: View {
                                              seed: 4_820 + UInt64(abs(item.id.hashValue) % 5_000))
                 }
                 if reduceMotion || elapsed >= 800 {
-                    Button(DiaryCopy.claimAll) { Task { await claimAll(page) } }
+                    Button(DiaryCopy.claimAll) {
+                        claimState = .claiming
+                        Task { await claimAll(page) }
+                    }
                         .buttonStyle(.borderedProminent).tint(IronroadStyle.phoneBronze)
                         .accessibilityIdentifier("phone.diary.celebration.claim-all")
                     Button(DiaryCopy.continueAction, action: queue.advance)
@@ -499,6 +512,13 @@ struct PhoneDiaryCelebrationView: View {
                     .accessibilityIdentifier("phone.diary.celebration.continue")
             } else {
                 Button(claimState == .claiming ? DiaryCopy.claiming : DiaryCopy.claimNow) {
+                    // Set synchronously, in the tap's own closure, not
+                    // inside the awaited `claim` — a `Task { await ... }`
+                    // does not run its first line until the next MainActor
+                    // turn, so two fast taps could both read `claimState`
+                    // as not-yet-`.claiming` and both call the claim
+                    // (coordinator review 28 Sep, should-fix 7).
+                    claimState = .claiming
                     Task { await claim(diary: diary, tier: tier) }
                 }
                 .buttonStyle(.borderedProminent).tint(IronroadStyle.phoneBronze)
@@ -534,19 +554,40 @@ struct PhoneDiaryCelebrationView: View {
 
     // MARK: - Claim
 
-    private func claim(diary: DiaryID, tier: DiaryTier) async {
+    /// `attempt` bounds the quiet retry when another claim of the same
+    /// tier is already in flight (should-fix 7: "treat already in flight as
+    /// in-flight, never as offline") — capped rather than recursing forever
+    /// if the in-flight call never resolves.
+    private func claim(diary: DiaryID, tier: DiaryTier, attempt: Int = 0) async {
         claimState = .claiming
-        let success = await diaries.claimForCelebration(diary: diary, tier: tier)
-        hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
-        claimState = success ? .claimed : .failed
+        switch await diaries.claimForCelebration(diary: diary, tier: tier) {
+        case .succeeded:
+            hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
+            claimState = .claimed
+        case .failed:
+            hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
+            claimState = .failed
+        case .inFlight where attempt < 5:
+            try? await Task.sleep(for: .milliseconds(600))
+            await claim(diary: diary, tier: tier, attempt: attempt + 1)
+        case .inFlight:
+            hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
+            claimState = .failed
+        }
     }
 
     private func claimAll(_ page: DiaryCelebrationCatchUpPage) async {
         claimState = .claiming
         var allSucceeded = true
         for item in page.items where !item.alreadyClaimed {
-            let ok = await diaries.claimForCelebration(diary: item.diaryID, tier: item.tier)
-            allSucceeded = allSucceeded && ok
+            var outcome = await diaries.claimForCelebration(diary: item.diaryID, tier: item.tier)
+            var attempt = 0
+            while outcome == .inFlight, attempt < 5 {
+                try? await Task.sleep(for: .milliseconds(600))
+                outcome = await diaries.claimForCelebration(diary: item.diaryID, tier: item.tier)
+                attempt += 1
+            }
+            allSucceeded = allSucceeded && outcome == .succeeded
         }
         hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
         claimState = allSucceeded ? .claimed : .failed

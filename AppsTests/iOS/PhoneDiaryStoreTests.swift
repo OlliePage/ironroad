@@ -120,8 +120,8 @@ struct PhoneDiaryStoreTests {
                 DiaryRewardClaimReceipt(diary: diary, tier: tier, items: [], claimedAt: Date(), duplicate: false)
             }
         )
-        let ok = await store.claimForCelebration(diary: "barbell", tier: .easy)
-        #expect(ok)
+        let outcome = await store.claimForCelebration(diary: "barbell", tier: .easy)
+        #expect(outcome == .succeeded)
         #expect(store.actionMessage == nil)
     }
 
@@ -136,12 +136,42 @@ struct PhoneDiaryStoreTests {
             settings: settings, initialBook: doneBook,
             claim: { _, _, _, _, _ in throw SkillsAPIError.transport }
         )
-        let ok = await store.claimForCelebration(diary: "barbell", tier: .easy)
-        #expect(!ok)
+        let outcome = await store.claimForCelebration(diary: "barbell", tier: .easy)
+        #expect(outcome == .failed)
         // The celebration reads its own offline line from this false
         // return, not from `actionMessage` (which `claim(diary:tier:)`
         // writes instead) — the Achievements list's own row is unaffected.
         #expect(store.actionMessage == nil)
+    }
+
+    /// Coordinator review 28 Sep, should-fix 7: a second claim of the same
+    /// tier landing while the first is still in flight must never be read
+    /// as a network failure — that turned a same-tier double tap into a
+    /// false "couldn't reach the server" even though the first call was
+    /// genuinely succeeding.
+    @Test("A same-tier claim already in flight reports .inFlight, not .failed")
+    func claimForCelebrationReportsInFlight() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let doneBook = Self.book(taskDone: true)
+        let gate = AsyncStream<Void>.makeStream()
+        let store = PhoneDiaryStore(
+            settings: settings, initialBook: doneBook,
+            claim: { _, _, _, diary, tier in
+                var iterator = gate.stream.makeAsyncIterator()
+                _ = await iterator.next()
+                return DiaryRewardClaimReceipt(diary: diary, tier: tier, items: [], claimedAt: Date(), duplicate: false)
+            }
+        )
+        async let first = store.claimForCelebration(diary: "barbell", tier: .easy)
+        try await Task.sleep(for: .milliseconds(50))
+        let second = await store.claimForCelebration(diary: "barbell", tier: .easy)
+        #expect(second == .inFlight)
+        gate.continuation.yield(())
+        let firstResult = await first
+        #expect(firstResult == .succeeded)
     }
 
     @Test("The cached book on disk shows before the network answers, so the tab opens at once and reads offline")

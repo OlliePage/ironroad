@@ -31,12 +31,20 @@ struct DiaryFireworksView: View {
     var previewElapsedMS: Int? = nil
     @Environment(\.scenePhase) private var scenePhase
     @State private var began: Date?
+    /// Set once every burst has finished, so the `TimelineView` stops
+    /// ticking for the rest of the celebration's settled tail — reward
+    /// slot, Claim now — instead of redrawing an empty `Canvas` at 60 fps
+    /// (coordinator review 28 Sep, should-fix 9: "pause everything after
+    /// the finale settles").
+    @State private var finished = false
 
     /// Halves the particle budget in Low Power Mode (DESIGN.md "Budget and
     /// older phones"). Trails are not drawn per particle — each particle is
     /// one 4–6 pt square, matching the forge's own no-blur, no-trail style
     /// closely enough for a first version; a trailed look is future work.
     private var budgetScale: Double { ProcessInfo.processInfo.isLowPowerModeEnabled ? 0.5 : 1 }
+
+    private var finishedAtMS: Int { bursts.map { $0.atMS + $0.lifeMS }.max() ?? 0 }
 
     private func elapsed(now: Date) -> Int {
         if let previewElapsedMS { return previewElapsedMS }
@@ -45,7 +53,7 @@ struct DiaryFireworksView: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active || finished)) { context in
             let now = elapsed(now: context.date)
             Canvas { canvas, _ in
                 for burst in bursts {
@@ -55,19 +63,34 @@ struct DiaryFireworksView: View {
                 }
             }
             .blendMode(.plusLighter)
+            .onChange(of: now) { _, value in
+                if previewElapsedMS == nil, value > finishedAtMS { finished = true }
+            }
         }
-        .onAppear { if began == nil { began = Date() } }
+        .onAppear {
+            if began == nil { began = Date() }
+            if let previewElapsedMS, previewElapsedMS > finishedAtMS { finished = true }
+        }
+        .onChange(of: bursts) { _, _ in began = Date(); finished = false }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
+    /// One `Path` holding every particle's square, filled once — not a
+    /// separate `canvas.fill` per particle (coordinator review 28 Sep,
+    /// should-fix 9: up to ~2,000 particles in the Elite finale, each its
+    /// own fill, was the single biggest cost on an iPhone 12-class device).
+    /// A crackle burst's per-particle flicker becomes one burst-level
+    /// flicker instead, so the whole burst can share one colour and one
+    /// `canvas.fill` call.
     private func draw(burst: DiaryFireworksBurst, ageMS: Int, into canvas: inout GraphicsContext) {
         let progress = Double(ageMS) / Double(burst.lifeMS)
         let count = max(4, Int(Double(burst.particleCount) * budgetScale))
         let originX = Double(anchor.x + burst.dx)
         let originY = Double(anchor.y + burst.dy)
         let fade = 1 - progress
-        canvas.opacity = min(1, fade * 1.4)
+        let flicker = burst.shape == .crackle ? (0.75 + 0.25 * sin(Double(ageMS) / 40)) : 1
+        var path = Path()
         for index in 0..<count {
             let seed = Double(index)
             let angle = angle(for: burst.shape, index: index, count: count, seed: seed)
@@ -81,13 +104,11 @@ struct DiaryFireworksView: View {
                 x = originX + (seed.truncatingRemainder(dividingBy: 140) - 70)
                 y = originY - 90 + progress * 220
             }
-            let point = CGPoint(x: CGFloat(x), y: CGFloat(y))
-            let flicker = burst.shape == .crackle ? (0.6 + 0.4 * sin(seed * 13 + Double(ageMS) / 40)) : 1
-            canvas.fill(
-                Path(CGRect(x: point.x - burst.particleSize / 2, y: point.y - burst.particleSize / 2,
-                           width: burst.particleSize, height: burst.particleSize)),
-                with: .color(burst.color.opacity(flicker)))
+            path.addRect(CGRect(x: CGFloat(x) - burst.particleSize / 2, y: CGFloat(y) - burst.particleSize / 2,
+                                width: burst.particleSize, height: burst.particleSize))
         }
+        canvas.opacity = min(1, fade * 1.4 * flicker)
+        canvas.fill(path, with: .color(burst.color))
     }
 
     private func angle(for shape: DiaryFireworksBurst.Shape, index: Int, count: Int, seed: Double) -> Double {

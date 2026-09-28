@@ -58,13 +58,29 @@ struct RoadwardenCasketRig: View, Animatable {
             // The gold-light reveal (nt-diary-celebration, 28 Sep): reads as
             // full of light rather than an empty interior. Drawn above the
             // open base and below the lid/motes so the light sits inside
-            // the box, not floating in front of it.
+            // the box, not floating in front of it. Clipped to the box's
+            // own interior opening (Ollie, 28 Sep: "the lights are going
+            // the wrong way ... straight through the lid") rather than the
+            // view's full square, so it reads as coming from inside the
+            // chest instead of floating free of it.
             if opening > 0.05 {
-                RewardLightView(isOpen: true, reduceMotion: reduceMotion)
+                RewardLightView(isOpen: true, reduceMotion: reduceMotion,
+                                openingCenterUnit: RoadwardenCasketGeometry.openingCenterUnit)
                     .opacity(opening)
             }
             Image(openCasketImageName).resizable().scaledToFit()
                 .mask(CasketHingeRegion(lid: true))
+                // The lid's inner face reads as lit from inside (point C):
+                // a warm ellipse, masked to the same lid region and blended
+                // additively, brightest near the hinge where it is closest
+                // to the opening.
+                .overlay {
+                    Ellipse()
+                        .fill(RadialGradient(colors: [IronroadStyle.levelUp.opacity(0.4 * opening), .clear],
+                                             center: UnitPoint(x: 0.5, y: 0.78), startRadius: 4, endRadius: 240))
+                        .blendMode(.plusLighter)
+                        .mask(CasketHingeRegion(lid: true))
+                }
                 .rotation3DEffect(.degrees(reduceMotion ? 0 : (1 - opening) * 72),
                                   axis: (x: 1, y: 0.16, z: 0),
                                   anchor: UnitPoint(x: 0.58, y: 0.45), perspective: 0.12)
@@ -74,6 +90,22 @@ struct RoadwardenCasketRig: View, Animatable {
         }
         .aspectRatio(1, contentMode: .fit)
     }
+}
+
+/// The casket art's own interior opening (`RoadwardenCasketOpen`/`Base`,
+/// both registered at the same 1254 × 1254 canvas), measured by eye against
+/// the source art rather than pixel-sampled (coordinator review 28 Sep,
+/// point C: "measure the polygon from the RoadwardenCasketOpen/Base art at
+/// 1254 registration") — an [ASSUMPTION], close enough that
+/// `RewardLightView`'s rays and motes rise from the real opening rather
+/// than a generic screen fraction, not a pixel-exact trace. Shared by the
+/// open-casket rig and the sealed-casket icon, whose base art shares the
+/// same framing. Normalized 0–1 unit-square coordinates: the corners trace
+/// the visible interior rim (back-left, back-right, front-right, front-left
+/// going clockwise from the hinge), and `openingCenterUnit` is their
+/// centroid — the point `RewardLightView` actually anchors on.
+enum RoadwardenCasketGeometry {
+    static let openingCenterUnit = UnitPoint(x: 0.4925, y: 0.455)
 }
 
 private struct CasketHingeRegion: Shape {
