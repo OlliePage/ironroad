@@ -10,6 +10,14 @@ import SwiftUI
 struct PhoneLiftRecordScreen: View {
     let record: LiftRecordPayload
     let skill: Skill
+    /// Nil when diaries are off or not yet loaded: the "Counts towards"
+    /// card then simply does not show (it-diaries-polish task 3).
+    var diaries: PhoneDiaryStore?
+
+    private var countsTowards: [DiaryCountsTowardsRow] {
+        DiaryCountsTowardsPresentation.rows(
+            diaries?.book, variantTemplateIDs: Set(record.variants.map(\.templateID)))
+    }
 
     var body: some View {
         ZStack {
@@ -22,6 +30,9 @@ struct PhoneLiftRecordScreen: View {
                     HStack(spacing: 10) {
                         bestTile
                         volumeTile
+                    }
+                    if !countsTowards.isEmpty {
+                        countsTowardsCard
                     }
                     if !record.milestones.isEmpty {
                         milestonesCard
@@ -203,6 +214,38 @@ struct PhoneLiftRecordScreen: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .stoneSurface(IronroadStyle.phoneWell, border: IronroadStyle.phoneBronze.opacity(0.6), cornerRadius: 4, seed: skill.designSeed &+ 2_804)
+    }
+
+    /// "Counts towards": diary name, tier and task text for every open,
+    /// non-struck task this lift's equipment variants would tick or advance
+    /// (owner decision, 28 Sep 2026) — the same list a Lifts-list scroll
+    /// mark promises.
+    private var countsTowardsCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(DiaryCopy.countsTowardsHeading)
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(0.5)
+                .foregroundStyle(IronroadStyle.header)
+
+            ForEach(countsTowards) { row in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(row.diaryName) · \(row.tierName)")
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(0.3)
+                        .foregroundStyle(IronroadStyle.muted)
+                    Text(row.taskText)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(IronroadStyle.cream)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("phone.lift.\(record.key).counts-towards.\(row.id)")
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .stoneSurface(IronroadStyle.phoneWell, border: IronroadStyle.phoneBronze.opacity(0.76), cornerRadius: 4,
+                      seed: skill.designSeed &+ 2_806)
+        .accessibilityIdentifier("phone.lift.\(record.key).counts-towards")
     }
 
     private var milestonesCard: some View {

@@ -28,11 +28,26 @@ public struct DiaryTierMarker: Identifiable, Equatable, Sendable {
     /// for `.done`/`.notStarted`, the tier name plus its fraction for
     /// `.partial`.
     public let label: String
+    public let completedCount: Int
+    public let taskCount: Int
 
-    public init(id: DiaryTier, kind: DiaryTierMarkerKind, label: String) {
+    public init(id: DiaryTier, kind: DiaryTierMarkerKind, label: String, completedCount: Int = 0, taskCount: Int = 0) {
         self.id = id
         self.kind = kind
         self.label = label
+        self.completedCount = completedCount
+        self.taskCount = taskCount
+    }
+
+    /// The OSRS-style bar segment's fill, 0 to 1: 1 for a complete tier, 0
+    /// for one with nothing ticked or no tasks defined, the raw fraction
+    /// otherwise.
+    public var fillFraction: Double {
+        switch kind {
+        case .done: 1
+        case .notStarted: 0
+        case .partial: taskCount > 0 ? Double(completedCount) / Double(taskCount) : 0
+        }
     }
 }
 
@@ -46,14 +61,26 @@ public struct DiaryListRow: Identifiable, Equatable, Sendable {
     /// does not recognise (spec §4).
     public let icon: String
     public let countText: String
+    /// "12/21": the OSRS-style row's compact done/total count, game font.
+    public let fractionText: String
     public let markers: [DiaryTierMarker]
+    /// True once every tier's tasks are complete: the row's name and count
+    /// turn green.
+    public let isComplete: Bool
+    /// "Barbell, 12 of 21 tasks; Easy complete, Medium 3 of 5, Hard 3 of 6,
+    /// Elite not started" — the row's whole VoiceOver sentence.
+    public let accessibilityLabel: String
 
-    public init(id: DiaryID, name: String, icon: String, countText: String, markers: [DiaryTierMarker]) {
+    public init(id: DiaryID, name: String, icon: String, countText: String, fractionText: String,
+                markers: [DiaryTierMarker], isComplete: Bool, accessibilityLabel: String) {
         self.id = id
         self.name = name
         self.icon = icon
         self.countText = countText
+        self.fractionText = fractionText
         self.markers = markers
+        self.isComplete = isComplete
+        self.accessibilityLabel = accessibilityLabel
     }
 }
 
@@ -93,13 +120,17 @@ public struct DiaryTaskRow: Identifiable, Equatable, Sendable {
     public let progressFraction: Double?
     /// "8 of 10 lifts": present on an open task with recorded progress.
     public let progressText: String?
+    /// "Counted: Bench Press (Barbell), Deadlift (Barbell)": which distinct
+    /// things already count, present only on an open counting task with a
+    /// recorded `counted` list (it-diaries-polish task 2).
+    public let countedLine: String?
     /// The small "struck out" note naming the ignored evidence, present
     /// only while the task carries a strike and nothing has re-ticked it.
     public let struckNote: String?
     public let swipeAction: DiaryTaskSwipeAction
 
     public init(id: String, text: String, detail: String?, isDone: Bool, evidenceLine: String?,
-                progressFraction: Double?, progressText: String?, struckNote: String?,
+                progressFraction: Double?, progressText: String?, countedLine: String? = nil, struckNote: String?,
                 swipeAction: DiaryTaskSwipeAction) {
         self.id = id
         self.text = text
@@ -108,6 +139,7 @@ public struct DiaryTaskRow: Identifiable, Equatable, Sendable {
         self.evidenceLine = evidenceLine
         self.progressFraction = progressFraction
         self.progressText = progressText
+        self.countedLine = countedLine
         self.struckNote = struckNote
         self.swipeAction = swipeAction
     }
@@ -169,26 +201,37 @@ public enum DiariesPresentation {
     }
 
     public static func listRow(_ diary: DiaryPayload) -> DiaryListRow {
-        DiaryListRow(
+        let markers = DiaryTier.allCases.map { marker(diary, $0) }
+        let isComplete = diary.taskCount > 0 && diary.completedCount == diary.taskCount
+        let tierPhrases = markers.map {
+            DiaryCopy.tierPhrase($0.id, isComplete: $0.kind == .done, completed: $0.completedCount, total: $0.taskCount)
+        }
+        return DiaryListRow(
             id: diary.id, name: diary.name, icon: icon(diary.icon),
             countText: DiaryCopy.taskCount(completed: diary.completedCount, of: diary.taskCount),
-            markers: DiaryTier.allCases.map { marker(diary, $0) }
+            fractionText: "\(diary.completedCount)/\(diary.taskCount)",
+            markers: markers, isComplete: isComplete,
+            accessibilityLabel: DiaryCopy.diaryRowAccessibilityLabel(
+                name: diary.name, completed: diary.completedCount, total: diary.taskCount, tierPhrases: tierPhrases)
         )
     }
 
     private static func marker(_ diary: DiaryPayload, _ tier: DiaryTier) -> DiaryTierMarker {
         let name = DiaryCopy.tierName(tier)
         guard let tierPayload = diary.tiers.first(where: { $0.tier == tier }) else {
-            return DiaryTierMarker(id: tier, kind: .notStarted, label: name)
+            return DiaryTierMarker(id: tier, kind: .notStarted, label: name, completedCount: 0, taskCount: 0)
         }
         if tierPayload.isComplete {
-            return DiaryTierMarker(id: tier, kind: .done, label: name)
+            return DiaryTierMarker(id: tier, kind: .done, label: name,
+                                   completedCount: tierPayload.completedCount, taskCount: tierPayload.taskCount)
         }
         guard tierPayload.completedCount > 0 else {
-            return DiaryTierMarker(id: tier, kind: .notStarted, label: name)
+            return DiaryTierMarker(id: tier, kind: .notStarted, label: name,
+                                   completedCount: 0, taskCount: tierPayload.taskCount)
         }
         return DiaryTierMarker(
-            id: tier, kind: .partial, label: "\(name) \(tierPayload.completedCount)/\(tierPayload.taskCount)"
+            id: tier, kind: .partial, label: "\(name) \(tierPayload.completedCount)/\(tierPayload.taskCount)",
+            completedCount: tierPayload.completedCount, taskCount: tierPayload.taskCount
         )
     }
 
@@ -221,14 +264,21 @@ public enum DiariesPresentation {
             return DiaryTaskRow(
                 id: task.id, text: task.text, detail: task.detail, isDone: false,
                 evidenceLine: nil, progressFraction: task.progress?.fraction, progressText: task.progress?.text,
+                countedLine: countedLine(task.progress),
                 struckNote: DiaryCopy.struckNote(evidenceLine: line), swipeAction: .restore
             )
         }
         return DiaryTaskRow(
             id: task.id, text: task.text, detail: task.detail, isDone: false,
             evidenceLine: nil, progressFraction: task.progress?.fraction, progressText: task.progress?.text,
+            countedLine: countedLine(task.progress),
             struckNote: nil, swipeAction: .none
         )
+    }
+
+    private static func countedLine(_ progress: DiaryProgressPayload?) -> String? {
+        guard let names = progress?.counted, !names.isEmpty else { return nil }
+        return DiaryCopy.countedLine(names)
     }
 
     private static func evidenceLine(date: Date, evidence: String?) -> String {

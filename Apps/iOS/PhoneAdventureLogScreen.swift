@@ -10,6 +10,10 @@ struct PhoneAdventureLogScreen: View {
     let xpFinalizationRevision: Int
     let unseenOutcomeCount: Int
     let openOutcomeInbox: () -> Void
+    /// Nil when the caller has no diaries store to share (every existing
+    /// call site) — the Lifts list then simply marks nothing
+    /// (it-diaries-polish task 3).
+    var diaries: PhoneDiaryStore?
     @StateObject private var viewModel: PhoneAdventureLogViewModel
     @StateObject private var logLiftsViewModel: PhoneLogLiftsViewModel
     private let managesLifecycle: Bool
@@ -28,12 +32,13 @@ struct PhoneAdventureLogScreen: View {
         unseenOutcomeCount: Int,
         openOutcomeInbox: @escaping () -> Void,
         permitsRefresh: @escaping @MainActor () -> Bool = { true },
-        outcomeInbox: PhoneOutcomeInbox? = nil
+        outcomeInbox: PhoneOutcomeInbox? = nil,
+        diaries: PhoneDiaryStore? = nil
     ) {
         self.init(settings: settings, xpFinalizationRevision: xpFinalizationRevision,
                   unseenOutcomeCount: unseenOutcomeCount, openOutcomeInbox: openOutcomeInbox,
                   viewModel: PhoneAdventureLogViewModel(settings: settings, permitsRefresh: permitsRefresh),
-                  managesLifecycle: true, outcomeInbox: outcomeInbox)
+                  managesLifecycle: true, outcomeInbox: outcomeInbox, diaries: diaries)
     }
 
     init(
@@ -46,7 +51,8 @@ struct PhoneAdventureLogScreen: View {
         refresh: (@MainActor () async -> Void)? = nil,
         removed: (@MainActor () async -> Void)? = nil,
         dropOpened: (@MainActor () async -> Void)? = nil,
-        outcomeInbox: PhoneOutcomeInbox? = nil
+        outcomeInbox: PhoneOutcomeInbox? = nil,
+        diaries: PhoneDiaryStore? = nil
     ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
@@ -54,6 +60,7 @@ struct PhoneAdventureLogScreen: View {
         self.openOutcomeInbox = openOutcomeInbox
         self.managesLifecycle = managesLifecycle
         self.outcomeInbox = outcomeInbox
+        self.diaries = diaries
         self.refreshAction = refresh ?? { await viewModel.refresh() }
         self.removalDidComplete = removed ?? refresh ?? { await viewModel.refresh() }
         self.dropDidOpen = dropOpened ?? {}
@@ -79,7 +86,7 @@ struct PhoneAdventureLogScreen: View {
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
                     case .lifts:
-                        PhoneLogLiftsSection(model: logLiftsViewModel)
+                        PhoneLogLiftsSection(model: logLiftsViewModel, diaries: diaries)
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))

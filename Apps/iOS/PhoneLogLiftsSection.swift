@@ -120,6 +120,10 @@ final class PhoneLogLiftsViewModel: ObservableObject {
 /// this reuses via `PhoneLiftRowContent`; this screen is new).
 struct PhoneLogLiftsSection: View {
     @ObservedObject var model: PhoneLogLiftsViewModel
+    /// Nil when diaries are off or the store has not loaded a book yet, in
+    /// which case no row is ever marked and nothing errors (it-diaries-polish
+    /// task 3).
+    var diaries: PhoneDiaryStore?
     @State private var query = ""
 
     var body: some View {
@@ -172,7 +176,7 @@ struct PhoneLogLiftsSection: View {
                 .foregroundStyle(IronroadStyle.muted)
                 .padding(.vertical, 6)
         } else {
-            let rows = LogLiftsPresentation.rows(mergedLifts, query: query)
+            let rows = LogLiftsPresentation.rows(mergedLifts, query: query, diaries: diaries?.book)
             if rows.isEmpty {
                 Text(LiftRecordCopy.logLiftsNoMatch(query.trimmingCharacters(in: .whitespacesAndNewlines)))
                     .font(.system(size: 12, weight: .medium))
@@ -234,10 +238,11 @@ struct PhoneLogLiftsSection: View {
 
     private func liftRow(_ logRow: LogLiftRow) -> some View {
         NavigationLink {
-            PhoneLiftRecordScreen(record: logRow.lift, skill: logRow.skill)
+            PhoneLiftRecordScreen(record: logRow.lift, skill: logRow.skill, diaries: diaries)
                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
         } label: {
-            PhoneLiftRowContent(row: logRow.row, skill: logRow.skill, subtitle: logRow.skill.displayName)
+            PhoneLiftRowContent(row: logRow.row, skill: logRow.skill, subtitle: logRow.skill.displayName,
+                               diaryMark: logRow.isDiaryMarked)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.log.lifts.lift.\(logRow.id.replacingOccurrences(of: " ", with: "-"))")

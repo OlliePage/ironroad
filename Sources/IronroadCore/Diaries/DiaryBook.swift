@@ -144,11 +144,14 @@ public enum DiaryBook {
         strikes: [Strike],
         noticeStates: [NoticeState],
         claims: [StoredClaim],
-        evidenceSince: Date?
+        evidenceSince: Date?,
+        library: [DiaryLibraryTemplate] = []
     ) -> DiariesPayload {
         let standingByTask = Dictionary(standings.map { ($0.taskID, $0) }, uniquingKeysWith: { first, _ in first })
         let claimed = Dictionary(claims.map { (key($0.diary, $0.tier), $0) }, uniquingKeysWith: { first, _ in first })
         let latestStrike = latestStrikeByTask(strikes)
+        let advancement = DiaryAdvancement.templateIDs(
+            tasks: catalogue.tasks, standings: standings, struckTaskIDs: Set(latestStrike.keys), library: library)
 
         let diaries = catalogue.diaries.map { definition -> DiaryPayload in
             let tiers = DiaryTier.allCases.compactMap { tier -> DiaryTierPayload? in
@@ -161,12 +164,16 @@ public enum DiaryBook {
                                                 completedAt: completion.occurredAt, evidence: completion.summary,
                                                 progress: nil, strike: nil)
                     }
-                    let progress = standing?.progress.map { DiaryProgressPayload(fraction: $0.fraction, text: $0.text) }
+                    let progress = standing?.progress.map {
+                        DiaryProgressPayload(fraction: $0.fraction, text: $0.text, counted: cappedCounted($0.counted))
+                    }
                     let strike = latestStrike[task.id].map {
                         DiaryStrikePayload(evidence: $0.evidenceSummary, struckAt: $0.struckAt)
                     }
+                    let advancingIDs = advancement[task.id].map { $0.sorted() }
                     return DiaryTaskPayload(id: task.id, text: task.text, detail: task.detail,
-                                            completedAt: nil, evidence: nil, progress: progress, strike: strike)
+                                            completedAt: nil, evidence: nil, progress: progress, strike: strike,
+                                            advancingTemplateIDs: advancingIDs)
                 }
                 let completed = taskPayloads.filter(\.isComplete).count
                 let claim = claimed[key(definition.id, tier)]
@@ -185,6 +192,16 @@ public enum DiaryBook {
         }
         return DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries,
                               notices: notices(standings: standings, states: noticeStates, catalogue: catalogue))
+    }
+
+    /// `counted` capped to `maximumCountedNames` real names, with a trailing
+    /// "and N more" note when it overflows — never more than
+    /// `maximumCountedNames + 1` entries reach the wire.
+    private static let maximumCountedNames = 8
+
+    static func cappedCounted(_ names: [String]?) -> [String]? {
+        guard let names, names.count > maximumCountedNames else { return names }
+        return Array(names.prefix(maximumCountedNames)) + ["and \(names.count - maximumCountedNames) more"]
     }
 
     /// The most recently struck evidence per task, ties broken arbitrarily —

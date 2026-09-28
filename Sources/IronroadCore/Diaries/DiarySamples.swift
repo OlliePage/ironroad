@@ -7,13 +7,56 @@ import Foundation
 /// server.
 public enum DiarySamples {
 
-    public static func review(now: Date, catalogue: DiaryCatalogue = .builtIn) -> DiariesPayload {
+    /// One sample lift entry, exactly as `review(now:)`'s old inline `lift`
+    /// calls read: a workout id, how many days ago, the exercise's index in
+    /// that workout, its title/type/primary muscle group, and its working
+    /// sets. Shared by `review(now:)` (which turns every entry into evidence
+    /// the judge sees) and `reviewLifts(now:)`/`libraryTemplates(now:)`
+    /// (which turn the same entries into `LiftObservation`/`LiftTemplate`
+    /// rows a lifts-list review reads) — one list, never two that could
+    /// silently drift apart.
+    private static func withSampleLifts(_ record: (
+        _ workout: String, _ daysAgo: Double, _ exercise: Int, _ title: String, _ type: String, _ primary: String,
+        _ kg: Double?, _ reps: Double?, _ seconds: Double?, _ count: Int
+    ) -> Void) {
+        record("sample-1", 20, 0, "Bench Press (Barbell)", "weight_reps", "chest", 80, 5, nil, 3)
+        record("sample-1", 20, 1, "Squat (Barbell)", "weight_reps", "quadriceps", 100, 5, nil, 3)
+        record("sample-1", 20, 2, "Deadlift (Barbell)", "weight_reps", "glutes", 140, 5, nil, 2)
+        record("sample-1", 20, 3, "Overhead Press (Barbell)", "weight_reps", "shoulders", 50, 5, nil, 3)
+        record("sample-1", 20, 4, "Bent Over Row (Barbell)", "weight_reps", "upper_back", 70, 8, nil, 3)
+
+        record("sample-2", 13, 0, "Bench Press (Barbell)", "weight_reps", "chest", 85, 5, nil, 3)
+        record("sample-2", 13, 1, "Incline Bench Press (Barbell)", "weight_reps", "chest", 60, 8, nil, 3)
+        record("sample-2", 13, 2, "Pull Up", "reps_only", "lats", nil, 12, nil, 1)
+        record("sample-2", 13, 3, "Chest Dip", "reps_only", "chest", nil, 15, nil, 1)
+        record("sample-2", 13, 4, "Push Up", "reps_only", "chest", nil, 30, nil, 1)
+        record("sample-2", 13, 5, "Dead Hang", "duration", "upper_back", nil, nil, 45, 1)
+        record("sample-2", 13, 6, "Bench Press (Dumbbell)", "weight_reps", "chest", 30, 8, nil, 3)
+        record("sample-2", 13, 7, "Dumbbell Row", "weight_reps", "lats", 32, 10, nil, 2)
+        record("sample-2", 13, 8, "Bulgarian Split Squat (Dumbbell)", "weight_reps", "quadriceps", 16, 8, nil, 2)
+
+        record("sample-3", 6, 0, "Squat (Barbell)", "weight_reps", "quadriceps", 110, 5, nil, 3)
+        record("sample-3", 6, 1, "Deadlift (Barbell)", "weight_reps", "glutes", 160, 3, nil, 2)
+        record("sample-3", 6, 2, "Front Squat", "weight_reps", "quadriceps", 80, 5, nil, 3)
+        record("sample-3", 6, 3, "Romanian Deadlift (Barbell)", "weight_reps", "hamstrings", 100, 8, nil, 3)
+        record("sample-3", 6, 4, "Pull Up", "reps_only", "lats", nil, 10, nil, 1)
+        record("sample-3", 6, 5, "Handstand Hold", "duration", "full_body", nil, nil, 8, 1)
+        record("sample-3", 6, 6, "L-Sit Hold", "duration", "abdominals", nil, nil, 12, 1)
+        record("sample-3", 6, 7, "Hanging Leg Raise", "reps_only", "abdominals", nil, 10, nil, 1)
+
+        record("sample-4", 1, 0, "Bench Press (Barbell)", "weight_reps", "chest", 90, 5, nil, 3)
+        record("sample-4", 1, 1, "Overhead Press (Barbell)", "weight_reps", "shoulders", 55, 5, nil, 3)
+        record("sample-4", 1, 2, "Chin Up", "reps_only", "lats", nil, 8, nil, 1)
+        record("sample-4", 1, 3, "Shoulder Press (Dumbbell)", "weight_reps", "shoulders", 20, 8, nil, 3)
+        record("sample-4", 1, 4, "Seated Overhead Press (Dumbbell)", "weight_reps", "shoulders", 18, 10, nil, 1)
+    }
+
+    private static func sampleSets(now: Date) -> [DiarySetEvidence] {
         let day: TimeInterval = 86_400
         func at(_ daysAgo: Double) -> Date { now.addingTimeInterval(-daysAgo * day) }
 
         var sets: [DiarySetEvidence] = []
-        func lift(_ workout: String, _ daysAgo: Double, _ exercise: Int, _ title: String, _ type: String,
-                  _ primary: String, kg: Double? = nil, reps: Double? = nil, seconds: Double? = nil, count: Int = 1) {
+        withSampleLifts { workout, daysAgo, exercise, title, type, primary, kg, reps, seconds, count in
             for index in 0..<count {
                 sets.append(DiarySetEvidence(
                     workoutID: workout, startedAt: at(daysAgo).addingTimeInterval(-4_200), occurredAt: at(daysAgo),
@@ -22,37 +65,54 @@ public enum DiarySamples {
                     weightKilograms: kg, repetitions: reps, durationSeconds: seconds, distanceMetres: nil))
             }
         }
+        return sets
+    }
 
-        lift("sample-1", 20, 0, "Bench Press (Barbell)", "weight_reps", "chest", kg: 80, reps: 5, count: 3)
-        lift("sample-1", 20, 1, "Squat (Barbell)", "weight_reps", "quadriceps", kg: 100, reps: 5, count: 3)
-        lift("sample-1", 20, 2, "Deadlift (Barbell)", "weight_reps", "glutes", kg: 140, reps: 5, count: 2)
-        lift("sample-1", 20, 3, "Overhead Press (Barbell)", "weight_reps", "shoulders", kg: 50, reps: 5, count: 3)
-        lift("sample-1", 20, 4, "Bent Over Row (Barbell)", "weight_reps", "upper_back", kg: 70, reps: 8, count: 3)
+    /// Every sample title's library entry, deduplicated by id, plus one
+    /// deliberately **untrained** barbell variant the review Lifts list and
+    /// lift record screens need to show a diary mark and a "Counts towards"
+    /// list with no simulator interaction (it-diaries-polish): the sample
+    /// only ever trains "Shoulder Press (Dumbbell)" (sample-4), never a
+    /// barbell shoulder press, so a still-open "ten different barbell
+    /// lifts" task can still advance through this untrained variant of the
+    /// same "Shoulder Press" lift row.
+    static func libraryTemplates(now: Date) -> [DiaryLibraryTemplate] {
+        var seen = Set<String>()
+        var templates: [DiaryLibraryTemplate] = []
+        withSampleLifts { _, _, _, title, type, primary, _, _, _, _ in
+            let id = "sample-\(title)"
+            guard seen.insert(id).inserted else { return }
+            templates.append(DiaryLibraryTemplate(id: id, title: title, type: type, primaryMuscleGroup: primary, isCustom: false))
+        }
+        templates.append(DiaryLibraryTemplate(
+            id: "sample-Shoulder Press (Barbell)", title: "Shoulder Press (Barbell)", type: "weight_reps",
+            primaryMuscleGroup: "shoulders", isCustom: false))
+        return templates
+    }
 
-        lift("sample-2", 13, 0, "Bench Press (Barbell)", "weight_reps", "chest", kg: 85, reps: 5, count: 3)
-        lift("sample-2", 13, 1, "Incline Bench Press (Barbell)", "weight_reps", "chest", kg: 60, reps: 8, count: 3)
-        lift("sample-2", 13, 2, "Pull Up", "reps_only", "lats", reps: 12)
-        lift("sample-2", 13, 3, "Chest Dip", "reps_only", "chest", reps: 15)
-        lift("sample-2", 13, 4, "Push Up", "reps_only", "chest", reps: 30)
-        lift("sample-2", 13, 5, "Dead Hang", "duration", "upper_back", seconds: 45)
-        lift("sample-2", 13, 6, "Bench Press (Dumbbell)", "weight_reps", "chest", kg: 30, reps: 8, count: 3)
-        lift("sample-2", 13, 7, "Dumbbell Row", "weight_reps", "lats", kg: 32, reps: 10, count: 2)
-        lift("sample-2", 13, 8, "Bulgarian Split Squat (Dumbbell)", "weight_reps", "quadriceps", kg: 16, reps: 8, count: 2)
+    /// The lifting skill `DiaryLibraryTemplate.primaryMuscleGroup` maps to,
+    /// review-sample-only (the server's own mapping,
+    /// `MuscleGroupAttribution.skill(for:)`, lives in HevyKit, which
+    /// `IronroadCore` cannot depend on) — every primary muscle group
+    /// `withSampleLifts` actually uses.
+    private static func liftingSkill(forPrimaryMuscleGroup group: String?) -> Skill? {
+        switch group {
+        case "chest": .chest
+        case "quadriceps": .quads
+        case "glutes", "lower_back": .glutes
+        case "hamstrings": .hamstrings
+        case "shoulders": .shoulders
+        case "upper_back", "lats": .back
+        case "abdominals", "full_body": .core
+        default: nil
+        }
+    }
 
-        lift("sample-3", 6, 0, "Squat (Barbell)", "weight_reps", "quadriceps", kg: 110, reps: 5, count: 3)
-        lift("sample-3", 6, 1, "Deadlift (Barbell)", "weight_reps", "glutes", kg: 160, reps: 3, count: 2)
-        lift("sample-3", 6, 2, "Front Squat", "weight_reps", "quadriceps", kg: 80, reps: 5, count: 3)
-        lift("sample-3", 6, 3, "Romanian Deadlift (Barbell)", "weight_reps", "hamstrings", kg: 100, reps: 8, count: 3)
-        lift("sample-3", 6, 4, "Pull Up", "reps_only", "lats", reps: 10)
-        lift("sample-3", 6, 5, "Handstand Hold", "duration", "full_body", seconds: 8)
-        lift("sample-3", 6, 6, "L-Sit Hold", "duration", "abdominals", seconds: 12)
-        lift("sample-3", 6, 7, "Hanging Leg Raise", "reps_only", "abdominals", reps: 10)
+    public static func review(now: Date, catalogue: DiaryCatalogue = .builtIn) -> DiariesPayload {
+        let day: TimeInterval = 86_400
+        func at(_ daysAgo: Double) -> Date { now.addingTimeInterval(-daysAgo * day) }
 
-        lift("sample-4", 1, 0, "Bench Press (Barbell)", "weight_reps", "chest", kg: 90, reps: 5, count: 3)
-        lift("sample-4", 1, 1, "Overhead Press (Barbell)", "weight_reps", "shoulders", kg: 55, reps: 5, count: 3)
-        lift("sample-4", 1, 2, "Chin Up", "reps_only", "lats", reps: 8)
-        lift("sample-4", 1, 3, "Shoulder Press (Dumbbell)", "weight_reps", "shoulders", kg: 20, reps: 8, count: 3)
-        lift("sample-4", 1, 4, "Seated Overhead Press (Dumbbell)", "weight_reps", "shoulders", kg: 18, reps: 10)
+        let sets = sampleSets(now: now)
 
         func outing(_ id: String, _ kind: DiaryOutingKind, _ daysAgo: Double, minutes: Double,
                     metres: Double? = nil, ascent: Double? = nil) -> DiaryOutingEvidence {
@@ -138,6 +198,31 @@ public enum DiarySamples {
 
         return DiaryBook.payload(
             catalogue: catalogue, catalogueVersion: 0, standings: standings, strikes: strikes,
-            noticeStates: noticeStates, claims: claims, evidenceSince: at(20))
+            noticeStates: noticeStates, claims: claims, evidenceSince: at(20),
+            library: libraryTemplates(now: now))
+    }
+
+    /// Every lifting skill's lifts payload, built from exactly the sets
+    /// `review(now:)` judges plus the library `libraryTemplates(now:)`
+    /// defines (the same real `LiftRecords` aggregator the server uses) —
+    /// for `PhoneLogLiftsReviewScreen` (`--ironroad-diaries-review-lifts`),
+    /// so the Lifts list and a lift's "Counts towards" screenshot need no
+    /// simulator interaction either.
+    public static func reviewLifts(now: Date) -> [SkillLiftsPayload] {
+        let sets = sampleSets(now: now)
+        let observations = sets.map { set in
+            LiftObservation(
+                workoutID: set.workoutID, endedAt: set.occurredAt, exerciseIndex: set.exerciseIndex,
+                setIndex: set.setIndex, templateID: set.templateID, exerciseTitle: set.title, setType: set.setType,
+                weightKilograms: set.weightKilograms, repetitions: set.repetitions)
+        }
+        let templates = libraryTemplates(now: now).map { library in
+            LiftTemplate(id: library.id, title: library.title, type: library.type,
+                        skill: liftingSkill(forPrimaryMuscleGroup: library.primaryMuscleGroup))
+        }
+        let history = LiftHistoryStatusPayload(state: .complete, workoutsCounted: 0, countedFrom: nil)
+        return Skill.lifting.map { skill in
+            LiftRecords.skillLifts(skill: skill, templates: templates, observations: observations, history: history)
+        }
     }
 }

@@ -84,6 +84,37 @@ public enum DiaryCopy {
 
     public static func taskCount(completed: Int, of total: Int) -> String { "\(completed) of \(total) tasks" }
 
+    // MARK: - OSRS-style progress bars (it-diaries-polish)
+
+    /// "Counted: Bench Press (Barbell), Deadlift (Barbell)": the distinct
+    /// things a counting task already has, in record-tier words — the same
+    /// wording `evidence` uses.
+    public static func countedLine(_ names: [String]) -> String {
+        "Counted: \(names.joined(separator: ", "))"
+    }
+
+    /// The heading above a lift's "Counts towards" list on its record page.
+    public static let countsTowardsHeading = "Counts towards"
+
+    /// VoiceOver label for the Log tab's Lifts-list scroll glyph
+    /// (`PhoneLiftRowContent`'s `diaryMark`).
+    public static let diaryMarkAccessibilityLabel = "Counts towards a diary task"
+
+    /// One tier's clause in a diary row's VoiceOver sentence: "Easy
+    /// complete", "Medium 3 of 5" or "Hard not started".
+    public static func tierPhrase(_ tier: DiaryTier, isComplete: Bool, completed: Int, total: Int) -> String {
+        if isComplete { return "\(tierName(tier)) complete" }
+        guard completed > 0 else { return "\(tierName(tier)) not started" }
+        return "\(tierName(tier)) \(completed) of \(total)"
+    }
+
+    /// "Barbell, 12 of 21 tasks; Easy complete, Medium 3 of 5, Hard 3 of 6,
+    /// Elite not started": the Achievements list row's whole VoiceOver
+    /// sentence, one clause per tier in `DiaryTier` order.
+    public static func diaryRowAccessibilityLabel(name: String, completed: Int, total: Int, tierPhrases: [String]) -> String {
+        "\(name), \(taskCount(completed: completed, of: total)); \(tierPhrases.joined(separator: ", "))"
+    }
+
     // MARK: - Registration
 
     /// Instruction-tier strings: names, mottoes, notices, rewards and chrome.
@@ -101,7 +132,7 @@ public enum DiaryCopy {
         strings += [collapsedNotice(count: 12), screenTitle, boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
                     taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
-                    taskChangedMessage]
+                    taskChangedMessage, countsTowardsHeading, diaryMarkAccessibilityLabel]
         return strings
     }
 
@@ -135,7 +166,18 @@ public enum DiaryCopy {
             "best 3,450 of 5,000 kg in one sitting", "12,340 of 250,000 kg", "620 of 1,000 repetitions",
             "2 of 3 logged", "best 4.94 km of 5 km", "best 25:30 of 25:00", "longest 3.2 km of 5 km",
             "best 45 of 60 minutes", "best 320 m of 1,345 m", "30 km of 100 km", "2.5 of 10 hours",
-            "620 m of 978 m", "best 2,100 m of 3,064 m inside 24 hours", "best 2 of 3 weeks in a row"
+            "620 m of 978 m", "best 2,100 m of 3,064 m inside 24 hours", "best 2 of 3 weeks in a row",
+            countedLine(["Bench Press (Barbell)", "Deadlift (Barbell)", "Bent Over Row (Barbell)"]),
+            countedLine(["Swim", "Row"]),
+            tierPhrase(.easy, isComplete: true, completed: 5, total: 5),
+            tierPhrase(.medium, isComplete: false, completed: 3, total: 5),
+            tierPhrase(.hard, isComplete: false, completed: 0, total: 6),
+            diaryRowAccessibilityLabel(name: "Barbell", completed: 12, total: 21, tierPhrases: [
+                tierPhrase(.easy, isComplete: true, completed: 5, total: 5),
+                tierPhrase(.medium, isComplete: false, completed: 3, total: 5),
+                tierPhrase(.hard, isComplete: false, completed: 3, total: 6),
+                tierPhrase(.elite, isComplete: false, completed: 0, total: 5)
+            ])
         ]
         return strings
     }

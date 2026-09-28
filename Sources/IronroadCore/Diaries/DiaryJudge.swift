@@ -38,10 +38,22 @@ public struct DiaryProgress: Sendable, Equatable {
     /// 0 to 1, for a progress bar.
     public let fraction: Double
     public let text: String
+    /// For a requirement whose progress counts distinct things (different
+    /// lifts, different activity kinds): the record-tier name of each thing
+    /// counted so far, in the order it was first seen. Nil for every other
+    /// requirement kind (it-diaries-polish, task 2).
+    public let counted: [String]?
+    /// `counted`'s own lowercased identity keys (a lift's template id, or
+    /// its title when no template id is known) — never serialised to the
+    /// wire payload, read only by `DiaryAdvancement` to exclude a lift
+    /// already counted from a counting task's advancing template set.
+    let countedIdentities: Set<String>?
 
-    public init(fraction: Double, text: String) {
+    public init(fraction: Double, text: String, counted: [String]? = nil, countedIdentities: Set<String>? = nil) {
         self.fraction = fraction.isFinite ? min(1, max(0, fraction)) : 0
         self.text = text
+        self.counted = counted
+        self.countedIdentities = countedIdentities
     }
 }
 
@@ -259,14 +271,19 @@ private struct Context {
 
     private func distinctLifts(_ matcher: DiaryLiftMatcher, count: Int) -> (DiaryCompletion?, DiaryProgress?) {
         var seen = Set<String>()
+        var countedNames: [String] = []
         for set in sets where matcher.matches(set) {
-            seen.insert((set.templateID ?? set.title).lowercased())
+            let identity = (set.templateID ?? set.title).lowercased()
+            if seen.insert(identity).inserted {
+                countedNames.append(set.title)
+            }
             if seen.count >= count {
                 return (completion(set, "\(count) different lifts"), nil)
             }
         }
         return (nil, DiaryProgress(fraction: Double(seen.count) / Double(max(1, count)),
-                                   text: "\(seen.count) of \(count) lifts"))
+                                   text: "\(seen.count) of \(count) lifts",
+                                   counted: countedNames, countedIdentities: seen))
     }
 
     private func repetitionsInSet(_ matcher: DiaryLiftMatcher, _ target: Double) -> (DiaryCompletion?, DiaryProgress?) {
@@ -436,16 +453,19 @@ private struct Context {
 
     private func logEachOuting(_ groups: [Set<DiaryOutingKind>]) -> (DiaryCompletion?, DiaryProgress?) {
         var satisfied = Set<Int>()
+        var countedNames: [String] = []
         for outing in rawOutings {
             for (index, group) in groups.enumerated() where group.contains(outing.kind) {
-                satisfied.insert(index)
+                if satisfied.insert(index).inserted {
+                    countedNames.append(outing.kind.summaryName)
+                }
             }
             if satisfied.count == groups.count {
                 return (completion(outing, "Every kind logged, the last: \(DiaryJudge.summary(of: outing))"), nil)
             }
         }
         return (nil, DiaryProgress(fraction: Double(satisfied.count) / Double(max(1, groups.count)),
-                                   text: "\(satisfied.count) of \(groups.count) logged"))
+                                   text: "\(satisfied.count) of \(groups.count) logged", counted: countedNames))
     }
 
     private func reaches(_ outing: DiaryOutingEvidence, metres: Double) -> Bool {

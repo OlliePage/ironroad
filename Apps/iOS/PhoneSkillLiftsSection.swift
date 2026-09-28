@@ -181,6 +181,11 @@ struct PhoneLiftRowContent: View {
     let row: SkillLiftRow
     let skill: Skill
     var subtitle: String?
+    /// Hades' Fated List treatment (it-diaries-polish task 3): a small
+    /// scroll glyph in diary gold on a lift where training it would tick or
+    /// advance an unfinished, non-struck diary task. False on every row not
+    /// sourced from the Log tab's Lifts list.
+    var diaryMark: Bool = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -188,10 +193,19 @@ struct PhoneLiftRowContent: View {
                 .frame(width: 46, height: 46)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(row.name)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(row.name)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .lineLimit(1)
+                    if diaryMark {
+                        Image(systemName: "scroll.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(IronroadStyle.figure)
+                            .accessibilityLabel(DiaryCopy.diaryMarkAccessibilityLabel)
+                            .accessibilityIdentifier("phone.log.lifts.lift.diary-mark")
+                    }
+                }
                 if let subtitle {
                     Text(subtitle.uppercased())
                         .font(.system(size: 9, weight: .heavy))
