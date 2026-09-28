@@ -288,7 +288,7 @@ enum WatchBagArt {
             // Both the open scroll and its unopened casket reuse the Notice
             // Board glyph on the Watch's small grid, exactly as the phone's own bag
             // reuses it for the scroll (`PhoneClueScrollArt`); the phone's
-            // richer casket art (`RoadwardenCasketBase`/`Lid`) is iOS-only and
+            // casket art (`LootCasketArt`, the lit casket) is iOS-only and
             // has no Watch catalogue entry yet. The label says "Clue" rather
             // than naming either state, since this id alone can't tell a still-
             // open scroll from a completed casket (the phone's kind comes from a

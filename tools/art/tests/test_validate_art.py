@@ -390,3 +390,41 @@ def test_historical_exception_rejects_image_and_manifest_hash_replacement(tmp_pa
     asset['sha256'] = hashlib.sha256(b'replacement-image').hexdigest()
     path.write_text(json.dumps(manifest))
     assert any('pinned' in b for b in va.check_concept_sidecars(root))
+
+
+def with_approved_asset(root):
+    (root / "design/approved").mkdir(parents=True)
+    (root / "design/approved/master.png").write_bytes(b"master")
+    (root / "design/approved/prompt.txt").write_text("prompt: exact submitted prompt")
+    (root / "design/approved/manifest.json").write_text("{}")
+    manifest = json.loads((root / va.VISUAL_MANIFEST).read_text())
+    manifest["approvedAssets"] = [{
+        "id": "loot-casket", "decision": "AD-001", "scope": "scope",
+        "record": "design/approved/manifest.json", "prompts": ["design/approved/prompt.txt"],
+        "files": [{"path": "design/approved/master.png", "sha256": hashlib.sha256(b"master").hexdigest()}],
+    }]
+    (root / va.VISUAL_MANIFEST).write_text(json.dumps(manifest))
+    return manifest
+
+
+def test_approved_asset_pins_its_files(tmp_path):
+    root, _ = approved_tree(tmp_path)
+    with_approved_asset(root)
+    assert va.check_approved_visuals(root) == []
+    (root / "design/approved/master.png").write_bytes(b"silently regenerated")
+    assert any("hash differs from approved file" in b for b in va.check_approved_visuals(root))
+
+
+@pytest.mark.parametrize("change,expected", [
+    (lambda a: a.update(decision="AD-002"), "USER approval"),
+    (lambda a: a.update(scope=" "), "scope"),
+    (lambda a: a.update(record="design/approved/missing.json"), "missing"),
+    (lambda a: a.update(files=[]), "no pinned files"),
+    (lambda a: a.update(prompts=[]), "exact prompts missing"),
+])
+def test_approved_asset_rejects_drift(tmp_path, change, expected):
+    root, _ = approved_tree(tmp_path)
+    manifest = with_approved_asset(root)
+    change(manifest["approvedAssets"][0])
+    (root / va.VISUAL_MANIFEST).write_text(json.dumps(manifest))
+    assert any(expected in b for b in va.check_approved_visuals(root))

@@ -1696,29 +1696,20 @@ private struct PhoneWorkoutDropButton: View {
     }
 }
 
-/// The Roadwarden reward casket, reused as the generic session-drop casket
-/// (and the clue scroll's casket in the bag) rather than drawing new art. The
-/// lid sits where the casket reveal puts it (39 of 300 points above the base).
+/// The canonical loot casket (`LootCasketArt`), reused as the generic
+/// session-drop casket and the clue scroll's casket in the bag. Closed and
+/// opened share one body registration, so the casket stays put when a drop
+/// opens and only the lid and the gold light change. The older base and lid
+/// pair is a different drawing that would jump on opening.
 struct PhoneDropCasketIcon: View {
     let isOpen: Bool
 
     var body: some View {
-        GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height)
-            ZStack {
-                Image("RoadwardenCasketBase")
-                    .resizable()
-                    .scaledToFit()
-                if !isOpen {
-                    Image("RoadwardenCasketLid")
-                        .resizable()
-                        .scaledToFit()
-                        .offset(y: -side * 39 / 300)
-                }
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-        .accessibilityHidden(true)
+        Image(isOpen ? LootCasketArt.lidless : LootCasketArt.closed)
+            .resizable()
+            .scaledToFit()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(true)
     }
 }
 

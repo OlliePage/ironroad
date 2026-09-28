@@ -30,5 +30,71 @@
       "scope": "Framing only; neither exact runtime constants nor all biome/prop designs",
       "sha256": "8d64231094dc175a503532ff86ddb6c64a413fae0fd4859eaa3784642683c708"
     }
+  ],
+  "approvedAssets": [
+    {
+      "id": "loot-casket",
+      "decision": "AD-037",
+      "scope": "Canonical loot casket: the matching lit open and lidless states, their shared body registration and gold-light treatment. Not a closed state, separate lid or device acceptance.",
+      "record": "design/items/approved/loot-casket-v1/manifest.json",
+      "prompts": [
+        "design/items/approved/loot-casket-v1/provenance/prompts.txt",
+        "design/items/approved/loot-casket-v1/provenance/RoadwardenCasketBaseLit-matched-v3.prompt.txt"
+      ],
+      "files": [
+        {
+          "path": "design/items/approved/loot-casket-v1/masters/RoadwardenCasketOpenLit.png",
+          "sha256": "4cdd3057e6b2f6ce411945756ae13d127382618b2891f5e0a5459834e441ffeb"
+        },
+        {
+          "path": "design/items/approved/loot-casket-v1/masters/RoadwardenCasketBaseLit.png",
+          "sha256": "ff3e0d8f08274d978ca73e11a3be63e03f47715cfca2daba2d324406cd6ff923"
+        },
+        {
+          "path": "design/items/approved/loot-casket-v1/APPROVAL.md",
+          "sha256": "95bbd80e0ecd6d74a3fe58e95b3db6c4202605fc3c6dd032a82f164517351bd4"
+        },
+        {
+          "path": "design/items/approved/loot-casket-v1/provenance/prompts.txt",
+          "sha256": "5bd85946e2c34204a9a3db72f3cf93ae9e4a34c30a4408ae7abd9cbe708e0c45"
+        },
+        {
+          "path": "design/items/approved/loot-casket-v1/provenance/RoadwardenCasketBaseLit-matched-v3.prompt.txt",
+          "sha256": "da1171d69db2ac8d4bca7344ca1ad8fcd9ab7e3089cc1846867ef19081fdf9bf"
+        },
+        {
+          "path": "design/items/approved/loot-casket-v1/provenance/compose_exact_pair.py",
+          "sha256": "16949d8579c428e857234c0c1121df646d189c6a724af756aaa561cf62f80bea"
+        },
+        {
+          "path": "design/items/approved/loot-casket-v1/provenance/exact-pair-verification.json",
+          "sha256": "82c7031604d9c9d5e2ad662169ae009b35c366f5ce5e42dcef6ba4761e6e2599"
+        },
+        {
+          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-384.png",
+          "sha256": "919afe7ca70e98ea3ba028e61a08fef9abc1395d1dd909ac48eb37aa99736a35"
+        },
+        {
+          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-768.png",
+          "sha256": "9c697f50f9868aadf0e78844b8c7d11c4030dd8a28e7d8a250d1aa0dda944229"
+        },
+        {
+          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-1024.png",
+          "sha256": "96218f72af707aed10fb091de21e67608bebb1996db15081975b21afe83398df"
+        },
+        {
+          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-64.png",
+          "sha256": "47a40e6ab5b35b919a1a95dc87f0cc473a6cfc395345b4cca1c84e53abf8bc4a"
+        },
+        {
+          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-128.png",
+          "sha256": "7649b2f2d598fdbcc19d907c9954ab9e018739e011a84528a02a1dc4407661ad"
+        },
+        {
+          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-192.png",
+          "sha256": "2c59306bb140b18d9efc30847adaea3e9b5f117d29f2b859cbb95b6f6381c0ce"
+        }
+      ]
+    }
   ]
 }

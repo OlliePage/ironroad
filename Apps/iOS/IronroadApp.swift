@@ -106,6 +106,8 @@ struct IronroadApp: App {
                     EquipmentArtProof()
                 } else if EquipmentDiscoveryProof.isRequested {
                     PhoneEquipmentDiscoveryProof()
+                } else if LootCasketReviewScreen.isRequested {
+                    LootCasketReviewScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-lift-history-review") {
                     NavigationStack {
                         PhoneLiftRecordScreen(
