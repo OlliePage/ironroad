@@ -3741,7 +3741,8 @@
         "it-diaries-rebalance",
         "sh-lift-history",
         "sh-inventory-wording",
-        "nt-diary-notices"
+        "nt-diary-notices",
+        "nt-diary-celebration"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -5388,6 +5389,20 @@
       "session": "claude/diary-notices — server judges diaries after each scored workout and sends a tier/diary-complete notification (Ollie, 28 Sep)",
       "depends": [
         "it-diaries-live"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "nt-diary-celebration",
+      "area": "outcomes",
+      "title": "Diary celebration and reward light",
+      "status": "active",
+      "size": "L",
+      "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
+      "session": "claude/diary-celebration — diary celebration (fireworks, checklist, haptics, claim now) and gold-light reward reveal (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries-polish"
       ],
       "evidence": [],
       "updated": "2026-09-28"
