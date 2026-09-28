@@ -7771,7 +7771,7 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
       "depends": [
@@ -7785,7 +7785,8 @@
         "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-09-28",
-      "branch": "Codex/pause-curtains"
+      "branch": "Codex/pause-curtains",
+      "session": "Codex/pause-curtains — Show the placard half a second after the trailing curtain closes"
     },
     {
       "id": "ch-lift-art-batch-3",
