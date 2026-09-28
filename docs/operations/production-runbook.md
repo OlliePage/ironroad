@@ -1167,8 +1167,9 @@ stamped version and replays unchanged (`historicalVersionsRemainStable`).
 1. **Confirm the deployed image is stage 4 or later, the rollback floor.**
    `ironroad-server --print-migrations` must list at least
    `v59-activity-awards`, `v60-activity-revision-and-settlement` and
-   `v61-activity-energy` (stages 2–4's own migrations; `v62-diaries` and
-   `v63-activity-revision-related-id` land with this stage). An image that
+   `v61-activity-energy` (stages 2–4's own migrations; `v62-diaries`,
+   `v63-activity-revision-related-id` and `v64-activity-correction-operation`
+   land with this stage). An image that
    predates `v59-activity-awards` cannot read an `activity` row once one
    exists — never deploy older than this floor from the moment stage 5
    ships, whatever the flag says.
@@ -1195,8 +1196,17 @@ stamped version and replays unchanged (`historicalVersionsRemainStable`).
    for the same shape). Ollie reads the printed JSON: expected base
    Conditioning 700, back/hamstrings/core 231 each, `secondaryEffects` read
    "none: settled waived, so no drops, pets, clue scrolls, Kinetics or
-   notices". Then `ironroad-server activity-correction apply --workout
-   <id> --exercise 4 --digest <the printed digest> --operation
+   notices". Review fix (findings 1(b)/4, PR #228, 28 Sep 2026):
+   `creditedXPBySkill` is now the correction's real figure at its actual 19
+   September placement, from a dry-run replay preview always rolls back —
+   not an approximation read from today's levels, and it now matches
+   exactly what `apply` goes on to credit. Read `knockOnXPBySkill` too: any
+   skill listed there is a *different*, later session whose own level
+   multiplier the backpay raises (expected under replay-based backpay, not
+   a bug) — confirm each entry names a workout Ollie recognises training
+   that skill after 19 September before applying. Then
+   `ironroad-server activity-correction apply --workout <id> --exercise 4
+   --digest <the printed digest> --operation
    activity-correction-2026-09-19-row`. Check the corrected row's receipt
    on the phone (owner decision: it reads as measured, credited, and
    corrected once, with no finds — the correction settles waived).
@@ -1209,13 +1219,18 @@ stamped version and replays unchanged (`historicalVersionsRemainStable`).
       an activity's first record, its receipt shows its finds; a Hevy row's
       finds appear inside that workout's own entry, never as a separate
       Adventure Log row (owner decision 6).
-7. **Rollback.** Set `ACTIVITY_SCORING_ENABLED = "false"` to stop the
-   Health route (the phone queues again; nothing is lost). To also stop
-   Hevy rows founding activities, redeploy the stage-4 image
-   (`ScoringVersion.current` back to v5) — this does not touch already-
+7. **Rollback.** The only safe lever is **redeploying the previous, rehearsed
+   image (Fly v21, `ScoringVersion.current` at v5)**. Do not set
+   `ACTIVITY_SCORING_ENABLED = "false"` on the stage-5 image by itself: with
+   `current` still `.v6`, that trips `ServerComposition.build`'s own
+   `activityScoringVersionAheadOfFlag` guard (PR #187 review finding 15,
+   which exists precisely to stop a flag/version mismatch from serving) and
+   the Machine crash-loops instead of rolling back. Redeploying v21 changes
+   both together, so the guard never fires; it does not touch already-
    founded activities or their revisions, which keep replaying exactly as
-   scored. Never deploy an image older than the stage-4 floor in step 1
-   once any `activity` row exists: it cannot read the table at all.
+   scored under their own stamped version. Never deploy an image older than
+   the stage-4 floor in step 1 once any `activity` row exists: it cannot
+   read the table at all.
 
 ## Maintenance record template
 

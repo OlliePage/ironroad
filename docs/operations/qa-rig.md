@@ -991,13 +991,25 @@ DATABASE_PATH=/tmp/activity-correction-rehearsal.sqlite \
   swift run ironroad-server activity-correction preview --workout <real-workout-id> --exercise 4
 ```
 
-Preview only reads (`workout_log`, `workout_exercise`, `workout_set`); it
-never opens a write transaction, so running it against the copy repeatedly is
-always safe. Check the printed `baseXPBySkill` and `secondaryEffects`
+Review fix (finding 1(b)/4/13, PR #228, 28 Sep 2026): preview now runs the
+same replay `apply` would, inside a transaction it always rolls back, so its
+printed `creditedXPBySkill` is the correction's real, historical figure
+(what `apply` will actually credit, not an approximation read from today's
+levels) and its `knockOnXPBySkill` discloses every other workout's own
+level-multiplier drift the backpay causes — real and expected under
+replay-based backpay (crediting Back on 19 September raises the level
+multiplier for every later session that also trains Back), not a bug.
+Preview therefore does briefly hold the writer lock now, unlike before; it
+still touches nothing durably; running it against the copy repeatedly
+remains safe, and against the rehearsal copy specifically, a lock held for a
+few milliseconds by a single operator's own command has nothing else to
+contend with. Check the printed `baseXPBySkill` and `secondaryEffects`
 ("none: settled waived…") match what the runbook's own rollout section
-expects before the owner runs `apply` for real. Rehearsing `apply` itself
-against the copy is also safe — it is the copy, not the canonical file — and
-is the only way to see its printed receipt shape before the one real
-production run; delete the rehearsal copy afterwards rather than reusing it,
-so a second rehearsal always starts from a fresh snapshot rather than one
-that already carries a prior rehearsal's correction.
+expects, and read `knockOnXPBySkill` yourself rather than diffing
+`xp_event` by hand — it already is that diff, computed the same way apply's
+own dry run computes it — before the owner runs `apply` for real. Rehearsing
+`apply` itself against the copy is also safe — it is the copy, not the
+canonical file — and is the only way to see its printed receipt shape before
+the one real production run; delete the rehearsal copy afterwards rather
+than reusing it, so a second rehearsal always starts from a fresh snapshot
+rather than one that already carries a prior rehearsal's correction.
