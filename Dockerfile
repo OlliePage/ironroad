@@ -41,6 +41,7 @@ RUN swift build -c release --product ironroad-server
 FROM build AS test
 COPY Apps/Fixtures/Notifications ./Apps/Fixtures/Notifications
 COPY assets/world ./assets/world
+COPY content ./content
 COPY qa/calibration ./qa/calibration
 COPY qa/fixtures ./qa/fixtures
 COPY qa/push ./qa/push

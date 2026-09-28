@@ -436,6 +436,19 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    /// `POST /diaries/outings`: the Health activity summaries the Hills,
+    /// Water and Mobility diaries need (spec §4, plan Task 9) — runs, walks
+    /// and hikes with ascent, swims, rows and paddles, yoga and the rest.
+    /// The server is idempotent on `id`, so a retried batch after a lost
+    /// response never double-counts.
+    func diarySubmitOutings(_ outings: [DiaryOutingPayload]) async throws -> DiaryOutingReceipt {
+        try await sendAPI(
+            try writeRequest(path: ["diaries", "outings"], method: "POST",
+                             body: DiaryOutingSubmission(outings: outings)),
+            as: DiaryOutingReceipt.self
+        )
+    }
+
     private func readRequest(path: [String]) -> URLRequest {
         var request = URLRequest(url: path.reduce(baseURL) { $0.appendingPathComponent($1) })
         request.cachePolicy = .reloadIgnoringLocalCacheData

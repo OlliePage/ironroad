@@ -423,8 +423,13 @@ public struct ServerConfiguration: Sendable, Equatable {
 
         // Optional, unlike every credential above: publishing stays
         // unavailable (`content_publishing_unavailable`) until Ollie sets
-        // it, rather than the server refusing to boot for want of it.
-        let contentPublishKey = environment["CONTENT_PUBLISH_API_KEY"]
+        // it, rather than the server refusing to boot for want of it. A
+        // blank value — a Fly secret set to empty, or an `.env` line with
+        // nothing after the `=` — means exactly that same "not set", not an
+        // invalid one to trap boot on (PR #125 review, finding 11).
+        let contentPublishKey = environment["CONTENT_PUBLISH_API_KEY"].flatMap { value in
+            value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value
+        }
         if let contentPublishKey {
             guard contentPublishKey.count >= 32, Set(contentPublishKey).count >= 8 else {
                 throw ConfigurationError.invalid(

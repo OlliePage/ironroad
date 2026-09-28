@@ -12,12 +12,17 @@ final class PhoneDiaryStore: ObservableObject {
     typealias TaskAction = @Sendable (URL, String, String, String) async throws -> DiariesPayload
     typealias Claim = @Sendable (URL, String, String, DiaryID, DiaryTier) async throws -> DiaryRewardClaimReceipt
     typealias Seen = @Sendable (URL, String, String, [String]) async throws -> DiaryAcknowledgementReceipt
+    typealias SubmitOutings = @Sendable (URL, String, String, [DiaryOutingPayload]) async throws -> DiaryOutingReceipt
 
     /// Whether the server has diaries switched on, as far as the phone
-    /// knows. A definite `.disabled` (the `diaries_unavailable` 503) is the
-    /// only state that hides the Achievements switch; any other failure
-    /// leaves whatever the phone already believed, since it is not evidence
-    /// the feature is off (spec §4: "must not show a broken screen").
+    /// knows. The switch shows only for a definite `.available` — a live
+    /// `GET /diaries` that answered, or a cached book saved from an earlier
+    /// one (review finding 1: `.unknown` while offline, unconfigured, or
+    /// talking to a server that predates this route must never show the
+    /// switch, since none of those states is evidence the feature is on).
+    /// `.disabled` is the definite `diaries_unavailable` 503; any other
+    /// failure leaves whatever the phone already believed, since it is not
+    /// evidence either way (spec §4: "must not show a broken screen").
     enum Availability: Equatable, Sendable {
         case unknown
         case available
@@ -31,7 +36,7 @@ final class PhoneDiaryStore: ObservableObject {
     @Published private(set) var pendingClaimKeys: Set<String> = []
     @Published var actionMessage: String?
 
-    var showsAchievementsSwitch: Bool { availability != .disabled }
+    var showsAchievementsSwitch: Bool { availability == .available }
 
     private let settings: ConnectionSettings
     private let persistence: PhoneDiaryPersistence
@@ -40,6 +45,15 @@ final class PhoneDiaryStore: ObservableObject {
     private let restoreCall: TaskAction
     private let claimCall: Claim
     private let seenCall: Seen
+    /// Whether the player has Health-derived activity switched on — the
+    /// same gate `CardioAwardStore.enabled` is, so diary outings ask for no
+    /// permission of their own (review finding: "the same Health
+    /// permissions pattern the app already uses").
+    private let healthEnabled: @MainActor () -> Bool
+    private let health: any DiaryOutingHealthReading
+    private let outingLedger: PhoneDiaryOutingLedger
+    private let submitOutingsCall: SubmitOutings
+    private let now: @Sendable () -> Date
     private var scope: String?
     private var loadedCacheForScope: String?
     private var generation = 0
@@ -58,7 +72,12 @@ final class PhoneDiaryStore: ObservableObject {
         strike: TaskAction? = nil,
         restore: TaskAction? = nil,
         claim: Claim? = nil,
-        seen: Seen? = nil
+        seen: Seen? = nil,
+        healthEnabled: @escaping @MainActor () -> Bool = { false },
+        health: (any DiaryOutingHealthReading)? = nil,
+        outingLedger: PhoneDiaryOutingLedger = PhoneDiaryOutingLedger(),
+        submitOutings: SubmitOutings? = nil,
+        now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.settings = settings
         self.persistence = persistence
@@ -79,6 +98,14 @@ final class PhoneDiaryStore: ObservableObject {
             try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: writeKey)
                 .diarySeen(taskIDs: taskIDs)
         }
+        self.healthEnabled = healthEnabled
+        self.health = health ?? HealthKitDiaryOutingClient()
+        self.outingLedger = outingLedger
+        self.submitOutingsCall = submitOutings ?? { url, readKey, writeKey, outings in
+            try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: writeKey)
+                .diarySubmitOutings(outings)
+        }
+        self.now = now
         loadScopeIfNeeded()
         if let initialBook {
             book = initialBook
@@ -122,10 +149,19 @@ final class PhoneDiaryStore: ObservableObject {
             book = payload
             availability = .available
             try? await persistence.save(payload, scope: scope)
+            // Only now that this fetch has confirmed diaries are on (review
+            // finding 2): uploading on a guess would risk sending outings a
+            // server with the feature off has nowhere to put. A newly
+            // ticked Hills/Water/Mobility task from this batch shows up on
+            // the next refresh, not this one.
+            await uploadHealthOutingsIfNeeded(scope: scope, connection: connection, evidenceSince: payload.evidenceSince)
         } catch SkillsAPIError.diariesDisabled {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
             availability = .disabled
             book = nil
+            // A stale cache must never resurface as "available" on a later
+            // offline launch: this definite answer outranks it.
+            try? await persistence.delete(scope: scope)
         } catch {
             // A failed read proves nothing about whether diaries are
             // switched on, or that the cached book is stale: keep both.
@@ -200,6 +236,50 @@ final class PhoneDiaryStore: ObservableObject {
             if let updated, let scope { try? await persistence.save(updated, scope: scope) }
         } catch {
             // Left exactly as it was; nothing else depends on this call.
+        }
+    }
+
+    /// Uploads the Health activities the Hills, Water and Mobility diaries
+    /// need (spec §4, plan Task 9), in batches of 50, skipping any outing
+    /// already recorded in the ledger. Best-effort throughout: a failed
+    /// batch simply stops here and tries again on the next refresh, since
+    /// the whole call runs only after a successful `GET /diaries` — nothing
+    /// here blocks the book the player is looking at.
+    private func uploadHealthOutingsIfNeeded(
+        scope: String, connection: (url: URL, key: String), evidenceSince: Date?
+    ) async {
+        guard healthEnabled() else { return }
+        let writeKey = settings.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !writeKey.isEmpty else { return }
+        let until = now()
+        let since = evidenceSince ?? until.addingTimeInterval(-30 * 86_400)
+        guard since < until else { return }
+
+        let outings: [DiaryOutingPayload]
+        do {
+            outings = try await health.outings(since: since, until: until)
+        } catch {
+            return
+        }
+        guard !outings.isEmpty else { return }
+
+        let alreadySent = (try? await outingLedger.sentIDs(scope: scope)) ?? []
+        let unsent = outings.filter { !alreadySent.contains($0.id) }
+        guard !unsent.isEmpty else { return }
+
+        var index = 0
+        while index < unsent.count {
+            let batch = Array(unsent[index..<min(index + 50, unsent.count)])
+            do {
+                _ = try await submitOutingsCall(connection.url, connection.key, writeKey, batch)
+                try? await outingLedger.record(batch.map(\.id), scope: scope)
+            } catch {
+                // A batch that fails (a rejected body, a dropped
+                // connection) stops here; the ledger only ever names what
+                // actually succeeded, so the next refresh retries the rest.
+                return
+            }
+            index += 50
         }
     }
 

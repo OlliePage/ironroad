@@ -92,9 +92,18 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
         }
         .background(IronroadStyle.background)
         .task { await diaries.refresh() }
-        .onChange(of: tab) { _, newValue in
-            guard newValue == .achievements else { return }
-            Task { await diaries.markNoticesSeen() }
+        // Acknowledges the notices strip a few seconds after Achievements
+        // is opened, not the instant it appears (review finding 3): marking
+        // it seen immediately emptied the "Well done!" lines before they
+        // could be read. `.task(id:)` restarts (so the delay runs again on
+        // a later visit) and cancels this pending sleep the moment `tab`
+        // changes away from `.achievements` or the screen disappears, so
+        // leaving early never fires the acknowledgement mid-read either.
+        .task(id: tab) {
+            guard tab == .achievements else { return }
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            await diaries.markNoticesSeen()
         }
         .onChange(of: diaries.showsAchievementsSwitch) { _, shows in
             if !shows { tab = .board }
@@ -516,32 +525,40 @@ struct DiaryTaskSwipeRow: View {
     let restore: () -> Void
 
     @State private var offset: CGFloat = 0
-    @GestureState private var dragTranslation: CGFloat = 0
     private let actionWidth: CGFloat = 96
-
-    private var edge: HorizontalAlignment { task.swipeAction == .restore ? .leading : .trailing }
 
     var body: some View {
         ZStack(alignment: task.swipeAction == .restore ? .leading : .trailing) {
-            actionButton.frame(width: actionWidth)
+            if task.swipeAction != .none {
+                // Hidden from accessibility (review finding 5): VoiceOver
+                // cannot drag to reveal it, so it would otherwise read as a
+                // stray, unlabelled "Untick"/"Restore" button after every
+                // row. The equivalent action is the named
+                // `.accessibilityAction` below, on the row as a whole.
+                actionButton.frame(width: actionWidth).accessibilityHidden(true)
+            }
             DiaryTaskContentView(task: task, isPending: isPending)
                 .background(IronroadStyle.cream)
-                .offset(x: offset + dragTranslation)
-                .gesture(
-                    DragGesture(minimumDistance: 12)
-                        .updating($dragTranslation) { value, state, _ in
-                            state = clamp(offset + value.translation.width) - offset
-                        }
-                        .onEnded { value in
-                            let proposed = clamp(offset + value.translation.width)
-                            withAnimation(.easeOut(duration: 0.2)) {
-                                offset = abs(proposed) > actionWidth / 2 ? (proposed > 0 ? actionWidth : -actionWidth) : 0
-                            }
-                        }
-                )
+                .modifier(DiarySwipeGestureModifier(
+                    enabled: task.swipeAction != .none, offset: $offset,
+                    actionWidth: actionWidth, clamp: clamp
+                ))
         }
         .clipped()
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("notice-board.diary-task.\(task.id)")
+        .modifier(DiaryTaskAccessibilityActions(swipeAction: task.swipeAction, taskText: task.text,
+                                                untick: untickAndClose, restore: restoreAndClose))
+    }
+
+    private func untickAndClose() {
+        untick()
+        withAnimation(.easeOut(duration: 0.2)) { offset = 0 }
+    }
+
+    private func restoreAndClose() {
+        restore()
+        withAnimation(.easeOut(duration: 0.2)) { offset = 0 }
     }
 
     private func clamp(_ value: CGFloat) -> CGFloat {
@@ -556,10 +573,7 @@ struct DiaryTaskSwipeRow: View {
     private var actionButton: some View {
         switch task.swipeAction {
         case .untick:
-            Button {
-                untick()
-                withAnimation(.easeOut(duration: 0.2)) { offset = 0 }
-            } label: {
+            Button(action: untickAndClose) {
                 Text(DiaryCopy.untick)
                     .font(IronroadStyle.gameFont(size: 12))
                     .foregroundStyle(.white)
@@ -568,10 +582,7 @@ struct DiaryTaskSwipeRow: View {
             }
             .buttonStyle(.plain)
         case .restore:
-            Button {
-                restore()
-                withAnimation(.easeOut(duration: 0.2)) { offset = 0 }
-            } label: {
+            Button(action: restoreAndClose) {
                 Text(DiaryCopy.restore)
                     .font(IronroadStyle.gameFont(size: 12))
                     .foregroundStyle(IronroadStyle.darkLabel)
@@ -582,5 +593,71 @@ struct DiaryTaskSwipeRow: View {
         case .none:
             EmptyView()
         }
+    }
+}
+
+/// Named accessibility actions naming the task itself (review finding 5),
+/// so VoiceOver reads "Untick: Log a working set…" rather than a bare
+/// "Untick" with no idea which row it belongs to.
+private struct DiaryTaskAccessibilityActions: ViewModifier {
+    let swipeAction: DiaryTaskSwipeAction
+    let taskText: String
+    let untick: () -> Void
+    let restore: () -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch swipeAction {
+        case .untick:
+            content.accessibilityAction(named: Text("\(DiaryCopy.untick): \(taskText)"), untick)
+        case .restore:
+            content.accessibilityAction(named: Text("\(DiaryCopy.restore): \(taskText)"), restore)
+        case .none:
+            content
+        }
+    }
+}
+
+/// The row's drag gesture, engaged only once a clearly horizontal drag is
+/// under way (review finding 4): attached with `.simultaneousGesture`
+/// rather than `.gesture`, so the enclosing `ScrollView`'s own vertical pan
+/// is never blocked — a vertical scroll that merely brushes sideways is
+/// never read as a swipe, and never even updates `offset`. `enabled` gates
+/// out the whole recognizer for a task with nothing to swipe. Owns its own
+/// `@GestureState`, since that must live on whichever view attaches the
+/// `.updating` gesture; the committed `offset` is a plain `Binding` so the
+/// row's own action buttons can reset it after acting.
+private struct DiarySwipeGestureModifier: ViewModifier {
+    let enabled: Bool
+    @Binding var offset: CGFloat
+    let actionWidth: CGFloat
+    let clamp: (CGFloat) -> CGFloat
+
+    @GestureState private var dragTranslation: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        guard enabled else { return AnyView(content.offset(x: offset)) }
+        return AnyView(
+            content
+                .offset(x: offset + dragTranslation)
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 16)
+                        .updating($dragTranslation) { value, state, _ in
+                            guard Self.isHorizontal(value.translation) else { state = 0; return }
+                            state = clamp(offset + value.translation.width) - offset
+                        }
+                        .onEnded { value in
+                            guard Self.isHorizontal(value.translation) else { return }
+                            let proposed = clamp(offset + value.translation.width)
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                offset = abs(proposed) > actionWidth / 2 ? (proposed > 0 ? actionWidth : -actionWidth) : 0
+                            }
+                        }
+                )
+        )
+    }
+
+    private static func isHorizontal(_ translation: CGSize) -> Bool {
+        abs(translation.width) > abs(translation.height) * 1.5
     }
 }

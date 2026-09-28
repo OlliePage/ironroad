@@ -107,7 +107,9 @@ struct PhoneRootScreen: View {
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
-        _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(settings: settings))
+        _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(
+            settings: settings, healthEnabled: { sharedCardioStore.enabled }
+        ))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {

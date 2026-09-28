@@ -250,17 +250,25 @@ public struct SQLiteStoreSet: Sendable {
     private static func loadCatalogueSource(
         database: IronroadDatabase
     ) -> (source: DiaryCatalogueSource, fallback: (version: Int, problems: [ContentProblem])?) {
+        // `.builtInOrEmpty()`, not `.builtIn`, on every path here: a boot
+        // must never crash on the built-in list (PR #125 review, finding
+        // 10) — a later, unrelated drift between `BuiltInContent.swift` and
+        // the checker logs loudly and leaves diaries unavailable instead of
+        // taking a live server down in a crash loop, even with diaries off.
         let row: Row?
         do {
             row = try database.writer.read { db in
                 try Row.fetchOne(db, sql: "SELECT version, body_json FROM content_version ORDER BY version DESC LIMIT 1")
             }
         } catch {
-            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn),
-                    (0, [ContentProblem(table: "document", row: "", message: "Reading the published content failed: \(error)")]))
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn),
+                    (0, builtInProblems + [ContentProblem(table: "document", row: "",
+                        message: "Reading the published content failed: \(error)")]))
         }
         guard let row else {
-            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn), nil)
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn), builtInProblems.isEmpty ? nil : (0, builtInProblems))
         }
         let version: Int = row["version"]
         let bodyJSON: String = row["body_json"]
@@ -269,10 +277,13 @@ public struct SQLiteStoreSet: Sendable {
             let catalogue = try DiaryCatalogue(document: document)
             return (DiaryCatalogueSource(version: version, catalogue: catalogue), nil)
         } catch let failure as ContentCheckFailure {
-            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn), (version, failure.problems))
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn), (version, failure.problems + builtInProblems))
         } catch {
-            return (DiaryCatalogueSource(version: 0, catalogue: .builtIn),
-                    (version, [ContentProblem(table: "document", row: "", message: "Decoding the published content failed: \(error)")]))
+            let (builtIn, builtInProblems) = DiaryCatalogue.builtInOrEmpty()
+            return (DiaryCatalogueSource(version: 0, catalogue: builtIn),
+                    (version, builtInProblems + [ContentProblem(table: "document", row: "",
+                        message: "Decoding the published content failed: \(error)")]))
         }
     }
 

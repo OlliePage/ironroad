@@ -59,6 +59,17 @@ actor PhoneDiaryPersistence {
         try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
+    /// Removes any cached book for this scope. Called once the server gives
+    /// a definite "diaries are off" answer (review finding 1): an old cache
+    /// must never resurface as an "available" book on a later offline
+    /// launch, since a fresh `.disabled` answer is stronger evidence than a
+    /// stale cache.
+    func delete(scope: String) throws {
+        let url = try fileURL(scope: scope)
+        guard fileManager.fileExists(atPath: url.path) else { return }
+        try fileManager.removeItem(at: url)
+    }
+
     private func fileURL(scope: String) throws -> URL {
         let root: URL
         if let rootOverride {

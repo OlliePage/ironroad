@@ -121,4 +121,39 @@ extension DiaryCatalogue {
             preconditionFailure("DiaryCatalogue.builtIn: \(error)")
         }
     }()
+
+    /// The same build `builtIn` does, but for a boot path that must never
+    /// crash on it: an empty catalogue (trivially passes the checker — no
+    /// diaries, so nothing for it to reject) plus the problems found,
+    /// instead of trapping. `builtIn` itself stays a `preconditionFailure`;
+    /// that is exactly the signal a CI run or a local build should get for
+    /// a genuine drift between `BuiltInContent.swift` and the checker. A
+    /// live server boot cannot afford that: a later, unrelated change (a
+    /// newly banned word, a removed reward item) could otherwise crash-loop
+    /// production even with diaries switched off (PR #125 review, finding
+    /// 10). The caller logs the problems and keeps diaries unavailable.
+    public static func builtInOrEmpty() -> (catalogue: DiaryCatalogue, problems: [ContentProblem]) {
+        // An empty `ContentDocument` has nothing for any of the checker's
+        // per-row rules to walk, so building it can never itself throw.
+        let empty = try! DiaryCatalogue(document: ContentDocument())
+        guard let data = BuiltInContent.json.data(using: .utf8) else {
+            return (empty, [ContentProblem(table: "document", row: "",
+                message: "DiaryCatalogue.builtIn: BuiltInContent.json is not valid UTF-8")])
+        }
+        let document: ContentDocument
+        do {
+            document = try JSONDecoder().decode(ContentDocument.self, from: data)
+        } catch {
+            return (empty, [ContentProblem(table: "document", row: "",
+                message: "DiaryCatalogue.builtIn: BuiltInContent.json failed to decode: \(error)")])
+        }
+        // `init(document:)` is declared `throws(ContentCheckFailure)`, so
+        // `failure` here is already that concrete type — no `as?` cast, and
+        // no other error can reach this catch.
+        do {
+            return (try DiaryCatalogue(document: document), [])
+        } catch {
+            return (empty, error.problems)
+        }
+    }
 }
