@@ -837,7 +837,8 @@ final class CardioAwardStore: ObservableObject {
                 case .notConfigured, .writeNotConfigured, .unauthorised:
                     setError("Cardio XP couldn't authenticate: \(error.errorDescription ?? "check Settings")")
                     return
-                case .stale, .server, .transport, .malformedResponse, .replayMismatch, .fightRetired:
+                case .stale, .server, .transport, .malformedResponse, .replayMismatch, .fightRetired,
+                     .diariesDisabled:
                     // Covers a 404 (an older server, no route yet) and a 503
                     // (`ACTIVITY_SCORING_ENABLED` off): the submission stays
                     // queued, byte-identical, for a later retry rather than

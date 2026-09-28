@@ -150,8 +150,9 @@ struct PhoneDiaryStoreTests {
         await notFoundStore.refresh()
         #expect(!notFoundStore.showsAchievementsSwitch)
 
+        let onBook = Self.book(taskDone: true)
         let onStore = PhoneDiaryStore(settings: settings, persistence: persistence,
-            fetchDiaries: { _, _ in Self.book(taskDone: true) })
+            fetchDiaries: { _, _ in onBook })
         await onStore.refresh()
         #expect(onStore.showsAchievementsSwitch)
 
