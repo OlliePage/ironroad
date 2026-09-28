@@ -179,14 +179,22 @@ struct SQLiteActivityAwardTests {
         }
         _ = try await SQLiteProjectionStore(database: database)
             .rescore(toScoringVersion: 5, operationID: "restamp-test", now: Self.end.addingTimeInterval(60), for: .owner)
+        // Pulls the typed columns out of the Row inside the read closure,
+        // rather than returning the Row itself: GRDB marks Row's Sendable
+        // conformance unavailable, and a stricter compiler now catches a
+        // non-Sendable value crossing this closure's actor boundary where
+        // an older toolchain only warned.
         let after = try await database.writer.read { db in
-            (try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill ORDER BY skill").map(\.description),
-             try Row.fetchOne(db, sql: "SELECT scoring_version, rules_version FROM activity")!,
-             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")!)
+            let skillRows = try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill ORDER BY skill").map(\.description)
+            let activityRow = try Row.fetchOne(db, sql: "SELECT scoring_version, rules_version FROM activity")!
+            let scoringVersion: Int = activityRow["scoring_version"]
+            let rulesVersion: Int = activityRow["rules_version"]
+            let activityCount = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")!
+            return (skillRows, scoringVersion, rulesVersion, activityCount)
         }
         #expect(after.0 == before)
-        #expect((after.1["scoring_version"] as Int) == 5 && (after.1["rules_version"] as Int) == 6)
-        #expect(after.2 == 1)
+        #expect(after.1 == 5 && after.2 == 6)
+        #expect(after.3 == 1)
     }
 
     // MARK: - Addendum Task A3: a Hevy-founded activity's Energy tier
