@@ -6810,6 +6810,8 @@
         "in-activity-identity"
       ],
       "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage5-merge5-logs/test-targeted.log",
+        "Second master merge (5333d20c+, PRs #250/#251/#253/ui-log-back): releases.json/PhoneRootScreen/pbxproj/SQLiteActivityAwardTests conflicts resolved keeping both sides; v64/v65 migrations and 19 Sept correction intact; persistence+activity tests and iOS/Watch gates green",
         "Tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
         "Tests/IronroadPersistenceTests/ActivityRolloutTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
