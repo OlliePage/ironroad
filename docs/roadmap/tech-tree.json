@@ -1217,6 +1217,7 @@
         "pl-content-pipeline"
       ],
       "evidence": [
+        "Apps/iOS/PhoneDiaryViews.swift",
         "Tests/IronroadAppOrchestrationTests/DiariesPresentationTests.swift",
         "Tests/IronroadServerTests/DiaryRouteTests.swift",
         "ironroad-app-spec.md#diaries"
