@@ -21,6 +21,7 @@ struct PhoneRootScreen: View {
     @StateObject private var lampSpends = PhoneLampSpendBook()
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
+    @StateObject private var diaryCelebration: PhoneDiaryCelebrationQueue
     @State private var presentsRandomEvent = false
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
@@ -107,9 +108,11 @@ struct PhoneRootScreen: View {
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
-        _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(
+        let sharedDiaries = diaries ?? PhoneDiaryStore(
             settings: settings, healthEnabled: { sharedCardioStore.enabled }
-        ))
+        )
+        _diaries = StateObject(wrappedValue: sharedDiaries)
+        _diaryCelebration = StateObject(wrappedValue: PhoneDiaryCelebrationQueue(diaries: sharedDiaries))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
@@ -399,6 +402,22 @@ struct PhoneRootScreen: View {
                     advance: advanceRandomEvent, skip: skipRandomEvent)
             }
         }
+        // The diary celebration (nt-diary-celebration, DESIGN.md §2): never
+        // covers the outcome sheet, the casket reveal, a random event, the
+        // keyboard or a system sheet — the same top-level-panel gate the
+        // random event uses, since both are "the next safe foreground
+        // moment" for a notice that is not itself the screen the player is
+        // already looking at.
+        .fullScreenCover(isPresented: Binding(
+            get: { diaryCelebration.isPresenting },
+            set: { presented in if !presented { diaryCelebration.closeAll() } }
+        )) {
+            PhoneDiaryCelebrationView(queue: diaryCelebration, diaries: diaries)
+        }
+        .task(id: diaryCelebrationPresentationKey) {
+            guard canPresentDiaryCelebration else { return }
+            diaryCelebration.presentIfNeeded()
+        }
         .overlay(alignment: .top) {
             if announcesRandomEvent {
                 PhoneRandomEventArrivalBanner()
@@ -578,6 +597,19 @@ struct PhoneRootScreen: View {
 
     private var randomEventPresentationKey: String {
         "\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent)"
+    }
+
+    private var canPresentDiaryCelebration: Bool {
+        guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent else { return false }
+        return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
+            hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
+                || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
+                || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
+            destination: shell.openDestination)
+    }
+
+    private var diaryCelebrationPresentationKey: String {
+        "\(diaries.book?.notices.map(\.taskID).joined(separator: ",") ?? ""):\(canPresentDiaryCelebration)"
     }
 
     private func advanceRandomEvent() {

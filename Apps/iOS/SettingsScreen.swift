@@ -182,6 +182,8 @@ struct SettingsScreen: View {
                         settingsLink("Notifications", detail: "Choose your workout alerts", icon: "bell", id: "notifications") {
                             notificationPage
                         }
+                        settingsDivider
+                        CelebrationSoundsRow()
                     }
                     .settingsSurface()
 
@@ -655,6 +657,29 @@ private struct SettingsEnergySection: View {
                     }
                 }
                 .listRowBackground(IronroadStyle.well)
+    }
+}
+
+/// The diary celebration's own switch (nt-diary-celebration, DESIGN.md §4):
+/// firework sounds, off by default, never a melody. Purely local — no
+/// server round trip, unlike the notification preferences above it.
+struct CelebrationSoundsRow: View {
+    @AppStorage("diaryCelebrationSoundsEnabled") private var soundsEnabled = false
+
+    var body: some View {
+        Toggle(isOn: $soundsEnabled) {
+            HStack(spacing: 13) {
+                Image(systemName: "sparkles").font(.system(size: 21, weight: .regular))
+                    .foregroundStyle(IronroadStyle.header).frame(width: 29).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(DiaryCopy.celebrationSoundsSetting).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
+                    Text("Firework sound on a diary tick, tier or diary").font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                }
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 15)
+        .tint(IronroadStyle.phoneBronze)
+        .accessibilityIdentifier("phone.settings.celebration-sounds")
     }
 }
 

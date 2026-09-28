@@ -40,6 +40,66 @@ public enum DiaryCopy {
         "You have completed \(count) diary tasks."
     }
 
+    // MARK: - Diary celebration (nt-diary-celebration)
+
+    /// "You have now completed the Hills Diary in full.": the whole-diary
+    /// hero's second chat line, after its tier's own `tierNotice`.
+    public static func diaryCompleteNotice(_ definition: DiaryDefinition) -> String {
+        "You have now completed the \(definition.name) Diary in full."
+    }
+
+    public static func tierCompleteHeadline(_ tier: DiaryTier) -> String { "\(tierName(tier).uppercased()) COMPLETE" }
+    public static let diaryCompleteHeadline = "DIARY COMPLETE"
+
+    public static let claimNow = "Claim now"
+    public static let claiming = "Claiming…"
+    public static let claimedIntoInventory = "Added to your inventory."
+    public static let inYourInventory = "In your inventory"
+    public static let inventoryLabel = "INVENTORY"
+    public static let claimOfflineMessage = "Couldn't reach the server. Your reward waits in the diary."
+    public static let continueAction = "Continue"
+    public static let seeDiary = "See diary"
+    public static let nextAction = "Next"
+    public static let skipAll = "Skip all"
+    public static let claimAll = "Claim all"
+    public static let celebrationSoundsSetting = "Celebration sounds"
+    public static let taskCardHint = "Tap anywhere to continue"
+
+    public static func workoutHeader(_ workoutName: String) -> String { "THIS WORKOUT · \(workoutName.uppercased())" }
+
+    /// "Barbell · Medium": a checklist row's diary/tier label.
+    public static func checklistRowLabel(diaryName: String, tier: DiaryTier) -> String {
+        "\(diaryName) · \(tierName(tier))"
+    }
+
+    /// "4 of 6 medium · 2 more for the Standard Lamp", or "Medium tier
+    /// complete" once the tier has nothing left. `lampName` is the tier's
+    /// first reward item; falls back to "reward" if the catalogue has none.
+    public static func checklistRowProgress(tier: DiaryTierPayload, lampName: String) -> String {
+        guard !tier.isComplete else { return "\(tierName(tier.tier)) tier complete" }
+        let remaining = tier.taskCount - tier.completedCount
+        return "\(tier.completedCount) of \(tier.taskCount) \(tierName(tier.tier).lowercased()) · \(remaining) more for the \(lampName)"
+    }
+
+    public static func sessionSummary(count: Int) -> String { "\(count) tasks ticked this workout" }
+
+    public static func lastTaskLine(_ taskText: String) -> String { "Last task: \(taskText)" }
+
+    public static func closeCelebration(isSession: Bool) -> String {
+        isSession ? "Close all celebrations" : "Close celebration"
+    }
+
+    /// VoiceOver sentence for a checklist row (Copy table, "Row, for VoiceOver").
+    public static func checklistRowAccessibilityLabel(
+        taskText: String, diaryName: String, tier: DiaryTier, state: String
+    ) -> String {
+        "\(taskText) \(diaryName) Diary, \(tierName(tier)). \(state)"
+    }
+
+    public static func claimedAccessibilityLine(rewardNames: [String]) -> String {
+        "Claimed. \(rewardNames.joined(separator: ", ")) added to your inventory."
+    }
+
     /// Up to three task messages as they are; more collapse into one line.
     /// Tier messages always stay, since finishing a tier is the moment.
     public static func noticeLines(_ notices: [DiaryNoticePayload]) -> [String] {
@@ -125,7 +185,7 @@ public enum DiaryCopy {
     static func noticeStrings() -> [String] {
         var strings: [String] = []
         for definition in DiaryCatalogue.builtIn.diaries {
-            strings += [definition.name, title(definition), definition.motto]
+            strings += [definition.name, title(definition), definition.motto, diaryCompleteNotice(definition)]
             for tier in DiaryTier.allCases {
                 strings += [taskNotice(definition, tier), tierNotice(definition, tier)]
                 strings += DiaryCatalogue.builtIn.rewards(diary: definition.id, tier: tier)
@@ -133,10 +193,16 @@ public enum DiaryCopy {
             }
         }
         strings += DiaryTier.allCases.map(tierName)
+        strings += DiaryTier.allCases.map(tierCompleteHeadline)
         strings += [collapsedNotice(count: 12), screenTitle, boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
                     taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
-                    taskChangedMessage, countsTowardsHeading, diaryMarkAccessibilityLabel]
+                    taskChangedMessage, countsTowardsHeading, diaryMarkAccessibilityLabel,
+                    diaryCompleteHeadline, claimNow, claiming, claimedIntoInventory, inYourInventory,
+                    inventoryLabel, claimOfflineMessage, continueAction, seeDiary, nextAction, skipAll,
+                    claimAll, celebrationSoundsSetting, taskCardHint, workoutHeader("Lower Body A"),
+                    sessionSummary(count: 3), lastTaskLine("sample task"),
+                    closeCelebration(isSession: false), closeCelebration(isSession: true)]
         return strings
     }
 

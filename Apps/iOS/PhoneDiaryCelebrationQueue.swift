@@ -1,0 +1,121 @@
+import IronroadCore
+import SwiftUI
+
+/// The diary celebration's presentation coordinator (nt-diary-celebration,
+/// DESIGN.md §2), modelled on `PhoneLevelUpSequence`: it turns
+/// `PhoneDiaryStore`'s unseen notices into an ordered session with
+/// `DiaryCelebrationPlan`, tracks which page is showing, and acknowledges
+/// each page's task ids on advance or close — never on appearance, so a
+/// session interrupted by backgrounding or a relaunch is offered again
+/// unchanged next time (its pages are derived fresh from the store's own
+/// unseen notices, never cached across launches).
+@MainActor
+final class PhoneDiaryCelebrationQueue: ObservableObject {
+    enum PushRouteOutcome: Equatable {
+        case openedCelebration
+        case openDiary(DiaryID)
+    }
+
+    @Published private(set) var pages: [DiaryCelebrationPage] = []
+    @Published private(set) var index: Int = 0
+    @Published private(set) var isPresenting = false
+
+    private let diaries: PhoneDiaryStore
+
+    init(diaries: PhoneDiaryStore) {
+        self.diaries = diaries
+    }
+
+    var currentPage: DiaryCelebrationPage? {
+        guard isPresenting, pages.indices.contains(index) else { return nil }
+        return pages[index]
+    }
+
+    var isSession: Bool { pages.count > 1 }
+    var pageNumber: Int { index + 1 }
+    var pageCount: Int { pages.count }
+
+    /// DESIGN.md §2: "the next safe foreground moment" — the caller (the
+    /// root screen) decides when nothing else holds the screen and calls
+    /// this; it is a no-op with nothing unseen or something already showing.
+    func presentIfNeeded(workoutName: String = "Workout") {
+        guard !isPresenting else { return }
+        guard let book = diaries.book, !book.notices.isEmpty else { return }
+        let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
+        guard !built.isEmpty else { return }
+        pages = built
+        index = 0
+        isPresenting = true
+    }
+
+    /// Rule 3: a notice arriving mid-session joins its end if its page has
+    /// not been reached yet; otherwise it waits for the next safe moment
+    /// (it simply is not folded in here, and `presentIfNeeded` picks it up
+    /// once this session closes).
+    func refreshIfPossible(workoutName: String = "Workout") {
+        guard isPresenting, let book = diaries.book else { return }
+        let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
+        let shown = Array(pages.prefix(index))
+        let shownIDs = Set(shown.map(\.id))
+        let remaining = built.filter { !shownIDs.contains($0.id) }
+        guard remaining.count + shown.count > pages.count else { return }
+        pages = shown + remaining
+    }
+
+    /// Advances past the current page, acknowledging its task ids. Closes
+    /// the session once the last page is passed.
+    func advance() {
+        guard let page = currentPage else { return }
+        acknowledge(page)
+        guard index + 1 < pages.count else {
+            close()
+            return
+        }
+        index += 1
+    }
+
+    /// The cross, at any instant, or the session's "Skip all": acknowledges
+    /// every page not yet passed, then closes (DESIGN.md §2 rule 5, §3:
+    /// "the cross closes at any instant from 0 ms, and in a session it
+    /// closes every remaining page").
+    func closeAll() {
+        guard isPresenting else { return }
+        for page in pages[index...] { acknowledge(page) }
+        close()
+    }
+
+    private func acknowledge(_ page: DiaryCelebrationPage) {
+        let ids = page.acknowledgedTaskIDs
+        guard !ids.isEmpty else { return }
+        Task { [diaries] in await diaries.markNoticesSeen(taskIDs: ids) }
+    }
+
+    private func close() {
+        isPresenting = false
+        pages = []
+        index = 0
+    }
+
+    // MARK: - Notification tap (nt-diary-notices)
+
+    /// Refreshes the book, then opens straight into the tapped push's tier
+    /// page if it is still unseen there; otherwise the caller should open
+    /// that diary's own page instead (DESIGN.md §6: "tapping it opens that
+    /// tier's celebration ... if already acknowledged, open that diary's
+    /// page instead").
+    func handlePushTap(_ push: DiaryTierPushPayload, workoutName: String = "Workout") async -> PushRouteOutcome {
+        await diaries.refresh()
+        guard let book = diaries.book else { return .openDiary(push.diary) }
+        let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
+        guard let matchIndex = built.firstIndex(where: { page in
+            guard case .tier(let tierPage) = page else { return false }
+            return tierPage.diaryID == push.diary && tierPage.tier == push.tier
+        }) else {
+            return .openDiary(push.diary)
+        }
+        pages = built
+        index = matchIndex
+        isPresenting = true
+        return .openedCelebration
+    }
+}

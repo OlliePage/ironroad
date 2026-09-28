@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Both poses retain one source canvas. The shader moves only cloth and the
 /// waving left forearm; the right hand, staff, boots and face stay registered.
@@ -41,15 +42,28 @@ struct RoadwardenCasketRig: View, Animatable {
     }
     private var opening: Double { min(1, max(0, progress)) }
 
+    /// The art agent's lit variant (`RoadwardenCasketOpenLit`, same 1254 ×
+    /// 1254 registration) drops in without a code change once it lands in
+    /// the asset catalogue; until then this draws the light over the
+    /// existing `RoadwardenCasketOpen` art.
+    private var openCasketImageName: String {
+        UIImage(named: "RoadwardenCasketOpenLit") != nil ? "RoadwardenCasketOpenLit" : "RoadwardenCasketOpen"
+    }
+
     var body: some View {
         ZStack {
-            Ellipse().fill(RadialGradient(colors: [IronroadStyle.levelUp.opacity(0.42), .clear],
-                                         center: .center, startRadius: 6, endRadius: 135))
-                .scaleEffect(x: 1, y: 0.70).opacity(opening)
-            Image("RoadwardenCasketOpen").resizable().scaledToFit()
+            Image(openCasketImageName).resizable().scaledToFit()
                 .mask(CasketHingeRegion(lid: false))
                 .opacity(opening)
-            Image("RoadwardenCasketOpen").resizable().scaledToFit()
+            // The gold-light reveal (nt-diary-celebration, 28 Sep): reads as
+            // full of light rather than an empty interior. Drawn above the
+            // open base and below the lid/motes so the light sits inside
+            // the box, not floating in front of it.
+            if opening > 0.05 {
+                RewardLightView(isOpen: true, reduceMotion: reduceMotion)
+                    .opacity(opening)
+            }
+            Image(openCasketImageName).resizable().scaledToFit()
                 .mask(CasketHingeRegion(lid: true))
                 .rotation3DEffect(.degrees(reduceMotion ? 0 : (1 - opening) * 72),
                                   axis: (x: 1, y: 0.16, z: 0),
@@ -57,10 +71,6 @@ struct RoadwardenCasketRig: View, Animatable {
                 .opacity(opening)
             Image("RoadwardenCasketClosed").resizable().scaledToFit()
                 .opacity(1 - opening)
-            if opening > 0 {
-                RoadwardenMotes(reduceMotion: reduceMotion, golden: true)
-                    .opacity(opening * 0.7).allowsHitTesting(false)
-            }
         }
         .aspectRatio(1, contentMode: .fit)
     }

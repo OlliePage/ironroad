@@ -1,5 +1,6 @@
 import IronroadCore
 import SwiftUI
+import UIKit
 
 /// The phone's read-only, server-recorded workout history.
 ///
@@ -1701,14 +1702,28 @@ private struct PhoneWorkoutDropButton: View {
 /// lid sits where the casket reveal puts it (39 of 300 points above the base).
 struct PhoneDropCasketIcon: View {
     let isOpen: Bool
+    var reduceMotion = false
+
+    /// The art agent's lit base (`RoadwardenCasketBaseLit`, same 1254 ×
+    /// 1254 registration) drops in without a code change once it lands in
+    /// the asset catalogue.
+    private var baseImageName: String {
+        isOpen && UIImage(named: "RoadwardenCasketBaseLit") != nil ? "RoadwardenCasketBaseLit" : "RoadwardenCasketBase"
+    }
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
             ZStack {
-                Image("RoadwardenCasketBase")
+                Image(baseImageName)
                     .resizable()
                     .scaledToFit()
+                // The gold-light reveal (nt-diary-celebration, 28 Sep): the
+                // interior reads as full of light, never empty, the instant
+                // the lid opens.
+                if isOpen {
+                    RewardLightView(isOpen: true, reduceMotion: reduceMotion)
+                }
                 if !isOpen {
                     Image("RoadwardenCasketLid")
                         .resizable()

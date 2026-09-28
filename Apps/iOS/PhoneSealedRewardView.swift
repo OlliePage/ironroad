@@ -9,6 +9,7 @@ struct PhoneSealedRewardView: View {
     let reveal: SealedRewardReveal
     let canOpen: Bool
     let open: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isOpening: Bool { reveal.state == .opening }
 
@@ -38,7 +39,7 @@ struct PhoneSealedRewardView: View {
         VStack(alignment: .leading, spacing: 10) {
             Button(action: open) {
                 HStack(spacing: 12) {
-                    PhoneDropCasketIcon(isOpen: opened != nil)
+                    PhoneDropCasketIcon(isOpen: opened != nil, reduceMotion: reduceMotion)
                         .frame(width: 54, height: 54)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(SealedRewardRevealCopy.heading(reveal.casket))

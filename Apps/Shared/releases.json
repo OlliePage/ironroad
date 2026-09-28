@@ -11,7 +11,9 @@
         "Diaries show a progress bar for each tier, and lifts that count towards a diary are marked.",
         "Each lift's page lists every time you did it, with the weight and reps of each set.",
         "The game now says inventory everywhere it used to say bag.",
-        "Different versions of one lift now count once in diaries, so a few ticks may clear."
+        "Different versions of one lift now count once in diaries, so a few ticks may clear.",
+        "Finishing a diary task or tier now sets off fireworks, and you can claim the reward there and then.",
+        "Opening a casket or claiming a diary reward now floods it with gold light."
       ]
     },
     {

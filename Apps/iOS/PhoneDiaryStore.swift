@@ -241,29 +241,52 @@ final class PhoneDiaryStore: ObservableObject {
     /// other tier's own state (another claim, a strike) stays authoritative
     /// rather than being hand-patched here.
     func claim(diary: DiaryID, tier: DiaryTier) async {
+        if !(await performClaim(diary: diary, tier: tier)) {
+            actionMessage = DiaryCopy.swipeOfflineMessage
+        }
+    }
+
+    /// The diary celebration's Claim now (DESIGN.md §3 "Claim now"): the
+    /// same idempotent claim as `claim(diary:tier:)` — a double tap pays
+    /// once — but reports success so the celebration can show its own
+    /// offline line ("Your reward waits in the diary.") instead of the
+    /// swipe row's.
+    func claimForCelebration(diary: DiaryID, tier: DiaryTier) async -> Bool {
+        await performClaim(diary: diary, tier: tier)
+    }
+
+    private func performClaim(diary: DiaryID, tier: DiaryTier) async -> Bool {
         let key = "\(diary.rawValue).\(tier.rawValue)"
-        guard !pendingClaimKeys.contains(key) else { return }
-        guard let (connection, writeKey) = writeCredentials() else { return }
+        guard !pendingClaimKeys.contains(key) else { return false }
+        guard let (connection, writeKey) = writeCredentials() else { return false }
         let scope = scope
         pendingClaimKeys.insert(key)
         defer { pendingClaimKeys.remove(key) }
         actionMessage = nil
         do {
             _ = try await claimCall(connection.url, connection.key, writeKey, diary, tier)
-            guard scope == self.scope, scope == currentScope else { return }
+            guard scope == self.scope, scope == currentScope else { return true }
         } catch {
-            guard scope == self.scope, scope == currentScope else { return }
-            actionMessage = DiaryCopy.swipeOfflineMessage
-            return
+            return false
         }
         await refresh()
+        return true
     }
 
     /// Marks the book's current notices as seen. Best-effort: a failed
     /// acknowledgement only means the same notices show again next time.
     func markNoticesSeen() async {
         guard let book, !book.notices.isEmpty else { return }
-        let taskIDs = book.notices.map(\.taskID)
+        await markNoticesSeen(taskIDs: book.notices.map(\.taskID))
+    }
+
+    /// Marks a specific subset of notices as seen: the diary celebration
+    /// (`PhoneDiaryCelebrationQueue`) acknowledges only the page it just
+    /// advanced past, per task id, rather than the whole book at once
+    /// (DESIGN.md §2 rule 5). Best-effort, and safe to call with the same
+    /// id twice — the server route is idempotent.
+    func markNoticesSeen(taskIDs: [String]) async {
+        guard !taskIDs.isEmpty else { return }
         guard let (connection, writeKey) = writeCredentials() else { return }
         let scope = scope
         do {
