@@ -7646,14 +7646,15 @@
       "id": "pl-teardown-gate",
       "area": "platform",
       "title": "Tear down build resources before an item counts as done",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "claim.py refuses merged/live while the item's scratch build output or worktree remain; --teardown clears them with a receipt; a nightly sweep clears abandoned build output over 48 hours old.",
+      "summary": "Guarded explicit teardown preserves active, dirty, locked, unmerged and protected worktrees and their node Scratch; unattended sweep is report-only pending ownership, acceptance and retention proof.",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-28-teardown-review.md"
+      ],
       "updated": "2026-09-28",
-      "branch": "claude/pl-teardown-gate",
-      "session": "claude/pl-teardown-gate — Resume independent safety fixes: guard active and symlinked worktrees; hold unattended deletion without retention proof"
+      "branch": "claude/pl-teardown-gate"
     },
     {
       "id": "sh-release-log",
