@@ -178,6 +178,9 @@ struct IronroadWatchApp: App {
                                 outcomePath = [.results]
                             case .viewEquipment:
                                 outcomePath = [.discovery(workoutID: nil, findID: captured.item.id)]
+                            case .viewDiary:
+                                // No diary board on the Watch yet (nt-diary-notices).
+                                outcomePath = [.results]
                             }
                         },
                         onConnection: { captured in

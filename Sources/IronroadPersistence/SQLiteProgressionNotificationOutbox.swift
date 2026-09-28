@@ -27,6 +27,7 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
     private let decayDigests: SQLiteNotificationOutbox
     private let visitorArrivals: SQLiteNotificationOutbox
     private let equipmentFinds: SQLiteNotificationOutbox
+    private let diaryTiers: SQLiteNotificationOutbox
 
     public init(database: IronroadDatabase) {
         equipmentFinds = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .equipmentFound)
@@ -35,6 +36,7 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
         workouts = SQLiteNotificationOutbox(database: database)
         corrections = SQLiteCorrectionNotificationOutbox(database: database)
         levelUps = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .levelUp)
+        diaryTiers = SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .diaryTier)
     }
 
     public func claimDue(at: Date, limit: Int, leaseTTL: TimeInterval) async throws -> [ClaimedPushDelivery] {
@@ -49,12 +51,17 @@ public struct SQLiteProgressionNotificationOutbox: NotificationOutbox {
         guard claimed.count < limit else { return claimed }
         claimed += try await visitorArrivals.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
         guard claimed.count < limit else { return claimed }
-        return try await claimed + equipmentFinds.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
+        claimed += try await equipmentFinds.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
+        guard claimed.count < limit else { return claimed }
+        return try await claimed + diaryTiers.claimDue(at: at, limit: limit - claimed.count, leaseTTL: leaseTTL)
     }
 
     public func complete(_ claim: ClaimedPushDelivery, result: PushDeliveryResult, at: Date, retryAt: Date?) async throws -> PushDeliveryCompletionResult {
         if claim.levelUpNotification != nil {
             return try await levelUps.complete(claim, result: result, at: at, retryAt: retryAt)
+        }
+        if claim.diaryTierNotification != nil {
+            return try await diaryTiers.complete(claim, result: result, at: at, retryAt: retryAt)
         }
         let completed = try await workouts.complete(claim, result: result, at: at, retryAt: retryAt)
         guard completed == .staleLease else { return completed }

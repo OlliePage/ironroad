@@ -128,6 +128,7 @@ public struct SQLiteStoreSet: Sendable {
         monitoringFilesystemUsePercent: (@Sendable () throws -> Double)? = nil,
         monitoringArchiveCount: (@Sendable () throws -> Int)? = nil,
         diariesEnabled: Bool = false,
+        diaryPushEnabled: Bool = false,
         // The four lamp grades' shares of a level (`it-lamps`). `.default`
         // is the spec's 2/5/10/25 per cent; tunable, not yet read from the
         // environment.
@@ -262,7 +263,7 @@ public struct SQLiteStoreSet: Sendable {
         self.contentFallback = fallback
         self.content = SQLiteContentStore(database: database, source: catalogueSource)
         self.diaries = SQLiteDiaryStore(database: database, bodyMass: bodyMassProvider, source: catalogueSource,
-            enabled: diariesEnabled)
+            enabled: diariesEnabled, pushEnabled: diaryPushEnabled, deliveryCreationEnabled: deliveryCreationEnabled)
     }
 
     /// The latest published `content_version` row, decoded and rebuilt with

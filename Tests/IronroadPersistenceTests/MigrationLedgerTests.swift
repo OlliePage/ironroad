@@ -78,7 +78,8 @@ struct MigrationLedgerTests {
         "v59-activity-awards",
         "v60-activity-revision-and-settlement",
         "v61-activity-energy",
-        "v62-diaries"
+        "v62-diaries",
+        "v63-diary-tier-push"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")
