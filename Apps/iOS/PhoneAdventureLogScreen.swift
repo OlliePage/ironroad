@@ -1703,6 +1703,9 @@ private struct PhoneWorkoutDropButton: View {
 struct PhoneDropCasketIcon: View {
     let isOpen: Bool
     var reduceMotion = false
+    /// Plays the light's reveal (the moment of opening). Rows in a list of
+    /// past drops pass false and show the lit casket as a still image.
+    var animatesReveal = true
 
     /// The art agent's lit base (`RoadwardenCasketBaseLit`, same 1254 ×
     /// 1254 registration) replaces the drawn interior light once it lands
@@ -1722,12 +1725,8 @@ struct PhoneDropCasketIcon: View {
                 // clipped to the icon's square so nothing bleeds into the
                 // row's text beside it.
                 if isOpen {
-                    if !Self.hasLitArt {
-                        RewardLightView(opening: .roadwardenBase, layer: .interior, isOpen: true,
-                                        reduceMotion: reduceMotion, animatesContinuously: false)
-                    }
-                    RewardLightView(opening: .roadwardenBase, layer: .haze, isOpen: true,
-                                    reduceMotion: reduceMotion, animatesContinuously: false)
+                    RewardLightView(opening: .roadwardenBase, layer: Self.hasLitArt ? .haze : .all, isOpen: true,
+                                    reduceMotion: reduceMotion || !animatesReveal, animatesContinuously: false)
                 }
                 if !isOpen {
                     Image("RoadwardenCasketLid")
@@ -1808,7 +1807,7 @@ struct PhoneWorkoutDropResultSheet: View {
 
     private var header: some View {
         HStack(spacing: 13) {
-            PhoneDropCasketIcon(isOpen: true)
+            PhoneDropCasketIcon(isOpen: true, animatesReveal: false)
                 .frame(width: 54, height: 54)
 
             VStack(alignment: .leading, spacing: 3) {

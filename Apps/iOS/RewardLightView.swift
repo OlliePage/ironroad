@@ -92,6 +92,9 @@ enum CasketLightLayer {
     /// The soft haze rising out of the opening and the gold motes: drawn on
     /// top, kept off the lid's outer face by its caller.
     case haze
+    /// Both, from one timeline, for a casket with no lid in the way (the
+    /// opened sealed-casket icon).
+    case all
 }
 
 /// The shared "reward light" reveal (nt-diary-celebration, owner feedback
@@ -120,6 +123,8 @@ struct RewardLightView: View {
     var previewElapsedMS: Int? = nil
     @Environment(\.scenePhase) private var scenePhase
     @State private var openedAt: Date?
+    /// Set once a settling reveal has finished, which stops the timeline.
+    @State private var settled = false
 
     private static let settleAfterMS = 2_400.0
 
@@ -132,7 +137,8 @@ struct RewardLightView: View {
     var body: some View {
         GeometryReader { proxy in
             TimelineView(.animation(minimumInterval: 1.0 / 30.0,
-                                    paused: !isOpen || reduceMotion || scenePhase != .active || previewElapsedMS != nil)) { context in
+                                    paused: !isOpen || reduceMotion || settled || scenePhase != .active
+                                        || previewElapsedMS != nil)) { context in
                 let raw = elapsedMS(now: context.date)
                 let elapsed = animatesContinuously ? raw : min(raw, Self.settleAfterMS)
                 let stage = RewardLightState.stage(isOpen: isOpen, elapsedMS: Int(raw), reduceMotion: reduceMotion)
@@ -140,17 +146,23 @@ struct RewardLightView: View {
                     // The light floods in over the first quarter second.
                     let strength = reduceMotion ? 1 : min(1, raw / 250)
                     let animated = !reduceMotion && (animatesContinuously || raw < Self.settleAfterMS)
-                    switch layer {
-                    case .interior:
-                        interior(size: proxy.size, elapsed: elapsed, strength: strength, animated: animated)
-                    case .haze:
-                        haze(size: proxy.size, elapsed: elapsed, strength: strength, animated: animated)
+                    ZStack {
+                        if layer != .haze {
+                            interior(size: proxy.size, elapsed: elapsed, strength: strength, animated: animated)
+                        }
+                        if layer != .interior {
+                            haze(size: proxy.size, elapsed: elapsed, strength: strength, animated: animated)
+                        }
+                    }
+                    .onChange(of: !animatesContinuously && raw >= Self.settleAfterMS) { _, done in
+                        if done { settled = true }
                     }
                 }
             }
         }
         .onChange(of: isOpen) { _, open in
             openedAt = open ? (openedAt ?? Date()) : nil
+            if !open { settled = false }
         }
         .onAppear { if isOpen && openedAt == nil { openedAt = Date() } }
         .allowsHitTesting(false)

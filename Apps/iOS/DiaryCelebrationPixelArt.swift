@@ -224,35 +224,55 @@ struct PixelSprite: Equatable {
     }
 }
 
+/// One colour's pixels of a sprite or crest as a single unit-scale path.
+struct PixelLayer {
+    let colour: Color
+    let path: Path
+}
+
+/// Pixel art turned into one path per colour, built once per sprite and
+/// reused by every frame (the celebration redraws at 60 fps).
+@MainActor
+enum PixelArtCache {
+    private static var layers: [String: [PixelLayer]] = [:]
+
+    static func layers(_ key: String, _ pixels: () -> [[UInt32?]]) -> [PixelLayer] {
+        if let cached = layers[key] { return cached }
+        var paths: [UInt32: Path] = [:]
+        for (y, row) in pixels().enumerated() {
+            for (x, colour) in row.enumerated() {
+                guard let colour else { continue }
+                paths[colour, default: Path()].addRect(CGRect(x: x, y: y, width: 1, height: 1))
+            }
+        }
+        let built = paths.sorted { $0.key < $1.key }.map { PixelLayer(colour: Color(celebrationHex: $0.key), path: $0.value) }
+        layers[key] = built
+        return built
+    }
+
+    static func sprite(_ sprite: PixelSprite) -> [PixelLayer] {
+        layers("sprite:" + sprite.grid.joined(separator: "/")) { sprite.pixels }
+    }
+}
+
 /// Draws a `PixelSprite` as a grid of `scale` × `scale` point squares.
 struct PixelSpriteView: View {
     let sprite: PixelSprite
     let scale: CGFloat
 
     var body: some View {
-        let pixels = sprite.pixels
+        let layers = PixelArtCache.sprite(sprite)
         Canvas { context, _ in
-            Self.draw(pixels, scale: scale, into: &context, origin: .zero)
+            Self.draw(layers, scale: scale, into: &context)
         }
         .frame(width: CGFloat(sprite.width) * scale, height: CGFloat(sprite.height) * scale)
         .accessibilityHidden(true)
     }
 
-    /// Batches every pixel of one colour into a single path, so a crest's
-    /// 1,000-odd cells cost a dozen fills rather than a thousand.
-    static func draw(_ pixels: [[UInt32?]], scale: CGFloat, into context: inout GraphicsContext, origin: CGPoint) {
-        var paths: [UInt32: Path] = [:]
-        for (y, row) in pixels.enumerated() {
-            for (x, colour) in row.enumerated() {
-                guard let colour else { continue }
-                paths[colour, default: Path()].addRect(CGRect(x: origin.x + CGFloat(x) * scale,
-                                                              y: origin.y + CGFloat(y) * scale,
-                                                              width: scale, height: scale))
-            }
-        }
-        for (colour, path) in paths {
-            context.fill(path, with: .color(Color(celebrationHex: colour)))
-        }
+    static func draw(_ layers: [PixelLayer], scale: CGFloat, into context: inout GraphicsContext) {
+        var scaled = context
+        scaled.scaleBy(x: scale, y: scale)
+        for layer in layers { scaled.fill(layer.path, with: .color(layer.colour)) }
     }
 }
 
@@ -321,9 +341,11 @@ struct DiaryCrestView: View {
     let scale: CGFloat
 
     var body: some View {
-        let pixels = DiaryCrest.pixels(glyph: glyph, gold: gold)
+        let layers = PixelArtCache.layers("crest:\(gold):" + glyph.grid.joined(separator: "/")) {
+            DiaryCrest.pixels(glyph: glyph, gold: gold)
+        }
         Canvas { context, _ in
-            PixelSpriteView.draw(pixels, scale: scale, into: &context, origin: .zero)
+            PixelSpriteView.draw(layers, scale: scale, into: &context)
         }
         .frame(width: CGFloat(DiaryCrest.size) * scale, height: CGFloat(DiaryCrest.size) * scale)
         .accessibilityHidden(true)

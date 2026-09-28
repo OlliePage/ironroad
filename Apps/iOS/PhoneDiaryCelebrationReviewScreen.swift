@@ -114,6 +114,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
     private static func book(for kind: String) -> DiariesPayload {
         switch kind {
         case "session": return sessionBook()
+        case "collapsed": return collapsedBook()
         case "tier": return tierBook()
         case "elite": return eliteBook()
         case "diary": return diaryCompleteBook()
@@ -143,6 +144,20 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             notice("b2", diary: "barbell", tier: .medium, finishesTier: false),
             notice("c1", diary: "core", tier: .easy, finishesTier: false)
         ])
+    }
+
+    /// More than three tasks in one visit: one already-ticked card whose
+    /// checklist scrolls.
+    private static func collapsedBook() -> DiariesPayload {
+        let names = [("b1", "Squat your body mass for five repetitions in one set."),
+                     ("b2", "Deadlift 1.25 × your body mass for five repetitions in one set."),
+                     ("b3", "Bench press three quarters of your body mass for five repetitions."),
+                     ("b4", "Overhead press half your body mass for five repetitions."),
+                     ("b5", "Row your body mass for five repetitions in one set.")]
+        let barbell = diary("barbell", "Barbell", icon: "barbell", done: [6, 5, 0, 0], totals: [6, 6, 7, 6],
+                            named: [.medium: names])
+        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [barbell],
+                              notices: names.map { notice($0.0, diary: "barbell", tier: .medium, finishesTier: false) })
     }
 
     /// "Tier complete": Barbell medium, finished by the bench press.

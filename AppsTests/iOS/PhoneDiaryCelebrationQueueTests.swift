@@ -105,6 +105,25 @@ struct PhoneDiaryCelebrationQueueTests {
         #expect(all.filter { $0 == "a1" }.count == 1)
     }
 
+    @Test("A closed session is not rebuilt while its acknowledgement is still in flight")
+    func closedSessionStaysClosedWhileAcknowledging() async throws {
+        let tasks = [Self.task(id: "e1")]
+        let diary = DiaryPayload(id: "road", name: "Road", motto: "—", icon: "road", tiers: [Self.tier(.easy, tasks: tasks)])
+        let notice = DiaryNoticePayload(taskID: "e1", diary: "road", tier: .easy, completedAt: Date(), message: "Well done!", tierMessage: nil)
+        let recorder = SeenRecorder()
+        let store = Self.store(book: Self.book(diaries: [diary], notices: [notice]),
+                               seen: { _, _, _, ids in await recorder.record(ids); return DiaryAcknowledgementReceipt(acknowledged: ids.count) })
+        let queue = PhoneDiaryCelebrationQueue(diaries: store)
+        queue.presentIfNeeded()
+        queue.closeAll()
+        // The next safe moment arrives before the seen route has answered:
+        // the notice is still in the book, but must not reopen the session.
+        queue.presentIfNeeded()
+        #expect(!queue.isPresenting)
+        try await Task.sleep(for: .milliseconds(20))
+        #expect(await recorder.all() == [["e1"]])
+    }
+
     @Test("A notice whose task has since unticked never reaches the queue's pages")
     func dropsUnTickedNotice() {
         let tasks = [Self.task(id: "e1", completedAt: nil), Self.task(id: "e2")]

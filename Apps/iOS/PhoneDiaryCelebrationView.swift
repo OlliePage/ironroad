@@ -42,6 +42,13 @@ struct PhoneDiaryCelebrationView: View {
     /// sit, read from their live layout so the fireworks fire from them.
     @State private var anchors = CelebrationAnchors()
     @State private var fireworks = FireworksCache()
+    /// Set once the page has nothing left to animate (the fireworks and
+    /// embers are spent and the page has settled), so the timeline stops
+    /// redrawing a still screen at 60 fps. A claim wakes it again.
+    @State private var timelinePaused = false
+    /// The task card checklist's natural height, so its scroll view hugs
+    /// the rows instead of stretching.
+    @State private var checklistHeight: CGFloat = 0
 
     enum ClaimState: Equatable { case idle, claiming, claimed, failed }
 
@@ -54,9 +61,13 @@ struct PhoneDiaryCelebrationView: View {
                 GeometryReader { full in
                     ZStack(alignment: .topLeading) {
                         IronroadStyle.background
-                        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || scenePhase != .active)) { context in
+                        TimelineView(.animation(minimumInterval: 1.0 / 60,
+                                                paused: timelinePaused || previewElapsedMS != nil || scenePhase != .active)) { context in
                             let elapsed = elapsedMS(now: context.date)
                             pageBody(page, elapsed: elapsed, size: full.size, safeTop: safeTop)
+                                .onChange(of: elapsed >= pauseAfterMS(page)) { _, done in
+                                    if done { timelinePaused = true }
+                                }
                         }
                         closeButton(safeTop: safeTop, width: full.size.width)
                     }
@@ -87,15 +98,29 @@ struct PhoneDiaryCelebrationView: View {
 
     private func elapsedMS(now: Date) -> Double {
         if let previewElapsedMS { return Double(previewElapsedMS) }
-        if reduceMotion { return 100_000 }
         guard let began, began != .distantPast else { return 100_000 }
         return max(0, now.timeIntervalSince(began) * 1000)
+    }
+
+    /// When the page has nothing left to move: Reduce Motion's three fades
+    /// are done by 320 ms; otherwise the page has settled and its last
+    /// ember has faded, and any claim animation has played out.
+    private func pauseAfterMS(_ page: DiaryCelebrationPage) -> Double {
+        if reduceMotion { return 400 + (claimedAtMS.map { $0 + 100 } ?? 0) }
+        let settle: Double
+        switch page {
+        case .task(let taskPage): settle = TaskTimes(offset: taskPage.pageNumber > 1 ? -150 : 0).actions + 400
+        case .tier(let tierPage): settle = HeroTimes(big: tierPage.intensity == .eliteOrDiary).settled + 900
+        case .catchUp: settle = 1_200
+        }
+        return max(settle, fireworks.endMS, (claimedAtMS ?? 0) + 1_200)
     }
 
     private func startPage(_ page: DiaryCelebrationPage) {
         began = Date()
         claimState = .idle
         claimedAtMS = nil
+        timelinePaused = false
         chatFocused = true
         let beats: [DiaryCelebrationHapticBeat]
         if reduceMotion {
@@ -146,12 +171,19 @@ struct PhoneDiaryCelebrationView: View {
     }
 
     private func dim(_ target: Double, elapsed: Double) -> some View {
-        CelebrationPalette.dim.opacity(target * Motion.linear(elapsed, from: 0, duration: 220))
+        CelebrationPalette.dim.opacity(target * Motion.linear(elapsed, from: 0, duration: reduceMotion ? 100 : 220))
+    }
+
+    /// Reduce Motion (DESIGN.md §5): opacity fades only, in three steps
+    /// inside 320 ms — group 0 the kicker and coin, group 1 the bar and
+    /// headline, group 2 everything else.
+    private func fade(_ elapsed: Double, group: Int) -> Double {
+        Motion.linear(elapsed, from: Double(group) * 110, duration: 100)
     }
 
     /// `.el` reveal: opacity over 220 ms, rising 8 pt with a small overshoot.
-    private func reveal(_ elapsed: Double, at start: Double) -> (opacity: Double, offset: CGFloat) {
-        if reduceMotion { return (1, 0) }
+    private func reveal(_ elapsed: Double, at start: Double, group: Int = 2) -> (opacity: Double, offset: CGFloat) {
+        if reduceMotion { return (fade(elapsed, group: group), 0) }
         let opacity = Motion.bezier(0, 0, 0.58, 1, Motion.linear(elapsed, from: start, duration: 220))
         let rise = Motion.bezier(0.2, 0.9, 0.3, 1.25, Motion.linear(elapsed, from: start, duration: 260))
         return (opacity, CGFloat(8 * (1 - rise)))
@@ -181,7 +213,7 @@ struct PhoneDiaryCelebrationView: View {
         let info = current.map { diaryInfo(forTaskID: $0.id) }
         let glyph = PixelSprite.glyph(forDiaryIcon: info?.icon ?? "book")
         let cardReveal = later ? (opacity: 1.0, offset: CGFloat(0)) : cardRise(elapsed, at: times.card)
-        let listReveal = later ? (opacity: 1.0, offset: CGFloat(0)) : reveal(elapsed, at: times.list)
+        let listReveal = later ? (opacity: 1.0, offset: CGFloat(0)) : reveal(elapsed, at: times.list, group: 1)
         let top = max(148, safeTop + 86)
         return ZStack(alignment: .topLeading) {
             dim(0.88, elapsed: elapsed)
@@ -190,8 +222,9 @@ struct PhoneDiaryCelebrationView: View {
                     .opacity(listReveal.opacity).offset(y: listReveal.offset)
                 HStack(spacing: 12) {
                     crest(glyph: glyph, gold: false, scale: 2, elapsed: elapsed, at: times.coin, drop: false)
+                        .opacity(later || !reduceMotion ? 1 : fade(elapsed, group: 0))
                         .frame(width: 72, height: 72)
-                        .overlay { if reduceMotion { staticStars(wrap: 72) } }
+                        .overlay { if reduceMotion { staticStars(wrap: 72).opacity(fade(elapsed, group: 0)) } }
                         .reportFrame(CelebrationAnchors.coin)
                     VStack(alignment: .leading, spacing: 7) {
                         if let current {
@@ -199,18 +232,35 @@ struct PhoneDiaryCelebrationView: View {
                                 .font(IronroadStyle.celebrationFont(size: 13)).tracking(1.5)
                                 .foregroundStyle(CelebrationPalette.cream)
                                 .lineLimit(1).minimumScaleFactor(0.7)
-                                .opacity(later ? 1 : reveal(elapsed, at: times.coin).opacity)
+                                .opacity(later ? 1 : reveal(elapsed, at: times.coin, group: 0).opacity)
                                 .accessibilityIdentifier("phone.diary.celebration.kicker")
                             taskBar(page: page, row: current, info: info, elapsed: elapsed, times: times)
-                                .opacity(later ? 1 : reveal(elapsed, at: times.coin).opacity)
+                                .opacity(later ? 1 : reveal(elapsed, at: times.coin, group: 1).opacity)
                         }
                     }
                     .frame(maxWidth: 320, alignment: .leading)
                 }
-                VStack(spacing: 6) {
-                    ForEach(Array(page.rows.enumerated()), id: \.element.id) { index, row in
-                        checklistRow(row, index: index, page: page, elapsed: elapsed, times: times)
+                // The checklist scrolls inside the card when the card would
+                // not otherwise fit (an SE-sized phone, large Dynamic Type,
+                // a collapsed visit of more than three tasks), so Next and
+                // Skip all stay on screen. It hugs its rows when they fit.
+                ScrollView(.vertical, showsIndicators: true) {
+                    VStack(spacing: 6) {
+                        ForEach(Array(page.rows.enumerated()), id: \.element.id) { index, row in
+                            checklistRow(row, index: index, page: page, elapsed: elapsed, times: times)
+                        }
                     }
+                    .padding(6)
+                    .background(GeometryReader { proxy in
+                        Color.clear.preference(key: ChecklistHeightKey.self, value: proxy.size.height)
+                    })
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: checklistHeight > 0 ? checklistHeight : nil)
+                .padding(-6)
+                .layoutPriority(-1)
+                .onPreferenceChange(ChecklistHeightKey.self) { height in
+                    if abs(height - checklistHeight) > 0.5 { checklistHeight = height }
                 }
                 .opacity(listReveal.opacity).offset(y: listReveal.offset)
                 chatBox(lines: [(page.chatLine, times.chat)], minHeight: 0, elapsed: elapsed, revealAt: times.chat)
@@ -242,6 +292,7 @@ struct PhoneDiaryCelebrationView: View {
             .shadow(color: .black.opacity(0.65), radius: 20, y: 14)
             .padding(.horizontal, 12)
             .frame(width: size.width)
+            .frame(maxHeight: max(200, size.height - top - max(20, safeBottom(size: size, safeTop: safeTop))), alignment: .top)
             .opacity(cardReveal.opacity)
             .offset(y: top + cardReveal.offset)
 
@@ -255,9 +306,12 @@ struct PhoneDiaryCelebrationView: View {
         .onTapGesture { if !page.isSession { queue.advance() } }
     }
 
+    /// Room kept under the card: the home indicator on Face ID phones.
+    private func safeBottom(size: CGSize, safeTop: CGFloat) -> CGFloat { safeTop > 24 ? 34 : 16 }
+
     /// The card rises 18 pt into place (`#body.card.el`).
     private func cardRise(_ elapsed: Double, at start: Double) -> (opacity: Double, offset: CGFloat) {
-        if reduceMotion { return (1, 0) }
+        if reduceMotion { return (fade(elapsed, group: 0), 0) }
         let opacity = Motion.bezier(0, 0, 0.58, 1, Motion.linear(elapsed, from: start, duration: 220))
         let rise = Motion.bezier(0.2, 0.9, 0.3, 1.25, Motion.linear(elapsed, from: start, duration: 260))
         return (opacity, CGFloat(18 * (1 - rise)))
@@ -391,7 +445,13 @@ struct PhoneDiaryCelebrationView: View {
             let total = max(0, marker?.taskCount ?? 0)
             let after = marker?.kind == .done ? total : (marker?.completedCount ?? 0)
             var segment = CelebrationTierBar.Segment()
-            if tier == row.tier, total > 0 {
+            if tier == row.tier, total > 0, page.isCollapsed {
+                // A collapsed visit arrives already ticked: the bar shows
+                // where the whole visit left the tier.
+                segment.fill = Double(after) / Double(total)
+                segment.current = true
+                segment.done = after >= total
+            } else if tier == row.tier, total > 0 {
                 let before = max(0, after - remaining)
                 let now = before + 1
                 let growth = reduceMotion ? 1 : Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: 380))
@@ -501,7 +561,7 @@ struct PhoneDiaryCelebrationView: View {
                     crest(glyph: PixelSprite.glyph(forDiaryIcon: page.icon), gold: gold, scale: diaryMode ? 3 : 4,
                           elapsed: elapsed, at: times.crest, drop: true)
                         .frame(width: wrap, height: wrap)
-                        .overlay { if reduceMotion { staticStars(wrap: wrap) } }
+                        .overlay { if reduceMotion { staticStars(wrap: wrap).opacity(fade(elapsed, group: 0)) } }
                         .reportFrame(CelebrationAnchors.coin)
                     heroBar(page, elapsed: elapsed, times: times)
                     heroHeadline(page, elapsed: elapsed, at: times.headline)
@@ -536,7 +596,10 @@ struct PhoneDiaryCelebrationView: View {
     private func heroScript(_ page: DiaryCelebrationTierPage, size: CGSize) -> FireworksScript? {
         guard let coin = anchors.frames[CelebrationAnchors.coin] else { return nil }
         let wells = anchors.rewardCentres
-        let key = "hero.\(DiaryCelebrationPage.tier(page).id).\(Int(coin.midX)).\(Int(coin.midY)).\(wells.map { "\(Int($0.x)),\(Int($0.y))" }.joined(separator: ";"))"
+        // Built once per page from the coin's first settled layout (the
+        // hero lays every element out from the first frame, fading them in
+        // by opacity), so scrolling the hero never rebuilds the show.
+        let key = "hero.\(DiaryCelebrationPage.tier(page).id)"
         return fireworks.script(for: key) {
             let centre = CGPoint(x: coin.midX, y: coin.midY)
             return page.intensity == .eliteOrDiary
@@ -546,7 +609,7 @@ struct PhoneDiaryCelebrationView: View {
     }
 
     private func heroKicker(_ page: DiaryCelebrationTierPage, elapsed: Double, at start: Double) -> some View {
-        let r = reveal(elapsed, at: start)
+        let r = reveal(elapsed, at: start, group: 0)
         return Text("\(page.diaryName.uppercased()) DIARY")
             .font(IronroadStyle.celebrationFont(size: 14)).tracking(2.5)
             .foregroundStyle(CelebrationPalette.heroKicker)
@@ -557,7 +620,7 @@ struct PhoneDiaryCelebrationView: View {
     /// The pixel crest, dropping in with a thud on a hero (`crestIn(big)`)
     /// or popping on a task card.
     private func crest(glyph: PixelSprite, gold: Bool, scale: CGFloat, elapsed: Double, at start: Double, drop: Bool) -> some View {
-        var opacity = 1.0, offset = 0.0, zoom = 1.0
+        var opacity = reduceMotion ? fade(elapsed, group: 0) : 1.0, offset = 0.0, zoom = 1.0
         if !reduceMotion {
             let age = elapsed - start
             if age < 0 {
@@ -583,7 +646,7 @@ struct PhoneDiaryCelebrationView: View {
     /// fireworks (`#celbg`): the glow is the crest box plus 92 pt, the rays
     /// plus 220 pt. Reduce Motion keeps a still glow and no rays.
     private func coinBackdrop(centre: CGPoint, wrap: CGFloat, elapsed: Double, glowAt: Double, bounceGlow: Bool) -> some View {
-        let glowOpacity = reduceMotion ? 1 : Motion.linear(elapsed, from: glowAt, duration: 400)
+        let glowOpacity = reduceMotion ? fade(elapsed, group: 0) : Motion.linear(elapsed, from: glowAt, duration: 400)
         let glowScale = reduceMotion || !bounceGlow ? 1
             : 1.5 - 0.5 * Motion.bezier(0, 0, 0.58, 1, Motion.linear(elapsed, from: glowAt, duration: 600))
         let raysOpacity = reduceMotion ? 0 : Motion.linear(elapsed, from: glowAt, duration: 500)
@@ -640,7 +703,7 @@ struct PhoneDiaryCelebrationView: View {
     /// with a white flash, a gold ring and a bounce; a whole diary flashes
     /// every segment in turn and takes a gold rim at 1,480 ms.
     private func heroBar(_ page: DiaryCelebrationTierPage, elapsed: Double, times: HeroTimes) -> some View {
-        let r = reveal(elapsed, at: times.bar)
+        let r = reveal(elapsed, at: times.bar, group: 1)
         var segments: [CelebrationTierBar.Segment] = []
         var labels: [CelebrationTierBar.Label] = []
         for (index, tier) in DiaryTier.allCases.enumerated() {
@@ -691,7 +754,7 @@ struct PhoneDiaryCelebrationView: View {
     }
 
     private func heroHeadline(_ page: DiaryCelebrationTierPage, elapsed: Double, at start: Double) -> some View {
-        var zoom = 1.0, opacity = 1.0
+        var zoom = 1.0, opacity = reduceMotion ? fade(elapsed, group: 1) : 1.0
         if !reduceMotion {
             let age = elapsed - start
             if age < 0 { opacity = 0 } else if age < 300 {
@@ -1096,6 +1159,7 @@ struct PhoneDiaryCelebrationView: View {
         case .succeeded:
             hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
             claimedAtMS = previewElapsedMS.map(Double.init) ?? began.map { Date().timeIntervalSince($0) * 1000 } ?? elapsedAtTap
+            timelinePaused = false
             claimState = .claimed
         case .failed:
             hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
@@ -1304,6 +1368,11 @@ struct CelebrationAnchors {
     }
 }
 
+private struct ChecklistHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat { 0 }
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 struct CelebrationAnchorKey: PreferenceKey {
     static var defaultValue: [String: CGRect] { [:] }
     static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
@@ -1332,12 +1401,14 @@ extension View {
 final class FireworksCache {
     private var key: String?
     private var cached: FireworksScript?
+    private(set) var endMS: Double = 0
 
     func script(for key: String, make: () -> FireworksScript) -> FireworksScript {
         if key == self.key, let cached { return cached }
         let script = make()
         self.key = key
         cached = script
+        endMS = script.endMS
         return script
     }
 }

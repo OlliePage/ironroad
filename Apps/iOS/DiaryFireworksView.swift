@@ -76,20 +76,15 @@ struct DiaryFireworksLayer: View {
             if p.twinkle, t > 0.35, Self.hash(index, frame) < 0.4 { a *= 0.25 }
             let s = p.size
             let trailCount = lowPower ? min(p.trail, 3) : p.trail
-            if trailCount >= 2 {
-                var points: [(Double, Double)] = []
-                var j = trailCount
-                while j >= 1 {
-                    let trailAge = age - 16 * Double(j)
-                    if trailAge >= 0 { points.append(p.position(age: trailAge)) }
-                    j -= 1
-                }
-                if points.count >= 2 {
-                    let ts = max(2, s - 2)
-                    for (k, point) in points.enumerated() {
-                        let trailAlpha = a * (0.12 + 0.5 * Double(k + 1) / Double(points.count))
-                        square(Self.snap(point.0), Self.snap(point.1), ts, ts, colour: p.colour, alpha: trailAlpha)
-                    }
+            // The trail's earlier positions, oldest first, every 16 ms back
+            // from now; drawn only once there are at least two.
+            let points = min(trailCount, Int(age / 16))
+            if points >= 2 {
+                let ts = max(2, s - 2)
+                for k in 0..<points {
+                    let point = p.position(age: age - 16 * Double(points - k))
+                    let trailAlpha = a * (0.12 + 0.5 * Double(k + 1) / Double(points))
+                    square(Self.snap(point.x), Self.snap(point.y), ts, ts, colour: p.colour, alpha: trailAlpha)
                 }
             }
             var (x, y) = p.position(age: age)

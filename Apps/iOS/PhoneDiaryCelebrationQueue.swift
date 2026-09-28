@@ -24,14 +24,18 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     @Published private(set) var isPresenting = false
 
     private let diaries: PhoneDiaryStore
-    /// Task ids whose acknowledgement failed to reach the server this
-    /// foreground session (coordinator review 28 Sep, should-fix 4: "offline
-    /// reopen loop"). `close()`/`closeAll()` fire the acknowledgement but do
-    /// not wait for it, so without this, closing offline left the notice
-    /// unseen server-side and the very next safe moment rebuilt the same
-    /// session from it. `presentIfNeeded` excludes these; each safe moment
-    /// also quietly retries them.
-    private var suppressedTaskIDs: Set<String> = []
+    /// Task ids acknowledged but not yet confirmed by the server, and those
+    /// whose acknowledgement failed this foreground session (coordinator
+    /// review 28 Sep, should-fix 4: "offline reopen loop"). `close()`/
+    /// `closeAll()` fire the acknowledgement without waiting for it, so the
+    /// ids are held back from the moment it is sent: otherwise the next safe
+    /// moment, arriving before the seen route answers (or after it fails),
+    /// rebuilt the same session from the still-unseen notice.
+    /// `presentIfNeeded` excludes both sets; each safe moment quietly
+    /// retries the failed ones.
+    private var inFlightTaskIDs: Set<String> = []
+    private var failedTaskIDs: Set<String> = []
+    private var suppressedTaskIDs: Set<String> { inFlightTaskIDs.union(failedTaskIDs) }
 
     init(diaries: PhoneDiaryStore) {
         self.diaries = diaries
@@ -101,14 +105,20 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     private func acknowledge(_ page: DiaryCelebrationPage) {
         let ids = page.acknowledgedTaskIDs
         guard !ids.isEmpty else { return }
+        send(ids)
+    }
+
+    /// Holds `ids` back from the moment the acknowledgement is sent; on
+    /// success they are released (the notices have left the book), on
+    /// failure they wait for the next safe moment's retry.
+    private func send(_ ids: [String]) {
+        inFlightTaskIDs.formUnion(ids)
+        failedTaskIDs.subtract(ids)
         Task { [weak self, diaries] in
             let succeeded = await diaries.markNoticesSeen(taskIDs: ids)
             guard let self else { return }
-            if succeeded {
-                self.suppressedTaskIDs.subtract(ids)
-            } else {
-                self.suppressedTaskIDs.formUnion(ids)
-            }
+            self.inFlightTaskIDs.subtract(ids)
+            if !succeeded { self.failedTaskIDs.formUnion(ids) }
         }
     }
 
@@ -117,12 +127,8 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     /// same as `acknowledge` itself — the next safe moment retries again if
     /// this one also fails.
     private func retrySuppressedAcknowledgements() {
-        guard !suppressedTaskIDs.isEmpty else { return }
-        let ids = Array(suppressedTaskIDs)
-        Task { [weak self, diaries] in
-            guard await diaries.markNoticesSeen(taskIDs: ids), let self else { return }
-            self.suppressedTaskIDs.subtract(ids)
-        }
+        guard !failedTaskIDs.isEmpty else { return }
+        send(Array(failedTaskIDs))
     }
 
     private func close() {

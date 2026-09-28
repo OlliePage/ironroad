@@ -91,7 +91,7 @@ enum IronroadStyle {
         return gameFont(size: size)
     }
 
-    private static let pixelifyFontName: String? = registerBundledFont("PixelifySans")
+    static let pixelifyFontName: String? = registerBundledFont("PixelifySans")
 
     /// Registers the bundled bitmap typeface in each app process. Runtime
     /// registration keeps the shared iOS/watchOS setup in one place instead
