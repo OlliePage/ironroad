@@ -3731,7 +3731,8 @@
         "ch-lift-art-batch-28",
         "ch-lift-art-approved-integration",
         "it-diaries-live",
-        "sh-challenges-tab"
+        "sh-challenges-tab",
+        "sh-achievements-tab-home"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7574,6 +7575,20 @@
       "evidence": [
         "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift"
       ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-achievements-tab-home",
+      "area": "shell",
+      "title": "Achievements tab goes home",
+      "status": "active",
+      "size": "S",
+      "summary": "Tapping the Achievements tab in Challenges always returns to the diary list; the diary page has no separate back button.",
+      "session": "claude/achievements-tab-home — Achievements tab returns to the diary list; drop the extra back button (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries"
+      ],
+      "evidence": [],
       "updated": "2026-09-28"
     },
     {
