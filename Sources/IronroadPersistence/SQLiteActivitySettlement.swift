@@ -149,11 +149,18 @@ func settleActivity(
 /// transaction (review finding 6), so this is the shared list both that
 /// per-activity loop and the atomic `settleDueActivities` below read from.
 func dueActivityIDs(limit: Int = 500, in db: Database, for user: UserID) throws -> [String] {
+    // Re-review (PR #187, 28 Sep 2026): ordered by `settle_after`, not
+    // `activity_id` — every activity gets a `settle_after` at founding
+    // (`occurred_at + windowSeconds`), so the earliest deadline sorts first,
+    // whether or not it has actually been checked yet. This way a `limit`
+    // this order never reaches, since nothing genuinely more overdue ever
+    // sorts after it, so an unrelated backlog of not-yet-due or held
+    // activities can never starve a truly overdue one out of a 500-row pass.
     try String.fetchAll(db, sql: """
         SELECT a.activity_id FROM activity a
         WHERE a.user_id = ?
           AND NOT EXISTS (SELECT 1 FROM activity_settlement s WHERE s.user_id = a.user_id AND s.activity_id = a.activity_id)
-        ORDER BY a.activity_id
+        ORDER BY a.settle_after ASC, a.activity_id ASC
         LIMIT ?
         """, arguments: [user.rawValue, limit])
 }
@@ -257,6 +264,14 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
                     )
                 }
                 if cause != nil { settled += 1 }
+            } catch is CancellationError {
+                // Re-review (PR #187, 28 Sep 2026): a graceful shutdown
+                // mid-sweep must actually stop the sweep, not be logged and
+                // swallowed like any other per-activity failure -- the
+                // generic catch below used to keep settling up to
+                // `maximumBatchSize` activities after cancellation before
+                // the caller ever saw it.
+                throw CancellationError()
             } catch {
                 logger.error("Could not settle activity; skipping and continuing the sweep", metadata: [
                     "activityID": .string(id),

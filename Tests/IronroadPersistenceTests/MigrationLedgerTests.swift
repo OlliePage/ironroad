@@ -141,7 +141,17 @@ struct MigrationLedgerTests {
     /// still names a temporary or renamed table.
     @Test("v59-v61 preserve projection_run's foreign keys and row ids across a real upgrade")
     func v60RebuildsProjectionRunWithoutBreakingForeignKeys() throws {
-        let queue = try DatabaseQueue()
+        // Re-review finding 7 (PR #187, 28 Sep 2026): a plain `DatabaseQueue`
+        // uses Apple's system SQLite, whose `legacy_alter_table` defaults to
+        // on, so a rename never rewrites a child table's foreign key and this
+        // test could not fail for the bug it names on a Mac. Forcing
+        // `legacy_alter_table = OFF` reproduces production's Linux libsqlite3
+        // behaviour (the same PRAGMA the reviewer's own GRDB probe used), so
+        // this is the only thing that actually exercises the rename hazard
+        // the old v60 order had.
+        var configuration = Configuration()
+        configuration.prepareDatabase { db in try db.execute(sql: "PRAGMA legacy_alter_table = OFF") }
+        let queue = try DatabaseQueue(configuration: configuration)
         try IronroadDatabase.migrator.migrate(queue, upTo: "v58-lift-history-rescan")
         try queue.write { db in
             try db.execute(sql: """

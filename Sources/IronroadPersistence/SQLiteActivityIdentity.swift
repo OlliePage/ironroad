@@ -39,13 +39,13 @@ func resolveActivity(_ request: ActivityAwardRequest, causeKey: String, recorded
                      settlementFinalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
                      settlementEventID: @escaping @Sendable () -> String = makeWorkoutOutcomeEventID,
                      settleImmediately: Bool = true,
-                     // Defaulted here (unlike `settleActivity`/`answerActivityQuestion`):
-                     // every production caller already has its own dated
-                     // resolver in scope and passes it explicitly (review
-                     // blocker 2); this default only ever matters when
-                     // `settleImmediately` is false, or in a test with no
-                     // real lifting history, where it is never invoked.
-                     bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
+                     // Re-review, PR #187 (28 Sep 2026): no default, exactly
+                     // like `settleActivity`/`answerActivityQuestion` — the
+                     // reviewer flagged the old `{ _, _, _ in nil }` default
+                     // here as the same trap left open for the next caller,
+                     // even though every production caller already passes
+                     // its own dated resolver.
+                     bodyMassResolver: @escaping ProjectionBodyMassResolver,
                      in db: Database, for user: UserID) throws -> ActivityResolution {
     let record = request.record
     if let existingActivityID = try String.fetchOne(
@@ -157,7 +157,9 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
                 settlementEventID: @escaping @Sendable () -> String = makeWorkoutOutcomeEventID,
                 settleImmediately: Bool = true,
-                bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil },
+                // Re-review, PR #187 (28 Sep 2026): no default; see
+                // `resolveActivity`'s own doc comment.
+                bodyMassResolver: @escaping ProjectionBodyMassResolver,
                 in db: Database, for user: UserID) throws -> (revision: Int, anchor: Date) {
     if existingPendingRecord {
         try db.execute(sql: "UPDATE activity_record SET link_state = 'linked' WHERE user_id = ? AND record_id = ?",

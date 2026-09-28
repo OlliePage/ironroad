@@ -1,5 +1,25 @@
 # Ironroad — handover
 
+**ACTIVITY SCORING, STAGE 4 — PRE-MERGE FIXES, 2026-09-28.** A re-review of
+the fixes below (verdict: safe to merge with the flag off after one more
+change) found the new `v60RebuildsProjectionRunWithoutBreakingForeignKeys`
+test could not fail on a Mac: a plain `DatabaseQueue` uses Apple's system
+SQLite, whose `legacy_alter_table` default doesn't rewrite a renamed table's
+foreign keys, so it passed against the *old, broken* rename-first v60 order
+too. Fixed by forcing `PRAGMA legacy_alter_table = OFF` in the test's own
+`Configuration.prepareDatabase`, reproducing production's Linux libsqlite3
+behaviour on every platform. Proved it: reverted v60 to the old order
+locally (never committed), reran — `SQLite error 19: FOREIGN KEY constraint
+violation - from correction_event(user_id, projection_run_id) to
+projection_run_v34(user_id, id)` — restored the fix, reran — passes. Also:
+`resolveActivity` and `linkRecord` lost their own `{ _, _, _ in nil }`
+body-mass-resolver default (the same blocker-2 trap, left open for the next
+caller even though every production caller already passed a real one); and
+the settlement sweep now orders its due list by `settle_after` (not
+`activity_id`), so an unrelated backlog can never starve a genuinely overdue
+activity out of the 500-row cap, and rethrows `CancellationError` instead of
+logging and continuing past a graceful shutdown mid-sweep.
+
 **ACTIVITY SCORING, STAGE 4 — INDEPENDENT REVIEW FIXES, 2026-09-28.** PR #187's
 independent review found 2 blockers and 6 should-fix issues; all fixed on this
 branch. **Blocker 1** (mattered even while the flag stays off): v60's
@@ -61,12 +81,23 @@ session's elapsed time (matching the phone's own segment-derived figure),
 not just active time; `ServerComposition.build` now fails fast at boot if
 `ScoringVersion.current.activity` is non-nil while `ACTIVITY_SCORING_ENABLED`
 is false (untestable directly today, since `ScoringVersion.current` is
-presently hardcoded to `.v5`, but inert and ready). **Left:** a repeated
-Separate answer's `activityIDs` still differs in shape from the first
-response (one id vs. two) — fixing it needs the original pending activity id
-persisted somewhere retrievable after the record moves to its own new
-activity, which is a real (if small) schema question, not a one-line fix, for
-a retry-shape-only inconsistency behind a flag that is off.
+presently hardcoded to `.v5`, but inert and ready).
+
+**Before the flag goes on** (re-review of a6f363bb, 28 Sep 2026 — both are
+deliberately left for stage 5, since neither is reachable while
+`ACTIVITY_SCORING_ENABLED` defaults false and nothing else calls either
+path):
+- **Finding 5 residual:** a Hevy-held activity's equipment-pilot win is now
+  finalised into the bag (`finalizeEquipmentDiscoveries`), but the finaliser
+  skips `queueEquipmentDiscoveryPush` — the push notification
+  `SQLiteWorkoutOutcomeFinalizer.swift:315` sends for every other discovery.
+  The player would get the item with no notification telling them so.
+- **Finding 10:** a repeated Separate answer's `activityIDs` still differs in
+  shape from the first response (one id vs. two, contradicting
+  `ActivityAnswerReceiptPayload`'s own doc comment). Fixing it needs the
+  original pending activity id persisted somewhere retrievable after the
+  record moves to its own new activity — a schema question, not a one-line
+  fix.
 
 **ACTIVITY SCORING, STAGE 4 — 2026-09-27.** A Hevy row and a Health workout
 that are the same effort now settle as one activity, one award, whichever

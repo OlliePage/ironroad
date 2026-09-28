@@ -224,7 +224,7 @@ struct SQLiteActivityAwardTests {
     @Test func healthFoundedActivityStaysAtOne() throws {
         let database = try IronroadDatabase.inMemory()
         try database.writer.write { db in
-            let resolution = try resolveActivity(Self.healthRow(), causeKey: "test:health-a", recordedAt: Self.end, in: db, for: .owner)
+            let resolution = try resolveActivity(Self.healthRow(), causeKey: "test:health-a", recordedAt: Self.end, bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
             if let anchor = resolution.replayAnchor {
                 try performReplay(anchor: anchor, reason: .hevyImport, now: Self.end, in: db, for: .owner)
             }

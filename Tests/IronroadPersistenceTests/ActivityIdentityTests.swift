@@ -101,7 +101,7 @@ struct ActivityIdentityTests {
         try arrive(healthRow(metres: nil), database)                    // Health founds at t0+3320, active time only
         try database.writer.write { db in
             // The Hevy commit replays from its own end (t0+5400), later than the activity.
-            let resolution = try resolveActivity(hevyRow(), causeKey: "k", recordedAt: t0.addingTimeInterval(5400), in: db, for: .owner)
+            let resolution = try resolveActivity(hevyRow(), causeKey: "k", recordedAt: t0.addingTimeInterval(5400), bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
             let anchor = min(t0.addingTimeInterval(5400), resolution.replayAnchor ?? .distantFuture)
             try performReplay(anchor: anchor, reason: .hevyImport, now: t0.addingTimeInterval(5400), in: db, for: .owner)
         }
@@ -195,7 +195,7 @@ struct ActivityIdentityTests {
         let snapshot = try database.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM xp_event ORDER BY id").map(\.description) }
         #expect(throws: ActivityRevisionFailpointError.injected) {
             try database.writer.write { db in
-                _ = try resolveActivity(healthRow(), causeKey: "k", recordedAt: t0, failpoint: .afterRevisionRow, in: db, for: .owner)
+                _ = try resolveActivity(healthRow(), causeKey: "k", recordedAt: t0, failpoint: .afterRevisionRow, bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
             }
         }
         #expect(try database.writer.read { db in try Row.fetchAll(db, sql: "SELECT * FROM xp_event ORDER BY id").map(\.description) } == snapshot)
