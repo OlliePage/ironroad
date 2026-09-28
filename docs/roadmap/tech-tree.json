@@ -4789,12 +4789,13 @@
         "fi-open-encounter",
         "wd-movement-markers",
         "it-bag-server",
-        "nt-outcomes"
+        "nt-outcomes",
+        "qa-lamp-restart"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-09-28",
       "releaseRequired": true
     },
     {
@@ -7297,6 +7298,20 @@
         "master df0e81be (PR #236); pre-rule names: simulator, worktree and ~11 GB Scratch/ironroad/uitest-master-failures removed by hand",
         "teardown 2026-09-28: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "qa-lamp-restart",
+      "area": "quality",
+      "title": "Lamp spends survive interrupted replies and restart",
+      "status": "active",
+      "size": "S",
+      "summary": "Persist account-scoped unresolved lamp spends before sending; replay the original request after restart so a lost reply never spends again.",
+      "session": "Codex/lamp-restart-recovery — Implement owner-approved durable lamp retry recovery",
+      "depends": [
+        "it-lamps"
+      ],
+      "evidence": [],
       "updated": "2026-09-28"
     },
     {
