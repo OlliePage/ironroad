@@ -2,7 +2,7 @@
 
 PR #238, reviewed starting at `60982acd4a603f84190bcb4225acdae0dde3327f`.
 Roadmap claim resumed in `c35f0a8e`. The full Swift gate now passes 3,300 tests in 377 suites (exit 0).
-The coordinator owns the remaining serial native verification slot. No deployment is authorised here.
+The native build-for-testing and all 10 PhoneItemLogStoreTests also passed, with no skips (exit 0). No deployment is authorised here.
 
 ## Corrected findings
 
@@ -25,7 +25,7 @@ The coordinator owns the remaining serial native verification slot. No deploymen
 The full repository Swift test entrypoint passed all 3,300 tests after updating two
 legacy response expectations to include first-find metadata. The focused sealed-reward
 suite also passed all eight tests, retaining the byte-identical outcome and exactly-once
-grant assertions. Native `PhoneItemLogStoreTests` remains pending.
+grant assertions. Native `PhoneItemLogStoreTests` passed all 10 tests on the existing iPhone 17 a11y simulator, iOS 26.5; the xcresult summary reports zero failures or skips. The host launched with `--ironroad-ui-smoke` to avoid loading saved account settings.
 Tests cover sealed/opened/spent rewards, replay, all-source user isolation, journey
 sources, valid and corrupt caches, 404 plus relaunch/scope round-trip, integer overflow,
 legacy responses, repeat opens, malformed authoritative IDs and foreign-account responses.
@@ -46,3 +46,5 @@ new dependencies, builds or test outputs created by this subagent. Coordinator m
 record effective external build/test paths and results in the final verification receipt.
 
 Coordinator build/cache/log paths are recorded in the external `tech-tree-continuation-20260928/receipt.json`. All Swift build output is external. The first full run reproduced two old response expectations; both were updated and the complete gate rerun successfully. Failed logs remain preserved.
+
+Native evidence: external `native-collection.log`, `native-collection-result.json` and `native-collection.xcresult` under the coordinator scratch root. The final merge from master added roadmap/tooling and unrelated native acceptance updates; Swift package sources remained unchanged and the native check ran after that merge.
