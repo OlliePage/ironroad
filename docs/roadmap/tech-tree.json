@@ -650,20 +650,20 @@
       "id": "pr-weigh-ins",
       "area": "progression",
       "title": "Weigh-ins",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Body mass readings with a date from Health behind the BodyMassProviding seam, entering scoring as a seven-day rolling average with the last known figure as fallback; mass older than 14 days greys out the standards. The reward-the-act framing is withdrawn (decision 35). Decisions 6 and 35.",
       "depends": [
         "pr-strength-standards"
       ],
       "evidence": [
+        "Apps/iOS/SettingsBodyMassHealthSyncSection.swift",
         "Tests/IronroadPersistenceTests/SQLiteBodyMassStoreTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average",
         "ironroad-app-spec.md#weigh-ins"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/pr-weigh-ins",
-      "session": "claude/pr-weigh-ins — review fixes"
+      "branch": "claude/pr-weigh-ins"
     },
     {
       "id": "pr-cardio-attribution",
