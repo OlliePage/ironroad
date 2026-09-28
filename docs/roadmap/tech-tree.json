@@ -2564,7 +2564,7 @@
       "id": "fi-flee",
       "area": "fights",
       "title": "Flee as an endurance gamble",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "CombatRules v4: Flee unlocks at Endurance 50 and costs 5 Stamina per attempt (owner decision 2026-09-28). Species pursuit ratings set escape odds; a failed attempt gives the opponent a free uncontested turn. The button shows odds, cost and affordability. Frozen v2/v3 tickets retain their existing replay rules.",
       "depends": [
@@ -2573,10 +2573,11 @@
       ],
       "evidence": [
         "docs/operations/2026-09-28-flee-review.md",
-        "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble"
+        "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble",
+        "https://github.com/OlliePage/ironroad/pull/237",
+        "teardown 2026-09-28: kept resources — Coordinator retains external checkout and shared qualification output through final Watch checks; review successful rebuildable output after 48 hours, resolved failures after 14 days, reports retained 90 days. No cleanup performed."
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/fi-flee"
+      "updated": "2026-09-28"
     },
     {
       "id": "fi-damage-skills",
