@@ -144,6 +144,18 @@ func enqueueDiaryTierPushes(
         // diary is now complete: the others are still recorded (so they are
         // never re-detected as "newly complete" on a later call) but queue
         // no push of their own — the diary push supersedes them.
+        //
+        // Accepted gap (review, PR #240, non-blocking): a tier that unticks
+        // after being announced (a strike) keeps its `diary_tier_notice`
+        // row — unticking is never itself a reason to touch it, the same
+        // rule `DiaryBook.noticeUpdates` already applies to task notices.
+        // If it later re-completes, it is not a member of `candidates` here
+        // (it already has a row), so it can never become — or contribute to
+        // — a `carrierTier` on that later pass. A diary that only becomes
+        // fully complete because of that re-completion, with every other
+        // tier already announced, then has no candidate at all this pass:
+        // `enqueueDiaryTierPushes` is never called for it, and the
+        // whole-diary push is lost. No behaviour change here for now.
         let carrierTier = isDiaryComplete ? orderedTiers.last : nil
         for tier in orderedTiers {
             // `diaryComplete` marks the *stored event*, not merely "was the
@@ -196,6 +208,18 @@ private func recordDiaryTierNotice(
     // never enqueue a second delivery for a row this call did not itself
     // insert.
     guard db.changesCount == 1, sendsPush, deliveryCreationEnabled, pushEnabled else { return }
+
+    // `nt-diary-notices` review (PR #240): no diary-specific opt-out exists
+    // yet and the phone is being edited in parallel, so a finished tier
+    // rides the existing level-ups preference — the same "check the switch
+    // only when queueing" treatment `queueEquipmentDiscoveryPush` gives
+    // `loot_ready`. `SQLiteNotificationEventKind.diaryTier.optOutPreferenceColumn`
+    // (`"level_ups"`) is the belt-and-braces half: it cancels an
+    // already-queued delivery if the preference flips off before it sends.
+    let levelUpsPreference = try Bool.fetchOne(db,
+        sql: "SELECT level_ups FROM notification_preference WHERE user_id = ? AND singleton_id = 1",
+        arguments: [user.rawValue]) ?? NotificationPreferenceSet.defaults.levelUps
+    guard levelUpsPreference else { return }
 
     let registrations = try Row.fetchAll(db, sql: """
         SELECT installation_id, platform, revision FROM device_push_registration

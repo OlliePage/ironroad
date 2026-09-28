@@ -175,6 +175,13 @@ public struct ServerComposition {
         )? = nil,
         fetchWorkouts: WorkoutImportService.FetchPage? = nil,
         now: @escaping @Sendable () -> Date = Date.init,
+        // `nt-diary-notices` review (PR #240): whether to build the
+        // post-score-commit diary hook at all. Both default false, so a
+        // caller that does not pass them (the QA server, today) gets no
+        // hook — the same "off unless explicitly wired" default every other
+        // flag on this type follows.
+        diariesEnabled: Bool = false,
+        diaryPushEnabled: Bool = false,
         logger: Logger
     ) async throws -> ServerComposition {
         // `ShopRules.validate()` had no caller anywhere in production before
@@ -210,6 +217,31 @@ public struct ServerComposition {
 
         let runner = DetachedBackgroundRunner()
 
+        // `nt-diary-notices` review (PR #240): built only when both flags
+        // are on. Diaries already record their own announced-at state on
+        // the next `GET /diaries` regardless of this hook
+        // (`SQLiteDiaryStore.materialise`), so with `diariesEnabled` false
+        // there is nothing for it to do but log an error on every single
+        // workout (`stores.diaries` self-gates by throwing `.unavailable`),
+        // and with `diaryPushEnabled` false it would only be a pointless
+        // diary write taken under the scoring lock's serialization gate for
+        // a push nobody will send. Nil (every caller that does not pass
+        // both flags, e.g. the QA server) means no diary work runs here at
+        // all, exactly as before this feature existed. Bound to a typed
+        // local first, not written as a ternary directly in the call below:
+        // the compiler cannot infer the closure's type through a ternary at
+        // that call site.
+        let diaryMaterialise: (@Sendable (Date) async throws -> Void)?
+        if diariesEnabled && diaryPushEnabled {
+            diaryMaterialise = { date in
+                guard let diaries = stores.diaries else { return }
+                let user = try currentUser.user(origin: .webhookDelivery)
+                _ = try await diaries.diaries(at: date, for: user)
+            }
+        } else {
+            diaryMaterialise = nil
+        }
+
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: fetchWorkout,
             templates: stores.exerciseTemplates,
@@ -227,19 +259,7 @@ public struct ServerComposition {
             },
             clueScrollRules: settings.clueScrollRules,
             logger: logger,
-            // `nt-diary-notices`: re-judges this user's diaries once the
-            // score commit has returned, so a tier or whole-diary push can
-            // fire off the workout that finished it rather than waiting for
-            // the phone's next `GET /diaries`. `stores.diaries` is nil when
-            // no diary store is wired at all (`ServerStores.diaries`'s own
-            // doc comment), and otherwise its own gate
-            // (`DIARIES_ENABLED`/`DIARY_PUSH_ENABLED`), so this closure needs
-            // no flag check of its own beyond that nil check.
-            diaryMaterialise: { date in
-                guard let diaries = stores.diaries else { return }
-                let user = try currentUser.user(origin: .webhookDelivery)
-                _ = try await diaries.diaries(at: date, for: user)
-            }
+            diaryMaterialise: diaryMaterialise
         )
 
         let ingest = WebhookIngestService(

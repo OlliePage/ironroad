@@ -214,8 +214,8 @@ struct SQLiteDiaryTierPushTests {
         #expect(released.first?.diaryTierNotification?.tier == "easy")
     }
 
-    @Test("DIARY_PUSH_ENABLED off records nothing and sends nothing")
-    func flagOffSendsNothing() async throws {
+    @Test("DIARY_PUSH_ENABLED off still records the announced-at row, but sends nothing")
+    func flagOffRecordsButSendsNothing() async throws {
         let database = try IronroadDatabase.inMemory()
         try await seedLibrary(database)
         try await registerDevice(database)
@@ -226,8 +226,70 @@ struct SQLiteDiaryTierPushTests {
         try await seedWorkout(database, id: "w1", endedAt: date, exercises: [("press", [(60, 5)]), ("row", [(40, 5)])])
         let payload = try await store.diaries(at: date, for: .owner)
         #expect(task(payload, "notify.easy.press")?.isComplete == true)
-        #expect(try await diaryTierNoticeCount(database) == 0)
+        // Recorded even with push off (review, PR #240, blocker): dedupe
+        // must be durable regardless of the flag, or switching the flag on
+        // later would find this tier looking "newly complete" and announce
+        // it, even though it finished while push was off.
+        #expect(try await diaryTierNoticeCount(database) == 1)
         #expect(try await pushDeliveryCount(database) == 0)
+    }
+
+    @Test("Switching DIARY_PUSH_ENABLED on never announces a tier that finished while it was off")
+    func flippingThePushFlagOnDoesNotAnnounceThePast() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database)
+        try await registerDevice(database)
+        let date = Date(timeIntervalSince1970: 1_788_267_600)
+
+        // Easy (2 tasks) and Medium (1 task) both finish while push is off.
+        let pushOff = SQLiteDiaryStore(database: database, bodyMass: SQLiteBodyMassProvider(database: database),
+            source: makeSource(), enabled: true, pushEnabled: false, deliveryCreationEnabled: true)
+        try await seedWorkout(database, id: "w1", endedAt: date, exercises: [
+            ("press", [(60, 5)]), ("row", [(40, 5)]), ("squat", [(80, 5)])
+        ])
+        _ = try await pushOff.diaries(at: date, for: .owner)
+        #expect(try await diaryTierNoticeCount(database) == 2)
+        #expect(try await pushDeliveryCount(database) == 0)
+
+        // The flag flips on (a fresh store instance, as a restart would build).
+        let pushOn = makeStore(database)
+
+        // A further GET sends nothing for the tiers already finished.
+        _ = try await pushOn.diaries(at: date.addingTimeInterval(10), for: .owner)
+        #expect(try await diaryTierNoticeCount(database) == 2)
+        #expect(try await pushDeliveryCount(database) == 0)
+
+        // A tier completed after the flip sends exactly one push.
+        try await seedWorkout(database, id: "w2", endedAt: date, exercises: [("deadlift", [(100, 5)])])
+        _ = try await pushOn.diaries(at: date.addingTimeInterval(20), for: .owner)
+        #expect(try await diaryTierNoticeCount(database) == 3)
+        #expect(try await pushDeliveryCount(database) == 1)
+        let claims = try await SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .diaryTier)
+            .claimDue(at: date.addingTimeInterval(20), limit: 10, leaseTTL: 60)
+        #expect(claims.count == 1)
+        #expect(claims.first?.diaryTierNotification?.tier == "hard")
+    }
+
+    @Test("A player with level-ups off gets no diary push, but the tier is still recorded")
+    func levelUpsPreferenceOffSuppressesTheDelivery() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database)
+        try await registerDevice(database)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE notification_preference SET level_ups = 0 WHERE user_id = 'owner'")
+        }
+        let store = makeStore(database)
+        let date = Date(timeIntervalSince1970: 1_788_267_600)
+
+        try await seedWorkout(database, id: "w1", endedAt: date, exercises: [("press", [(60, 5)]), ("row", [(40, 5)])])
+        _ = try await store.diaries(at: date, for: .owner)
+
+        #expect(try await diaryTierNoticeCount(database) == 1)
+        #expect(try await pushDeliveryCount(database) == 0)
+
+        let claims = try await SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .diaryTier)
+            .claimDue(at: date, limit: 10, leaseTTL: 60)
+        #expect(claims.isEmpty)
     }
 
     @Test("Health outing completion pushes")

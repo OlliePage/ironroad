@@ -33,7 +33,12 @@ enum SQLiteNotificationEventKind: Sendable {
         case .decayDigest: "decay_warnings"
         case .visitorArrival: "bonus_events"
         case .equipmentFound: "loot_ready"
-        case .workout, .correction, .levelUp, .diaryTier: nil
+        // `nt-diary-notices` review (PR #240): no diary-specific switch
+        // exists, and the phone is being edited in parallel, so a finished
+        // tier rides the existing level-ups preference — a progress
+        // milestone of the same kind.
+        case .diaryTier: "level_ups"
+        case .workout, .correction, .levelUp: nil
         }
     }
 }

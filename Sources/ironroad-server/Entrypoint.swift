@@ -252,6 +252,8 @@ struct Entrypoint {
                     try await hevy.workoutEvents(since: since, page: page, pageSize: pageSize)
                 },
                 fetchWorkouts: { page, size in try await hevy.workouts(page: page, pageSize: size) },
+                diariesEnabled: configuration.diariesEnabled,
+                diaryPushEnabled: configuration.diaryPushEnabled,
                 logger: logger
             )
         } catch {

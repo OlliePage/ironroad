@@ -284,23 +284,26 @@ public struct SQLiteDiaryStore: DiaryStore {
         }
 
         // `nt-diary-notices`: a tier or whole-diary lock-screen push, never a
-        // single task. Gated on `pushEnabled` (`DIARY_PUSH_ENABLED`) so the
-        // whole feature — including recording an announced-at row — ships
-        // dark; `materialise` itself already runs only while `enabled`
-        // (`DIARIES_ENABLED`) is true. Every call site shares this one path
-        // (`GET /diaries`, `POST /diaries/outings`, a strike, a restore, a
-        // claim, and the post-score-commit hook), so a tier's completion is
+        // single task. The announced-at row is recorded whenever `materialise`
+        // runs at all — which is only while `enabled` (`DIARIES_ENABLED`) is
+        // true — regardless of `pushEnabled`: recording is what makes the
+        // dedupe durable, and it must happen even with push off, or
+        // switching `DIARY_PUSH_ENABLED` on later would find every tier
+        // Ollie has already finished looking "newly complete" and queue a
+        // push for each of them (review, PR #240, blocker). Only the actual
+        // delivery is gated on `pushEnabled` (`enqueueDiaryTierPushes` reads
+        // it internally). Every call site shares this one path (`GET
+        // /diaries`, `POST /diaries/outings`, a strike, a restore, a claim,
+        // and the post-score-commit hook), so a tier's completion is
         // announced from whichever of them next observes it, exactly once.
-        if pushEnabled {
-            let candidates = try newlyCompleteDiaryTiers(standings: standings, catalogue: snapshot.catalogue, in: db, for: user)
-            if !candidates.isEmpty {
-                try enqueueDiaryTierPushes(candidates, diaryComplete: { diary in
-                    DiaryTier.allCases.allSatisfy {
-                        DiaryBook.tierIsComplete(diary, $0, standings: standings, catalogue: snapshot.catalogue)
-                    }
-                }, catalogue: snapshot.catalogue, pushEnabled: pushEnabled, deliveryCreationEnabled: deliveryCreationEnabled,
-                    at: date, in: db, for: user)
-            }
+        let diaryTierCandidates = try newlyCompleteDiaryTiers(standings: standings, catalogue: snapshot.catalogue, in: db, for: user)
+        if !diaryTierCandidates.isEmpty {
+            try enqueueDiaryTierPushes(diaryTierCandidates, diaryComplete: { diary in
+                DiaryTier.allCases.allSatisfy {
+                    DiaryBook.tierIsComplete(diary, $0, standings: standings, catalogue: snapshot.catalogue)
+                }
+            }, catalogue: snapshot.catalogue, pushEnabled: pushEnabled, deliveryCreationEnabled: deliveryCreationEnabled,
+                at: date, in: db, for: user)
         }
 
         let refreshedStates = try readNoticeStates(in: db, for: user)
