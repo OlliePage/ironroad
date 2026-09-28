@@ -233,7 +233,8 @@ struct PhoneAdventureLogScreen: View {
                             xpFinalizationRevision: xpFinalizationRevision,
                             outcomeInbox: outcomeInbox,
                             detailRequest: detailRequest,
-                            activityAnswerRequest: activityAnswerRequest
+                            activityAnswerRequest: activityAnswerRequest,
+                            onActivityAnswered: { await viewModel.refresh() }
                         )
                         .phoneShellNavigationDepth(
                             PhoneShellNavigationDepth.firstPush
@@ -468,7 +469,8 @@ struct PhoneWorkoutDetailScreen: View {
         xpFinalizationRevision: Int,
         outcomeInbox: PhoneOutcomeInbox? = nil,
         detailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil,
-        activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)? = nil
+        activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)? = nil,
+        onActivityAnswered: (@MainActor () async -> Void)? = nil
     ) {
         self.summary = summary
         self.settings = settings
@@ -479,7 +481,8 @@ struct PhoneWorkoutDetailScreen: View {
                 workoutID: summary.id,
                 settings: settings,
                 request: detailRequest ?? PhoneActivityAPI.detail,
-                answerRequest: activityAnswerRequest ?? PhoneActivityAPI.answerQuestion
+                answerRequest: activityAnswerRequest ?? PhoneActivityAPI.answerQuestion,
+                onAnswered: onActivityAnswered
             )
         )
     }
@@ -851,17 +854,20 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
     private var refreshGeneration = 0
     private let request: @Sendable (URL, String, String) async throws -> WorkoutDetailPayload
     private let answerRequest: @Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload
+    private let onAnswered: (@MainActor () async -> Void)?
 
     init(
         workoutID: String,
         settings: ConnectionSettings,
         request: @escaping @Sendable (URL, String, String) async throws -> WorkoutDetailPayload = PhoneActivityAPI.detail,
-        answerRequest: @escaping @Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload = PhoneActivityAPI.answerQuestion
+        answerRequest: @escaping @Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload = PhoneActivityAPI.answerQuestion,
+        onAnswered: (@MainActor () async -> Void)? = nil
     ) {
         self.workoutID = workoutID
         self.settings = settings
         self.request = request
         self.answerRequest = answerRequest
+        self.onAnswered = onAnswered
     }
 
     func refresh() async {
@@ -893,9 +899,23 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
 
     /// Answers a pending "Same activity?" question, then reloads the detail
     /// so the resolved card and its updated receipt replace the stale one.
+    /// Review fix (finding 6, PR #228, 28 Sep 2026): a Separate answer
+    /// founds a new activity that belongs on the Adventure Log list — and,
+    /// once findings 2/6 are fixed there, resolving any question can move
+    /// which rows list at all — so `onAnswered` also refreshes the list
+    /// this detail was pushed from, not only this screen's own detail.
     func answerActivityQuestion(recordID: String, answer: ActivityAnswer) async {
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
+            return
+        }
+        // Review fix (minor 12, PR #228, 28 Sep 2026): an empty write key
+        // reached the server before, which answered 401 and left the phone
+        // showing SkillsAPIError.unauthorised's generic message — the same
+        // check `PhoneAdventureLogViewModel.openDrop` already makes before
+        // its own write, with the same wording.
+        guard !settings.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            errorMessage = "Connect an app write key in Settings before answering."
             return
         }
         isAnsweringQuestion = true
@@ -903,6 +923,7 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         do {
             _ = try await answerRequest(configuration.url, configuration.key, settings.appWriteKey, recordID, answer)
             await refresh()
+            await onAnswered?()
         } catch {
             errorMessage = PhoneAdventureLogError.message(for: error)
         }
