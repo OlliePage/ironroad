@@ -215,7 +215,9 @@ struct PhonePauseCurtain: View {
             try await Task.sleep(for: .milliseconds(60))
             withAnimation(glide) { trailingProgress = next.isClosed ? 0 : 1 }
             if next.isClosed {
-                try await Task.sleep(for: .seconds(duration - 0.32))
+                // Let the trailing leaf finish, then hold the closed cloth for
+                // half a second before putting up the placard.
+                try await Task.sleep(for: .seconds(duration + 0.5))
                 withAnimation(.easeOut(duration: 0.32)) { tagOpacity = 1 }
                 try await Task.sleep(for: .milliseconds(320))
             } else {

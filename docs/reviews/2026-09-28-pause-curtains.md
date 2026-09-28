@@ -6,9 +6,9 @@ Ollie commissioned a working curtain and explicitly clarified that the artwork m
 
 Ollie reviewed the first native video: the movement was liked, but the notice was too large and wordy, and the two leaves needed a visible natural parting. The revision reduces the notice to a small tag with a local day/month and adds distinct, slightly uneven inner edges. Final appearance acceptance remains pending.
 
-The current v6 uses the owner-selected B-v2 celestial tapestry direction: gold compass stars, dotted celestial paths and a navy woven texture. A material rendition extracted from the selected concept completes the pattern under the notice and removes UI. Exact selected reference, owner quote, source attachment, prompt and hashes are retained. This selects the pattern direction, not an automatic acceptance of the derived material or animation.
+The current v7 uses the owner-selected B-v2 celestial tapestry direction: gold compass stars, dotted celestial paths and a navy woven texture. A material rendition extracted from the selected concept completes the pattern under the notice and removes UI. Exact selected reference, owner quote, source attachment, prompt and hashes are retained. This selects the pattern direction, not an automatic acceptance of the derived material or animation.
 
-The renderer gives each closed leaf two broad resting folds, with nonuniform material projection and asymmetric shoulder/valley lighting. The same two folds deepen throughout the pull. Gathering and withdrawal happen together, removing the earlier velocity trough between two separate movement stages. Opening takes 2.60 seconds and closing 2.35 seconds, staggered by 60 ms. Material orientation is preserved across the centre seam. The small linen tag, short local date, narrow natural gap and native controls remain. There is no idle animation; Reduce Motion, backgrounding and Low Power settle directly. This is an illustrated material projection, not a physical cloth solver.
+The renderer gives each closed leaf two broad resting folds, with nonuniform material projection and asymmetric shoulder/valley lighting. The same two folds deepen throughout the pull. Gathering and withdrawal happen together, removing the earlier velocity trough between two separate movement stages. Opening takes 2.60 seconds and closing 2.35 seconds, staggered by 60 ms. Material orientation is preserved across the centre seam. After the trailing curtain finishes closing, the cloth holds for 0.5 seconds before the linen placard fades in over 0.32 seconds. The short local date, narrow natural gap and native controls remain. There is no idle animation; Reduce Motion, backgrounding and Low Power settle directly. This is an illustrated material projection, not a physical cloth solver.
 
 The integration responds only to confirmed pause/resume mutations. Cached, foreground and account-restored states settle without replay. Expiry uses remaining allowance and the UTC year boundary. Last-known data is labelled unconfirmed. Failed Resume retains the last-known closed presentation without claiming the server accepted it. Workouts and rewards continue; only skill decay pauses.
 
@@ -32,8 +32,8 @@ CoreSimulator refused an external device set with NSCocoaErrorDomain 513 / NSPOS
 
 ## Final evidence
 
-- Preview: `/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/curtain-preview-v6.mp4`
-- Original native capture and SHA-256 receipt: `curtain-motion-v6.mp4`, `capture-receipt-v6.json` in the same archive. The first candidate is preserved separately.
+- Preview: `/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/curtain-preview-v7.mp4`
+- Original native capture and SHA-256 receipt: `curtain-motion-v7.mp4`, `capture-receipt-v7.json` in the same archive. The first candidate is preserved separately.
 - Focused native result: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pause-curtains-20260928/pause-tests-postmerge.xcresult`.
 - Art pipeline passes. Xcode project regeneration reproduced byte-for-byte; its 5 script tests pass. Release JSON dates and note lengths pass.
 - Build output 1.70 GiB; own initial package fetch/cache about 378 MiB combined; screenshots and original recording about45MiB. Exact pinned dependencies reused from the existing external `ironroad-spm-packages` cache. Internal free space remains219GiB. Detailed ownership/retention in the adjacent scratch storage receipt.
@@ -72,3 +72,10 @@ For the v3 fixture correction, the native build and all 3 curtain UI checks pass
 - Eight portable tests passed after the new velocity-trough and persistent-fold requirements failed on v5. Existing monotonicity, inverse accuracy, coverage and material compression checks pass. Red/green logs: `logs/fluid-fold-{red,green}.log` in the task scratch directory.
 - Native build-for-testing and all 4 curtain UI tests passed (`pause-tests-fluid.xcresult`). Independent source review found no endpoint, projection or lifecycle blockers. Art validation and whitespace checks pass.
 - Recorded the full native sequence without concurrent screenshots, then inspected closed, opening, gathering and reopened frames. Raw variable-rate capture has long gaps at settled states and an initial timestamp discontinuity; the 60 fps review encoding is not physical-device frame-time evidence. Unique v6 raw footage, preview and closed screenshot are retained in the archive with their SHA-256 receipt. Final owner motion review remains pending; nothing merged or deployed.
+
+## V7 separate placard entrance
+
+- Owner asked for the curtain to close first, with the placard put up half a second later. The closing task now waits the trailing leaf's full duration plus 0.5 seconds before the existing 0.32-second placard fade. Opening, curtain motion, artwork and settled/Reduce Motion behaviour are unchanged.
+- The cancellable wait prevents a reversed opening from putting the placard up late. The reversal UI check now waits for the deliberately deferred placard to become hittable.
+- Native build-for-testing and all 4 curtain UI tests passed (`pause-tests-placard.xcresult`); art validation and whitespace checks pass. Final native appearance and physical-device qualification remain pending owner review.
+- Native v7 recording inspected across the fully closed hold and subsequent placard fade. Raw video, review encoding and stable closed capture are preserved with `capture-receipt-v7.json`; prior versions remain retained.

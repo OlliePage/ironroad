@@ -61,7 +61,10 @@ final class PhonePauseCurtainUITests: XCTestCase {
         let curtain = app.otherElements["phone.pause-curtain"]
         XCTAssertTrue(curtain.exists)
         let resume = app.buttons["phone.pause-curtain.resume"]
-        XCTAssertTrue(resume.isHittable)
+        // The placard arrives separately after the reversed closing finishes.
+        let placardReady = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == true"), object: resume)
+        XCTAssertEqual(XCTWaiter.wait(for: [placardReady], timeout: 5), .completed)
         curtain.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
         XCTAssertEqual(app.staticTexts["pause-curtain.proof.tap-count"].label, "World taps: 0")
         resume.tap()
