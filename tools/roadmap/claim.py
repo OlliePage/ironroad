@@ -12,11 +12,15 @@
         bypasses that gate and records the reason as evidence instead)
     claim.py <node-id> --teardown
         deletes the node's build output under Scratch/ironroad/<id> (at any
-        depth up to 3) and at the top level of its worktree, skipping and
-        reporting any directory a running process has open; removes the
-        worktree with `git worktree remove` when it is clean and merged into
+        depth up to 3) and, in its worktree, only a top-level `.build` or
+        `DerivedData` that `git check-ignore` confirms is actually ignored
+        there; skips and reports any directory a running process has open;
+        removes the worktree with `git worktree remove` when it has no
+        uncommitted, untracked or non-regenerable ignored files (a stray
+        .env, qa/data/, Secrets/, a nested worktree, ...) and is merged into
         origin/master; appends a `teardown YYYY-MM-DD: freed N.N GB; worktree
-        removed|kept (<reason>)` evidence line. See tools/roadmap/teardown.py.
+        removed|kept (<reason>)` evidence line. Cannot be combined with
+        --release on the same call. See tools/roadmap/teardown.py.
     claim.py --new <node-id> --area <area-id> --title "..." --size S|M|L \
              [--depends a,b] --summary "..." "what you are doing"
         adds the node (status active, claimed) at the end of its area
@@ -187,6 +191,7 @@ def main(argv: list[str]) -> int:
 
     if "--new" in opts:
         nid = opts["--new"][0]
+        teardown.validate_node_id(nid)
         if any(n["id"] == nid for n in tree["nodes"]):
             sys.exit(f"'{nid}' already exists; claim it instead")
         area = opts.get("--area", [None])[0]
@@ -219,6 +224,13 @@ def main(argv: list[str]) -> int:
         print(f"added and claimed {nid} on {br}")
         return rebuild()
 
+    if "--teardown" in opts and "--release" in opts:
+        sys.exit(
+            "--teardown and --release cannot be combined: run "
+            f"`claim.py {positional[0] if positional else '<node-id>'} --teardown` first, "
+            "then --release separately"
+        )
+
     nid = positional[0]
     node = find(tree, nid)
 
@@ -228,6 +240,8 @@ def main(argv: list[str]) -> int:
             print(f"kept (open, in use): {p}")
         for p in result["deleted"]:
             print(f"deleted: {p}")
+        for p, msg in result.get("errors", []):
+            print(f"error deleting {p}: {msg}")
         line = teardown.evidence_line(result, today())
         node.setdefault("evidence", []).append(line)
         node["updated"] = today()
@@ -250,6 +264,10 @@ def main(argv: list[str]) -> int:
             if not keep_reason:
                 sys.exit(
                     '--keep-resources needs a reason: --keep-resources "why the build stays"'
+                )
+            if status not in ("merged", "live"):
+                sys.exit(
+                    f"--keep-resources only applies to --release merged|live, not '{status}'"
                 )
         if status in ("merged", "live") and keep_reason is None:
             reasons = teardown.gate_status(nid)
