@@ -7596,7 +7596,7 @@
       "id": "it-strength-achievements",
       "area": "items",
       "title": "Five strength standards in Achievements",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
       "depends": [
@@ -7604,10 +7604,10 @@
         "it-diaries"
       ],
       "evidence": [
-        "docs/operations/2026-09-28-strength-achievements.md"
+        "docs/operations/2026-09-28-strength-achievements.md",
+        "teardown 2026-09-28: kept resources — Shared native verification outputs and worktree retained for the active lamp integration and physical-device acceptance; owner current continuation session."
       ],
-      "updated": "2026-09-28",
-      "branch": "Codex/strength-achievements"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
