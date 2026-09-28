@@ -3662,10 +3662,11 @@
         "ch-kinetics-pouch-lore",
         "sh-fitness-wiki-native",
         "fi-aura-sight",
-        "sh-panel-back-header"
+        "sh-panel-back-header",
+        "it-examine-hospitality"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-28"
     },
     {
       "id": "go-collections",
@@ -7514,6 +7515,20 @@
         "docs/product/2026-09-28-diary-rebalance.md",
         "https://github.com/OlliePage/ironroad/pull/226"
       ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "it-examine-hospitality",
+      "area": "items",
+      "title": "Everyday item Examine writing pilot",
+      "status": "active",
+      "size": "S",
+      "summary": "Five existing obtainable inventory items gain authored descriptions; unknown and unauthored IDs keep the current fallback.",
+      "session": "Codex/examine-hospitality — Author five restrained descriptions in the existing iPhone inventory detail.",
+      "depends": [
+        "it-bag-ui"
+      ],
+      "evidence": [],
       "updated": "2026-09-28"
     },
     {
