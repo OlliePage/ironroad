@@ -5,7 +5,7 @@ xp_event #2
   id=4 | workout_id="golden-bench" | skill="triceps" | xp=678.2877816720141 | kind="earned" | occurred_at=1788259500.0 | user_id="owner"
 muscle_memory_event #0
 workout_log #1
-  workout_id="golden-bench" | kind="earned" | title="Workout" | started_at=1788256800.0 | ended_at=1788259500.0 | user_id="owner" | scoring_version=6 | deleted_at=NULL
+  workout_id="golden-bench" | kind="earned" | title="Workout" | started_at=1788256800.0 | ended_at=1788259500.0 | user_id="owner" | scoring_version=5 | deleted_at=NULL
 workout_exercise #1
   workout_id="golden-bench" | exercise_index=0 | title="Barbell Bench Press" | template_id="bench-template" | user_id="owner"
 workout_set #2

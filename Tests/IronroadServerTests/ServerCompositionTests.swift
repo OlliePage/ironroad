@@ -186,12 +186,7 @@ private func makeSettings(archiveDirectory: URL) -> ServerSettings {
         bodyMassKilograms: 80,
         failedIngestRetryInterval: .seconds(300),
         energyXPDeadlinePolicy: .default,
-        archiveDirectory: archiveDirectory,
-        // Task 6 (stage 5 plan): ScoringVersion.current now carries activity
-        // rules, and ServerComposition.build refuses to boot that mismatched
-        // against the flag (review finding 15) — matches production's own
-        // fly.toml post switch-on.
-        activityScoringEnabled: true
+        archiveDirectory: archiveDirectory
     )
 }
 
@@ -383,8 +378,7 @@ struct ServerCompositionTests {
             failedIngestRetryInterval: .seconds(300),
             energyXPDeadlinePolicy: .default,
             archiveDirectory: archiveDirectory,
-            workoutReconciliationInterval: .zero,
-            activityScoringEnabled: true
+            workoutReconciliationInterval: .zero
         )
         let disabled = try await ServerComposition.build(
             stores: stores(),
@@ -412,8 +406,7 @@ struct ServerCompositionTests {
             failedIngestRetryInterval: .seconds(300),
             energyXPDeadlinePolicy: .default,
             archiveDirectory: archiveDirectory,
-            clueScrollRules: badRules,
-            activityScoringEnabled: true
+            clueScrollRules: badRules
         )
 
         await #expect(throws: ClueScrollRules.ValidationError.invalidMaximumChance) {
@@ -443,8 +436,7 @@ struct ServerCompositionTests {
             failedIngestRetryInterval: .seconds(300),
             energyXPDeadlinePolicy: .default,
             archiveDirectory: archiveDirectory,
-            monitoringThresholds: badThresholds,
-            activityScoringEnabled: true
+            monitoringThresholds: badThresholds
         )
 
         await #expect(throws: MonitoringThresholds.ValidationError.warnNotBelowCritical(.failedIngests)) {

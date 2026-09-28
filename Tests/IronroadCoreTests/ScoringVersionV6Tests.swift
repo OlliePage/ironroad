@@ -5,9 +5,9 @@ import Testing
 @Suite("Scoring version 6 carries the activity rules")
 struct ScoringVersionV6Tests {
 
-    @Test func v6IsCurrent() {
+    @Test func v6IsRegisteredButNotCurrent() {
         #expect(ScoringVersion.supported(id: 6) == .v6)
-        #expect(ScoringVersion.current == .v6)
+        #expect(ScoringVersion.current == .v5)
     }
 
     @Test func v6IsV5PlusActivityRules() {

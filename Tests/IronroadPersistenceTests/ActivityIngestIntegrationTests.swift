@@ -56,9 +56,10 @@ struct ActivityIngestIntegrationTests {
         #expect(message == IngestCopy.scoredAsSeparateActivity.message)
     }
 
-    @Test func rowStaysUnscoredUnderV5() async throws {
+    @Test func rowStaysUnscoredUnderTheCurrentVersion() async throws {
+        #expect(ScoringVersion.current == .v5)
         let database = try IronroadDatabase.inMemory()
-        try await process(incidentWorkout(), version: .v5, database: database)
+        try await process(incidentWorkout(), version: .current, database: database)
         let state = try await database.writer.read { db in
             (try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")!,
              try String.fetchOne(db, sql: "SELECT message FROM workout_set WHERE workout_id = 'incident' AND exercise_index = 4"))

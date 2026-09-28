@@ -31,8 +31,7 @@ struct BodyMassCompositionTests {
             appWriteAPIKey: "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30",
             notificationWriteAPIKey: "notify-key-5a7d82c4f19e46b308d7c2a91e64f8b3",
             bodyMassKilograms: 100, failedIngestRetryInterval: .seconds(300),
-            energyXPDeadlinePolicy: .default, archiveDirectory: directory.appendingPathComponent("archive"),
-            activityScoringEnabled: true)
+            energyXPDeadlinePolicy: .default, archiveDirectory: directory.appendingPathComponent("archive"))
         let composition = try await ServerComposition.build(stores: stores.stores, settings: settings,
             fetchWorkout: { _ in workout }, currentUser: SingleOwnerUserResolver(), now: { now },
             logger: .init(label: "test.body-mass-composition"))

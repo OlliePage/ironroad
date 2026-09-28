@@ -191,14 +191,13 @@ struct ScoringVersionTests {
         #expect(ScoringVersion.registry[unknownID] == nil)
     }
 
-    @Test("current is v6: v5's calibration plus stage 5's recorded-activity rules")
+    @Test("current is v5: the grill's calibration, timed holds, the cardio bands on reserve, and the prayer half-rate curve")
     func currentIsRegistered() {
-        // New ingests stamp `v6` (stage 5 switch-on, 28 September 2026): v4's
-        // base, P, S, hold tempo and reserve bands, plus decision 8's prayer
-        // half-rate curve (v5), plus recorded-activity scoring from Hevy and
-        // Health (v6). The phone stamps derived awards with the same id, so
-        // the server must carry v6 before a phone scores under it.
-        #expect(ScoringVersion.current == ScoringVersion.v6)
+        // New ingests stamp `v5`: v4's base, P, S, hold tempo and reserve
+        // bands, plus decision 8's prayer half-rate curve. The phone stamps
+        // derived awards with the same id, so the server must carry v5
+        // before a phone scores under it.
+        #expect(ScoringVersion.current == ScoringVersion.v5)
         #expect(ScoringVersion.supported(id: ScoringVersion.current.id) == ScoringVersion.current)
     }
 }

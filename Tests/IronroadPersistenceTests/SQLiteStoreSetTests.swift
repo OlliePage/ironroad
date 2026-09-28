@@ -124,8 +124,7 @@ struct SQLiteStoreSetTests {
             appWriteAPIKey: configuration.appWriteAPIKey, notificationWriteAPIKey: configuration.notificationWriteAPIKey,
             bodyMassKilograms: configuration.bodyMassKilograms,
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
-            energyXPDeadlinePolicy: deadlinePolicy, archiveDirectory: configuration.archiveDirectory,
-            activityScoringEnabled: true)
+            energyXPDeadlinePolicy: deadlinePolicy, archiveDirectory: configuration.archiveDirectory)
         let composition = try await ServerComposition.build(stores: set.stores, settings: settings,
             fetchWorkout: { _ in Self.benchWorkout }, currentUser: SingleOwnerUserResolver(), now: { Self.instant },
             logger: .init(label: "test.workout-policy-composition"))
