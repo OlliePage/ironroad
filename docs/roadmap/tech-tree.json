@@ -8331,7 +8331,7 @@
       "id": "ui-log-back",
       "area": "shell",
       "title": "Back returns from a lift record to its parent log",
-      "status": "blocked",
+      "status": "branch",
       "size": "S",
       "summary": "Fix stacked sibling lift navigation in the phone Log and cover parent Back behaviour.",
       "depends": [
@@ -8341,7 +8341,7 @@
         "docs/qa/2026-09-28-log-back.md"
       ],
       "updated": "2026-09-28",
-      "blocker": "Codex/ui-log-back: fix and regression prepared; native validation held by Xcode contention and unstable SSD capacity"
+      "branch": "Codex/ui-log-back"
     },
     {
       "id": "pl-ssd-1tb-paths",

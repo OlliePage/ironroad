@@ -77,12 +77,13 @@ final class IronroadDiariesPolishTests: XCTestCase {
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-diaries-review-lifts"]
         app.launch()
 
-        let search = app.textFields["phone.log.lifts.search.field"]
+        // List propagates the enclosing section identifier to its controls;
+        // use the single search field and the rows' spoken lift names.
+        let search = app.textFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 10))
-        let rows = app.buttons.matching(NSPredicate(
-            format: "identifier BEGINSWITH %@", "phone.log.lifts.lift."))
+        let rows = app.buttons.matching(identifier: "phone.log.lifts")
         XCTAssertGreaterThan(rows.count, 2, "Multiple sibling links must be present to catch stacked pushes")
-        app.buttons["phone.log.lifts.lift.squat"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Squat,")).firstMatch.tap()
 
         let back = app.buttons["phone.panel.back"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
@@ -96,7 +97,7 @@ final class IronroadDiariesPolishTests: XCTestCase {
         // Opening a different lift must not retain the previous selection.
         search.tap()
         search.typeText("Bench")
-        app.buttons["phone.log.lifts.lift.bench-press"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bench Press,")).firstMatch.tap()
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["phone.lift.bench press.record"].exists)
         back.tap()
