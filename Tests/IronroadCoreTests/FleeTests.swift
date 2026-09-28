@@ -235,4 +235,37 @@ struct FleeTests {
         #expect(first.outcome == second.outcome)
         #expect(try first.fingerprint() == (try second.fingerprint()))
     }
+
+    /// A real, seeded v3 fixture that attempts Flee immediately (level 40's
+    /// escape statistic, 40, is far above moor_bandit's escapeThreshold, 5, so
+    /// this particular seed escapes on turn one — a one-turn log is still a
+    /// real, valid replay). Recorded from the first passing run on 28
+    /// September, once builds were available again after the review that
+    /// caught the flee gamble landing on live v3 by mistake; must never be
+    /// re-recorded, because v3 is frozen. This is the literal
+    /// fixture/fingerprint proof that `frozenAgainstMaster` above says the
+    /// repo otherwise lacked.
+    static let goldenInputV3Flee = FightInput(
+        character: CombatStatistics.project(levelsBySkill: FightStateTests.uniform(40), weapon: nil, rules: .v3),
+        weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [], speciesID: "moor_bandit",
+        seed: 7, rulesVersion: CombatRules.v3.schemaVersion
+    )
+    static let goldenFingerprintV3Flee = "6ab49d5c82f35366"
+
+    @Test("A v3 fixture that attempts Flee replays to its recorded fingerprint")
+    func goldenV3FleeFixture() throws {
+        var state = try FightState(input: Self.goldenInputV3Flee)
+        try state.apply(.run)
+        while !state.isOver {
+            if state.stamina >= state.attackMoves[0].staminaCost {
+                try state.apply(.play(.attack(0)))
+            } else {
+                try state.apply(.endTurn)
+            }
+        }
+        #expect(state.outcome == .fled, "seed 7 escapes immediately at this escape statistic")
+        let log = try FightEngine.run(input: Self.goldenInputV3Flee, plays: state.plays)
+        let fingerprint = try log.fingerprint()
+        #expect(fingerprint == Self.goldenFingerprintV3Flee, "recorded \(fingerprint)")
+    }
 }
