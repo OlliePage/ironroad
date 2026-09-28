@@ -7572,16 +7572,18 @@
       "id": "it-strength-achievements",
       "area": "items",
       "title": "Five strength standards in Achievements",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
-      "session": "Codex/strength-achievements — Expose the five server-calculated strength standards in the existing achievements surface",
       "depends": [
         "pr-strength-standards",
         "it-diaries"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "docs/operations/2026-09-28-strength-achievements.md"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/strength-achievements"
     },
     {
       "id": "sh-watch-muscle-memory-tag",
