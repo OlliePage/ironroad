@@ -59,6 +59,16 @@ private struct DiaryAPIErrorEnvelope: Decodable {
     let error: Body
 }
 
+/// Only these lamp responses prove the request wrote nothing. A generic 409
+/// can instead mean an existing ID/body conflict and must remain unresolved.
+enum LampSpendRefusal: Error, Sendable, Equatable {
+    case insufficientHeld, skillAtMaximumLevel, invalidRequest
+}
+private struct LampSpendErrorEnvelope: Decodable {
+    struct Body: Decodable { let code: String }
+    let error: Body
+}
+
 /// `POST /fights` answers 409 for exactly one reason: another encounter is
 /// still open. A result rather than a `SkillsAPIError` case, because the
 /// caller resumes rather than reports it.
@@ -381,7 +391,7 @@ struct SkillsAPIClient: Sendable {
     func spendLamps(_ request: LampSpendRequest) async throws -> LampSpendResponse {
         try await sendAPI(
             try writeRequest(path: ["bag", "lamps", "spend"], method: "POST", body: request),
-            as: LampSpendResponse.self
+            as: LampSpendResponse.self, identifiesLampRefusal: true
         )
     }
 
@@ -505,7 +515,7 @@ struct SkillsAPIClient: Sendable {
     /// dates as RFC 3339 strings, which a bare `JSONDecoder` rejects, and
     /// they answer 410 and 422, which `send` does not name.
     private func sendAPI<Value: Decodable & Sendable>(
-        _ request: URLRequest, as type: Value.Type
+        _ request: URLRequest, as type: Value.Type, identifiesLampRefusal: Bool = false
     ) async throws -> Value {
         let data: Data
         let response: URLResponse
@@ -516,6 +526,14 @@ struct SkillsAPIClient: Sendable {
         }
         guard let http = response as? HTTPURLResponse else {
             throw SkillsAPIError.malformedResponse
+        }
+        if identifiesLampRefusal, let refusal = try? JSONDecoder().decode(LampSpendErrorEnvelope.self, from: data) {
+            switch (http.statusCode, refusal.error.code) {
+            case (409, "lamps_not_held"): throw LampSpendRefusal.insufficientHeld
+            case (409, "skill_at_maximum_level"): throw LampSpendRefusal.skillAtMaximumLevel
+            case (400, "not_a_lamp"), (400, "lamp_request_invalid"): throw LampSpendRefusal.invalidRequest
+            default: break
+            }
         }
         switch http.statusCode {
         case 200..<300: break
