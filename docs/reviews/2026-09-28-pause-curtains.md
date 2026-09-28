@@ -10,7 +10,7 @@ The candidate uses one 1024 × 1536 burgundy velvet panel mirrored into two nati
 
 The integration responds only to confirmed pause/resume mutations. Cached, foreground and account-restored states settle without replay. Expiry uses remaining allowance and the UTC year boundary. Last-known data is labelled unconfirmed. Failed Resume retains the last-known closed presentation without claiming the server accepted it. Workouts and rewards continue; only skill decay pauses.
 
-The DEBUG display fixture launches with `--ironroad-pause-curtain-proof`, isolated from authentication, Health and live mutations. Add `--pause-curtain-sequence` for opening/closing, or `--pause-curtain-largest-text`, `--pause-curtain-reduce-motion`, `--pause-curtain-error` and `--pause-curtain-saving` for edge states.
+The DEBUG display fixture launches with `--ironroad-pause-curtain-proof`, isolated from authentication, Health and live mutations. Add `--pause-curtain-sequence` for opening/closing, or `--pause-curtain-largest-text`, `--pause-curtain-reduce-motion`, `--pause-curtain-error` and `--pause-curtain-saving` for edge states. The tap target and counter are enabled only by `--pause-curtain-interaction-test`; ordinary visual previews have no test notice over the world.
 
 ## Validation
 
@@ -30,8 +30,8 @@ CoreSimulator refused an external device set with NSCocoaErrorDomain 513 / NSPOS
 
 ## Final evidence
 
-- Preview: `/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/curtain-preview-v2.mp4`
-- Original native capture and SHA-256 receipt: `curtain-motion-v2.mp4`, `capture-receipt-v2.json` in the same archive. The first candidate is preserved separately.
+- Preview: `/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/curtain-preview-v3.mp4`
+- Original native capture and SHA-256 receipt: `curtain-motion-v3.mp4`, `capture-receipt-v3.json` in the same archive. The first candidate is preserved separately.
 - Focused native result: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pause-curtains-20260928/pause-tests-postmerge.xcresult`.
 - Art pipeline passes. Xcode project regeneration reproduced byte-for-byte; its 5 script tests pass. Release JSON dates and note lengths pass.
 - Build output 1.70 GiB; own initial package fetch/cache about 378 MiB combined; screenshots and original recording about45MiB. Exact pinned dependencies reused from the existing external `ironroad-spm-packages` cache. Internal free space remains219GiB. Detailed ownership/retention in the adjacent scratch storage receipt.
@@ -40,3 +40,7 @@ CoreSimulator refused an external device set with NSCocoaErrorDomain 513 / NSPOS
 Merge and deployment remain on hold for owner appearance approval.
 
 The combined root view separates layout and lifecycle into two opaque expressions to stay within SwiftUI type-checking limits. Modifier order and state ownership are preserved; independent source review found no issues. The renderer and captured appearance are unchanged by the upstream reconciliation.
+
+The v3 preview removes the DEBUG-only “The world waits” tap target and counter from owner review. It was never a fading player notice. Artwork, tag and movement are unchanged. Closed and reopened native captures confirm the visual preview is clear; prior candidates remain archived.
+
+For the v3 fixture correction, the native build and all 3 curtain UI checks passed again (`pause-tests-preview-clean.xcresult` in the task scratch directory). Art validation and whitespace checks pass. No player release note is added for this DEBUG-only preview change.

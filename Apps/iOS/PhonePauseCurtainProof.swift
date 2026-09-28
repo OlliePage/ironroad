@@ -37,18 +37,20 @@ struct PhonePauseCurtainProof: View {
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .clipped()
                         .accessibilityHidden(true)
-                    Button {
-                        worldTaps += 1
-                    } label: {
-                        Text(worldTaps == 0 ? "The world waits" : "World taps: \(worldTaps)")
-                            .font(IronroadStyle.gameFont(size: 22))
-                            .padding(14)
-                            .foregroundStyle(IronroadStyle.cream)
-                            .background(IronroadStyle.phoneRail.opacity(0.9))
+                    if arguments.contains("--pause-curtain-interaction-test") {
+                        Button {
+                            worldTaps += 1
+                        } label: {
+                            Text(worldTaps == 0 ? "The world waits" : "World taps: \(worldTaps)")
+                                .font(IronroadStyle.gameFont(size: 22))
+                                .padding(14)
+                                .foregroundStyle(IronroadStyle.cream)
+                                .background(IronroadStyle.phoneRail.opacity(0.9))
+                        }
+                        .position(x: geometry.size.width * 0.5, y: geometry.size.height * 0.9)
+                        .accessibilityHidden(isClosed)
+                        .accessibilityIdentifier("pause-curtain.proof.world")
                     }
-                    .position(x: geometry.size.width * 0.5, y: geometry.size.height * 0.9)
-                    .accessibilityHidden(isClosed)
-                    .accessibilityIdentifier("pause-curtain.proof.world")
 
                     PhonePauseCurtain(
                         isClosed: isClosed, animationID: animationID,
@@ -144,9 +146,11 @@ struct PhonePauseCurtainProof: View {
         HStack(spacing: 16) {
             Text("PAUSE DISPLAY FIXTURE")
                 .font(.system(size: 10, weight: .semibold))
-            Text("World taps: \(worldTaps)")
-                .font(.system(size: 10))
-                .accessibilityIdentifier("pause-curtain.proof.tap-count")
+            if arguments.contains("--pause-curtain-interaction-test") {
+                Text("World taps: \(worldTaps)")
+                    .font(.system(size: 10))
+                    .accessibilityIdentifier("pause-curtain.proof.tap-count")
+            }
             Spacer(minLength: 0)
             Button(isClosed ? "Open" : "Close") { setClosed(!isClosed) }
                 .disabled(isSaving)

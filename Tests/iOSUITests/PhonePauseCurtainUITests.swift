@@ -56,7 +56,7 @@ final class PhonePauseCurtainUITests: XCTestCase {
 
     private func launch(_ flags: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ironroad-pause-curtain-proof"] + flags
+        app.launchArguments = ["--ironroad-pause-curtain-proof", "--pause-curtain-interaction-test"] + flags
         app.launch()
         return app
     }
