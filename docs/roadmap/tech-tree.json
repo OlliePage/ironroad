@@ -7827,7 +7827,7 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
       "depends": [
@@ -7838,12 +7838,12 @@
         "Apps/iOS/PhonePauseCurtain.swift",
         "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
         "docs/art/pause-curtains/celestial-tapestry.provenance.json",
+        "docs/reviews/2026-09-28-pause-curtains-integration.md",
         "docs/reviews/2026-09-28-pause-curtains.md",
         "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-09-28",
-      "branch": "Codex/pause-curtains",
-      "session": "Codex/pause-curtains — Integrate approved celestial curtains with current app and verify complete pause lifecycle"
+      "branch": "Codex/pause-curtains"
     },
     {
       "id": "sh-lift-row-tap",
