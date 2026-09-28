@@ -1356,7 +1356,7 @@
       "id": "it-drop-reroll",
       "area": "items",
       "title": "Unopened drops re-roll",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
       "summary": "An unopened session drop is re-rolled at the corrected session size under the same seeded stream; an opened one never changes. Decision 4.",
       "depends": [
@@ -1364,9 +1364,13 @@
         "it-drop-table"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
+        "Sources/IronroadPersistence/SQLiteProjectedSessionDrops.swift",
+        "Tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger",
+        "https://github.com/OlliePage/ironroad/pull/60",
+        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-scroll-rules",
@@ -3748,7 +3752,8 @@
         "sh-lift-history",
         "sh-inventory-wording",
         "nt-diary-notices",
-        "nt-diary-celebration"
+        "nt-diary-celebration",
+        "sh-lift-row-tap"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -5197,33 +5202,39 @@
       "id": "nt-level-up-art-payload",
       "area": "outcomes",
       "title": "Frozen skill artwork in level-up pushes",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Carry the persisted skill icon into native level-up notification previews without changing XP, receipts or delivery behavior.",
       "depends": [
         "nt-apns"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md"
+        "Sources/APNsKit/APNsPushProvider.swift",
+        "Sources/IronroadCore/LevelUpNotificationPreview.swift",
+        "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md",
+        "https://github.com/OlliePage/ironroad/pull/60",
+        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/scoring-replay-repairs"
+      "updated": "2026-09-28"
     },
     {
       "id": "nt-per-skill-level-up-delivery",
       "area": "outcomes",
       "title": "Deliver one final-level congratulations per raised skill",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Frozen per-skill notices and independent APNs deliveries, with final levels only and one canonical outcome",
       "depends": [
         "nt-level-up-art-payload"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md"
+        "docs/operations/2026-09-09-real-workout-push-proof.md",
+        "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md",
+        "https://github.com/OlliePage/ironroad/pull/60",
+        "https://github.com/OlliePage/ironroad/pull/63",
+        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/scoring-replay-repairs"
+      "updated": "2026-09-28"
     },
     {
       "id": "nt-watch-art-polish",
@@ -5389,15 +5400,17 @@
       "id": "nt-diary-notices",
       "area": "outcomes",
       "title": "Diary tier notifications",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "After each scored workout or Health outing the server judges the diaries; finishing a tier or a whole diary sends one phone notification that opens that tier's celebration. Quiet hours respected.",
-      "session": "claude/diary-notices — server judges diaries after each scored workout and sends a tier/diary-complete notification (Ollie, 28 Sep)",
       "depends": [
         "it-diaries-live"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteDiaryTierPushTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/diary-notices"
     },
     {
       "id": "nt-diary-celebration",
@@ -7286,7 +7299,9 @@
       "evidence": [
         "Apps/iOS/PhoneRoadwardenProof.swift",
         "Tests/iOSUITests/IronroadRoadwardenAcceptanceTests.swift",
-        "Tests/iOSUITests/IronroadUISmokeTests.swift"
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
+        "AppsTests/iOS/WorkoutLogDropTests.swift"
       ],
       "updated": "2026-09-28",
       "branch": "claude/uitest-master-failures"
@@ -7428,17 +7443,18 @@
       "id": "it-pilot-art-test-fix",
       "area": "items",
       "title": "Bag artwork test matches the equipment pilot",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The iPhone bag-artwork test still asserted Wayfarer's Boots were art-only; since the equipment pilot made them a real item on 24 Sep it failed on master. Assert the catalogue's asset name instead.",
       "depends": [
         "it-equipment-pilot-gameplay"
       ],
       "evidence": [
-        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift"
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/182",
+        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
-      "updated": "2026-09-27",
-      "branch": "claude/fix-stale-artwork-test"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-armoury-pilot-approval",
@@ -7490,7 +7506,7 @@
       "id": "it-diaries-polish",
       "area": "items",
       "title": "Diary progress bars and lift marks",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
       "depends": [
@@ -7503,7 +7519,8 @@
         "AppsTests/iOS/PhoneDiaryStoreTests.swift",
         "Tests/IronroadCoreTests/DiaryAdvancementTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
-        "Tests/iOSUITests/IronroadDiariesPolishTests.swift"
+        "Tests/iOSUITests/IronroadDiariesPolishTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7511,7 +7528,7 @@
       "id": "it-diaries-rebalance",
       "area": "items",
       "title": "Diary difficulty rebalance",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Every diary task audited against real strength and endurance standards; each tier's hardest task previews the next tier's easiest; a Core diary joins the seven; diaries for Cycling, Conditioning and Prayer are specified.",
       "depends": [
@@ -7519,6 +7536,7 @@
       ],
       "evidence": [
         "content/ironroad-content.sqlite",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/product/2026-09-28-diary-rebalance.md",
         "https://github.com/OlliePage/ironroad/pull/226"
       ],
@@ -7644,14 +7662,16 @@
       "id": "pl-teardown-gate",
       "area": "platform",
       "title": "Tear down build resources before an item counts as done",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "claim.py refuses merged/live while the item's scratch build output or worktree remain; --teardown clears them with a receipt; a nightly sweep clears abandoned build output over 48 hours old.",
+      "summary": "Guarded explicit teardown preserves active, dirty, locked, unmerged and protected worktrees and their node Scratch; unattended sweep is report-only pending ownership, acceptance and retention proof.",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-09-28",
-      "branch": "claude/pl-teardown-gate",
-      "session": "claude/pl-teardown-gate — Resume independent safety fixes: guard active and symlinked worktrees; hold unattended deletion without retention proof"
+      "evidence": [
+        "docs/operations/2026-09-28-teardown-review.md",
+        "https://github.com/OlliePage/ironroad/pull/232",
+        "teardown 2026-09-28: kept resources — Coordinator retains clean review worktree for ongoing roadmap follow-up; 3.8 MiB test logs held until acceptance review, due 2026-10-12. No deletion or schedule authorized."
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-release-log",
@@ -7708,14 +7728,15 @@
       "id": "sh-challenges-tab",
       "area": "shell",
       "title": "Notice Board tab renamed Challenges",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The top tab holding the visitor board and the achievement diaries is called Challenges on iPhone and Watch: shorter on small screens, and the word quest stays free for multi-step storylines.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift"
+        "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7723,14 +7744,15 @@
       "id": "sh-achievements-tab-home",
       "area": "shell",
       "title": "Achievements tab goes home",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Tapping the Achievements tab in Challenges always returns to the diary list; the diary page has no separate back button.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/iOSUITests/IronroadAchievementsTabTests.swift"
+        "Tests/iOSUITests/IronroadAchievementsTabTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7738,7 +7760,7 @@
       "id": "sh-lift-history",
       "area": "shell",
       "title": "Session history on each lift",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "A skill's lifts list shows only lifts you have logged; each lift's page lists every session newest first with the weight and reps of each working set.",
       "depends": [
@@ -7748,7 +7770,8 @@
       "evidence": [
         "PR #230 (722034e5)",
         "Tests/IronroadCoreTests/LiftRecordsTests.swift",
-        "design/reviews/2026-09-28-lift-history/drag-curl-history.png"
+        "design/reviews/2026-09-28-lift-history/drag-curl-history.png",
+        "iPhone build 3253 installed 2026-09-28 14:49 BST"
       ],
       "updated": "2026-09-28"
     },
@@ -7756,14 +7779,15 @@
       "id": "sh-inventory-wording",
       "area": "shell",
       "title": "Inventory, never bag",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Every player-facing line that said bag says inventory, including the in-fight tab, sealed rewards, equipment finds and lamp rubbing.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift"
+        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7771,17 +7795,33 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
       "depends": [
         "pr-pause"
       ],
       "evidence": [
+        "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
         "docs/reviews/2026-09-28-pause-curtains.md"
       ],
       "updated": "2026-09-28",
-      "branch": "Codex/pause-curtains"
+      "branch": "Codex/pause-curtains",
+      "session": "Codex/pause-curtains — Build slower cloth folding animation from a nearly flat closed panel; star direction remains provisional"
+    },
+    {
+      "id": "sh-lift-row-tap",
+      "area": "shell",
+      "title": "Whole lift row opens the lift",
+      "status": "active",
+      "size": "S",
+      "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
+      "session": "claude/lift-row-tap-area — Make the whole lift row tappable, including the empty middle",
+      "depends": [
+        "sh-lift-history"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-3",
