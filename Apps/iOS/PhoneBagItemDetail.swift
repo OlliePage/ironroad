@@ -39,7 +39,7 @@ struct PhoneBagItemDetail: View {
                     .font(.system(.title, design: .serif).bold()).accessibilityAddTraits(.isHeader)
                 PhoneBagItemArt(stack: stack).frame(height: 240)
                 Text("Quantity: \(stack.quantity)").font(.headline)
-                Text("Stored in your bag.").font(.body)
+                Text("Stored in your inventory.").font(.body)
                 if stack.itemID.rawValue == "roadwarden_boots" { Text("Cosmetic").font(.subheadline) }
             }.padding(24).frame(maxWidth: .infinity)
         }.foregroundStyle(IronroadStyle.cream).background(IronroadStyle.background)

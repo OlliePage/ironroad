@@ -219,3 +219,74 @@ public struct WorkoutLiftCountsPayload: Codable, Sendable, Equatable {
         self.lines = lines
     }
 }
+
+/// How a set's weight relates to the lifter's body, so the ledger can say
+/// "+10 kg" on a weighted dip and "−20 kg" on an assisted one rather than
+/// passing either off as a load moved.
+public enum LiftLoadKind: String, Codable, Sendable, Equatable {
+    case load
+    case added
+    case assisted
+
+    /// Hevy's own types are `bodyweight_weighted` and `bodyweight_assisted`
+    /// (`HevyExerciseType`); a `_reps` suffix is matched too.
+    public init(templateType: String?) {
+        let type = templateType ?? ""
+        if type.hasPrefix("bodyweight_weighted") {
+            self = .added
+        } else if type.hasPrefix("bodyweight_assisted") {
+            self = .assisted
+        } else {
+            self = .load
+        }
+    }
+}
+
+/// One working set in a lift's history. Warm-ups never appear, for the
+/// same reason they never count.
+public struct LiftSessionSetPayload: Codable, Sendable, Equatable {
+    /// The variant's equipment mark ("DB", "BB"), nil when it has none.
+    public let mark: String?
+    public let loadKind: LiftLoadKind
+    public let weightKilograms: Double?
+    public let repetitions: Double?
+
+    public init(mark: String?, loadKind: LiftLoadKind, weightKilograms: Double?, repetitions: Double?) {
+        self.mark = mark
+        self.loadKind = loadKind
+        self.weightKilograms = weightKilograms
+        self.repetitions = repetitions
+    }
+}
+
+/// One workout in which the lift had at least one working set: exactly
+/// the sessions `LiftRecordPayload.sessions` counts.
+public struct LiftSessionPayload: Codable, Sendable, Equatable, Identifiable {
+    public var id: String { workoutID }
+    public let workoutID: String
+    public let endedAt: Date
+    /// In the order they were lifted.
+    public let sets: [LiftSessionSetPayload]
+
+    public init(workoutID: String, endedAt: Date, sets: [LiftSessionSetPayload]) {
+        self.workoutID = workoutID
+        self.endedAt = endedAt
+        self.sets = sets
+    }
+}
+
+/// One lift's session history: `GET /skills/{skill}/lifts/sessions?lift={key}`.
+public struct LiftSessionsPayload: Codable, Sendable, Equatable {
+    public let skill: Skill
+    public let key: String
+    public let name: String
+    /// Newest first.
+    public let sessions: [LiftSessionPayload]
+
+    public init(skill: Skill, key: String, name: String, sessions: [LiftSessionPayload]) {
+        self.skill = skill
+        self.key = key
+        self.name = name
+        self.sessions = sessions
+    }
+}

@@ -63,13 +63,11 @@ public enum LiftRecordCopy {
         "YOUR \(skillName.uppercased()) LIFTS"
     }
 
-    public static func triedSummary(tried: Int, total: Int) -> String {
-        "\(tried) OF \(total) TRIED"
+    /// A skill's list shows only lifts already logged; Hevy is where you
+    /// find new ones (sh-lift-history).
+    public static func liftsSummary(_ count: Int) -> String {
+        "\(formatted(count)) \(count == 1 ? "LIFT" : "LIFTS")"
     }
-
-    public static func filterAll(_ n: Int) -> String { "ALL \(n)" }
-    public static func filterLogged(_ n: Int) -> String { "LOGGED \(n)" }
-    public static func filterNever(_ n: Int) -> String { "NEVER \(n)" }
 
     public static let timesUnit = "times"
     public static let setsLabel = "SETS"
@@ -94,7 +92,30 @@ public enum LiftRecordCopy {
         "SINCE \(date.uppercased())"
     }
 
-    public static let neverTried = "Not tried yet"
+    public static let noneLogged = "Nothing logged here yet."
+    public static let historyHeading = "HISTORY"
+    public static let historyLoading = "Reading your history…"
+    public static let historyUnavailable = "Your history couldn't be loaded. Try again shortly."
+
+    /// One working set in a lift's history. `kilograms` and `reps` arrive
+    /// already formatted ("12.5 kg", "10"); nil when the set logged none.
+    /// Added weight on a bodyweight move reads "+10 kg", assistance "−20 kg",
+    /// so neither passes for a load moved.
+    public static func historySet(kilograms: String?, loadKind: LiftLoadKind, reps: String?) -> String {
+        let load: String? = kilograms.map { value in
+            switch loadKind {
+            case .load: value
+            case .added: "+\(value)"
+            case .assisted: "\u{2212}\(value)"
+            }
+        }
+        switch (load, reps) {
+        case let (load?, reps?): return "\(load) × \(reps)"
+        case let (load?, nil): return load
+        case let (nil, reps?): return "\(reps) reps"
+        case (nil, nil): return "1 set"
+        }
+    }
     public static let xpLedgerRow = "XP LEDGER"
     public static let loading = "Reading your lifts…"
     public static let unavailableTitle = "LIFTS UNAVAILABLE"
@@ -157,10 +178,8 @@ public enum LiftRecordCopy {
             remaining(nextSessions),
             remaining(nextReps),
             listHeading("Chest"),
-            triedSummary(tried: 12, total: 19),
-            filterAll(19),
-            filterLogged(12),
-            filterNever(7),
+            liftsSummary(6),
+            liftsSummary(1),
             timesUnit,
             setsLabel,
             repsLabel,
@@ -174,7 +193,16 @@ public enum LiftRecordCopy {
             bestBodyweight,
             best(kilograms: "112.5 kg"),
             since(date: "14 Jan 2021"),
-            neverTried,
+            noneLogged,
+            historyHeading,
+            historyLoading,
+            historyUnavailable,
+            historySet(kilograms: "12.5 kg", loadKind: .load, reps: "10"),
+            historySet(kilograms: "10 kg", loadKind: .added, reps: "8"),
+            historySet(kilograms: "20 kg", loadKind: .assisted, reps: "6"),
+            historySet(kilograms: nil, loadKind: .load, reps: "12"),
+            historySet(kilograms: "24 kg", loadKind: .load, reps: nil),
+            historySet(kilograms: nil, loadKind: .load, reps: nil),
             xpLedgerRow,
             loading,
             unavailableTitle,

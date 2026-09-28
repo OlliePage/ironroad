@@ -117,6 +117,14 @@ struct IronroadApp: App {
                     EquipmentArtProof()
                 } else if EquipmentDiscoveryProof.isRequested {
                     PhoneEquipmentDiscoveryProof()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-lift-history-review") {
+                    NavigationStack {
+                        PhoneLiftRecordScreen(
+                            record: LiftHistoryReviewSamples.record, skill: .biceps,
+                            reviewHistory: LiftHistoryReviewSamples.history
+                        )
+                    }
+                    .environmentObject(settings)
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof") {
                     AvatarRuntimeProofScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {

@@ -25,12 +25,12 @@ final class IronroadEquipmentDiscoveryUITests: XCTestCase {
                 XCTAssertTrue(app.staticTexts["Cleave: 11 power"].exists)
                 app.buttons["equipment.discovery.equip"].tap()
                 XCTAssertTrue(app.staticTexts["Saved in your finds"].waitForExistence(timeout: 5))
-                XCTAssertTrue(app.staticTexts["Equipped · 1 in bag"].exists)
+                XCTAssertTrue(app.staticTexts["Equipped · 1 in inventory"].exists)
             }
             if id == "leather_hood" {
                 app.buttons["equipment.discovery.keep"].tap()
                 XCTAssertTrue(app.staticTexts["Saved in your finds"].waitForExistence(timeout: 5))
-                XCTAssertTrue(app.staticTexts["1 in bag"].exists)
+                XCTAssertTrue(app.staticTexts["1 in inventory"].exists)
             }
             if id == "road_amulet" { XCTAssertTrue(app.staticTexts["+2 defence"].exists) }
             let capture = XCTAttachment(screenshot: app.screenshot())
@@ -44,11 +44,11 @@ final class IronroadEquipmentDiscoveryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["equipment.discovery.equip"].exists)
         XCTAssertFalse(app.buttons["equipment.discovery.keep"].exists)
         app.buttons["equipment.discovery.equip"].tap()
-        XCTAssertTrue(app.staticTexts["Equipped · 1 in bag"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Equipped · 1 in inventory"].waitForExistence(timeout: 5))
         app.buttons["All finds"].tap()
         app.buttons["equipment.discovery.row.wood_axe"].tap()
         XCTAssertTrue(app.staticTexts["Saved in your finds"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Equipped · 1 in bag"].exists)
+        XCTAssertTrue(app.staticTexts["Equipped · 1 in inventory"].exists)
         XCTAssertFalse(app.buttons["equipment.discovery.equip"].exists)
         XCTAssertFalse(app.buttons["equipment.discovery.keep"].exists)
     }

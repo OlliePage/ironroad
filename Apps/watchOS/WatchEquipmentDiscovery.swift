@@ -87,7 +87,7 @@ struct WatchEquipmentDiscoveryScreen: View {
                     .accessibilityIdentifier("watch.discovery.equip")
             }
             if find.seenAt == nil {
-                Button("Keep in bag") { Task { await store.choose(.keep) } }
+                Button("Keep in inventory") { Task { await store.choose(.keep) } }
                     .disabled(store.isActing)
                     .buttonStyle(WatchWorkoutButtonStyle())
                     .accessibilityIdentifier("watch.discovery.keep")

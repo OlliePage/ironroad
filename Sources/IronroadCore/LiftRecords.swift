@@ -34,6 +34,24 @@ public enum LiftRecords {
         return SkillLiftsPayload(skill: skill, lifts: ordered, tried: tried.count, total: ordered.count, history: history)
     }
 
+    /// One lift's sessions, newest first, each with its working sets in the
+    /// order lifted. Nil when `skill` has no lift keyed `key`. Built from the
+    /// same grouping as `skillLifts`, so the history always holds exactly
+    /// the sessions the lift's count says it does.
+    public static func liftSessions(
+        skill: Skill,
+        key: String,
+        templates: [LiftTemplate],
+        observations: [LiftObservation]
+    ) -> LiftSessionsPayload? {
+        let aggregation = LiftAggregation(
+            templates: templates,
+            observations: observations,
+            epleyRepetitionDivisor: LiftingXP.Constants.default.epleyRepetitionDivisor
+        )
+        return aggregation.sessionsPayload(skill: skill, key: key)
+    }
+
     /// Nil when `workoutID` has no observations at all.
     public static func workoutCounts(
         workoutID: String,
@@ -80,6 +98,7 @@ private struct LiftAggregation {
         let endedAt: Date
         let cumulativeSessions: Int
         let cumulativeRepetitions: Int
+        let sets: [LiftSessionSetPayload]
         /// Milestones crossed exactly by this session, in no particular
         /// internal order (both callers only care about the set).
         let milestones: [LiftMilestonePayload]
@@ -114,6 +133,12 @@ private struct LiftAggregation {
             let templateType: String?
         }
 
+        struct OrderedSet {
+            let exerciseIndex: Int
+            let setIndex: Int
+            let payload: LiftSessionSetPayload
+        }
+
         var mapping: [String: Mapped] = [:]
         var templatesByLift: [String: [LiftTemplate]] = [:]
 
@@ -143,6 +168,7 @@ private struct LiftAggregation {
             var endedAt: Date
             var workingSetCount = 0
             var workingRepsSum: Double = 0
+            var sets: [OrderedSet] = []
         }
         var perLiftWorkout: [String: [String: WorkoutAccumulator]] = [:]
         var variantWorkingWorkouts: [String: Set<String>] = [:]
@@ -162,6 +188,16 @@ private struct LiftAggregation {
             accumulator.endedAt = observation.endedAt
             accumulator.workingSetCount += 1
             accumulator.workingRepsSum += max(0, observation.repetitions ?? 0)
+            accumulator.sets.append(OrderedSet(
+                exerciseIndex: observation.exerciseIndex,
+                setIndex: observation.setIndex,
+                payload: LiftSessionSetPayload(
+                    mark: mapped.mark,
+                    loadKind: LiftLoadKind(templateType: mapped.templateType),
+                    weightKilograms: observation.weightKilograms,
+                    repetitions: observation.repetitions
+                )
+            ))
             workoutMap[observation.workoutID] = accumulator
             perLiftWorkout[mapped.liftKey] = workoutMap
 
@@ -230,6 +266,9 @@ private struct LiftAggregation {
                     endedAt: entry.accumulator.endedAt,
                     cumulativeSessions: cumulativeSessions,
                     cumulativeRepetitions: repetitionsAfter,
+                    sets: entry.accumulator.sets
+                        .sorted { ($0.exerciseIndex, $0.setIndex) < ($1.exerciseIndex, $1.setIndex) }
+                        .map(\.payload),
                     milestones: milestones
                 ))
             }
@@ -244,6 +283,18 @@ private struct LiftAggregation {
 
     func payloads(forSkill skill: Skill) -> [LiftRecordPayload] {
         lifts.values.filter { $0.skill == skill }.map(payload(for:))
+    }
+
+    func sessionsPayload(skill: Skill, key: String) -> LiftSessionsPayload? {
+        guard let lift = lifts.values.first(where: { $0.skill == skill && $0.key == key }) else { return nil }
+        return LiftSessionsPayload(
+            skill: skill,
+            key: lift.key,
+            name: lift.name,
+            sessions: lift.sessions.reversed().map { session in
+                LiftSessionPayload(workoutID: session.workoutID, endedAt: session.endedAt, sets: session.sets)
+            }
+        )
     }
 
     func countLines(forWorkout workoutID: String) -> [WorkoutLiftCountLinePayload] {
