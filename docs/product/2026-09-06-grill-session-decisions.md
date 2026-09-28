@@ -1,5 +1,9 @@
 # Grill session — decisions taken
 
+> Scope amendment, 28 September 2026: Ollie removed the aerobic-efficiency card,
+> trend lines and accompanying VO2 max display. References below record the
+> earlier proposal and are superseded by `ironroad-app-spec.md#headline-numbers`.
+
 **Date:** 6 September 2026, three sessions · **Status:** decided by Ollie; binding · **Source:** `research/2026-09-06-grill-session-decisions.md`, Ollie's own record, reproduced verbatim below the rule; this copy is the one the spec, README, HANDOVER, product designs, contracts and pitch cite. Where they contradict it, this record wins until they are corrected. The companion art brief is `research/art/ironroad-art-brief.md`. The plan that makes the corrections, changes the tech tree and commissions the work is `docs/superpowers/plans/2026-09-06-grill-session-pivots.md`.
 
 ---

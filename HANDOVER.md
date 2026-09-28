@@ -2110,7 +2110,8 @@ multiplier stacking (multiplicative, uncapped, weekends 1.5× and never above
 2×), lamp stacking (never merge), endurance-versus-conditioning (unchanged),
 onboarding (level 1, one backfilled session, a prologue; total level leads
 Home and the widget, fitness level a headline on the character and fight
-screens, aerobic efficiency inside the endurance detail). Still open: the
+screens). The aerobic-efficiency card was removed from scope on 2026-09-28
+(see `ironroad-app-spec.md#headline-numbers`). Still open: the
 flexibility rate; the endurance level at which Flee unlocks; the exact
 weekend figure under 2×; re-basing the drop cap; re-pricing tiered terrain
 against the 10× Move Point span.

@@ -28,6 +28,8 @@ targets:
     sources:
       - path: Apps/Shared
       - path: Apps/NotificationSupport
+      - path: Apps/SkillsWidgetSupport
+      - path: Apps/watchOS/WatchArt.xcassets
       - path: Apps/iOS
         # Resources/Bakes is added again below as its own folder reference so
         # BundledBakeStore's Bakes/<bake_id>/... subdirectory structure
@@ -50,6 +52,8 @@ targets:
       - sdk: HealthKit.framework
       - sdk: Security.framework
       - sdk: WatchConnectivity.framework
+      - target: IronroadSkillsWidget
+        embed: true
       - target: IronroadNotificationService
         embed: true
       - target: IronroadNotificationContent
@@ -64,6 +68,9 @@ targets:
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes:
+          - CFBundleURLName: uk.co.ollie.ironroad.widget
+            CFBundleURLSchemes: [ironroad]
         IronroadAPSEnvironment: $(APS_ENVIRONMENT)
         IronroadSourceRevision: $(IRONROAD_SOURCE_REVISION)
         # D4 follow-up (Ollie, 25 Sep): lets a content-available quiet-hours
@@ -105,6 +112,42 @@ targets:
       testTargets:
         - IronroadTests
         - IronroadUITests
+
+  IronroadSkillsWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Apps/SkillsWidgets
+      - path: Apps/SkillsWidgetSupport
+      - path: Apps/Shared/SkillIcon.swift
+      - path: Apps/Shared/SkillIcons.xcassets
+      - path: Apps/Shared/IronroadStyle.swift
+      - path: Apps/Shared/Fonts
+        excludes:
+          - PixelifySans.ttf
+          - PixelifySans-OFL.txt
+      - path: Apps/watchOS/WatchArt.xcassets
+    dependencies:
+      - package: IronroadPackage
+        product: IronroadCore
+      - sdk: WidgetKit.framework
+    info:
+      path: Apps/SkillsWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Ironroad Skills
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.widgets.skills
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: Apps/SkillsWidgets/IronroadSkillsWidget.entitlements
+        APPLICATION_EXTENSION_API_ONLY: true
+        SKIP_INSTALL: true
+        GENERATE_INFOPLIST_FILE: true
 
   IronroadNotificationService:
     type: app-extension
@@ -209,6 +252,11 @@ targets:
     platform: watchOS
     sources:
       - path: Apps/Shared
+        # The diary celebration's typeface is iPhone-only; the Watch shows
+        # no celebration, so it does not carry the font or its licence.
+        excludes:
+          - Fonts/PixelifySans.ttf
+          - Fonts/PixelifySans-OFL.txt
       - path: Apps/watchOS
       - path: Apps/WatchComplicationSupport
     dependencies:

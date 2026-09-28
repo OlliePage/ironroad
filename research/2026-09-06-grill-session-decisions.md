@@ -1,5 +1,9 @@
 # Grill session — decisions taken
 
+> Scope amendment, 28 September 2026: Ollie removed the aerobic-efficiency card,
+> trend lines and accompanying VO2 max display. References below record the
+> earlier proposal and are superseded by `ironroad-app-spec.md#headline-numbers`.
+
 *6 September 2026. Thirty-seven decisions arising from three adversarial passes over the investor pitch and Appendix B. All nine of Appendix B's open items are closed, along with twenty-six further decisions forced by contradictions found in the document itself. Superseded passages are named at the end of each round so the spec, README and HANDOVER can be corrected in one pass.*
 
 ## Appendix B, closed

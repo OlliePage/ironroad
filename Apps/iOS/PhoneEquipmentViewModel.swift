@@ -1,6 +1,12 @@
 import IronroadCore
 import Foundation
 
+struct PhoneEquipmentAcceptedRead: Sendable {
+    let payload: EquipmentStatePayload
+    let identity: ReadRequestIdentity
+    let updatedAt: Date
+}
+
 @MainActor
 final class PhoneEquipmentViewModel: ObservableObject {
     @Published private(set) var state: EquipmentStatePayload
@@ -9,19 +15,27 @@ final class PhoneEquipmentViewModel: ObservableObject {
     @Published private(set) var isUpdating = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var lastSuccessfulReadStartedAt: Date?
+    @Published private(set) var acceptedRead: PhoneEquipmentAcceptedRead?
 
     private let settings: ConnectionSettings?
     private var generation = 0
     private var loadedConfigurationVersion: Int?
     private var activeMutationConfigurationVersion: Int?
+    private let transport: SkillsAPIClient.Transport?
+    private let request: ((URL, String) async throws -> EquipmentStatePayload)?
 
-    init(settings: ConnectionSettings) {
+    init(settings: ConnectionSettings, request: ((URL, String) async throws -> EquipmentStatePayload)? = nil,
+         transport: SkillsAPIClient.Transport? = nil) {
         self.settings = settings
+        self.request = request
+        self.transport = transport
         state = .empty
     }
 
     private init(state: EquipmentStatePayload) {
         settings = nil
+        request = nil
+        transport = nil
         self.state = state
         hasLoadedOnce = true
     }
@@ -68,6 +82,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
         let currentGeneration = generation
         let requestStartedAt = Date()
         if loadedConfigurationVersion != configurationVersion {
+            acceptedRead = nil
             state = .empty
             hasLoadedOnce = false
             errorMessage = nil
@@ -75,6 +90,7 @@ final class PhoneEquipmentViewModel: ObservableObject {
             lastSuccessfulReadStartedAt = nil
         }
         guard let configuration = settings.configuration else {
+            acceptedRead = nil
             state = .empty
             hasLoadedOnce = false
             errorMessage = SkillsAPIError.notConfigured.errorDescription
@@ -86,11 +102,9 @@ final class PhoneEquipmentViewModel: ObservableObject {
             if currentGeneration == generation { isLoading = false }
         }
         do {
-            let payload = try await client(
-                url: configuration.url,
-                readKey: configuration.key,
-                appWriteKey: nil
-            ).equipment()
+            let payload: EquipmentStatePayload
+            if let request { payload = try await request(configuration.url, configuration.key) }
+            else { payload = try await client(url: configuration.url, readKey: configuration.key, appWriteKey: nil).equipment() }
             guard currentGeneration == generation,
                   configurationVersion == settings.configurationVersion,
                   Self.matches(
@@ -99,7 +113,9 @@ final class PhoneEquipmentViewModel: ObservableObject {
                     key: configuration.key
                   )
             else { return }
+            try ReadPayloadValidation.equipment(payload)
             state = payload
+            acceptedRead = .init(payload: payload, identity: .current(settings), updatedAt: Date())
             lastSuccessfulReadStartedAt = requestStartedAt
             hasLoadedOnce = true
             errorMessage = nil
@@ -137,12 +153,14 @@ final class PhoneEquipmentViewModel: ObservableObject {
         guard !isUpdating else { return }
         let configurationVersion = settings.configurationVersion
         guard loadedConfigurationVersion == configurationVersion else {
+            acceptedRead = nil
             state = .empty
             hasLoadedOnce = false
             await refresh()
             return
         }
         guard let readConfiguration = settings.configuration else {
+            acceptedRead = nil
             generation &+= 1
             state = .empty
             hasLoadedOnce = false
@@ -186,7 +204,9 @@ final class PhoneEquipmentViewModel: ObservableObject {
                     key: writeConfiguration.key
                   )
             else { return }
+            try ReadPayloadValidation.equipment(payload)
             state = payload
+            acceptedRead = .init(payload: payload, identity: .current(settings), updatedAt: Date())
             lastSuccessfulReadStartedAt = requestStartedAt
             hasLoadedOnce = true
             errorMessage = nil
@@ -206,7 +226,8 @@ final class PhoneEquipmentViewModel: ObservableObject {
         SkillsAPIClient(
             baseURL: url,
             readKey: readKey,
-            appWriteKey: appWriteKey
+            appWriteKey: appWriteKey,
+            transport: transport
         )
     }
 

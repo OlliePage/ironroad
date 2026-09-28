@@ -632,21 +632,6 @@
       "updated": "2026-09-15"
     },
     {
-      "id": "pr-aerobic-efficiency",
-      "area": "progression",
-      "title": "Aerobic efficiency",
-      "status": "designed",
-      "size": "M",
-      "summary": "Power or pace per heartbeat as a trend line with HealthKit's VO2 max alongside: measured, never levelled, never decayed, and shown inside the endurance skill detail and nowhere else. Decision 14.",
-      "depends": [
-        "pr-cardio"
-      ],
-      "evidence": [
-        "ironroad-app-spec.md#headline-numbers"
-      ],
-      "updated": "2026-09-06"
-    },
-    {
       "id": "pr-weigh-ins",
       "area": "progression",
       "title": "Weigh-ins",
@@ -969,17 +954,19 @@
       "id": "nt-rollback",
       "area": "outcomes",
       "title": "Correction notifications",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
-      "summary": "A replay fires one push per correction event, naming the cause (you changed Monday's bench press; chest is 58), never one per skill; the original outcome stays as history. The stone banner shows the largest level-up and counts the rest. Decisions 4 and 24.",
+      "summary": "One durable notification per correction event names its cause, with all changed skills in the combined inbox; the original workout outcome stays frozen. Later accepted neutral copy replaces the early named-lift example. Phone and Watch render correction facts without a reward reveal.",
       "depends": [
         "in-projection",
         "nt-outcomes"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#24-corrections-are-a-second-kind-of-notification"
+        "docs/product/2026-09-06-grill-session-decisions.md#24-corrections-are-a-second-kind-of-notification",
+        "https://github.com/OlliePage/ironroad/pull/60",
+        "teardown 2026-09-28: kept resources — Status audit only. Existing SSD worktrees and unique verification receipts remain in use by this continuation; no resource deletion authorised by this release."
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28"
     },
     {
       "id": "nt-inbox-recovery",
@@ -2793,14 +2780,14 @@
       "title": "Onboarding",
       "status": "designed",
       "size": "M",
-      "summary": "Everyone starts at level 1: capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing; aerobic efficiency lives inside the endurance detail. Decisions 7, 14, 19 and 27.",
+      "summary": "Everyone starts at level 1: capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
         "HANDOVER.md#still-open"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-complication",
@@ -2823,16 +2810,19 @@
       "id": "sh-widget",
       "area": "shell",
       "title": "iPhone widget",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
-      "summary": "Medium size: total level plus the five lowest skills. Last in the spec's build order.",
+      "summary": "Medium widget shows total level and five lowest skills; large shows the existing character illustration beside all fifteen skills. Account-scoped snapshots, independent portrait freshness and a Skills deep link. Signed Home Screen acceptance remains pending.",
       "depends": [
         "sh-iphone"
       ],
       "evidence": [
-        "ironroad-app-spec.md#build-order"
+        "docs/product/2026-09-28-iphone-skills-widget.md",
+        "https://github.com/OlliePage/ironroad/pull/244",
+        "ironroad-app-spec.md#build-order",
+        "teardown 2026-09-28: kept resources — Retain this reusable worktree and external native proof for signed widget device acceptance; no teardown authorised in this continuation."
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-accessibility",
@@ -3590,7 +3580,7 @@
       "size": "L",
       "gate": true,
       "tier": 2,
-      "summary": "Lifting, cardio, flexibility and prayer all move levels; decay, muscle memory and the level multiplier shape them; the comeback, neglect and weekend bonuses, the pause, strength standards, weigh-ins and aerobic efficiency exist; decay is announced before it lands.",
+      "summary": "Lifting, cardio, flexibility and prayer all move levels; decay, muscle memory and the level multiplier shape them; the comeback, neglect and weekend bonuses, the pause, strength standards, and weigh-ins exist; decay is announced before it lands.",
       "depends": [
         "pr-decay",
         "pr-cardio",
@@ -3602,7 +3592,6 @@
         "pr-pause",
         "pr-strength-standards",
         "pr-weigh-ins",
-        "pr-aerobic-efficiency",
         "pr-derived-awards",
         "nt-decay-warnings",
         "in-custom-templates",
@@ -3628,7 +3617,7 @@
         "sh-watch-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-28"
     },
     {
       "id": "go-game-loop",
@@ -5417,21 +5406,18 @@
       "id": "nt-diary-celebration",
       "area": "outcomes",
       "title": "Diary celebration and reward light",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
       "depends": [
         "it-diaries-polish"
       ],
       "evidence": [
-        "Apps/Shared/Orchestration/DiaryCelebrationPlan.swift",
-        "Apps/iOS/PhoneDiaryCelebrationReviewScreen.swift",
-        "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift",
-        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift",
-        "tools/design/diary_celebration_compare.py"
+        "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/diary-celebration"
+      "branch": "claude/diary-celebration",
+      "session": "claude/diary-celebration — fix-first round: merge master, performance, small phones, ack timing, font test, reduce motion"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -7809,20 +7795,23 @@
       "id": "sh-pause-curtains",
       "area": "shell",
       "title": "Velvet pause curtains",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
       "depends": [
         "pr-pause"
       ],
       "evidence": [
+        "Apps/iOS/PhoneCurtainFoldMath.h",
+        "Apps/iOS/PhonePauseCurtain.swift",
         "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
         "docs/art/pause-curtains/celestial-tapestry.provenance.json",
         "docs/reviews/2026-09-28-pause-curtains.md",
         "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-09-28",
-      "branch": "Codex/pause-curtains"
+      "branch": "Codex/pause-curtains",
+      "session": "Codex/pause-curtains — Integrate approved celestial curtains with current app and verify complete pause lifecycle"
     },
     {
       "id": "sh-lift-row-tap",
