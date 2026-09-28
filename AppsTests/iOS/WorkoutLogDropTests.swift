@@ -173,12 +173,12 @@ final class WorkoutLogDropPresentationTests: XCTestCase {
         let host = try WorkoutViewHost(PhoneWorkoutDropResultSheet(opened: opened, workoutTitle: "Leg day"))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "workout-log-opened-drop") {
-            $0.contains("added to your bag")
+            $0.contains("added to your inventory")
         }
         XCTAssertTrue(text.contains("lesser lamp"), text)
         XCTAssertTrue(text.contains("preservation potion"), text)
         XCTAssertNotNil(text.range(of: "lesser lamp [×x] ?2", options: .regularExpression), text)
-        XCTAssertTrue(text.contains("added to your bag"), text)
+        XCTAssertTrue(text.contains("added to your inventory"), text)
 
         let repeatOpen = OpenedWorkoutDrop(workoutID: "w-new", items: opened.items, alreadyOpened: true)
         let again = try WorkoutViewHost(PhoneWorkoutDropResultSheet(opened: repeatOpen, workoutTitle: "Leg day"))
@@ -187,7 +187,7 @@ final class WorkoutLogDropPresentationTests: XCTestCase {
             $0.contains("already")
         }
         XCTAssertTrue(repeatText.contains("already"), repeatText)
-        XCTAssertFalse(repeatText.contains("added to your bag"), repeatText)
+        XCTAssertFalse(repeatText.contains("added to your inventory"), repeatText)
     }
 }
 

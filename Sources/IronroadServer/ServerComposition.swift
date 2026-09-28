@@ -359,6 +359,7 @@ public struct ServerComposition {
             equipment: stores.equipment,
             equipmentDiscoveries: stores.equipmentDiscoveries,
             collectionLog: stores.collectionLog,
+            itemLog: stores.itemLog,
             liftRecords: stores.liftRecords,
             liftHistoryEnabled: settings.liftHistoryImportEnabled,
             strengthStandards: stores.strengthStandards,

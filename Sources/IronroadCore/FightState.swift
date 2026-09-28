@@ -134,15 +134,17 @@ public struct FightState: Sendable, Equatable {
     }
 
     public var runLocked: Bool {
-        input.character.escape < species.escapeThreshold
+        Flee.locked(escape: input.character.escape, species: species, rules: rules)
     }
 
     public var escapeChancePercent: Int {
-        clamp(
-            rules.escapeBasePercent
-                + (input.character.escape - species.escapeThreshold) * rules.escapePerPointPercent,
-            rules.minimumEscapePercent, rules.maximumEscapePercent
-        )
+        Flee.chancePercent(escape: input.character.escape, species: species, rules: rules)
+    }
+
+    /// The level the locked button quotes: v4's flat floor, or v2/v3's
+    /// per-species threshold.
+    public var fleeUnlockLevel: Int {
+        Flee.unlockLevel(species: species, rules: rules)
     }
 
     /// The summed percent of every active potion buff and lit prayer of one effect.
@@ -301,8 +303,15 @@ public struct FightState: Sendable, Equatable {
 
     // MARK: Turns
 
+    /// Decision 10a: every attempt spends Stamina before the roll, whether it
+    /// succeeds or fails, so repeated attempts are self-limiting. Zero under
+    /// v2 and the frozen v3, where Flee stays free.
     private mutating func run() throws {
         guard !runLocked else { throw FightError.runLocked }
+        guard stamina >= rules.fleeStaminaCost else { throw FightError.runUnaffordable }
+        if rules.fleeStaminaCost > 0 {
+            stamina -= rules.fleeStaminaCost
+        }
         let chance = escapeChancePercent
         let success = stream.passes(percent: chance)
         events.append(.ranAway(success: success, chancePercent: chance))

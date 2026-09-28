@@ -122,7 +122,7 @@ struct IronroadWatchApp: App {
                             hub: workouts, onWorkout: { outcomePath.append(.workout($0)) })
                     case .tab(.inventory):
                         WatchInventoryScreen(model: workouts.equipment, skills: viewModel, settings: settings,
-                            refresh: { await workouts.refreshEquipment() })
+                            bag: workouts.bag, refresh: { await workouts.refreshEquipment() })
                     case .tab(.wornEquipment):
                         WatchEquipmentScreen(model: workouts.equipment,
                             refresh: { await workouts.refreshEquipment() })

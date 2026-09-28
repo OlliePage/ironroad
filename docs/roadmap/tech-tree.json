@@ -650,18 +650,20 @@
       "id": "pr-weigh-ins",
       "area": "progression",
       "title": "Weigh-ins",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Body mass readings with a date from Health behind the BodyMassProviding seam, entering scoring as a seven-day rolling average with the last known figure as fallback; mass older than 14 days greys out the standards. The reward-the-act framing is withdrawn (decision 35). Decisions 6 and 35.",
       "depends": [
         "pr-strength-standards"
       ],
       "evidence": [
+        "Apps/iOS/SettingsBodyMassHealthSyncSection.swift",
+        "Tests/IronroadPersistenceTests/SQLiteBodyMassStoreTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average",
         "ironroad-app-spec.md#weigh-ins",
-        "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
+        "teardown 2026-09-28: build output and worktree removed (ignored-file check clean)"
       ],
-      "updated": "2026-09-28",
-      "session": "claude/pr-weigh-ins — Health-sourced weigh-ins: phone reads dated body-mass samples from HealthKit and sends them through the existing manual body-mass route"
+      "updated": "2026-09-28"
     },
     {
       "id": "pr-cardio-attribution",
@@ -1154,7 +1156,7 @@
       "id": "it-collection-log",
       "area": "items",
       "title": "Collection log of items",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
@@ -1163,11 +1165,13 @@
         "it-repeat-drops"
       ],
       "evidence": [
+        "docs/operations/2026-09-28-item-log-review.md",
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
-        "ironroad-app-spec.md#collection-log"
+        "https://github.com/OlliePage/ironroad/pull/238",
+        "ironroad-app-spec.md#collection-log",
+        "teardown 2026-09-28: kept resources — Coordinator retains external checkout and shared qualification output through Flee and Watch verification; accepted build outputs eligible for review after 48 hours, failed-test evidence retained 14 days, reports 90 days. No cleanup performed."
       ],
-      "updated": "2026-09-28",
-      "session": "claude/it-collection-log — Build the OSRS-style item collection log: catalogue grouped by source, obtained/total counts, repeat-drop counts, silhouettes, new-item banner hook"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-pets",
@@ -1353,7 +1357,7 @@
       "id": "it-drop-reroll",
       "area": "items",
       "title": "Unopened drops re-roll",
-      "status": "designed",
+      "status": "merged",
       "size": "S",
       "summary": "An unopened session drop is re-rolled at the corrected session size under the same seeded stream; an opened one never changes. Decision 4.",
       "depends": [
@@ -1361,9 +1365,13 @@
         "it-drop-table"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger"
+        "Sources/IronroadPersistence/SQLiteProjectedSessionDrops.swift",
+        "Tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "docs/product/2026-09-06-grill-session-decisions.md#4-xp-and-levels-are-a-projection-of-the-raw-ledger",
+        "https://github.com/OlliePage/ironroad/pull/60",
+        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-scroll-rules",
@@ -2556,18 +2564,20 @@
       "id": "fi-flee",
       "area": "fights",
       "title": "Flee as an endurance gamble",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
+      "summary": "CombatRules v4: Flee unlocks at Endurance 50 and costs 5 Stamina per attempt (owner decision 2026-09-28). Species pursuit ratings set escape odds; a failed attempt gives the opponent a free uncontested turn. The button shows odds, cost and affordability. Frozen v2/v3 tickets retain their existing replay rules.",
       "depends": [
         "fi-core",
         "fi-open-encounter"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble"
+        "docs/operations/2026-09-28-flee-review.md",
+        "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble",
+        "https://github.com/OlliePage/ironroad/pull/237",
+        "teardown 2026-09-28: kept resources — Coordinator retains external checkout and shared qualification output through final Watch checks; review successful rebuildable output after 48 hours, resolved failures after 14 days, reports retained 90 days. No cleanup performed."
       ],
-      "updated": "2026-09-28",
-      "session": "claude/fi-flee — Flee as an endurance gamble: endurance-only P(escape) against a per-tier pursuit rating, a global unlock floor, and a Stamina cost per attempt (decision 10a, CombatRules v3)"
+      "updated": "2026-09-28"
     },
     {
       "id": "fi-damage-skills",
@@ -3660,10 +3670,12 @@
         "ch-kinetics-pouch-lore",
         "sh-fitness-wiki-native",
         "fi-aura-sight",
-        "sh-panel-back-header"
+        "sh-panel-back-header",
+        "it-examine-hospitality",
+        "sh-pause-curtains"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-28"
     },
     {
       "id": "go-collections",
@@ -3742,7 +3754,8 @@
         "sh-lift-history",
         "sh-inventory-wording",
         "nt-diary-notices",
-        "nt-diary-celebration"
+        "nt-diary-celebration",
+        "sh-lift-row-tap"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -5191,33 +5204,39 @@
       "id": "nt-level-up-art-payload",
       "area": "outcomes",
       "title": "Frozen skill artwork in level-up pushes",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Carry the persisted skill icon into native level-up notification previews without changing XP, receipts or delivery behavior.",
       "depends": [
         "nt-apns"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md"
+        "Sources/APNsKit/APNsPushProvider.swift",
+        "Sources/IronroadCore/LevelUpNotificationPreview.swift",
+        "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md",
+        "https://github.com/OlliePage/ironroad/pull/60",
+        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/scoring-replay-repairs"
+      "updated": "2026-09-28"
     },
     {
       "id": "nt-per-skill-level-up-delivery",
       "area": "outcomes",
       "title": "Deliver one final-level congratulations per raised skill",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Frozen per-skill notices and independent APNs deliveries, with final levels only and one canonical outcome",
       "depends": [
         "nt-level-up-art-payload"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md"
+        "docs/operations/2026-09-09-real-workout-push-proof.md",
+        "docs/superpowers/plans/2026-09-09-per-skill-notification-backend.md",
+        "https://github.com/OlliePage/ironroad/pull/60",
+        "https://github.com/OlliePage/ironroad/pull/63",
+        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/scoring-replay-repairs"
+      "updated": "2026-09-28"
     },
     {
       "id": "nt-watch-art-polish",
@@ -5390,10 +5409,7 @@
         "it-diaries-live"
       ],
       "evidence": [
-        "Sources/IronroadPersistence/SQLiteDiaryTierPush.swift",
-        "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
-        "Tests/IronroadPersistenceTests/SQLiteDiaryTierPushTests.swift",
-        "Tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift"
+        "Tests/IronroadPersistenceTests/SQLiteDiaryTierPushTests.swift"
       ],
       "updated": "2026-09-28",
       "branch": "claude/diary-notices"
@@ -5402,15 +5418,17 @@
       "id": "nt-diary-celebration",
       "area": "outcomes",
       "title": "Diary celebration and reward light",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Full-screen OSRS-style celebration for diary ticks, tiers and whole diaries with escalating pixel fireworks and haptics, Claim now into the inventory, and a gold-light reveal for every reward container.",
-      "session": "claude/diary-celebration — diary celebration (fireworks, checklist, haptics, claim now) and gold-light reward reveal (Ollie, 28 Sep)",
       "depends": [
         "it-diaries-polish"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/diary-celebration"
     },
     {
       "id": "sh-watch-inventory-grid",
@@ -7276,14 +7294,21 @@
       "id": "qa-ui-suite-green-sep28",
       "area": "quality",
       "title": "iPhone UI suite green again after Challenges tab",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Four iPhone UI tests fail on clean master on 28 Sep 2026: three Roadwarden acceptance tests and one skills-grid layout assertion. Root-cause each (test expectation versus app behaviour) and fix it.",
-      "session": "claude/uitest-master-failures — reproducing and root-causing the four iPhone UI tests failing on clean master",
       "depends": [
         "qa-ui-suite-green"
       ],
-      "evidence": [],
+      "evidence": [
+        "Apps/iOS/PhoneRoadwardenProof.swift",
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
+        "AppsTests/iOS/WorkoutLogDropTests.swift",
+        "Tests/iOSUITests/IronroadRoadwardenAcceptanceTests.swift",
+        "Tests/iOSUITests/IronroadUISmokeTests.swift",
+        "master df0e81be (PR #236); pre-rule names: simulator, worktree and ~11 GB Scratch/ironroad/uitest-master-failures removed by hand",
+        "teardown 2026-09-28: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
       "updated": "2026-09-28"
     },
     {
@@ -7322,17 +7347,17 @@
       "id": "sh-watch-bag-stack-art",
       "area": "shell",
       "title": "Watch art for phone bag stacks (lamps first)",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
       "depends": [
         "sh-watch-inventory-parity"
       ],
       "evidence": [
-        "Apps/watchOS/WatchEquipmentScreens.swift"
+        "Apps/watchOS/WatchEquipmentScreens.swift",
+        "teardown 2026-09-28: build output and worktree removed"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/sh-watch-bag-stack-art"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-muscle-memory-tag",
@@ -7423,17 +7448,18 @@
       "id": "it-pilot-art-test-fix",
       "area": "items",
       "title": "Bag artwork test matches the equipment pilot",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The iPhone bag-artwork test still asserted Wayfarer's Boots were art-only; since the equipment pilot made them a real item on 24 Sep it failed on master. Assert the catalogue's asset name instead.",
       "depends": [
         "it-equipment-pilot-gameplay"
       ],
       "evidence": [
-        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift"
+        "AppsTests/iOS/PhoneRoadwardenPresentationTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/182",
+        "teardown 2026-09-28: kept resources — Historical status correction only; original task resources and ownership are preserved for their owners to reconcile. No cleanup performed."
       ],
-      "updated": "2026-09-27",
-      "branch": "claude/fix-stale-artwork-test"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-armoury-pilot-approval",
@@ -7485,7 +7511,7 @@
       "id": "it-diaries-polish",
       "area": "items",
       "title": "Diary progress bars and lift marks",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
       "depends": [
@@ -7498,7 +7524,8 @@
         "AppsTests/iOS/PhoneDiaryStoreTests.swift",
         "Tests/IronroadCoreTests/DiaryAdvancementTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
-        "Tests/iOSUITests/IronroadDiariesPolishTests.swift"
+        "Tests/iOSUITests/IronroadDiariesPolishTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7506,7 +7533,7 @@
       "id": "it-diaries-rebalance",
       "area": "items",
       "title": "Diary difficulty rebalance",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Every diary task audited against real strength and endurance standards; each tier's hardest task previews the next tier's easiest; a Core diary joins the seven; diaries for Cycling, Conditioning and Prayer are specified.",
       "depends": [
@@ -7514,23 +7541,46 @@
       ],
       "evidence": [
         "content/ironroad-content.sqlite",
+        "docs/operations/2026-09-23-health-results-release.md",
         "docs/product/2026-09-28-diary-rebalance.md",
         "https://github.com/OlliePage/ironroad/pull/226"
       ],
       "updated": "2026-09-28"
     },
     {
+      "id": "it-examine-hospitality",
+      "area": "items",
+      "title": "Everyday item Examine writing pilot",
+      "status": "branch",
+      "size": "S",
+      "summary": "Five existing obtainable inventory items gain authored descriptions; unknown and unauthored IDs keep the current fallback.",
+      "depends": [
+        "it-bag-ui"
+      ],
+      "evidence": [
+        "Apps/iOS/PhoneBagItemDetail.swift",
+        "Sources/IronroadCore/ItemExamine.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/examine-hospitality"
+    },
+    {
       "id": "sh-watch-muscle-memory-tag",
       "area": "shell",
       "title": "Muscle memory tag on the Watch's workout summary",
-      "status": "open",
+      "status": "branch",
       "size": "S",
-      "summary": "The Watch's skillSplit rows have no muscle-memory tag; the phone got one (sh-muscle-memory-tag). Needs a look at the rendered watch face before fitting a second line/tag onto its tight 13/14pt HStack rows.",
+      "summary": "Watch workout result rows identify each stored muscle-memory bonus using the phone wording and a combined accessibility label. Responsive rows keep full skill names and XP totals legible at small Watch widths and large text. Five native tests and four component renders passed; physical scrolling and VoiceOver remain device acceptance checks.",
       "depends": [
         "sh-muscle-memory-tag"
       ],
-      "evidence": [],
-      "updated": "2026-09-25"
+      "evidence": [
+        "docs/operations/2026-09-28-watch-muscle-memory-tag.md",
+        "Apps/watchOS/WatchWorkoutOutcomeScreen.swift",
+        "AppsTests/watchOS/WatchOutcomeReducerTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "codex/watch-muscle-memory-tag"
     },
     {
       "id": "sh-panel-back-header",
@@ -7622,12 +7672,15 @@
       "id": "pl-teardown-gate",
       "area": "platform",
       "title": "Tear down build resources before an item counts as done",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "claim.py refuses merged/live while the item's scratch build output or worktree remain; --teardown clears them with a receipt; a nightly sweep clears abandoned build output over 48 hours old.",
-      "session": "claude/pl-teardown-gate — Teardown gate: build output and worktree must be gone before merged/live",
+      "summary": "Guarded explicit teardown preserves active, dirty, locked, unmerged and protected worktrees and their node Scratch; unattended sweep is report-only pending ownership, acceptance and retention proof.",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-09-28-teardown-review.md",
+        "https://github.com/OlliePage/ironroad/pull/232",
+        "teardown 2026-09-28: kept resources — Coordinator retains clean review worktree for ongoing roadmap follow-up; 3.8 MiB test logs held until acceptance review, due 2026-10-12. No deletion or schedule authorized."
+      ],
       "updated": "2026-09-28"
     },
     {
@@ -7685,14 +7738,15 @@
       "id": "sh-challenges-tab",
       "area": "shell",
       "title": "Notice Board tab renamed Challenges",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The top tab holding the visitor board and the achievement diaries is called Challenges on iPhone and Watch: shorter on small screens, and the word quest stays free for multi-step storylines.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift"
+        "Tests/IronroadAppOrchestrationTests/ShellDestinationTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7700,14 +7754,15 @@
       "id": "sh-achievements-tab-home",
       "area": "shell",
       "title": "Achievements tab goes home",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Tapping the Achievements tab in Challenges always returns to the diary list; the diary page has no separate back button.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/iOSUITests/IronroadAchievementsTabTests.swift"
+        "Tests/iOSUITests/IronroadAchievementsTabTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
     },
@@ -7715,7 +7770,7 @@
       "id": "sh-lift-history",
       "area": "shell",
       "title": "Session history on each lift",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "A skill's lifts list shows only lifts you have logged; each lift's page lists every session newest first with the weight and reps of each working set.",
       "depends": [
@@ -7725,7 +7780,8 @@
       "evidence": [
         "PR #230 (722034e5)",
         "Tests/IronroadCoreTests/LiftRecordsTests.swift",
-        "design/reviews/2026-09-28-lift-history/drag-curl-history.png"
+        "design/reviews/2026-09-28-lift-history/drag-curl-history.png",
+        "iPhone build 3253 installed 2026-09-28 14:49 BST"
       ],
       "updated": "2026-09-28"
     },
@@ -7733,14 +7789,51 @@
       "id": "sh-inventory-wording",
       "area": "shell",
       "title": "Inventory, never bag",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Every player-facing line that said bag says inventory, including the in-fight tab, sealed rewards, equipment finds and lamp rubbing.",
       "depends": [
         "it-diaries"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift"
+        "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift",
+        "docs/operations/2026-09-23-health-results-release.md"
+      ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-pause-curtains",
+      "area": "shell",
+      "title": "Velvet pause curtains",
+      "status": "active",
+      "size": "M",
+      "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
+      "depends": [
+        "pr-pause"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
+        "docs/reviews/2026-09-28-pause-curtains.md",
+        "tools/art/tests/test_curtain_fold_math.py"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/pause-curtains",
+      "session": "Codex/pause-curtains — Use owner-selected celestial tapestry and restore readable closed folds and gathering"
+    },
+    {
+      "id": "sh-lift-row-tap",
+      "area": "shell",
+      "title": "Whole lift row opens the lift",
+      "status": "merged",
+      "size": "S",
+      "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
+      "depends": [
+        "sh-lift-history"
+      ],
+      "evidence": [
+        "Apps/iOS/PhoneSkillLiftsSection.swift",
+        "iPhone build 3296 installed 2026-09-28",
+        "teardown 2026-09-28: freed 2.3 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-09-28"
     },

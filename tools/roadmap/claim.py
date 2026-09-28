@@ -7,6 +7,20 @@
         status -> live|merged|branch|paused|designed|open|blocked|out, session removed
         (branch requires --branch or is taken from git; blocked requires --blocker)
         (paused preserves its branch and requires --reason)
+        (merged/live is refused while the node's Scratch build output or its
+        worktree remain — see --teardown below; --keep-resources "<reason>"
+        bypasses that gate and records the reason as evidence instead)
+    claim.py <node-id> --teardown
+        deletes the node's build output under Scratch/ironroad/<id> (at any
+        depth up to 3) and, in its worktree, only a top-level `.build` or
+        `DerivedData` that `git check-ignore` confirms is actually ignored
+        there; skips and reports any directory a running process has open;
+        removes the worktree with `git worktree remove` when it has no
+        uncommitted, untracked or non-regenerable ignored files (a stray
+        .env, qa/data/, Secrets/, a nested worktree, ...) and is merged into
+        origin/master; appends a `teardown YYYY-MM-DD: freed N.N GB; worktree
+        removed|kept (<reason>)` evidence line. Cannot be combined with
+        --release on the same call. See tools/roadmap/teardown.py.
     claim.py --new <node-id> --area <area-id> --title "..." --size S|M|L \
              [--depends a,b] --summary "..." "what you are doing"
         adds the node (status active, claimed) at the end of its area
@@ -19,6 +33,7 @@
 Every write runs tools/roadmap/build_tech_tree.py, so the graph is validated
 and both built pages are current. Standard library only.
 """
+
 from __future__ import annotations
 
 import datetime as dt
@@ -26,6 +41,8 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+
+import teardown
 
 ROOT = Path(__file__).resolve().parents[2]
 GRAPH = ROOT / "docs" / "roadmap" / "tech-tree.json"
@@ -38,11 +55,17 @@ def load() -> dict:
 
 def save(tree: dict) -> None:
     tree.setdefault("meta", {})["asOf"] = today()  # "as of" is the last graph edit
-    GRAPH.write_text(json.dumps(tree, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    GRAPH.write_text(
+        json.dumps(tree, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def branch() -> str:
-    p = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True)
+    p = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "--abbrev-ref", "HEAD"],
+        capture_output=True,
+        text=True,
+    )
     return p.stdout.strip()
 
 
@@ -67,19 +90,34 @@ def do_list(tree: dict, what: str) -> int:
     areas = {a["id"]: a for a in tree["areas"]}
     settled = {"live", "merged", "branch"}
     if what == "ready":
-        rows = [n for n in nodes if n["status"] in ("designed", "open")
-                and all(by_id[d]["status"] in settled for d in n["depends"] if d in by_id)]
+        rows = [
+            n
+            for n in nodes
+            if n["status"] in ("designed", "open")
+            and all(by_id[d]["status"] in settled for d in n["depends"] if d in by_id)
+        ]
     elif what in ("active", "blocked", "paused", "branch"):
         rows = [n for n in nodes if n["status"] == what]
     else:
         code = what.upper()
         rows = [n for n in nodes if areas[n["area"]]["code"] == code]
         if not rows:
-            sys.exit(f"nothing matches '{what}': use ready, active, blocked or an area code "
-                     + "/".join(a["code"] for a in tree["areas"]))
+            sys.exit(
+                f"nothing matches '{what}': use ready, active, blocked or an area code "
+                + "/".join(a["code"] for a in tree["areas"])
+            )
     for n in rows:
-        extra = n.get("blocker") or n.get("pauseReason") or n.get("session") or n.get("branch") or ""
-        print(f"{areas[n['area']]['code']}  {n['id']:<26} {n['status']:<9} {n['size']}  {n['title']}" + (f"  · {extra}" if extra else ""))
+        extra = (
+            n.get("blocker")
+            or n.get("pauseReason")
+            or n.get("session")
+            or n.get("branch")
+            or ""
+        )
+        print(
+            f"{areas[n['area']]['code']}  {n['id']:<26} {n['status']:<9} {n['size']}  {n['title']}"
+            + (f"  · {extra}" if extra else "")
+        )
     return 0
 
 
@@ -111,7 +149,9 @@ def main(argv: list[str]) -> int:
     br = branch()
     if "--connect" in opts:
         if not opts["--connect"]:
-            sys.exit("--connect needs a node id: claim.py --connect <node-id> --into <existing-node-id>")
+            sys.exit(
+                "--connect needs a node id: claim.py --connect <node-id> --into <existing-node-id>"
+            )
         nid = opts["--connect"][0]
         into = opts.get("--into", [])
         if not into:
@@ -132,8 +172,10 @@ def main(argv: list[str]) -> int:
             cur = stack.pop()
             for d in by_id.get(cur, {}).get("depends", []):
                 if d == target_id:
-                    sys.exit(f"{nid} already depends on {target_id} (directly or transitively); "
-                             "connecting it in would create a cycle")
+                    sys.exit(
+                        f"{nid} already depends on {target_id} (directly or transitively); "
+                        "connecting it in would create a cycle"
+                    )
                 if d not in seen:
                     seen.add(d)
                     stack.append(d)
@@ -149,47 +191,115 @@ def main(argv: list[str]) -> int:
 
     if "--new" in opts:
         nid = opts["--new"][0]
+        teardown.validate_node_id(nid)
         if any(n["id"] == nid for n in tree["nodes"]):
             sys.exit(f"'{nid}' already exists; claim it instead")
         area = opts.get("--area", [None])[0]
         if area not in {a["id"] for a in tree["areas"]}:
-            sys.exit("--area must be one of " + ", ".join(a["id"] for a in tree["areas"]))
+            sys.exit(
+                "--area must be one of " + ", ".join(a["id"] for a in tree["areas"])
+            )
         if not positional:
-            sys.exit('say what you are doing: claim.py --new <id> ... "what you are doing"')
+            sys.exit(
+                'say what you are doing: claim.py --new <id> ... "what you are doing"'
+            )
         node = {
-            "id": nid, "area": area, "title": " ".join(opts.get("--title", [nid])),
-            "status": "active", "size": opts.get("--size", ["M"])[0],
+            "id": nid,
+            "area": area,
+            "title": " ".join(opts.get("--title", [nid])),
+            "status": "active",
+            "size": opts.get("--size", ["M"])[0],
             "summary": " ".join(opts.get("--summary", ["(summary to come)"])),
             "session": f"{br} — {positional[0]}",
             "depends": [d for d in ",".join(opts.get("--depends", [])).split(",") if d],
-            "evidence": [], "updated": today(),
+            "evidence": [],
+            "updated": today(),
         }
-        last = max((i for i, n in enumerate(tree["nodes"]) if n["area"] == area), default=len(tree["nodes"]) - 1)
+        last = max(
+            (i for i, n in enumerate(tree["nodes"]) if n["area"] == area),
+            default=len(tree["nodes"]) - 1,
+        )
         tree["nodes"].insert(last + 1, node)
         save(tree)
         print(f"added and claimed {nid} on {br}")
         return rebuild()
 
+    if "--teardown" in opts and "--release" in opts:
+        sys.exit(
+            "--teardown and --release cannot be combined: run "
+            f"`claim.py {positional[0] if positional else '<node-id>'} --teardown` first, "
+            "then --release separately"
+        )
+
     nid = positional[0]
     node = find(tree, nid)
+
+    if "--teardown" in opts:
+        result = teardown.run_teardown(nid)
+        for p in result["skipped"]:
+            print(f"kept (open, in use): {p}")
+        for p in result["deleted"]:
+            print(f"deleted: {p}")
+        for p, msg in result.get("errors", []):
+            print(f"error deleting {p}: {msg}")
+        line = teardown.evidence_line(result, today())
+        node.setdefault("evidence", []).append(line)
+        node["updated"] = today()
+        save(tree)
+        print(line)
+        return rebuild()
+
     if "--release" in opts:
         status = opts["--release"][0]
         if status not in {s["id"] for s in tree["statuses"]}:
-            sys.exit("--release must be one of " + ", ".join(s["id"] for s in tree["statuses"]))
+            sys.exit(
+                "--release must be one of "
+                + ", ".join(s["id"] for s in tree["statuses"])
+            )
         if status == "paused" and not opts.get("--reason"):
             sys.exit('a paused node needs --reason "checkpoint and next step"')
-        previous_branch = node.get("branch") or node.get("session", "").split(" — ", 1)[0] or br
+        keep_reason = None
+        if "--keep-resources" in opts:
+            keep_reason = " ".join(opts["--keep-resources"]).strip()
+            if not keep_reason:
+                sys.exit(
+                    '--keep-resources needs a reason: --keep-resources "why the build stays"'
+                )
+            if status not in ("merged", "live"):
+                sys.exit(
+                    f"--keep-resources only applies to --release merged|live, not '{status}'"
+                )
+        if status in ("merged", "live") and keep_reason is None:
+            reasons = teardown.gate_status(nid)
+            if reasons:
+                sys.exit(
+                    "Roadmap contract: teardown gate — "
+                    + "; ".join(reasons)
+                    + f". Run `python3 tools/roadmap/claim.py {nid} --teardown` first, or bypass "
+                    f'with --keep-resources "<reason>".'
+                )
+        previous_branch = (
+            node.get("branch") or node.get("session", "").split(" — ", 1)[0] or br
+        )
         node["status"] = status
         node.pop("session", None)
         if opts.get("--evidence"):
-            node["evidence"] = sorted(set(node.get("evidence", [])) | set(opts["--evidence"]))
+            node["evidence"] = sorted(
+                set(node.get("evidence", [])) | set(opts["--evidence"])
+            )
+        if keep_reason is not None and status in ("merged", "live"):
+            node.setdefault("evidence", []).append(
+                f"teardown {today()}: kept resources — {keep_reason}"
+            )
         if status in ("branch", "paused"):
-            node["branch"] = opts.get("--branch", [previous_branch if status == "paused" else br])[0]
+            node["branch"] = opts.get(
+                "--branch", [previous_branch if status == "paused" else br]
+            )[0]
         else:
             node.pop("branch", None)
         if status == "blocked":
             if not opts.get("--blocker"):
-                sys.exit("a blocked node needs --blocker \"who: what\"")
+                sys.exit('a blocked node needs --blocker "who: what"')
             node["blocker"] = " ".join(opts["--blocker"])
         else:
             node.pop("blocker", None)
@@ -205,7 +315,9 @@ def main(argv: list[str]) -> int:
     if len(positional) < 2:
         sys.exit('say what you are doing: claim.py <node-id> "what you are doing"')
     if node["status"] in ("live", "merged"):
-        sys.exit(f"{nid} is already {node['status']}; claim a node that still has work in it, or --new")
+        sys.exit(
+            f"{nid} is already {node['status']}; claim a node that still has work in it, or --new"
+        )
     node["status"] = "active"
     node["session"] = f"{br} — {positional[1]}"
     node.pop("pauseReason", None)
