@@ -9,6 +9,7 @@ struct PhoneRootScreen: View {
     @ObservedObject var notifications: PhoneNotificationCoordinator
     @ObservedObject private var outcomeInbox: PhoneOutcomeInbox
     @StateObject private var equipmentModel: PhoneEquipmentViewModel
+    @StateObject private var widgetPublisher: PhoneSkillsWidgetPublisher
     @StateObject private var fight: PhoneFightCoordinator
     @StateObject private var journey: PhoneJourneyStore
     @StateObject private var workoutCoordinator: PhoneWorkoutRefreshCoordinator
@@ -24,6 +25,8 @@ struct PhoneRootScreen: View {
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     @State private var presentsRandomEvent = false
+    @State private var widgetDefersRandomEvent = false
+    @State private var widgetPresentationRevision = 0
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
     @State private var keyboardVisible = false
@@ -116,19 +119,23 @@ struct PhoneRootScreen: View {
             settings: settings, healthEnabled: { sharedCardioStore.enabled }
         ))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
+        let sharedEquipment: PhoneEquipmentViewModel
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
-            _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel.preview(
-                equipped: CommandLine.arguments.contains("--ironroad-review-equipped")))
+            sharedEquipment = PhoneEquipmentViewModel.preview(
+                equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
             _bagStore = StateObject(wrappedValue: PhoneBagStore.preview())
         } else {
-            _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+            sharedEquipment = PhoneEquipmentViewModel(settings: settings)
             _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         }
         #else
-        _equipmentModel = StateObject(wrappedValue: PhoneEquipmentViewModel(settings: settings))
+        sharedEquipment = PhoneEquipmentViewModel(settings: settings)
         _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
         #endif
+        _equipmentModel = StateObject(wrappedValue: sharedEquipment)
+        _widgetPublisher = StateObject(wrappedValue: PhoneSkillsWidgetPublisher(
+            settings: settings, skills: viewModel, equipment: sharedEquipment, enabled: runsLiveRefreshes))
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
         #else
@@ -353,7 +360,20 @@ struct PhoneRootScreen: View {
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
                    value: outcomeInbox.banner?.id)
+        .task { widgetPublisher.synchronize() }
+        .onOpenURL { url in
+            PhoneSkillsWidgetRoute.open(url, shell: &shell) {
+                fitnessGuideSource = nil
+                outcomeInbox.presentedDetail = nil
+                outcomeInbox.isShowingInbox = false
+                presentsRandomEvent = false
+                announcesRandomEvent = false
+                widgetDefersRandomEvent = true
+                widgetPresentationRevision &+= 1
+            }
+        }
         .onChange(of: shell.openDestination) { old, destination in
+            if destination != .skills { widgetDefersRandomEvent = false }
             if destination == .inventory, runsLiveRefreshes {
                 Task {
                     async let bag: Void = bagStore.refresh()
@@ -386,7 +406,7 @@ struct PhoneRootScreen: View {
                 settings: settings
             )
         }
-        .modifier(PhoneDiscoveryNoticeModifier(settings: settings))
+        .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision))
         .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
             guard runsLiveRefreshes, action.matches(settings) else { return }
             Task {
@@ -587,7 +607,8 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentRandomEvent: Bool {
-        guard runsLiveRefreshes, randomEvents.currentEvent != nil, !presentsRandomEvent else { return false }
+        guard runsLiveRefreshes, randomEvents.currentEvent != nil, !presentsRandomEvent,
+              !widgetDefersRandomEvent else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox

@@ -2,6 +2,12 @@ import Combine
 import IronroadCore
 import Foundation
 
+struct SkillGridAcceptedRead: Sendable {
+    let payload: SkillsPayload
+    let identity: ReadRequestIdentity
+    let updatedAt: Date
+}
+
 @MainActor
 final class SkillGridViewModel: ObservableObject {
     @Published private(set) var snapshots: [SkillSnapshot]
@@ -16,6 +22,9 @@ final class SkillGridViewModel: ObservableObject {
     @Published private(set) var cacheErrorMessage: String?
     /// The owned pet the player chose to show, for the account being shown.
     @Published private(set) var activePet: Skill?
+    /// Only validated reads that survived scope/generation checks. Unlike
+    /// snapshots this never contains the level-one seed or preview fixtures.
+    @Published private(set) var acceptedRead: SkillGridAcceptedRead?
 
     private let settings: ConnectionSettings?
     private var activeIdentity: ReadRequestIdentity?
@@ -108,6 +117,7 @@ final class SkillGridViewModel: ObservableObject {
             lastSuccessfulReadStartedAt = requestStartedAt
             let date = now()
             lastSuccessfulUpdate = date
+            acceptedRead = .init(payload: payload, identity: identity, updatedAt: date)
             errorMessage = nil
             do {
                 try cache.save(payload, at: date, scope: identity.scope)
@@ -165,6 +175,7 @@ final class SkillGridViewModel: ObservableObject {
         let changedScope = identity.scope != activeIdentity?.scope
         activeIdentity = identity
         cancelRefresh()
+        acceptedRead = nil
         guard changedScope else { return }
         resetToSeed()
         guard identity.scope != "unconfigured" else { return }
@@ -173,6 +184,7 @@ final class SkillGridViewModel: ObservableObject {
                 apply(SkillsPayload(skills: record.value.skills, totalLevel: record.value.totalLevel,
                                     kinetics: record.value.kinetics), marksLoaded: true)
                 lastSuccessfulUpdate = record.savedAt
+                acceptedRead = .init(payload: record.value, identity: identity, updatedAt: record.savedAt)
             }
         } catch {
             cacheErrorMessage = ReadSnapshotCacheError.unreadable.localizedDescription
@@ -246,6 +258,7 @@ final class SkillGridViewModel: ObservableObject {
     }
 
     private func resetToSeed() {
+        acceptedRead = nil
         clearDecayWarnings()
         kinetics = nil
         let seed = Self.seedState
