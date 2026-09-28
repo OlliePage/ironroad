@@ -80,4 +80,67 @@ struct HealthKitDiaryOutingClientTests {
             duration: 0, distanceMetres: nil, ascentMetres: nil
         ) == nil)
     }
+
+    private static func syntheticOuting(_ index: Int, endedAt: Date) -> DiaryOutingPayload {
+        DiaryOutingPayload(
+            id: String(format: "00000000-0000-0000-0000-%012d", index), kind: .walking,
+            startedAt: endedAt.addingTimeInterval(-1_800), endedAt: endedAt, durationSeconds: 1_800,
+            distanceMetres: nil, ascentMetres: nil)
+    }
+
+    /// Review N1: a single `HKSampleQuery` page, oldest end date first,
+    /// capped at 1,000, used to be treated as the whole answer — a phone
+    /// with more than 1,000 workouts in the upload window would never read
+    /// the newest one, ever. `HealthKitDiaryOutingClient.page` is the
+    /// HealthKit-free paging loop `outings(since:until:)` now drives; this
+    /// hands it 1,200 synthetic outings across two raw pages and checks the
+    /// newest (closest to `until`) comes back.
+    @Test("Paging reads past the first full page, so a workout beyond the 1,000th is still read")
+    func pagingReadsBeyondTheFirstFullPage() async throws {
+        let base = Date(timeIntervalSince1970: 0)
+        // Ends run from `base + 1h` (strictly after `since`, matching the
+        // real predicate's exclusive start) to `base + 1,200h`.
+        let all = (0..<1_200).map { index in
+            Self.syntheticOuting(index, endedAt: base.addingTimeInterval(Double(index + 1) * 3_600))
+        }
+        let until = base.addingTimeInterval(Double(1_201) * 3_600)
+
+        let fetched = try await HealthKitDiaryOutingClient.page(since: base, until: until, pageSize: 1_000) {
+            windowStart, windowEnd in
+            let page = all.filter { $0.endedAt > windowStart && $0.endedAt <= windowEnd }.prefix(1_000)
+            return (mapped: Array(page), rawCount: page.count, latestRawEnd: page.map(\.endedAt).max())
+        }
+
+        #expect(fetched.count == 1_200)
+        #expect(fetched.map(\.id).contains(Self.syntheticOuting(1_199, endedAt: base).id))
+    }
+
+    /// The scenario the re-review actually described: 1,000 workouts of a
+    /// type diaries do not map (so the *raw* page is full even though the
+    /// *mapped* page handed back is empty) followed by one that does map.
+    /// Paging on the mapped count alone would see an empty page and stop
+    /// immediately, never reaching the newer, mappable workout — this
+    /// proves the loop advances on the raw count instead.
+    @Test("A raw page full of workout types diaries don't map still advances the window")
+    func pagingAdvancesPastAnAllUnmappedPage() async throws {
+        let base = Date(timeIntervalSince1970: 0)
+        // 1,000 unmapped raw workouts, oldest first, then one mappable one
+        // right after them — a single real query over the whole span would
+        // return all 1,001 sorted ascending, capped to the first 1,000 (all
+        // unmapped); only a second page reaches the newest, mappable one.
+        let unmappedEnds = (0..<1_000).map { base.addingTimeInterval(Double($0 + 1) * 60) }
+        let newestEnd = base.addingTimeInterval(Double(1_001) * 60)
+        let newest = Self.syntheticOuting(9_999, endedAt: newestEnd)
+        let entries: [(end: Date, mapped: DiaryOutingPayload?)] =
+            unmappedEnds.map { ($0, nil) } + [(newestEnd, newest)]
+        let until = newestEnd.addingTimeInterval(60)
+
+        let fetched = try await HealthKitDiaryOutingClient.page(since: base, until: until, pageSize: 1_000) {
+            windowStart, windowEnd in
+            let page = entries.filter { $0.end > windowStart && $0.end <= windowEnd }.prefix(1_000)
+            return (mapped: page.compactMap(\.mapped), rawCount: page.count, latestRawEnd: page.map(\.end).max())
+        }
+
+        #expect(fetched.map(\.id) == [newest.id])
+    }
 }

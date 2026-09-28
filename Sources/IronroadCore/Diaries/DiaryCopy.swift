@@ -69,6 +69,12 @@ public enum DiaryCopy {
     public static let restore = "Restore"
     public static let struckHint = "This won't count for this task. Swipe back to restore."
     public static let swipeOfflineMessage = "Couldn't reach the server. Try again when you're connected."
+    /// Shown when a strike/restore is refused because the task's evidence
+    /// has already moved on the server since the phone's last read (another
+    /// device acted on it, or a claim changed its tier) — review finding 7:
+    /// distinct from `swipeOfflineMessage`, since the server did answer, and
+    /// followed by a refresh so the row shows the real state, not the guess.
+    public static let taskChangedMessage = "This task has changed since your last refresh. Refreshing…"
 
     /// The small "struck out" note on a task whose evidence has been
     /// ignored: names what was ignored, then the standing hint.
@@ -94,7 +100,8 @@ public enum DiaryCopy {
         strings += DiaryTier.allCases.map(tierName)
         strings += [collapsedNotice(count: 12), screenTitle, boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
-                    taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage]
+                    taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
+                    taskChangedMessage]
         return strings
     }
 

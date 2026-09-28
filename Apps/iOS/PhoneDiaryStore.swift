@@ -151,10 +151,10 @@ final class PhoneDiaryStore: ObservableObject {
             try? await persistence.save(payload, scope: scope)
             // Only now that this fetch has confirmed diaries are on (review
             // finding 2): uploading on a guess would risk sending outings a
-            // server with the feature off has nowhere to put. A newly
-            // ticked Hills/Water/Mobility task from this batch shows up on
-            // the next refresh, not this one.
-            await uploadHealthOutingsIfNeeded(scope: scope, connection: connection, evidenceSince: payload.evidenceSince)
+            // server with the feature off has nowhere to put.
+            await uploadHealthOutingsIfNeeded(
+                scope: scope, connection: connection, evidenceSince: payload.evidenceSince,
+                owner: owner, configurationVersion: configurationVersion)
         } catch SkillsAPIError.diariesDisabled {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
             availability = .disabled
@@ -184,17 +184,33 @@ final class PhoneDiaryStore: ObservableObject {
         guard !pendingTaskIDs.contains(taskID) else { return }
         guard let (connection, writeKey) = writeCredentials() else { return }
         let scope = scope
+        // Bumps `generation` so a `GET /diaries` refresh already in flight
+        // when this call started — holding an older `owner` — is ignored if
+        // it resolves after this write lands, rather than overwriting a
+        // fresh strike/restore with a stale read (review finding 8).
+        generation &+= 1
+        let owner = generation
         pendingTaskIDs.insert(taskID)
         defer { pendingTaskIDs.remove(taskID) }
         actionMessage = nil
         do {
             let payload = try await call(connection.url, connection.key, writeKey, taskID)
-            guard scope == self.scope, scope == currentScope else { return }
+            guard scope == self.scope, scope == currentScope, owner == generation else { return }
             book = payload
             availability = .available
             if let scope { try? await persistence.save(payload, scope: scope) }
+        } catch SkillsAPIError.conflict {
+            guard scope == self.scope, scope == currentScope, owner == generation else { return }
+            // The server has already moved this task on since the phone's
+            // last read — another device struck/restored it, or a claim
+            // changed its tier. Review finding 7: this is not "couldn't
+            // reach the server" (it answered), so it gets its own message,
+            // followed by a refresh so the row lands on the real state
+            // rather than staying on the guess the swipe made.
+            actionMessage = DiaryCopy.taskChangedMessage
+            await refresh()
         } catch {
-            guard scope == self.scope, scope == currentScope else { return }
+            guard scope == self.scope, scope == currentScope, owner == generation else { return }
             actionMessage = DiaryCopy.swipeOfflineMessage
         }
     }
@@ -241,12 +257,22 @@ final class PhoneDiaryStore: ObservableObject {
 
     /// Uploads the Health activities the Hills, Water and Mobility diaries
     /// need (spec §4, plan Task 9), in batches of 50, skipping any outing
-    /// already recorded in the ledger. Best-effort throughout: a failed
-    /// batch simply stops here and tries again on the next refresh, since
-    /// the whole call runs only after a successful `GET /diaries` — nothing
-    /// here blocks the book the player is looking at.
+    /// already recorded in the ledger.
+    ///
+    /// Review N2: the server refuses a whole batch the instant any one
+    /// outing in it fails validation (`SQLiteDiaryStore.recordOutings`
+    /// checks every outing before writing any of them) — a client that just
+    /// retried the same batch untouched would stall on that one workout
+    /// forever. Two defences: each outing is checked against the same
+    /// bounds the server uses (`DiaryOutingPayload.validate`, shared code)
+    /// before it is even sent, and quarantined in the ledger immediately if
+    /// it fails; and if the server still refuses a batch for a reason the
+    /// client's own check missed, the batch is split and resubmitted until
+    /// the specific refused outing is isolated and quarantined, so every
+    /// other outing in the batch still gets through this same visit.
     private func uploadHealthOutingsIfNeeded(
-        scope: String, connection: (url: URL, key: String), evidenceSince: Date?
+        scope: String, connection: (url: URL, key: String), evidenceSince: Date?,
+        owner: Int, configurationVersion: Int
     ) async {
         guard healthEnabled() else { return }
         let writeKey = settings.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -264,22 +290,70 @@ final class PhoneDiaryStore: ObservableObject {
         guard !outings.isEmpty else { return }
 
         let alreadySent = (try? await outingLedger.sentIDs(scope: scope)) ?? []
-        let unsent = outings.filter { !alreadySent.contains($0.id) }
+        var unsent: [DiaryOutingPayload] = []
+        var invalid: [String] = []
+        for outing in outings where !alreadySent.contains(outing.id) {
+            if outing.validate(now: now()) != nil {
+                invalid.append(outing.id)
+            } else {
+                unsent.append(outing)
+            }
+        }
+        if !invalid.isEmpty { try? await outingLedger.record(invalid, scope: scope) }
         guard !unsent.isEmpty else { return }
+
+        var recordedAny = false
+
+        // Submits one batch; on `.invalidRequest` (the server refusing the
+        // whole batch over one bad outing) splits it in half and retries
+        // each half, down to isolating and quarantining the single outing
+        // the server itself refuses. Returns whether upload should continue
+        // to the next batch (false only for a connectivity-style failure,
+        // which the next refresh retries from the ledger's state).
+        func submit(_ batch: [DiaryOutingPayload]) async -> Bool {
+            guard !batch.isEmpty else { return true }
+            do {
+                _ = try await submitOutingsCall(connection.url, connection.key, writeKey, batch)
+                try? await outingLedger.record(batch.map(\.id), scope: scope)
+                recordedAny = true
+                return true
+            } catch SkillsAPIError.invalidRequest where batch.count > 1 {
+                let middle = batch.count / 2
+                let first = await submit(Array(batch[..<middle]))
+                let second = await submit(Array(batch[middle...]))
+                return first && second
+            } catch SkillsAPIError.invalidRequest {
+                // The server refuses this one specifically for a reason the
+                // client's own check missed: quarantine it so it can never
+                // block any other outing again, and move on.
+                try? await outingLedger.record(batch.map(\.id), scope: scope)
+                return true
+            } catch {
+                // Transport or another opaque failure: stop here untouched;
+                // the next refresh retries the rest from the ledger.
+                return false
+            }
+        }
 
         var index = 0
         while index < unsent.count {
             let batch = Array(unsent[index..<min(index + 50, unsent.count)])
-            do {
-                _ = try await submitOutingsCall(connection.url, connection.key, writeKey, batch)
-                try? await outingLedger.record(batch.map(\.id), scope: scope)
-            } catch {
-                // A batch that fails (a rejected body, a dropped
-                // connection) stops here; the ledger only ever names what
-                // actually succeeded, so the next refresh retries the rest.
-                return
-            }
+            guard await submit(batch) else { break }
             index += 50
+        }
+
+        guard recordedAny else { return }
+        // A newly ticked Hills/Water/Mobility task's "Well done!" should
+        // show this same visit, not only on a later refresh (review N3).
+        // Guarded exactly like every other write into `book`: a strike or a
+        // scope/configuration change while this upload was in flight makes
+        // this result stale, and it is dropped rather than overwriting
+        // whatever is now current (review finding 8's same reasoning).
+        if let refreshed = try? await fetchDiaries(connection.url, connection.key),
+           accepts(owner, scope: scope, configurationVersion: configurationVersion) {
+            book = refreshed
+            availability = .available
+            try? await persistence.save(refreshed, scope: scope)
         }
     }
 

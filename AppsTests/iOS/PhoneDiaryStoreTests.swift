@@ -20,6 +20,14 @@ struct PhoneDiaryStoreTests {
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: [])
     }
 
+    /// A deterministic, lowercase, valid-UUID outing id — review N5: the
+    /// server's `DiaryOutingPayload.validate` refuses anything else
+    /// (`invalid_id`), so a fixture using `"hike-1"` was never something the
+    /// real route would have accepted in the first place.
+    private static func outingID(_ index: Int) -> String {
+        String(format: "00000000-0000-0000-0000-%012d", index)
+    }
+
     @Test("Strike and restore call the right route exactly once, and refresh the book from its reply")
     func strikeAndRestoreCallTheirRoute() async throws {
         let settings = ConnectionSettings.preview()
@@ -184,8 +192,11 @@ struct PhoneDiaryStoreTests {
         settings.appWriteKey = "write"
         let queryRecorder = OutingQueryRecorder()
         let submitRecorder = SubmittedOutingsRecorder()
+        // Review N5: a real server rejects an id that isn't a UUID
+        // (`DiaryOutingPayload.validate`'s `invalid_id`), so these fixtures
+        // use ids the server would actually accept.
         let health = FakeHealthOutingReader(outings: [
-            DiaryOutingPayload(id: "hike-1", kind: .hiking, startedAt: Date(),
+            DiaryOutingPayload(id: Self.outingID(1), kind: .hiking, startedAt: Date(),
                               endedAt: Date().addingTimeInterval(1_800), durationSeconds: 1_800,
                               distanceMetres: nil, ascentMetres: 120)
         ], recorder: queryRecorder)
@@ -216,8 +227,9 @@ struct PhoneDiaryStoreTests {
         settings.readKey = "read"
         settings.appWriteKey = "write"
         let onBook = Self.book(taskDone: true)
+        let outingID = Self.outingID(2)
         let outing = DiaryOutingPayload(
-            id: "hike-1", kind: .hiking, startedAt: Date(timeIntervalSince1970: 100),
+            id: outingID, kind: .hiking, startedAt: Date(timeIntervalSince1970: 100),
             endedAt: Date(timeIntervalSince1970: 2_000), durationSeconds: 1_900,
             distanceMetres: 8_000, ascentMetres: 350
         )
@@ -232,16 +244,176 @@ struct PhoneDiaryStoreTests {
             }
         )
         await store.refresh()
-        #expect(await submitRecorder.all().map(\.id) == ["hike-1"])
+        #expect(await submitRecorder.all().map(\.id) == [outingID])
 
         let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
-        #expect(try await ledger.sentIDs(scope: scope) == ["hike-1"])
+        #expect(try await ledger.sentIDs(scope: scope) == [outingID])
 
         // A second refresh sees the same Health outing again (Health always
         // returns everything in the lookback window), but the ledger has
         // already recorded it, so nothing is resubmitted.
         await store.refresh()
-        #expect(await submitRecorder.all().map(\.id) == ["hike-1"])
+        #expect(await submitRecorder.all().map(\.id) == [outingID])
+    }
+
+    /// Review N3: an uploaded outing's tick should show this same visit —
+    /// not only after the player backgrounds and reopens the app. The fake
+    /// `fetchDiaries` answers differently on its second call (as the real
+    /// server would once the outing is recorded), and a single `refresh()`
+    /// must already reflect it.
+    @Test("A successful Health upload refreshes the book immediately, not only on a later visit")
+    func successfulUploadRefreshesBookImmediately() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let ledger = PhoneDiaryOutingLedger(rootOverride: root.appendingPathComponent("ledger"))
+        let persistence = PhoneDiaryPersistence(rootOverride: root.appendingPathComponent("cache"))
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let beforeBook = Self.book(taskDone: false)
+        let afterBook = Self.book(taskDone: true)
+        let outing = DiaryOutingPayload(
+            id: Self.outingID(3), kind: .hiking, startedAt: Date(timeIntervalSince1970: 100),
+            endedAt: Date(timeIntervalSince1970: 2_000), durationSeconds: 1_900,
+            distanceMetres: 8_000, ascentMetres: 350
+        )
+        let health = FakeHealthOutingReader(outings: [outing], recorder: nil)
+        let fetchCount = CallCounter()
+        let store = PhoneDiaryStore(
+            settings: settings, persistence: persistence,
+            fetchDiaries: { _, _ in
+                await fetchCount.increment() == 1 ? beforeBook : afterBook
+            },
+            healthEnabled: { true }, health: health, outingLedger: ledger,
+            submitOutings: { _, _, _, outings in
+                DiaryOutingReceipt(recorded: outings.count, duplicates: 0, conflicts: [], newlyCompleted: [])
+            }
+        )
+        await store.refresh()
+        #expect(await fetchCount.value() == 2)
+        #expect(store.book == afterBook)
+    }
+
+    /// Review N2: the server refuses the whole submission the instant any
+    /// one outing in it fails validation (`SQLiteDiaryStore.recordOutings`
+    /// checks every outing before writing any), so a client that resent the
+    /// same batch untouched would stall on that one workout forever. This
+    /// drives the fake route to refuse any batch containing one specific
+    /// id, exactly as a real "one bad outing" rejection would, and checks
+    /// that the other two still get delivered this same visit, and that a
+    /// second refresh does not retry the bad one or resend the good ones.
+    @Test("A batch with one invalid workout still delivers the valid ones, and the next refresh moves on")
+    func oneRefusedOutingDoesNotBlockTheRest() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let ledger = PhoneDiaryOutingLedger(rootOverride: root.appendingPathComponent("ledger"))
+        let persistence = PhoneDiaryPersistence(rootOverride: root.appendingPathComponent("cache"))
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let onBook = Self.book(taskDone: true)
+
+        func outing(_ index: Int) -> DiaryOutingPayload {
+            DiaryOutingPayload(
+                id: Self.outingID(index), kind: .hiking, startedAt: Date(timeIntervalSince1970: 100),
+                endedAt: Date(timeIntervalSince1970: 2_000), durationSeconds: 1_900,
+                distanceMetres: 8_000, ascentMetres: 350)
+        }
+        let good1 = outing(10)
+        let refused = outing(11)
+        let good2 = outing(12)
+        let health = FakeHealthOutingReader(outings: [good1, refused, good2], recorder: nil)
+        let submitRecorder = SubmittedOutingsRecorder()
+        let store = PhoneDiaryStore(
+            settings: settings, persistence: persistence, fetchDiaries: { _, _ in onBook },
+            healthEnabled: { true }, health: health, outingLedger: ledger,
+            submitOutings: { _, _, _, batch in
+                if batch.contains(where: { $0.id == refused.id }) { throw SkillsAPIError.invalidRequest }
+                await submitRecorder.record(batch)
+                return DiaryOutingReceipt(recorded: batch.count, duplicates: 0, conflicts: [], newlyCompleted: [])
+            }
+        )
+        await store.refresh()
+        let delivered = Set(await submitRecorder.all().map(\.id))
+        #expect(delivered == [good1.id, good2.id])
+
+        let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        // Every outing the client saw this visit is now in the ledger: the
+        // two delivered ones, and the refused one quarantined so it is
+        // never retried.
+        #expect(Set(try await ledger.sentIDs(scope: scope)) == [good1.id, refused.id, good2.id])
+
+        // A second refresh sees the same three Health outings again, but
+        // nothing new is submitted: the good ones are already recorded and
+        // the refused one is quarantined.
+        await store.refresh()
+        #expect(Set(await submitRecorder.all().map(\.id)) == [good1.id, good2.id])
+    }
+
+    /// Review finding 7: a strike refused because the server has already
+    /// moved the task on (someone else struck or restored it since the
+    /// phone's last read) used to show the same "couldn't reach the server"
+    /// message as a dropped connection, and left the row on its old guess.
+    /// It must say what actually happened, and refresh to the real state.
+    @Test("A refused strike (task already changed on the server) shows why, and refreshes to the real state")
+    func conflictedStrikeShowsItsOwnMessageAndRefreshes() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let persistence = PhoneDiaryPersistence(rootOverride: root)
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let startingBook = Self.book(taskDone: true)
+        // What the server actually has: another device already restored the
+        // task before this swipe reached it.
+        let realBook = Self.book(taskDone: false)
+        let fetchCount = CallCounter()
+        let store = PhoneDiaryStore(
+            settings: settings, persistence: persistence, initialBook: startingBook,
+            fetchDiaries: { _, _ in await fetchCount.increment(); return realBook },
+            strike: { _, _, _, _ in throw SkillsAPIError.conflict }
+        )
+        await store.untick("t1")
+        #expect(store.actionMessage == DiaryCopy.taskChangedMessage)
+        #expect(await fetchCount.value() == 1)
+        #expect(store.book == realBook)
+    }
+
+    /// Review finding 8: a `GET /diaries` refresh already in flight when a
+    /// strike is made must not clobber that strike when the stale refresh
+    /// resolves afterwards. The refresh is held open with `AsyncGate` until
+    /// after the strike has already landed, so its answer is provably the
+    /// older one.
+    @Test("A strike made while a refresh is in flight is not overwritten by that refresh's stale answer")
+    func strikeDuringInFlightRefreshWinsOverStaleAnswer() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let persistence = PhoneDiaryPersistence(rootOverride: root)
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let staleBook = Self.book(taskDone: true)
+        let struckBook = Self.book(taskDone: false)
+        let gate = AsyncGate()
+        let store = PhoneDiaryStore(
+            settings: settings, persistence: persistence,
+            fetchDiaries: { _, _ in await gate.waitThenReturn(staleBook) },
+            strike: { _, _, _, _ in struckBook }
+        )
+        let refreshTask = Task { await store.refresh() }
+        await gate.waitUntilFetchStarted()
+        // The refresh is in flight and holds an older `generation`; the
+        // strike below advances it, so the refresh's answer must be
+        // dropped, not applied, once it resolves.
+        await store.untick("t1")
+        #expect(store.book?.diaries.first?.tiers.first?.tasks.first?.isComplete == false)
+        await gate.release()
+        await refreshTask.value
+        #expect(store.book == struckBook)
     }
 }
 
@@ -261,6 +433,21 @@ private actor OutingQueryRecorder {
     func record(since: Date, until: Date) {
         wasQueried = true
     }
+}
+
+/// Counts calls made from a `@Sendable` route closure and returns the count
+/// after each increment, so a test can tell its first answer from its second
+/// without a plain `var` a closure cannot mutate under strict concurrency.
+private actor CallCounter {
+    private var count = 0
+
+    @discardableResult
+    func increment() -> Int {
+        count += 1
+        return count
+    }
+
+    func value() -> Int { count }
 }
 
 private actor SubmittedOutingsRecorder {

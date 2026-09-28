@@ -63,12 +63,57 @@ final class HealthKitDiaryOutingClient: DiaryOutingHealthReading, @unchecked Sen
         )
     }
 
+    /// The single `HKSampleQuery` page size, oldest-end-date-first. Review
+    /// N1: a phone that had logged more than this many workouts in the
+    /// upload window used to read only the oldest `pageSize` of them, ever
+    /// — the newest workout could go unread indefinitely. `outings` below
+    /// pages past this cap rather than treating one page as the whole answer.
+    static let pageSize = 1_000
+
     func outings(since: Date, until: Date) async throws -> [DiaryOutingPayload] {
         guard HKHealthStore.isHealthDataAvailable() else { return [] }
+        return try await Self.page(since: since, until: until) { windowStart, windowEnd in
+            try await self.fetchOnePage(since: windowStart, until: windowEnd)
+        }
+    }
+
+    /// Pages a `fetchPage(windowStart, windowEnd)` in windows of `pageSize`,
+    /// oldest first, advancing the window's start to the *raw* latest end
+    /// date each full page returns — not the latest end date among the
+    /// mapped outings, which review N1 found could stall paging forever:
+    /// a page entirely full of workout types diaries don't map (e.g.
+    /// strength training) still counts as full and still has to move the
+    /// window on, or the query would re-read the same 1,000 unmapped
+    /// workouts every visit and never reach anything newer. Kept free of
+    /// HealthKit types so a test can drive it with synthetic pages.
+    static func page(
+        since: Date, until: Date, pageSize: Int = HealthKitDiaryOutingClient.pageSize,
+        fetchPage: (Date, Date) async throws -> (mapped: [DiaryOutingPayload], rawCount: Int, latestRawEnd: Date?)
+    ) async throws -> [DiaryOutingPayload] {
+        var results: [DiaryOutingPayload] = []
+        var seenIDs = Set<String>()
+        var windowStart = since
+        while windowStart < until {
+            let page = try await fetchPage(windowStart, until)
+            for outing in page.mapped where !seenIDs.contains(outing.id) {
+                seenIDs.insert(outing.id)
+                results.append(outing)
+            }
+            guard page.rawCount >= pageSize, let latestRawEnd = page.latestRawEnd, latestRawEnd > windowStart else {
+                break
+            }
+            windowStart = latestRawEnd
+        }
+        return results
+    }
+
+    private func fetchOnePage(
+        since: Date, until: Date
+    ) async throws -> (mapped: [DiaryOutingPayload], rawCount: Int, latestRawEnd: Date?) {
         let predicate = HKQuery.predicateForSamples(withStart: since, end: until, options: .strictEndDate)
         let workouts: [HKWorkout] = try await withCheckedThrowingContinuation { continuation in
             let query = HKSampleQuery(
-                sampleType: .workoutType(), predicate: predicate, limit: 1_000,
+                sampleType: .workoutType(), predicate: predicate, limit: Self.pageSize,
                 sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: true)]
             ) { _, samples, error in
                 if let error {
@@ -79,7 +124,7 @@ final class HealthKitDiaryOutingClient: DiaryOutingHealthReading, @unchecked Sen
             }
             healthStore.execute(query)
         }
-        return workouts.compactMap { workout in
+        let mapped = workouts.compactMap { workout -> DiaryOutingPayload? in
             let ascent = (workout.metadata?[HKMetadataKeyElevationAscended] as? HKQuantity)?
                 .doubleValue(for: .meter())
             return Self.payload(
@@ -88,5 +133,6 @@ final class HealthKitDiaryOutingClient: DiaryOutingHealthReading, @unchecked Sen
                 distanceMetres: workout.totalDistance?.doubleValue(for: .meter()), ascentMetres: ascent
             )
         }
+        return (mapped, workouts.count, workouts.map(\.endDate).max())
     }
 }
