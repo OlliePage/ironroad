@@ -38,14 +38,20 @@ struct CombatStatisticsTests {
         let rules = CombatRules.default
         #expect(stats.accuracy == 40)
         #expect(stats.defence == 10)   // endurance 10, flexibility 10; conditioning is not a defence source
-        #expect(stats.escape == 25)    // endurance 10, conditioning 40
+        // Decision 10a: under v4 (the default) escape is endurance alone, not
+        // the cardio mean, so the two cardio skills have distinct jobs.
+        #expect(stats.escape == 10)
         #expect(stats.maxHit == (10 * 9 + 40 * 2) / 11)
-        // Stamina reads the same two cardio levels as escape: (10 + 40) / 2 = 25.
+        // Stamina still reads both cardio levels: (10 + 40) / 2 = 25.
         #expect(stats.stamina == rules.staminaBase + 25 * rules.staminaPerLevelNumerator / rules.staminaPerLevelDenominator)
         #expect(stats.staminaRegen == rules.staminaRegenBase
             + 25 * rules.staminaRegenPerLevelNumerator / rules.staminaRegenPerLevelDenominator)
         // Chi reads the prayer level and nothing else.
         #expect(stats.chi == rules.chiBase + 10 * rules.chiPerLevelNumerator / rules.chiPerLevelDenominator)
+
+        // v2 and the frozen v3 keep the older combined escape statistic.
+        #expect(CombatStatistics.project(levelsBySkill: levels, weapon: nil, rules: .v2).escape == 25)
+        #expect(CombatStatistics.project(levelsBySkill: levels, weapon: nil, rules: .v3).escape == 25)
     }
 
     @Test("Stamina moves with the cardio levels only, and Chi with prayer only")
@@ -94,26 +100,44 @@ struct CombatStatisticsTests {
         }
     }
 
-    @Test("v3 is the default for new fights; v2 and v3 are both looked up by version and differ only in where damage comes from")
+    @Test("v4 is the default for new fights; v2, v3 and v4 are looked up by version. v3 is frozen exactly as shipped 27 September: only v4 changes Flee")
     func frozenRules() {
-        #expect(CombatRules.default == CombatRules.v3)
+        #expect(CombatRules.default == CombatRules.v4)
         #expect(CombatRules.v2.schemaVersion == 2)
         #expect(CombatRules.v3.schemaVersion == 3)
+        #expect(CombatRules.v4.schemaVersion == 4)
         #expect(!CombatRules.v2.damageFromWeaponSkills)
         #expect(CombatRules.v3.damageFromWeaponSkills)
+        #expect(CombatRules.v4.damageFromWeaponSkills)
+        // v3 is exactly its released definition: damage from weapon skills
+        // and nothing else. A regression here would mean a real, already-open
+        // v3 fight stops replaying to the same result.
+        #expect(CombatRules.v3 == CombatRules(schemaVersion: 3, damageFromWeaponSkills: true))
+        #expect(!CombatRules.v3.fleeIsEnduranceGamble)
+        #expect(CombatRules.v3.fleeStaminaCost == 0)
+        #expect(!CombatRules.v2.fleeIsEnduranceGamble)
+        #expect(CombatRules.v4.fleeIsEnduranceGamble)
+        #expect(CombatRules.v4.fleeUnlockEnduranceLevel == 20)
+        #expect(CombatRules.v4.fleeStaminaCost == 3)
         #expect(CombatRules.supported(schemaVersion: 2) == CombatRules.v2)
         #expect(CombatRules.supported(schemaVersion: 3) == CombatRules.v3)
+        #expect(CombatRules.supported(schemaVersion: 4) == CombatRules.v4)
         #expect(CombatRules.supported(schemaVersion: 1) == nil)
-        #expect(CombatRules.supported(schemaVersion: 4) == nil)
-        #expect(CombatRules(schemaVersion: 3, damageFromWeaponSkills: true) == CombatRules.v3)
+        #expect(CombatRules.supported(schemaVersion: 5) == nil)
+        #expect(CombatRules(
+            schemaVersion: 4, damageFromWeaponSkills: true,
+            escapePerPointPercent: 1, minimumEscapePercent: 15, maximumEscapePercent: 90,
+            fleeIsEnduranceGamble: true, fleeUnlockEnduranceLevel: 20, fleeStaminaCost: 3
+        ) == CombatRules.v4)
     }
 
-    @Test("A client gets the newest rules it can play; one that names none gets v2, all phones knew before v3")
+    @Test("A client gets the newest rules it can play; one that names none gets v2, all phones knew before v3; a v3-max client still gets v3")
     func rulesForClient() {
         #expect(CombatRules.forClient(maximumVersion: nil) == CombatRules.v2)
         #expect(CombatRules.forClient(maximumVersion: 2) == CombatRules.v2)
         #expect(CombatRules.forClient(maximumVersion: 3) == CombatRules.v3)
-        #expect(CombatRules.forClient(maximumVersion: 7) == CombatRules.v3)
+        #expect(CombatRules.forClient(maximumVersion: 4) == CombatRules.v4)
+        #expect(CombatRules.forClient(maximumVersion: 7) == CombatRules.v4)
         #expect(CombatRules.forClient(maximumVersion: 1) == nil)
     }
 

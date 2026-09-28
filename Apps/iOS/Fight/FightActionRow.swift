@@ -31,7 +31,7 @@ struct FightActionRow: View {
                         Image(systemName: "lock.fill")
                         Text("\(session.fleeLevel)")
                     } else {
-                        Text("FLEE")
+                        Text("FLEE \(session.fleeChancePercent)%")
                     }
                 }
                 .font(IronroadStyle.gameFont(size: 15))
@@ -42,7 +42,11 @@ struct FightActionRow: View {
             }
             .buttonStyle(.plain)
             .disabled(session.fleeLocked)
-            .accessibilityLabel(session.fleeLocked ? "Flee, locked, needs escape \(session.fleeLevel)" : "Flee")
+            .accessibilityLabel(
+                session.fleeLocked
+                    ? "Flee, locked, needs escape \(session.fleeLevel)"
+                    : "Flee, \(session.fleeChancePercent) percent"
+            )
             .accessibilityHint(session.fleeLocked ? "" : "Rolls to get away; a failed roll ends your turn")
             .accessibilityIdentifier("phone.fight.flee")
         }

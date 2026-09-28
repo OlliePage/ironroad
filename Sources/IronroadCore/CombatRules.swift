@@ -1,9 +1,13 @@
 import Foundation
 
-/// Every constant the fight uses. Frozen as `v2` and `v3`; a fight replays
-/// under the version it was opened with forever, exactly as
-/// `RecoveryEnergyRules` promises for the Energy ledger. All of these are
-/// calibration except `damageFromWeaponSkills`, the one mechanic v3 changes.
+/// Every constant the fight uses. Frozen as `v2`, `v3` and `v4`; a fight
+/// replays under the version it was opened with forever, exactly as
+/// `RecoveryEnergyRules` promises for the Energy ledger. v3 is live in
+/// production (27 September) and must stay byte-for-byte as shipped, so a new
+/// mechanic never edits an already-frozen version's static definition — it
+/// lands in a new one. All of these are calibration except
+/// `damageFromWeaponSkills` (the mechanic v3 changes) and
+/// `fleeIsEnduranceGamble` (the mechanic v4 changes).
 public struct CombatRules: Sendable, Equatable {
     public let schemaVersion: Int
     /// Decision 18. When true, each attack reads the snapshot's
@@ -66,11 +70,26 @@ public struct CombatRules: Sendable, Equatable {
     public let staggerChancePerDefencePointDenominator: Int
     public let maximumStaggerChancePercent: Int
 
-    // Running.
+    // Running. Decision 10a, fi-flee. `escapeBasePercent`/
+    // `escapePerPointPercent`/`minimumEscapePercent`/`maximumEscapePercent`
+    // are `Flee.chancePercent`'s clamp; each version sets its own.
+    // `fleeIsEnduranceGamble` is the mechanic v4 changes: true moves the lock
+    // to a flat `fleeUnlockEnduranceLevel` and the roll's pivot to the
+    // species' `pursuitRating`, and charges `fleeStaminaCost` Stamina on
+    // every attempt. False (v2 and the frozen v3) keeps the older
+    // per-species `escapeThreshold` doing both jobs, free.
     public let escapeBasePercent: Int
     public let escapePerPointPercent: Int
     public let minimumEscapePercent: Int
     public let maximumEscapePercent: Int
+    public let fleeIsEnduranceGamble: Bool
+    /// v4 only. [ASSUMPTION] 20: the fi-flee brief flags this as Ollie's to
+    /// set; not yet decided (grill-session-decisions.md's "Still open" list).
+    public let fleeUnlockEnduranceLevel: Int
+    /// v4 only. [ASSUMPTION] 3: also awaiting Ollie's calibration. Spent on
+    /// every Flee attempt, success or failure, so repeated attempts are
+    /// self-limiting (decision 10a). Zero under v2 and v3, unchanged.
+    public let fleeStaminaCost: Int
 
     // Buffs and prayers.
     public let buffDurationTurns: Int
@@ -137,6 +156,9 @@ public struct CombatRules: Sendable, Equatable {
         escapePerPointPercent: Int = 2,
         minimumEscapePercent: Int = 10,
         maximumEscapePercent: Int = 95,
+        fleeIsEnduranceGamble: Bool = false,
+        fleeUnlockEnduranceLevel: Int = 20,
+        fleeStaminaCost: Int = 0,
         buffDurationTurns: Int = 3,
         redemptionThresholdPercent: Int = 25,
         redemptionHealPercent: Int = 50,
@@ -177,6 +199,7 @@ public struct CombatRules: Sendable, Equatable {
         precondition(0 <= minimumEscapePercent && minimumEscapePercent <= escapeBasePercent)
         precondition(escapeBasePercent <= maximumEscapePercent && maximumEscapePercent <= 100)
         precondition(escapePerPointPercent >= 0)
+        precondition(fleeUnlockEnduranceLevel >= 0 && fleeStaminaCost >= 0)
         precondition(buffDurationTurns > 0)
         precondition(0 < redemptionThresholdPercent && redemptionThresholdPercent < 100)
         precondition(0 < redemptionHealPercent && redemptionHealPercent <= 100)
@@ -228,6 +251,9 @@ public struct CombatRules: Sendable, Equatable {
         self.escapePerPointPercent = escapePerPointPercent
         self.minimumEscapePercent = minimumEscapePercent
         self.maximumEscapePercent = maximumEscapePercent
+        self.fleeIsEnduranceGamble = fleeIsEnduranceGamble
+        self.fleeUnlockEnduranceLevel = fleeUnlockEnduranceLevel
+        self.fleeStaminaCost = fleeStaminaCost
         self.buffDurationTurns = buffDurationTurns
         self.redemptionThresholdPercent = redemptionThresholdPercent
         self.redemptionHealPercent = redemptionHealPercent
@@ -245,10 +271,30 @@ public struct CombatRules: Sendable, Equatable {
     /// model no longer exists, so no v1 log can replay and none is kept.
     public static let v2 = CombatRules(schemaVersion: 2)
     /// Frozen. v2 with damage from the wielded weapon's lifting skills
-    /// (decision 18), shipped on its own.
+    /// (decision 18), shipped on its own. Live in production since 27
+    /// September ("Fight damage now comes from your wielded weapon's lifting
+    /// skills") — untouched by any later mechanic, including Flee's. A real
+    /// fight already open under this exact definition must keep replaying to
+    /// the same result, so nothing here may change again.
     public static let v3 = CombatRules(schemaVersion: 3, damageFromWeaponSkills: true)
+    /// Frozen. v3 plus Flee as an endurance gamble (decision 10a, fi-flee): a
+    /// flat 20-endurance unlock floor, escape 1 percentage point per
+    /// endurance point over the species' pursuit rating clamped to
+    /// 15–90 percent, and 3 Stamina spent on every attempt. Both figures are
+    /// [ASSUMPTION]s pending Ollie's confirmation, named as their own
+    /// `CombatRules` fields above rather than inlined here.
+    public static let v4 = CombatRules(
+        schemaVersion: 4,
+        damageFromWeaponSkills: true,
+        escapePerPointPercent: 1,
+        minimumEscapePercent: 15,
+        maximumEscapePercent: 90,
+        fleeIsEnduranceGamble: true,
+        fleeUnlockEnduranceLevel: 20,
+        fleeStaminaCost: 3
+    )
     /// The rules a new fight opens under, for a client that can play them.
-    public static let `default` = v3
+    public static let `default` = v4
     /// What every phone built before v3 could play: those phones name no
     /// version when they open a fight.
     public static let legacyClientMaximumVersion = 2
@@ -260,6 +306,7 @@ public struct CombatRules: Sendable, Equatable {
         switch schemaVersion {
         case v2.schemaVersion: v2
         case v3.schemaVersion: v3
+        case v4.schemaVersion: v4
         default: nil
         }
     }

@@ -112,6 +112,7 @@ enum FightFixtures {
 
     static func preview(species: SpeciesID) -> FightPreviewPayload {
         FightPreviewPayload(species: SpeciesRegistry.species(species)!,
-                            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil)
+                            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil,
+                            rulesVersion: CombatRules.default.schemaVersion)
     }
 }

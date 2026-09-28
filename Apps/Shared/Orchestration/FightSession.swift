@@ -212,7 +212,10 @@ public struct FightSession: Sendable, Equatable {
 
     public var tellLine: String { FightCopy.tellLine(for: latestEvents, species: species) }
     public var fleeLocked: Bool { state.runLocked }
-    public var fleeLevel: Int { species.escapeThreshold }
+    public var fleeLevel: Int { state.fleeUnlockLevel }
+    /// Shown on the button once Flee is unlocked (docs/product/2026-09-08-
+    /// intent-only-combat.md: "the stated Flee chance remain[s] numeric").
+    public var fleeChancePercent: Int { state.escapeChancePercent }
 
     // MARK: Plays
 

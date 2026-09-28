@@ -41,11 +41,16 @@ public struct FightPreviewPayload: Codable, Sendable, Equatable {
     public let species: Species
     public let character: CombatStatistics
     public let weapon: ItemID?
+    /// What `open` would snapshot into `FightInput.rulesVersion` right now, so
+    /// the card's Flee lock line reads the same rules a real fight would
+    /// (`Flee.locked`/`Flee.unlockLevel`) without opening one to find out.
+    public let rulesVersion: Int
 
-    public init(species: Species, character: CombatStatistics, weapon: ItemID?) {
+    public init(species: Species, character: CombatStatistics, weapon: ItemID?, rulesVersion: Int) {
         self.species = species
         self.character = character
         self.weapon = weapon
+        self.rulesVersion = rulesVersion
     }
 }
 
