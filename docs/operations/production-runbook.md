@@ -1219,18 +1219,20 @@ stamped version and replays unchanged (`historicalVersionsRemainStable`).
       an activity's first record, its receipt shows its finds; a Hevy row's
       finds appear inside that workout's own entry, never as a separate
       Adventure Log row (owner decision 6).
-7. **Rollback.** The only safe lever is **redeploying the previous, rehearsed
-   image (Fly v21, `ScoringVersion.current` at v5)**. Do not set
+7. **Rollback.** The only safe lever is **redeploying the image that was
+   live before this deploy** (`ScoringVersion.current` at v5) — whichever
+   Fly release that was at the time, not a fixed version number this
+   runbook could go stale naming. Do not set
    `ACTIVITY_SCORING_ENABLED = "false"` on the stage-5 image by itself: with
    `current` still `.v6`, that trips `ServerComposition.build`'s own
    `activityScoringVersionAheadOfFlag` guard (PR #187 review finding 15,
    which exists precisely to stop a flag/version mismatch from serving) and
-   the Machine crash-loops instead of rolling back. Redeploying v21 changes
-   both together, so the guard never fires; it does not touch already-
-   founded activities or their revisions, which keep replaying exactly as
-   scored under their own stamped version. Never deploy an image older than
-   the stage-4 floor in step 1 once any `activity` row exists: it cannot
-   read the table at all.
+   the Machine crash-loops instead of rolling back. Redeploying the prior
+   image changes both together, so the guard never fires; it does not touch
+   already-founded activities or their revisions, which keep replaying
+   exactly as scored under their own stamped version. Never deploy an image
+   older than the stage-4 floor in step 1 once any `activity` row exists:
+   it cannot read the table at all.
 
 ## Maintenance record template
 
