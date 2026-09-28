@@ -7544,323 +7544,346 @@
       "id": "ch-lift-art-batch-3",
       "area": "character",
       "title": "Lift artwork batch 3: core candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight core lift pictures with exact prompts, 64px reductions and review gallery; owner approval required before runtime integration.",
-      "session": "codex/lift-art-batch-3 — Generate eight core lift candidates for owner review before integration",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-4",
       "area": "character",
       "title": "Lift art batch 4",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight core lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-4 — Generate and review eight lift pictures; app integration waits for owner approval",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-5",
       "area": "character",
       "title": "Lift artwork batch 5: core and back candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Core and back candidates with full originals, prompts and 64px review images; approval precedes integration.",
-      "session": "codex/lift-art-batch-5 — Seven candidates ready; preserve brief numbering with owner-skipped Barista at slot 7 and Back Extension at slot 8",
+      "summary": "7 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Weighted Kneeled Barista excluded by owner. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-7",
       "area": "character",
       "title": "Lift artwork batch 7: back candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight back exercise candidates with exact prompts, full originals, canonical64px icons and owner-review gallery.",
-      "session": "codex/lift-art-batch-7 — Generate eight back lift candidates with equipment-specific poses for owner review",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-6",
       "area": "character",
       "title": "Lift art batch 6",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight back lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-6 — Eight candidates reviewed; corrected pending-owner gallery labels; integration still awaits approval",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-9",
       "area": "character",
       "title": "Lift art batch 9",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight back lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-9 — Eight candidates and 64px icons reviewed; wide-grip width and Gironda contact remain owner review points",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-10",
       "area": "character",
       "title": "Lift artwork batch 10: back and quad candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight lift candidates with full originals, exact prompts, canonical64px icons and owner-review gallery.",
-      "session": "codex/lift-art-batch-10 — Generate eight back and quad lift candidates with matching equipment for owner review",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-8",
       "area": "character",
       "title": "Lift artwork batch 8: back candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight back lifts in brief priority order, pending Ollie artwork approval.",
-      "session": "codex/lift-art-batch-8 — Generate eight back-lift candidates with approved bench style, reduce to 64px, self-check, and prepare approval sheet; no runtime integration until approval",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-11",
       "area": "character",
       "title": "Lift artwork batch 11: quad candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight quad lift candidates, exact prompts, full originals, canonical64px reductions and owner-review gallery.",
-      "session": "codex/lift-art-batch-11 — Generate eight quad lift candidates following first-listed equipment variants",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-12",
       "area": "character",
       "title": "Lift art batch 12",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight quad lift picture candidates, pending owner review before integration",
-      "session": "codex/lift-art-batch-12 — Eight candidates and 64px icons reviewed; integration awaits owner approval",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-13",
       "area": "character",
       "title": "Lift artwork batch 13: quad candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight quad lift candidates in brief priority order, pending artwork approval.",
-      "session": "codex/lift-art-batch-13 — Generate and review batch 13 quad artwork, native 64px previews and approval sheet; hold runtime integration",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-14",
       "area": "character",
       "title": "Lift art batch 14",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight quad and chest lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-14 — Generate eight batch 14 exercise art candidates and review gallery; owner approval before integration",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-15",
       "area": "character",
       "title": "Lift artwork batch 15: chest candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight chest candidates awaiting Ollie approval; external Git object store.",
-      "session": "codex/lift-art-batch-15 — Generate eight chest lift pictures, self-check and prepare native64 approval sheet; no runtime integration",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-17",
       "area": "character",
       "title": "Lift art batch 17",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight chest and glute lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-17 — Generate eight batch 17 exercise art candidates and review gallery; owner approval before integration",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-16",
       "area": "character",
       "title": "Lift art batch 16",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight chest lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-16 — Eight chest candidates and 64px icons reviewed; integration awaits owner approval",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-19",
       "area": "character",
       "title": "Lift art batch 19",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight glute and biceps lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-19 — Generate eight batch 19 exercise art candidates and review gallery; owner approval before integration",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-18",
       "area": "character",
       "title": "Lift artwork batch 18: glute candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight glute lifts pending artwork approval; no runtime integration.",
-      "session": "codex/lift-art-batch-18 — Generate and self-check eight glute lift candidates, reduce to native64, prepare owner approval sheet",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-20",
       "area": "character",
       "title": "Lift art batch 20",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight biceps lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-20 — Eight biceps candidates and 64px icons reviewed; integration awaits owner approval",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-21",
       "area": "character",
       "title": "Lift art batch 21",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight biceps and triceps lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-21 — Generate eight batch 21 exercise art candidates and review gallery; owner approval before integration",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-22",
       "area": "character",
       "title": "Lift art batch 22",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight triceps lift art candidates in the approved style",
-      "session": "codex/lift-art-batch-22 — Generate and review eight batch 22 triceps candidates with 64px icons; integration pending owner approval",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-23",
       "area": "character",
       "title": "Lift artwork batch 23: shoulder candidates",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight triceps/shoulder candidates awaiting Ollie approval; no runtime integration.",
-      "session": "codex/lift-art-batch-23 — Generate eight triceps and shoulder lift candidates, self-check, reduce to native64 and prepare approval sheet",
+      "summary": "7 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Wide-Elbow Triceps Press excluded by owner. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-24",
       "area": "character",
       "title": "Lift art batch 24",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight shoulder lift candidates in approved recurring-man pixel style; review before integration",
-      "session": "codex/lift-art-batch-24 — Generate eight batch 24 exercise art candidates and review gallery; owner approval before integration",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-25",
       "area": "character",
       "title": "Lift artwork batch 25",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "Eight hamstring and forearm candidates with original and 64px review assets.",
-      "session": "codex/lift-art-batch-25 — Generate eight batch 25 hamstring and forearm candidates, self-check and prepare owner review; integration awaits approval.",
+      "summary": "8 selected illustrations integrated via PR 222 with owner acceptance of known visual flaws for later improvement. Original candidate PR remains a historical art review, not a merged branch.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
-      "evidence": [],
-      "updated": "2026-09-27"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/222"
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-27",
@@ -7908,17 +7931,17 @@
       "id": "ch-lift-art-approved-integration",
       "area": "character",
       "title": "Integrate owner-accepted lift artwork",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Consolidated approved lift art integration with exact Hevy variants and provisional visual-quality debt recorded.",
       "depends": [
         "ch-exercise-pictures-routines"
       ],
       "evidence": [
-        "docs/art/2026-09-28-approved-lift-art.md"
+        "docs/art/2026-09-28-approved-lift-art.md",
+        "https://github.com/OlliePage/ironroad/pull/222"
       ],
-      "updated": "2026-09-28",
-      "branch": "codex/lift-art-approved-integration"
+      "updated": "2026-09-28"
     }
   ],
   "branches": [
