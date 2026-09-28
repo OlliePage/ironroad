@@ -7641,7 +7641,7 @@
       "status": "active",
       "size": "M",
       "summary": "claim.py refuses merged/live while the item's scratch build output or worktree remain; --teardown clears them with a receipt; a nightly sweep clears abandoned build output over 48 hours old.",
-      "session": "claude/pl-teardown-gate — Teardown gate: build output and worktree must be gone before merged/live",
+      "session": "claude/pl-teardown-gate — addressed independent safety review: worktree-removal blocker and twelve should-fixes",
       "depends": [],
       "evidence": [],
       "updated": "2026-09-28"
