@@ -146,10 +146,9 @@ public struct StrengthStandardDefinition: Sendable, Equatable, Identifiable {
     }
 }
 
-/// The spec's five strength standards, in spec order. A registry rather than
-/// hard-coded Hevy template ids: the library's own ids are not in this
-/// repository, and this is the same shape `ScoringWorkoutProcessor`'s
-/// Barbell matcher already uses.
+/// The spec's five strength standards, in spec order. Captured built-ins
+/// resolve through `CanonicalLiftMovements`; these matchers retain the strict
+/// variant requirements and provide a fallback for new uncatalogued templates.
 public enum StrengthStandardsRegistry {
     public static let standards: [StrengthStandardDefinition] = [
         StrengthStandardDefinition(
@@ -299,8 +298,14 @@ public enum StrengthStandards {
         templates: [(id: String, title: String, type: String?, primaryMuscleGroup: String?, isCustom: Bool)]
     ) -> Set<String> {
         Set(templates.compactMap { template in
-            standard.matcher.matches(
-                title: template.title,
+            guard !template.isCustom else { return nil }
+            let captured = CanonicalLiftMovements.entry(for: template.id)
+            // The same movement identity drives records and standards. The
+            // strict captured variant still has to pass the standard's own
+            // type/equipment rules: a machine bench is not a barbell bench.
+            if let captured, captured.movement.key != standard.id { return nil }
+            return standard.matcher.matches(
+                title: captured?.capturedTitle ?? template.title,
                 type: template.type,
                 primaryMuscleGroup: template.primaryMuscleGroup,
                 isCustom: template.isCustom

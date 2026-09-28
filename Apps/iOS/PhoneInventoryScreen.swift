@@ -18,6 +18,7 @@ struct PhoneInventoryScreen: View {
     @State private var rubbingLamp: EventBagSelection?
     @State private var showsOverflow = false
     @State private var showsFinds = false
+    @State private var showsLampRecovery = false
     @State private var arrangement = InventoryArrangement()
     @State private var arrangementScope: String?
     @State private var slotFrames: [Int: CGRect] = [:]
@@ -143,10 +144,25 @@ struct PhoneInventoryScreen: View {
                 } message: { Text(clueScrolls.casketErrorMessage ?? "") }
         }
         .safeAreaInset(edge: .bottom) {
-            if availableIDs.count > InventoryArrangement.capacity {
-                Button("More items (\(availableIDs.count - InventoryArrangement.capacity))") { menuIndex = nil; showsOverflow = true }
-                    .font(.headline).frame(minHeight: 44).padding(.horizontal, 12)
-                    .foregroundStyle(IronroadStyle.cream)
+            VStack(spacing: 0) {
+                if lampSpends.needsRecovery {
+                    Button("Check unfinished lamp spend") { showsLampRecovery = true }
+                        .font(.headline).frame(minHeight: 44).padding(.horizontal, 12)
+                        .foregroundStyle(IronroadStyle.figure)
+                        .accessibilityIdentifier("phone.inventory.lamp-recovery")
+                }
+                if availableIDs.count > InventoryArrangement.capacity {
+                    Button("More items (\(availableIDs.count - InventoryArrangement.capacity))") { menuIndex = nil; showsOverflow = true }
+                        .font(.headline).frame(minHeight: 44).padding(.horizontal, 12)
+                        .foregroundStyle(IronroadStyle.cream)
+                }
+            }
+        }
+        .sheet(isPresented: $showsLampRecovery) {
+            NavigationStack {
+                ScrollView { PhoneLampRecoveryPanel(book: lampSpends, onRecovered: onBagChanged).padding() }
+                    .background(IronroadStyle.background).navigationTitle("Lamp recovery")
+                    .toolbar { Button("Done") { showsLampRecovery = false }.frame(minWidth: 44, minHeight: 44) }
             }
         }
         .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack) }

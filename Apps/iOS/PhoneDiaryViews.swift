@@ -54,6 +54,7 @@ enum DiarySymbol {
 /// game font per the drawing.
 struct PhoneNoticeBoardScreen<Board: View>: View {
     @ObservedObject var diaries: PhoneDiaryStore
+    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     /// nt-diary-notices: set when a tapped tier/diary push is already
     /// acknowledged (`PhoneDiaryCelebrationQueue.handlePushTap`'s
     /// `.openDiary` outcome) — switches to Achievements and pushes this
@@ -77,10 +78,13 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
     /// selected) returns to the list: the diary page has no back button of
     /// its own (Ollie, 28 Sep 2026: the tab is the way home).
     @State private var achievementsPath: [DiaryID] = []
+    private var showsAchievementsSwitch: Bool {
+        diaries.showsAchievementsSwitch || strengthStandards.isConfigured
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            if diaries.showsAchievementsSwitch {
+            if showsAchievementsSwitch {
                 StoneTwoWaySwitch(
                     tabs: [Tab.board, Tab.achievements], selection: $tab,
                     font: IronroadStyle.gameFont(size: 11),
@@ -103,7 +107,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
             case .board:
                 board()
             case .achievements:
-                PhoneAchievementsScreen(diaries: diaries, path: $achievementsPath)
+                PhoneAchievementsScreen(diaries: diaries, strengthStandards: strengthStandards, path: $achievementsPath)
             }
         }
         .background(IronroadStyle.background)
@@ -115,8 +119,11 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
         // only one — a second, timer-based acknowledgement racing it could
         // mark a notice seen before the celebration ever got to show it
         // (coordinator review 28 Sep, should-fix 6).
-        .onChange(of: diaries.showsAchievementsSwitch) { _, shows in
-            if !shows { tab = .board }
+        .onChange(of: showsAchievementsSwitch) { _, shows in
+            if !shows {
+                tab = .board
+                achievementsPath = []
+            }
         }
         .onChange(of: openDiaryID.wrappedValue) { _, id in openDiaryPage(id) }
         // `.onChange` never fires for a value a view already carries on its
@@ -140,6 +147,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
 /// tapping the Achievements tab above, which clears `path`.
 struct PhoneAchievementsScreen: View {
     @ObservedObject var diaries: PhoneDiaryStore
+    @ObservedObject var strengthStandards: PhoneStrengthStandardsStore
     @Binding var path: [DiaryID]
     // DEBUG-only: a full-shell review screenshot can push straight to a
     // diary page (and scroll it to a task or reward) with no simulator
@@ -188,6 +196,8 @@ struct PhoneAchievementsScreen: View {
                             .foregroundStyle(IronroadStyle.muted)
                             .padding(.top, 40)
                     }
+                    PhoneStrengthStandardsView(store: strengthStandards)
+                        .padding(.top, 16)
                     if let message = diaries.actionMessage {
                         Text(message).font(.caption).foregroundStyle(IronroadStyle.decayText)
                     }
