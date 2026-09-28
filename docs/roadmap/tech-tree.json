@@ -1385,7 +1385,7 @@
       "id": "it-movement-table",
       "area": "items",
       "title": "Curated movement table",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "About 200 authored canonical movements; each of Hevy's 451 built-in templates maps to one movement and a variant mark (barbell, dumbbell, machine, Smith); bench press is one slot however performed; custom templates feed attribution and sit outside the log. The strength standards match through the same table. Decision 21.",
       "depends": [
@@ -1393,10 +1393,10 @@
       ],
       "evidence": [
         "docs/analysis/2026-09-28-canonical-lift-records.md",
-        "docs/product/2026-09-06-grill-session-decisions.md#21-the-collection-log-is-a-curated-movement-table"
+        "docs/product/2026-09-06-grill-session-decisions.md#21-the-collection-log-is-a-curated-movement-table",
+        "teardown 2026-09-28: kept resources — Shared verification outputs and worktree retained for the active lamp and strength integration checks; owner current continuation session."
       ],
-      "updated": "2026-09-28",
-      "branch": "Codex/canonical-lift-records"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-equipment-ladder",
