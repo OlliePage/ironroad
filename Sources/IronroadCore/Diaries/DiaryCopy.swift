@@ -95,6 +95,16 @@ public enum DiaryCopy {
 
     public static func lastTaskLine(_ taskText: String) -> String { "Last task: \(taskText)" }
 
+    /// The reward tray's label over more than one slot ("REWARDS" drawn in
+    /// caps); a single slot uses `rewardLabel`.
+    public static let rewardsLabel = "Rewards"
+
+    /// A reward slot's sub-label: "Medium reward" for the tier's lamp,
+    /// "Elite cosmetic" for the diary's Elite cosmetic.
+    public static func rewardSubLabel(tier: DiaryTier, isCosmetic: Bool) -> String {
+        "\(tierName(tier)) \(isCosmetic ? "cosmetic" : "reward")"
+    }
+
     public static func closeCelebration(isSession: Bool) -> String {
         isSession ? "Close all celebrations" : "Close celebration"
     }
@@ -242,6 +252,7 @@ public enum DiaryCopy {
         }
         strings += DiaryTier.allCases.map(tierName)
         strings += DiaryTier.allCases.map(tierCompleteHeadline)
+        strings += DiaryTier.allCases.flatMap { [rewardSubLabel(tier: $0, isCosmetic: false), rewardSubLabel(tier: $0, isCosmetic: true)] }
         strings += [collapsedNotice(count: 12), screenTitle, boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
                     taskCount(completed: 13, of: 21), untick, restore, struckHint, swipeOfflineMessage,
@@ -249,7 +260,7 @@ public enum DiaryCopy {
                     diaryCompleteHeadline, claimNow, claiming, claimedIntoInventory, inYourInventory,
                     inventoryLabel, claimOfflineMessage, continueAction, seeDiary, nextAction, skipAll,
                     claimAll, celebrationSoundsSetting, taskCardHint, workoutHeader("Lower Body A"),
-                    sessionSummary(count: 3), lastTaskLine("sample task"),
+                    sessionSummary(count: 3), lastTaskLine("sample task"), rewardsLabel,
                     closeCelebration(isSession: false), closeCelebration(isSession: true)]
         return strings
     }

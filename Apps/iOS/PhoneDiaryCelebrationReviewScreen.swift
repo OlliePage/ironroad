@@ -43,7 +43,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
     var body: some View {
         Color.clear
             .task {
-                queue.presentIfNeeded(workoutName: "Lower Body A")
+                queue.presentIfNeeded(workoutName: Self.workoutName)
             }
             .fullScreenCover(isPresented: .constant(true)) {
                 PhoneDiaryCelebrationView(queue: queue, diaries: diaries,
@@ -53,32 +53,58 @@ struct PhoneDiaryCelebrationReviewScreen: View {
 
     // MARK: - Fixtures
 
-    private static func task(id: String, text: String, completedAt: Date? = Date()) -> DiaryTaskPayload {
-        DiaryTaskPayload(id: id, text: text, detail: nil, completedAt: completedAt,
-                         evidence: completedAt == nil ? nil : "done", progress: nil, strike: nil)
+    /// The prototype's own sample data (`prototype.html`, `VARIANTS` and
+    /// `BASE`), so a review frame can sit beside the prototype's frame for
+    /// the same variant with the same words and counts.
+    private static var workoutName: String {
+        switch kind {
+        case "task": "Morning Run"
+        case "session": "Lower Body A"
+        case "tier", "elite": "Push Day A"
+        case "diary": "Three Peaks: Ben Nevis"
+        default: "Lower Body A"
+        }
     }
 
-    /// `lampName` picks the real inventory art too (`ItemArtworkAsset`,
-    /// coordinator review 28 Sep point 3: "use the real lamp asset the
-    /// inventory uses" — the review fixture previously sent a bare "lamp"
-    /// itemID that matched nothing, so the reward slot fell back to the
-    /// generic box glyph even though the production `rewardSlot` view was
-    /// already correct).
-    private static func tierPayload(_ tier: DiaryTier, tasks: [DiaryTaskPayload], lampName: String,
-                                    claimedAt: Date? = nil) -> DiaryTierPayload {
-        let completed = tasks.filter(\.isComplete).count
-        let itemID: String
-        switch lampName {
-        case "Lesser Lamp": itemID = "lamp_lesser"
-        case "Standard Lamp": itemID = "lamp_standard"
-        case "Greater Lamp": itemID = "lamp_greater"
-        case "Radiant Lamp": itemID = "lamp_radiant"
-        default: itemID = "lamp_standard"
+    private static let lamps: [DiaryTier: (String, String)] = [
+        .easy: ("lamp_lesser", "Lesser Lamp"), .medium: ("lamp_standard", "Standard Lamp"),
+        .hard: ("lamp_greater", "Greater Lamp"), .elite: ("lamp_radiant", "Radiant Lamp")
+    ]
+
+    /// A tier of `total` tasks, the first `done` of them complete. `named`
+    /// gives real wording (and ids) to the tier's first tasks.
+    private static func tier(_ tier: DiaryTier, diary: String, done: Int, total: Int,
+                             named: [(id: String, text: String)] = [], cosmetic: DiaryRewardItemPayload? = nil,
+                             claimed: Bool = false) -> DiaryTierPayload {
+        let tasks = (0..<total).map { index -> DiaryTaskPayload in
+            let name = index < named.count ? named[index] : ("\(diary)-\(tier.rawValue)-\(index)", "Sample \(tier.rawValue) task \(index + 1)")
+            let completedAt: Date? = index < done ? Date() : nil
+            return DiaryTaskPayload(id: name.0, text: name.1, detail: nil, completedAt: completedAt,
+                                    evidence: completedAt == nil ? nil : "done", progress: nil, strike: nil)
         }
-        return DiaryTierPayload(tier: tier, name: DiaryCopy.tierName(tier), tasks: tasks, completedCount: completed,
-                                taskCount: tasks.count, reward: DiaryRewardPayload(
-                                    items: [DiaryRewardItemPayload(itemID: itemID, name: lampName, quantity: 1)],
-                                    claimable: completed == tasks.count, claimedAt: claimedAt))
+        let lamp = lamps[tier]!
+        var items = [DiaryRewardItemPayload(itemID: lamp.0, name: lamp.1, quantity: 1)]
+        if let cosmetic { items.append(cosmetic) }
+        return DiaryTierPayload(tier: tier, name: DiaryCopy.tierName(tier), tasks: tasks, completedCount: done,
+                                taskCount: total, reward: DiaryRewardPayload(items: items, claimable: done == total,
+                                                                             claimedAt: claimed ? Date() : nil))
+    }
+
+    private static func diary(_ id: String, _ name: String, icon: String, done: [Int], totals: [Int],
+                               named: [DiaryTier: [(id: String, text: String)]] = [:],
+                               cosmetic: DiaryRewardItemPayload? = nil) -> DiaryPayload {
+        let tiers = DiaryTier.allCases.enumerated().map { index, t in
+            tier(t, diary: id, done: done[index], total: totals[index], named: named[t] ?? [],
+                 cosmetic: t == .elite ? cosmetic : nil)
+        }
+        return DiaryPayload(id: DiaryID(rawValue: id)!, name: name, motto: "—", icon: icon, tiers: tiers)
+    }
+
+    private static func notice(_ taskID: String, diary: String, tier: DiaryTier, finishesTier: Bool) -> DiaryNoticePayload {
+        let definition = DiaryCatalogue.builtIn.diaries.first { $0.id.rawValue == diary }!
+        return DiaryNoticePayload(taskID: taskID, diary: DiaryID(rawValue: diary)!, tier: tier, completedAt: Date(),
+                                  message: DiaryCopy.taskNotice(definition, tier),
+                                  tierMessage: finishesTier ? DiaryCopy.tierNotice(definition, tier) : nil)
     }
 
     private static func book(for kind: String) -> DiariesPayload {
@@ -92,95 +118,70 @@ struct PhoneDiaryCelebrationReviewScreen: View {
         }
     }
 
+    /// "Single task": Road, easy, 3 of 4 after the run.
     private static func singleTaskBook() -> DiariesPayload {
-        let tasks = [task(id: "e1", text: "Run 5 km in one outing"), task(id: "e2", text: "Squat your body mass for 5", completedAt: nil)]
-        let diary = DiaryPayload(id: "road", name: "Road", motto: "Every mile earned.", icon: "road",
-                                 tiers: [tierPayload(.easy, tasks: tasks, lampName: "Lesser Lamp")])
-        let notice = DiaryNoticePayload(taskID: "e1", diary: "road", tier: .easy, completedAt: Date(),
-                                        message: DiaryCopy.taskNotice(DiaryCatalogue.builtIn.diaries.first { $0.id == "road" }!, .easy),
-                                        tierMessage: nil)
-        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: [notice])
+        let road = diary("road", "Road", icon: "road", done: [3, 0, 0, 0], totals: [4, 6, 5, 5],
+                         named: [.easy: [("road-e1", "Run 1 km."), ("road-e2", "Run 3 km."), ("road-run5", "Run 5 km in one outing.")]])
+        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [road],
+                              notices: [notice("road-run5", diary: "road", tier: .easy, finishesTier: false)])
     }
 
+    /// "Three tasks, one workout": two Barbell medium tasks and a Core easy one.
     private static func sessionBook() -> DiariesPayload {
-        let tasks = (1...3).map { task(id: "b\($0)", text: "Barbell task \($0) sample text for the review card") }
-        let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Iron sharpens iron.", icon: "barbell",
-                                 tiers: [tierPayload(.medium, tasks: tasks + [task(id: "b4", text: "spare", completedAt: nil),
-                                                                              task(id: "b5", text: "spare", completedAt: nil),
-                                                                              task(id: "b6", text: "spare", completedAt: nil)],
-                                                    lampName: "Standard Lamp")])
-        let definition = DiaryCatalogue.builtIn.diaries.first { $0.id == "barbell" }!
-        let notices = (1...3).map {
-            DiaryNoticePayload(taskID: "b\($0)", diary: "barbell", tier: .medium, completedAt: Date(),
-                              message: DiaryCopy.taskNotice(definition, .medium), tierMessage: nil)
-        }
-        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: notices)
+        let barbell = diary("barbell", "Barbell", icon: "barbell", done: [6, 5, 1, 0], totals: [6, 6, 7, 6],
+                            named: [.medium: [("b-m1", "Medium one"), ("b-m2", "Medium two"), ("b-m3", "Medium three"),
+                                              ("b1", "Squat your body mass for five repetitions in one set."),
+                                              ("b2", "Deadlift 1.25 × your body mass for five repetitions in one set.")]])
+        let core = diary("core", "Core", icon: "shield", done: [2, 0, 0, 0], totals: [4, 5, 5, 4],
+                         named: [.easy: [("c-e1", "Easy one"), ("c1", "Hold a plank for 60 seconds.")]])
+        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [barbell, core], notices: [
+            notice("b1", diary: "barbell", tier: .medium, finishesTier: false),
+            notice("b2", diary: "barbell", tier: .medium, finishesTier: false),
+            notice("c1", diary: "core", tier: .easy, finishesTier: false)
+        ])
     }
 
+    /// "Tier complete": Barbell medium, finished by the bench press.
     private static func tierBook() -> DiariesPayload {
-        // Easy already done (the typical order a real player reaches
-        // Medium in), Hard and Elite still to come: a lone tier in the
-        // fixture would read as the whole diary finishing too
-        // (isDiaryComplete is trivially true when it is the diary's only
-        // defined tier), which is not this variant — and all four tiers
-        // defined shows the real four-segment bar (coordinator review).
-        let tasks = (1...5).map { task(id: "m\($0)", text: "Medium task \($0)") }
-        let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Iron sharpens iron.", icon: "barbell",
-                                 tiers: [tierPayload(.easy, tasks: [task(id: "e1", text: "easy")], lampName: "Lesser Lamp"),
-                                        tierPayload(.medium, tasks: tasks, lampName: "Standard Lamp"),
-                                        tierPayload(.hard, tasks: [task(id: "h1", text: "hard", completedAt: nil)], lampName: "Greater Lamp"),
-                                        tierPayload(.elite, tasks: [task(id: "x1", text: "elite", completedAt: nil)], lampName: "Radiant Lamp")])
-        let definition = DiaryCatalogue.builtIn.diaries.first { $0.id == "barbell" }!
-        let notice = DiaryNoticePayload(taskID: "m5", diary: "barbell", tier: .medium, completedAt: Date(),
-                                        message: DiaryCopy.taskNotice(definition, .medium),
-                                        tierMessage: DiaryCopy.tierNotice(definition, .medium))
-        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: [notice])
+        let names = (1...5).map { ("b-m\($0)", "Medium task \($0)") } +
+            [("b-bench", "Bench press three quarters of your body mass for five repetitions in one set.")]
+        let barbell = diary("barbell", "Barbell", icon: "barbell", done: [6, 6, 1, 0], totals: [6, 6, 7, 6],
+                            named: [.medium: names])
+        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [barbell],
+                              notices: [notice("b-bench", diary: "barbell", tier: .medium, finishesTier: true)])
     }
 
+    /// An Elite tier that does not finish the diary (Hard still open).
     private static func eliteBook() -> DiariesPayload {
-        let elite = tierPayload(.elite, tasks: [task(id: "x1", text: "Bench press three quarters of your body mass")],
-                                lampName: "Radiant Lamp")
-        let others = [tierPayload(.easy, tasks: [task(id: "e1", text: "easy")], lampName: "Lesser Lamp"),
-                      tierPayload(.medium, tasks: [task(id: "m1", text: "medium")], lampName: "Standard Lamp"),
-                      tierPayload(.hard, tasks: [task(id: "h1", text: "hard")], lampName: "Greater Lamp")]
-        let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Iron sharpens iron.", icon: "barbell",
-                                 tiers: others + [elite])
-        let definition = DiaryCatalogue.builtIn.diaries.first { $0.id == "barbell" }!
-        let notice = DiaryNoticePayload(taskID: "x1", diary: "barbell", tier: .elite, completedAt: Date(),
-                                        message: DiaryCopy.taskNotice(definition, .elite),
-                                        tierMessage: DiaryCopy.tierNotice(definition, .elite))
-        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: [notice])
+        let names = (1...5).map { ("b-x\($0)", "Elite task \($0)") } +
+            [("b-elite", "Bench press 1.5 × your body mass for five repetitions in one set.")]
+        let barbell = diary("barbell", "Barbell", icon: "barbell", done: [6, 6, 4, 6], totals: [6, 6, 7, 6],
+                            named: [.elite: names],
+                            cosmetic: DiaryRewardItemPayload(itemID: "knurled_tabard", name: "Knurled Tabard", quantity: 1))
+        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [barbell],
+                              notices: [notice("b-elite", diary: "barbell", tier: .elite, finishesTier: true)])
     }
 
-    /// Elite finishes the diary — "usually Elite is last" (DESIGN.md §1) —
-    /// rather than Hard, so the fixture's copy ("all of the elite tasks")
-    /// and the diary-complete headline agree (coordinator review, 28 Sep).
+    /// "Elite, diary complete": Hills, finished by the Three Peaks climb.
     private static func diaryCompleteBook() -> DiariesPayload {
-        let elite = tierPayload(.elite, tasks: [task(id: "x1", text: "Hike with 1,345 m of ascent in one outing")],
-                                lampName: "Radiant Lamp")
-        let others = [tierPayload(.easy, tasks: [task(id: "e1", text: "easy")], lampName: "Lesser Lamp"),
-                      tierPayload(.medium, tasks: [task(id: "m1", text: "medium")], lampName: "Standard Lamp"),
-                      tierPayload(.hard, tasks: [task(id: "h1", text: "hard")], lampName: "Greater Lamp")]
-        let diary = DiaryPayload(id: "hills", name: "Hills", motto: "Up is the only way.", icon: "hills",
-                                 tiers: others + [elite])
-        let definition = DiaryCatalogue.builtIn.diaries.first { $0.id == "hills" }!
-        let notice = DiaryNoticePayload(taskID: "x1", diary: "hills", tier: .elite, completedAt: Date(),
-                                        message: DiaryCopy.taskNotice(definition, .elite),
-                                        tierMessage: DiaryCopy.tierNotice(definition, .elite))
-        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [diary], notices: [notice])
+        let names = (1...3).map { ("h-x\($0)", "Elite task \($0)") } +
+            [("h-peaks", "Climb 3,064 m inside 24 hours, the ascent of the National Three Peaks.")]
+        let hills = diary("hills", "Hills", icon: "hills", done: [4, 5, 4, 4], totals: [4, 5, 4, 4],
+                          named: [.elite: names],
+                          cosmetic: DiaryRewardItemPayload(itemID: "summit_hood", name: "Summit Hood", quantity: 1))
+        return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [hills],
+                              notices: [notice("h-peaks", diary: "hills", tier: .elite, finishesTier: true)])
     }
 
     private static func catchUpBook() -> DiariesPayload {
-        let ids: [(DiaryID, String)] = [("barbell", "Barbell"), ("dumbbell", "Dumbbell"), ("road", "Road"), ("hills", "Hills")]
+        let ids: [(String, String, String)] = [("barbell", "Barbell", "barbell"), ("dumbbell", "Dumbbell", "dumbbell"),
+                                               ("road", "Road", "road"), ("hills", "Hills", "hills")]
         var diaries: [DiaryPayload] = []
         var notices: [DiaryNoticePayload] = []
-        for (id, name) in ids {
-            let t = tierPayload(.easy, tasks: [task(id: "\(id.rawValue)-1", text: "\(name) easy task")], lampName: "Lesser Lamp")
-            diaries.append(DiaryPayload(id: id, name: name, motto: "—", icon: id.rawValue, tiers: [t]))
-            let definition = DiaryCatalogue.builtIn.diaries.first { $0.id == id }
-            notices.append(DiaryNoticePayload(taskID: "\(id.rawValue)-1", diary: id, tier: .easy, completedAt: Date(),
-                                              message: definition.map { DiaryCopy.taskNotice($0, .easy) } ?? "Well done!",
-                                              tierMessage: definition.map { DiaryCopy.tierNotice($0, .easy) } ?? "Congratulations!"))
+        for (id, name, icon) in ids {
+            diaries.append(diary(id, name, icon: icon, done: [1, 0, 0, 0], totals: [1, 4, 4, 4],
+                                 named: [.easy: [("\(id)-1", "\(name) easy task")]]))
+            notices.append(notice("\(id)-1", diary: id, tier: .easy, finishesTier: true))
         }
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: diaries, notices: notices)
     }
