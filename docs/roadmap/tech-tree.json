@@ -6807,20 +6807,21 @@
       "id": "sh-activity-receipts",
       "area": "shell",
       "title": "Explained activity receipts and switch-on",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Stage 5: receipts on phone and Watch that name the method and both sources, v6 becomes current, server before phone, the single previewed 19 September correction, then ACTIVITY_SCORING_ENABLED on.",
       "depends": [
         "in-activity-identity"
       ],
       "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/activity-stage5-merge3-logs/test-targeted.log",
+        "PR #228 re-review round 2: Health-started activity receipts, deleted-Hevy-workout XP visibility, correction CLI test coverage, migration renumber after master merge; 69/69 targeted tests + iOS/Watch simulator build gates green",
         "Tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
         "Tests/IronroadPersistenceTests/ActivityRolloutTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/activity-stage5",
-      "session": "claude/activity-stage5 — fix PR #228 re-review: Health-started activity receipts, correction CLI wiring test, error-case coverage, deleted-workout orphan XP, docs"
+      "branch": "claude/activity-stage5"
     },
     {
       "id": "sh-bag-menu-placement",
