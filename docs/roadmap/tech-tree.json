@@ -660,8 +660,8 @@
         "ironroad-app-spec.md#weigh-ins",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
       ],
-      "updated": "2026-09-09",
-      "session": "codex/workout-body-mass — Build dated body-mass average, atomic reading/replay and authenticated routes alongside S1 receipt repair"
+      "updated": "2026-09-28",
+      "session": "claude/pr-weigh-ins — Health-sourced weigh-ins: phone reads dated body-mass samples from HealthKit and sends them through the existing manual body-mass route"
     },
     {
       "id": "pr-cardio-attribution",
@@ -1154,7 +1154,7 @@
       "id": "it-collection-log",
       "area": "items",
       "title": "Collection log of items",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
@@ -1166,7 +1166,8 @@
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "ironroad-app-spec.md#collection-log"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28",
+      "session": "claude/it-collection-log — Build the OSRS-style item collection log: catalogue grouped by source, obtained/total counts, repeat-drop counts, silhouettes, new-item banner hook"
     },
     {
       "id": "it-pets",
@@ -2555,7 +2556,7 @@
       "id": "fi-flee",
       "area": "fights",
       "title": "Flee as an endurance gamble",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
       "depends": [
@@ -2565,7 +2566,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28",
+      "session": "claude/fi-flee — Flee as an endurance gamble: endurance-only P(escape) against a per-tier pursuit rating, a global unlock floor, and a Stamina cost per attempt (decision 10a, CombatRules v3)"
     },
     {
       "id": "fi-damage-skills",
@@ -7283,14 +7285,15 @@
       "id": "sh-watch-bag-stack-art",
       "area": "shell",
       "title": "Watch art for phone bag stacks (lamps first)",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
       "depends": [
         "sh-watch-inventory-parity"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-28",
+      "session": "claude/sh-watch-bag-stack-art — Watch draws real art, label and count for phone bag stacks (lamps, fragments, ledger potions) instead of an empty reserved box"
     },
     {
       "id": "sh-muscle-memory-tag",
@@ -7451,7 +7454,8 @@
         "sh-log-lifts"
       ],
       "evidence": [
-        "Tests/IronroadCoreTests/DiaryAdvancementTests.swift"
+        "Tests/IronroadCoreTests/DiaryAdvancementTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift"
       ],
       "updated": "2026-09-28",
       "branch": "claude/diaries-polish"
@@ -7657,22 +7661,25 @@
       "id": "sh-lift-history",
       "area": "shell",
       "title": "Session history on each lift",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "A skill's lifts list shows only lifts you have logged; each lift's page lists every session newest first with the weight and reps of each working set.",
-      "session": "claude/exercise-history-ledger-1fe6f7 — Show only logged lifts in each skill and add a per-session history ledger to each lift's page",
       "depends": [
         "sh-skill-records",
         "sh-skill-records-resync"
       ],
-      "evidence": [],
+      "evidence": [
+        "PR #230 (722034e5)",
+        "Tests/IronroadCoreTests/LiftRecordsTests.swift",
+        "design/reviews/2026-09-28-lift-history/drag-curl-history.png"
+      ],
       "updated": "2026-09-28"
     },
     {
       "id": "sh-inventory-wording",
       "area": "shell",
       "title": "Inventory, never bag",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Every player-facing line that said bag says inventory, including the in-fight tab, sealed rewards, equipment finds and lamp rubbing.",
       "depends": [
@@ -7681,8 +7688,7 @@
       "evidence": [
         "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/inventory-wording"
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-3",
