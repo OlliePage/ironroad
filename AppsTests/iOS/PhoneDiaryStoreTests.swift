@@ -102,6 +102,48 @@ struct PhoneDiaryStoreTests {
         #expect(store.actionMessage == DiaryCopy.swipeOfflineMessage)
     }
 
+    /// The diary celebration's Claim now reuses this exact claim, per
+    /// DESIGN.md §3 ("Claiming uses the diary's existing idempotent claim,
+    /// so a double tap pays once"), but reports success/failure instead of
+    /// writing `actionMessage`, so it can show its own offline line.
+    @Test("claimForCelebration reports success and refreshes the book")
+    func claimForCelebrationSucceeds() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let doneBook = Self.book(taskDone: true)
+        let store = PhoneDiaryStore(
+            settings: settings, initialBook: doneBook,
+            fetchDiaries: { _, _ in doneBook },
+            claim: { _, _, _, diary, tier in
+                DiaryRewardClaimReceipt(diary: diary, tier: tier, items: [], claimedAt: Date(), duplicate: false)
+            }
+        )
+        let ok = await store.claimForCelebration(diary: "barbell", tier: .easy)
+        #expect(ok)
+        #expect(store.actionMessage == nil)
+    }
+
+    @Test("claimForCelebration reports failure without writing the swipe row's offline message")
+    func claimForCelebrationFails() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let doneBook = Self.book(taskDone: true)
+        let store = PhoneDiaryStore(
+            settings: settings, initialBook: doneBook,
+            claim: { _, _, _, _, _ in throw SkillsAPIError.transport }
+        )
+        let ok = await store.claimForCelebration(diary: "barbell", tier: .easy)
+        #expect(!ok)
+        // The celebration reads its own offline line from this false
+        // return, not from `actionMessage` (which `claim(diary:tier:)`
+        // writes instead) — the Achievements list's own row is unaffected.
+        #expect(store.actionMessage == nil)
+    }
+
     @Test("The cached book on disk shows before the network answers, so the tab opens at once and reads offline")
     func cachedBookShownBeforeNetworkAnswers() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
