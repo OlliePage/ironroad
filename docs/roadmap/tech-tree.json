@@ -660,8 +660,8 @@
         "ironroad-app-spec.md#weigh-ins",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average"
       ],
-      "updated": "2026-09-09",
-      "session": "codex/workout-body-mass — Build dated body-mass average, atomic reading/replay and authenticated routes alongside S1 receipt repair"
+      "updated": "2026-09-28",
+      "session": "claude/pr-weigh-ins — Health-sourced weigh-ins: phone reads dated body-mass samples from HealthKit and sends them through the existing manual body-mass route"
     },
     {
       "id": "pr-cardio-attribution",
