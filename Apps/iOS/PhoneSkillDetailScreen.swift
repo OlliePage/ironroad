@@ -245,23 +245,29 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
         }
 
         isLoading = true
-        do {
-            let response = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).ledger(for: skill)
-            guard generation == refreshGeneration,
-                  configurationVersion == settings.configurationVersion
-            else { return }
+        let client = SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
+        let skill = skill
+        let outcome = await ServerReadRefresh.perform(classify: Self.failure) {
+            let response = try await client.ledger(for: skill)
             guard response.skill == skill.rawValue else {
                 throw SkillsAPIError.malformedResponse
             }
+            return response
+        }
+        guard generation == refreshGeneration else { return }
+        switch outcome {
+        case .loaded(let response):
+            guard configurationVersion == settings.configurationVersion else { return }
             payload = response
             payloadConfigurationVersion = configurationVersion
             errorMessage = nil
-        } catch {
-            guard generation == refreshGeneration else { return }
-            errorMessage = "Training history couldn't be updated. Try again shortly."
+        case .cancelled:
+            // The screen went away or was replaced mid-read; the rows already
+            // shown are still true, so say nothing (September 2026: Biceps
+            // showed "couldn't be updated" while the server logged no error).
+            break
+        case .failed(let failure):
+            errorMessage = failure.trainingHistoryMessage
         }
 
         if generation == refreshGeneration {
@@ -277,6 +283,15 @@ private final class PhoneSkillLedgerViewModel: ObservableObject {
             return
         }
         await refresh()
+    }
+
+    private nonisolated static func failure(_ error: any Error) -> ServerReadFailure {
+        switch error as? SkillsAPIError {
+        case .unauthorised, .notConfigured: .unauthorised
+        case .malformedResponse: .unreadable
+        case .transport, nil: .unreachable
+        case .some: .serverError
+        }
     }
 }
 
