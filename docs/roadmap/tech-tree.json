@@ -5425,7 +5425,8 @@
       ],
       "evidence": [
         "Tests/IronroadAppOrchestrationTests/DiaryCelebrationPlanTests.swift",
-        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift"
+        "Tests/iOSUITests/PhoneDiaryCelebrationUITests.swift",
+        "tools/design/diary_celebration_compare.py"
       ],
       "updated": "2026-09-28",
       "branch": "claude/diary-celebration"
