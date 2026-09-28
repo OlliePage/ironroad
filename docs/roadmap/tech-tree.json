@@ -1385,7 +1385,7 @@
       "id": "it-movement-table",
       "area": "items",
       "title": "Curated movement table",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "About 200 authored canonical movements; each of Hevy's 451 built-in templates maps to one movement and a variant mark (barbell, dumbbell, machine, Smith); bench press is one slot however performed; custom templates feed attribution and sit outside the log. The strength standards match through the same table. Decision 21.",
       "depends": [
@@ -1394,7 +1394,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#21-the-collection-log-is-a-curated-movement-table"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28",
+      "session": "Codex/canonical-lift-records — Implement owner-approved canonical movement mapping and grouped lift records with equipment variants"
     },
     {
       "id": "it-equipment-ladder",
@@ -3744,7 +3745,9 @@
         "sh-inventory-wording",
         "nt-diary-notices",
         "nt-diary-celebration",
-        "sh-lift-row-tap"
+        "sh-lift-row-tap",
+        "it-loot-casket-art",
+        "sh-lift-badges-removed"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -4789,12 +4792,13 @@
         "fi-open-encounter",
         "wd-movement-markers",
         "it-bag-server",
-        "nt-outcomes"
+        "nt-outcomes",
+        "qa-lamp-restart"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
+      "updated": "2026-09-28",
       "releaseRequired": true
     },
     {
@@ -6644,12 +6648,13 @@
       "depends": [
         "it-diaries",
         "pr-strength-standards",
-        "sh-skill-records"
+        "sh-skill-records",
+        "it-strength-achievements"
       ],
       "evidence": [
         "docs/product/2026-09-22-collections-achievements-and-quests.md"
       ],
-      "updated": "2026-09-22"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-item-concepts",
@@ -7300,6 +7305,34 @@
       "updated": "2026-09-28"
     },
     {
+      "id": "qa-lamp-restart",
+      "area": "quality",
+      "title": "Lamp spends survive interrupted replies and restart",
+      "status": "active",
+      "size": "S",
+      "summary": "Persist account-scoped unresolved lamp spends before sending; replay the original request after restart so a lost reply never spends again.",
+      "session": "Codex/lamp-restart-recovery — Implement owner-approved durable lamp retry recovery",
+      "depends": [
+        "it-lamps"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "qa-xcode27-test-compile",
+      "area": "quality",
+      "title": "Test suite compiles on Xcode 27",
+      "status": "active",
+      "size": "S",
+      "summary": "Xcode 27.0 (Swift 6.4) auto-installed on the M5 Mac on 28 Sep. Persistence tests written since 24 Sep again return non-Sendable GRDB Rows from async reads; move them to SQLiteTestRowSnapshot so ./scripts/test.sh compiles and passes on the new toolchain. No behaviour change.",
+      "session": "claude/gracious-bun-c4be3d — Make every SwiftPM test target compile under Xcode 27 / Swift 6.4 on the M5 Mac",
+      "depends": [
+        "qa-test-row-sendable"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
       "id": "sh-watch-skill-grid-align",
       "area": "shell",
       "title": "Watch skill grid: aligned tiles, smooth scroll",
@@ -7816,7 +7849,7 @@
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
       "depends": [
@@ -7824,6 +7857,7 @@
       ],
       "evidence": [
         "Apps/iOS/PhoneSkillLiftsSection.swift",
+        "iPhone build 3296 confirmed on device; Ollie confirmed middle-of-row tap opens the lift, 2026-09-28 17:52",
         "iPhone build 3296 installed 2026-09-28",
         "teardown 2026-09-28: freed 2.3 GB; worktree kept (no worktree at that path)"
       ],
@@ -8231,6 +8265,52 @@
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "it-strength-achievements",
+      "area": "items",
+      "title": "Five strength standards in Achievements",
+      "status": "active",
+      "size": "M",
+      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
+      "session": "Codex/strength-achievements — Expose the five server-calculated strength standards in the existing achievements surface",
+      "depends": [
+        "pr-strength-standards",
+        "it-diaries"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "it-loot-casket-art",
+      "area": "items",
+      "title": "Canonical lit loot casket",
+      "status": "active",
+      "size": "M",
+      "summary": "Integrate Ollie's approved 28 Sep canonical loot casket: the open and lidless lit masters become RoadwardenCasketOpenLit and RoadwardenCasketBaseLit, the Roadwarden reveal and the workout's sealed casket show the lit open art, and the old lid and closed art are measured against the new master so the art chat knows what closed-state and separate-lid art is still needed.",
+      "session": "claude/loot-casket-art — integrating the owner-approved canonical lit loot casket (AD record, image sets, reveal wiring, lid mismatch evidence)",
+      "depends": [
+        "nt-reward-reveal",
+        "it-roadwarden-native-acceptance"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-lift-badges-removed",
+      "area": "shell",
+      "title": "No equipment badges on lifts",
+      "status": "branch",
+      "size": "S",
+      "summary": "Lift rows in Skills and the Log tab, and each lift's history, no longer show two-letter equipment badges (BB, DB, MC...); Ollie judged they add no value.",
+      "depends": [
+        "sh-lift-history"
+      ],
+      "evidence": [
+        "Apps/Shared/Orchestration/SkillLiftsPresentation.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/remove-lift-badges"
     }
   ],
   "branches": [
