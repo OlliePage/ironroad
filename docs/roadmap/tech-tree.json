@@ -1209,7 +1209,7 @@
       "id": "it-diaries",
       "area": "items",
       "title": "Diaries",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Seven domains, four tiers each, every tier a checklist that ticks itself; cosmetics on completion.",
       "depends": [
@@ -1217,6 +1217,7 @@
         "pl-content-pipeline"
       ],
       "evidence": [
+        "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/diaries-phone-0928/simtest-v5.log",
         "Apps/iOS/PhoneDiaryViews.swift",
         "Tests/IronroadAppOrchestrationTests/DiariesPresentationTests.swift",
         "Tests/IronroadPersistenceTests/DiaryMigrationTests.swift",
@@ -1224,8 +1225,7 @@
         "ironroad-app-spec.md#diaries"
       ],
       "updated": "2026-09-28",
-      "branch": "claude/tech-tree-ambitious-task-0d0f3b",
-      "session": "claude/tech-tree-ambitious-task-0d0f3b — Health upload cannot stall; strike/refresh races"
+      "branch": "claude/tech-tree-ambitious-task-0d0f3b"
     },
     {
       "id": "it-collection-log-server",
