@@ -19,6 +19,13 @@ enum BuiltInContent {
           "position" : 3
         },
         {
+          "icon" : "shield",
+          "id" : "core",
+          "motto" : "Everything passes through the middle.",
+          "name" : "Core",
+          "position" : 4
+        },
+        {
           "icon" : "dumbbell",
           "id" : "dumbbell",
           "motto" : "Two bells, two sides.",
@@ -30,31 +37,37 @@ enum BuiltInContent {
           "id" : "hills",
           "motto" : "What goes up.",
           "name" : "Hills",
-          "position" : 5
+          "position" : 6
         },
         {
           "icon" : "lotus",
           "id" : "mobility",
           "motto" : "Supple joints, steady practice.",
           "name" : "Mobility",
-          "position" : 7
+          "position" : 8
         },
         {
           "icon" : "road",
           "id" : "road",
           "motto" : "Distance and pace on foot.",
           "name" : "Road",
-          "position" : 4
+          "position" : 5
         },
         {
           "icon" : "water",
           "id" : "water",
           "motto" : "Swim, row, paddle.",
           "name" : "Water",
-          "position" : 6
+          "position" : 7
         }
       ],
       "movements" : [
+        {
+          "anyTitle" : false,
+          "exactTitles" : "Ab Wheel",
+          "id" : "ab-wheel",
+          "types" : "reps_only"
+        },
         {
           "anyOf" : "(barbell)",
           "anyTitle" : false,
@@ -78,6 +91,12 @@ enum BuiltInContent {
           "types" : "bodyweight_reps|bodyweight_weighted|reps_only"
         },
         {
+          "anyTitle" : true,
+          "id" : "core-any",
+          "primaryMuscles" : "abdominals",
+          "types" : "duration|reps_only|weight_reps|bodyweight_reps|bodyweight_weighted"
+        },
+        {
           "allOf" : "deadlift|barbell",
           "anyTitle" : false,
           "id" : "deadlift",
@@ -91,6 +110,12 @@ enum BuiltInContent {
           "id" : "dip",
           "noneOf" : "assisted|weighted|floor|bench|seated|machine",
           "types" : "bodyweight_reps|reps_only"
+        },
+        {
+          "anyTitle" : false,
+          "exactTitles" : "Dragon Flag",
+          "id" : "dragon-flag",
+          "types" : "reps_only"
         },
         {
           "anyOf" : "dumbbell",
@@ -137,6 +162,18 @@ enum BuiltInContent {
         },
         {
           "anyTitle" : false,
+          "exactTitles" : "Hanging Leg Raise",
+          "id" : "hanging-leg-raise",
+          "types" : "reps_only"
+        },
+        {
+          "anyTitle" : false,
+          "exactTitles" : "Hanging Leg Raise|Toes to Bar",
+          "id" : "hanging-raise",
+          "types" : "reps_only"
+        },
+        {
+          "anyTitle" : false,
           "exactTitles" : "L-Sit Hold",
           "id" : "l-sit",
           "types" : "duration"
@@ -163,6 +200,12 @@ enum BuiltInContent {
           "types" : "bodyweight_reps|reps_only"
         },
         {
+          "anyTitle" : false,
+          "exactTitles" : "Plank",
+          "id" : "plank",
+          "types" : "duration"
+        },
+        {
           "anyOf" : "pull up|pull-up|pullup|chin up|chin-up|chinup",
           "anyTitle" : false,
           "id" : "pull-or-chin-up",
@@ -185,6 +228,12 @@ enum BuiltInContent {
         },
         {
           "anyTitle" : false,
+          "exactTitles" : "Side Plank",
+          "id" : "side-plank",
+          "types" : "duration"
+        },
+        {
+          "anyTitle" : false,
           "exactTitles" : "Bulgarian Split Squat (Dumbbell)|Curtsy Lunge (Dumbbell)|Dumbbell Step Up|Lunge (Dumbbell)|Reverse Lunge (Dumbbell)|Split Squat (Dumbbell)",
           "id" : "single-leg-loaded",
           "types" : "weight_reps"
@@ -196,6 +245,12 @@ enum BuiltInContent {
           "noneOf" : "front|box|pause|hack|split|bulgarian|goblet|zercher|overhead|belt",
           "primaryMuscles" : "quadriceps",
           "types" : "weight_reps"
+        },
+        {
+          "anyTitle" : false,
+          "exactTitles" : "Toes to Bar",
+          "id" : "toes-to-bar",
+          "types" : "reps_only"
         },
         {
           "anyOf" : "single arm|single leg|one arm|split squat|lunge|step up|pistol|curtsy|dumbbell row|landmine press",
@@ -274,6 +329,30 @@ enum BuiltInContent {
         },
         {
           "diaryID" : "calisthenics",
+          "itemID" : "lamp_standard",
+          "quantity" : 1,
+          "tier" : "medium"
+        },
+        {
+          "diaryID" : "core",
+          "itemID" : "lamp_lesser",
+          "quantity" : 1,
+          "tier" : "easy"
+        },
+        {
+          "diaryID" : "core",
+          "itemID" : "lamp_radiant",
+          "quantity" : 1,
+          "tier" : "elite"
+        },
+        {
+          "diaryID" : "core",
+          "itemID" : "lamp_greater",
+          "quantity" : 1,
+          "tier" : "hard"
+        },
+        {
+          "diaryID" : "core",
           "itemID" : "lamp_standard",
           "quantity" : 1,
           "tier" : "medium"
@@ -469,6 +548,16 @@ enum BuiltInContent {
           "tier" : "easy"
         },
         {
+          "checkKind" : "volume_in_one_sitting",
+          "diaryID" : "barbell",
+          "id" : "barbell.easy.sitting-5000kg",
+          "kilograms" : 5000,
+          "movement" : "barbell-any",
+          "position" : 6,
+          "text" : "Move 5,000 kg on the bar in one sitting.",
+          "tier" : "easy"
+        },
+        {
           "checkKind" : "log_lift",
           "diaryID" : "barbell",
           "id" : "barbell.easy.squat",
@@ -478,14 +567,14 @@ enum BuiltInContent {
           "tier" : "easy"
         },
         {
-          "bodyMassRatio" : 1.5,
+          "bodyMassRatio" : 1.75,
           "checkKind" : "estimated_max",
           "detail" : "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
           "diaryID" : "barbell",
-          "id" : "barbell.elite.bench-150pc",
+          "id" : "barbell.elite.bench-175pc",
           "movement" : "bench",
-          "position" : 1,
-          "text" : "Reach an estimated one-rep max of 1.5 × body mass on the bench press.",
+          "position" : 5,
+          "text" : "Reach an estimated one-rep max of 1.75 × body mass on the bench press.",
           "tier" : "elite"
         },
         {
@@ -497,6 +586,17 @@ enum BuiltInContent {
           "movement" : "deadlift",
           "position" : 3,
           "text" : "Reach an estimated one-rep max of 2.75 × body mass on the deadlift.",
+          "tier" : "elite"
+        },
+        {
+          "bodyMassRatio" : 1.1,
+          "checkKind" : "estimated_max",
+          "detail" : "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+          "diaryID" : "barbell",
+          "id" : "barbell.elite.overhead-press-110pc",
+          "movement" : "overhead-press",
+          "position" : 4,
+          "text" : "Reach an estimated one-rep max of 1.1 × body mass on the overhead press.",
           "tier" : "elite"
         },
         {
@@ -517,18 +617,18 @@ enum BuiltInContent {
           "diaryID" : "barbell",
           "id" : "barbell.elite.total-650pc",
           "movements" : "squat|bench|deadlift",
-          "position" : 4,
+          "position" : 1,
           "text" : "Reach a barbell total of 6.5 × body mass.",
           "tier" : "elite"
         },
         {
           "checkKind" : "total_volume",
           "diaryID" : "barbell",
-          "id" : "barbell.elite.volume-1000000kg",
-          "kilograms" : 1000000,
+          "id" : "barbell.elite.volume-2500000kg",
+          "kilograms" : 2500000,
           "movement" : "barbell-any",
-          "position" : 5,
-          "text" : "Move 1,000,000 kg on the bar in all.",
+          "position" : 6,
+          "text" : "Move 2,500,000 kg on the bar in all.",
           "tier" : "elite"
         },
         {
@@ -538,8 +638,19 @@ enum BuiltInContent {
           "diaryID" : "barbell",
           "id" : "barbell.hard.bench-125pc",
           "movement" : "bench",
-          "position" : 1,
+          "position" : 3,
           "text" : "Reach an estimated one-rep max of 1.25 × body mass on the bench press.",
+          "tier" : "hard"
+        },
+        {
+          "bodyMassRatio" : 1.5,
+          "checkKind" : "estimated_max",
+          "detail" : "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
+          "diaryID" : "barbell",
+          "id" : "barbell.hard.bench-150pc",
+          "movement" : "bench",
+          "position" : 7,
+          "text" : "Reach an estimated one-rep max of 1.5 × body mass on the bench press.",
           "tier" : "hard"
         },
         {
@@ -549,7 +660,7 @@ enum BuiltInContent {
           "diaryID" : "barbell",
           "id" : "barbell.hard.deadlift-225pc",
           "movement" : "deadlift",
-          "position" : 3,
+          "position" : 5,
           "text" : "Reach an estimated one-rep max of 2.25 × body mass on the deadlift.",
           "tier" : "hard"
         },
@@ -560,7 +671,7 @@ enum BuiltInContent {
           "diaryID" : "barbell",
           "id" : "barbell.hard.overhead-press-80pc",
           "movement" : "overhead-press",
-          "position" : 4,
+          "position" : 2,
           "text" : "Reach an estimated one-rep max of 0.8 × body mass on the overhead press.",
           "tier" : "hard"
         },
@@ -571,7 +682,7 @@ enum BuiltInContent {
           "diaryID" : "barbell",
           "id" : "barbell.hard.squat-175pc",
           "movement" : "squat",
-          "position" : 2,
+          "position" : 4,
           "text" : "Reach an estimated one-rep max of 1.75 × body mass on the squat.",
           "tier" : "hard"
         },
@@ -582,18 +693,18 @@ enum BuiltInContent {
           "diaryID" : "barbell",
           "id" : "barbell.hard.total-500pc",
           "movements" : "squat|bench|deadlift",
-          "position" : 5,
-          "text" : "Reach a barbell total of 5 × body mass: your best estimated squat, bench press and deadlift added together.",
+          "position" : 1,
+          "text" : "Reach a barbell total of 5 × body mass.",
           "tier" : "hard"
         },
         {
           "checkKind" : "total_volume",
           "diaryID" : "barbell",
-          "id" : "barbell.hard.volume-250000kg",
-          "kilograms" : 250000,
+          "id" : "barbell.hard.volume-1000000kg",
+          "kilograms" : 1000000,
           "movement" : "barbell-any",
           "position" : 6,
-          "text" : "Move 250,000 kg on the bar in all.",
+          "text" : "Move 1,000,000 kg on the bar in all.",
           "tier" : "hard"
         },
         {
@@ -603,7 +714,7 @@ enum BuiltInContent {
           "diaryID" : "barbell",
           "id" : "barbell.medium.bench-75pc-x5",
           "movement" : "bench",
-          "position" : 1,
+          "position" : 2,
           "repetitions" : 5,
           "text" : "Bench press three quarters of your body mass for five repetitions in one set.",
           "tier" : "medium"
@@ -615,19 +726,21 @@ enum BuiltInContent {
           "diaryID" : "barbell",
           "id" : "barbell.medium.deadlift-125pc-x5",
           "movement" : "deadlift",
-          "position" : 3,
+          "position" : 4,
           "repetitions" : 5,
           "text" : "Deadlift 1.25 × your body mass for five repetitions in one set.",
           "tier" : "medium"
         },
         {
-          "checkKind" : "volume_in_one_sitting",
+          "bodyMassRatio" : 0.5,
+          "checkKind" : "load_for_reps",
+          "detail" : "Against your body mass on the day of the set.",
           "diaryID" : "barbell",
-          "id" : "barbell.medium.sitting-5000kg",
-          "kilograms" : 5000,
-          "movement" : "barbell-any",
-          "position" : 4,
-          "text" : "Move 5,000 kg on the bar in one sitting.",
+          "id" : "barbell.medium.overhead-press-50pc-x5",
+          "movement" : "overhead-press",
+          "position" : 1,
+          "repetitions" : 5,
+          "text" : "Overhead press half your body mass for five repetitions in one set.",
           "tier" : "medium"
         },
         {
@@ -637,19 +750,30 @@ enum BuiltInContent {
           "diaryID" : "barbell",
           "id" : "barbell.medium.squat-100pc-x5",
           "movement" : "squat",
-          "position" : 2,
+          "position" : 3,
           "repetitions" : 5,
           "text" : "Squat your body mass for five repetitions in one set.",
           "tier" : "medium"
         },
         {
-          "checkKind" : "distinct_lifts",
-          "count" : 10,
+          "bodyMassRatio" : 4,
+          "checkKind" : "estimated_total",
+          "detail" : "Estimated from a working set of two to twelve repetitions, against your body mass that day.",
           "diaryID" : "barbell",
-          "id" : "barbell.medium.ten-lifts",
+          "id" : "barbell.medium.total-400pc",
+          "movements" : "squat|bench|deadlift",
+          "position" : 6,
+          "text" : "Reach a barbell total of 4 × body mass: your best estimated squat, bench press and deadlift added together.",
+          "tier" : "medium"
+        },
+        {
+          "checkKind" : "total_volume",
+          "diaryID" : "barbell",
+          "id" : "barbell.medium.volume-100000kg",
+          "kilograms" : 100000,
           "movement" : "barbell-any",
           "position" : 5,
-          "text" : "Log ten different barbell lifts.",
+          "text" : "Move 100,000 kg on the bar in all.",
           "tier" : "medium"
         },
         {
@@ -657,7 +781,7 @@ enum BuiltInContent {
           "diaryID" : "calisthenics",
           "id" : "calisthenics.easy.dips-5",
           "movement" : "dip",
-          "position" : 3,
+          "position" : 2,
           "repetitions" : 5,
           "text" : "Do five dips in one set.",
           "tier" : "easy"
@@ -668,7 +792,7 @@ enum BuiltInContent {
           "diaryID" : "calisthenics",
           "id" : "calisthenics.easy.five-movements",
           "movement" : "bodyweight-any",
-          "position" : 5,
+          "position" : 4,
           "text" : "Log five different bodyweight movements.",
           "tier" : "easy"
         },
@@ -677,7 +801,7 @@ enum BuiltInContent {
           "diaryID" : "calisthenics",
           "id" : "calisthenics.easy.hang-30s",
           "movement" : "hang",
-          "position" : 4,
+          "position" : 3,
           "seconds" : 30,
           "text" : "Hang from a bar for 30 seconds.",
           "tier" : "easy"
@@ -687,7 +811,7 @@ enum BuiltInContent {
           "diaryID" : "calisthenics",
           "id" : "calisthenics.easy.pull-up",
           "movement" : "pull-or-chin-up",
-          "position" : 1,
+          "position" : 5,
           "text" : "Log a pull-up or a chin-up.",
           "tier" : "easy"
         },
@@ -696,9 +820,19 @@ enum BuiltInContent {
           "diaryID" : "calisthenics",
           "id" : "calisthenics.easy.push-ups-10",
           "movement" : "push-up",
-          "position" : 2,
+          "position" : 1,
           "repetitions" : 10,
           "text" : "Do ten push-ups in one set.",
+          "tier" : "easy"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "diaryID" : "calisthenics",
+          "id" : "calisthenics.easy.push-ups-20",
+          "movement" : "push-up",
+          "position" : 6,
+          "repetitions" : 20,
+          "text" : "Do 20 push-ups in one set.",
           "tier" : "easy"
         },
         {
@@ -722,15 +856,6 @@ enum BuiltInContent {
           "tier" : "elite"
         },
         {
-          "checkKind" : "log_lift",
-          "diaryID" : "calisthenics",
-          "id" : "calisthenics.elite.muscle-up",
-          "movement" : "muscle-up",
-          "position" : 2,
-          "text" : "Do a muscle-up.",
-          "tier" : "elite"
-        },
-        {
           "checkKind" : "reps_in_one_set",
           "diaryID" : "calisthenics",
           "id" : "calisthenics.elite.pull-ups-20",
@@ -738,6 +863,16 @@ enum BuiltInContent {
           "position" : 1,
           "repetitions" : 20,
           "text" : "Do 20 pull-ups in one set.",
+          "tier" : "elite"
+        },
+        {
+          "checkKind" : "total_reps",
+          "diaryID" : "calisthenics",
+          "id" : "calisthenics.elite.pull-ups-5000",
+          "movement" : "pull-or-chin-up",
+          "position" : 2,
+          "repetitions" : 5000,
+          "text" : "Do 5,000 pull-ups and chin-ups in all.",
           "tier" : "elite"
         },
         {
@@ -763,6 +898,15 @@ enum BuiltInContent {
           "tier" : "hard"
         },
         {
+          "checkKind" : "log_lift",
+          "diaryID" : "calisthenics",
+          "id" : "calisthenics.hard.muscle-up",
+          "movement" : "muscle-up",
+          "position" : 6,
+          "text" : "Do a muscle-up.",
+          "tier" : "hard"
+        },
+        {
           "checkKind" : "reps_in_one_set",
           "diaryID" : "calisthenics",
           "id" : "calisthenics.hard.pistols-5",
@@ -777,7 +921,7 @@ enum BuiltInContent {
           "diaryID" : "calisthenics",
           "id" : "calisthenics.hard.pull-ups-1000",
           "movement" : "pull-or-chin-up",
-          "position" : 6,
+          "position" : 1,
           "repetitions" : 1000,
           "text" : "Do 1,000 pull-ups and chin-ups in all.",
           "tier" : "hard"
@@ -787,21 +931,9 @@ enum BuiltInContent {
           "diaryID" : "calisthenics",
           "id" : "calisthenics.hard.pull-ups-15",
           "movement" : "pull-up",
-          "position" : 1,
+          "position" : 4,
           "repetitions" : 15,
           "text" : "Do 15 pull-ups in one set.",
-          "tier" : "hard"
-        },
-        {
-          "bodyMassRatio" : 0.25,
-          "checkKind" : "added_load_for_reps",
-          "detail" : "Against your body mass on the day of the set.",
-          "diaryID" : "calisthenics",
-          "id" : "calisthenics.hard.weighted-dip-25pc-x5",
-          "movement" : "weighted-dip",
-          "position" : 4,
-          "repetitions" : 5,
-          "text" : "Do five dips with a quarter of your body mass added.",
           "tier" : "hard"
         },
         {
@@ -831,7 +963,7 @@ enum BuiltInContent {
           "diaryID" : "calisthenics",
           "id" : "calisthenics.medium.handstand-10s",
           "movement" : "handstand",
-          "position" : 4,
+          "position" : 5,
           "seconds" : 10,
           "text" : "Hold a handstand for ten seconds.",
           "tier" : "medium"
@@ -841,19 +973,9 @@ enum BuiltInContent {
           "diaryID" : "calisthenics",
           "id" : "calisthenics.medium.hang-60s",
           "movement" : "hang",
-          "position" : 6,
+          "position" : 1,
           "seconds" : 60,
           "text" : "Hang from a bar for 60 seconds.",
-          "tier" : "medium"
-        },
-        {
-          "checkKind" : "hold",
-          "diaryID" : "calisthenics",
-          "id" : "calisthenics.medium.l-sit-10s",
-          "movement" : "l-sit",
-          "position" : 5,
-          "seconds" : 10,
-          "text" : "Hold an L-sit for ten seconds.",
           "tier" : "medium"
         },
         {
@@ -861,7 +983,7 @@ enum BuiltInContent {
           "diaryID" : "calisthenics",
           "id" : "calisthenics.medium.pull-ups-5",
           "movement" : "pull-up",
-          "position" : 1,
+          "position" : 4,
           "repetitions" : 5,
           "text" : "Do five pull-ups in one set.",
           "tier" : "medium"
@@ -874,6 +996,198 @@ enum BuiltInContent {
           "position" : 2,
           "repetitions" : 30,
           "text" : "Do 30 push-ups in one set.",
+          "tier" : "medium"
+        },
+        {
+          "bodyMassRatio" : 0.25,
+          "checkKind" : "added_load_for_reps",
+          "detail" : "Against your body mass on the day of the set.",
+          "diaryID" : "calisthenics",
+          "id" : "calisthenics.medium.weighted-dip-25pc-x5",
+          "movement" : "weighted-dip",
+          "position" : 6,
+          "repetitions" : 5,
+          "text" : "Do five dips with a quarter of your body mass added.",
+          "tier" : "medium"
+        },
+        {
+          "checkKind" : "distinct_lifts",
+          "count" : 5,
+          "diaryID" : "core",
+          "id" : "core.easy.five-movements",
+          "movement" : "core-any",
+          "position" : 3,
+          "text" : "Log five different core exercises.",
+          "tier" : "easy"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "diaryID" : "core",
+          "id" : "core.easy.leg-raises-5",
+          "movement" : "hanging-leg-raise",
+          "position" : 4,
+          "repetitions" : 5,
+          "text" : "Do five hanging leg raises in one set.",
+          "tier" : "easy"
+        },
+        {
+          "checkKind" : "hold",
+          "diaryID" : "core",
+          "id" : "core.easy.plank-60s",
+          "movement" : "plank",
+          "position" : 1,
+          "seconds" : 60,
+          "text" : "Hold a plank for 60 seconds.",
+          "tier" : "easy"
+        },
+        {
+          "checkKind" : "hold",
+          "diaryID" : "core",
+          "id" : "core.easy.side-plank-30s",
+          "movement" : "side-plank",
+          "position" : 2,
+          "seconds" : 30,
+          "text" : "Hold a side plank for 30 seconds.",
+          "tier" : "easy"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "diaryID" : "core",
+          "id" : "core.elite.dragon-flags-10",
+          "movement" : "dragon-flag",
+          "position" : 4,
+          "repetitions" : 10,
+          "text" : "Do ten dragon flags in one set.",
+          "tier" : "elite"
+        },
+        {
+          "checkKind" : "hold",
+          "diaryID" : "core",
+          "id" : "core.elite.l-sit-60s",
+          "movement" : "l-sit",
+          "position" : 3,
+          "seconds" : 60,
+          "text" : "Hold an L-sit for 60 seconds.",
+          "tier" : "elite"
+        },
+        {
+          "checkKind" : "total_reps",
+          "diaryID" : "core",
+          "id" : "core.elite.raises-5000",
+          "movement" : "hanging-raise",
+          "position" : 1,
+          "repetitions" : 5000,
+          "text" : "Do 5,000 hanging leg raises and toes-to-bar in all.",
+          "tier" : "elite"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "diaryID" : "core",
+          "id" : "core.elite.toes-to-bar-30",
+          "movement" : "toes-to-bar",
+          "position" : 2,
+          "repetitions" : 30,
+          "text" : "Do 30 toes-to-bar in one set.",
+          "tier" : "elite"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "diaryID" : "core",
+          "id" : "core.hard.dragon-flags-3",
+          "movement" : "dragon-flag",
+          "position" : 4,
+          "repetitions" : 3,
+          "text" : "Do three dragon flags in one set.",
+          "tier" : "hard"
+        },
+        {
+          "checkKind" : "hold",
+          "diaryID" : "core",
+          "id" : "core.hard.l-sit-30s",
+          "movement" : "l-sit",
+          "position" : 3,
+          "seconds" : 30,
+          "text" : "Hold an L-sit for 30 seconds.",
+          "tier" : "hard"
+        },
+        {
+          "checkKind" : "total_reps",
+          "diaryID" : "core",
+          "id" : "core.hard.raises-1000",
+          "movement" : "hanging-raise",
+          "position" : 2,
+          "repetitions" : 1000,
+          "text" : "Do 1,000 hanging leg raises and toes-to-bar in all.",
+          "tier" : "hard"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "diaryID" : "core",
+          "id" : "core.hard.toes-to-bar-10",
+          "movement" : "toes-to-bar",
+          "position" : 1,
+          "repetitions" : 10,
+          "text" : "Do ten toes-to-bar in one set.",
+          "tier" : "hard"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "diaryID" : "core",
+          "id" : "core.hard.toes-to-bar-20",
+          "movement" : "toes-to-bar",
+          "position" : 5,
+          "repetitions" : 20,
+          "text" : "Do 20 toes-to-bar in one set.",
+          "tier" : "hard"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "diaryID" : "core",
+          "id" : "core.medium.ab-wheel-10",
+          "movement" : "ab-wheel",
+          "position" : 3,
+          "repetitions" : 10,
+          "text" : "Do ten ab-wheel rollouts in one set.",
+          "tier" : "medium"
+        },
+        {
+          "checkKind" : "hold",
+          "diaryID" : "core",
+          "id" : "core.medium.l-sit-10s",
+          "movement" : "l-sit",
+          "position" : 4,
+          "seconds" : 10,
+          "text" : "Hold an L-sit for ten seconds.",
+          "tier" : "medium"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "diaryID" : "core",
+          "id" : "core.medium.leg-raises-10",
+          "movement" : "hanging-leg-raise",
+          "position" : 2,
+          "repetitions" : 10,
+          "text" : "Do ten hanging leg raises in one set.",
+          "tier" : "medium"
+        },
+        {
+          "checkKind" : "hold",
+          "diaryID" : "core",
+          "id" : "core.medium.plank-120s",
+          "movement" : "plank",
+          "position" : 1,
+          "seconds" : 120,
+          "text" : "Hold a plank for two minutes.",
+          "tier" : "medium"
+        },
+        {
+          "checkKind" : "reps_in_one_set",
+          "diaryID" : "core",
+          "id" : "core.medium.toes-to-bar-5",
+          "movement" : "toes-to-bar",
+          "position" : 5,
+          "repetitions" : 5,
+          "text" : "Do five toes-to-bar in one set.",
           "tier" : "medium"
         },
         {
@@ -923,27 +1237,39 @@ enum BuiltInContent {
           "tier" : "easy"
         },
         {
+          "bodyMassRatio" : 0.2,
+          "checkKind" : "load_for_reps",
+          "detail" : "Hevy's weight for one dumbbell, against your body mass that day.",
+          "diaryID" : "dumbbell",
+          "id" : "dumbbell.easy.shoulder-press-20pc-x8",
+          "movement" : "dumbbell-press",
+          "position" : 6,
+          "repetitions" : 8,
+          "text" : "Dumbbell shoulder press 0.2 × your body mass in each hand for eight repetitions in one set.",
+          "tier" : "easy"
+        },
+        {
           "bodyMassRatio" : 0.6,
           "checkKind" : "load_for_reps",
           "detail" : "Hevy's weight for one dumbbell, against your body mass that day.",
           "diaryID" : "dumbbell",
           "id" : "dumbbell.elite.bench-60pc-x8",
           "movement" : "dumbbell-bench",
-          "position" : 1,
+          "position" : 4,
           "repetitions" : 8,
           "text" : "Dumbbell bench press 0.6 × your body mass in each hand for eight repetitions in one set.",
           "tier" : "elite"
         },
         {
-          "bodyMassRatio" : 0.7,
+          "bodyMassRatio" : 0.75,
           "checkKind" : "load_for_reps",
           "detail" : "Hevy's weight for one dumbbell, against your body mass that day.",
           "diaryID" : "dumbbell",
-          "id" : "dumbbell.elite.row-70pc-x10",
+          "id" : "dumbbell.elite.row-75pc-x10",
           "movement" : "dumbbell-row",
-          "position" : 3,
+          "position" : 2,
           "repetitions" : 10,
-          "text" : "Row a dumbbell of 0.7 × your body mass for ten repetitions in one set.",
+          "text" : "Row a dumbbell of 0.75 × your body mass for ten repetitions in one set.",
           "tier" : "elite"
         },
         {
@@ -953,43 +1279,43 @@ enum BuiltInContent {
           "diaryID" : "dumbbell",
           "id" : "dumbbell.elite.shoulder-press-40pc-x8",
           "movement" : "dumbbell-press",
-          "position" : 2,
+          "position" : 1,
           "repetitions" : 8,
           "text" : "Dumbbell shoulder press 0.4 × your body mass in each hand for eight repetitions in one set.",
           "tier" : "elite"
         },
         {
-          "bodyMassRatio" : 0.4,
+          "bodyMassRatio" : 0.5,
           "checkKind" : "load_for_reps",
           "detail" : "Hevy's weight for one dumbbell, against your body mass that day.",
           "diaryID" : "dumbbell",
-          "id" : "dumbbell.elite.single-leg-40pc-x8",
+          "id" : "dumbbell.elite.single-leg-50pc-x8",
           "movement" : "single-leg-loaded",
-          "position" : 4,
+          "position" : 3,
           "repetitions" : 8,
-          "text" : "Hold 0.4 × your body mass in each hand for eight repetitions of a single-leg squat or lunge.",
+          "text" : "Hold half your body mass in each hand for eight repetitions of a single-leg squat or lunge.",
           "tier" : "elite"
         },
         {
           "checkKind" : "total_volume",
           "diaryID" : "dumbbell",
-          "id" : "dumbbell.elite.volume-250000kg",
-          "kilograms" : 250000,
+          "id" : "dumbbell.elite.volume-1000000kg",
+          "kilograms" : 1000000,
           "movement" : "dumbbell-any",
           "position" : 5,
-          "text" : "Move 250,000 kg with dumbbells in all.",
+          "text" : "Move 1,000,000 kg with dumbbells in all.",
           "tier" : "elite"
         },
         {
-          "bodyMassRatio" : 0.45,
+          "bodyMassRatio" : 0.5,
           "checkKind" : "load_for_reps",
           "detail" : "Hevy's weight for one dumbbell, against your body mass that day.",
           "diaryID" : "dumbbell",
-          "id" : "dumbbell.hard.bench-45pc-x8",
+          "id" : "dumbbell.hard.bench-50pc-x8",
           "movement" : "dumbbell-bench",
-          "position" : 1,
+          "position" : 5,
           "repetitions" : 8,
-          "text" : "Dumbbell bench press 0.45 × your body mass in each hand for eight repetitions in one set.",
+          "text" : "Dumbbell bench press half your body mass in each hand for eight repetitions in one set.",
           "tier" : "hard"
         },
         {
@@ -999,7 +1325,7 @@ enum BuiltInContent {
           "diaryID" : "dumbbell",
           "id" : "dumbbell.hard.row-50pc-x10",
           "movement" : "dumbbell-row",
-          "position" : 3,
+          "position" : 2,
           "repetitions" : 10,
           "text" : "Row a dumbbell of 0.5 × your body mass for ten repetitions in one set.",
           "tier" : "hard"
@@ -1011,31 +1337,31 @@ enum BuiltInContent {
           "diaryID" : "dumbbell",
           "id" : "dumbbell.hard.shoulder-press-30pc-x8",
           "movement" : "dumbbell-press",
-          "position" : 2,
+          "position" : 1,
           "repetitions" : 8,
           "text" : "Dumbbell shoulder press 0.3 × your body mass in each hand for eight repetitions in one set.",
           "tier" : "hard"
         },
         {
-          "bodyMassRatio" : 0.25,
+          "bodyMassRatio" : 0.35,
           "checkKind" : "load_for_reps",
           "detail" : "Hevy's weight for one dumbbell, against your body mass that day.",
           "diaryID" : "dumbbell",
-          "id" : "dumbbell.hard.single-leg-25pc-x8",
+          "id" : "dumbbell.hard.single-leg-35pc-x8",
           "movement" : "single-leg-loaded",
-          "position" : 4,
+          "position" : 3,
           "repetitions" : 8,
-          "text" : "Hold 0.25 × your body mass in each hand for eight repetitions of a single-leg squat or lunge.",
+          "text" : "Hold 0.35 × your body mass in each hand for eight repetitions of a single-leg squat or lunge.",
           "tier" : "hard"
         },
         {
           "checkKind" : "total_volume",
           "diaryID" : "dumbbell",
-          "id" : "dumbbell.hard.volume-50000kg",
-          "kilograms" : 50000,
+          "id" : "dumbbell.hard.volume-250000kg",
+          "kilograms" : 250000,
           "movement" : "dumbbell-any",
-          "position" : 5,
-          "text" : "Move 50,000 kg with dumbbells in all.",
+          "position" : 4,
+          "text" : "Move 250,000 kg with dumbbells in all.",
           "tier" : "hard"
         },
         {
@@ -1045,7 +1371,7 @@ enum BuiltInContent {
           "diaryID" : "dumbbell",
           "id" : "dumbbell.medium.bench-30pc-x8",
           "movement" : "dumbbell-bench",
-          "position" : 1,
+          "position" : 3,
           "repetitions" : 8,
           "text" : "Dumbbell bench press 0.3 × your body mass in each hand for eight repetitions in one set.",
           "tier" : "medium"
@@ -1056,42 +1382,54 @@ enum BuiltInContent {
           "diaryID" : "dumbbell",
           "id" : "dumbbell.medium.four-one-side",
           "movement" : "unilateral",
-          "position" : 4,
+          "position" : 1,
           "text" : "Log four different single-arm or single-leg lifts.",
           "tier" : "medium"
         },
         {
-          "bodyMassRatio" : 0.3,
+          "bodyMassRatio" : 0.35,
           "checkKind" : "load_for_reps",
           "detail" : "Hevy's weight for one dumbbell, against your body mass that day.",
           "diaryID" : "dumbbell",
-          "id" : "dumbbell.medium.row-30pc-x10",
+          "id" : "dumbbell.medium.row-35pc-x10",
           "movement" : "dumbbell-row",
-          "position" : 3,
+          "position" : 4,
           "repetitions" : 10,
-          "text" : "Row a dumbbell of 0.3 × your body mass for ten repetitions in one set.",
+          "text" : "Row a dumbbell of 0.35 × your body mass for ten repetitions in one set.",
           "tier" : "medium"
         },
         {
-          "bodyMassRatio" : 0.2,
+          "bodyMassRatio" : 0.25,
           "checkKind" : "load_for_reps",
           "detail" : "Hevy's weight for one dumbbell, against your body mass that day.",
           "diaryID" : "dumbbell",
-          "id" : "dumbbell.medium.shoulder-press-20pc-x8",
+          "id" : "dumbbell.medium.shoulder-press-25pc-x8",
           "movement" : "dumbbell-press",
           "position" : 2,
           "repetitions" : 8,
-          "text" : "Dumbbell shoulder press 0.2 × your body mass in each hand for eight repetitions in one set.",
+          "text" : "Dumbbell shoulder press 0.25 × your body mass in each hand for eight repetitions in one set.",
           "tier" : "medium"
         },
         {
-          "checkKind" : "distinct_lifts",
-          "count" : 10,
+          "bodyMassRatio" : 0.25,
+          "checkKind" : "load_for_reps",
+          "detail" : "Hevy's weight for one dumbbell, against your body mass that day.",
           "diaryID" : "dumbbell",
-          "id" : "dumbbell.medium.ten-lifts",
+          "id" : "dumbbell.medium.single-leg-25pc-x8",
+          "movement" : "single-leg-loaded",
+          "position" : 6,
+          "repetitions" : 8,
+          "text" : "Hold 0.25 × your body mass in each hand for eight repetitions of a single-leg squat or lunge.",
+          "tier" : "medium"
+        },
+        {
+          "checkKind" : "total_volume",
+          "diaryID" : "dumbbell",
+          "id" : "dumbbell.medium.volume-50000kg",
+          "kilograms" : 50000,
           "movement" : "dumbbell-any",
           "position" : 5,
-          "text" : "Log ten different dumbbell lifts.",
+          "text" : "Move 50,000 kg with dumbbells in all.",
           "tier" : "medium"
         },
         {
@@ -1103,6 +1441,17 @@ enum BuiltInContent {
           "metres" : 100,
           "position" : 2,
           "text" : "Climb 100 m in one outing.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "running|walking|hiking",
+          "checkKind" : "activity_climb",
+          "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
+          "diaryID" : "hills",
+          "id" : "hills.easy.climb-300m",
+          "metres" : 300,
+          "position" : 4,
+          "text" : "Climb 300 m in one outing.",
           "tier" : "easy"
         },
         {
@@ -1130,10 +1479,10 @@ enum BuiltInContent {
           "checkKind" : "activity_climb",
           "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
           "diaryID" : "hills",
-          "id" : "hills.elite.ben-nevis",
-          "metres" : 1345,
-          "position" : 1,
-          "text" : "Climb the height of Ben Nevis (1,345 m) in one outing.",
+          "id" : "hills.elite.climb-2000m",
+          "metres" : 2000,
+          "position" : 2,
+          "text" : "Climb 2,000 m in one outing.",
           "tier" : "elite"
         },
         {
@@ -1141,10 +1490,20 @@ enum BuiltInContent {
           "checkKind" : "total_climb",
           "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
           "diaryID" : "hills",
-          "id" : "hills.elite.everest",
-          "metres" : 8849,
-          "position" : 3,
-          "text" : "Climb the height of Everest (8,849 m) in all.",
+          "id" : "hills.elite.everest-three-times",
+          "metres" : 26547,
+          "position" : 4,
+          "text" : "Climb the height of Everest three times (26,547 m) in all.",
+          "tier" : "elite"
+        },
+        {
+          "activities" : "hiking",
+          "checkKind" : "activity_distance",
+          "diaryID" : "hills",
+          "id" : "hills.elite.hike-40km",
+          "metres" : 40000,
+          "position" : 1,
+          "text" : "Hike 40 km in one outing.",
           "tier" : "elite"
         },
         {
@@ -1154,7 +1513,7 @@ enum BuiltInContent {
           "diaryID" : "hills",
           "id" : "hills.elite.three-peaks",
           "metres" : 3064,
-          "position" : 2,
+          "position" : 3,
           "text" : "Climb 3,064 m inside 24 hours, the ascent of the National Three Peaks.",
           "tier" : "elite",
           "windowHours" : 24
@@ -1164,10 +1523,32 @@ enum BuiltInContent {
           "checkKind" : "activity_climb",
           "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
           "diaryID" : "hills",
-          "id" : "hills.hard.climb-750m",
-          "metres" : 750,
-          "position" : 1,
-          "text" : "Climb 750 m in one outing.",
+          "id" : "hills.hard.ben-nevis",
+          "metres" : 1345,
+          "position" : 4,
+          "text" : "Climb the height of Ben Nevis (1,345 m) in one outing.",
+          "tier" : "hard"
+        },
+        {
+          "activities" : "running|walking|hiking",
+          "checkKind" : "activity_climb",
+          "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
+          "diaryID" : "hills",
+          "id" : "hills.hard.climb-1000m",
+          "metres" : 1000,
+          "position" : 2,
+          "text" : "Climb 1,000 m in one outing.",
+          "tier" : "hard"
+        },
+        {
+          "activities" : "running|walking|hiking",
+          "checkKind" : "total_climb",
+          "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
+          "diaryID" : "hills",
+          "id" : "hills.hard.everest",
+          "metres" : 8849,
+          "position" : 3,
+          "text" : "Climb the height of Everest (8,849 m) in all.",
           "tier" : "hard"
         },
         {
@@ -1176,19 +1557,8 @@ enum BuiltInContent {
           "diaryID" : "hills",
           "id" : "hills.hard.hike-20km",
           "metres" : 20000,
-          "position" : 2,
+          "position" : 1,
           "text" : "Hike 20 km in one outing.",
-          "tier" : "hard"
-        },
-        {
-          "activities" : "running|walking|hiking",
-          "checkKind" : "total_climb",
-          "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
-          "diaryID" : "hills",
-          "id" : "hills.hard.mont-blanc",
-          "metres" : 4808,
-          "position" : 3,
-          "text" : "Climb the height of Mont Blanc (4,808 m) in all.",
           "tier" : "hard"
         },
         {
@@ -1196,10 +1566,21 @@ enum BuiltInContent {
           "checkKind" : "activity_climb",
           "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
           "diaryID" : "hills",
-          "id" : "hills.medium.climb-300m",
-          "metres" : 300,
-          "position" : 1,
-          "text" : "Climb 300 m in one outing.",
+          "id" : "hills.medium.climb-500m",
+          "metres" : 500,
+          "position" : 3,
+          "text" : "Climb 500 m in one outing.",
+          "tier" : "medium"
+        },
+        {
+          "activities" : "running|walking|hiking",
+          "checkKind" : "activity_climb",
+          "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
+          "diaryID" : "hills",
+          "id" : "hills.medium.climb-750m",
+          "metres" : 750,
+          "position" : 5,
+          "text" : "Climb 750 m in one outing.",
           "tier" : "medium"
         },
         {
@@ -1217,9 +1598,20 @@ enum BuiltInContent {
           "checkKind" : "total_climb",
           "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
           "diaryID" : "hills",
+          "id" : "hills.medium.mont-blanc",
+          "metres" : 4808,
+          "position" : 4,
+          "text" : "Climb the height of Mont Blanc (4,808 m) in all.",
+          "tier" : "medium"
+        },
+        {
+          "activities" : "running|walking|hiking",
+          "checkKind" : "total_climb",
+          "detail" : "Elevation gain recorded by Apple Health on a walk, hike or run.",
+          "diaryID" : "hills",
           "id" : "hills.medium.scafell-pike",
           "metres" : 978,
-          "position" : 3,
+          "position" : 1,
           "text" : "Climb the height of Scafell Pike (978 m) in all.",
           "tier" : "medium"
         },
@@ -1231,6 +1623,16 @@ enum BuiltInContent {
           "minutes" : 10,
           "position" : 1,
           "text" : "Do ten minutes of mobility work in one sitting.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "yoga|pilates|stretching|mindAndBody",
+          "checkKind" : "activity_duration",
+          "diaryID" : "mobility",
+          "id" : "mobility.easy.thirty-minutes",
+          "minutes" : 30,
+          "position" : 5,
+          "text" : "Do 30 minutes of mobility work in one sitting.",
           "tier" : "easy"
         },
         {
@@ -1278,13 +1680,15 @@ enum BuiltInContent {
         },
         {
           "activities" : "yoga|pilates|stretching|mindAndBody",
-          "checkKind" : "activity_duration",
+          "checkKind" : "weeks_in_a_row",
+          "detail" : "An hour or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
           "diaryID" : "mobility",
-          "id" : "mobility.elite.ninety-minutes",
-          "minutes" : 90,
+          "id" : "mobility.elite.hour-a-week-26-weeks",
+          "minutes" : 60,
           "position" : 1,
-          "text" : "Do 90 minutes of mobility work in one sitting.",
-          "tier" : "elite"
+          "text" : "Do an hour of mobility work in each of 26 weeks in a row.",
+          "tier" : "elite",
+          "weeks" : 26
         },
         {
           "activities" : "yoga|pilates|stretching|mindAndBody",
@@ -1302,7 +1706,7 @@ enum BuiltInContent {
           "diaryID" : "mobility",
           "id" : "mobility.hard.fifty-hours",
           "minutes" : 3000,
-          "position" : 3,
+          "position" : 2,
           "text" : "Do 50 hours of mobility work in all.",
           "tier" : "hard"
         },
@@ -1310,10 +1714,10 @@ enum BuiltInContent {
           "activities" : "yoga|pilates|stretching|mindAndBody",
           "checkKind" : "activity_duration",
           "diaryID" : "mobility",
-          "id" : "mobility.hard.sixty-minutes",
-          "minutes" : 60,
+          "id" : "mobility.hard.ninety-minutes",
+          "minutes" : 90,
           "position" : 1,
-          "text" : "Do 60 minutes of mobility work in one sitting.",
+          "text" : "Do 90 minutes of mobility work in one sitting.",
           "tier" : "hard"
         },
         {
@@ -1321,24 +1725,34 @@ enum BuiltInContent {
           "checkKind" : "weeks_in_a_row",
           "detail" : "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
           "diaryID" : "mobility",
-          "id" : "mobility.hard.twelve-weeks",
+          "id" : "mobility.hard.twenty-six-weeks",
           "minutes" : 10,
-          "position" : 2,
-          "text" : "Do mobility work in twelve weeks in a row.",
+          "position" : 3,
+          "text" : "Do mobility work in 26 weeks in a row.",
           "tier" : "hard",
-          "weeks" : 12
+          "weeks" : 26
         },
         {
           "activities" : "yoga|pilates|stretching|mindAndBody",
           "checkKind" : "weeks_in_a_row",
           "detail" : "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
           "diaryID" : "mobility",
-          "id" : "mobility.medium.four-weeks",
+          "id" : "mobility.medium.six-weeks",
           "minutes" : 10,
           "position" : 3,
-          "text" : "Do mobility work in four weeks in a row.",
+          "text" : "Do mobility work in six weeks in a row.",
           "tier" : "medium",
-          "weeks" : 4
+          "weeks" : 6
+        },
+        {
+          "activities" : "yoga|pilates|stretching|mindAndBody",
+          "checkKind" : "activity_duration",
+          "diaryID" : "mobility",
+          "id" : "mobility.medium.sixty-minutes",
+          "minutes" : 60,
+          "position" : 2,
+          "text" : "Do 60 minutes of mobility work in one sitting.",
+          "tier" : "medium"
         },
         {
           "activities" : "yoga|pilates|stretching|mindAndBody",
@@ -1352,20 +1766,22 @@ enum BuiltInContent {
         },
         {
           "activities" : "yoga|pilates|stretching|mindAndBody",
-          "checkKind" : "activity_duration",
+          "checkKind" : "weeks_in_a_row",
+          "detail" : "Ten minutes or more in each Monday-to-Sunday week. Any week inside a decay pause is skipped.",
           "diaryID" : "mobility",
-          "id" : "mobility.medium.thirty-minutes",
-          "minutes" : 30,
-          "position" : 1,
-          "text" : "Do 30 minutes of mobility work in one sitting.",
-          "tier" : "medium"
+          "id" : "mobility.medium.twelve-weeks",
+          "minutes" : 10,
+          "position" : 5,
+          "text" : "Do mobility work in twelve weeks in a row.",
+          "tier" : "medium",
+          "weeks" : 12
         },
         {
           "activities" : "yoga|pilates|stretching",
           "checkKind" : "log_each_activity",
           "diaryID" : "mobility",
           "id" : "mobility.medium.yoga-pilates-stretching",
-          "position" : 2,
+          "position" : 1,
           "text" : "Log yoga, Pilates and stretching.",
           "tier" : "medium"
         },
@@ -1385,7 +1801,7 @@ enum BuiltInContent {
           "diaryID" : "road",
           "id" : "road.easy.run-5km",
           "metres" : 5000,
-          "position" : 2,
+          "position" : 4,
           "text" : "Run 5 km in one outing.",
           "tier" : "easy"
         },
@@ -1395,7 +1811,7 @@ enum BuiltInContent {
           "diaryID" : "road",
           "id" : "road.easy.total-25km",
           "metres" : 25000,
-          "position" : 4,
+          "position" : 3,
           "text" : "Cover 25 km on foot in all.",
           "tier" : "easy"
         },
@@ -1405,7 +1821,7 @@ enum BuiltInContent {
           "diaryID" : "road",
           "id" : "road.easy.walk-10km",
           "metres" : 10000,
-          "position" : 3,
+          "position" : 2,
           "text" : "Walk 10 km in one outing.",
           "tier" : "easy"
         },
@@ -1414,11 +1830,11 @@ enum BuiltInContent {
           "checkKind" : "activity_pace",
           "detail" : "Judged on the average pace of an outing at least that long.",
           "diaryID" : "road",
-          "id" : "road.elite.10km-45min",
+          "id" : "road.elite.10km-42min",
           "metres" : 10000,
-          "minutes" : 45,
+          "minutes" : 42,
           "position" : 3,
-          "text" : "Run 10 km in 45 minutes or less.",
+          "text" : "Run 10 km in 42 minutes or less.",
           "tier" : "elite"
         },
         {
@@ -1429,7 +1845,7 @@ enum BuiltInContent {
           "id" : "road.elite.5km-20min",
           "metres" : 5000,
           "minutes" : 20,
-          "position" : 2,
+          "position" : 4,
           "text" : "Run 5 km in 20 minutes or less.",
           "tier" : "elite"
         },
@@ -1438,31 +1854,11 @@ enum BuiltInContent {
           "checkKind" : "activity_pace",
           "detail" : "Judged on the average pace of an outing at least that long.",
           "diaryID" : "road",
-          "id" : "road.elite.half-marathon-1h45",
+          "id" : "road.elite.half-marathon-1h35",
           "metres" : 21097.5,
-          "minutes" : 105,
-          "position" : 4,
-          "text" : "Run a half marathon in 1 hour 45 minutes or less.",
-          "tier" : "elite"
-        },
-        {
-          "activities" : "running",
-          "checkKind" : "activity_distance",
-          "diaryID" : "road",
-          "id" : "road.elite.marathon",
-          "metres" : 42195,
-          "position" : 1,
-          "text" : "Run a marathon (42.2 km) in one outing.",
-          "tier" : "elite"
-        },
-        {
-          "activities" : "running|walking|hiking",
-          "checkKind" : "total_distance",
-          "diaryID" : "road",
-          "id" : "road.elite.total-2000km",
-          "metres" : 2000000,
-          "position" : 5,
-          "text" : "Cover 2,000 km on foot in all.",
+          "minutes" : 95,
+          "position" : 2,
+          "text" : "Run a half marathon in 1 hour 35 minutes or less.",
           "tier" : "elite"
         },
         {
@@ -1470,11 +1866,33 @@ enum BuiltInContent {
           "checkKind" : "activity_pace",
           "detail" : "Judged on the average pace of an outing at least that long.",
           "diaryID" : "road",
-          "id" : "road.hard.10km-55min",
+          "id" : "road.elite.marathon-3h30",
+          "metres" : 42195,
+          "minutes" : 210,
+          "position" : 1,
+          "text" : "Run a marathon in 3 hours 30 minutes or less.",
+          "tier" : "elite"
+        },
+        {
+          "activities" : "running|walking|hiking",
+          "checkKind" : "total_distance",
+          "diaryID" : "road",
+          "id" : "road.elite.total-2500km",
+          "metres" : 2500000,
+          "position" : 5,
+          "text" : "Cover 2,500 km on foot in all.",
+          "tier" : "elite"
+        },
+        {
+          "activities" : "running",
+          "checkKind" : "activity_pace",
+          "detail" : "Judged on the average pace of an outing at least that long.",
+          "diaryID" : "road",
+          "id" : "road.hard.10km-50min",
           "metres" : 10000,
-          "minutes" : 55,
-          "position" : 3,
-          "text" : "Run 10 km in 55 minutes or less.",
+          "minutes" : 50,
+          "position" : 2,
+          "text" : "Run 10 km in 50 minutes or less.",
           "tier" : "hard"
         },
         {
@@ -1485,29 +1903,53 @@ enum BuiltInContent {
           "id" : "road.hard.5km-25min",
           "metres" : 5000,
           "minutes" : 25,
-          "position" : 2,
+          "position" : 1,
           "text" : "Run 5 km in 25 minutes or less.",
+          "tier" : "hard"
+        },
+        {
+          "activities" : "running",
+          "checkKind" : "activity_pace",
+          "detail" : "Judged on the average pace of an outing at least that long.",
+          "diaryID" : "road",
+          "id" : "road.hard.half-marathon-1h45",
+          "metres" : 21097.5,
+          "minutes" : 105,
+          "position" : 3,
+          "text" : "Run a half marathon in 1 hour 45 minutes or less.",
           "tier" : "hard"
         },
         {
           "activities" : "running",
           "checkKind" : "activity_distance",
           "diaryID" : "road",
-          "id" : "road.hard.half-marathon",
-          "metres" : 21097.5,
-          "position" : 1,
-          "text" : "Run a half marathon (21.1 km) in one outing.",
+          "id" : "road.hard.marathon",
+          "metres" : 42195,
+          "position" : 5,
+          "text" : "Run a marathon (42.2 km) in one outing.",
           "tier" : "hard"
         },
         {
           "activities" : "running|walking|hiking",
           "checkKind" : "total_distance",
           "diaryID" : "road",
-          "id" : "road.hard.total-500km",
-          "metres" : 500000,
+          "id" : "road.hard.total-1000km",
+          "metres" : 1000000,
           "position" : 4,
-          "text" : "Cover 500 km on foot in all.",
+          "text" : "Cover 1,000 km on foot in all.",
           "tier" : "hard"
+        },
+        {
+          "activities" : "running",
+          "checkKind" : "activity_pace",
+          "detail" : "Judged on the average pace of an outing at least that long.",
+          "diaryID" : "road",
+          "id" : "road.medium.10km-55min",
+          "metres" : 10000,
+          "minutes" : 55,
+          "position" : 5,
+          "text" : "Run 10 km in 55 minutes or less.",
+          "tier" : "medium"
         },
         {
           "activities" : "running",
@@ -1517,8 +1959,18 @@ enum BuiltInContent {
           "id" : "road.medium.5km-30min",
           "metres" : 5000,
           "minutes" : 30,
-          "position" : 2,
+          "position" : 1,
           "text" : "Run 5 km in 30 minutes or less.",
+          "tier" : "medium"
+        },
+        {
+          "activities" : "running",
+          "checkKind" : "activity_distance",
+          "diaryID" : "road",
+          "id" : "road.medium.half-marathon",
+          "metres" : 21097.5,
+          "position" : 6,
+          "text" : "Run a half marathon (21.1 km) in one outing.",
           "tier" : "medium"
         },
         {
@@ -1527,7 +1979,7 @@ enum BuiltInContent {
           "diaryID" : "road",
           "id" : "road.medium.run-10km",
           "metres" : 10000,
-          "position" : 1,
+          "position" : 2,
           "text" : "Run 10 km in one outing.",
           "tier" : "medium"
         },
@@ -1537,7 +1989,7 @@ enum BuiltInContent {
           "diaryID" : "road",
           "id" : "road.medium.run-15km",
           "metres" : 15000,
-          "position" : 3,
+          "position" : 4,
           "text" : "Run 15 km in one outing.",
           "tier" : "medium"
         },
@@ -1547,7 +1999,7 @@ enum BuiltInContent {
           "diaryID" : "road",
           "id" : "road.medium.total-100km",
           "metres" : 100000,
-          "position" : 4,
+          "position" : 3,
           "text" : "Cover 100 km on foot in all.",
           "tier" : "medium"
         },
@@ -1557,8 +2009,20 @@ enum BuiltInContent {
           "diaryID" : "water",
           "id" : "water.easy.row-2000m",
           "metres" : 2000,
-          "position" : 3,
+          "position" : 2,
           "text" : "Row 2,000 m in one outing.",
+          "tier" : "easy"
+        },
+        {
+          "activities" : "rowing",
+          "checkKind" : "activity_pace",
+          "detail" : "Judged on the average pace of an outing at least that long.",
+          "diaryID" : "water",
+          "id" : "water.easy.row-2000m-8m30",
+          "metres" : 2000,
+          "minutes" : 8.5,
+          "position" : 4,
+          "text" : "Row 2,000 m in 8 minutes 30 seconds or less.",
           "tier" : "easy"
         },
         {
@@ -1567,17 +2031,8 @@ enum BuiltInContent {
           "diaryID" : "water",
           "id" : "water.easy.swim-400m",
           "metres" : 400,
-          "position" : 2,
-          "text" : "Swim 400 m in one outing.",
-          "tier" : "easy"
-        },
-        {
-          "activities" : "swimming|rowing|paddling",
-          "checkKind" : "log_each_activity",
-          "diaryID" : "water",
-          "id" : "water.easy.swim-row-paddle",
           "position" : 1,
-          "text" : "Log a swim, a row and a paddle.",
+          "text" : "Swim 400 m in one outing.",
           "tier" : "easy"
         },
         {
@@ -1586,7 +2041,7 @@ enum BuiltInContent {
           "diaryID" : "water",
           "id" : "water.easy.total-10km",
           "metres" : 10000,
-          "position" : 4,
+          "position" : 3,
           "text" : "Cover 10 km swimming, rowing or paddling in all.",
           "tier" : "easy"
         },
@@ -1595,21 +2050,21 @@ enum BuiltInContent {
           "checkKind" : "activity_pace",
           "detail" : "Judged on the average pace of an outing at least that long.",
           "diaryID" : "water",
-          "id" : "water.elite.row-2000m-7m30",
+          "id" : "water.elite.row-2000m-7m",
           "metres" : 2000,
-          "minutes" : 7.5,
-          "position" : 1,
-          "text" : "Row 2,000 m in 7 minutes 30 seconds or less.",
+          "minutes" : 7,
+          "position" : 4,
+          "text" : "Row 2,000 m in 7 minutes or less.",
           "tier" : "elite"
         },
         {
           "activities" : "rowing",
           "checkKind" : "activity_distance",
           "diaryID" : "water",
-          "id" : "water.elite.row-half-marathon",
-          "metres" : 21097,
-          "position" : 3,
-          "text" : "Row a half marathon (21,097 m) in one outing.",
+          "id" : "water.elite.row-marathon",
+          "metres" : 42195,
+          "position" : 2,
+          "text" : "Row a marathon (42,195 m) in one outing.",
           "tier" : "elite"
         },
         {
@@ -1617,11 +2072,11 @@ enum BuiltInContent {
           "checkKind" : "activity_pace",
           "detail" : "Judged on the average pace of an outing at least that long.",
           "diaryID" : "water",
-          "id" : "water.elite.swim-1500m-25min",
+          "id" : "water.elite.swim-1500m-22m30",
           "metres" : 1500,
-          "minutes" : 25,
-          "position" : 4,
-          "text" : "Swim 1,500 m in 25 minutes or less.",
+          "minutes" : 22.5,
+          "position" : 3,
+          "text" : "Swim 1,500 m in 22 minutes 30 seconds or less.",
           "tier" : "elite"
         },
         {
@@ -1630,7 +2085,7 @@ enum BuiltInContent {
           "diaryID" : "water",
           "id" : "water.elite.swim-3800m",
           "metres" : 3800,
-          "position" : 2,
+          "position" : 1,
           "text" : "Swim 3,800 m in one outing.",
           "tier" : "elite"
         },
@@ -1650,7 +2105,7 @@ enum BuiltInContent {
           "diaryID" : "water",
           "id" : "water.hard.row-10000m",
           "metres" : 10000,
-          "position" : 3,
+          "position" : 2,
           "text" : "Row 10,000 m in one outing.",
           "tier" : "hard"
         },
@@ -1659,11 +2114,21 @@ enum BuiltInContent {
           "checkKind" : "activity_pace",
           "detail" : "Judged on the average pace of an outing at least that long.",
           "diaryID" : "water",
-          "id" : "water.hard.row-2000m-7m45",
+          "id" : "water.hard.row-2000m-7m30",
           "metres" : 2000,
-          "minutes" : 7.75,
+          "minutes" : 7.5,
+          "position" : 3,
+          "text" : "Row 2,000 m in 7 minutes 30 seconds or less.",
+          "tier" : "hard"
+        },
+        {
+          "activities" : "rowing",
+          "checkKind" : "activity_distance",
+          "diaryID" : "water",
+          "id" : "water.hard.row-half-marathon",
+          "metres" : 21097,
           "position" : 4,
-          "text" : "Row 2,000 m in 7 minutes 45 seconds or less.",
+          "text" : "Row a half marathon (21,097 m) in one outing.",
           "tier" : "hard"
         },
         {
@@ -1674,18 +2139,20 @@ enum BuiltInContent {
           "id" : "water.hard.swim-1000m-20min",
           "metres" : 1000,
           "minutes" : 20,
-          "position" : 2,
+          "position" : 1,
           "text" : "Swim 1,000 m in 20 minutes or less.",
           "tier" : "hard"
         },
         {
           "activities" : "swimming",
-          "checkKind" : "activity_distance",
+          "checkKind" : "activity_pace",
+          "detail" : "Judged on the average pace of an outing at least that long.",
           "diaryID" : "water",
-          "id" : "water.hard.swim-1500m",
+          "id" : "water.hard.swim-1500m-25min",
           "metres" : 1500,
-          "position" : 1,
-          "text" : "Swim 1,500 m in one outing.",
+          "minutes" : 25,
+          "position" : 6,
+          "text" : "Swim 1,500 m in 25 minutes or less.",
           "tier" : "hard"
         },
         {
@@ -1704,7 +2171,7 @@ enum BuiltInContent {
           "diaryID" : "water",
           "id" : "water.medium.paddle-5km",
           "metres" : 5000,
-          "position" : 4,
+          "position" : 3,
           "text" : "Paddle 5 km in one outing.",
           "tier" : "medium"
         },
@@ -1713,11 +2180,11 @@ enum BuiltInContent {
           "checkKind" : "activity_pace",
           "detail" : "Judged on the average pace of an outing at least that long.",
           "diaryID" : "water",
-          "id" : "water.medium.row-2000m-8m30",
+          "id" : "water.medium.row-2000m-8m",
           "metres" : 2000,
-          "minutes" : 8.5,
-          "position" : 3,
-          "text" : "Row 2,000 m in 8 minutes 30 seconds or less.",
+          "minutes" : 8,
+          "position" : 4,
+          "text" : "Row 2,000 m in 8 minutes or less.",
           "tier" : "medium"
         },
         {
@@ -1738,6 +2205,16 @@ enum BuiltInContent {
           "metres" : 1000,
           "position" : 1,
           "text" : "Swim 1,000 m in one outing.",
+          "tier" : "medium"
+        },
+        {
+          "activities" : "swimming",
+          "checkKind" : "activity_distance",
+          "diaryID" : "water",
+          "id" : "water.medium.swim-1500m",
+          "metres" : 1500,
+          "position" : 6,
+          "text" : "Swim 1,500 m in one outing.",
           "tier" : "medium"
         },
         {
