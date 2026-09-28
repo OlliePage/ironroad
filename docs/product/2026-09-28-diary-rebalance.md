@@ -218,3 +218,19 @@ These are coaching points the current rules cannot express, in rough order of va
    the bench's intermediate); 0.75 would match the others.
 5. **Pulling and hip-dominant lifts.** A barbell row at body mass for five (Back) and a barbell hip thrust
    at 1.5 × body mass for eight (Glutes) are good Hard tasks when the Barbell diary next grows.
+
+## 2026-09-28 addendum: "different lifts" counts by lift, not by equipment template
+
+PR #227's review (it-diaries-polish) found that a "log N different lifts" task was counting Hevy exercise
+templates rather than lifts as the player knows them: two equipment versions of one lift (a barbell squat
+and a dumbbell squat, say) counted as two different lifts, and an untrained equipment sibling of an
+already-counted lift ("Bulgarian Split Squat (Barbell)" when only the dumbbell version had ever been
+trained) still showed as "counting towards" the task on the Lifts list. Owner decision (Ollie, 28 Sep
+2026): count distinct **lifts**, grouped the same way the Lifts list itself groups them (`LiftMovement`'s
+key — the same one `LiftRecords`/`LiftAggregation` use to fold equipment variants into one row). Two
+equipment versions of one lift now count once; a diary mark for that kind of task considers a lift already
+counted (and so never marks it again) as soon as any one of its equipment variants has counted, not only
+the specific template that did. Live judging honours this immediately: a history that only reached its
+target through two versions of one lift now reads as open again, the same "nothing is locked in until it
+is claimed" rule every other live standing already follows (a tier already claimed keeps its claim
+regardless).

@@ -101,6 +101,14 @@ struct IronroadApp: App {
                     EquipmentArtProof()
                 } else if EquipmentDiscoveryProof.isRequested {
                     PhoneEquipmentDiscoveryProof()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-lift-history-review") {
+                    NavigationStack {
+                        PhoneLiftRecordScreen(
+                            record: LiftHistoryReviewSamples.record, skill: .biceps,
+                            reviewHistory: LiftHistoryReviewSamples.history
+                        )
+                    }
+                    .environmentObject(settings)
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-avatar-proof") {
                     AvatarRuntimeProofScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {
@@ -120,6 +128,15 @@ struct IronroadApp: App {
                     "--ironroad-diaries-review"
                 ) {
                     PhoneDiaryReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-diaries-review-lifts"
+                ) {
+                    // The Log tab's Lifts list and a lift's record page,
+                    // seeded from the same fixed review book
+                    // `--ironroad-diaries-review` uses, so a screenshot can
+                    // show the diary mark and "Counts towards" with no
+                    // simulator interaction (it-diaries-polish task 3).
+                    PhoneLogLiftsReviewScreen()
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diaries-review-shell"
                 ) {

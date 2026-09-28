@@ -25,11 +25,20 @@ struct LiftRecordsRouteTests {
 
     private static let sampleCounts = WorkoutLiftCountsPayload(workoutID: "w1", lines: [])
 
+    private static let sampleSessions = LiftSessionsPayload(
+        skill: .biceps, key: "drag curl", name: "Drag Curl",
+        sessions: [LiftSessionPayload(
+            workoutID: "w1", endedAt: Date(timeIntervalSince1970: 1_790_000_000),
+            sets: [LiftSessionSetPayload(mark: "BB", loadKind: .load, weightKilograms: 20, repetitions: 10)]
+        )]
+    )
+
     private actor RecordingLiftRecords: LiftRecordsStore {
         let liftsPayload: SkillLiftsPayload
         let countsPayload: WorkoutLiftCountsPayload?
         private(set) var skillCalls: [(Skill, Bool)] = []
         private(set) var countCalls: [(String, Bool)] = []
+        private(set) var sessionCalls: [(Skill, String, Bool)] = []
 
         init(liftsPayload: SkillLiftsPayload, countsPayload: WorkoutLiftCountsPayload?) {
             self.liftsPayload = liftsPayload
@@ -45,6 +54,11 @@ struct LiftRecordsRouteTests {
             countCalls.append((workoutID, historyEnabled))
             return countsPayload
         }
+
+        func liftSessions(_ skill: Skill, key: String, historyEnabled: Bool, for user: UserID) -> LiftSessionsPayload? {
+            sessionCalls.append((skill, key, historyEnabled))
+            return key == LiftRecordsRouteTests.sampleSessions.key ? LiftRecordsRouteTests.sampleSessions : nil
+        }
     }
 
     private struct UnavailableLiftRecords: LiftRecordsStore {
@@ -53,6 +67,9 @@ struct LiftRecordsRouteTests {
             throw Unavailable()
         }
         func workoutCounts(workoutID: String, historyEnabled: Bool, for user: UserID) async throws -> WorkoutLiftCountsPayload? {
+            throw Unavailable()
+        }
+        func liftSessions(_ skill: Skill, key: String, historyEnabled: Bool, for user: UserID) async throws -> LiftSessionsPayload? {
             throw Unavailable()
         }
     }
@@ -176,6 +193,50 @@ struct LiftRecordsRouteTests {
         try await makeApplication(liftRecords: nil).test(.router) { client in
             let response = try await client.execute(
                 uri: "/workouts/w1/counts", method: .get, headers: [.authorization: Self.readKey]
+            )
+            #expect(response.status == .serviceUnavailable)
+        }
+    }
+
+    @Test("A lift's sessions are served by its spaced key and decode; an unknown lift 404s")
+    func servesLiftSessions() async throws {
+        let store = RecordingLiftRecords(liftsPayload: Self.sampleLifts, countsPayload: Self.sampleCounts)
+        try await makeApplication(liftRecords: store, liftHistoryEnabled: false).test(.router) { client in
+            let response = try await client.execute(
+                uri: "/skills/biceps/lifts/sessions?lift=drag%20curl", method: .get, headers: [.authorization: Self.readKey]
+            )
+            #expect(response.status == .ok)
+            let payload = try JSONDecoder().decode(LiftSessionsPayload.self, from: Data(buffer: response.body))
+            #expect(payload == Self.sampleSessions)
+
+            let unknown = try await client.execute(
+                uri: "/skills/biceps/lifts/sessions?lift=nonsense", method: .get, headers: [.authorization: Self.readKey]
+            )
+            #expect(unknown.status == .notFound)
+        }
+        #expect(await store.sessionCalls.map(\.1) == ["drag curl", "nonsense"])
+        #expect(await store.sessionCalls.map(\.2) == [false, false])
+    }
+
+    @Test("Lift sessions need the read key, a lifting skill and a lift")
+    func liftSessionsRefusals() async throws {
+        let store = RecordingLiftRecords(liftsPayload: Self.sampleLifts, countsPayload: Self.sampleCounts)
+        try await makeApplication(liftRecords: store).test(.router) { client in
+            let anonymous = try await client.execute(uri: "/skills/biceps/lifts/sessions?lift=drag%20curl", method: .get)
+            #expect(anonymous.status == .unauthorized)
+            let cardio = try await client.execute(
+                uri: "/skills/endurance/lifts/sessions?lift=drag%20curl", method: .get, headers: [.authorization: Self.readKey]
+            )
+            #expect(cardio.status == .notFound)
+            let missing = try await client.execute(
+                uri: "/skills/biceps/lifts/sessions", method: .get, headers: [.authorization: Self.readKey]
+            )
+            #expect(missing.status == .badRequest)
+        }
+        #expect(await store.sessionCalls.isEmpty)
+        try await makeApplication(liftRecords: UnavailableLiftRecords()).test(.router) { client in
+            let response = try await client.execute(
+                uri: "/skills/biceps/lifts/sessions?lift=drag%20curl", method: .get, headers: [.authorization: Self.readKey]
             )
             #expect(response.status == .serviceUnavailable)
         }
