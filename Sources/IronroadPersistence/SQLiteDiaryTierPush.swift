@@ -58,6 +58,67 @@ func migrateDiaryTierPush(in db: Database) throws {
         )
         """)
     try db.execute(sql: "CREATE INDEX idx_diary_tier_push_delivery_due ON diary_tier_push_delivery (state, due_at, expires_at)")
+    // Re-review (PR #240): v63 has never applied in production, so it is
+    // still safe to extend rather than adding a v64. Deploying with
+    // `DIARY_PUSH_ENABLED=true` from the very first boot would otherwise
+    // flood a real account: `diary_tier_notice` starts empty, so the first
+    // `materialise` would see every tier Ollie has ever finished as "newly
+    // complete" with nothing yet recorded for it. One row per user marks
+    // that the one-time silent backfill (`SQLiteDiaryStore.materialise`)
+    // has already run, so it is never repeated and never mistaken for "this
+    // user has completed nothing" — a genuinely fresh account still gets
+    // this row on its first read, with zero backfilled tiers underneath it.
+    try db.execute(sql: """
+        CREATE TABLE diary_tier_push_baseline (
+            user_id TEXT PRIMARY KEY NOT NULL,
+            baselined_at DOUBLE NOT NULL CHECK (baselined_at BETWEEN \(dateLowerBound) AND \(dateUpperBound))
+        )
+        """)
+}
+
+/// One-time, per-user silent backfill (re-review, PR #240): records every
+/// tier complete right now with no delivery, then marks the user
+/// baselined, so a deployment that starts with `DIARY_PUSH_ENABLED=true`
+/// (never having been off first) never floods a real account with every
+/// tier it has ever finished — `diary_tier_notice` otherwise starts empty,
+/// so the first `materialise` would see all of them as "newly complete".
+/// Deliberately keyed on `diary_tier_push_baseline`, never on "this user
+/// has no `diary_tier_notice` rows": a genuinely fresh account with
+/// nothing complete yet must still be marked baselined on its first read,
+/// or its first *real* completion would be silently swallowed by whatever
+/// naively treated "no rows" as "needs backfill". Must run before the
+/// caller's own `newlyCompleteDiaryTiers` pass, in the same write
+/// transaction, so every tier this backfills is already recorded — and so
+/// invisible to that pass — by the time it runs. Returns whether this call
+/// performed the backfill (always at most once per user, ever).
+@discardableResult
+func baselineDiaryTierPushIfNeeded(
+    standings: [DiaryStanding], catalogue: DiaryCatalogue, at date: Date, in db: Database, for user: UserID
+) throws -> Bool {
+    guard try Row.fetchOne(db, sql: """
+        SELECT 1 FROM diary_tier_push_baseline WHERE user_id = ?
+        """, arguments: [user.rawValue]) == nil else { return false }
+
+    var allComplete: [DiaryTierCompletionCandidate] = []
+    for definition in catalogue.diaries {
+        for tier in DiaryTier.allCases
+        where DiaryBook.tierIsComplete(definition.id, tier, standings: standings, catalogue: catalogue) {
+            allComplete.append(DiaryTierCompletionCandidate(diary: definition.id, tier: tier))
+        }
+    }
+    if !allComplete.isEmpty {
+        // Both flags forced false, not just one: the intent — nothing
+        // backfilled ever sends a delivery — must hold regardless of how
+        // `enqueueDiaryTierPushes`'s own gate is written.
+        try enqueueDiaryTierPushes(allComplete, diaryComplete: { diary in
+            DiaryTier.allCases.allSatisfy { DiaryBook.tierIsComplete(diary, $0, standings: standings, catalogue: catalogue) }
+        }, catalogue: catalogue, pushEnabled: false, deliveryCreationEnabled: false, at: date, in: db, for: user)
+    }
+    try db.execute(sql: """
+        INSERT INTO diary_tier_push_baseline (user_id, baselined_at) VALUES (?, ?)
+        ON CONFLICT (user_id) DO NOTHING
+        """, arguments: [user.rawValue, date.timeIntervalSince1970])
+    return true
 }
 
 /// One newly-complete tier this materialisation pass found, not yet

@@ -80,6 +80,13 @@ struct SQLiteDiaryTierPushTests {
         let store = makeStore(database)
         let date = Date(timeIntervalSince1970: 1_788_267_600)
 
+        // Baseline this user first, with nothing complete, so the
+        // simultaneous four-tier completion below is a genuinely new event
+        // and not silently absorbed by the one-time backfill
+        // (`baselineDiaryTierPushIfNeeded`, re-review PR #240).
+        _ = try await store.diaries(at: date, for: .owner)
+        #expect(try await baselineRowExists(database))
+
         try await seedWorkout(database, id: "w1", endedAt: date, exercises: [
             ("press", [(60, 5)]), ("row", [(40, 5)]), ("squat", [(80, 5)]), ("deadlift", [(100, 5)])
         ])
@@ -110,6 +117,12 @@ struct SQLiteDiaryTierPushTests {
         try await registerDevice(database)
         let store = makeStore(database)
         let date = Date(timeIntervalSince1970: 1_788_267_600)
+
+        // Baseline this user first, with nothing complete (re-review PR
+        // #240): otherwise elite's completion just below would be this
+        // user's very first materialise ever, and the one-time backfill
+        // would absorb it with no delivery instead of pushing it.
+        _ = try await store.diaries(at: date, for: .owner)
 
         // Elite completes first (and is announced on its own, tier push).
         _ = try await store.recordOutings(
@@ -147,6 +160,11 @@ struct SQLiteDiaryTierPushTests {
         let store = makeStore(database)
         let date = Date(timeIntervalSince1970: 1_788_267_600)
 
+        // Baseline this user first, with nothing complete (re-review PR
+        // #240), so the completion below is genuinely new rather than
+        // absorbed as this user's one-time backfill.
+        _ = try await store.diaries(at: date, for: .owner)
+
         try await seedWorkout(database, id: "w1", endedAt: date, exercises: [("press", [(60, 5)]), ("row", [(40, 5)])])
         _ = try await store.diaries(at: date, for: .owner)
         #expect(try await diaryTierNotices(database).count == 1)
@@ -171,6 +189,55 @@ struct SQLiteDiaryTierPushTests {
         #expect(claims.count == 1)
     }
 
+    @Test("Deploying with DIARY_PUSH_ENABLED on from the very first boot baselines silently, never floods history")
+    func pushEnabledFromTheStartBaselinesSilently() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database)
+        try await registerDevice(database)
+        let date = Date(timeIntervalSince1970: 1_788_267_600)
+
+        // Easy and Medium both complete before the diary store is ever read
+        // for this user — as if this were a real account's history at the
+        // moment `DIARY_PUSH_ENABLED=true` first ships.
+        try await seedWorkout(database, id: "w1", endedAt: date, exercises: [
+            ("press", [(60, 5)]), ("row", [(40, 5)]), ("squat", [(80, 5)])
+        ])
+
+        let store = makeStore(database) // pushEnabled true from construction, never off first.
+        let payload = try await store.diaries(at: date, for: .owner)
+        #expect(task(payload, "notify.easy.press")?.isComplete == true)
+
+        #expect(try await diaryTierNoticeCount(database) == 2)
+        #expect(try await pushDeliveryCount(database) == 0)
+        #expect(try await baselineRowExists(database))
+    }
+
+    @Test("A user with nothing complete is baselined on first read, and their first real tier still pushes exactly once")
+    func freshAccountBaselinedThenFirstTierStillPushes() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database)
+        try await registerDevice(database)
+        let store = makeStore(database)
+        let date = Date(timeIntervalSince1970: 1_788_267_600)
+
+        // Nothing complete yet: the baseline row must still be written, or
+        // this account's very first real tier would be silently swallowed
+        // by whatever else keyed "needs backfill" off "no rows yet".
+        _ = try await store.diaries(at: date, for: .owner)
+        #expect(try await baselineRowExists(database))
+        #expect(try await diaryTierNoticeCount(database) == 0)
+        #expect(try await pushDeliveryCount(database) == 0)
+
+        try await seedWorkout(database, id: "w1", endedAt: date, exercises: [("press", [(60, 5)]), ("row", [(40, 5)])])
+        _ = try await store.diaries(at: date.addingTimeInterval(10), for: .owner)
+
+        #expect(try await diaryTierNoticeCount(database) == 1)
+        let claims = try await SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .diaryTier)
+            .claimDue(at: date.addingTimeInterval(10), limit: 10, leaseTTL: 60)
+        #expect(claims.count == 1)
+        #expect(claims.first?.diaryTierNotification?.tier == "easy")
+    }
+
     @Test("A single task never pushes")
     func singleTaskNeverPushes() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -192,6 +259,10 @@ struct SQLiteDiaryTierPushTests {
         let store = makeStore(database)
         // 2026-06-02 00:50 BST — inside the 22:00-06:00 hold.
         let heldInstant = Date(timeIntervalSince1970: 1_780_357_800)
+        // Baseline this user first, with nothing complete (re-review PR
+        // #240), so the tier finished below is genuinely new rather than
+        // absorbed as this user's one-time backfill.
+        _ = try await store.diaries(at: heldInstant, for: .owner)
         try await seedWorkout(database, id: "w1", endedAt: heldInstant, exercises: [("press", [(60, 5)]), ("row", [(40, 5)])])
         _ = try await store.diaries(at: heldInstant, for: .owner)
         #expect(try await diaryTierNoticeCount(database) == 1)
@@ -300,6 +371,11 @@ struct SQLiteDiaryTierPushTests {
         let store = makeStore(database)
         let date = Date(timeIntervalSince1970: 1_788_267_600)
 
+        // Baseline this user first, with nothing complete (re-review PR
+        // #240), so the outing below is genuinely new rather than absorbed
+        // as this user's one-time backfill.
+        _ = try await store.diaries(at: date, for: .owner)
+
         // Elite is the diary's only outing-based tier, so recording enough
         // distance ticks it directly through `POST /diaries/outings`.
         let receipt = try await store.recordOutings(
@@ -362,9 +438,14 @@ struct SQLiteDiaryTierPushTests {
                 INSERT INTO diary_tier_notice (user_id, event_id, diary_id, tier, diary_complete, finalized_at, presentation_json)
                 VALUES ('owner', 'evt_00000000000000000000000000000002', 'notify', 'easy', 0, 100, '{}')
                 """)
+            // Re-review (PR #240): the per-user baseline marker, added to
+            // v63 itself since it had never applied in production.
+            try db.execute(sql: "INSERT INTO diary_tier_push_baseline (user_id, baselined_at) VALUES ('owner', 100)")
         }
         let newTableRowCount = try queue.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM diary_tier_notice") }
         #expect(newTableRowCount == 1)
+        let baselineRowCount = try queue.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM diary_tier_push_baseline") }
+        #expect(baselineRowCount == 1)
 
         let health = try queue.read { db in
             (try String.fetchOne(db, sql: "PRAGMA integrity_check"),
@@ -501,5 +582,11 @@ private func diaryTierNoticeCount(_ database: IronroadDatabase, for user: UserID
 private func pushDeliveryCount(_ database: IronroadDatabase, for user: UserID = .owner) async throws -> Int {
     try await database.writer.read { db in
         try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM diary_tier_push_delivery WHERE user_id = ?", arguments: [user.rawValue]) ?? 0
+    }
+}
+
+private func baselineRowExists(_ database: IronroadDatabase, for user: UserID = .owner) async throws -> Bool {
+    try await database.writer.read { db in
+        try Bool.fetchOne(db, sql: "SELECT 1 FROM diary_tier_push_baseline WHERE user_id = ?", arguments: [user.rawValue]) ?? false
     }
 }

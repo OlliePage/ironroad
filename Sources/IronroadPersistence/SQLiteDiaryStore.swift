@@ -296,6 +296,15 @@ public struct SQLiteDiaryStore: DiaryStore {
         // /diaries`, `POST /diaries/outings`, a strike, a restore, a claim,
         // and the post-score-commit hook), so a tier's completion is
         // announced from whichever of them next observes it, exactly once.
+        //
+        // The one-time per-user baseline (re-review, PR #240) runs first,
+        // in this same write: it silently records every tier already
+        // complete the first time this user is ever materialised, so a
+        // deployment that starts with `DIARY_PUSH_ENABLED=true` — never
+        // having been off — cannot flood a real account with its entire
+        // history. After it runs, everything it just backfilled is already
+        // recorded, so the ordinary pass below finds nothing new for it.
+        try baselineDiaryTierPushIfNeeded(standings: standings, catalogue: snapshot.catalogue, at: date, in: db, for: user)
         let diaryTierCandidates = try newlyCompleteDiaryTiers(standings: standings, catalogue: snapshot.catalogue, in: db, for: user)
         if !diaryTierCandidates.isEmpty {
             try enqueueDiaryTierPushes(diaryTierCandidates, diaryComplete: { diary in
