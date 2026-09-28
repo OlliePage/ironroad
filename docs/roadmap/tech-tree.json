@@ -7593,6 +7593,23 @@
       "branch": "Codex/examine-hospitality"
     },
     {
+      "id": "it-strength-achievements",
+      "area": "items",
+      "title": "Five strength standards in Achievements",
+      "status": "branch",
+      "size": "M",
+      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
+      "depends": [
+        "pr-strength-standards",
+        "it-diaries"
+      ],
+      "evidence": [
+        "docs/operations/2026-09-28-strength-achievements.md"
+      ],
+      "updated": "2026-09-28",
+      "branch": "Codex/strength-achievements"
+    },
+    {
       "id": "sh-watch-muscle-memory-tag",
       "area": "shell",
       "title": "Muscle memory tag on the Watch's workout summary",
@@ -8273,23 +8290,6 @@
         "https://github.com/OlliePage/ironroad/pull/222"
       ],
       "updated": "2026-09-28"
-    },
-    {
-      "id": "it-strength-achievements",
-      "area": "items",
-      "title": "Five strength standards in Achievements",
-      "status": "branch",
-      "size": "M",
-      "summary": "Show the server-calculated five strength standards beside achievement diaries, preserving server thresholds and clear missing/body-mass states.",
-      "depends": [
-        "pr-strength-standards",
-        "it-diaries"
-      ],
-      "evidence": [
-        "docs/operations/2026-09-28-strength-achievements.md"
-      ],
-      "updated": "2026-09-28",
-      "branch": "Codex/strength-achievements"
     },
     {
       "id": "it-loot-casket-art",

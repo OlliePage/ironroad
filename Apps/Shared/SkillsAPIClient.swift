@@ -325,6 +325,13 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    /// This route uses Foundation's default date encoding, like the lift records.
+    func strengthStandards() async throws -> StrengthStandardsPayload {
+        let payload = try await send(readRequest(path: ["strength-standards"]), as: StrengthStandardsPayload.self)
+        try StrengthStandardsReadValidation.validate(payload)
+        return payload
+    }
+
     /// `GET /pets`. The route writes with the default encoder, so the default
     /// decoder reads its dates.
     func pets() async throws -> SkillPetsPayload {
