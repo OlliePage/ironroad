@@ -1198,8 +1198,8 @@ stamped version and replays unchanged (`historicalVersionsRemainStable`).
    "none: settled waived, so no drops, pets, clue scrolls, Kinetics or
    notices". Review fix (findings 1(b)/4, PR #228, 28 Sep 2026):
    `creditedXPBySkill` is now the correction's real figure at its actual 19
-   September placement, from a dry-run replay preview always rolls back —
-   not an approximation read from today's levels, and it now matches
+   September placement, from a dry-run replay that preview always rolls
+   back — not an approximation read from today's levels, and it now matches
    exactly what `apply` goes on to credit. Read `knockOnXPBySkill` too: any
    skill listed there is a *different*, later session whose own level
    multiplier the backpay raises (expected under replay-based backpay, not
