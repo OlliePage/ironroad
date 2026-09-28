@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta
 import os
 from pathlib import Path
+import plistlib
 import subprocess
 import sys
 import tempfile
@@ -21,10 +22,107 @@ def make_dir_with_file(path: Path, size: int = 1024) -> Path:
 
 
 def age(path: Path, hours_ago: float) -> None:
+    """Backdates mtime only. The OS always refreshes ctime to "now" as a
+    side effect of the utime() call itself — there is no portable way to
+    backdate ctime — so this simulates exactly the "freshly copied tree
+    with a preserved old mtime" case the ctime check exists to catch
+    (see StalenessTests), not genuine multi-day staleness."""
     stamp = (datetime.now() - timedelta(hours=hours_ago)).timestamp()
     os.utime(path, (stamp, stamp))
     for child in path.rglob("*"):
         os.utime(child, (stamp, stamp))
+
+
+def push_mtime_ahead(path: Path, hours_ahead: float) -> None:
+    """Sets mtime into the future — always legal, unlike ctime — far enough
+    past a sweep's advanced fake `now` that the entry reads as fresh
+    regardless of its real (unfakeable) ctime. Pairs with SweepTests, which
+    advances `now` so untouched fixtures read as stale without needing to
+    falsify ctime."""
+    stamp = (datetime.now() + timedelta(hours=hours_ahead)).timestamp()
+    os.utime(path, (stamp, stamp))
+    for child in path.rglob("*"):
+        os.utime(child, (stamp, stamp))
+
+
+FAKE_SSD_KWARGS = dict(
+    volume=Path("/fake-volume"),
+    uuid="FAKE-UUID",
+    is_mount=lambda p: True,
+    volume_info=lambda: {
+        "VolumeUUID": "FAKE-UUID",
+        "MountPoint": "/fake-volume",
+        "Writable": True,
+    },
+)
+
+GITIGNORE = """\
+.DS_Store
+.build/
+DerivedData/
+__pycache__/
+.pytest_cache/
+.env
+Secrets/
+*.p8
+qa/data/
+.superpowers/
+.claude/worktrees/
+.claude/settings.local.json
+"""
+
+
+class GitFixtureMixin:
+    """A disposable bare origin plus a clean master with a realistic
+    .gitignore, for tests that create worktrees off it. Real git, no
+    GitHub, no credentials — matches this repo's existing test style
+    (tools/roadmap/tests/test_push_safety.py)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="teardown-git-test-")
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.origin = self.folder / "origin.git"
+        self.main = self.folder / "main"
+        self.env = dict(
+            os.environ,
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM="1",
+            GIT_AUTHOR_NAME="test",
+            GIT_AUTHOR_EMAIL="test@example.invalid",
+            GIT_COMMITTER_NAME="test",
+            GIT_COMMITTER_EMAIL="test@example.invalid",
+        )
+        subprocess.run(
+            ["git", "init", "-q", "--bare", str(self.origin)], check=True, env=self.env
+        )
+        subprocess.run(
+            ["git", "clone", "-q", str(self.origin), str(self.main)],
+            check=True,
+            env=self.env,
+        )
+        (self.main / "README.md").write_text("root")
+        (self.main / ".gitignore").write_text(GITIGNORE)
+        self.git(self.main, "checkout", "-q", "-b", "master")
+        self.git(self.main, "add", ".")
+        self.git(self.main, "commit", "-q", "-m", "init")
+        self.git(self.main, "push", "-q", "-u", "origin", "master")
+
+    def git(self, cwd, *args):
+        return subprocess.run(
+            ["git", "-C", str(cwd), *args],
+            env=self.env,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    def add_worktree(self, name):
+        path = self.folder / "Worktrees" / "ironroad" / name
+        self.git(
+            self.main, "worktree", "add", "-q", "-b", name, str(path), "origin/master"
+        )
+        return path
 
 
 class FindBuildOutputTests(unittest.TestCase):
@@ -64,6 +162,30 @@ class FindBuildOutputTests(unittest.TestCase):
             teardown.find_build_output(self.root / "does-not-exist", max_depth=3), []
         )
 
+    def test_symlinked_root_yields_nothing(self):
+        real = self.root / "real"
+        make_dir_with_file(real / ".build")
+        link = self.root / "link"
+        link.symlink_to(real)
+        self.assertEqual(teardown.find_build_output(link, max_depth=3), [])
+
+    def test_allowed_root_rejects_a_root_that_resolves_outside_it(self):
+        outside = self.root / "outside"
+        make_dir_with_file(outside / ".build")
+        allowed = self.root / "allowed"
+        allowed.mkdir()
+        found = teardown.find_build_output(outside, max_depth=3, allowed_root=allowed)
+        self.assertEqual(found, [])
+
+    def test_exclude_top_level_skips_named_entries_entirely(self):
+        make_dir_with_file(self.root / "fleet-qa" / "worker" / "cache")
+        make_dir_with_file(self.root / "ironroad" / "pl-x" / "cache")
+        found = teardown.find_build_output(
+            self.root, max_depth=4, exclude_top_level=frozenset({"fleet-qa"})
+        )
+        names = {p.relative_to(self.root).as_posix() for p in found}
+        self.assertEqual(names, {"ironroad/pl-x/cache"})
+
 
 class DeleteBuildOutputTests(unittest.TestCase):
     def setUp(self):
@@ -75,8 +197,11 @@ class DeleteBuildOutputTests(unittest.TestCase):
         scratch = self.root / "pl-y"
         make_dir_with_file(scratch / ".build", size=5000)
         found = teardown.find_build_output(scratch, max_depth=3)
-        deleted, skipped = teardown.delete_build_output(found, lsof=lambda p: False)
+        deleted, skipped, errors = teardown.delete_build_output(
+            found, lsof=lambda p: False, recheck_lsof=lambda p: False
+        )
         self.assertEqual(skipped, [])
+        self.assertEqual(errors, [])
         self.assertEqual(len(deleted), 1)
         self.assertFalse((scratch / ".build").exists())
         self.assertGreaterEqual(deleted[0][1], 5000)
@@ -86,10 +211,41 @@ class DeleteBuildOutputTests(unittest.TestCase):
         make_dir_with_file(scratch / "build")
         busy = {scratch / "build"}
         found = teardown.find_build_output(scratch, max_depth=3)
-        deleted, skipped = teardown.delete_build_output(found, lsof=lambda p: p in busy)
+        deleted, skipped, errors = teardown.delete_build_output(
+            found, lsof=lambda p: p in busy, recheck_lsof=lambda p: False
+        )
         self.assertEqual(deleted, [])
         self.assertEqual(skipped, [scratch / "build"])
+        self.assertEqual(errors, [])
         self.assertTrue((scratch / "build").exists())
+
+    def test_recheck_lsof_catches_a_directory_that_became_open_after_the_first_check(
+        self,
+    ):
+        scratch = self.root / "pl-race"
+        make_dir_with_file(scratch / "cache")
+        found = teardown.find_build_output(scratch, max_depth=3)
+        deleted, skipped, errors = teardown.delete_build_output(
+            found, lsof=lambda p: False, recheck_lsof=lambda p: True
+        )
+        self.assertEqual(deleted, [])
+        self.assertEqual(skipped, [scratch / "cache"])
+        self.assertEqual(errors, [])
+        self.assertTrue((scratch / "cache").exists())
+
+    def test_rmtree_error_is_recorded_and_does_not_raise(self):
+        scratch = self.root / "pl-err"
+        make_dir_with_file(scratch / "cache")
+        found = teardown.find_build_output(scratch, max_depth=3)
+        with patch.object(teardown.shutil, "rmtree", side_effect=OSError("boom")):
+            deleted, skipped, errors = teardown.delete_build_output(
+                found, lsof=lambda p: False, recheck_lsof=lambda p: False
+            )
+        self.assertEqual(deleted, [])
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors[0][0], scratch / "cache")
+        self.assertTrue((scratch / "cache").exists())
 
 
 class EvidenceLineTests(unittest.TestCase):
@@ -115,8 +271,36 @@ class EvidenceLineTests(unittest.TestCase):
         )
         self.assertEqual(
             line,
-            "teardown 2026-09-28: freed 0.0 GB; worktree kept (worktree has uncommitted or untracked changes)",
+            "teardown 2026-09-28: freed 0.0 GB; worktree kept "
+            "(worktree has uncommitted or untracked changes)",
         )
+
+
+class NodeIdValidationTests(unittest.TestCase):
+    def test_accepts_lowercase_alnum_and_hyphen(self):
+        for ok in ("pl-teardown-gate", "a", "a1-b2", "sh-workout-log"):
+            teardown.validate_node_id(ok)  # must not raise
+
+    def test_rejects_bad_ids(self):
+        for bad in (
+            "",
+            "-leading-dash",
+            "UPPER",
+            "with space",
+            "with/slash",
+            "with.dot",
+            "../escape",
+        ):
+            with self.assertRaises(SystemExit):
+                teardown.validate_node_id(bad)
+
+    def test_run_teardown_rejects_invalid_node_id(self):
+        with self.assertRaises(SystemExit):
+            teardown.run_teardown("Bad_ID!", **FAKE_SSD_KWARGS)
+
+    def test_gate_status_rejects_invalid_node_id(self):
+        with self.assertRaises(SystemExit):
+            teardown.gate_status("Bad_ID!", **FAKE_SSD_KWARGS)
 
 
 class GateStatusTests(unittest.TestCase):
@@ -128,99 +312,258 @@ class GateStatusTests(unittest.TestCase):
         self.scratch_root.mkdir()
         self.worktrees_root.mkdir()
 
-    def test_clear_when_nothing_remains(self):
-        reasons = teardown.gate_status(
-            "pl-clear",
-            scratch_root=self.scratch_root,
-            worktrees_root=self.worktrees_root,
+    def gate(self, node_id, **kwargs):
+        defaults = dict(
+            scratch_root=self.scratch_root, worktrees_root=self.worktrees_root
         )
-        self.assertEqual(reasons, [])
+        defaults.update(FAKE_SSD_KWARGS)
+        defaults.update(kwargs)
+        return teardown.gate_status(node_id, **defaults)
+
+    def test_clear_when_nothing_remains(self):
+        self.assertEqual(self.gate("pl-clear"), [])
 
     def test_flags_remaining_scratch_build_output(self):
         make_dir_with_file(self.scratch_root / "ironroad" / "pl-x" / ".build")
-        reasons = teardown.gate_status(
-            "pl-x", scratch_root=self.scratch_root, worktrees_root=self.worktrees_root
-        )
-        self.assertTrue(any("build output" in r for r in reasons))
-
-    def test_flags_remaining_worktree_top_level_build_output(self):
-        make_dir_with_file(self.worktrees_root / "ironroad" / "pl-w" / "build")
-        reasons = teardown.gate_status(
-            "pl-w", scratch_root=self.scratch_root, worktrees_root=self.worktrees_root
-        )
+        reasons = self.gate("pl-x")
         self.assertTrue(any("build output" in r for r in reasons))
 
     def test_flags_remaining_worktree_when_not_current_checkout(self):
         wt = self.worktrees_root / "ironroad" / "pl-y"
         wt.mkdir(parents=True)
-        reasons = teardown.gate_status(
-            "pl-y",
-            scratch_root=self.scratch_root,
-            worktrees_root=self.worktrees_root,
-            cwd=Path(self.tmp.name),
-        )
+        reasons = self.gate("pl-y", cwd=Path(self.tmp.name))
         self.assertTrue(any("worktree still exists" in r for r in reasons))
 
     def test_worktree_not_gated_when_it_is_the_current_checkout(self):
         wt = self.worktrees_root / "ironroad" / "pl-z"
         wt.mkdir(parents=True)
-        reasons = teardown.gate_status(
-            "pl-z",
+        self.assertEqual(self.gate("pl-z", cwd=wt), [])
+
+    def test_missing_ssd_refuses(self):
+        with self.assertRaises(SystemExit):
+            self.gate("pl-clear", is_mount=lambda p: False)
+
+
+class RunTeardownTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="teardown-run-test-")
+        self.addCleanup(self.tmp.cleanup)
+        self.scratch_root = Path(self.tmp.name) / "Scratch"
+        self.worktrees_root = Path(self.tmp.name) / "Worktrees"
+        self.scratch_root.mkdir()
+        self.worktrees_root.mkdir()
+
+    def test_deletes_build_output_and_reports_missing_worktree(self):
+        make_dir_with_file(
+            self.scratch_root / "ironroad" / "pl-solo" / ".build", size=2048
+        )
+        result = teardown.run_teardown(
+            "pl-solo",
             scratch_root=self.scratch_root,
             worktrees_root=self.worktrees_root,
-            cwd=wt,
+            lsof=lambda p: False,
+            recheck_lsof=lambda p: False,
+            **FAKE_SSD_KWARGS,
+        )
+        self.assertEqual(result["skipped"], [])
+        self.assertEqual(result["errors"], [])
+        self.assertGreaterEqual(result["freed_bytes"], 2048)
+        self.assertFalse(result["worktree_removed"])
+        self.assertIn("no worktree", result["worktree_reason"])
+        self.assertFalse(
+            (self.scratch_root / "ironroad" / "pl-solo" / ".build").exists()
+        )
+
+    def test_missing_ssd_refuses_without_touching_anything(self):
+        build = make_dir_with_file(self.scratch_root / "ironroad" / "pl-ssd" / ".build")
+        with self.assertRaises(SystemExit):
+            teardown.run_teardown(
+                "pl-ssd",
+                scratch_root=self.scratch_root,
+                worktrees_root=self.worktrees_root,
+                lsof=lambda p: False,
+                recheck_lsof=lambda p: False,
+                **{**FAKE_SSD_KWARGS, "is_mount": lambda p: False},
+            )
+        self.assertTrue(build.exists())
+
+
+class SymlinkEscapeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="teardown-symlink-test-")
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.scratch_root = self.root / "Scratch"
+        self.worktrees_root = self.root / "Worktrees"
+        self.scratch_root.mkdir()
+        self.worktrees_root.mkdir()
+        self.outside = self.root / "outside-secret"
+        make_dir_with_file(self.outside / ".build")
+
+    def test_symlinked_scratch_dir_is_not_scanned(self):
+        node_dir = self.scratch_root / "ironroad"
+        node_dir.mkdir()
+        (node_dir / "pl-escape").symlink_to(self.outside)
+        found = teardown.find_build_output(
+            self.scratch_root / "ironroad" / "pl-escape",
+            max_depth=3,
+            allowed_root=self.scratch_root,
+        )
+        self.assertEqual(found, [])
+
+    def test_gate_status_does_not_follow_a_symlinked_scratch_dir(self):
+        node_dir = self.scratch_root / "ironroad"
+        node_dir.mkdir()
+        (node_dir / "pl-escape").symlink_to(self.outside)
+        reasons = teardown.gate_status(
+            "pl-escape",
+            scratch_root=self.scratch_root,
+            worktrees_root=self.worktrees_root,
+            **FAKE_SSD_KWARGS,
         )
         self.assertEqual(reasons, [])
 
 
-class GitWorktreeRemovalTests(unittest.TestCase):
-    """Real disposable Git repositories with a fake origin; no GitHub, no credentials."""
+class StalenessTests(unittest.TestCase):
+    """is_stale must weigh ctime as well as mtime (should-fix 6): a tree
+    copied with `cp -p`/`rsync -a` keeps the source's old mtime but gets a
+    fresh ctime at the moment of the copy. os.utime's own side effect (it
+    always refreshes ctime) reproduces that case exactly, with no special
+    staging needed — see age()'s docstring."""
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="teardown-git-test-")
+        self.tmp = tempfile.TemporaryDirectory(prefix="teardown-stale-test-")
         self.addCleanup(self.tmp.cleanup)
-        self.folder = Path(self.tmp.name)
-        self.origin = self.folder / "origin.git"
-        self.main = self.folder / "main"
-        self.env = dict(
-            os.environ,
-            GIT_CONFIG_GLOBAL=os.devnull,
-            GIT_CONFIG_NOSYSTEM="1",
-            GIT_AUTHOR_NAME="test",
-            GIT_AUTHOR_EMAIL="test@example.invalid",
-            GIT_COMMITTER_NAME="test",
-            GIT_COMMITTER_EMAIL="test@example.invalid",
-        )
-        subprocess.run(
-            ["git", "init", "-q", "--bare", str(self.origin)], check=True, env=self.env
-        )
-        subprocess.run(
-            ["git", "clone", "-q", str(self.origin), str(self.main)],
-            check=True,
-            env=self.env,
-        )
-        (self.main / "README.md").write_text("root")
-        self.git(self.main, "checkout", "-q", "-b", "master")
-        self.git(self.main, "add", ".")
-        self.git(self.main, "commit", "-q", "-m", "init")
-        self.git(self.main, "push", "-q", "-u", "origin", "master")
+        self.root = Path(self.tmp.name)
 
-    def git(self, cwd, *args):
-        return subprocess.run(
-            ["git", "-C", str(cwd), *args],
-            env=self.env,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.strip()
+    def test_old_mtime_but_fresh_ctime_is_not_stale(self):
+        d = make_dir_with_file(self.root / "cache", size=100)
+        age(d, 72)
+        cutoff = (datetime.now() - timedelta(hours=48)).timestamp()
+        self.assertFalse(teardown.is_stale(d, cutoff))
 
-    def add_worktree(self, name):
-        path = self.folder / "Worktrees" / "ironroad" / name
-        self.git(
-            self.main, "worktree", "add", "-q", "-b", name, str(path), "origin/master"
+    def test_genuinely_untouched_directory_is_stale_against_a_later_cutoff(self):
+        # An untouched fixture's mtime and ctime both equal "now" (real
+        # test-run time); comparing against a cutoff in the future makes
+        # both read as stale without needing to falsify ctime, which the OS
+        # will not allow.
+        d = make_dir_with_file(self.root / "cache", size=100)
+        cutoff = (datetime.now() + timedelta(hours=1)).timestamp()
+        self.assertTrue(teardown.is_stale(d, cutoff))
+
+    def test_find_command_checks_both_mtime_and_ctime(self):
+        d = make_dir_with_file(self.root / "cache", size=100)
+        captured = {}
+        real_run = subprocess.run
+
+        def spy(cmd, *a, **kw):
+            captured["cmd"] = cmd
+            return real_run(cmd, *a, **kw)
+
+        with patch.object(teardown.subprocess, "run", side_effect=spy):
+            teardown.is_stale(d, datetime.now().timestamp())
+        self.assertIn("-newermt", captured["cmd"])
+        self.assertIn("-newerct", captured["cmd"])
+
+
+class LsofPlausibilityTests(unittest.TestCase):
+    def setUp(self):
+        patcher = patch.object(teardown, "_open_paths_cache", None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_implausibly_small_snapshot_is_untrusted(self):
+        fake = subprocess.CompletedProcess(
+            ["lsof"], 0, stdout="p1\nftxt\nn/only/one/file\n", stderr=""
         )
-        return path
+        with patch.object(teardown.subprocess, "run", return_value=fake):
+            self.assertIsNone(teardown._list_open_paths())
+            self.assertTrue(teardown.default_lsof(Path("/anything")))
 
+    def test_plausible_snapshot_is_trusted(self):
+        lines = "\n".join(f"n/fake/path/{i}" for i in range(200))
+        fake = subprocess.CompletedProcess(["lsof"], 0, stdout=lines, stderr="")
+        with patch.object(teardown.subprocess, "run", return_value=fake):
+            paths = teardown._list_open_paths()
+            self.assertIsNotNone(paths)
+            self.assertEqual(len(paths), 200)
+
+
+class CliParsingTests(unittest.TestCase):
+    def test_dry_run_alone(self):
+        dry_run, root = teardown._parse_sweep_args(["--dry-run"])
+        self.assertTrue(dry_run)
+        self.assertIsNone(root)
+
+    def test_root_with_value(self):
+        dry_run, root = teardown._parse_sweep_args(["--root", "/tmp/somewhere"])
+        self.assertFalse(dry_run)
+        self.assertEqual(root, Path("/tmp/somewhere"))
+
+    def test_unknown_flag_raises(self):
+        with self.assertRaises(SystemExit):
+            teardown._parse_sweep_args(["--dryrun"])
+
+    def test_root_missing_value_raises(self):
+        with self.assertRaises(SystemExit):
+            teardown._parse_sweep_args(["--root"])
+
+    def test_cli_rejects_unknown_sweep_flag_without_running_a_real_sweep(self):
+        with patch.object(teardown, "sweep") as sweep_mock:
+            with self.assertRaises(SystemExit):
+                teardown.main(["sweep", "--dryrun"])
+            sweep_mock.assert_not_called()
+
+    def test_cli_rejects_extra_argument_to_install_schedule(self):
+        with patch.object(teardown, "install_schedule") as install_mock:
+            self.assertEqual(teardown.main(["install-schedule", "extra"]), 2)
+            install_mock.assert_not_called()
+
+
+class InstallScheduleTests(unittest.TestCase):
+    def test_refuses_outside_primary_checkout(self):
+        with self.assertRaises(SystemExit):
+            teardown.install_schedule(primary_checkout=Path("/nonexistent/elsewhere"))
+
+    def test_writes_plist_and_bootouts_before_bootstrap(self):
+        calls = []
+
+        def fake_run(args, **kwargs):
+            calls.append(list(args))
+            return subprocess.CompletedProcess(args, 0)
+
+        here = Path(teardown.__file__).resolve()
+        primary_checkout = here.parents[2]  # tools/roadmap/teardown.py -> repo root
+        with tempfile.TemporaryDirectory() as d:
+            fake_plist = Path(d) / "agent.plist"
+            with patch.object(teardown, "LAUNCH_AGENT_PATH", fake_plist):
+                teardown.install_schedule(
+                    run=fake_run, primary_checkout=primary_checkout
+                )
+                self.assertTrue(fake_plist.exists())
+                content = plistlib.loads(fake_plist.read_bytes())
+        self.assertEqual(content["Label"], teardown.LAUNCH_AGENT_LABEL)
+        self.assertEqual(content["StartCalendarInterval"], {"Hour": 4, "Minute": 30})
+        self.assertEqual(calls[0][:2], ["launchctl", "bootout"])
+        self.assertEqual(calls[1][:2], ["launchctl", "bootstrap"])
+
+    def test_uninstall_bootouts_and_removes_plist(self):
+        calls = []
+
+        def fake_run(args, **kwargs):
+            calls.append(list(args))
+            return subprocess.CompletedProcess(args, 0)
+
+        with tempfile.TemporaryDirectory() as d:
+            fake_plist = Path(d) / "agent.plist"
+            fake_plist.write_text("placeholder")
+            with patch.object(teardown, "LAUNCH_AGENT_PATH", fake_plist):
+                teardown.uninstall_schedule(run=fake_run)
+                self.assertFalse(fake_plist.exists())
+        self.assertEqual(calls[0][:2], ["launchctl", "bootout"])
+
+
+class GitWorktreeRemovalTests(GitFixtureMixin, unittest.TestCase):
     def test_clean_merged_worktree_is_removed(self):
         path = self.add_worktree("pl-clean")
         removed, reason = teardown.remove_worktree(path, cwd=self.main)
@@ -259,33 +602,146 @@ class GitWorktreeRemovalTests(unittest.TestCase):
         self.assertFalse(removed)
         self.assertIn("no worktree", reason)
 
+    # ---- the blocker: ignored files `git status --porcelain` alone can't see ----
 
-class RunTeardownTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="teardown-run-test-")
-        self.addCleanup(self.tmp.cleanup)
-        self.scratch_root = Path(self.tmp.name) / "Scratch"
-        self.worktrees_root = Path(self.tmp.name) / "Worktrees"
-        self.scratch_root.mkdir()
-        self.worktrees_root.mkdir()
+    def test_worktree_holding_qa_credentials_and_database_is_kept(self):
+        # The real case: Worktrees/ironroad/log-lifts held qa/data/qa.env
+        # and qa.sqlite. `git worktree remove` deletes ignored files along
+        # with everything else, and plain `git status --porcelain` never
+        # lists them, so without the --ignored check this worktree looked
+        # "clean" and the credentials and database would have been
+        # destroyed the moment it was also merged and stale.
+        path = self.add_worktree("pl-qa-data")
+        (path / "qa" / "data").mkdir(parents=True)
+        (path / "qa" / "data" / "qa.env").write_text("SECRET=1")
+        (path / "qa" / "data" / "qa.sqlite").write_bytes(b"fake-db")
+        removed, reason = teardown.remove_worktree(path, cwd=self.main)
+        self.assertFalse(removed)
+        self.assertIn("ignored files", reason)
+        self.assertTrue(path.exists())
+        self.assertTrue((path / "qa" / "data" / "qa.sqlite").exists())
 
-    def test_deletes_build_output_and_reports_missing_worktree(self):
-        make_dir_with_file(
-            self.scratch_root / "ironroad" / "pl-solo" / ".build", size=2048
+    def test_worktree_with_only_regenerable_ignored_output_is_removed(self):
+        path = self.add_worktree("pl-only-build")
+        (path / ".build").mkdir()
+        (path / ".build" / "obj.o").write_bytes(b"x")
+        removed, reason = teardown.remove_worktree(path, cwd=self.main)
+        self.assertTrue(removed, reason)
+        self.assertFalse(path.exists())
+
+    def test_worktree_with_a_nested_worktree_is_kept(self):
+        path = self.add_worktree("pl-outer")
+        nested = path / ".claude" / "worktrees" / "inner"
+        self.git(
+            self.main,
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "pl-inner",
+            str(nested),
+            "origin/master",
         )
-        result = teardown.run_teardown(
-            "pl-solo",
-            scratch_root=self.scratch_root,
-            worktrees_root=self.worktrees_root,
-            lsof=lambda p: False,
+        try:
+            removed, reason = teardown.remove_worktree(path, cwd=self.main)
+            self.assertFalse(removed)
+            self.assertIn("nested worktree", reason)
+            self.assertTrue(path.exists())
+        finally:
+            self.git(self.main, "worktree", "remove", "-f", str(nested))
+
+
+class WorktreeCandidatesTests(GitFixtureMixin, unittest.TestCase):
+    def test_only_ignored_build_and_deriveddata_are_candidates(self):
+        path = self.add_worktree("pl-candidates")
+        make_dir_with_file(path / ".build")
+        make_dir_with_file(path / "DerivedData")
+        make_dir_with_file(path / "build")  # not in WORKTREE_TEARDOWN_NAMES at all
+        make_dir_with_file(path / "cache")
+        candidates = teardown._worktree_top_level_candidates(path)
+        self.assertEqual({p.name for p in candidates}, {".build", "DerivedData"})
+
+    def test_a_build_output_name_that_is_not_actually_ignored_is_not_a_candidate(self):
+        # A worktree whose .gitignore does not cover .build/: a stray
+        # .build here is untracked, not ignored, so check-ignore must
+        # refuse it even though the name matches.
+        (self.main / ".gitignore").write_text("DerivedData/\n")
+        self.git(self.main, "add", ".gitignore")
+        self.git(self.main, "commit", "-q", "-m", "narrower gitignore")
+        self.git(self.main, "push", "-q", "origin", "master")
+        path = self.add_worktree("pl-not-ignored")
+        make_dir_with_file(path / ".build")
+        self.assertEqual(teardown._worktree_top_level_candidates(path), [])
+
+    def test_symlinked_worktree_dir_yields_no_candidates(self):
+        path = self.add_worktree("pl-real")
+        link = self.folder / "link-to-worktree"
+        link.symlink_to(path)
+        self.assertEqual(teardown._worktree_top_level_candidates(link), [])
+
+    def test_run_teardown_deletes_ignored_worktree_build_output_but_leaves_build_and_cache(
+        self,
+    ):
+        path = self.add_worktree("pl-run-teardown")
+        make_dir_with_file(path / ".build")
+        make_dir_with_file(path / "DerivedData")
+        make_dir_with_file(path / "build")
+        make_dir_with_file(path / "cache")
+        (path / "dirty.txt").write_text(
+            "keep the worktree itself around for inspection"
         )
-        self.assertEqual(result["skipped"], [])
-        self.assertGreaterEqual(result["freed_bytes"], 2048)
-        self.assertFalse(result["worktree_removed"])
-        self.assertIn("no worktree", result["worktree_reason"])
-        self.assertFalse(
-            (self.scratch_root / "ironroad" / "pl-solo" / ".build").exists()
+        with tempfile.TemporaryDirectory(
+            prefix="teardown-empty-scratch-"
+        ) as scratch_dir:
+            result = teardown.run_teardown(
+                "pl-run-teardown",
+                scratch_root=Path(scratch_dir),
+                worktrees_root=path.parent.parent,
+                lsof=lambda p: False,
+                recheck_lsof=lambda p: False,
+                cwd=self.main,
+                **FAKE_SSD_KWARGS,
+            )
+        self.assertFalse((path / ".build").exists())
+        self.assertFalse((path / "DerivedData").exists())
+        self.assertTrue((path / "build").exists())
+        self.assertTrue((path / "cache").exists())
+        self.assertFalse(result["worktree_removed"])  # dirty.txt keeps it
+
+
+class GateStatusWorktreeTests(GitFixtureMixin, unittest.TestCase):
+    def test_flags_genuinely_ignored_worktree_build_output(self):
+        path = self.add_worktree("pl-gate-w")
+        make_dir_with_file(path / ".build")
+        with tempfile.TemporaryDirectory(
+            prefix="teardown-empty-scratch-"
+        ) as scratch_dir:
+            reasons = teardown.gate_status(
+                "pl-gate-w",
+                scratch_root=Path(scratch_dir),
+                worktrees_root=path.parent.parent,
+                cwd=self.main,
+                **FAKE_SSD_KWARGS,
+            )
+        self.assertTrue(
+            any("build output remains at the top level" in r for r in reasons)
         )
+
+    def test_does_not_flag_build_or_cache_names_in_a_worktree(self):
+        path = self.add_worktree("pl-gate-safe")
+        make_dir_with_file(path / "build")
+        make_dir_with_file(path / "cache")
+        with tempfile.TemporaryDirectory(
+            prefix="teardown-empty-scratch-"
+        ) as scratch_dir:
+            reasons = teardown.gate_status(
+                "pl-gate-safe",
+                scratch_root=Path(scratch_dir),
+                worktrees_root=path.parent.parent,
+                cwd=path,
+                **FAKE_SSD_KWARGS,
+            )
+        self.assertEqual(reasons, [])
 
 
 class ClaimTeardownWiringTests(unittest.TestCase):
@@ -327,6 +783,7 @@ class ClaimTeardownWiringTests(unittest.TestCase):
         fake_result = {
             "deleted": [Path("/scratch/.build")],
             "skipped": [],
+            "errors": [],
             "freed_bytes": 5_000_000_000,
             "worktree_removed": True,
             "worktree_reason": "clean and merged into origin/master",
@@ -344,6 +801,21 @@ class ClaimTeardownWiringTests(unittest.TestCase):
         self.assertIn("freed 5.0 GB", evidence[0])
         self.assertIn("worktree removed", evidence[0])
         save.assert_called_once()
+
+    def test_teardown_and_release_together_is_refused(self):
+        with (
+            patch.object(claim, "load", return_value=self.make_tree()),
+            patch.object(claim, "save") as save,
+            patch.object(claim, "rebuild") as rebuild,
+            patch.object(teardown, "run_teardown") as run,
+            patch.object(teardown, "gate_status") as gate,
+        ):
+            with self.assertRaises(SystemExit):
+                claim.main(["pl-demo", "--teardown", "--release", "merged"])
+            save.assert_not_called()
+            rebuild.assert_not_called()
+            run.assert_not_called()
+            gate.assert_not_called()
 
     def test_merged_release_refused_while_gate_finds_remaining_resources(self):
         tree = self.make_tree()
@@ -449,6 +921,27 @@ class ClaimTeardownWiringTests(unittest.TestCase):
                 )
             save.assert_not_called()
 
+    def test_keep_resources_with_non_merged_live_status_is_refused(self):
+        tree = self.make_tree()
+        with (
+            patch.object(claim, "load", return_value=tree),
+            patch.object(claim, "branch", return_value="claude/pl-demo"),
+            patch.object(claim, "save") as save,
+        ):
+            with self.assertRaises(SystemExit):
+                claim.main(
+                    [
+                        "pl-demo",
+                        "--release",
+                        "branch",
+                        "--evidence",
+                        "tests",
+                        "--keep-resources",
+                        "not applicable",
+                    ]
+                )
+            save.assert_not_called()
+
     def test_branch_release_is_never_gated(self):
         tree = self.make_tree()
         with (
@@ -486,6 +979,17 @@ class ClaimTeardownWiringTests(unittest.TestCase):
                 gate.assert_not_called()
                 save.assert_called_once()
 
+    def test_new_rejects_invalid_node_id(self):
+        tree = {"nodes": [], "areas": [{"id": "platform"}]}
+        with (
+            patch.object(claim, "load", return_value=tree),
+            patch.object(claim, "branch", return_value="claude/x"),
+            patch.object(claim, "save") as save,
+        ):
+            with self.assertRaises(SystemExit):
+                claim.main(["--new", "Bad_ID!", "--area", "platform", "doing work"])
+            save.assert_not_called()
+
 
 class SweepTests(unittest.TestCase):
     def setUp(self):
@@ -494,24 +998,27 @@ class SweepTests(unittest.TestCase):
         self.volume = Path(self.tmp.name) / "FakeSSD"
         self.volume.mkdir()
         self.scratch = self.volume / "MacOffload" / "Development" / "Scratch"
-        self.worktrees = self.volume / "MacOffload" / "Development" / "Worktrees"
         self.scratch.mkdir(parents=True)
-        self.worktrees.mkdir(parents=True)
         self.fake_info = {
             "VolumeUUID": "FAKE-UUID",
             "MountPoint": str(self.volume),
             "Writable": True,
         }
+        # Fixtures created "now" (untouched) read as stale against this
+        # advanced cutoff, without needing to falsify their real ctime.
+        self.future_now = datetime.now() + timedelta(hours=100)
 
     def sweep(self, **kwargs):
         defaults = dict(
             root=self.scratch,
-            worktrees_root=self.worktrees,
             lsof=lambda p: False,
+            recheck_lsof=lambda p: False,
+            now=self.future_now,
             volume=self.volume,
             uuid="FAKE-UUID",
             is_mount=lambda p: True,
             volume_info=lambda: self.fake_info,
+            scratch_root=self.scratch,
         )
         defaults.update(kwargs)
         return teardown.sweep(**defaults)
@@ -520,15 +1027,13 @@ class SweepTests(unittest.TestCase):
         old_build = make_dir_with_file(
             self.scratch / "ironroad" / "pl-a" / ".build", size=10_000
         )
-        age(old_build, 72)
         fresh_build = make_dir_with_file(
             self.scratch / "ironroad" / "pl-b" / "build", size=10_000
         )
-        age(fresh_build, 1)
+        push_mtime_ahead(fresh_build, 200)  # fresh even against the advanced cutoff
         other_dir = make_dir_with_file(
             self.scratch / "ironroad" / "pl-c" / "not-build-output", size=10_000
         )
-        age(other_dir, 200)
 
         result = self.sweep(dry_run=False)
         deleted_paths = {p for p, _ in result["deleted"]}
@@ -542,28 +1047,16 @@ class SweepTests(unittest.TestCase):
         old_build = make_dir_with_file(
             self.scratch / "ironroad" / "pl-d" / ".build", size=10_000
         )
-        age(old_build, 72)
         result = self.sweep(dry_run=True)
         self.assertTrue(old_build.exists())
         self.assertEqual({p for p, _ in result["deleted"]}, {old_build})
         self.assertGreater(result["total_bytes"], 0)
         self.assertFalse((self.scratch / "_sweeps").exists())
 
-    def test_worktree_top_level_build_output_is_swept_when_stale_but_worktree_itself_is_kept(
-        self,
-    ):
-        wt = self.worktrees / "ironroad" / "pl-e"
-        build = make_dir_with_file(wt / "DerivedData", size=1000)
-        age(build, 72)
-        self.sweep(dry_run=False)
-        self.assertFalse(build.exists())
-        self.assertTrue(wt.exists())
-
     def test_open_build_output_is_kept_and_reported(self):
         old_build = make_dir_with_file(
             self.scratch / "ironroad" / "pl-f" / "cache", size=1000
         )
-        age(old_build, 72)
         result = self.sweep(dry_run=False, lsof=lambda p: True)
         self.assertTrue(old_build.exists())
         self.assertIn(old_build, result["skipped"])
@@ -574,11 +1067,22 @@ class SweepTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.sweep(root=outside, dry_run=True)
 
+    def test_refuses_root_on_same_volume_but_outside_scratch_root(self):
+        elsewhere_on_volume = self.volume / "MacOffload" / "Development" / "Archives"
+        elsewhere_on_volume.mkdir(parents=True)
+        with self.assertRaises(SystemExit):
+            self.sweep(root=elsewhere_on_volume, dry_run=True)
+
+    def test_refuses_symlinked_root(self):
+        link = Path(self.tmp.name) / "link-to-scratch"
+        link.symlink_to(self.scratch)
+        with self.assertRaises(SystemExit):
+            self.sweep(root=link, scratch_root=self.scratch, dry_run=True)
+
     def test_missing_ssd_refuses_without_touching_anything(self):
         old_build = make_dir_with_file(
             self.scratch / "ironroad" / "pl-g" / "build", size=1000
         )
-        age(old_build, 72)
         with self.assertRaises(SystemExit):
             self.sweep(dry_run=False, is_mount=lambda p: False)
         self.assertTrue(old_build.exists())
@@ -587,7 +1091,6 @@ class SweepTests(unittest.TestCase):
         old_build = make_dir_with_file(
             self.scratch / "ironroad" / "pl-h" / "build", size=1000
         )
-        age(old_build, 72)
         with self.assertRaises(SystemExit):
             self.sweep(dry_run=False, uuid="a-different-uuid")
         self.assertTrue(old_build.exists())
@@ -596,7 +1099,6 @@ class SweepTests(unittest.TestCase):
         old_build = make_dir_with_file(
             self.scratch / "ironroad" / "pl-i" / "cache", size=500
         )
-        age(old_build, 72)
         self.sweep(dry_run=True)
         receipts = self.scratch / "_sweeps"
         self.assertFalse(receipts.exists())
@@ -607,6 +1109,89 @@ class SweepTests(unittest.TestCase):
         content = logs[0].read_text()
         self.assertIn(str(old_build), content)
         self.assertIn("total", content.lower())
+
+    def test_excludes_fleet_qa_entirely(self):
+        fleet = make_dir_with_file(
+            self.scratch / "fleet-qa" / "some-worker" / "cache", size=500
+        )
+        result = self.sweep(dry_run=False)
+        self.assertTrue(fleet.exists())
+        self.assertNotIn(fleet, [p for p, _ in result["deleted"]])
+        self.assertNotIn(fleet, result["skipped"])
+
+    def test_sweep_never_touches_worktrees(self):
+        wt_build = make_dir_with_file(
+            self.volume
+            / "MacOffload"
+            / "Development"
+            / "Worktrees"
+            / "ironroad"
+            / "pl-e"
+            / "DerivedData",
+            size=1000,
+        )
+        result = self.sweep(dry_run=False)
+        self.assertTrue(wt_build.exists())
+        self.assertNotIn(wt_build, [p for p, _ in result["deleted"]])
+        self.assertNotIn(wt_build, result["skipped"])
+
+    def test_staleness_is_rechecked_immediately_before_delete(self):
+        build = make_dir_with_file(
+            self.scratch / "ironroad" / "pl-race" / "cache", size=500
+        )
+        with patch.object(
+            teardown, "is_stale", side_effect=[True, False]
+        ) as is_stale_mock:
+            result = self.sweep(dry_run=False)
+        self.assertEqual(is_stale_mock.call_count, 2)
+        self.assertTrue(build.exists())
+        self.assertEqual(result["deleted"], [])
+
+    def test_lsof_is_rechecked_with_a_fresh_snapshot_immediately_before_delete(self):
+        build = make_dir_with_file(
+            self.scratch / "ironroad" / "pl-race2" / "cache", size=500
+        )
+        result = self.sweep(
+            dry_run=False, lsof=lambda p: False, recheck_lsof=lambda p: True
+        )
+        self.assertTrue(build.exists())
+        self.assertEqual(result["deleted"], [])
+        self.assertEqual(result["skipped"], [build])
+
+    def test_rmtree_error_is_recorded_and_does_not_stop_the_rest_of_the_batch(self):
+        a = make_dir_with_file(self.scratch / "ironroad" / "pl-a" / "cache", size=500)
+        b = make_dir_with_file(self.scratch / "ironroad" / "pl-b" / "build", size=500)
+        real_rmtree = teardown.shutil.rmtree
+
+        def flaky_rmtree(path, *args, **kwargs):
+            if "pl-a" in str(path):
+                raise OSError("boom")
+            return real_rmtree(path, *args, **kwargs)
+
+        with patch.object(teardown.shutil, "rmtree", side_effect=flaky_rmtree):
+            result = self.sweep(dry_run=False)
+        self.assertEqual(len(result["errors"]), 1)
+        self.assertEqual(result["errors"][0][0], a)
+        self.assertTrue(a.exists())
+        self.assertFalse(b.exists())
+
+    def test_receipt_is_written_incrementally_and_records_errors(self):
+        make_dir_with_file(self.scratch / "ironroad" / "pl-c" / "cache", size=500)
+        b = make_dir_with_file(self.scratch / "ironroad" / "pl-d" / "build", size=500)
+        real_rmtree = teardown.shutil.rmtree
+
+        def flaky_rmtree(path, *args, **kwargs):
+            if "pl-c" in str(path):
+                raise OSError("boom")
+            return real_rmtree(path, *args, **kwargs)
+
+        with patch.object(teardown.shutil, "rmtree", side_effect=flaky_rmtree):
+            self.sweep(dry_run=False)
+        log = next((self.scratch / "_sweeps").glob("*.log"))
+        content = log.read_text()
+        self.assertIn(str(b), content)
+        self.assertIn("error", content.lower())
+        self.assertIn("pl-c", content)
 
 
 if __name__ == "__main__":

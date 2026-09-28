@@ -10,10 +10,15 @@ copies and anything else are never touched.
 
     python3 tools/roadmap/claim.py <node-id> --teardown
         deletes build output under the node's Scratch directory (at any depth
-        up to 3) and at the top level of its worktree, refusing any directory
-        a running process has open; removes the worktree with `git worktree
-        remove` when it is clean and merged into origin/master; appends a
-        teardown evidence line to the node.
+        up to 3, all ten names) and, in its worktree, only a top-level
+        `.build` or `DerivedData` that `git check-ignore` confirms is
+        actually ignored there — a worktree can hold real, tracked source
+        directories literally named `build` or `cache`, so those names are
+        never touched inside one. Refuses any directory a running process
+        has open; removes the worktree with `git worktree remove` when it
+        has no uncommitted, untracked *or ignored-but-not-regenerable* files
+        (a stray `.env`, `qa/data/`, `Secrets/`, a nested worktree, ...) and
+        is merged into origin/master; appends a teardown evidence line.
     python3 tools/roadmap/claim.py <node-id> --release merged|live
         refused while build output or the node's worktree remain; the message
         names what is left and the --teardown command.
@@ -22,24 +27,30 @@ copies and anything else are never touched.
         bypasses the gate and records the reason as evidence instead.
 
     python3 tools/roadmap/teardown.py sweep [--dry-run] [--root PATH]
-        nightly sweep: deletes build output more than 48 hours old (by the
-        newest mtime found anywhere inside it) under Scratch, at any depth up
-        to 4, plus stale build output at the top level of every worktree under
-        Worktrees. Never removes a worktree. Verifies the approved SSD's UUID
-        first and touches nothing if it is missing.
+        nightly sweep: deletes build output more than 48 hours old — by the
+        latest of mtime and ctime found anywhere inside it, so a freshly
+        copied tree with preserved mtimes is not mistaken for stale — found
+        up to depth 4 under Scratch (excluding Scratch/fleet-qa, which Fleet
+        retains on its own schedule). Never touches Worktrees; the merged/
+        live gate is what enforces worktree teardown. Verifies the approved
+        SSD's UUID first and touches nothing if it is missing.
     python3 tools/roadmap/teardown.py install-schedule
         writes ~/Library/LaunchAgents/com.clonway.scratch-sweep.plist to run
-        the sweep daily at 04:30 and loads it with launchctl.
+        the sweep daily at 04:30 and loads it with launchctl. Refuses unless
+        run from the primary checkout.
     python3 tools/roadmap/teardown.py uninstall-schedule
         reverses install-schedule.
 
-Standard library only. The scratch root, worktrees root and the lsof check are
-all parameters, so tests never touch the real SSD or spawn a real lsof.
+Standard library only. The scratch root, the lsof check and the SSD identity
+check are all parameters, so tests never touch the real SSD or spawn a real
+lsof.
 """
 
 from __future__ import annotations
 
 import os
+import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -58,6 +69,7 @@ VOLUME = storage.VOLUME
 VOLUME_UUID = storage.VOLUME_UUID
 SCRATCH_ROOT = VOLUME / "MacOffload" / "Development" / "Scratch"
 WORKTREES_ROOT = VOLUME / "MacOffload" / "Development" / "Worktrees"
+PRIMARY_CHECKOUT = Path("/Users/olliepage/Developer/ironroad")
 MIN_AGE_HOURS = 48
 SCRATCH_SWEEP_DEPTH = 4
 LAUNCH_AGENT_LABEL = "com.clonway.scratch-sweep"
@@ -65,6 +77,9 @@ LAUNCH_AGENT_PATH = (
     Path.home() / "Library" / "LaunchAgents" / f"{LAUNCH_AGENT_LABEL}.plist"
 )
 
+NODE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+# Names deleted wherever build output is fair game (Scratch, and the sweep).
 BUILD_OUTPUT_NAMES = frozenset(
     {
         "DerivedData",
@@ -80,21 +95,62 @@ BUILD_OUTPUT_NAMES = frozenset(
     }
 )
 
+# Inside a *worktree* only these two are ever touched by --teardown, and only
+# when git itself confirms they are ignored there: a worktree is real tracked
+# source, and `build` or `cache` could legitimately be a checked-in directory.
+WORKTREE_TEARDOWN_NAMES = frozenset({".build", "DerivedData"})
+
+# Ignored paths a worktree may hold that are still safe to discard with the
+# worktree itself: everything else ignored (a stray .env, qa/data/,
+# Secrets/, *.p8, .claude/settings.local.json, ...) blocks removal.
+REGENERABLE_IGNORED_NAMES = BUILD_OUTPUT_NAMES | {
+    "__pycache__",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".pytest_cache",
+}
+
+# Directories under Scratch the sweep never enters: Fleet's own QA retention
+# has its own lifecycle and is not this contract's to manage.
+SWEEP_EXCLUDED_TOP_LEVEL = frozenset({"fleet-qa"})
+
+MIN_PLAUSIBLE_OPEN_PATHS = 50  # a booted Mac always has far more than this
+
+
+def validate_node_id(node_id: str) -> None:
+    if not NODE_ID_RE.match(node_id):
+        raise SystemExit(
+            f"teardown: invalid node id {node_id!r}; expected {NODE_ID_RE.pattern}"
+        )
+
 
 # ------------------------------------------------------------- build output
 
 
-def find_build_output(root: Path, max_depth: int) -> list[Path]:
+def find_build_output(
+    root: Path,
+    max_depth: int,
+    *,
+    allowed_root: Path | None = None,
+    exclude_top_level: frozenset[str] | None = None,
+) -> list[Path]:
     """Directories named as build output, found at depth 1..max_depth under
     root (root itself is depth 0 and never matched). Does not descend into a
     matched directory looking for more build output inside it, and never
-    follows a symlink. Uses os.scandir directly (not Path.iterdir()) so a
-    directory's type comes from the OS's cached readdir entry wherever the
-    filesystem provides it, rather than a fresh stat() per entry — the
-    difference matters once a tree has tens of thousands of directories."""
+    follows a symlink — including root itself, which is also refused (an
+    empty result) if it is a symlink or, when allowed_root is given, if it
+    does not resolve inside allowed_root: a build-output name reached only
+    by following a symlink out of its owning Scratch/Worktrees directory is
+    never a candidate. exclude_top_level skips named entries at depth 1
+    without scanning them at all (Scratch/fleet-qa: Fleet's own retention)."""
     found: list[Path] = []
-    if not root.is_dir():
+    if root.is_symlink() or not root.is_dir():
         return found
+    if allowed_root is not None:
+        try:
+            root.resolve().relative_to(allowed_root.resolve())
+        except (ValueError, OSError):
+            return found
 
     def walk(directory: Path, depth: int) -> None:
         if depth > max_depth:
@@ -108,6 +164,8 @@ def find_build_output(root: Path, max_depth: int) -> list[Path]:
                 if entry.is_symlink() or not entry.is_dir():
                     continue
             except OSError:
+                continue
+            if depth == 1 and exclude_top_level and entry.name in exclude_top_level:
                 continue
             child = Path(entry.path)
             if entry.name in BUILD_OUTPUT_NAMES:
@@ -156,23 +214,32 @@ def dir_size(path: Path, *, timeout: float = NATIVE_TIMEOUT) -> int:
 
 
 def newest_mtime(path: Path) -> float:
+    """Latest of mtime and ctime found anywhere under path (including path
+    itself). ctime matters as much as mtime: a tree copied with `cp -p` or
+    `rsync -a` keeps the source's old mtimes, but its ctime is the moment of
+    the copy, so mtime alone would misclassify a freshly landed tree as
+    long-stale. Pure-Python fallback for when native `find` is unavailable."""
     try:
-        latest = path.stat().st_mtime
+        st = path.stat()
+        latest = max(st.st_mtime, st.st_ctime)
     except OSError:
         return 0.0
     for p in path.rglob("*"):
         try:
-            m = p.stat().st_mtime
+            st = p.stat()
         except OSError:
             continue
+        m = max(st.st_mtime, st.st_ctime)
         if m > latest:
             latest = m
     return latest
 
 
 def is_stale(path: Path, cutoff: float, *, timeout: float = NATIVE_TIMEOUT) -> bool:
-    """True when nothing under path (including path itself) has an mtime at
-    or after cutoff (a POSIX timestamp). Shells out to `find -newermt`,
+    """True when nothing under path (including path itself) has an mtime or
+    a ctime at or after cutoff (a POSIX timestamp). Checking ctime as well as
+    mtime catches a tree copied with preserved old mtimes but a recent
+    ctime — see newest_mtime. Shells out to `find -newermt -o -newerct`,
     which short-circuits the moment it meets one fresh file — an
     actively-touched directory returns almost immediately — and even a
     genuinely stale directory that needs a full traversal does it natively,
@@ -183,7 +250,19 @@ def is_stale(path: Path, cutoff: float, *, timeout: float = NATIVE_TIMEOUT) -> b
     cutoff_str = datetime.fromtimestamp(cutoff).strftime("%Y-%m-%d %H:%M:%S")
     try:
         result = subprocess.run(
-            ["find", str(path), "-newermt", cutoff_str, "-print", "-quit"],
+            [
+                "find",
+                str(path),
+                "(",
+                "-newermt",
+                cutoff_str,
+                "-o",
+                "-newerct",
+                cutoff_str,
+                ")",
+                "-print",
+                "-quit",
+            ],
             capture_output=True,
             text=True,
             timeout=timeout,
@@ -205,7 +284,11 @@ _OPEN_PATHS_TTL = 5.0  # seconds; covers one sweep's burst of candidate checks
 def _list_open_paths(*, timeout: float = 30.0) -> set[str] | None:
     """Every absolute path with an open file descriptor, from one global
     `lsof` call. None means lsof could not be trusted; callers then treat
-    every candidate conservatively (as open)."""
+    every candidate conservatively (as open). An implausibly small result
+    (fewer than MIN_PLAUSIBLE_OPEN_PATHS) is treated the same way: a booted
+    Mac always has far more open files than that from system daemons alone,
+    so a tiny count means lsof was sandboxed, restricted or malfunctioning,
+    not that the system is nearly idle."""
     try:
         result = subprocess.run(
             ["lsof", "-n", "-P", "-Fn"], capture_output=True, text=True, timeout=timeout
@@ -216,7 +299,10 @@ def _list_open_paths(*, timeout: float = 30.0) -> set[str] | None:
     # the output it did gather is still usable, unlike a hard failure.
     if result.returncode not in (0, 1):
         return None
-    return {line[1:] for line in result.stdout.splitlines() if line.startswith("n/")}
+    paths = {line[1:] for line in result.stdout.splitlines() if line.startswith("n/")}
+    if len(paths) < MIN_PLAUSIBLE_OPEN_PATHS:
+        return None
+    return paths
 
 
 def _cached_open_paths() -> set[str] | None:
@@ -233,6 +319,21 @@ def _cached_open_paths() -> set[str] | None:
         return paths
 
 
+def _fresh_open_paths() -> set[str] | None:
+    global _open_paths_cache
+    with _open_paths_lock:
+        paths = _list_open_paths()
+        _open_paths_cache = (time.monotonic(), paths)
+        return paths
+
+
+def _path_is_open(path: Path, open_paths: set[str] | None) -> bool:
+    if open_paths is None:
+        return True  # cannot confirm it is safe; treat as in use
+    target = str(path.resolve())
+    return any(p == target or p.startswith(target + os.sep) for p in open_paths)
+
+
 def default_lsof(path: Path) -> bool:
     """True if any process has a file open under path.
 
@@ -243,21 +344,30 @@ def default_lsof(path: Path) -> bool:
     real dry run misreport large-but-idle directories as open. One global
     `lsof` snapshot (a fixed cost of well under a second, independent of any
     candidate's size) plus a Python prefix match avoids that walk entirely.
-    """
-    open_paths = _cached_open_paths()
-    if open_paths is None:
-        return True  # cannot confirm it is safe; treat as in use
-    target = str(path.resolve())
-    return any(p == target or p.startswith(target + os.sep) for p in open_paths)
+    Cached briefly (see fresh_lsof for the uncached version, used to
+    re-check immediately before a delete)."""
+    return _path_is_open(path, _cached_open_paths())
+
+
+def fresh_lsof(path: Path) -> bool:
+    """Like default_lsof, but always takes a brand-new lsof snapshot rather
+    than reusing the cached one. Used to re-check immediately before a
+    delete, closing the race between an earlier evaluation and the rmtree."""
+    return _path_is_open(path, _fresh_open_paths())
 
 
 def delete_build_output(
-    paths: list[Path], *, lsof=default_lsof
-) -> tuple[list[tuple[Path, int]], list[Path]]:
-    """Delete each directory unless lsof reports it open. Returns
-    (deleted as (path, freed bytes), skipped)."""
+    paths: list[Path], *, lsof=default_lsof, recheck_lsof=None
+) -> tuple[list[tuple[Path, int]], list[Path], list[tuple[Path, str]]]:
+    """Delete each directory unless lsof reports it open, re-checking with a
+    fresh snapshot (recheck_lsof, default fresh_lsof) immediately before the
+    rmtree to close the race between the first check and the delete. Returns
+    (deleted as (path, freed bytes), skipped, errors as (path, message)) —
+    an rmtree failure is recorded and does not stop the rest of the batch."""
+    recheck = recheck_lsof or fresh_lsof
     deleted: list[tuple[Path, int]] = []
     skipped: list[Path] = []
+    errors: list[tuple[Path, str]] = []
     for p in paths:
         if not p.exists():
             continue
@@ -265,9 +375,16 @@ def delete_build_output(
             skipped.append(p)
             continue
         size = dir_size(p)
-        shutil.rmtree(p)
+        if recheck(p):
+            skipped.append(p)
+            continue
+        try:
+            shutil.rmtree(p)
+        except OSError as exc:
+            errors.append((p, str(exc)))
+            continue
         deleted.append((p, size))
-    return deleted, skipped
+    return deleted, skipped, errors
 
 
 def evidence_line(result: dict, today: str) -> str:
@@ -282,14 +399,62 @@ def evidence_line(result: dict, today: str) -> str:
 # --------------------------------------------------------------- worktrees
 
 
+def _disallowed_ignored_entries(worktree_dir: Path) -> list[str] | None:
+    """Ignored paths under worktree_dir that are not known regenerable build
+    output — a stray .env, qa/data/, Secrets/, *.p8, a private settings
+    file. `git worktree remove` deletes gitignored files along with
+    everything else, and `git status --porcelain` (without --ignored) never
+    lists them, so without this check a worktree holding real credentials
+    or a QA database is silently destroyed the moment it looks "clean".
+    None means the check itself failed and must not be trusted."""
+    result = subprocess.run(
+        ["git", "-C", str(worktree_dir), "status", "--porcelain", "--ignored"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if result.returncode != 0:
+        return None
+    disallowed = []
+    for line in result.stdout.splitlines():
+        if not line.startswith("!! "):
+            continue
+        entry = line[3:].strip()
+        name = Path(entry.rstrip("/")).name
+        if name not in REGENERABLE_IGNORED_NAMES:
+            disallowed.append(entry)
+    return disallowed
+
+
+def _nested_worktree(target: Path, *, cwd: Path) -> tuple[bool, str | None]:
+    """(unknown, nested_path). unknown True means the check could not be
+    trusted and the caller must refuse rather than assume there is none."""
+    result = subprocess.run(
+        ["git", "-C", str(cwd), "worktree", "list", "--porcelain"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if result.returncode != 0:
+        return True, None
+    target_r = target.resolve()
+    for line in result.stdout.splitlines():
+        if line.startswith("worktree "):
+            wt_path = Path(line[len("worktree ") :]).resolve()
+            if wt_path != target_r and target_r in wt_path.parents:
+                return False, str(wt_path)
+    return False, None
+
+
 def remove_worktree(
     worktree_dir: Path, *, cwd: Path | None = None, run_from: Path | None = None
 ) -> tuple[bool, str]:
     """Remove worktree_dir with `git worktree remove` when it has no
-    uncommitted or untracked changes and its HEAD is contained in
-    origin/master (after a fetch). Returns (removed, reason). Never uses
-    --force. When worktree_dir is the current checkout, leaves it and names
-    the command to run elsewhere."""
+    uncommitted, untracked or non-regenerable ignored files, has no nested
+    worktree under it, and its HEAD is contained in origin/master (after a
+    fetch). Returns (removed, reason). Never uses --force. When worktree_dir
+    is the current checkout, leaves it and names the command to run
+    elsewhere."""
     if not worktree_dir.exists():
         return False, "no worktree at that path"
 
@@ -312,6 +477,26 @@ def remove_worktree(
     if status.stdout.strip():
         return False, "worktree has uncommitted or untracked changes"
 
+    # Checked before the ignored-files scan: a nested worktree often lives
+    # under a gitignored path (.claude/worktrees/, historically), so it would
+    # otherwise be reported as "ignored files" instead of by its own, more
+    # actionable diagnosis.
+    unknown, nested = _nested_worktree(target, cwd=run_from or here)
+    if unknown:
+        return False, "could not check for a nested worktree"
+    if nested:
+        return False, f"a nested worktree exists under this one: {nested}"
+
+    disallowed = _disallowed_ignored_entries(worktree_dir)
+    if disallowed is None:
+        return False, "could not check the worktree for ignored files"
+    if disallowed:
+        sample = ", ".join(disallowed[:5]) + (" …" if len(disallowed) > 5 else "")
+        return (
+            False,
+            f"worktree holds ignored files that are not build output: {sample}",
+        )
+
     fetch = git("fetch", "-q", "origin", "master", cwd_=worktree_dir)
     if fetch.returncode != 0:
         return False, "git fetch origin master failed"
@@ -328,6 +513,96 @@ def remove_worktree(
     return True, "clean and merged into origin/master"
 
 
+def _worktree_top_level_candidates(
+    worktree_dir: Path, *, allowed_root: Path | None = None
+) -> list[Path]:
+    """Only `.build` and `DerivedData` at the top level of a worktree, and
+    only when `git check-ignore` confirms each is actually ignored there —
+    a worktree is real tracked source, and a directory literally named
+    `build` or `cache` could legitimately be checked in, unlike Scratch,
+    which holds nothing but generated output."""
+    if worktree_dir.is_symlink() or not worktree_dir.is_dir():
+        return []
+    if allowed_root is not None:
+        try:
+            worktree_dir.resolve().relative_to(allowed_root.resolve())
+        except (ValueError, OSError):
+            return []
+    candidates = []
+    for name in sorted(WORKTREE_TEARDOWN_NAMES):
+        candidate = worktree_dir / name
+        if candidate.is_symlink() or not candidate.is_dir():
+            continue
+        result = subprocess.run(
+            ["git", "-C", str(worktree_dir), "check-ignore", "-q", name],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if result.returncode == 0:  # 0 = ignored, 1 = not ignored, other = error
+            candidates.append(candidate)
+    return candidates
+
+
+# -------------------------------------------------------------------- SSD
+
+
+def verify_ssd_identity(
+    *,
+    volume: Path | None = None,
+    uuid: str | None = None,
+    is_mount=None,
+    volume_info=None,
+) -> None:
+    """Confirm the approved SSD is mounted, correctly identified and
+    writable, without asserting anything about a specific path. Shared by
+    the sweep and the per-node teardown/gate, both of which trust an
+    absence of files under the SSD as meaning there is nothing left — which
+    is only true if this is actually the right, mounted disk."""
+    volume = volume or VOLUME
+    uuid = uuid or VOLUME_UUID
+    is_mount = is_mount or (lambda p: p.is_mount())
+    volume_info = volume_info or storage.volume_info
+    if not is_mount(volume):
+        raise SystemExit(f"teardown: approved SSD not mounted at {volume}")
+    info = volume_info()
+    if (
+        info.get("VolumeUUID") != uuid
+        or info.get("MountPoint") != str(volume)
+        or not info.get("Writable")
+    ):
+        raise SystemExit(
+            "teardown: SSD identity or write permission differs; no internal fallback"
+        )
+
+
+def verify_root_on_ssd(
+    root: Path,
+    *,
+    volume: Path | None = None,
+    uuid: str | None = None,
+    is_mount=None,
+    volume_info=None,
+    scratch_root: Path | None = None,
+) -> None:
+    """verify_ssd_identity, plus: root must not be a symlink and must
+    resolve inside scratch_root (the sweep's own root, not merely somewhere
+    on the volume — a mistyped --root should not turn the sweep loose on
+    Archives or Libraries just because they are on the same disk)."""
+    verify_ssd_identity(
+        volume=volume, uuid=uuid, is_mount=is_mount, volume_info=volume_info
+    )
+    scratch_root = scratch_root or SCRATCH_ROOT
+    if root.is_symlink():
+        raise SystemExit(f"teardown sweep: root must not be a symlink: {root}")
+    try:
+        root.resolve().relative_to(scratch_root.resolve())
+    except (ValueError, OSError):
+        raise SystemExit(
+            f"teardown sweep: root {root} is outside the approved Scratch root {scratch_root}"
+        )
+
+
 # ------------------------------------------------------------- per-node ops
 
 
@@ -337,15 +612,26 @@ def run_teardown(
     scratch_root: Path = SCRATCH_ROOT,
     worktrees_root: Path = WORKTREES_ROOT,
     lsof=default_lsof,
+    recheck_lsof=None,
     cwd: Path | None = None,
+    volume: Path | None = None,
+    uuid: str | None = None,
+    is_mount=None,
+    volume_info=None,
 ) -> dict:
+    validate_node_id(node_id)
+    verify_ssd_identity(
+        volume=volume, uuid=uuid, is_mount=is_mount, volume_info=volume_info
+    )
     scratch_dir = scratch_root / "ironroad" / node_id
     worktree_dir = worktrees_root / "ironroad" / node_id
 
-    candidates = find_build_output(scratch_dir, max_depth=3) + find_build_output(
-        worktree_dir, max_depth=1
+    candidates = find_build_output(
+        scratch_dir, max_depth=3, allowed_root=scratch_root
+    ) + _worktree_top_level_candidates(worktree_dir, allowed_root=worktrees_root)
+    deleted, skipped, errors = delete_build_output(
+        candidates, lsof=lsof, recheck_lsof=recheck_lsof
     )
-    deleted, skipped = delete_build_output(candidates, lsof=lsof)
     freed_bytes = sum(size for _, size in deleted)
 
     worktree_removed, worktree_reason = remove_worktree(worktree_dir, cwd=cwd)
@@ -356,6 +642,7 @@ def run_teardown(
         "worktree_dir": worktree_dir,
         "deleted": [p for p, _ in deleted],
         "skipped": skipped,
+        "errors": errors,
         "freed_bytes": freed_bytes,
         "worktree_removed": worktree_removed,
         "worktree_reason": worktree_reason,
@@ -368,15 +655,23 @@ def gate_status(
     scratch_root: Path = SCRATCH_ROOT,
     worktrees_root: Path = WORKTREES_ROOT,
     cwd: Path | None = None,
+    volume: Path | None = None,
+    uuid: str | None = None,
+    is_mount=None,
+    volume_info=None,
 ) -> list[str]:
     """Reasons a release to merged/live must be refused; [] when the gate is clear."""
+    validate_node_id(node_id)
+    verify_ssd_identity(
+        volume=volume, uuid=uuid, is_mount=is_mount, volume_info=volume_info
+    )
     reasons: list[str] = []
     scratch_dir = scratch_root / "ironroad" / node_id
     worktree_dir = worktrees_root / "ironroad" / node_id
 
-    if find_build_output(scratch_dir, max_depth=3):
+    if find_build_output(scratch_dir, max_depth=3, allowed_root=scratch_root):
         reasons.append(f"build output remains under {scratch_dir}")
-    if find_build_output(worktree_dir, max_depth=1):
+    if _worktree_top_level_candidates(worktree_dir, allowed_root=worktrees_root):
         reasons.append(f"build output remains at the top level of {worktree_dir}")
     if worktree_dir.exists():
         here = (cwd or Path.cwd()).resolve()
@@ -389,57 +684,12 @@ def gate_status(
 # -------------------------------------------------------------------- sweep
 
 
-def verify_root_on_ssd(
-    root: Path,
-    *,
-    volume: Path | None = None,
-    uuid: str | None = None,
-    is_mount=None,
-    volume_info=None,
-) -> None:
-    volume = volume or VOLUME
-    uuid = uuid or VOLUME_UUID
-    is_mount = is_mount or (lambda p: p.is_mount())
-    volume_info = volume_info or storage.volume_info
-    if not is_mount(volume):
-        raise SystemExit(f"teardown sweep: approved SSD not mounted at {volume}")
-    info = volume_info()
-    if (
-        info.get("VolumeUUID") != uuid
-        or info.get("MountPoint") != str(volume)
-        or not info.get("Writable")
-    ):
-        raise SystemExit(
-            "teardown sweep: SSD identity or write permission differs; no internal fallback"
-        )
-    try:
-        root.resolve().relative_to(volume.resolve())
-    except ValueError:
-        raise SystemExit(
-            f"teardown sweep: root {root} is outside the approved SSD at {volume}"
-        )
-
-
-def write_receipt(
-    receipts_dir: Path, when: datetime, deleted: list[tuple[Path, int]], total: int
-) -> Path:
-    receipts_dir.mkdir(parents=True, exist_ok=True)
-    log_path = receipts_dir / f"{when:%Y-%m}.log"
-    lines = [f"{when.isoformat()} sweep"]
-    for p, size in deleted:
-        lines.append(f"  {p}  {size} bytes")
-    lines.append(f"  total freed: {total} bytes")
-    with log_path.open("a", encoding="utf-8") as fh:
-        fh.write("\n".join(lines) + "\n")
-    return log_path
-
-
 def sweep(
     *,
     root: Path | None = None,
-    worktrees_root: Path = WORKTREES_ROOT,
     dry_run: bool = False,
     lsof=default_lsof,
+    recheck_lsof=None,
     now: datetime | None = None,
     min_age_hours: int = MIN_AGE_HOURS,
     scratch_depth: int = SCRATCH_SWEEP_DEPTH,
@@ -448,20 +698,26 @@ def sweep(
     uuid: str | None = None,
     is_mount=None,
     volume_info=None,
+    scratch_root: Path | None = None,
 ) -> dict:
-    root = root or SCRATCH_ROOT
+    scratch_root = scratch_root or SCRATCH_ROOT
+    root = root or scratch_root
     verify_root_on_ssd(
-        root, volume=volume, uuid=uuid, is_mount=is_mount, volume_info=volume_info
+        root,
+        volume=volume,
+        uuid=uuid,
+        is_mount=is_mount,
+        volume_info=volume_info,
+        scratch_root=scratch_root,
     )
+    recheck = recheck_lsof or fresh_lsof
 
     now = now or datetime.now()
     cutoff = (now - timedelta(hours=min_age_hours)).timestamp()
 
-    candidates = find_build_output(root, max_depth=scratch_depth)
-    if worktrees_root.exists():
-        for repo_dir in sorted(p for p in worktrees_root.iterdir() if p.is_dir()):
-            for topic_dir in sorted(p for p in repo_dir.iterdir() if p.is_dir()):
-                candidates += find_build_output(topic_dir, max_depth=1)
+    candidates = find_build_output(
+        root, max_depth=scratch_depth, exclude_top_level=SWEEP_EXCLUDED_TOP_LEVEL
+    )
 
     # Staleness (native `find`), the open-file check and sizing (native `du`)
     # are each one slow call per candidate; a real Scratch tree can hold a
@@ -482,26 +738,57 @@ def sweep(
 
     deleted: list[tuple[Path, int]] = []
     skipped: list[Path] = []
+    errors: list[tuple[Path, str]] = []
     stale_count = 0
-    for p, stale, open_, size in results:
-        if not stale:
-            continue
-        stale_count += 1
-        if open_:
-            skipped.append(p)
-            continue
-        if not dry_run:
-            shutil.rmtree(p)
-        deleted.append((p, size))
 
-    total_bytes = sum(size for _, size in deleted)
+    receipt_fh = None
     if not dry_run:
-        write_receipt(receipts_dir or (root / "_sweeps"), now, deleted, total_bytes)
+        receipts_dir_final = receipts_dir or (root / "_sweeps")
+        receipts_dir_final.mkdir(parents=True, exist_ok=True)
+        receipt_fh = (receipts_dir_final / f"{now:%Y-%m}.log").open(
+            "a", encoding="utf-8"
+        )
+        receipt_fh.write(f"{now.isoformat()} sweep\n")
+
+    try:
+        for p, stale, open_, size in results:
+            if not stale:
+                continue
+            stale_count += 1
+            if open_:
+                skipped.append(p)
+                continue
+            if not dry_run:
+                # Re-check immediately before the delete: time has passed
+                # since evaluate() ran (this candidate's own slow native
+                # calls, plus everything else in the pool), so re-confirm
+                # both staleness and openness with a fresh lsof snapshot
+                # rather than trusting the earlier pass.
+                if not is_stale(p, cutoff) or recheck(p):
+                    skipped.append(p)
+                    continue
+                try:
+                    shutil.rmtree(p)
+                except OSError as exc:
+                    errors.append((p, str(exc)))
+                    continue
+            deleted.append((p, size))
+            if receipt_fh:
+                receipt_fh.write(f"  {p}  {size} bytes\n")
+                receipt_fh.flush()
+    finally:
+        if receipt_fh:
+            total = sum(size for _, size in deleted)
+            receipt_fh.write(f"  total freed: {total} bytes\n")
+            for p, msg in errors:
+                receipt_fh.write(f"  error: {p}  {msg}\n")
+            receipt_fh.close()
 
     return {
         "deleted": deleted,
         "skipped": skipped,
-        "total_bytes": total_bytes,
+        "errors": errors,
+        "total_bytes": sum(size for _, size in deleted),
         "candidates": len(candidates),
         "stale": stale_count,
     }
@@ -509,46 +796,42 @@ def sweep(
 
 # ------------------------------------------------------------------ install
 
-PLIST_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>{label}</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>{python}</string>
-        <string>{script}</string>
-        <string>sweep</string>
-    </array>
-    <key>StartCalendarInterval</key>
-    <dict>
-        <key>Hour</key>
-        <integer>4</integer>
-        <key>Minute</key>
-        <integer>30</integer>
-    </dict>
-    <key>StandardOutPath</key>
-    <string>{log}</string>
-    <key>StandardErrorPath</key>
-    <string>{log}</string>
-</dict>
-</plist>
-"""
+
+def _plist_bytes(python: str, script: str, log: str) -> bytes:
+    return plistlib.dumps(
+        {
+            "Label": LAUNCH_AGENT_LABEL,
+            "ProgramArguments": [python, script, "sweep"],
+            "StartCalendarInterval": {"Hour": 4, "Minute": 30},
+            "StandardOutPath": log,
+            "StandardErrorPath": log,
+        }
+    )
 
 
-def install_schedule(*, run=subprocess.run) -> None:
+def install_schedule(
+    *, run=subprocess.run, primary_checkout: Path | None = None
+) -> None:
+    primary_checkout = primary_checkout or PRIMARY_CHECKOUT
+    here = Path(__file__).resolve()
+    try:
+        here.relative_to(primary_checkout.resolve())
+    except (ValueError, OSError):
+        raise SystemExit(
+            f"teardown install-schedule: must run from the primary checkout "
+            f"{primary_checkout}, not {here}"
+        )
     LAUNCH_AGENT_PATH.parent.mkdir(parents=True, exist_ok=True)
     log_path = Path.home() / "Library" / "Logs" / f"{LAUNCH_AGENT_LABEL}.log"
-    plist = PLIST_TEMPLATE.format(
-        label=LAUNCH_AGENT_LABEL,
-        python=sys.executable,
-        script=str(Path(__file__).resolve()),
-        log=str(log_path),
-    )
     print(f"writing {LAUNCH_AGENT_PATH}")
-    LAUNCH_AGENT_PATH.write_text(plist, encoding="utf-8")
+    LAUNCH_AGENT_PATH.write_bytes(
+        _plist_bytes(sys.executable, str(here), str(log_path))
+    )
     uid = os.getuid()
+    # bootstrap fails if the label is already loaded; bootout first, ignoring
+    # failure (it simply was not loaded), so install-schedule is idempotent.
+    print(f"launchctl bootout gui/{uid}/{LAUNCH_AGENT_LABEL} (idempotent)")
+    run(["launchctl", "bootout", f"gui/{uid}/{LAUNCH_AGENT_LABEL}"], check=False)
     print(f"launchctl bootstrap gui/{uid} {LAUNCH_AGENT_PATH}")
     run(["launchctl", "bootstrap", f"gui/{uid}", str(LAUNCH_AGENT_PATH)], check=False)
 
@@ -565,31 +848,62 @@ def uninstall_schedule(*, run=subprocess.run) -> None:
 # --------------------------------------------------------------------- CLI
 
 
+def _parse_sweep_args(argv: list[str]) -> tuple[bool, Path | None]:
+    """(dry_run, root). Raises SystemExit on any unknown flag or a --root
+    missing its value, so a typo like --dryrun can never fall through into a
+    real, non-dry-run sweep."""
+    dry_run = False
+    root: Path | None = None
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--dry-run":
+            dry_run = True
+            i += 1
+        elif a == "--root":
+            if i + 1 >= len(argv):
+                raise SystemExit("teardown sweep: --root needs a path")
+            root = Path(argv[i + 1])
+            i += 2
+        else:
+            raise SystemExit(
+                f"teardown sweep: unknown argument {a!r} (expected --dry-run or --root PATH)"
+            )
+    return dry_run, root
+
+
 def main(argv: list[str]) -> int:
     if not argv:
         print(__doc__)
         return 2
     cmd = argv[0]
     if cmd == "sweep":
-        dry_run = "--dry-run" in argv
-        root = None
-        if "--root" in argv:
-            root = Path(argv[argv.index("--root") + 1])
+        dry_run, root = _parse_sweep_args(argv[1:])
         result = sweep(root=root, dry_run=dry_run)
         verb = "would delete" if dry_run else "deleted"
         for p, size in result["deleted"]:
             print(f"{verb}: {p} ({size / 1e9:.2f} GB)")
         for p in result["skipped"]:
             print(f"kept (open): {p}")
+        for p, msg in result["errors"]:
+            print(f"error: {p}: {msg}")
         print(
-            f"total: {result['total_bytes'] / 1e9:.2f} GB across {len(result['deleted'])} director{'y' if len(result['deleted']) == 1 else 'ies'}"
-            f" ({result['stale']} stale of {result['candidates']} found)"
+            f"total: {result['total_bytes'] / 1e9:.2f} GB across {len(result['deleted'])} "
+            f"director{'y' if len(result['deleted']) == 1 else 'ies'}"
+            f" ({result['stale']} stale of {result['candidates']} found,"
+            f" {len(result['errors'])} error(s))"
         )
         return 0
     if cmd == "install-schedule":
+        if len(argv) > 1:
+            print(f"teardown install-schedule: unknown argument {argv[1]!r}")
+            return 2
         install_schedule()
         return 0
     if cmd == "uninstall-schedule":
+        if len(argv) > 1:
+            print(f"teardown uninstall-schedule: unknown argument {argv[1]!r}")
+            return 2
         uninstall_schedule()
         return 0
     print(__doc__)
