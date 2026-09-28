@@ -1168,8 +1168,10 @@ stamped version and replays unchanged (`historicalVersionsRemainStable`).
    `ironroad-server --print-migrations` must list at least
    `v59-activity-awards`, `v60-activity-revision-and-settlement` and
    `v61-activity-energy` (stages 2–4's own migrations; `v62-diaries`,
-   `v63-activity-revision-related-id` and `v64-activity-correction-operation`
-   land with this stage). An image that
+   `v64-activity-revision-related-id` and `v65-activity-correction-operation`
+   land with this stage — renumbered from v63/v64 to v64/v65 because
+   `v63-diary-tier-push`, the diary/whole-diary lock-screen push notice
+   tables, merged to master first and takes that slot). An image that
    predates `v59-activity-awards` cannot read an `activity` row once one
    exists — never deploy older than this floor from the moment stage 5
    ships, whatever the flag says.

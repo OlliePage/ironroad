@@ -2306,6 +2306,17 @@ public struct IronroadDatabase: Sendable {
             try migrateDiaries(in: db)
         }
 
+        // `nt-diary-notices`: the durable announced-at receipt for a diary
+        // tier or whole-diary lock-screen push, plus its device delivery
+        // queue — the same shape every other push kind's notice/delivery
+        // pair already has (`equipment_discovery_notice`/
+        // `equipment_discovery_push_delivery`, `random_event_arrival_notice`/
+        // `random_event_push_delivery`). Additive only: two new tables, no
+        // change to any existing one.
+        migrator.registerMigration("v63-diary-tier-push") { db in
+            try migrateDiaryTierPush(in: db)
+        }
+
         // Review finding 10 (PR #187, 28 Sep 2026), fixed in stage 5: a
         // repeated Separate answer must return the same two-id
         // `activityIDs` shape (`ActivityAnswerReceiptPayload`'s own doc
@@ -2314,8 +2325,12 @@ public struct IronroadDatabase: Sendable {
         // Separate answer, so it has to be captured somewhere immutable —
         // the revision row itself. Additive column, no CHECK, nil for every
         // cause but `separated` (`MigrationPortabilityTests` pattern, as v61
-        // above).
-        migrator.registerMigration("v63-activity-revision-related-id") { db in
+        // above). Renumbered from v63 to v64 (28 Sep 2026): PR #240 landed
+        // on master registering v63-diary-tier-push while this branch was
+        // still open, so this migration moves to the next free number after
+        // master's actual highest at merge time — no rehearsal had applied
+        // the old name, so the rename is safe.
+        migrator.registerMigration("v64-activity-revision-related-id") { db in
             try db.execute(sql: "ALTER TABLE activity_revision ADD COLUMN related_activity_id TEXT")
         }
 
@@ -2332,7 +2347,9 @@ public struct IronroadDatabase: Sendable {
         // table, not a column on `activity_revision`: an operation names
         // one correction, not one activity revision, and this must survive
         // a settlement's own later revisions of the same activity.
-        migrator.registerMigration("v64-activity-correction-operation") { db in
+        // Renumbered from v64 to v65 for the same reason as the migration
+        // just above.
+        migrator.registerMigration("v65-activity-correction-operation") { db in
             try db.execute(sql: """
                 CREATE TABLE activity_correction_operation (
                     user_id TEXT NOT NULL,

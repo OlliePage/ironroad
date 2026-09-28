@@ -9,6 +9,9 @@ public enum WorkoutOutcomePresentationCategory: String, Codable, Sendable, Equat
     case correction
     /// `it-random-events-server`: a lifting visitor has arrived.
     case visitorArrival
+    /// `nt-diary-notices`: a diary tier, or a whole diary, has newly
+    /// completed. Never a single task — those never notify.
+    case diaryTier
 }
 
 public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatable {
@@ -19,6 +22,7 @@ public enum WorkoutOutcomeCategoryIdentifier: String, Codable, Sendable, Equatab
     case decayWarning = "IRONROAD_DECAY_WARNING_V1"
     case correction = "IRONROAD_CORRECTION_V1"
     case visitorArrival = "IRONROAD_VISITOR_ARRIVAL_V1"
+    case diaryTier = "IRONROAD_DIARY_TIER_V1"
 }
 
 public enum WorkoutOutcomeActionIdentifier: String, Codable, Sendable, Equatable {
@@ -28,10 +32,14 @@ public enum WorkoutOutcomeActionIdentifier: String, Codable, Sendable, Equatable
     case viewEquipment = "VIEW_EQUIPMENT"
     case viewSkill = "VIEW_SKILL"
     case viewVisitor = "VIEW_VISITOR"
+    case viewDiary = "VIEW_DIARY"
 }
 
 public enum WorkoutOutcomePresentationRouteToken: String, Codable, Sendable, Equatable {
     case workoutOutcome = "workout_outcome"
+    /// `nt-diary-notices`: tapping the notification opens that tier's (or
+    /// whole diary's) celebration, never the generic outcome inbox.
+    case diaryTier = "diary_tier"
 }
 
 public enum WorkoutOutcomeIconToken: Sendable, Equatable, Hashable, Codable {
@@ -116,43 +124,52 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
         try validateOutcomePlainText(title, bytes: 1...128)
         try validateOutcomePlainText(body, bytes: 1...512)
         try validateOutcomePlainText(actionTitle, bytes: 1...64)
-        guard route == .workoutOutcome else {
-            throw WorkoutOutcomeContentError.invalidRoute
-        }
 
         switch category {
         case .workoutSummary:
-            guard categoryIdentifier == .workoutSummary,
+            guard route == .workoutOutcome,
+                  categoryIdentifier == .workoutSummary,
                   actionIdentifier == .viewWorkout else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         case .levelUp:
-            guard categoryIdentifier == .levelUp,
+            guard route == .workoutOutcome,
+                  categoryIdentifier == .levelUp,
                   actionIdentifier == .viewLevels,
                   iconToken != .adventureLog else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         case .rewardReady:
-            guard categoryIdentifier == .rewardReady,
+            guard route == .workoutOutcome,
+                  categoryIdentifier == .rewardReady,
                   actionIdentifier == .openLoot else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         case .equipmentFound:
-            guard categoryIdentifier == .equipmentFound,
+            guard route == .workoutOutcome,
+                  categoryIdentifier == .equipmentFound,
                   actionIdentifier == .viewEquipment else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         case .decayWarning:
-            guard categoryIdentifier == .decayWarning,
+            guard route == .workoutOutcome,
+                  categoryIdentifier == .decayWarning,
                   actionIdentifier == .viewSkill else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         case .correction:
-            guard categoryIdentifier == .correction, actionIdentifier == .viewLevels else {
+            guard route == .workoutOutcome,
+                  categoryIdentifier == .correction, actionIdentifier == .viewLevels else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         case .visitorArrival:
-            guard categoryIdentifier == .visitorArrival, actionIdentifier == .viewVisitor else {
+            guard route == .workoutOutcome,
+                  categoryIdentifier == .visitorArrival, actionIdentifier == .viewVisitor else {
+                throw WorkoutOutcomeContentError.inconsistentPresentation
+            }
+        case .diaryTier:
+            guard route == .diaryTier,
+                  categoryIdentifier == .diaryTier, actionIdentifier == .viewDiary else {
                 throw WorkoutOutcomeContentError.inconsistentPresentation
             }
         }

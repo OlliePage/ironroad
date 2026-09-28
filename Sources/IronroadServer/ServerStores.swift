@@ -77,6 +77,10 @@ public struct ServerStores: Sendable {
     /// `GET /pets`'s read projection. Same reason again: optional so a
     /// router built without it serves the route as 503.
     public let skillPets: (any SkillPetStore)?
+    /// `GET /item-log`'s read projection (`it-collection-log`, re-briefed
+    /// 2026-09-22). Same reason again: optional so a router built without it
+    /// serves the route as 503.
+    public let itemLog: (any ItemLogStore)?
     /// `GET /drops` and `POST /drops/{workoutID}/open`. Same reason again:
     /// optional so a router built without it serves both routes as 503.
     public let sessionDrops: (any SessionDropStore)?
@@ -151,6 +155,7 @@ public struct ServerStores: Sendable {
         activityAnswers: (any ActivityAnswerStore)? = nil,
         activitySettlement: (any ActivitySettlementStore)? = nil,
         skillPets: (any SkillPetStore)? = nil,
+        itemLog: (any ItemLogStore)? = nil,
         sessionDrops: (any SessionDropStore)? = nil,
         equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
         shop: (any ShopStore)? = nil,
@@ -183,6 +188,7 @@ public struct ServerStores: Sendable {
         self.activityAnswers = activityAnswers
         self.activitySettlement = activitySettlement
         self.skillPets = skillPets
+        self.itemLog = itemLog
         self.sessionDrops = sessionDrops
         self.equipmentDiscoveries = equipmentDiscoveries
         self.shop = shop

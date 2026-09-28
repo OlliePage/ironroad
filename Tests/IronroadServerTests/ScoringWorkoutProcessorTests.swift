@@ -33,6 +33,14 @@ private final class SequencedRolls: @unchecked Sendable {
     }
 }
 
+/// Records every call the `diaryMaterialise` hook (`nt-diary-notices`)
+/// receives, so a test can assert on the count without a real diary store.
+private actor CallRecorder {
+    private(set) var dates: [Date] = []
+    func record(_ date: Date) { dates.append(date) }
+}
+
+
 private func benchTemplate() -> HevyExerciseTemplate {
     HevyExerciseTemplate(
         id: "t1",
@@ -60,13 +68,15 @@ private func benchWorkout(id: String = "w1") -> HevyWorkout {
 
 private func makeProcessor(
     workout: HevyWorkout = benchWorkout(),
-    store: RecordingWorkoutScoreStore
+    store: RecordingWorkoutScoreStore,
+    diaryMaterialise: (@Sendable (Date) async throws -> Void)? = nil
 ) -> ScoringWorkoutProcessor {
     ScoringWorkoutProcessor(
         fetchWorkout: { _ in workout },
         templates: StubTemplates(values: ["t1": benchTemplate()]),
         scoreStore: store,
-        configuration: scoringConfiguration
+        configuration: scoringConfiguration,
+        diaryMaterialise: diaryMaterialise
     )
 }
 
@@ -125,6 +135,46 @@ struct ScoringWorkoutProcessorTests {
         #expect(chest > 0)
         #expect(abs(triceps / chest - 0.33) < 0.001)
         #expect(commit.kind == .earned)
+    }
+
+    @Test("The diary hook fires once after the score commit has returned, and a failure never fails the workout")
+    func diaryHookFiresAfterCommit() async throws {
+        let calls = CallRecorder()
+        let store = RecordingWorkoutScoreStore()
+        try await makeProcessor(store: store, diaryMaterialise: { date in await calls.record(date) })
+            .process(workoutID: "w1")
+
+        #expect(await store.commits.count == 1)
+        #expect(await calls.dates.count == 1)
+
+        // A throwing hook is logged and swallowed (`nt-diary-notices`): the
+        // workout still scores, and `process` does not throw.
+        let failingStore = RecordingWorkoutScoreStore()
+        try await makeProcessor(store: failingStore, diaryMaterialise: { _ in throw CancellationError() })
+            .process(workoutID: "w1")
+        #expect(await failingStore.commits.count == 1)
+    }
+
+    @Test("The diary hook also fires on a Hevy edit's reingest, not only the initial score")
+    func diaryHookFiresOnReingest() async throws {
+        let calls = CallRecorder()
+        let store = RecordingWorkoutScoreStore()
+        await store.setReingestion(WorkoutReingestionContext(
+            version: .current,
+            originalInput: WorkoutScoringInput(
+                bodyMassAtIngestKilograms: 80,
+                exercises: [.init(sourceExerciseIndex: 0, exerciseType: "weight_reps",
+                    sets: [.init(sourceSetIndex: 0, effectiveLoadAtIngest: 100)], modifiersBySkill: [:])]
+            ),
+            modifiersByTemplateID: [:],
+            sourceRevision: 1
+        ))
+        let processor = makeProcessor(store: store, diaryMaterialise: { date in await calls.record(date) })
+
+        let receipt = try await processor.reingest(workoutID: "w1", causeKey: "hevy-edit:w1", at: Date())
+        #expect(receipt == nil)
+        #expect(await store.replacements.count == 1)
+        #expect(await calls.dates.count == 1)
     }
 
     @Test("A workout scores at the stamped version's base, P and dated strength term")
@@ -1053,6 +1103,13 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
     private var awarded: Set<String> = []
     private var equipment: EquipmentStatePayload
     private(set) var commits: [RecordedWorkoutScore] = []
+    /// Set by a test that wants `reingest` to proceed past
+    /// `reingestionContext` (the default extension throws `.unavailable`);
+    /// every `replaceWorkout` call while set is recorded in `replacements`.
+    private var reingestion: WorkoutReingestionContext?
+    private(set) var replacements: [WorkoutDetailPayload] = []
+
+    func setReingestion(_ context: WorkoutReingestionContext) { reingestion = context }
 
     init(
         bests: [String: LiftingXP.RollingBest] = [:],
@@ -1063,6 +1120,17 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
     }
 
     func equipmentState() -> EquipmentStatePayload { equipment }
+
+    func reingestionContext(workoutID: String, causeKey: String, at: Date) throws -> WorkoutReingestionContext? {
+        reingestion
+    }
+
+    func replaceWorkout(_ workout: WorkoutDetailPayload, scoringVersion: Int, attribution: [Int: [Skill: Double]],
+                        scoringInput: WorkoutScoringInput, expectedSourceRevision: Int, causeKey: String,
+                        at: Date) throws -> ProjectionRunReceipt? {
+        replacements.append(workout)
+        return nil
+    }
 
     func bests(
         forExerciseIDs ids: [String]

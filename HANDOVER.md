@@ -27,7 +27,8 @@ the push — both fixed together
 **Finding 10**, a repeated Separate answer returned a different
 `activityIDs` shape than the first answer — fixed by capturing the left-
 behind pending activity's id on the revision row itself (migration
-`v63-activity-revision-related-id`), since `activity_record.activity_id` is
+`v64-activity-revision-related-id`, renumbered from `v63` after the master
+merge below), since `activity_record.activity_id` is
 overwritten by the first answer and cannot be read back on a retry.
 
 `ironroad-server activity-correction preview`/`apply` is built and tested
@@ -59,22 +60,59 @@ Hevy row's receipt and question now surface under their own exercise too.
 (3) The runbook's first rollback lever (`ACTIVITY_SCORING_ENABLED = "false"`
 alone) crash-loops a v6-stamped image against PR #187's own
 `activityScoringVersionAheadOfFlag` guard — step 7 now says plainly that
-redeploying the rehearsed Fly v21 image is the only safe lever. Five
+redeploying whichever image was live before this deploy is the only safe
+lever, not a fixed release number (reworded again in the re-review below,
+which found the runbook had drifted back to naming "Fly v21"). Five
 should-fix items also landed: Energy-aware, user-scoped credited-XP reads
 in receipts and the list; the correction's idempotency keyed to its stored
-operation (migration `v64-activity-correction-operation`), refusing a
+operation (migration `v65-activity-correction-operation`, renumbered from
+`v64` after the master merge below), refusing a
 repeat that names a different target; `settleActivity`'s waived result is
 now required, never silently ignored; and the four tests the review named
 "cannot fail" were strengthened or rewritten to actually exercise what they
 claimed to cover.
 
-**Still switched off pending this fix round's own full verification.**
-`ScoringVersion.current` stays `.v5` and `ACTIVITY_SCORING_ENABLED` still
-defaults false; the flip is held as its own commit at the tip, on top of
-everything above, so it can be reverted or held alone — see the entry
-immediately below once that commit lands. The rollback floor is unchanged
-from stage 4: an image older than `v59-activity-awards` cannot read an
-`activity` row once any exists, and must never be deployed once one does.
+**Switched on.** `ScoringVersion.current` is `.v6` and `fly.toml` sets
+`ACTIVITY_SCORING_ENABLED = "true"` (the code's own env-var default stays
+`false`, for any deploy that doesn't set it explicitly); the flip landed as
+its own revertable commit at the tip of the PR #228 work
+(`9fe1d3bf`, after an earlier attempt at `f0225c43` was reverted at
+`eac3780e` for not yet having the review fixes below). The rollback floor is
+unchanged from stage 4: an image older than `v59-activity-awards` cannot
+read an `activity` row once any exists, and must never be deployed once one
+does.
+
+**Re-review of PR #228 (28 Sep) found six more issues, all now fixed on this
+branch.** Blocker: a Hevy row that links to or waits on a Health-started
+activity dropped that activity's receipt on the phone and Watch — the
+header counted the XP, the row and any pending "Same activity?" question
+didn't, because the receipt lookup matched only Hevy-shaped activity ids.
+Fixed by carrying the Hevy exercise index on the wire payload itself
+(`ActivityReceiptPayload.hevyExerciseIndex`, computed server-side from the
+record's own `source_workout_id`), so lookup no longer depends on the
+activity id's shape (`Apps/Shared/ActivityReceiptLookup.swift`,
+`Sources/IronroadPersistence/SQLiteActivityReceipts.swift`). Deleting a
+Hevy workout after switch-on left its cardio activity's XP in the skill
+totals but hidden from every Adventure Log row — per plan decision D4
+(Hevy edits/deletions stay detection-only), the fix keeps the XP and
+restores the activity's own row once its only Hevy touch's parent workout
+is soft-deleted (`SQLiteActivityReceipts.swift`,
+`SQLiteWorkoutHistoryStore.swift`). The correction CLI's body-mass wiring
+in `Sources/ironroad-server/Entrypoint.swift` — deliberately untested, per
+`Package.swift`'s own comment on that thin executable target — is now
+covered by extracting `SQLiteActivityCorrectionStore.datedBodyMassResolver`
+into the tested library. `operationTargetMismatch`, `settlementNotWaived`,
+and a repeat `apply` returning the figures stored at the first apply all
+gained tests. The rollback step now names redeploying whichever image was
+live before this deploy, not a Fly release number that would go stale.
+
+Merging master (PR #240, `nt-diary-notices`) after these fixes renumbered
+this stage's two migrations from `v63`/`v64` to `v64-activity-revision-related-id`/
+`v65-activity-correction-operation`, since master's `v63-diary-tier-push`
+took the `v63` slot first; no rehearsal had applied the old names, so the
+rename was safe. A new migration-ledger test proves a database already at
+`v63-diary-tier-push` upgrades cleanly through both
+(`Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`).
 
 Plan: `docs/superpowers/plans/2026-09-27-activity-stage5-receipts-and-switch-on.md`.
 Independent review: PR #228 (28 Sep).

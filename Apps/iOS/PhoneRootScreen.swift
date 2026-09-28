@@ -19,6 +19,7 @@ struct PhoneRootScreen: View {
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
+    @StateObject private var itemLogStore: PhoneItemLogStore
     @StateObject private var lampSpends = PhoneLampSpendBook()
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
@@ -119,6 +120,7 @@ struct PhoneRootScreen: View {
         _randomEvents = StateObject(wrappedValue: PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
+        _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
         _clueScrolls = StateObject(wrappedValue: PhoneClueScrollStore(settings: settings))
         _diaries = StateObject(wrappedValue: diaries ?? PhoneDiaryStore(
             settings: settings, healthEnabled: { sharedCardioStore.enabled }
@@ -390,6 +392,7 @@ struct PhoneRootScreen: View {
                 performStoredAction: routeStoredAction,
                 openAdventureLog: { openDestination(.adventureLog) },
                 openSealedReward: openSealedReward,
+                itemLog: itemLogStore,
                 settings: settings
             )
         }
@@ -462,6 +465,7 @@ struct PhoneRootScreen: View {
             await randomEvents.refresh()
             await bagStore.refresh()
             await petStore.refresh()
+            await itemLogStore.refresh()
             await clueScrolls.refresh()
             if Self.previewsWorld { await journey.refresh() }
         }
@@ -470,6 +474,7 @@ struct PhoneRootScreen: View {
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
             bagStore.setActive(runsLiveRefreshes && scenePhase == .active)
             petStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
             decayPause.setActive(runsLiveRefreshes && scenePhase == .active)
             diaries.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -479,6 +484,7 @@ struct PhoneRootScreen: View {
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive(runsLiveRefreshes && phase == .active)
             petStore.setActive(runsLiveRefreshes && phase == .active)
+            itemLogStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsLiveRefreshes && phase == .active)
             diaries.setActive(runsLiveRefreshes && phase == .active)
@@ -496,6 +502,7 @@ struct PhoneRootScreen: View {
                     await randomEvents.refresh()
                     await bagStore.refresh()
                     await petStore.refresh()
+                    await itemLogStore.refresh()
                     await clueScrolls.refresh()
                     if Self.previewsWorld { await journey.refresh() }
                 }
@@ -683,6 +690,9 @@ struct PhoneRootScreen: View {
             destination = .quests
         case .viewEquipment:
             destination = .inventory
+        case .viewDiary:
+            // Achievement diaries live on the Challenges tab (nt-diary-notices).
+            destination = .quests
         }
         // A stored destination action opens its panel; tab-button taps keep
         // their existing toggle behavior when that panel is already selected.
@@ -808,7 +818,7 @@ struct PhoneRootScreen: View {
             }
         case .inventory:
             NavigationStack {
-                PhoneBagTabs(pets: petStore) {
+                PhoneBagTabs(pets: petStore, itemLog: itemLogStore) {
                     PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
                         lampSpends: lampSpends, clueScrolls: clueScrolls,
                         isActive: shell.openDestination == .inventory, bagItems: bagStore.items,

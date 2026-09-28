@@ -79,8 +79,9 @@ struct MigrationLedgerTests {
         "v60-activity-revision-and-settlement",
         "v61-activity-energy",
         "v62-diaries",
-        "v63-activity-revision-related-id",
-        "v64-activity-correction-operation"
+        "v63-diary-tier-push",
+        "v64-activity-revision-related-id",
+        "v65-activity-correction-operation"
     ]
 
     @Test("The registered ledger is exactly the expected identifiers, in order")
@@ -222,15 +223,18 @@ struct MigrationLedgerTests {
         }
     }
 
-    /// Minor fix 10 (PR #228 review, 28 Sep 2026): v63 (a plain, nullable
-    /// `ADD COLUMN`) and v64 (a plain `CREATE TABLE`) had no upgrade test —
+    /// Minor fix 10 (PR #228 review, 28 Sep 2026): v64 (a plain, nullable
+    /// `ADD COLUMN`) and v65 (a plain `CREATE TABLE`) had no upgrade test —
     /// neither renames a table or touches a foreign key, so both are
     /// portable in principle, but nothing proved it. `legacy_alter_table =
     /// OFF` reproduces production's Linux libsqlite3, the same pragma
     /// `v60RebuildsProjectionRunWithoutBreakingForeignKeys` above forces for
-    /// the same reason.
-    @Test("v63 and v64 upgrade a real v62 schema under production's stricter ALTER TABLE pragma")
-    func v63AndV64UpgradeUnderLegacyAlterTableOff() throws {
+    /// the same reason. Renumbered from v63/v64 to v64/v65 (28 Sep 2026):
+    /// PR #240 landed `v63-diary-tier-push` on master first, so this
+    /// migrates through it too, on the way to v65 — no rehearsal had applied
+    /// the old names, so the rename is safe.
+    @Test("v64 and v65 upgrade a real v62 schema under production's stricter ALTER TABLE pragma")
+    func v64AndV65UpgradeUnderLegacyAlterTableOff() throws {
         var configuration = Configuration()
         configuration.prepareDatabase { db in try db.execute(sql: "PRAGMA legacy_alter_table = OFF") }
         let queue = try DatabaseQueue(configuration: configuration)
@@ -282,6 +286,53 @@ struct MigrationLedgerTests {
                     credited_xp_json, knock_on_xp_json, applied_at
                 ) VALUES ('owner', 'op-1', 'incident', 4, 'digest', 'activity-hevy-incident-4', '{}', '{}', 300.0)
                 """)
+        }
+    }
+
+    /// Requested for the master merge (28 Sep 2026): a deploy that has
+    /// already taken PR #240's `v63-diary-tier-push` — the state every real
+    /// database will actually be in by the time this branch ships — must
+    /// still reach v65 cleanly. `v64AndV65UpgradeUnderLegacyAlterTableOff`
+    /// above proves the upgrade from v62; this proves it from v63, so the
+    /// diary tier/whole-diary push tables that migration adds are also
+    /// present and untouched by this branch's two migrations landing after
+    /// them.
+    @Test("A database already at v63-diary-tier-push upgrades through to v65")
+    func v63UpgradesThroughToV65() throws {
+        var configuration = Configuration()
+        configuration.prepareDatabase { db in try db.execute(sql: "PRAGMA legacy_alter_table = OFF") }
+        let queue = try DatabaseQueue(configuration: configuration)
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v63-diary-tier-push")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO activity (
+                    user_id, activity_id, activity_type, occurred_at, scoring_version, rules_version,
+                    revision, scored_record_id, method, explanation, speed_factor, founding_base_xp,
+                    settle_after, energy_workout_id
+                ) VALUES (
+                    'owner', 'activity-hevy-w-4', 'rowing', 100.0, 6, 6,
+                    1, 'hevy-w-4', 'performanceDistance', 'scoredFromDistance', 1.0, 700.0,
+                    200.0, NULL
+                )
+                """)
+            try db.execute(sql: """
+                INSERT INTO activity_revision (
+                    user_id, activity_id, revision, cause, cause_key, scored_record_id, method,
+                    base_xp_json, recorded_at
+                ) VALUES ('owner', 'activity-hevy-w-4', 1, 'initial', 'test:1', 'hevy-w-4', 'performanceDistance', '{}', 100.0)
+                """)
+        }
+        try IronroadDatabase.migrator.migrate(queue)
+        try queue.read { db in
+            #expect(try String.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+            let applied = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY rowid")
+            #expect(Set(applied) == Set(Self.expectedIdentifiers))
+            #expect(try db.columns(in: "activity_revision").map(\.name).contains("related_activity_id"))
+            #expect(try db.tableExists("activity_correction_operation"))
+            // v63's own tables survive this branch's later migrations
+            // untouched — the whole point of registering after, not before.
+            #expect(try db.tableExists("diary_tier_notice"))
+            #expect(try db.tableExists("diary_tier_push_delivery"))
         }
     }
 }

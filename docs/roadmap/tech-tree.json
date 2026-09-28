@@ -1156,7 +1156,7 @@
       "id": "it-collection-log",
       "area": "items",
       "title": "Collection log of items",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Re-briefed 2026-09-22 to match OSRS: the log answers 'what have I obtained?'. Every obtainable item from the catalogue, grouped by where it came from (Workouts, Monsters, Clues, Visitors, Pets), obtained/total per group and overall, a count of how many times each item was found, missing items as dark silhouettes, and a banner when a new item enters the log. Per-lift bests moved to sh-skill-records; strength standards moved to it-achievements.",
       "depends": [
@@ -1165,12 +1165,13 @@
         "it-repeat-drops"
       ],
       "evidence": [
+        "docs/operations/2026-09-28-item-log-review.md",
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
-        "ironroad-app-spec.md#collection-log"
+        "https://github.com/OlliePage/ironroad/pull/238",
+        "ironroad-app-spec.md#collection-log",
+        "teardown 2026-09-28: kept resources — Coordinator retains external checkout and shared qualification output through Flee and Watch verification; accepted build outputs eligible for review after 48 hours, failed-test evidence retained 14 days, reports 90 days. No cleanup performed."
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/it-collection-log",
-      "session": "claude/it-collection-log — Resume PR 238: correct obtained-item lifetimes, journey grants and phone cache/reveal isolation"
+      "updated": "2026-09-28"
     },
     {
       "id": "it-pets",
@@ -2563,19 +2564,20 @@
       "id": "fi-flee",
       "area": "fights",
       "title": "Flee as an endurance gamble",
-      "status": "active",
+      "status": "merged",
       "size": "M",
-      "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
+      "summary": "CombatRules v4: Flee unlocks at Endurance 50 and costs 5 Stamina per attempt (owner decision 2026-09-28). Species pursuit ratings set escape odds; a failed attempt gives the opponent a free uncontested turn. The button shows odds, cost and affordability. Frozen v2/v3 tickets retain their existing replay rules.",
       "depends": [
         "fi-core",
         "fi-open-encounter"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble"
+        "docs/operations/2026-09-28-flee-review.md",
+        "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble",
+        "https://github.com/OlliePage/ironroad/pull/237",
+        "teardown 2026-09-28: kept resources — Coordinator retains external checkout and shared qualification output through final Watch checks; review successful rebuildable output after 48 hours, resolved failures after 14 days, reports retained 90 days. No cleanup performed."
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/fi-flee",
-      "session": "claude/fi-flee — Resume PR 237: approved Endurance 50 / 5 Stamina, frozen v3 replay, serial qualification"
+      "updated": "2026-09-28"
     },
     {
       "id": "fi-damage-skills",
@@ -5400,7 +5402,7 @@
       "id": "nt-diary-notices",
       "area": "outcomes",
       "title": "Diary tier notifications",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "After each scored workout or Health outing the server judges the diaries; finishing a tier or a whole diary sends one phone notification that opens that tier's celebration. Quiet hours respected.",
       "depends": [
@@ -5409,8 +5411,7 @@
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteDiaryTierPushTests.swift"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/diary-notices"
+      "updated": "2026-09-28"
     },
     {
       "id": "nt-diary-celebration",
@@ -7567,15 +7568,20 @@
       "id": "sh-watch-muscle-memory-tag",
       "area": "shell",
       "title": "Muscle memory tag on the Watch's workout summary",
-      "status": "active",
+      "status": "merged",
       "size": "S",
-      "summary": "The Watch's skillSplit rows have no muscle-memory tag; the phone got one (sh-muscle-memory-tag). Needs a look at the rendered watch face before fitting a second line/tag onto its tight 13/14pt HStack rows.",
+      "summary": "Watch workout result rows identify each stored muscle-memory bonus using the phone wording and a combined accessibility label. Responsive rows keep full skill names and XP totals legible at small Watch widths and large text. Five native tests and four component renders passed; physical scrolling and VoiceOver remain device acceptance checks.",
       "depends": [
         "sh-muscle-memory-tag"
       ],
-      "evidence": [],
-      "updated": "2026-09-28",
-      "session": "codex/watch-muscle-memory-tag — Add the accepted per-skill muscle-memory label to Watch workout results; native verification pending serial build slot"
+      "evidence": [
+        "Apps/watchOS/WatchWorkoutOutcomeScreen.swift",
+        "AppsTests/watchOS/WatchOutcomeReducerTests.swift",
+        "docs/operations/2026-09-28-watch-muscle-memory-tag.md",
+        "https://github.com/OlliePage/ironroad/pull/243",
+        "teardown 2026-09-28: kept resources — Coordinator retains clean external checkout, native results and reviewed renders for follow-up. Review rebuildable output after 48 hours with active-user checks; preserve resolved failure evidence 14 days and reports at least 90 days. No cleanup performed."
+      ],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-panel-back-header",
@@ -7808,6 +7814,7 @@
       ],
       "evidence": [
         "Tests/iOSUITests/PhonePauseCurtainUITests.swift",
+        "docs/art/pause-curtains/celestial-tapestry.provenance.json",
         "docs/reviews/2026-09-28-pause-curtains.md",
         "tools/art/tests/test_curtain_fold_math.py"
       ],
@@ -7818,17 +7825,18 @@
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "In a skill's lifts list and the Log tab's Lifts list, a tap anywhere on a row, including the empty space between the name and the count, opens that lift's page.",
       "depends": [
         "sh-lift-history"
       ],
       "evidence": [
-        "Apps/iOS/PhoneSkillLiftsSection.swift"
+        "Apps/iOS/PhoneSkillLiftsSection.swift",
+        "iPhone build 3296 installed 2026-09-28",
+        "teardown 2026-09-28: freed 2.3 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/lift-row-tap-area"
+      "updated": "2026-09-28"
     },
     {
       "id": "ch-lift-art-batch-3",
