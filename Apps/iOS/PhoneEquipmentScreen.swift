@@ -532,7 +532,7 @@ private struct PhoneWornSlotCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(item != nil ? .isButton : [])
-        .accessibilityHint(item != nil ? "Unequips it and returns it to your bag" : "")
+        .accessibilityHint(item != nil ? "Unequips it and returns it to your inventory" : "")
         .accessibilityAction {
             guard item != nil, !isUpdating, let onUnequip else { return }
             onUnequip()

@@ -86,7 +86,7 @@ final class PhoneBagStore: ObservableObject {
         } catch {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
             isLastKnown = snapshot != nil
-            errorMessage = "The bag couldn't refresh. Check the connection and try again."
+            errorMessage = "Your inventory couldn't refresh. Check the connection and try again."
         }
     }
 

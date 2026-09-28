@@ -1684,7 +1684,7 @@ private struct PhoneWorkoutDropButton: View {
         .buttonStyle(.plain)
         .disabled(isOpening)
         .accessibilityLabel(isOpening ? "Opening session drop" : "Unopened session drop")
-        .accessibilityHint("Opens this workout's drop and adds it to your bag")
+        .accessibilityHint("Opens this workout's drop and adds it to your inventory")
         .accessibilityIdentifier("phone.workout.drop.\(workoutID)")
     }
 }
@@ -1747,8 +1747,8 @@ struct PhoneWorkoutDropResultSheet: View {
                         }
 
                         Text(opened.alreadyOpened
-                             ? "Already opened. These items are in your bag."
-                             : "Added to your bag.")
+                             ? "Already opened. These items are in your inventory."
+                             : "Added to your inventory.")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(IronroadStyle.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
