@@ -104,9 +104,15 @@ struct PhoneDiaryCelebrationReviewScreen: View {
     }
 
     private static func tierBook() -> DiariesPayload {
+        // Easy and Hard stay incomplete: a lone tier in the fixture would
+        // read as the whole diary finishing too (isDiaryComplete is
+        // trivially true when it is the diary's only defined tier), which
+        // is not this variant.
         let tasks = (1...5).map { task(id: "m\($0)", text: "Medium task \($0)") }
         let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Iron sharpens iron.", icon: "barbell",
-                                 tiers: [tierPayload(.medium, tasks: tasks, lampName: "Standard Lamp")])
+                                 tiers: [tierPayload(.easy, tasks: [task(id: "e1", text: "easy", completedAt: nil)], lampName: "Lesser Lamp"),
+                                        tierPayload(.medium, tasks: tasks, lampName: "Standard Lamp"),
+                                        tierPayload(.hard, tasks: [task(id: "h1", text: "hard", completedAt: nil)], lampName: "Greater Lamp")])
         let definition = DiaryCatalogue.builtIn.diaries.first { $0.id == "barbell" }!
         let notice = DiaryNoticePayload(taskID: "m5", diary: "barbell", tier: .medium, completedAt: Date(),
                                         message: DiaryCopy.taskNotice(definition, .medium),
@@ -117,9 +123,9 @@ struct PhoneDiaryCelebrationReviewScreen: View {
     private static func eliteBook() -> DiariesPayload {
         let elite = tierPayload(.elite, tasks: [task(id: "x1", text: "Bench press three quarters of your body mass")],
                                 lampName: "Radiant Lamp")
-        let others = [tierPayload(.easy, tasks: [task(id: "e1", text: "easy")]),
-                      tierPayload(.medium, tasks: [task(id: "m1", text: "medium")]),
-                      tierPayload(.hard, tasks: [task(id: "h1", text: "hard")])]
+        let others = [tierPayload(.easy, tasks: [task(id: "e1", text: "easy")], lampName: "Lesser Lamp"),
+                      tierPayload(.medium, tasks: [task(id: "m1", text: "medium")], lampName: "Standard Lamp"),
+                      tierPayload(.hard, tasks: [task(id: "h1", text: "hard")], lampName: "Greater Lamp")]
         let diary = DiaryPayload(id: "barbell", name: "Barbell", motto: "Iron sharpens iron.", icon: "barbell",
                                  tiers: others + [elite])
         let definition = DiaryCatalogue.builtIn.diaries.first { $0.id == "barbell" }!
@@ -132,9 +138,9 @@ struct PhoneDiaryCelebrationReviewScreen: View {
     private static func diaryCompleteBook() -> DiariesPayload {
         let hard = tierPayload(.hard, tasks: [task(id: "h1", text: "Hike with 1,345 m of ascent in one outing")],
                                lampName: "Greater Lamp")
-        let others = [tierPayload(.easy, tasks: [task(id: "e1", text: "easy")]),
-                      tierPayload(.medium, tasks: [task(id: "m1", text: "medium")]),
-                      tierPayload(.elite, tasks: [task(id: "x1", text: "elite")])]
+        let others = [tierPayload(.easy, tasks: [task(id: "e1", text: "easy")], lampName: "Lesser Lamp"),
+                      tierPayload(.medium, tasks: [task(id: "m1", text: "medium")], lampName: "Standard Lamp"),
+                      tierPayload(.elite, tasks: [task(id: "x1", text: "elite")], lampName: "Radiant Lamp")]
         let diary = DiaryPayload(id: "hills", name: "Hills", motto: "Up is the only way.", icon: "hills",
                                  tiers: others + [hard])
         let definition = DiaryCatalogue.builtIn.diaries.first { $0.id == "hills" }!

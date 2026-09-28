@@ -1,6 +1,41 @@
 import IronroadCore
 import SwiftUI
 
+#if DEBUG
+/// Static, no-network review harness for the sealed casket's gold-light
+/// reveal (nt-diary-celebration, scope item 1): launched with
+/// `--ironroad-sealed-reward-review`, it shows `PhoneSealedRewardView` in
+/// its `.opening` state with no simulator interaction needed.
+struct PhoneSealedRewardReviewScreen: View {
+    var body: some View {
+        ZStack {
+            IronroadStyle.background.ignoresSafeArea()
+            VStack {
+                Spacer()
+                PhoneSealedRewardView(reveal: Self.opening, canOpen: false, open: {})
+                    .padding(20)
+                Spacer()
+            }
+        }
+    }
+
+    /// `.opened`, not merely `.opening`: `PhoneDropCasketIcon`'s lit state
+    /// keys off having actual contents (`opened != nil`), matching a real
+    /// visit where the server has already answered by the time the lid
+    /// finishes lifting.
+    private static var opening: SealedRewardReveal {
+        var reveal = SealedRewardReveal(reward: .sealed(dropID: "review-demo", clueCasket: false))!
+        _ = reveal.beginOpening()
+        reveal.finish(OpenDropsResponse(
+            workoutID: "review-demo",
+            items: [SessionDropItemPayload(itemID: "fragment_iron_frame", quantity: 1),
+                   SessionDropItemPayload(itemID: "lamp_lesser", quantity: 1)],
+            opened: true, duplicate: false))
+        return reveal
+    }
+}
+#endif
+
 /// The result's fourth beat: the workout's drop, still sealed, drawn in the
 /// log's casket language. Tapping it opens the bundle on the server (the
 /// same idempotent open as the log row) and the items appear in place. It

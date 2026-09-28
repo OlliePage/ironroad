@@ -133,6 +133,10 @@ struct IronroadApp: App {
                 ) {
                     PhoneDiaryCelebrationReviewScreen()
                 } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-sealed-reward-review"
+                ) {
+                    PhoneSealedRewardReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diaries-review-lifts"
                 ) {
                     // The Log tab's Lifts list and a lift's record page,

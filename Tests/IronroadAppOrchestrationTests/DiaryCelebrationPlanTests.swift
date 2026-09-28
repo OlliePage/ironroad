@@ -68,7 +68,7 @@ struct DiaryCelebrationPlanTests {
         }
         guard case .task(let last) = pages[2] else { Issue.record("expected a task page"); return }
         #expect(last.isLastPage)
-        #expect(last.summaryLine == "3 tasks ticked this workout")
+        #expect(last.summaryLine == "3 tasks ticked this visit")
     }
 
     @Test("More than three task notices collapse into one already-ticked page")

@@ -128,7 +128,7 @@ struct PhoneDiaryCelebrationView: View {
             Color.black.opacity(dimOpacity(0.88, elapsed: elapsed))
             VStack(spacing: 14) {
                 HStack {
-                    Text(DiaryCopy.workoutHeader("This Workout"))
+                    Text(DiaryCopy.workoutHeader(page.workoutName))
                         .font(.system(size: 9, weight: .heavy)).tracking(0.6)
                         .foregroundStyle(IronroadStyle.header)
                     Spacer()
@@ -163,16 +163,25 @@ struct PhoneDiaryCelebrationView: View {
             .padding(.horizontal, 20)
             .offset(y: reduceMotion ? 0 : -min(18, Double(elapsed) / 100 * 18))
 
-            if !reduceMotion, let target = page.tickedRowID, page.rows.first(where: { $0.id == target }) != nil {
-                DiaryFireworksView(bursts: DiaryFireworksPlan.taskPop(
-                    rowIndex: page.pageNumber - 1, pageCount: page.pageCount,
-                    isLastOfSession: page.isSession && page.isLastPage, at: .zero),
-                    anchor: CGPoint(x: size.width / 2, y: size.height * 0.42), previewElapsedMS: elapsed - 700)
-                    .frame(width: size.width, height: size.height)
-            }
         }
         .contentShape(Rectangle())
         .onTapGesture { if !page.isSession { queue.advance() } }
+        // DESIGN.md: "The pop origin is the box's frame, read with a
+        // GeometryReader anchor preference" — the ticked row's own tick box
+        // reports its centre here, so the pop fires from exactly that box
+        // rather than a fixed guess at where the card usually sits.
+        .overlayPreferenceValue(TickBoxAnchorKey.self) { anchor in
+            if !reduceMotion, let target = page.tickedRowID, page.rows.first(where: { $0.id == target }) != nil {
+                GeometryReader { proxy in
+                    let origin = anchor.map { proxy[$0] } ?? CGPoint(x: size.width / 2, y: size.height * 0.42)
+                    DiaryFireworksView(bursts: DiaryFireworksPlan.taskPop(
+                        rowIndex: page.pageNumber - 1, pageCount: page.pageCount,
+                        isLastOfSession: page.isSession && page.isLastPage, at: .zero),
+                        anchor: origin, previewElapsedMS: elapsed - 700)
+                        .frame(width: size.width, height: size.height)
+                }
+            }
+        }
     }
 
     private func checklistRow(_ row: DiaryCelebrationChecklistRow, isTickTarget: Bool, ticked: Bool, size: CGSize) -> some View {
@@ -194,7 +203,7 @@ struct PhoneDiaryCelebrationView: View {
                     Image(systemName: "checkmark").font(.system(size: 11, weight: .black)).foregroundStyle(IronroadStyle.darkLabel)
                 }
             }
-            .scaleEffect(isTickTarget && ticked && !reduceMotion ? 1.0 : 1.0)
+            .anchorPreference(key: TickBoxAnchorKey.self, value: .center) { isTickTarget ? $0 : nil }
         }
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 6).stroke(row.state == .current ? IronroadStyle.levelUp : .clear, lineWidth: 2))
@@ -226,17 +235,28 @@ struct PhoneDiaryCelebrationView: View {
 
     // MARK: - Tier / Elite / diary hero
 
+    /// Fixed distance from the safe area's top edge to the coin's own
+    /// centre (kicker text + spacing + half the coin's 72 pt height) — the
+    /// content below is pinned to the top rather than centred in the
+    /// screen, so this stays true regardless of how much of the later
+    /// content (headline, chat, reward, buttons) has appeared yet. DESIGN.md
+    /// §1 "Layering": "the bursts are aimed at the empty space between the
+    /// kicker ... and the tier bar", i.e. anchored on the coin, not a guess
+    /// at the screen's vertical centre.
+    private static let heroTopPadding: CGFloat = 64
+    private static let heroCoinCenterY: CGFloat = heroTopPadding + 14 + 10 + 36
+
     private func tierHero(_ page: DiaryCelebrationTierPage, elapsed: Int, size: CGSize) -> some View {
         let dim = page.isDiaryComplete ? 0.95 : 0.93
         let buttonsAt = reduceMotion ? 320 : (page.intensity == .eliteOrDiary ? 3_200 : 2_700)
-        let center = CGPoint(x: size.width / 2, y: size.height * 0.32)
+        let center = CGPoint(x: size.width / 2, y: Self.heroCoinCenterY)
         return ZStack {
             Color.black.opacity(dimOpacity(dim, elapsed: elapsed))
 
             if !reduceMotion {
                 DiaryFireworksView(bursts: DiaryFireworksPlan.bursts(for: page.intensity), anchor: center,
                                    previewElapsedMS: elapsed)
-                .frame(width: size.width, height: size.height)
+                    .frame(width: size.width, height: size.height)
             } else {
                 staticStars(around: center)
             }
@@ -271,7 +291,9 @@ struct PhoneDiaryCelebrationView: View {
                 }
             }
             .padding(.horizontal, 24)
+            .padding(.top, Self.heroTopPadding)
             .frame(maxWidth: 460)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 
@@ -412,5 +434,15 @@ struct PhoneDiaryCelebrationView: View {
         }
         hapticPlayer.play(DiaryCelebrationHaptics.claimBeats())
         claimState = allSucceeded ? .claimed : .failed
+    }
+}
+
+/// The checklist's currently-ticking row reports its tick box's centre here,
+/// so the task pop can fire from that exact point (DESIGN.md: "The pop
+/// origin is the box's frame, read with a GeometryReader anchor preference").
+private struct TickBoxAnchorKey: PreferenceKey {
+    static var defaultValue: Anchor<CGPoint>? { nil }
+    static func reduce(value: inout Anchor<CGPoint>?, nextValue: () -> Anchor<CGPoint>?) {
+        value = nextValue() ?? value
     }
 }

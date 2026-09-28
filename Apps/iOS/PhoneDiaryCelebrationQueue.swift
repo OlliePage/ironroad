@@ -38,7 +38,7 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     /// DESIGN.md §2: "the next safe foreground moment" — the caller (the
     /// root screen) decides when nothing else holds the screen and calls
     /// this; it is a no-op with nothing unseen or something already showing.
-    func presentIfNeeded(workoutName: String = "Workout") {
+    func presentIfNeeded(workoutName: String = "Today") {
         guard !isPresenting else { return }
         guard let book = diaries.book, !book.notices.isEmpty else { return }
         let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
@@ -52,7 +52,7 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     /// not been reached yet; otherwise it waits for the next safe moment
     /// (it simply is not folded in here, and `presentIfNeeded` picks it up
     /// once this session closes).
-    func refreshIfPossible(workoutName: String = "Workout") {
+    func refreshIfPossible(workoutName: String = "Today") {
         guard isPresenting, let book = diaries.book else { return }
         let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
         let shown = Array(pages.prefix(index))
@@ -103,7 +103,7 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     /// that diary's own page instead (DESIGN.md §6: "tapping it opens that
     /// tier's celebration ... if already acknowledged, open that diary's
     /// page instead").
-    func handlePushTap(_ push: DiaryTierPushPayload, workoutName: String = "Workout") async -> PushRouteOutcome {
+    func handlePushTap(_ push: DiaryTierPushPayload, workoutName: String = "Today") async -> PushRouteOutcome {
         await diaries.refresh()
         guard let book = diaries.book else { return .openDiary(push.diary) }
         let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)

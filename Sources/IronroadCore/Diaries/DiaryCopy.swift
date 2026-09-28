@@ -65,7 +65,10 @@ public enum DiaryCopy {
     public static let celebrationSoundsSetting = "Celebration sounds"
     public static let taskCardHint = "Tap anywhere to continue"
 
-    public static func workoutHeader(_ workoutName: String) -> String { "THIS WORKOUT · \(workoutName.uppercased())" }
+    /// The checklist card's header names the visit, never the banned word
+    /// "workout" or "session" (`DisplayCopyPolicy.Schedules`): "THIS VISIT ·
+    /// LOWER BODY A".
+    public static func workoutHeader(_ workoutName: String) -> String { "THIS VISIT · \(workoutName.uppercased())" }
 
     /// "Barbell · Medium": a checklist row's diary/tier label.
     public static func checklistRowLabel(diaryName: String, tier: DiaryTier) -> String {
@@ -81,7 +84,7 @@ public enum DiaryCopy {
         return "\(tier.completedCount) of \(tier.taskCount) \(tierName(tier.tier).lowercased()) · \(remaining) more for the \(lampName)"
     }
 
-    public static func sessionSummary(count: Int) -> String { "\(count) tasks ticked this workout" }
+    public static func sessionSummary(count: Int) -> String { "\(count) tasks ticked this visit" }
 
     public static func lastTaskLine(_ taskText: String) -> String { "Last task: \(taskText)" }
 

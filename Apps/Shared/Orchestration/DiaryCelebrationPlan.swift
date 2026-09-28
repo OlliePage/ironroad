@@ -136,7 +136,7 @@ public enum DiaryCelebrationPage: Identifiable, Sendable, Equatable {
 /// calls this once per batch and never re-reads the book mid-session.
 public enum DiaryCelebrationPlan {
 
-    public static func pages(notices: [DiaryNoticePayload], book: DiariesPayload, workoutName: String = "Workout")
+    public static func pages(notices: [DiaryNoticePayload], book: DiariesPayload, workoutName: String = "Today")
     -> [DiaryCelebrationPage] {
         // Rule 7: a notice whose task has since unticked drops silently.
         let live = notices.filter { notice in
