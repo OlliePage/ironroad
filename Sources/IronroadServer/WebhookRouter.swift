@@ -51,6 +51,13 @@ public enum WebhookRouter {
         equipment: (any EquipmentStore)? = nil,
         equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
         collectionLog: (any CollectionLogStore)? = nil,
+        // `GET /item-log` (`it-collection-log`, re-briefed 2026-09-22): the
+        // OSRS-style "what have I obtained?" log. A distinct route from
+        // `/collection-log` above, which despite its name is the per-lift
+        // record screen (`sh-skill-records`) and keeps its old name on
+        // purpose. Optional for the same reason every other read projection
+        // here is: a router built without it serves the route as 503.
+        itemLog: (any ItemLogStore)? = nil,
         // `GET /skills/{skill}/lifts` and `GET /workouts/{workoutID}/counts`
         // (plan 2026-09-27, decision D2). `liftHistoryEnabled` mirrors
         // `IRONROAD_LIFT_HISTORY_IMPORT`, so a disabled importer also hides
@@ -631,6 +638,37 @@ public enum WebhookRouter {
                 )
             } catch {
                 logger.error("Could not read skill pets", metadata: [
+                    "error": .string(String(describing: error))
+                ])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
+        // Same shape as `/pets`: a read-only projection, gated by the read
+        // key, 503 when the server was composed without the store. An item,
+        // once found, is never un-found, so there is no write side.
+        router.get("/item-log") { request, _ -> Response in
+            guard appAuthenticator.verify(
+                scope: .read,
+                header: request.headers[.authorization]
+            ) == .authenticated else {
+                return Response(status: .unauthorized)
+            }
+            guard let itemLog else {
+                return Response(status: .serviceUnavailable)
+            }
+            do {
+                var buffer = ByteBuffer()
+                try buffer.writeJSONEncodable(
+                    try await itemLog.itemLog(for: currentUser.user(origin: .apiRequest))
+                )
+                return Response(
+                    status: .ok,
+                    headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: buffer)
+                )
+            } catch {
+                logger.error("Could not read the item log", metadata: [
                     "error": .string(String(describing: error))
                 ])
                 return Response(status: .serviceUnavailable)
@@ -2130,7 +2168,7 @@ public enum WebhookRouter {
                 case .unknownItem:
                     return apiError(.notFound, code: "item_not_found", message: "No such item.")
                 case .notOwned:
-                    return apiError(.conflict, code: "item_not_owned", message: "That item is not in the bag.")
+                    return apiError(.conflict, code: "item_not_owned", message: "That item is not in your inventory.")
                 case .wrongSlot:
                     return apiError(.badRequest, code: "wrong_slot", message: "That item does not fit this slot.")
                 case .requirementNotMet(let requirement):
@@ -2214,7 +2252,7 @@ public enum WebhookRouter {
                     levelsBySkill: levelsBySkill, at: now(), for: user) {
                 case .applied(let find): return try apiJSONResponse(.ok, find)
                 case .notFound: return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
-                case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your bag.")
+                case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your inventory.")
                 case .requirementNotMet(let requirement):
                     return apiError(.conflict, code: "requirement_not_met", message: "Needs \(requirement.skill.displayName) \(requirement.level).")
                 case .staleSlot:

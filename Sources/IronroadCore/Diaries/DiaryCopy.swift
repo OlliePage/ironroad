@@ -101,6 +101,39 @@ public enum DiaryCopy {
 
     public static func claimedAccessibilityLine(rewardNames: [String]) -> String {
         "Claimed. \(rewardNames.joined(separator: ", ")) added to your inventory."
+    // MARK: - Push notification copy (nt-diary-notices)
+
+    /// "Barbell Diary: Medium complete" — the lock-screen title for a tier
+    /// completion push.
+    public static func pushTierTitle(_ definition: DiaryDefinition, _ tier: DiaryTier) -> String {
+        "\(title(definition)): \(tierName(tier)) complete"
+    }
+
+    /// "Barbell Diary complete" — the lock-screen title for a whole-diary
+    /// completion push.
+    public static func pushDiaryCompleteTitle(_ definition: DiaryDefinition) -> String {
+        "\(title(definition)) complete"
+    }
+
+    /// "Congratulations! You have completed all of the medium tasks in the
+    /// Barbell Diary. Your Standard Lamp is ready to claim." Elite names
+    /// both the lamp and the cosmetic: "Your Radiant Lamp and Barbell Cape
+    /// are ready to claim."
+    public static func pushTierBody(_ definition: DiaryDefinition, _ tier: DiaryTier, rewardNames: [String]) -> String {
+        "\(tierNotice(definition, tier)) \(rewardClaimSentence(rewardNames))"
+    }
+
+    /// "You have completed every task in the Barbell Diary. Your rewards
+    /// are ready to claim."
+    public static func pushDiaryCompleteBody(_ definition: DiaryDefinition) -> String {
+        "You have completed every task in the \(title(definition)). Your rewards are ready to claim."
+    }
+
+    private static func rewardClaimSentence(_ names: [String]) -> String {
+        guard !names.isEmpty else { return "Your reward is ready to claim." }
+        guard names.count > 1 else { return "Your \(names[0]) is ready to claim." }
+        let joined = names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
+        return "Your \(joined) are ready to claim."
     }
 
     /// Up to three task messages as they are; more collapse into one line.
@@ -191,9 +224,12 @@ public enum DiaryCopy {
             strings += [definition.name, title(definition), definition.motto, diaryCompleteNotice(definition)]
             for tier in DiaryTier.allCases {
                 strings += [taskNotice(definition, tier), tierNotice(definition, tier)]
-                strings += DiaryCatalogue.builtIn.rewards(diary: definition.id, tier: tier)
+                let rewardNames = DiaryCatalogue.builtIn.rewards(diary: definition.id, tier: tier)
                     .compactMap { ItemCatalog.item($0.itemID)?.name }
+                strings += rewardNames
+                strings += [pushTierTitle(definition, tier), pushTierBody(definition, tier, rewardNames: rewardNames)]
             }
+            strings += [pushDiaryCompleteTitle(definition), pushDiaryCompleteBody(definition)]
         }
         strings += DiaryTier.allCases.map(tierName)
         strings += DiaryTier.allCases.map(tierCompleteHeadline)

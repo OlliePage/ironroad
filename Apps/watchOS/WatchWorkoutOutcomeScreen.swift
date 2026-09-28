@@ -1,6 +1,102 @@
 import IronroadCore
 import SwiftUI
 
+/// One frozen workout award, including only the bonus earned by this skill.
+/// The tag uses the same wording and rate as the phone. Every current scoring
+/// version uses MuscleMemory.Rules.default; a future per-version rate must be
+/// carried on the wire before either client can display that historical rate.
+struct WatchOutcomeSkillAwardRow: View {
+    let award: WorkoutOutcomeSkillAward
+    @ScaledMetric(relativeTo: .caption2) private var tagFontSize: CGFloat = 10
+
+    var xpText: String {
+        if award.xpAwarded.rounded() == award.xpAwarded { return String(Int(award.xpAwarded)) }
+        return award.xpAwarded.formatted(.number.precision(.fractionLength(0...1)))
+    }
+
+    var bonusLabel: String? {
+        award.muscleMemoryBonusXP > 0 ? "MUSCLE MEMORY ×\(Self.multiplierText)" : nil
+    }
+
+    var spokenLabel: String {
+        let label = "\(award.skill.displayName), plus \(xpText) XP"
+        return bonusLabel == nil ? label : "\(label), boosted by muscle memory, times \(Self.multiplierText)"
+    }
+
+    private static var multiplierText: String {
+        let multiplier = MuscleMemory.Rules.default.multiplier
+        if multiplier.truncatingRemainder(dividingBy: 1) == 0 { return String(Int(multiplier)) }
+        return multiplier.formatted(.number.precision(.fractionLength(1)))
+    }
+
+    private var skillIcon: some View {
+        WatchOutcomeSkillIcon(skill: award.skill)
+            .frame(width: 24, height: 24)
+    }
+
+    private var skillName: some View {
+        Text(award.skill.displayName)
+            .font(IronroadStyle.gameFont(size: 13))
+            .fixedSize()
+    }
+
+    private var awardedXP: some View {
+        Text("+\(xpText)")
+            .font(IronroadStyle.gameFont(size: 14))
+            .foregroundStyle(IronroadStyle.figure)
+            .fixedSize()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    skillIcon
+                    skillName
+                    Spacer(minLength: 2)
+                    awardedXP
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 5) {
+                            skillIcon
+                            skillName
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            skillIcon
+                            skillName
+                        }
+                    }
+                    awardedXP
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let bonusLabel {
+                Text(bonusLabel)
+                    .font(.system(size: tagFontSize, weight: .heavy))
+                    .tracking(0.6)
+                    .foregroundStyle(IronroadStyle.progress)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(IronroadStyle.inset)
+                    .clipShape(Capsule())
+                    .overlay {
+                        Capsule().stroke(IronroadStyle.progress.opacity(0.55), lineWidth: 1)
+                    }
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 4)
+        .background(IronroadStyle.well)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(spokenLabel)
+        .accessibilityIdentifier("watch.outcome.skill-award.\(award.skill.rawValue)")
+    }
+}
+
 enum WatchOutcomeFeedback {
     static func haptic(for outcome: WorkoutOutcomePayload) -> WatchOutcomeHaptic {
         let hasIncrease = outcome.progression.map { !$0.levelIncreases.isEmpty }
@@ -153,20 +249,7 @@ struct WatchWorkoutOutcomeScreen: View {
                     .foregroundStyle(IronroadStyle.muted)
             } else {
                 ForEach(outcome.skillAwards, id: \.skill) { award in
-                    HStack(spacing: 5) {
-                        WatchOutcomeSkillIcon(skill: award.skill)
-                            .frame(width: 24, height: 24)
-                        Text(award.skill.displayName)
-                            .font(IronroadStyle.gameFont(size: 13))
-                        Spacer(minLength: 2)
-                        Text("+\(xp(award.xpAwarded))")
-                            .font(IronroadStyle.gameFont(size: 14))
-                            .foregroundStyle(IronroadStyle.figure)
-                    }
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                    .background(IronroadStyle.well)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    WatchOutcomeSkillAwardRow(award: award)
                 }
             }
         }

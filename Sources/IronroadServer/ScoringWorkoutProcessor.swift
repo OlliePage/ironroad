@@ -556,6 +556,15 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     private let clueScrollRules: ClueScrollRules
     private let logger: Logger
     private let serialization = ScoringSerializationGate()
+    /// `nt-diary-notices`: re-runs diary materialisation for this workout's
+    /// owner after the score commit returns — never inside it, so a diary
+    /// hiccup can never roll back or delay XP. `nil` (every existing call
+    /// site) means no diary work runs here at all, exactly today's
+    /// behaviour; production wires this to `stores.diaries.diaries(at:for:)`
+    /// for the current user. A thrown error is logged and swallowed, the
+    /// same "a bonus, never a condition of it" treatment lifting visitors
+    /// already get just above this call site.
+    private let diaryMaterialise: (@Sendable (Date) async throws -> Void)?
 
     /// Production initializer. Its store commits XP and rolling bests together.
     public init(
@@ -569,7 +578,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             Double.random(in: 0..<1)
         },
         clueScrollRules: ClueScrollRules = .default,
-        logger: Logger = Logger(label: "ironroad.scoring")
+        logger: Logger = Logger(label: "ironroad.scoring"),
+        diaryMaterialise: (@Sendable (Date) async throws -> Void)? = nil
     ) {
         self.fetchWorkout = fetchWorkout
         self.templates = templates
@@ -580,6 +590,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.dropRoll = dropRoll
         self.clueScrollRules = clueScrollRules
         self.logger = logger
+        self.diaryMaterialise = diaryMaterialise
     }
 
     /// Compatibility initializer for independent in-memory stores and tests.
@@ -838,9 +849,16 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             templatesByID: templatesByID
         )
         if let revision {
-            return try await scoreStore.replaceWorkout(workoutHistory, scoringVersion: stampedScoringVersion.id,
+            let receipt = try await scoreStore.replaceWorkout(workoutHistory, scoringVersion: stampedScoringVersion.id,
                 attribution: attributionsByExerciseIndex, scoringInput: scoringInput,
                 expectedSourceRevision: revision.context.sourceRevision, causeKey: revision.causeKey, at: revision.at)
+            // An edit or reingest can change the very sets a diary task
+            // judges (a corrected weight, a deleted set), so this path needs
+            // the same re-judge the initial score gets, not only a fresh
+            // `GET /diaries` the phone may not make for a while
+            // (`nt-diary-notices` review, PR #240).
+            await notifyDiaryOfScoreChange(workoutID: workoutID)
+            return receipt
         }
         // Loot quality is based on unmodified workout XP; equipment never
         // improves drop odds. The draws and their order are shared with every
@@ -939,7 +957,30 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 )
             ])
         }
+
+        await notifyDiaryOfScoreChange(workoutID: workoutID)
         return nil
+    }
+
+    /// After a score commit has returned — never inside it, so a diary
+    /// hiccup can never roll back or delay XP. Real wall-clock time, not
+    /// `occurredAt`: a backfilled workout's own end date could already be
+    /// outside a queued push's 24-hour delivery window by the time this
+    /// runs. A bonus on the workout, never a condition of it, exactly like
+    /// the lifting-visitor pass above: any failure is logged and the
+    /// workout still scored (or still edited/reingested — every caller of
+    /// `processSerially` shares this one path, `nt-diary-notices` review,
+    /// PR #240).
+    private func notifyDiaryOfScoreChange(workoutID: String) async {
+        guard let diaryMaterialise else { return }
+        do {
+            try await diaryMaterialise(Date())
+        } catch {
+            logger.error("Diary materialisation after score commit failed; the workout still scored", metadata: [
+                "workoutID": .string(workoutID),
+                "errorType": .string(String(reflecting: type(of: error)))
+            ])
+        }
     }
 
     private func makeScoringInput(

@@ -58,6 +58,36 @@ struct SQLiteBodyMassStoreTests {
         #expect(stale.latest?.readingID == request(9, kg: 90, day: 0).readingID)
     }
 
+    @Test("A Health reading and a manual reading on the same day both count, and the later one is latest")
+    func healthAndManualOnTheSameDayResolvePredictably() async throws {
+        let db = try IronroadDatabase.inMemory()
+        let (_, store) = graph(db)
+        // The player weighs in manually in the morning, then a synced Health
+        // scale reading (a smart scale, or a delayed HealthKit delivery)
+        // arrives for later the same day. Neither source is special: both
+        // readings are simply averaged, and "latest" is whichever has the
+        // later measurement instant, exactly as two manual readings would.
+        let morning = request(1, kg: 79, day: 0, source: .manual)
+        let evening = request(2, kg: 81, day: 0.4, source: .healthKit)
+        _ = try await store.record(morning, receivedAt: at(1), for: user)
+        _ = try await store.record(evening, receivedAt: at(1), for: user)
+        let state = try await store.state(at: at(1), for: user)
+        #expect(state.averageKilograms == 80)
+        #expect(state.latest?.readingID == evening.readingID)
+        #expect(state.latest?.source == .healthKit)
+        #expect(state.latest?.kilograms == 81)
+
+        // Arrival order does not matter either: the same two readings in the
+        // other order settle on the identical average and latest reading.
+        let (_, reversedStore) = graph(db)
+        let otherUser = try UserID("body-mass-order-test")
+        _ = try await reversedStore.record(evening, receivedAt: at(1), for: otherUser)
+        _ = try await reversedStore.record(morning, receivedAt: at(1), for: otherUser)
+        let reversedState = try await reversedStore.state(at: at(1), for: otherUser)
+        #expect(reversedState.averageKilograms == state.averageKilograms)
+        #expect(reversedState.latest?.readingID == state.latest?.readingID)
+    }
+
     @Test("Idempotent retries retain the original run and return current state without writes")
     func duplicateAndConflict() async throws {
         let db = try IronroadDatabase.inMemory()

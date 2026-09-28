@@ -92,7 +92,10 @@ public struct SQLiteFightStore: FightStore, Sendable {
             // The snapshot needs a seed; a preview's is discarded unread.
             let input = try snapshotInput(db, speciesID: speciesID, levelsBySkill: levelsBySkill,
                                           seed: 0, rules: rules, for: user)
-            return FightPreviewPayload(species: species, character: input.character, weapon: input.weapon)
+            return FightPreviewPayload(
+                species: species, character: input.character, weapon: input.weapon,
+                rulesVersion: input.rulesVersion
+            )
         }
     }
 

@@ -71,6 +71,54 @@ struct APNsPushProviderTests {
         await pool.shutdown()
     }
 
+    @Test("A diary tier claim nests the exact ironroad payload contract alongside the ordinary aps alert")
+    func diaryTierRequestMapping() async throws {
+        let sandbox = ScriptedAPNsTransport(steps: [.response(.init(status: 200))])
+        let pool = APNsProviderPool(
+            sandbox: sandbox,
+            production: ScriptedAPNsTransport(),
+            refreshFactory: { _ in ScriptedAPNsTransport() }
+        )
+        let diaryPayload = DiaryTierPushPayload(diary: "barbell", tier: .medium, diaryComplete: false)
+        let claim = Self.claim(presentation: Self.diaryTierPresentation(), diaryTierNotification: diaryPayload)
+        let result = await APNsPushProvider(pool: pool).send(claim)
+        #expect(result == .accepted)
+
+        let requests = await sandbox.recordedRequests()
+        let request = try #require(requests.first)
+        let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+        #expect(Set(root.keys) == ["aps", "schema_version", "event_id", "route", "ironroad"])
+        #expect(root["route"] as? String == "diary_tier")
+        let aps = try #require(root["aps"] as? [String: Any])
+        #expect(aps["category"] as? String == "IRONROAD_DIARY_TIER_V1")
+        #expect(aps["mutable-content"] == nil)
+        let alert = try #require(aps["alert"] as? [String: Any])
+        #expect(alert["title"] as? String == "Barbell Diary: Medium complete")
+
+        let ironroad = try #require(root["ironroad"] as? [String: Any])
+        #expect(Set(ironroad.keys) == ["kind", "diary", "tier", "diaryComplete"])
+        #expect(ironroad["kind"] as? String == "diaryTier")
+        #expect(ironroad["diary"] as? String == "barbell")
+        #expect(ironroad["tier"] as? String == "medium")
+        #expect(ironroad["diaryComplete"] as? Bool == false)
+        await pool.shutdown()
+    }
+
+    @Test("An ordinary (non-diary) claim never carries the ironroad key")
+    func nonDiaryClaimOmitsIronroadKey() async throws {
+        let sandbox = ScriptedAPNsTransport(steps: [.response(.init(status: 200))])
+        let pool = APNsProviderPool(
+            sandbox: sandbox,
+            production: ScriptedAPNsTransport(),
+            refreshFactory: { _ in ScriptedAPNsTransport() }
+        )
+        _ = await APNsPushProvider(pool: pool).send(Self.claim())
+        let request = try #require(await sandbox.recordedRequests().first)
+        let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+        #expect(root["ironroad"] == nil)
+        await pool.shutdown()
+    }
+
     @Test("A silent quiet-hours claim maps to an invisible, content-available background push")
     func silentBackgroundRequestMapping() async throws {
         let sandbox = ScriptedAPNsTransport(steps: [.response(.init(status: 200))])
@@ -522,6 +570,7 @@ struct APNsPushProviderTests {
         collapseID: String = eventID,
         presentation: WorkoutOutcomePresentationPayload = presentation(),
         notice: LevelUpNotificationPreview? = nil,
+        diaryTierNotification: DiaryTierPushPayload? = nil,
         apnsID: UUID = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!,
         intent: PushDeliveryIntent = .alert
     ) -> ClaimedPushDelivery {
@@ -542,6 +591,7 @@ struct APNsPushProviderTests {
             leaseID: UUID(uuidString: "11111111-2222-3333-4444-555555555555")!,
             attempt: 1,
             levelUpNotification: notice,
+            diaryTierNotification: diaryTierNotification,
             intent: intent
         )
     }
@@ -550,6 +600,16 @@ struct APNsPushProviderTests {
         .init(contentVersion: LevelUpNotificationContent.contentVersion, category: .levelUp, categoryIdentifier: .levelUp,
               title: notice.title, body: notice.body, iconToken: notice.subject.iconToken, actionIdentifier: .viewLevels,
               actionTitle: "View levels", route: .workoutOutcome)
+    }
+
+    private static func diaryTierPresentation() -> WorkoutOutcomePresentationPayload {
+        WorkoutOutcomePresentationPayload(
+            contentVersion: 1, category: .diaryTier, categoryIdentifier: .diaryTier,
+            title: "Barbell Diary: Medium complete",
+            body: "Congratulations! You have completed all of the medium tasks in the Barbell Diary. "
+                + "Your Standard Lamp is ready to claim.",
+            iconToken: .adventureLog, actionIdentifier: .viewDiary, actionTitle: "View diary", route: .diaryTier
+        )
     }
 
     private static func presentation(

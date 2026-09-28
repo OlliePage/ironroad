@@ -2305,6 +2305,17 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v62-diaries") { db in
             try migrateDiaries(in: db)
         }
+
+        // `nt-diary-notices`: the durable announced-at receipt for a diary
+        // tier or whole-diary lock-screen push, plus its device delivery
+        // queue — the same shape every other push kind's notice/delivery
+        // pair already has (`equipment_discovery_notice`/
+        // `equipment_discovery_push_delivery`, `random_event_arrival_notice`/
+        // `random_event_push_delivery`). Additive only: two new tables, no
+        // change to any existing one.
+        migrator.registerMigration("v63-diary-tier-push") { db in
+            try migrateDiaryTierPush(in: db)
+        }
         return migrator
     }
 }

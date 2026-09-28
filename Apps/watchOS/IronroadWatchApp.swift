@@ -122,7 +122,7 @@ struct IronroadWatchApp: App {
                             hub: workouts, onWorkout: { outcomePath.append(.workout($0)) })
                     case .tab(.inventory):
                         WatchInventoryScreen(model: workouts.equipment, skills: viewModel, settings: settings,
-                            refresh: { await workouts.refreshEquipment() })
+                            bag: workouts.bag, refresh: { await workouts.refreshEquipment() })
                     case .tab(.wornEquipment):
                         WatchEquipmentScreen(model: workouts.equipment,
                             refresh: { await workouts.refreshEquipment() })
@@ -178,6 +178,9 @@ struct IronroadWatchApp: App {
                                 outcomePath = [.results]
                             case .viewEquipment:
                                 outcomePath = [.discovery(workoutID: nil, findID: captured.item.id)]
+                            case .viewDiary:
+                                // No diary board on the Watch yet (nt-diary-notices).
+                                outcomePath = [.results]
                             }
                         },
                         onConnection: { captured in

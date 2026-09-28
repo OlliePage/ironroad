@@ -23,6 +23,7 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             await HealthKitSleepClient.shared.resumeBackgroundObservationIfEnabled()
             await HealthKitWorkoutClient.shared.resumeBackgroundObservationIfEnabled()
             await HealthKitMindfulClient.shared.resumeBackgroundObservationIfEnabled()
+            await HealthKitBodyMassClient.shared.resumeBackgroundObservationIfEnabled()
             await PhoneNotificationCoordinator.shared
                 .refreshAuthorizationAndRegistration()
         }

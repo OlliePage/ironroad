@@ -1380,3 +1380,99 @@ func watchDecayDigest() throws -> DecayDigestOutcomePayload {
         forecastAt: forecastAt, skills: skills,
         presentation: DecayDigestContentV1.make(skills: skills, forecastAt: forecastAt), seenAt: nil).validated()
 }
+
+@MainActor
+@Suite("Watch muscle-memory result rows")
+struct WatchMuscleMemoryTagTests {
+    @Test("Only a skill with a frozen bonus names muscle memory")
+    func mixedAwardsTagOnlyTheirOwnBonus() {
+        let rows = [
+            WatchOutcomeSkillAwardRow(award: award(.chest, xp: 374, bonus: 100)),
+            WatchOutcomeSkillAwardRow(award: award(.triceps, xp: 123, bonus: 0))
+        ]
+        #expect(rows.map(\.bonusLabel) == ["MUSCLE MEMORY ×2", nil])
+        #expect(rows.map(\.spokenLabel) == [
+            "Chest, plus 374 XP, boosted by muscle memory, times 2",
+            "Triceps, plus 123 XP"
+        ])
+    }
+
+    @Test("Each boosted skill has its own tag, even without a level increase")
+    func multipleBonusesDoNotDependOnLevelUps() {
+        let rows = [Skill.chest, .triceps].map { skill in
+            WatchOutcomeSkillAwardRow(award: .init(skill: skill, xpAwarded: 0.2,
+                totalXPBefore: 0, totalXPAfter: 0.2, levelBefore: 1, levelAfter: 1,
+                muscleMemoryBonusXP: 0.1))
+        }
+        #expect(rows.map(\.bonusLabel) == ["MUSCLE MEMORY ×2", "MUSCLE MEMORY ×2"])
+        #expect(rows.allSatisfy { $0.spokenLabel.contains("boosted by muscle memory") })
+    }
+
+    @Test("A legacy award without a bonus stays untagged after decoding")
+    func legacyAwardRemainsPlain() throws {
+        let data = Data(#"{"skill":"chest","xpAwarded":374,"totalXPBefore":0,"totalXPAfter":374,"levelBefore":1,"levelAfter":3}"#.utf8)
+        let decoded = try JSONDecoder().decode(WorkoutOutcomeSkillAward.self, from: data)
+        let row = WatchOutcomeSkillAwardRow(award: decoded)
+        #expect(row.bonusLabel == nil)
+        #expect(row.spokenLabel == "Chest, plus 374 XP")
+    }
+
+    @Test("The spoken award keeps Watch precision and does not add the bonus again")
+    func fractionalAwardKeepsExistingWatchPrecision() {
+        let row = WatchOutcomeSkillAwardRow(award: award(.chest, xp: 374.1, bonus: 100))
+        #expect(row.xpText == "374.1")
+        #expect(row.spokenLabel == "Chest, plus 374.1 XP, boosted by muscle memory, times 2")
+    }
+
+    @Test("Actual award rows render at small and large Watch widths for visual review")
+    func renderMixedAwardRows() throws {
+        let longest = try #require(Skill.allCases.max { $0.displayName.count < $1.displayName.count })
+        let samples = [
+            award(.chest, xp: 374.1, bonus: 100),
+            award(.triceps, xp: 123, bonus: 0),
+            award(longest, xp: 12_345.6, bonus: 100)
+        ]
+        for (device, width) in [("40mm", 152.0), ("46mm", 198.0)] {
+            for (sizeName, typeSize) in [("default", DynamicTypeSize.large), ("large", .accessibility3)] {
+                let content = VStack(spacing: 5) {
+                    ForEach(Array(samples.enumerated()), id: \.offset) { _, sample in
+                        WatchOutcomeSkillAwardRow(award: sample)
+                    }
+                }
+                .environment(\.colorScheme, .dark)
+                .environment(\.dynamicTypeSize, typeSize)
+                .frame(width: width)
+                .background(IronroadStyle.background)
+                let renderer = ImageRenderer(content: content)
+                renderer.scale = 2
+                let image = try #require(renderer.cgImage)
+                #expect(image.width == Int(width * 2) && image.height > 100)
+                let data = try #require(image.dataProvider?.data)
+                let bytes = Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
+                let colours = Set(stride(from: 0, to: bytes.count - 3, by: 4).map { bytes[$0..<($0 + 4)] })
+                #expect(colours.count > 20)
+                // These images need inspection: nonblank pixels do not prove
+                // legibility or the real accessibility tree. An explicitly
+                // supplied directory must work; never silently fall back.
+                let directory: URL
+                if let path = ProcessInfo.processInfo.environment["IRONROAD_WATCH_RENDER_OUTPUT"] {
+                    try #require(path.hasPrefix("/"), "Render output must be an absolute path")
+                    directory = URL(fileURLWithPath: path, isDirectory: true)
+                } else {
+                    directory = try #require(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first)
+                }
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let output = directory.appendingPathComponent("watch-muscle-memory-\(device)-\(sizeName).png")
+                let destination = try #require(CGImageDestinationCreateWithURL(output as CFURL, "public.png" as CFString, 1, nil))
+                CGImageDestinationAddImage(destination, image, nil)
+                #expect(CGImageDestinationFinalize(destination))
+            }
+        }
+    }
+
+    private func award(_ skill: Skill, xp: Double, bonus: Double) -> WorkoutOutcomeSkillAward {
+        .init(skill: skill, xpAwarded: xp, totalXPBefore: 0, totalXPAfter: xp,
+            levelBefore: LevelCurve.level(forXP: 0), levelAfter: LevelCurve.level(forXP: Int(xp)),
+            muscleMemoryBonusXP: bonus)
+    }
+}
