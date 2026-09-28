@@ -1,5 +1,73 @@
 # Ironroad — handover
 
+**ACTIVITY SCORING, STAGE 4 — INDEPENDENT REVIEW FIXES, 2026-09-28.** PR #187's
+independent review found 2 blockers and 6 should-fix issues; all fixed on this
+branch. **Blocker 1** (mattered even while the flag stays off): v60's
+`projection_run` rebuild renamed the *live* table before creating the
+replacement, and on SQLite 3.26+ with `legacy_alter_table=0` (production's
+Linux libsqlite3 — Apple's system SQLite defaults the other way, which is why
+the macOS suite never caught it) a rename under `PRAGMA foreign_keys = OFF`
+(this migration's own `.deferred`) rewrites every child table's
+`REFERENCES projection_run` clause to the renamed name; the following
+`DROP TABLE` then left `body_mass_reading` and `correction_event` referencing
+a table that no longer existed, so a real deploy's `foreign_key_check` would
+fail and crash-loop at boot. Fixed by creating the replacement table under its
+own name, copying, dropping the *old* table, then renaming the new one into
+place — v34's own order for the same kind of rebuild. Reproduced the failure
+and the fix directly against Python's non-Apple SQLite (3.53.4,
+`legacy_alter_table=0`); a new migration-ledger test
+(`v60RebuildsProjectionRunWithoutBreakingForeignKeys`) migrates a database
+with real rows in every affected table through v59–v61 and asserts no
+dangling foreign key and no leftover temporary table name.
+
+**Blocker 2** (mattered once the flag is on): `settleActivity`,
+`answerActivityQuestion` and both activity stores used `performReplay`'s
+default body-mass resolver (`{ _, _, _ in nil }`), but replay resolves body
+mass for *every* non-frozen workout ever scored, not only those after its own
+anchor — so any account with real lifting history threw `bodyMassRequired`
+the instant an activity settled or answered a question, and a Hevy commit
+that tried to settle one lost the *whole workout's* XP, lifting included. All
+four now require the caller's dated resolver explicitly (no default); new
+end-to-end tests in `ActivityIngestIntegrationTests.swift`, through the real
+`ScoringWorkoutProcessor`/`SQLiteHealthActivityStore`/`SQLiteActivityAnswerStore`/
+`SQLiteActivitySettlementStore` with genuine lifting history in the database
+and production's `immediateNeutral` Energy policy, cover the sweep settling,
+a Hevy commit settling an activity inline, a Health submission completing
+one, and a "Same activity?" answer.
+
+**Should-fix, all six:** the Roadwarden's proof now compares against the
+Health record's own `occurred_at` (not the activity's, which is the founding
+Hevy workout's and never moves) and accepts a `separated` record, matching
+what settlement itself pays; the Hevy commit's settlement now reads
+`ROADWARDEN_ENABLED` (`randomEventsEnabled`), not `LIFTING_VISITORS_ENABLED`,
+so the Roadwarden's arrival no longer depends on whichever source happened to
+arrive first; a Hevy-held activity's equipment-pilot win is now finalised
+into the bag directly (`finalizeEquipmentDiscoveries`) since it opens no
+outcome of its own to do that automatically; the settlement sweep now settles
+each due activity in its own transaction, logging and continuing past a
+single failure, capped at 500 activities per pass, instead of holding the
+whole backlog in one writer transaction; the v60 upgrade test above; and the
+"every Energy read site" agreement test now calls the real `legacyPeakXP`
+(extracted from `legacyDecayPlan`) instead of restating its SQL.
+
+**Minor findings:** fixed — a duplicate Health submission for a still-pending
+record now reports `baseXP: []` like its first response, instead of the
+target activity's real base XP; the ingest skip copy for an activity row no
+longer presumes "its own" before identity resolves it; the phone's
+`cyclingPower` HealthKit permission is now gated on
+`ScoringVersion.current.activity != nil`, so it is not asked while the
+feature is off; the heart-rate score's plausibility bound now uses the
+session's elapsed time (matching the phone's own segment-derived figure),
+not just active time; `ServerComposition.build` now fails fast at boot if
+`ScoringVersion.current.activity` is non-nil while `ACTIVITY_SCORING_ENABLED`
+is false (untestable directly today, since `ScoringVersion.current` is
+presently hardcoded to `.v5`, but inert and ready). **Left:** a repeated
+Separate answer's `activityIDs` still differs in shape from the first
+response (one id vs. two) — fixing it needs the original pending activity id
+persisted somewhere retrievable after the record moves to its own new
+activity, which is a real (if small) schema question, not a one-line fix, for
+a retry-shape-only inconsistency behind a flag that is off.
+
 **ACTIVITY SCORING, STAGE 4 — 2026-09-27.** A Hevy row and a Health workout
 that are the same effort now settle as one activity, one award, whichever
 app's record arrives first. `ActivityMatching.decide`
