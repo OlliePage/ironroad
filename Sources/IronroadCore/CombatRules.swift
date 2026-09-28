@@ -87,7 +87,7 @@ public struct CombatRules: Sendable, Equatable {
     /// session-decisions.md's decision 10a amendment; closes what had been
     /// the "Still open" list's flee-unlock item).
     public let fleeUnlockEnduranceLevel: Int
-    /// v4 only. Ollie, 28 September 2026: 10 Stamina. Spent on every Flee
+    /// v4 only. Ollie, 28 September 2026: 5 Stamina. Spent on every Flee
     /// attempt, success or failure, so repeated attempts are self-limiting
     /// (decision 10a). Zero under v2 and v3, unchanged.
     public let fleeStaminaCost: Int
@@ -281,7 +281,7 @@ public struct CombatRules: Sendable, Equatable {
     /// Frozen. v3 plus Flee as an endurance gamble (decision 10a, fi-flee): a
     /// flat 50-endurance unlock floor, escape 1 percentage point per
     /// endurance point over the species' pursuit rating clamped to
-    /// 15–90 percent, and 10 Stamina spent on every attempt. Both figures are
+    /// 15–90 percent, and 5 Stamina spent on every attempt. Both figures are
     /// Ollie's decision, 28 September 2026 (grill-session-decisions.md's
     /// decision 10a amendment), named as their own `CombatRules` fields above
     /// rather than inlined here.
@@ -293,7 +293,7 @@ public struct CombatRules: Sendable, Equatable {
         maximumEscapePercent: 90,
         fleeIsEnduranceGamble: true,
         fleeUnlockEnduranceLevel: 50,
-        fleeStaminaCost: 10
+        fleeStaminaCost: 5
     )
     /// The rules a new fight opens under, for a client that can play them.
     public static let `default` = v4

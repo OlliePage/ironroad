@@ -142,6 +142,33 @@ struct FleeTests {
         #expect(found, "expected at least one successful Flee within 200 seeds at a 90% chance")
     }
 
+    @Test("Flee is affordable at unlock even when Conditioning is still level one")
+    func affordableAtUnlockWithLowConditioning() throws {
+        let stats = CombatStatistics.project(
+            levelsBySkill: [.endurance: 50, .conditioning: 1], weapon: nil, rules: .v4
+        )
+        #expect(stats.stamina == 7)
+        var state = try FightState(input: FightInput(
+            character: stats, weapon: nil, armourDefence: 0,
+            prayersUnlocked: [], bag: [], speciesID: "moor_bandit", seed: 7,
+            rulesVersion: 4
+        ))
+        #expect(!state.runLocked)
+        let events = try state.apply(.run)
+        #expect(events.contains { if case .ranAway = $0 { true } else { false } })
+    }
+
+    @Test("Five Stamina buys an attempt and four refuses without changing the fight")
+    func exactStaminaBoundary() throws {
+        var affordable = try FightState(input: Self.input(escape: 50, species: "moor_bandit", stamina: 5))
+        _ = try affordable.apply(.run)
+        #expect(affordable.stamina == 0)
+        var short = try FightState(input: Self.input(escape: 50, species: "moor_bandit", stamina: 4))
+        let before = short
+        #expect(throws: FightError.runUnaffordable) { try short.apply(.run) }
+        #expect(short == before)
+    }
+
     @Test("Flee refuses when Stamina cannot cover its cost, locked or not")
     func unaffordable() throws {
         var state = try FightState(input: Self.input(escape: 90, species: "moor_bandit", stamina: 2))

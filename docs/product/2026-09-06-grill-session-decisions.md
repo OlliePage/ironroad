@@ -133,7 +133,7 @@ At endurance 40 that is 70 per cent against a tier-one bandit and 20 per cent ag
 
 **Endurance rather than conditioning,** because a chase is sustained rather than explosive, and conditioning already feeds Stamina — this gives the two cardio skills distinct jobs.
 
-> **Ollie, 28 September 2026:** unlock at Endurance 50; each attempt costs 10 Stamina. Closes the "endurance level at which Flee unlocks" item on the still-open list below. (Implemented in `fi-flee`: `CombatRules.v4.fleeUnlockEnduranceLevel` and `fleeStaminaCost`.)
+> **Ollie, 28 September 2026:** unlock at Endurance 50; each attempt costs 5 Stamina (revised from 10 later the same day, so a character with Endurance 50 and Conditioning 1 can afford an attempt). Closes the "endurance level at which Flee unlocks" item on the still-open list below. (Implemented in `fi-flee`: `CombatRules.v4.fleeUnlockEnduranceLevel` and `fleeStaminaCost`.)
 
 ## 11. Character style: painterly, over 3D-authored geometry
 

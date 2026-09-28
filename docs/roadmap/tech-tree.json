@@ -2561,7 +2561,7 @@
       "title": "Flee as an endurance gamble",
       "status": "active",
       "size": "M",
-      "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
+      "summary": "CombatRules v4: Flee unlocks at Endurance 50 and costs 5 Stamina per attempt (owner decision 2026-09-28). Species pursuit ratings set escape odds; a failed attempt gives the opponent a free uncontested turn. The button shows odds, cost and affordability. Frozen v2/v3 tickets retain their existing replay rules.",
       "depends": [
         "fi-core",
         "fi-open-encounter"

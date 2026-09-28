@@ -52,6 +52,23 @@ public struct FightPreviewPayload: Codable, Sendable, Equatable {
         self.weapon = weapon
         self.rulesVersion = rulesVersion
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case species, character, weapon, rulesVersion
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        species = try container.decode(Species.self, forKey: .species)
+        character = try container.decode(CombatStatistics.self, forKey: .character)
+        weapon = try container.decodeIfPresent(ItemID.self, forKey: .weapon)
+        // Servers predating v4 omit the version from their seedless preview.
+        // v2 and v3 share the same Flee lock and odds, so v3 displays either
+        // legacy preview correctly. Actual play always uses the ticket's
+        // explicit version; this fallback never chooses a replay's rules.
+        rulesVersion = try container.decodeIfPresent(Int.self, forKey: .rulesVersion)
+            ?? CombatRules.v3.schemaVersion
+    }
 }
 
 public struct FightSubmitRequest: Codable, Sendable, Equatable {
