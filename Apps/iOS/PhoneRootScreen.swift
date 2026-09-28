@@ -174,47 +174,54 @@ struct PhoneRootScreen: View {
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
                         PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
-                        ZStack {
-                            if !Self.previewsWorld {
-                                PhoneClosedWorldView()
-                                    .overlay {
-                                        Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
-                                            .allowsHitTesting(false)
-                                            .accessibilityHidden(true)
+                        TimelineView(.explicit(pauseTimelineDates)) { context in
+                            let presentation = decayPause.presentation(at: context.date)
+                            ZStack {
+                                Group {
+                                    if !Self.previewsWorld {
+                                        PhoneClosedWorldView()
+                                            .overlay {
+                                                Color.black.opacity(shell.isShowingJourney ? 0 : 0.55)
+                                                    .allowsHitTesting(false)
+                                                    .accessibilityHidden(true)
+                                            }
+                                    } else if let session = fight.session {
+                                        FightScreen(
+                                            session: session,
+                                            play: { fight.play($0) },
+                                            setPrayer: { fight.setPrayer($0, lit: $1) },
+                                            endTurn: { fight.endTurn() },
+                                            flee: { fight.flee() }
+                                        )
+                                    } else {
+                                        WorldMapView(
+                                            region: .lowlands,
+                                            avatarLegIndex: journey.displayedLeg,
+                                            obscuredBottomFraction: 0,
+                                            onSelectNode: { node in
+                                                guard shell.isShowingJourney, journey.phase == .idle,
+                                                      fight.phase == .idle else { return }
+                                                if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
+                                                    Task { await fight.beginEncounter(speciesID: speciesID) }
+                                                } else {
+                                                    Task { await journey.tap(node) }
+                                                }
+                                            },
+                                            allowsWalking: journey.phase == .idle && fight.phase == .idle,
+                                            avatarPresentation: avatarDirector.presentation,
+                                            avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
+                                            avatarWalkDuration: avatarDirector.walkDuration,
+                                            avatarShowsApproximateGlyph: avatarBakeIsApproximate,
+                                            avatarOnClipComplete: { avatarDirector.clipDidComplete() }
+                                        )
                                     }
-                            } else if let session = fight.session {
-                                FightScreen(
-                                    session: session,
-                                    play: { fight.play($0) },
-                                    setPrayer: { fight.setPrayer($0, lit: $1) },
-                                    endTurn: { fight.endTurn() },
-                                    flee: { fight.flee() }
-                                )
-                            } else {
-                                WorldMapView(
-                                    region: .lowlands,
-                                    avatarLegIndex: journey.displayedLeg,
-                                    obscuredBottomFraction: 0,
-                                    onSelectNode: { node in
-                                        guard shell.isShowingJourney, journey.phase == .idle,
-                                              fight.phase == .idle else { return }
-                                        if node.legIndex == journey.displayedLeg, let speciesID = node.speciesID {
-                                            Task { await fight.beginEncounter(speciesID: speciesID) }
-                                        } else {
-                                            Task { await journey.tap(node) }
-                                        }
-                                    },
-                                    allowsWalking: journey.phase == .idle && fight.phase == .idle,
-                                    avatarPresentation: avatarDirector.presentation,
-                                    avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
-                                    avatarWalkDuration: avatarDirector.walkDuration,
-                                    avatarShowsApproximateGlyph: avatarBakeIsApproximate,
-                                    avatarOnClipComplete: { avatarDirector.clipDidComplete() }
-                                )
-                            }
-                            if Self.previewsWorld {
-                                fightOverlay
-                                journeyOverlay
+                                    if Self.previewsWorld {
+                                        fightOverlay
+                                        journeyOverlay
+                                    }
+                                }
+                                .accessibilityHidden(presentation.isClosed)
+                                pauseCurtain(presentation)
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -437,6 +444,28 @@ struct PhoneRootScreen: View {
             guard runsLiveRefreshes else { return }
             Task { await randomEvents.refresh() }
         }
+        // Pause restoration owns its own task: slow energy, Health or bag
+        // requests must never delay protection status on launch/foreground.
+        .task(id: "\(settings.configurationVersion)-\(scenePhase)") {
+            let active = runsLiveRefreshes && scenePhase == .active
+            decayPause.setActive(active)
+            guard active else { return }
+            await decayPause.refresh()
+        }
+        .task(id: decayPause.refreshDeadline) {
+            guard runsLiveRefreshes, let deadline = decayPause.refreshDeadline else { return }
+            let delay = deadline.timeIntervalSinceNow
+            guard delay > 0 else { return }
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            guard !Task.isCancelled, scenePhase == .active else { return }
+            await decayPause.refresh()
+        }
+        .onChange(of: decayPause.curtainAnimationID) { _, token in
+            guard token != nil, scenePhase == .active, shell.openDestination == .settings else { return }
+            // Only a confirmed user action reveals the ceremony. Restoration,
+            // background reads and unrelated navigation never close a panel.
+            shell.dismiss()
+        }
         .task(id: settings.configurationVersion) {
             guard runsLiveRefreshes else { return }
             // These services cannot delay or own workout progress refresh.
@@ -574,6 +603,35 @@ struct PhoneRootScreen: View {
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
                 || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
             destination: shell.openDestination)
+    }
+
+    // Redraw the well once now and once at expiry. An unpaused world has
+    // no ticking timer, and navigation remains outside this timeline.
+    private var pauseTimelineDates: [Date] {
+        let now = Date()
+        guard let deadline = decayPause.refreshDeadline, deadline > now else { return [now] }
+        return [now, deadline]
+    }
+
+    private func pauseCurtain(_ presentation: DecayPausePresentation) -> some View {
+        PhonePauseCurtain(
+            isClosed: presentation.isClosed,
+            animationID: decayPause.curtainAnimationID,
+            title: !presentation.isClosed ? "Welcome back" :
+                (presentation.isConfirmed ? "Your place is kept" :
+                    (decayPause.errorMessage == nil ? "Checking your pause" : "Pause status unconfirmed")),
+            pauseDescription: pauseDescription(presentation),
+            isSaving: decayPause.isSaving,
+            errorMessage: decayPause.errorMessage,
+            onResume: { Task { await decayPause.end() } }
+        )
+    }
+
+    private func pauseDescription(_ presentation: DecayPausePresentation) -> String {
+        if !presentation.isClosed { return "Skill decay resumed." }
+        guard let deadline = presentation.deadline else { return "Connect to check your pause." }
+        let date = deadline.formatted(.dateTime.day().month(.wide))
+        return presentation.isConfirmed ? "Until \(date)" : "Last checked: until \(date)"
     }
 
     private var randomEventPresentationKey: String {

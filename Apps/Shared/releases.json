@@ -12,7 +12,8 @@
         "Each lift's page lists every time you did it, with the weight and reps of each set.",
         "The game now says inventory everywhere it used to say bag.",
         "Different versions of one lift now count once in diaries, so a few ticks may clear.",
-        "Lamps and other stacked items now show their pictures and counts in the Watch inventory."
+        "Lamps and other stacked items now show their pictures and counts in the Watch inventory.",
+        "Velvet curtains close over the world while skill decay is paused and open when you resume."
       ]
     },
     {
