@@ -969,17 +969,19 @@
       "id": "nt-rollback",
       "area": "outcomes",
       "title": "Correction notifications",
-      "status": "designed",
+      "status": "merged",
       "size": "M",
-      "summary": "A replay fires one push per correction event, naming the cause (you changed Monday's bench press; chest is 58), never one per skill; the original outcome stays as history. The stone banner shows the largest level-up and counts the rest. Decisions 4 and 24.",
+      "summary": "One durable notification per correction event names its cause, with all changed skills in the combined inbox; the original workout outcome stays frozen. Later accepted neutral copy replaces the early named-lift example. Phone and Watch render correction facts without a reward reveal.",
       "depends": [
         "in-projection",
         "nt-outcomes"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#24-corrections-are-a-second-kind-of-notification"
+        "docs/product/2026-09-06-grill-session-decisions.md#24-corrections-are-a-second-kind-of-notification",
+        "https://github.com/OlliePage/ironroad/pull/60",
+        "teardown 2026-09-28: kept resources — Status audit only. Existing SSD worktrees and unique verification receipts remain in use by this continuation; no resource deletion authorised by this release."
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28"
     },
     {
       "id": "nt-inbox-recovery",
