@@ -5383,15 +5383,17 @@
       "id": "nt-diary-notices",
       "area": "outcomes",
       "title": "Diary tier notifications",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "After each scored workout or Health outing the server judges the diaries; finishing a tier or a whole diary sends one phone notification that opens that tier's celebration. Quiet hours respected.",
-      "session": "claude/diary-notices — server judges diaries after each scored workout and sends a tier/diary-complete notification (Ollie, 28 Sep)",
       "depends": [
         "it-diaries-live"
       ],
-      "evidence": [],
-      "updated": "2026-09-28"
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteDiaryTierPushTests.swift"
+      ],
+      "updated": "2026-09-28",
+      "branch": "claude/diary-notices"
     },
     {
       "id": "nt-diary-celebration",
