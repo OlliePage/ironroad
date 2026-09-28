@@ -3732,7 +3732,8 @@
         "ch-lift-art-approved-integration",
         "it-diaries-live",
         "sh-challenges-tab",
-        "sh-achievements-tab-home"
+        "sh-achievements-tab-home",
+        "it-diaries-polish"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7415,6 +7416,21 @@
       "evidence": [
         "fly.toml"
       ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "it-diaries-polish",
+      "area": "items",
+      "title": "Diary progress bars and lift marks",
+      "status": "active",
+      "size": "M",
+      "summary": "Diary list rows show OSRS-style four-segment progress bars; part-done counting tasks name what already counts; lifts in the Log that would advance an unfinished diary task carry a diary mark.",
+      "session": "claude/diaries-polish — OSRS-style diary progress bars, which lifts already count, diary marks on the Lifts list (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries",
+        "sh-log-lifts"
+      ],
+      "evidence": [],
       "updated": "2026-09-28"
     },
     {
