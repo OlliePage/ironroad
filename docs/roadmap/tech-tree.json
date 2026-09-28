@@ -2555,7 +2555,7 @@
       "id": "fi-flee",
       "area": "fights",
       "title": "Flee as an endurance gamble",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "CombatRules v3: each species carries a pursuit rating (about 20, 45, 70 by tier) and P(escape) = clamp(0.15, 0.90, 0.5 + (endurance − pursuit) × 0.01); a failed attempt gives the monster a free uncontested turn and costs Stamina; the button shows the percentage, or a padlock and the endurance level it wants below the unlock threshold (Assumption 20 until set). Decision 10a.",
       "depends": [
@@ -2565,7 +2565,8 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#10a-flee-is-an-endurance-gamble"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28",
+      "session": "claude/fi-flee — Flee as an endurance gamble: endurance-only P(escape) against a per-tier pursuit rating, a global unlock floor, and a Stamina cost per attempt (decision 10a, CombatRules v3)"
     },
     {
       "id": "fi-damage-skills",
