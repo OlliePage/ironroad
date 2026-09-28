@@ -7505,7 +7505,7 @@
       "id": "sh-skill-history-refresh",
       "area": "shell",
       "title": "Skill training history keeps refreshing",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A skill's training history on the iPhone stopped refreshing (Biceps, 25 Sep 2026: 'Training history couldn't be updated'). Find which layer fails - server, wire decode or network - and fix it with a test.",
       "depends": [
@@ -7514,11 +7514,11 @@
       "evidence": [
         "Apps/Shared/Orchestration/ServerReadRefresh.swift",
         "Apps/iOS/PhoneSkillDetailScreen.swift",
+        "PR #229 (358f46b7)",
         "Tests/IronroadAppOrchestrationTests/ServerReadRefreshTests.swift",
         "tools/qa/skill_ledger_probe.py"
       ],
-      "updated": "2026-09-28",
-      "branch": "claude/nervous-galileo-96b646"
+      "updated": "2026-09-28"
     },
     {
       "id": "pl-release-preapproval",
