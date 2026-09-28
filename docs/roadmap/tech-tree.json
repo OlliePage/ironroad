@@ -6728,6 +6728,7 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/ActivityIdentityTests.swift",
+        "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift",
         "Tests/IronroadServerTests/ActivityAnswerRouteTests.swift",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md"
