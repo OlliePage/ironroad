@@ -7287,15 +7287,17 @@
       "id": "sh-watch-bag-stack-art",
       "area": "shell",
       "title": "Watch art for phone bag stacks (lamps first)",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The phone's bag: stacks (lamps first, up to 20% a session per SessionDrops.swift) still draw as an empty box on the Watch, the same symptom the clue scroll had; PR #166 review flagged this as untracked.",
       "depends": [
         "sh-watch-inventory-parity"
       ],
-      "evidence": [],
+      "evidence": [
+        "Apps/watchOS/WatchEquipmentScreens.swift"
+      ],
       "updated": "2026-09-28",
-      "session": "claude/sh-watch-bag-stack-art — Watch draws real art, label and count for phone bag stacks (lamps, fragments, ledger potions) instead of an empty reserved box"
+      "branch": "claude/sh-watch-bag-stack-art"
     },
     {
       "id": "sh-muscle-memory-tag",
