@@ -231,6 +231,30 @@ struct BodyMassHealthSyncStoreTests {
         #expect(harness.store.recordedCount == 0)
     }
 
+    @Test("A backlog bigger than one submission pass drains within the same refresh, not just the next trigger")
+    func backlogBiggerThanOnePassDrainsImmediately() async throws {
+        let harness = Harness(constants: .init(lookbackDays: 14, maximumSubmissionsPerPass: 2))
+        defer { harness.tearDown() }
+        let end = harness.clock.now.addingTimeInterval(-600)
+        // Five weigh-ins queued at once (a phone that just enabled the
+        // connection after weighing in daily for a working week), five
+        // times over the pass cap of two.
+        harness.health.queued = (0..<5).map { offset in
+            weighIn(uuid: UUID().uuidString.lowercased(), kilograms: 80 + Double(offset),
+                    endingAt: end.addingTimeInterval(Double(offset) * 60))
+        }
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+
+        // A single setEnabled/refresh call must not stop at one capped
+        // pass: every reading is expected to reach the server before this
+        // returns, not only after some later unrelated trigger.
+        #expect(harness.submissions.readings.count == 5)
+        #expect(harness.store.recordedCount == 5)
+        #expect(harness.store.pendingSampleCount == 0)
+        #expect(Set(harness.submissions.readings.map(\.request.readingID)).count == 5)
+    }
+
     @Test("The same HealthKit sample delivered twice produces the exact same reading id and body")
     func resendingTheSameSampleIsIdempotentByConstruction() async throws {
         let harness = Harness()

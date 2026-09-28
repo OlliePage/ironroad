@@ -341,6 +341,14 @@ final class BodyMassHealthSyncStore: ObservableObject {
 
         if !encounteredFailure {
             clearError(prefix: "Health weigh-ins")
+            // The cap is a per-pass limit, not a per-refresh one: a backlog
+            // bigger than one pass must not stall until the next unrelated
+            // trigger (a new Health delivery, the app returning to the
+            // foreground). If nothing failed and the cap was the reason more
+            // are still queued, loop the refresh immediately to drain it.
+            if ordered.count == constants.maximumSubmissionsPerPass, !document.outboxByReadingID.isEmpty {
+                refreshQueued = true
+            }
         }
     }
 
