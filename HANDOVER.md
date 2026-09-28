@@ -40,15 +40,44 @@ the 19 September incident row, planned to run with operation id
 (owner decision, Loot 2: backpay is XP only, no drops/pets/clue
 scrolls/Kinetics/notices).
 
-Still switched off exactly as stages 2–4 left it at the top of this branch's
-own work: `ScoringVersion.current` stays `.v5` and `ACTIVITY_SCORING_ENABLED`
-still defaults false until this stage's own last commit flips both — see
-the entry immediately below once that commit lands. The rollback floor is
-unchanged from stage 4: an image older than `v59-activity-awards` cannot
-read an `activity` row once any exists, and must never be deployed once one
-does.
+**Independent review of PR #228 (28 Sep) found the code safe to merge but
+not safe to switch on**, and all of it is now fixed on this branch. Three
+blockers: (1) the correction tool built its body-mass resolver from the raw
+configured constant instead of `SQLiteBodyMassProvider`'s dated wrapper (the
+same one `rescore` and the live server get via `SQLiteStoreSet`), so its
+replay regraded unrelated later bodyweight workouts at today's configured
+mass — fixed in `Sources/ironroad-server/Entrypoint.swift`; preview also
+now runs the real mutation in a savepoint it always rolls back, so
+`creditedXPBySkill` is the correction's real historical figure and a new
+`knockOnXPBySkill` discloses every other workout's own level-multiplier
+drift the backpay causes (real and expected under replay-based backpay, not
+a bug — previously invisible to the operator). (2) The Adventure Log listed
+every Hevy-held activity twice, once as its own row and once folded into
+its parent Hevy workout — `recentWorkouts` now excludes any activity- award
+with a Hevy touch (founding/linked/pending/separated), and a still-pending
+Hevy row's receipt and question now surface under their own exercise too.
+(3) The runbook's first rollback lever (`ACTIVITY_SCORING_ENABLED = "false"`
+alone) crash-loops a v6-stamped image against PR #187's own
+`activityScoringVersionAheadOfFlag` guard — step 7 now says plainly that
+redeploying the rehearsed Fly v21 image is the only safe lever. Five
+should-fix items also landed: Energy-aware, user-scoped credited-XP reads
+in receipts and the list; the correction's idempotency keyed to its stored
+operation (migration `v64-activity-correction-operation`), refusing a
+repeat that names a different target; `settleActivity`'s waived result is
+now required, never silently ignored; and the four tests the review named
+"cannot fail" were strengthened or rewritten to actually exercise what they
+claimed to cover.
+
+**Still switched off pending this fix round's own full verification.**
+`ScoringVersion.current` stays `.v5` and `ACTIVITY_SCORING_ENABLED` still
+defaults false; the flip is held as its own commit at the tip, on top of
+everything above, so it can be reverted or held alone — see the entry
+immediately below once that commit lands. The rollback floor is unchanged
+from stage 4: an image older than `v59-activity-awards` cannot read an
+`activity` row once any exists, and must never be deployed once one does.
 
 Plan: `docs/superpowers/plans/2026-09-27-activity-stage5-receipts-and-switch-on.md`.
+Independent review: PR #228 (28 Sep).
 
 **ACTIVITY SCORING, STAGE 4 — PRE-MERGE FIXES, 2026-09-28.** A re-review of
 the fixes below (verdict: safe to merge with the flag off after one more
