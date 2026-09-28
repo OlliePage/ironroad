@@ -29,7 +29,7 @@ int main(int argc, char **argv) {
     if (check == "closed") {
         const State s = state(0);
         if (!require(near(s.width, 1) && near(s.offset, 0) &&
-                     near(s.gather, 0) && near(s.amplitude, 0), "Closed state does not cover the opening")) return 1;
+                     near(s.gather, 0) && near(s.amplitude, 0.25f), "Closed state does not cover the opening")) return 1;
         for (int i = 0; i <= 200; ++i) {
             const float u = i / 200.0f;
             const float x = projected(u, s.amplitude);
@@ -55,10 +55,36 @@ int main(int argc, char **argv) {
                      "Open bundle remains inside the viewport")) return 1;
     } else if (check == "nonuniform") {
         const State s = state(0.7f);
-        const float step = 1.0f / 16.0f;
+        const float step = 1.0f / 8.0f;
         const float first = projected(step, s.amplitude) - projected(0, s.amplitude);
         const float second = projected(2 * step, s.amplitude) - projected(step, s.amplitude);
         if (!require(first > second * 2, "Gathered folds are too narrow or uniformly compressed")) return 1;
+    } else if (check == "continuous-pull") {
+        // Progress is already eased by SwiftUI. Geometry must not introduce a
+        // second deceleration/restart while the curtain is still visible.
+        float smallest = 100, largest = 0;
+        for (int i = 1; i <= 95; ++i) {
+            const State a = state((i - 1) / 100.0f), b = state(i / 100.0f);
+            const float travel = (a.width + a.offset) - (b.width + b.offset);
+            if (!require(travel > 0, "Curtain edge stops or reverses during the pull")) return 1;
+            smallest = std::fmin(smallest, travel);
+            largest = std::fmax(largest, travel);
+        }
+        if (!require(largest / smallest < 1.05f, "Geometry adds a second easing stage and velocity trough")) return 1;
+    } else if (check == "persistent-folds") {
+        for (float p : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) {
+            const State s = state(p);
+            int turns = 0;
+            float previousSlope = 1;
+            for (int i = 1; i <= 800; ++i) {
+                const float u = i / 800.0f;
+                const float slope = (projected(u, s.amplitude) - u)
+                    - (projected(u - 1.0f / 800, s.amplitude) - (u - 1.0f / 800));
+                if (slope * previousSlope < 0) ++turns;
+                if (std::abs(slope) > 0.000001f) previousSlope = slope;
+            }
+            if (!require(turns == 4, "Broad folds split into extra waves while gathering")) return 1;
+        }
     } else if (check == "roundtrip") {
         for (int p = 0; p <= 100; ++p) {
             const State s = state(p / 100.0f);
@@ -123,6 +149,12 @@ class CurtainFoldMathTests(unittest.TestCase):
 
     def test_gathered_material_has_nonuniform_projection(self):
         self.check_projection("nonuniform")
+
+    def test_single_pull_has_no_interior_speed_trough(self):
+        self.check_projection("continuous-pull")
+
+    def test_broad_folds_remain_the_same_folds_during_gathering(self):
+        self.check_projection("persistent-folds")
 
     def test_material_roundtrip_within_tolerance(self):
         self.check_projection("roundtrip")

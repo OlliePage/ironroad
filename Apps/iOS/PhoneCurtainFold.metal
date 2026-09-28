@@ -34,9 +34,9 @@ using namespace metal;
     float valley = pow(1.0 - restingFace, 8.0);
     float broad = 0.40 + 0.70 * pow(restingFace, 0.9)
                 + 0.65 * shoulder - 0.09 * valley;
-    float phase = 8.0 * pi * u;
-    float face = 0.5 + 0.5 * cos(phase);
-    float gatheredLight = 0.24 + 1.16 * pow(face, 0.65);
+    // Keep the light attached to the same crests throughout the pull.
+    float gatheredLight = 0.24 + 1.16 * pow(restingFace, 0.65)
+                       + 0.35 * shoulder;
     float light = mix(broad, gatheredLight, fold.gather);
     colour.rgb *= half(light);
     return colour * half(coverage);

@@ -29,26 +29,21 @@ struct State {
 
 inline State state(float progress) {
     const float p = clampUnit(progress);
-    const float gather = smooth(0.0f, 0.88f, p);
-    return {1.0f - 0.78f * gather, -0.24f * smooth(0.85f, 1.0f, p),
-            gather, 0.84f * gather};
+    // SwiftUI eases progress once. Gathering and withdrawal happen together:
+    // the inner edge follows 1 - 1.02p with no handoff or interior speed trough.
+    return {1.0f - 0.78f * p, -0.24f * p, p, 0.25f + 0.59f * p};
 }
 
 inline float projected(float u, float amplitude) {
-    const float broadFrequency = 2.0f * 3.14159265358979323846f * 2.0f;
-    const float gatheredFrequency = broadFrequency * 2.0f;
-    const float broadAmplitude = 0.25f * (1.0f - clampUnit(amplitude / 0.84f));
+    const float frequency = 4.0f * 3.14159265358979323846f;
 #if defined(__METAL_VERSION__)
-    const float broad = metal::sin(broadFrequency * u);
-    const float gathered = metal::sin(gatheredFrequency * u);
+    const float wave = metal::sin(frequency * u);
 #else
-    const float broad = std::sin(broadFrequency * u);
-    const float gathered = std::sin(gatheredFrequency * u);
+    const float wave = std::sin(frequency * u);
 #endif
-    // Two broad resting waves become four deeper gathered folds. The summed
-    // amplitudes stay below 1, so the material projection never folds backward.
-    return u + broadAmplitude * broad / broadFrequency
-             + amplitude * gathered / gatheredFrequency;
+    // The same two broad folds deepen as they gather, without splitting into
+    // new waves. Amplitude stays below 1, so projection remains invertible.
+    return u + amplitude * wave / frequency;
 }
 
 inline float inverse(float target, float amplitude) {
