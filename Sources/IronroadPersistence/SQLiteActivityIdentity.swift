@@ -39,6 +39,12 @@ func resolveActivity(_ request: ActivityAwardRequest, causeKey: String, recorded
                      settlementFinalizer: SQLiteWorkoutOutcomeFinalizer = SQLiteWorkoutOutcomeFinalizer(),
                      settlementEventID: @escaping @Sendable () -> String = makeWorkoutOutcomeEventID,
                      settleImmediately: Bool = true,
+                     // Task 5 (stage 5 plan): the one previewed correction
+                     // founds under cause `.correction`, not `.initial`, so
+                     // its receipt reads as corrected rather than as an
+                     // ordinary ingest. Every other caller keeps the
+                     // default.
+                     foundingCause: ActivityRevisionCause = .initial,
                      // Re-review, PR #187 (28 Sep 2026): no default, exactly
                      // like `settleActivity`/`answerActivityQuestion` — the
                      // reviewer flagged the old `{ _, _, _ in nil }` default
@@ -57,7 +63,7 @@ func resolveActivity(_ request: ActivityAwardRequest, causeKey: String, recorded
     let candidates = try readMatchCandidates(for: record, rules: rules, in: db, for: user)
     switch ActivityMatching.decide(newcomer: record, candidates: candidates, rules: rules) {
     case .found:
-        guard let score = try writeFoundingActivity(request, causeKey: causeKey, recordedAt: recordedAt, in: db, for: user) else {
+        guard let score = try writeFoundingActivity(request, cause: foundingCause, causeKey: causeKey, recordedAt: recordedAt, in: db, for: user) else {
             // Ruled out by the duplicate lookup above, inside this same transaction.
             throw SQLiteActivityAwardError.unknownStoredActivity(record.recordID)
         }

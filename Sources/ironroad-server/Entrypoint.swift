@@ -129,6 +129,52 @@ struct Entrypoint {
             }
         }
 
+        // Task 5 (stage 5 plan): the one previewed, digest-checked
+        // correction for the 19 September incident row. Same administrative
+        // shape as `.rescore` above — no server composition, exits after
+        // printing its result.
+        if case let .activityCorrectionPreview(workoutID, exerciseIndex) = command {
+            let correction = SQLiteActivityCorrectionStore(
+                database: database,
+                bodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                deliveryCreationEnabled: configuration.pushEnabled
+            )
+            do {
+                let preview = try await correction.preview(workoutID: workoutID, exerciseIndex: exerciseIndex, for: user)
+                FileHandle.standardOutput.write(try preview.printableJSON() + Data("\n".utf8))
+                return
+            } catch {
+                logger.error("Preview did not complete: \(error)")
+                exit(74)
+            }
+        }
+        if case let .activityCorrectionApply(workoutID, exerciseIndex, digest, operationID) = command {
+            let correction = SQLiteActivityCorrectionStore(
+                database: database,
+                bodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+                deliveryCreationEnabled: configuration.pushEnabled
+            )
+            do {
+                let applied = try await correction.apply(
+                    workoutID: workoutID, exerciseIndex: exerciseIndex, digest: digest, operationID: operationID,
+                    now: Date(), for: user)
+                FileHandle.standardOutput.write(try applied.printableJSON() + Data("\n".utf8))
+                return
+            } catch SQLiteActivityCorrectionError.digestMismatch {
+                logger.error("Digest does not match the stored evidence; re-run preview and check the row before retrying")
+                exit(65)
+            } catch SQLiteActivityCorrectionError.rowAlreadyCorrected {
+                logger.error("This row already has a hevy record; the correction is not for it, or was already applied")
+                exit(65)
+            } catch SQLiteActivityCorrectionError.workoutAlreadyScoresActivities {
+                logger.error("This workout is already stamped with an activity-scoring version; the correction is only for a pre-v6 row")
+                exit(65)
+            } catch {
+                logger.error("Apply did not complete: \(error)")
+                exit(74)
+            }
+        }
+
         // `.shared` needs no shutdown. Administrative mode returns above
         // before constructing any outbound HTTP client.
         let hevy = HevyClient(apiKey: configuration.hevyAPIKey, httpClient: .shared)
