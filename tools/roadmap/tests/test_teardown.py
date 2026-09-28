@@ -555,7 +555,7 @@ class SweepTests(unittest.TestCase):
         wt = self.worktrees / "ironroad" / "pl-e"
         build = make_dir_with_file(wt / "DerivedData", size=1000)
         age(build, 72)
-        result = self.sweep(dry_run=False)
+        self.sweep(dry_run=False)
         self.assertFalse(build.exists())
         self.assertTrue(wt.exists())
 
