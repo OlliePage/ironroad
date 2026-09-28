@@ -3740,7 +3740,8 @@
         "it-diaries-polish",
         "it-diaries-rebalance",
         "sh-lift-history",
-        "sh-inventory-wording"
+        "sh-inventory-wording",
+        "nt-diary-notices"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -5376,6 +5377,20 @@
         "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md"
       ],
       "updated": "2026-09-23"
+    },
+    {
+      "id": "nt-diary-notices",
+      "area": "outcomes",
+      "title": "Diary tier notifications",
+      "status": "active",
+      "size": "M",
+      "summary": "After each scored workout or Health outing the server judges the diaries; finishing a tier or a whole diary sends one phone notification that opens that tier's celebration. Quiet hours respected.",
+      "session": "claude/diary-notices — server judges diaries after each scored workout and sends a tier/diary-complete notification (Ollie, 28 Sep)",
+      "depends": [
+        "it-diaries-live"
+      ],
+      "evidence": [],
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-watch-inventory-grid",
