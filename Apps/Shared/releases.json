@@ -14,6 +14,7 @@
         "Diaries show a progress bar for each tier, and lifts that count towards a diary are marked.",
         "Each lift's page lists every time you did it, with the weight and reps of each set.",
         "Tapping anywhere on a lift in a list now opens it, not just its name or count.",
+        "Lifts no longer show two-letter equipment badges under their names.",
         "The game now says inventory everywhere it used to say bag.",
         "Different versions of one lift now count once in diaries, so a few ticks may clear.",
         "Lamps and other stacked items now show their pictures and counts in the Watch inventory.",
