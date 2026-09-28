@@ -48,7 +48,7 @@ has been silently overwritten.
 | Source | Gives you | Used for |
 |---|---|---|
 | Hevy public API | Sets, reps, weight, set type, exercise template with primary/secondary muscle groups | All lifting XP |
-| Apple HealthKit | Workouts, heart rate samples, mindful minutes, VO2 max; recorded workouts only: heart-rate minutes inside a workout count, ambient heart rate never (decision 16) | Cardio, flexibility, meditation, power level |
+| Apple HealthKit | Workouts, heart rate samples, mindful minutes; recorded workouts only: heart-rate minutes inside a workout count, ambient heart rate never (decision 16) | Cardio, flexibility, meditation, power level |
 
 Hevy API notes: key from `hevy.com/settings?developer`, requires Pro. Endpoints under `/v1/workouts` (list + detail) and `/v1/exercise_templates`. Webhooks are required, not optional — they're what makes a level-up push arrive while you're still in the gym. See Architecture.
 

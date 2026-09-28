@@ -2787,7 +2787,7 @@
       "evidence": [
         "HANDOVER.md#still-open"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-09-28"
     },
     {
       "id": "sh-complication",
@@ -3617,7 +3617,7 @@
         "sh-watch-muscle-memory-tag"
       ],
       "evidence": [],
-      "updated": "2026-09-25"
+      "updated": "2026-09-28"
     },
     {
       "id": "go-game-loop",
