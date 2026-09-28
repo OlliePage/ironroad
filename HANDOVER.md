@@ -2655,6 +2655,16 @@ test file fails with `no such module '_Testing_Foundation'`. It detects that
 case, works around it, and passes straight through when Xcode is present — so it
 is safe anywhere, and worth using on CI.
 
+Toolchains as of 28 September 2026: the M5 Mac mini updated itself to Xcode
+27.0 (27A266a, Swift 6.4) at 17:45 that day, matching the laptop, with the iOS
+and watchOS 27.0 simulators alongside the older 26.5 ones. The Fly image stays
+on the Dockerfile's digest-pinned Swift 6.2.4 and is not affected by a Mac
+update. Swift 6.4 enforces GRDB's rule that a database `Row` may not cross an
+`await`, which 6.3 let through: a test that reads rows asynchronously must
+return `SQLiteTestRowSnapshot` values (or plain values it has already pulled
+out of the row), never `Row` itself. One test written on 6.3 on 27 September
+broke the whole persistence test build on 6.4 until it was converted.
+
 The app targets need the iOS platform SDK, which Xcode does not install by
 default: `xcodebuild -downloadPlatform iOS`.
 
