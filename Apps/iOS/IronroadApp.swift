@@ -11,6 +11,7 @@ struct IronroadApp: App {
     @StateObject private var energyStore: RecoveryEnergyStore
     @StateObject private var cardioStore: CardioAwardStore
     @StateObject private var prayerStore: PrayerAwardStore
+    @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     private let runsLiveRefreshes: Bool
 
@@ -85,6 +86,10 @@ struct IronroadApp: App {
         // Mindful minutes for Prayer share cardio's reasoning: a Health
         // background delivery must find a listening store at launch.
         _prayerStore = StateObject(wrappedValue: PrayerAwardStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
+        // Weigh-ins from Health share the same reasoning again: a background
+        // delivery that wakes the app for a new bodyMass sample must find a
+        // listening store already in place.
+        _bodyMassHealthSync = StateObject(wrappedValue: BodyMassHealthSyncStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
         let notifications = PhoneNotificationCoordinator.shared
         if !isUISmokeTest {
             notifications.configure(settings: settings)
@@ -152,6 +157,7 @@ struct IronroadApp: App {
                         viewModel: viewModel, settings: settings, energyStore: energyStore,
                         notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
                         initialDestination: .quests, cardioStore: cardioStore, prayerStore: prayerStore,
+                        bodyMassHealthSync: bodyMassHealthSync,
                         diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date()))
                     )
                     .environmentObject(settings)
@@ -168,7 +174,7 @@ struct IronroadApp: App {
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
             notifications: notifications, runsLiveRefreshes: runsLiveRefreshes,
-            cardioStore: cardioStore, prayerStore: prayerStore)
+            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
     }
