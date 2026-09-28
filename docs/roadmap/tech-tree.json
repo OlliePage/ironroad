@@ -3663,7 +3663,8 @@
         "sh-fitness-wiki-native",
         "fi-aura-sight",
         "sh-panel-back-header",
-        "it-examine-hospitality"
+        "it-examine-hospitality",
+        "sh-pause-curtains"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7757,6 +7758,20 @@
       "evidence": [
         "Tests/IronroadAppOrchestrationTests/SealedRewardRevealTests.swift"
       ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-pause-curtains",
+      "area": "shell",
+      "title": "Velvet pause curtains",
+      "status": "active",
+      "size": "M",
+      "summary": "A velvet curtain closes over the phone world during confirmed decay pause and opens on resume, with accessible motion and lifecycle recovery.",
+      "session": "Codex/pause-curtains — Build the approved pause artwork, native opening and closing animation, and confirmed pause-state integration.",
+      "depends": [
+        "pr-pause"
+      ],
+      "evidence": [],
       "updated": "2026-09-28"
     },
     {
