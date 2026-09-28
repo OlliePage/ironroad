@@ -50,6 +50,9 @@ struct PhoneLiftRecordScreen: View {
     }
 
     private func loadHistory() async {
+        // Runs again when the connection changes; another world's sets must
+        // never linger under this one's record.
+        history = nil
         historyFailed = false
         if let reviewHistory {
             history = SkillLiftsPresentation.historyRows(reviewHistory)
@@ -67,7 +70,7 @@ struct PhoneLiftRecordScreen: View {
         } catch is CancellationError {
             return
         } catch {
-            if history == nil { historyFailed = true }
+            historyFailed = true
         }
     }
 
