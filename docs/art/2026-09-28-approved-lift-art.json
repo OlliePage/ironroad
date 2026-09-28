@@ -34,12 +34,12 @@
     "removed_display_asset": "wide-elbow-triceps-press-1",
     "rejected_sha256": "e425a42d4c982d089edd9abb42a489fe968a044789a5e9becf7872a6b876641b",
     "scope": "Integrate current reviewed gallery selections despite known visual flaws; exclude Wide-Elbow Triceps Press; unshown batches26\u201328 remain out. Historical audit findings retained, no retroactive visual pass.",
-    "runtime_status": "integration in progress",
+    "runtime_status": "branch integration technically qualified; merge pending",
     "skipped_lifts": [
       "weighted-kneeled-barista",
       "wide-elbow-triceps-press"
     ],
-    "qualification": "Owner accepts known visual flaws provisionally; technical checks separate and pending. No retrospective anatomical pass."
+    "qualification": "Owner accepts known visual flaws provisionally; technical checks passed separately. No retrospective anatomical pass."
   },
   "counts": {
     "accepted_new_lift_groups": 198,
@@ -3469,5 +3469,17 @@
     },
     "style_reference": "design/concepts/records/exercises/bicep-curl-barbell.png",
     "exact_prompt_sha256": "0becaa28c8b247762057eb065a0fcafcd33c221270ecce837bec2c8380228dba"
+  },
+  "verification": {
+    "tested_source_commit": "8a5324c6985b2f145d4d2bf642c6996650afd983",
+    "swift_tests": 2870,
+    "swift_suites": 340,
+    "swift_exit": 0,
+    "ios_with_embedded_watch_exit": 0,
+    "art_validation_exit": 0,
+    "project_regeneration_exit": 0,
+    "project_regeneration_tests": 5,
+    "independent_review": "No blocking findings; exact mappings/source hashes/exclusions/resource wiring verified.",
+    "physical_device_installation": false
   }
 }

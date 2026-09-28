@@ -14,8 +14,12 @@ Approval and audit receipts: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Sc
 
 ## Technical verification
 
-Pending current-branch art validation, project regeneration check, full Swift suite and generic iOS Simulator compilation. No physical-device installation or runtime visual acceptance is claimed.
+On source commit `8a5324c6985b2f145d4d2bf642c6996650afd983`: full `scripts/test.sh` passed 2,870 tests in 340 suites (exit 0); generic iOS Simulator compilation succeeded (exit 0), including the shared exercise asset catalogue in IronroadWatch. `scripts/regenerate-project.sh --check` and its five unit tests passed; art validation and diff hygiene passed. Independent review found no mapping, source, exclusion or resource-wiring blockers. The preservation audit confirmed all 100 prior mappings and 194 prior runtime files unchanged, with the bench PNG as the sole prior file replacement. All 198 selected group icons match their reviewed canonical reductions. Exact commands, logs and result JSON are in the task scratch directory below.
+
+These are source, test and compile results. No physical-device installation, executed UIKit asset-loading test or runtime visual acceptance is claimed.
 
 ## Storage receipt
 
 Worktree: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/lift-art-approved-integration`. Independent Git common store: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Projects/ironroad-lift-art.git`. Output, package/compiler cache and per-process temporary paths: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/lift-art-approved-integration-20260928/{build,cache,tmp}`. Mount UUID `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851` and writability were verified before writes; measured SSD free space was 237 GiB, estimated build peak 35 GiB. Only disposable directories are excluded from Time Machine. The scratch baseline records every pre-change runtime file hash. Exact gate commands, logs, results and final measured sizes are retained there.
+
+Post-gate allocation: build 5.5 GiB, cache 899 MiB, temporary files 78 MiB, worktree 931 MiB. Measured free space: SSD 229 GiB, internal 235 GiB. Build processes exited successfully; unique logs/results remain retained.
