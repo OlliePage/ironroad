@@ -8332,7 +8332,7 @@
       "id": "ui-log-back",
       "area": "shell",
       "title": "Back returns from a lift record to its parent log",
-      "status": "branch",
+      "status": "blocked",
       "size": "S",
       "summary": "Fix stacked sibling lift navigation in the phone Log and cover parent Back behaviour.",
       "depends": [
@@ -8342,7 +8342,7 @@
         "docs/qa/2026-09-28-log-back.md"
       ],
       "updated": "2026-09-28",
-      "branch": "Codex/ui-log-back"
+      "blocker": "Codex/ui-log-back PR 252: Back regression passes; integrated diary-suite retry needed after accessibility-query timeout"
     },
     {
       "id": "pl-ssd-1tb-paths",
