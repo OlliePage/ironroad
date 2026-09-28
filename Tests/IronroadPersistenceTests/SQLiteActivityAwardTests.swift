@@ -157,7 +157,7 @@ struct SQLiteActivityAwardTests {
             .rescore(toScoringVersion: 5, operationID: "restamp-test", now: Self.end.addingTimeInterval(60), for: .owner)
         let after = try await database.writer.read { db in
             (try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill ORDER BY skill").map(\.description),
-             try Row.fetchOne(db, sql: "SELECT scoring_version, rules_version FROM activity")!,
+             try SQLiteTestRowSnapshot.fetchOne(db, sql: "SELECT scoring_version, rules_version FROM activity")!,
              try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")!)
         }
         #expect(after.0 == before)
