@@ -9,6 +9,11 @@ struct PhoneSealedRewardView: View {
     let reveal: SealedRewardReveal
     let canOpen: Bool
     let open: () -> Void
+    /// Item ids from `opened.items` never seen obtained before this drop
+    /// (`it-collection-log`'s new-entry banner, `PhoneItemLogStore
+    /// .newEntries`). Empty when no item log is wired in (previews, tests) —
+    /// the row then shows exactly as it always has.
+    var newItemIDs: Set<String> = []
 
     private var isOpening: Bool { reveal.state == .opening }
 
@@ -87,6 +92,18 @@ struct PhoneSealedRewardView: View {
             if let opened {
                 ForEach(opened.items, id: \.itemID) { stack in
                     PhoneDropItemRow(stack: stack)
+                        .overlay(alignment: .topTrailing) {
+                            if newItemIDs.contains(stack.itemID.rawValue) {
+                                Text("NEW")
+                                    .font(.system(size: 9, weight: .heavy))
+                                    .tracking(0.5)
+                                    .foregroundStyle(IronroadStyle.darkLabel)
+                                    .padding(.horizontal, 6).padding(.vertical, 2)
+                                    .background(IronroadStyle.levelUp, in: Capsule())
+                                    .offset(x: -4, y: 4)
+                                    .accessibilityLabel("New item in your collection log")
+                            }
+                        }
                 }
                 Text(SealedRewardRevealCopy.result(for: opened))
                     .font(.system(size: 13, weight: .semibold))

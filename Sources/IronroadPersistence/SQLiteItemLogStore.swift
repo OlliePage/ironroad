@@ -1,0 +1,124 @@
+import IronroadCore
+import IronroadServer
+import Foundation
+import GRDB
+
+/// `GET /item-log`'s read side. A lifetime find-count already exists for
+/// every mechanism that can grant a catalogue item — this store sums them,
+/// it rolls nothing itself. Where an item can come from more than one
+/// mechanism (a monster drop that the workout-side Equipment Pilot can also
+/// roll; a fragment a clue scroll can also pay), the counts from every
+/// source add into one running total, since `ItemLogBook` tracks one
+/// lifetime count per item, not one per source.
+public struct SQLiteItemLogStore: ItemLogStore {
+    private let database: IronroadDatabase
+
+    public init(database: IronroadDatabase) {
+        self.database = database
+    }
+
+    public func itemLog(for user: UserID) async throws -> ItemLogPayload {
+        try await database.writer.read { db in
+            var counts: [String: Int] = [:]
+
+            // Fight drops: weapons, armour, food, fight-side potions and the
+            // one boss-only cosmetic (`SpeciesRegistry`/`fight_drop`). Coins
+            // are excluded at the source (`SQLiteFightStore` never inserts
+            // one), so no row for them can ever appear here.
+            try addCounts(from: db, sql: """
+                SELECT item_id, SUM(quantity) AS total FROM fight_drop
+                WHERE user_id = ? GROUP BY item_id
+                """, arguments: [user.rawValue], into: &counts)
+
+            // The Ironbound Barbell's own workout roll. Kept even after a
+            // copy is later discarded (`equipment_drop`'s own "a dropped
+            // copy keeps its find record"), so no `discarded_at` filter;
+            // pending-workout rows are excluded exactly as
+            // `SQLiteEquipmentStore.readEquipmentState` excludes them
+            // elsewhere.
+            try addCounts(from: db, sql: """
+                SELECT drop_row.item_id, COUNT(*) AS total
+                FROM equipment_drop drop_row
+                LEFT JOIN recovery_energy_xp_outcome outcome
+                  ON outcome.workout_id = drop_row.source_workout_id
+                WHERE drop_row.user_id = ?
+                  AND COALESCE(outcome.status, 'terminal') <> 'pending'
+                GROUP BY drop_row.item_id
+                """, arguments: [user.rawValue], into: &counts)
+
+            // Equipment Pilot wins: `wood_axe`/`leather_hood`/`plate_cuirass`
+            // are dual-sourced with the fight table above, so their counts
+            // simply add together; `wayfarer_boots`/`wayfarer_shield`/
+            // `road_amulet` only ever come from here. A row exists only once
+            // finalised (`finalized_at NOT NULL`), so no pending exclusion
+            // is needed.
+            try addCounts(from: db, sql: """
+                SELECT item_id, COUNT(*) AS total FROM equipment_discovery
+                WHERE user_id = ? GROUP BY item_id
+                """, arguments: [user.rawValue], into: &counts)
+
+            // The session-drop table: lamps, the two ledger-side potions and
+            // fragments. A fragment row here may equally have come from a
+            // clue scroll — `SQLiteClueScrollStore` inserts into this same
+            // table — so this one query already covers both the Workouts
+            // and Clues groups' fragment counts.
+            try addCounts(from: db, sql: """
+                SELECT item_id, SUM(quantity) AS total FROM session_drop
+                WHERE user_id = ? GROUP BY item_id
+                """, arguments: [user.rawValue], into: &counts)
+
+            // Visitor cosmetics: `random_event_reward` is a lifetime ledger,
+            // one row per completed visit's reward, never deleted — unlike
+            // `bag_item.quantity`, it survives the cosmetic later being worn
+            // out, discarded or sold.
+            try addCounts(from: db, sql: """
+                SELECT item_id, SUM(quantity) AS total FROM random_event_reward
+                WHERE user_id = ? GROUP BY item_id
+                """, arguments: [user.rawValue], into: &counts)
+
+            // Diary rewards, every tier: each claim's own `items_json` is
+            // decoded rather than a hand-maintained diary-to-cosmetic table,
+            // so this never drifts from `DiaryCatalogue`'s real content —
+            // and it is the only ledger a diary's lamp rewards ever reach,
+            // since `SQLiteDiaryStore.claimReward` credits the bag directly
+            // (`bagAdjust`) rather than writing a `session_drop` row.
+            for row in try Row.fetchAll(
+                db, sql: "SELECT items_json FROM diary_reward_claim WHERE user_id = ?",
+                arguments: [user.rawValue]
+            ) {
+                let json = Data((row["items_json"] as String).utf8)
+                let items = try APIJSONCoding.decode([DiaryRewardItemPayload].self, from: json)
+                for item in items { counts[item.itemID, default: 0] += item.quantity }
+            }
+
+            // Pets: bridged from `skill_pet`, ownership only — a pet is
+            // never re-rolled once won, and never shown until its source
+            // workout's Energy outcome is terminal, matching
+            // `readSkillPets`'s own visibility rule.
+            for row in try Row.fetchAll(
+                db, sql: """
+                    SELECT pet.skill FROM skill_pet pet
+                    LEFT JOIN recovery_energy_xp_outcome outcome
+                      ON outcome.workout_id = pet.source_workout_id
+                    WHERE pet.user_id = ?
+                      AND COALESCE(outcome.status, 'terminal') <> 'pending'
+                    """,
+                arguments: [user.rawValue]
+            ) {
+                counts["pet_\(row["skill"] as String)"] = 1
+            }
+
+            return ItemLogBook.payload(counts: counts)
+        }
+    }
+}
+
+private func addCounts(
+    from db: Database, sql: String, arguments: StatementArguments, into counts: inout [String: Int]
+) throws {
+    for row in try Row.fetchAll(db, sql: sql, arguments: arguments) {
+        let itemID: String = row["item_id"]
+        let total: Int = row["total"]
+        counts[itemID, default: 0] += total
+    }
+}

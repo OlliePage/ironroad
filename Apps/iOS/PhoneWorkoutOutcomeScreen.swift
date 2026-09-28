@@ -22,6 +22,11 @@ struct PhoneWorkoutOutcomeScreen: View {
     let performStoredAction: (ProgressionInboxItem) -> Void
     let openAdventureLog: () -> Void
     private let openSealedReward: SealedRewardOpener?
+    /// Feeds the sealed reward's new-item banner (`it-collection-log`). Nil
+    /// in previews/tests, where the reveal simply shows no "NEW" badges. A
+    /// plain reference, not `@ObservedObject`: `newEntries(in:)` is read
+    /// once, synchronously, when a drop opens, not observed for live redraw.
+    private let itemLog: PhoneItemLogStore?
     private let historyActionLabel: String
     private let renderIdentity: PhoneOutcomePresentationIdentity
     private let reduceMotionOverride: Bool?
@@ -44,6 +49,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         performStoredAction: @escaping (ProgressionInboxItem) -> Void,
         openAdventureLog: @escaping () -> Void,
         openSealedReward: SealedRewardOpener? = nil,
+        itemLog: PhoneItemLogStore? = nil,
         historyActionLabel: String = "Adventure Log",
         reduceMotionOverride: Bool? = nil,
         detailsExpandedInitially: Bool = false,
@@ -54,6 +60,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         self.performStoredAction = performStoredAction
         self.openAdventureLog = openAdventureLog
         self.openSealedReward = openSealedReward
+        self.itemLog = itemLog
         self.historyActionLabel = historyActionLabel
         // Capture when the presentation is constructed, before its task can
         // yield to a connection change or another presentation.
@@ -238,9 +245,11 @@ struct PhoneWorkoutOutcomeScreen: View {
                     // drop, with the final facts so the sequence stays inside
                     // its four seconds and Reduce Motion shows it at once.
                     if let reveal = rewardReveal(for: outcome) {
-                        PhoneSealedRewardView(reveal: reveal, canOpen: openSealedReward != nil) {
-                            openReward(of: outcome)
-                        }
+                        PhoneSealedRewardView(
+                            reveal: reveal, canOpen: openSealedReward != nil,
+                            open: { openReward(of: outcome) },
+                            newItemIDs: newItemIDs(for: reveal)
+                        )
                         .transition(.opacity)
                     }
 
@@ -312,6 +321,15 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func rewardReveal(for outcome: WorkoutOutcomePayload) -> SealedRewardReveal? {
         if let sealedReward, sealedReward.eventID == outcome.id { return sealedReward.reveal }
         return SealedRewardReveal(reward: outcome.reward)
+    }
+
+    /// `it-collection-log`'s new-item banner: whichever of this reveal's
+    /// opened items the phone's item-log store has never seen obtained
+    /// before. Empty until the drop is actually open, and empty with no
+    /// `itemLog` wired in.
+    private func newItemIDs(for reveal: SealedRewardReveal) -> Set<String> {
+        guard let itemLog, case .opened(let opened) = reveal.state else { return [] }
+        return itemLog.newEntries(in: opened.items)
     }
 
     /// While the drop is still shut here, the stored "Open loot" action opens
