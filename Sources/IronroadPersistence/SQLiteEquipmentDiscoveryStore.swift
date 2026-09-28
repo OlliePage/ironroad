@@ -121,13 +121,17 @@ public struct SQLiteEquipmentDiscoveryStore: EquipmentDiscoveryStore {
     public func list(workoutID: String?, unseenOnly: Bool, limit: Int, for user: UserID) async throws -> EquipmentDiscoveryPage {
         guard (1...100).contains(limit) else { throw SQLiteEquipmentDiscoveryError.invalidLimit }
         return try await database.writer.read { db in
+            // Review finding 5 (PR #187, 28 Sep 2026): the same relaxation
+            // as `readEquipmentDiscovery` — a Hevy-held activity's own id
+            // never gets a `game_event` row, so it must not wait for one.
             let ids = try String.fetchAll(db, sql: """
                 SELECT discovery.id FROM equipment_discovery discovery
-                JOIN game_event event ON event.user_id = discovery.user_id
+                LEFT JOIN game_event event ON event.user_id = discovery.user_id
                     AND event.source_workout_id = discovery.workout_id
                     AND event.state = 'terminal'
                 WHERE discovery.user_id = ? AND (? IS NULL OR discovery.workout_id = ?)
                     AND (? = 0 OR discovery.seen_at IS NULL)
+                    AND (event.user_id IS NOT NULL OR substr(discovery.workout_id, 1, 9) = 'activity-')
                 ORDER BY discovery.finalized_at DESC, discovery.id DESC LIMIT ?
                 """, arguments: [user.rawValue, workoutID, workoutID, unseenOnly ? 1 : 0, limit])
             return EquipmentDiscoveryPage(items: try ids.compactMap { try readEquipmentDiscovery(id: $0, in: db, for: user) })
@@ -196,6 +200,16 @@ public struct SQLiteEquipmentDiscoveryStore: EquipmentDiscoveryStore {
 }
 
 private func readEquipmentDiscovery(id: String, in db: Database, for user: UserID) throws -> EquipmentDiscoveryPayload? {
+    // Review finding 5 (PR #187, 28 Sep 2026), a defect this fix's own test
+    // surfaced: a Hevy-held activity opens no outcome of its own (owner
+    // decision 6), so no `game_event` row is ever written under the
+    // activity's id, and the old required `JOIN` made
+    // `finalizeEquipmentDiscoveries` throw `corruptStoredDiscovery` on every
+    // real win for one — rolling back the whole settlement transaction, not
+    // only the push. A discovery whose id is an activity's own
+    // (`ActivityAwards.idPrefix`) is visible once finalised, with no
+    // outcome event to wait for; every other id keeps waiting for its
+    // outcome to go `terminal`, exactly as before.
     guard let row = try Row.fetchOne(db, sql: """
         SELECT discovery.id, discovery.workout_id, discovery.item_id,
                discovery.item_json, discovery.rarity, discovery.acquired_at,
@@ -203,12 +217,13 @@ private func readEquipmentDiscovery(id: String, in db: Database, for user: UserI
                COALESCE(bag.quantity, 0) AS quantity_owned,
                worn.item_id AS current_slot_item_id
         FROM equipment_discovery discovery
-        JOIN game_event event ON event.user_id = discovery.user_id
+        LEFT JOIN game_event event ON event.user_id = discovery.user_id
             AND event.source_workout_id = discovery.workout_id AND event.state = 'terminal'
         LEFT JOIN bag_item bag ON bag.user_id = discovery.user_id AND bag.item_id = discovery.item_id
         LEFT JOIN bag_item worn ON worn.user_id = discovery.user_id
             AND worn.worn_slot = discovery.slot AND worn.quantity > 0
         WHERE discovery.id = ? AND discovery.user_id = ?
+          AND (event.user_id IS NOT NULL OR substr(discovery.workout_id, 1, 9) = 'activity-')
         """, arguments: [id, user.rawValue]) else { return nil }
     guard let item = try? APIJSONCoding.decode(ItemDefinition.self, from: Data((row["item_json"] as String).utf8)),
           let rarity = EquipmentPilotRarity(rawValue: row["rarity"] as String),
