@@ -27,6 +27,18 @@ public enum ActivityAwards {
     public static func activityID(foundingRecordID: String) -> String {
         idPrefix + foundingRecordID
     }
+
+    /// The exercise index embedded in a Hevy-founded activity's id (stage 5,
+    /// Task 3): the reverse of `activityID(foundingRecordID:
+    /// hevyRecordID(workoutID:exerciseIndex:))`. Lets a client place that
+    /// activity's receipt under the exercise it came from (owner decision 6)
+    /// without a second round trip. `nil` for an id that did not found from
+    /// this Hevy workout — a different workout, or a Health founding.
+    public static func exerciseIndex(forActivityID activityID: String, hevyWorkoutID: String) -> Int? {
+        let prefix = "\(idPrefix)hevy-\(hevyWorkoutID)-"
+        guard activityID.hasPrefix(prefix) else { return nil }
+        return Int(activityID.dropFirst(prefix.count))
+    }
 }
 
 /// One source's recording of one activity, in the scorer's units.

@@ -584,6 +584,33 @@ private struct PhoneSkillXPLedgerScreen: View {
                             )
                         }
                         .buttonStyle(.plain)
+                    } else if let parentWorkoutID = entry.parentWorkoutID {
+                        // Stage 5, Task 3, owner decision 6: a Hevy-held
+                        // activity's ledger entry names and opens the
+                        // workout that recorded it, not a separate activity
+                        // entry — its receipt sits inside that workout's own
+                        // detail (`activities`), not here.
+                        NavigationLink {
+                            PhoneWorkoutDetailScreen(
+                                summary: WorkoutSummaryPayload(
+                                    id: parentWorkoutID,
+                                    title: entry.parentWorkoutTitle ?? entry.workoutTitle,
+                                    startedAt: nil, endedAt: entry.occurredAt,
+                                    exerciseCount: 0, attributions: [], detailsAvailable: true
+                                ),
+                                settings: settings,
+                                xpFinalizationRevision: 0
+                            )
+                            .phoneShellNavigationDepth(
+                                PhoneShellNavigationDepth.secondPush
+                            )
+                        } label: {
+                            PhoneSkillLedgerEntryRow(
+                                entry: entry,
+                                skill: snapshot.skill
+                            )
+                        }
+                        .buttonStyle(.plain)
                     } else {
                         PhoneSkillLedgerEntryRow(
                             entry: entry,
@@ -641,7 +668,7 @@ private struct PhoneSkillLedgerEntryRow: View {
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.leading)
 
-                    Text(entry.workoutTitle.uppercased())
+                    Text(entrySubtitle.uppercased())
                         .font(.system(size: 9, weight: .heavy))
                         .tracking(0.35)
                         .foregroundStyle(IronroadStyle.header)
@@ -725,12 +752,27 @@ private struct PhoneSkillLedgerEntryRow: View {
         if let exerciseTitle = entry.exerciseTitle { return exerciseTitle }
         if isDecayEntry { return "Atrophy" }
         if awardKind == "granted" { return "Granted XP" }
+        // Stage 5, Task 3: a Hevy-held activity's headline is its own name
+        // (already `entry.workoutTitle` — the subtitle line instead shows
+        // the parent workout via `entrySubtitle`); a Health-only activity,
+        // which has no Hevy record and so nothing else to name it by, reads
+        // "Recorded activity" (owner decision 6).
+        if isActivity {
+            return entry.parentWorkoutID != nil ? entry.workoutTitle : "Recorded activity"
+        }
         switch healthAwardKind {
         case .mindfulSession: return "Mindful session"
         case .mobilitySession: return "Mobility session"
         case .recordedWorkout: return "Health workout"
         case nil: return "Workout XP"
         }
+    }
+
+    /// The subtitle line under `entryTitle`: the Hevy workout that holds a
+    /// parented activity's receipt, or the entry's own workout title for
+    /// everything else (unchanged behaviour).
+    private var entrySubtitle: String {
+        entry.parentWorkoutTitle ?? entry.workoutTitle
     }
 
     private var entryDetail: String {
@@ -742,6 +784,12 @@ private struct PhoneSkillLedgerEntryRow: View {
         if awardKind == "granted" {
             return "Explicit award, not tied to an exercise"
         }
+        // A Health-only activity (no Hevy record) reads its sources line —
+        // always "Recorded in Apple Health" here: `entry.parentWorkoutID`
+        // is set the moment any Hevy record founds, links or separates
+        // (`SQLiteSkillLedgerStore`), so reaching this branch means Health
+        // is genuinely the only app that has recorded it.
+        if isHealthOnlyActivity { return ActivityReceiptCopy.recordedInHealth.message }
         if healthAwardKind != nil { return "Recorded in Apple Health" }
         guard entry.detailsAvailable else {
             return awardKind == "earned"
@@ -754,8 +802,19 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     private var accessibilityLabel: String {
         "\(kindLabel), \(entryTitle), \(accessibilityAmountText) "
-            + "\(skill.displayName) XP, \(entry.workoutTitle), "
+            + "\(skill.displayName) XP, \(entrySubtitle), "
             + "\(PhoneSkillXPFormat.ledgerDate(entry.occurredAt)), \(entryDetail)"
+    }
+
+    /// Stage 5, Task 3: whether this row is any activity award, with or
+    /// without a parent Hevy workout.
+    private var isActivity: Bool {
+        ActivityAwards.isActivityAwardID(entry.workoutID)
+    }
+
+    /// An activity with no Hevy record at all (owner decision 6).
+    private var isHealthOnlyActivity: Bool {
+        isActivity && entry.parentWorkoutID == nil
     }
 
     private var awardKind: String {
@@ -826,6 +885,7 @@ private struct PhoneSkillLedgerEntryRow: View {
 
     private var entryGlyph: String {
         if isDecayEntry { return "arrow.down" }
+        if isActivity { return "figure.run" }
         return switch healthAwardKind {
         case .mindfulSession: "figure.mind.and.body"
         case .mobilitySession: "figure.flexibility"
@@ -839,9 +899,11 @@ private struct PhoneSkillLedgerEntryRow: View {
         if awardKind == "granted" { return "EXPLICIT AWARD" }
         // A Health award never had exercises to record, and an Atrophy row
         // never earned any, so "summary only" would suggest something is
-        // missing rather than describing what the row actually is.
+        // missing rather than describing what the row actually is. An
+        // activity award (stage 5, Task 3) is the same shape either way.
         if healthAwardKind != nil { return nil }
         if isDecayEntry { return nil }
+        if isActivity { return nil }
         if !entry.detailsAvailable { return "SUMMARY ONLY" }
         return nil
     }

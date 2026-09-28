@@ -21,6 +21,12 @@ struct PhoneRootScreen: View {
     @StateObject private var lampSpends = PhoneLampSpendBook()
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
+    /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
+    /// serve the Adventure Log's workout detail and "Same activity?" answer
+    /// without a server, through the same shell a player uses. `nil` in
+    /// production.
+    private let activityDetailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)?
+    private let activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)?
     @State private var presentsRandomEvent = false
     @State private var announcesRandomEvent = false
     @State private var eventReturnDestination: ShellDestination?
@@ -82,13 +88,17 @@ struct PhoneRootScreen: View {
         initialDestination: ShellDestination? = nil,
         cardioStore: CardioAwardStore? = nil,
         prayerStore: PrayerAwardStore? = nil,
-        diaries: PhoneDiaryStore? = nil
+        diaries: PhoneDiaryStore? = nil,
+        activityDetailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil,
+        activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        self.activityDetailRequest = activityDetailRequest
+        self.activityAnswerRequest = activityAnswerRequest
         if let workoutCoordinator {
             precondition(workoutCoordinator.skills === viewModel,
                 "The shell and workout coordinator must share Skills.")
@@ -764,7 +774,9 @@ struct PhoneRootScreen: View {
                 // The log's drop and the bag's clue casket are two doors onto
                 // one bundle, so both must learn it has been opened.
                 dropOpened: { await bagStore.refresh(); await clueScrolls.refresh() },
-                outcomeInbox: outcomeInbox
+                outcomeInbox: outcomeInbox,
+                detailRequest: activityDetailRequest,
+                activityAnswerRequest: activityAnswerRequest
             )
         case .quests:
             PhoneNoticeBoardScreen(diaries: diaries) {

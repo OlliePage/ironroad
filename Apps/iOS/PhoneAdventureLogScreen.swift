@@ -17,6 +17,12 @@ struct PhoneAdventureLogScreen: View {
     private let refreshAction: @MainActor () async -> Void
     private let removalDidComplete: @MainActor () async -> Void
     private let dropDidOpen: @MainActor () async -> Void
+    /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
+    /// (and tests) replace the workout-detail and "Same activity?" network
+    /// calls without a server. `nil` in production, where
+    /// `PhoneWorkoutDetailScreen`'s own defaults reach the real API.
+    private let detailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)?
+    private let activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)?
     @Environment(\.scenePhase) private var scenePhase
     @State private var isMounted = false
     @State private var managedRefreshTask: Task<Void, Never>?
@@ -46,7 +52,9 @@ struct PhoneAdventureLogScreen: View {
         refresh: (@MainActor () async -> Void)? = nil,
         removed: (@MainActor () async -> Void)? = nil,
         dropOpened: (@MainActor () async -> Void)? = nil,
-        outcomeInbox: PhoneOutcomeInbox? = nil
+        outcomeInbox: PhoneOutcomeInbox? = nil,
+        detailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil,
+        activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)? = nil
     ) {
         self.settings = settings
         self.xpFinalizationRevision = xpFinalizationRevision
@@ -57,6 +65,8 @@ struct PhoneAdventureLogScreen: View {
         self.refreshAction = refresh ?? { await viewModel.refresh() }
         self.removalDidComplete = removed ?? refresh ?? { await viewModel.refresh() }
         self.dropDidOpen = dropOpened ?? {}
+        self.detailRequest = detailRequest
+        self.activityAnswerRequest = activityAnswerRequest
         _viewModel = StateObject(wrappedValue: viewModel)
         _logLiftsViewModel = StateObject(wrappedValue: PhoneLogLiftsViewModel(settings: settings))
     }
@@ -221,7 +231,9 @@ struct PhoneAdventureLogScreen: View {
                             summary: workout,
                             settings: settings,
                             xpFinalizationRevision: xpFinalizationRevision,
-                            outcomeInbox: outcomeInbox
+                            outcomeInbox: outcomeInbox,
+                            detailRequest: detailRequest,
+                            activityAnswerRequest: activityAnswerRequest
                         )
                         .phoneShellNavigationDepth(
                             PhoneShellNavigationDepth.firstPush
@@ -377,8 +389,10 @@ private struct PhoneWorkoutRow: View {
             }
 
             // A Health award never had exercises to record; "summary only"
-            // would suggest something is missing.
-            if !workout.detailsAvailable, !DerivedAwards.isDerivedAwardID(workout.id) {
+            // would suggest something is missing. An activity with no Hevy
+            // record (stage 5, Task 3) is the same shape.
+            if !workout.detailsAvailable, !DerivedAwards.isDerivedAwardID(workout.id),
+               !ActivityAwards.isActivityAwardID(workout.id) {
                 PhoneLogRecordFlag(
                     title: "SUMMARY ONLY",
                     colour: IronroadStyle.lagging
@@ -408,7 +422,11 @@ private struct PhoneWorkoutRow: View {
         // this phone — carries no exercise rows and no duration on the
         // server, so "0 exercises · 0 min" would read as a defect rather
         // than what it is.
-        if DerivedAwards.isDerivedAwardID(workout.id) {
+        // An activity with no Hevy record (stage 5, Task 3) never had
+        // exercises either — it is always Health-founded once it has no
+        // Hevy record at all (a Hevy record moves it under that workout's
+        // own detail instead, owner decision 6).
+        if DerivedAwards.isDerivedAwardID(workout.id) || ActivityAwards.isActivityAwardID(workout.id) {
             return "Recorded in Apple Health"
         }
         let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
@@ -448,7 +466,9 @@ struct PhoneWorkoutDetailScreen: View {
         summary: WorkoutSummaryPayload,
         settings: ConnectionSettings,
         xpFinalizationRevision: Int,
-        outcomeInbox: PhoneOutcomeInbox? = nil
+        outcomeInbox: PhoneOutcomeInbox? = nil,
+        detailRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil,
+        activityAnswerRequest: (@Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload)? = nil
     ) {
         self.summary = summary
         self.settings = settings
@@ -457,7 +477,9 @@ struct PhoneWorkoutDetailScreen: View {
         _viewModel = StateObject(
             wrappedValue: PhoneWorkoutDetailViewModel(
                 workoutID: summary.id,
-                settings: settings
+                settings: settings,
+                request: detailRequest ?? PhoneActivityAPI.detail,
+                answerRequest: activityAnswerRequest ?? PhoneActivityAPI.answerQuestion
             )
         )
     }
@@ -536,10 +558,22 @@ struct PhoneWorkoutDetailScreen: View {
 
             PhoneLiftCountsPanel(workoutID: summary.id, settings: settings)
 
+            // Stage 5, Task 3, owner decision 6: an activity with no Hevy
+            // record carries its receipt on its own detail — this is that
+            // entry's whole body, ahead of every other branch below (an
+            // activity award is never a derived Health award or a legacy
+            // summary, even though both share `detailsAvailable == false`).
+            if let activity = detail.activity {
+                PhoneLogSectionTitle(title: "ACTIVITY", detail: activity.evidenceLabel.uppercased())
+                PhoneActivityReceiptView(receipt: activity) { answer in
+                    guard let recordID = activity.question?.recordID else { return }
+                    await viewModel.answerActivityQuestion(recordID: recordID, answer: answer)
+                }
+            }
             // The server marks every Health award detailsAvailable = false,
             // so it must be recognised before the legacy summary panel, or it
             // is described as predating detailed history.
-            if let kind = DerivedAwards.healthAwardKind(
+            else if let kind = DerivedAwards.healthAwardKind(
                 awardID: detail.id,
                 skills: detail.attributions.compactMap { Skill(rawValue: $0.skill) }
             ) {
@@ -565,16 +599,29 @@ struct PhoneWorkoutDetailScreen: View {
                     detail: "\(detail.exercises.count) RECORDED"
                 )
 
+                let activitiesByExercise = activityReceipts(byExerciseIndexIn: detail)
                 ForEach(detail.exercises.sorted(by: { $0.index < $1.index })) { exercise in
-                    NavigationLink {
-                        PhoneExerciseDetailScreen(exercise: exercise)
-                            .phoneShellNavigationDepth(
-                                PhoneShellNavigationDepth.secondPush
-                            )
-                    } label: {
-                        PhoneExerciseRow(exercise: exercise)
+                    // Owner decision 6: a Hevy row's receipt sits directly
+                    // under the exercise it came from, not on an entry of
+                    // its own.
+                    VStack(alignment: .leading, spacing: 8) {
+                        NavigationLink {
+                            PhoneExerciseDetailScreen(exercise: exercise)
+                                .phoneShellNavigationDepth(
+                                    PhoneShellNavigationDepth.secondPush
+                                )
+                        } label: {
+                            PhoneExerciseRow(exercise: exercise)
+                        }
+                        .buttonStyle(.plain)
+
+                        if let receipt = activitiesByExercise[exercise.index] {
+                            PhoneActivityReceiptView(receipt: receipt) { answer in
+                                guard let recordID = receipt.question?.recordID else { return }
+                                await viewModel.answerActivityQuestion(recordID: recordID, answer: answer)
+                            }
+                        }
                     }
-                    .buttonStyle(.plain)
                 }
             }
         } else if !summary.detailsAvailable {
@@ -614,6 +661,20 @@ struct PhoneWorkoutDetailScreen: View {
         case .recordedWorkout:
             "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone."
         }
+    }
+
+    /// `detail.activities` keyed by the exercise index embedded in each
+    /// receipt's id, so the exercises `ForEach` can place each receipt under
+    /// its own row without a second lookup (owner decision 6).
+    private func activityReceipts(byExerciseIndexIn detail: WorkoutDetailPayload) -> [Int: ActivityReceiptPayload] {
+        guard let activities = detail.activities else { return [:] }
+        var result: [Int: ActivityReceiptPayload] = [:]
+        for receipt in activities {
+            if let index = ActivityAwards.exerciseIndex(forActivityID: receipt.activityID, hevyWorkoutID: detail.id) {
+                result[index] = receipt
+            }
+        }
+        return result
     }
 
     private func legacySummaryPanel(message: String?) -> some View {
@@ -759,19 +820,32 @@ private struct PhoneWorkoutEnergyCost: View {
     }
 }
 
+/// Internal, not private: `PhoneActivityReceiptPresentationTests` (Task 3)
+/// constructs this directly, with injected closures, to verify the "Same
+/// activity?" answer round trip without driving a real SwiftUI button tap.
 @MainActor
-private final class PhoneWorkoutDetailViewModel: ObservableObject {
+final class PhoneWorkoutDetailViewModel: ObservableObject {
     @Published private(set) var detail: WorkoutDetailPayload?
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var isAnsweringQuestion = false
 
     private let workoutID: String
     private let settings: ConnectionSettings
     private var refreshGeneration = 0
+    private let request: @Sendable (URL, String, String) async throws -> WorkoutDetailPayload
+    private let answerRequest: @Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload
 
-    init(workoutID: String, settings: ConnectionSettings) {
+    init(
+        workoutID: String,
+        settings: ConnectionSettings,
+        request: @escaping @Sendable (URL, String, String) async throws -> WorkoutDetailPayload = PhoneActivityAPI.detail,
+        answerRequest: @escaping @Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload = PhoneActivityAPI.answerQuestion
+    ) {
         self.workoutID = workoutID
         self.settings = settings
+        self.request = request
+        self.answerRequest = answerRequest
     }
 
     func refresh() async {
@@ -787,10 +861,7 @@ private final class PhoneWorkoutDetailViewModel: ObservableObject {
         isLoading = true
 
         do {
-            let payload = try await SkillsAPIClient(
-                baseURL: configuration.url,
-                readKey: configuration.key
-            ).workout(id: workoutID)
+            let payload = try await request(configuration.url, configuration.key, workoutID)
             guard generation == refreshGeneration else { return }
             detail = payload
             errorMessage = nil
@@ -802,6 +873,40 @@ private final class PhoneWorkoutDetailViewModel: ObservableObject {
         if generation == refreshGeneration {
             isLoading = false
         }
+    }
+
+    /// Answers a pending "Same activity?" question, then reloads the detail
+    /// so the resolved card and its updated receipt replace the stale one.
+    func answerActivityQuestion(recordID: String, answer: ActivityAnswer) async {
+        guard let configuration = settings.configuration else {
+            errorMessage = SkillsAPIError.notConfigured.errorDescription
+            return
+        }
+        isAnsweringQuestion = true
+        defer { isAnsweringQuestion = false }
+        do {
+            _ = try await answerRequest(configuration.url, configuration.key, settings.appWriteKey, recordID, answer)
+            await refresh()
+        } catch {
+            errorMessage = PhoneAdventureLogError.message(for: error)
+        }
+    }
+}
+
+/// The real network calls behind `PhoneWorkoutDetailViewModel`'s two
+/// closures, shared so every construction site (production and a
+/// `--ironroad-demo-activity-receipts` fixture) references the same default
+/// rather than each repeating the client call.
+enum PhoneActivityAPI {
+    static func detail(_ url: URL, _ key: String, _ id: String) async throws -> WorkoutDetailPayload {
+        try await SkillsAPIClient(baseURL: url, readKey: key).workout(id: id)
+    }
+
+    static func answerQuestion(
+        _ url: URL, _ key: String, _ appWriteKey: String, _ recordID: String, _ answer: ActivityAnswer
+    ) async throws -> ActivityAnswerReceiptPayload {
+        try await SkillsAPIClient(baseURL: url, readKey: key, appWriteKey: appWriteKey)
+            .answerActivityQuestion(recordID: recordID, answer: answer)
     }
 }
 
@@ -1514,7 +1619,9 @@ private extension View {
     }
 }
 
-private enum PhoneLogFormat {
+/// Internal, not private: `PhoneActivityReceiptView` (Task 3) reuses this
+/// same whole-XP formatting for its credited rows (`receiptSurfacesAgree`).
+enum PhoneLogFormat {
     static func xp(_ value: Double) -> String {
         value.formatted(
             .number

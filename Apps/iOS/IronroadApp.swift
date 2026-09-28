@@ -13,6 +13,9 @@ struct IronroadApp: App {
     @StateObject private var prayerStore: PrayerAwardStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     private let runsLiveRefreshes: Bool
+    #if DEBUG
+    @State private var activityReceiptFixture = PhoneActivityReceiptDemoFixture()
+    #endif
 
     init() {
         #if DEBUG
@@ -67,6 +70,19 @@ struct IronroadApp: App {
         // keys, so it can never replace a choice someone made.
         if !isUISmokeTest { settings.connectToDefaultWorldIfUnconfigured() }
 
+        #if DEBUG
+        // Stage 5, Task 3: `--ironroad-demo-activity-receipts` needs a
+        // "configured" profile so `ConnectionSettings.configuration` resolves
+        // and the Adventure Log's own read/write closures run — the fixture
+        // below answers every one of them, so nothing here ever reaches
+        // this made-up host.
+        if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-demo-activity-receipts") {
+            settings.serverURLString = "https://ironroad-activity-demo.invalid"
+            settings.readKey = "demo-activity-read"
+            settings.appWriteKey = "demo-activity-write"
+        }
+        #endif
+
         _settings = StateObject(wrappedValue: settings)
         #if DEBUG
         if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-inventory-review") {
@@ -120,6 +136,43 @@ struct IronroadApp: App {
                     "--ironroad-diaries-review"
                 ) {
                     PhoneDiaryReviewScreen()
+                } else if ProcessInfo.processInfo.arguments.contains(
+                    "--ironroad-demo-activity-receipts"
+                ) {
+                    // Stage 5, Task 3: the real app shell, opened on the
+                    // Adventure Log, with the workout list, detail and
+                    // "Same activity?" answer all served by the fixture
+                    // instead of a network read — for manual review and
+                    // `IronroadActivityReceiptAcceptanceTests`.
+                    let fixture = activityReceiptFixture
+                    PhoneRootScreen(
+                        viewModel: viewModel, settings: settings, energyStore: energyStore,
+                        notifications: notifications,
+                        // `--ironroad-ui-smoke`'s own `runsLiveRefreshes`
+                        // would leave `workoutCoordinator` never `setActive`,
+                        // so the Adventure Log would never read even this
+                        // fixture. Every read this unlocks is answered by the
+                        // fixture below, never a real network call.
+                        runsLiveRefreshes: true,
+                        workoutCoordinator: PhoneWorkoutRefreshCoordinator(
+                            settings: settings, inbox: notifications.inbox, skills: viewModel,
+                            history: PhoneAdventureLogViewModel(
+                                settings: settings,
+                                request: { _, _ in await fixture.workoutList }
+                            )
+                        ),
+                        // No initial destination: `select(_:)` toggles a
+                        // destination closed when it is tapped while already
+                        // open, so the test's own first tap on Adventure Log
+                        // must be the one that opens it.
+                        cardioStore: cardioStore, prayerStore: prayerStore,
+                        activityDetailRequest: { _, _, id in try await fixture.detail(for: id) },
+                        activityAnswerRequest: { _, _, _, recordID, answer in
+                            await fixture.answer(recordID: recordID, answer: answer)
+                        }
+                    )
+                    .environmentObject(settings)
+                    .preferredColorScheme(.dark)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diaries-review-shell"
                 ) {
