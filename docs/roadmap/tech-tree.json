@@ -3745,7 +3745,8 @@
         "sh-inventory-wording",
         "nt-diary-notices",
         "nt-diary-celebration",
-        "sh-lift-row-tap"
+        "sh-lift-row-tap",
+        "sh-lift-badges-removed"
       ],
       "evidence": [],
       "updated": "2026-09-28"
@@ -7845,6 +7846,20 @@
         "iPhone build 3296 installed 2026-09-28",
         "teardown 2026-09-28: freed 2.3 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-lift-badges-removed",
+      "area": "shell",
+      "title": "No equipment badges on lifts",
+      "status": "active",
+      "size": "S",
+      "summary": "Lift rows in Skills and the Log tab, and each lift's history, no longer show two-letter equipment badges (BB, DB, MC...); Ollie judged they add no value.",
+      "session": "claude/remove-lift-badges — Remove the equipment badges from lift rows and lift history",
+      "depends": [
+        "sh-lift-history"
+      ],
+      "evidence": [],
       "updated": "2026-09-28"
     },
     {

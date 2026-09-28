@@ -148,7 +148,7 @@ struct DiaryMarkIcon: View {
     }
 }
 
-/// One lift row's content — picture, name, its equipment marks and best
+/// One lift row's content — picture, name, its best
 /// text, and the lifetime count on the right — shared between a skill's own
 /// lifts list (`PhoneSkillLiftsSection`, above) and the Log tab's merged
 /// Lifts view (`PhoneLogLiftsSection`, plan sh-log-lifts), which additionally
@@ -187,25 +187,10 @@ struct PhoneLiftRowContent: View {
                         .foregroundStyle(IronroadStyle.header)
                         .lineLimit(1)
                 }
-                if !row.marks.isEmpty || row.bestText != nil {
-                    HStack(spacing: 5) {
-                        ForEach(row.marks, id: \.self) { mark in
-                            Text(mark)
-                                .font(.system(size: 8, weight: .heavy))
-                                .foregroundStyle(IronroadStyle.header)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 1)
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 2)
-                                        .stroke(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1)
-                                }
-                        }
-                        if let bestText = row.bestText {
-                            Text(bestText)
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(IronroadStyle.muted)
-                        }
-                    }
+                if let bestText = row.bestText {
+                    Text(bestText)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(IronroadStyle.muted)
                 }
             }
 
