@@ -7310,17 +7310,17 @@
       "id": "qa-lamp-restart",
       "area": "quality",
       "title": "Lamp spends survive interrupted replies and restart",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Persist account-scoped unresolved lamp spends before sending; replay the original request after restart so a lost reply never spends again.",
       "depends": [
         "it-lamps"
       ],
       "evidence": [
-        "docs/operations/2026-09-28-lamp-restart-recovery.md"
+        "docs/operations/2026-09-28-lamp-restart-recovery.md",
+        "teardown 2026-09-28: kept resources — Retain this session worktree and shared verification receipts for physical-device acceptance and recoverable handover; no cleanup of concurrent workers authorized."
       ],
-      "updated": "2026-09-28",
-      "branch": "Codex/lamp-restart-recovery"
+      "updated": "2026-09-28"
     },
     {
       "id": "qa-xcode27-test-compile",
